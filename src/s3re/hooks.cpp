@@ -386,22 +386,10 @@ bool IsInstalled(HookKind kind) {
 }
 
 #ifdef _WIN64
-// The 64-bit program has no original code: the registrations tell the host our
-// function for each of S3.EXE's addresses (the function pointers in its tables).
+// The 64-bit program has no original code to hook: only the host's start.
 bool InstallAll() {
-    std::vector<host::Jump> jumps;
-    for (const Hook& hook : Registry()) {
-        if (Installed(hook)) {
-            jumps.push_back({hook.name, hook.address, hook.replacement});
-        }
-    }
-    const std::size_t count = jumps.size();
-    if (!host::InstallJumps(std::move(jumps))) {
-        return false;
-    }
-    S3RE_LOG("%u function(s) registered", static_cast<unsigned>(count));
-    g_installed = true;
-    return true;
+    g_installed = host::InstallJumps({});
+    return g_installed;
 }
 
 void UninstallAll() {}

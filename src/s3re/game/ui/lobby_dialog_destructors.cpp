@@ -114,35 +114,35 @@ void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
 
 }  // namespace
 
-extern "C" void __fastcall CCreatePlayerDialog_DestroyPart(ui::ElementThis<CCreatePlayerDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CCreatePlayerDialog>, CCreatePlayerDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "create player" dialog.
 void __fastcall CCreatePlayerDialog_Destroy(ui::ElementThis<CCreatePlayerDialog>* self, void*) {
     CCreatePlayerDialog_DestroyPart(self);
 }
 
-extern "C" void __fastcall CCreateGroupDialog_DestroyPart(ui::ElementThis<CCreateGroupDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CCreateGroupDialog>, CCreateGroupDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "create group" (new game room) dialog.
 void __fastcall CCreateGroupDialog_Destroy(ui::ElementThis<CCreateGroupDialog>* self, void*) {
     CCreateGroupDialog_DestroyPart(self);
 }
 
-extern "C" void __fastcall CLogonDialog_DestroyPart(ui::ElementThis<CLogonDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CLogonDialog>, CLogonDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby logon dialog.
 void __fastcall CLogonDialog_Destroy(ui::ElementThis<CLogonDialog>* self, void*) {
     CLogonDialog_DestroyPart(self);
 }
 
-extern "C" void __fastcall CLogonStatusDialog_DestroyPart(ui::ElementThis<CLogonStatusDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CLogonStatusDialog>, CLogonStatusDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "connecting..." status dialog.
 void __fastcall CLogonStatusDialog_Destroy(ui::ElementThis<CLogonStatusDialog>* self, void*) {
     CLogonStatusDialog_DestroyPart(self);
 }
 
-extern "C" void __fastcall CDownloadDialog_DestroyPart(ui::ElementThis<CDownloadDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CDownloadDialog>, CDownloadDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's download dialog: stops the transfer
 // (waits up to 5 s) and deletes the objects it owns.

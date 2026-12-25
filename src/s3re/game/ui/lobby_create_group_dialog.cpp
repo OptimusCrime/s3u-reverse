@@ -132,10 +132,8 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
 
 namespace s3re::game::ui {
 
-extern "C" CCreateGroupDialog* __fastcall CCreateGroupDialog_ConstructPart(CCreateGroupDialog* self, S3RE_PART_EDX(void* edx)
-                                                                           gfx::CGraphicsData* graphics,
-                                                                           menus::CDrawThread* owner,
-                                                                           std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CCreateGroupDialog, CCreateGroupDialog_ConstructPart, gfx::CGraphicsData* graphics,
+                    menus::CDrawThread* owner, std::uint32_t mostDerived);
 
 // Purpose: Builds the lobby's "create group" dialog: input lines for the
 // group's name and description (and its password on the larger view) and

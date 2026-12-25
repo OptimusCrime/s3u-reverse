@@ -179,10 +179,10 @@ namespace s3re::game::ui {
 
 using msvc6::String;
 
-extern "C" CLogonDialog* __fastcall CLogonDialog_ConstructPart(
-    CLogonDialog* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
-    std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
-    std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CLogonDialog, CLogonDialog_ConstructPart, gfx::CGraphicsData* graphics,
+                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint8_t unkCC,
+                    std::uint8_t prefill, const String* name, const String* password, std::uint32_t remember,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds the internet lobby's log-on dialog (name, password,
 // "remember me", log-on and two other buttons), filled in from the
@@ -192,7 +192,7 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(
     std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
     std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, unkCC, prefill, name,
+        return CLogonDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
                                           password, remember, mostDerived);
     });
 }

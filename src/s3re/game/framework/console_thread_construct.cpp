@@ -216,10 +216,8 @@ ConsoleThreadFields::ConsoleThreadFields(void* programInstance, const char* prog
 
 // The constructor under its second name (S3RE_PART_FUNCTION), with the hidden
 // last argument.
-extern "C" ConsoleThreadFields* __fastcall ConsoleThread_ConstructPart(ConsoleThreadFields* self, S3RE_PART_EDX(void* edx)
-                                                                       void* instance, const char* cmdLine,
-                                                                       std::uint32_t showCmd,
-                                                                       std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ConsoleThreadFields, ConsoleThread_ConstructPart, void* instance, const char* cmdLine,
+                    std::uint32_t showCmd, std::uint32_t mostDerived);
 
 // Purpose: constructor of the application object (CConsoleThread): the
 // framework bases, its events, mutex and state, and the game folder.

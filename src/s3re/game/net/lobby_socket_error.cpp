@@ -119,7 +119,8 @@ using ConstructFn = decltype(&Lobby_CSocketError_Construct);
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-lobby::CSocketError* __fastcall Lobby_CSocketError_ConstructPart(lobby::CSocketError* self, S3RE_PART_EDX(void* edx) const String* message, std::int32_t code, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(lobby::CSocketError, Lobby_CSocketError_ConstructPart, const String* message, std::int32_t code,
+                    std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x005ed800, Lobby_CSocketError_Construct, ConstructFn, Original_Lobby_CSocketError_Construct,

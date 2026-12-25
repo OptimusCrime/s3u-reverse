@@ -169,8 +169,7 @@ ui::CDialog::CDialog(RECT place, gfx::GfxDword image)
     S3RE_ORIGINAL_VTABLE(Element(), kCDialog_element);
 }
 
-extern "C" ui::CDialog* __fastcall CDialog_ConstructPart(ui::CDialog* self, S3RE_PART_EDX(void* edx) RECT place, gfx::GfxDword image,
-                                                         std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CDialog, CDialog_ConstructPart, RECT place, gfx::GfxDword image, std::uint32_t mostDerived);
 
 // Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
@@ -203,9 +202,7 @@ ui::CProgressBar::CProgressBar(const RECT* place)
     CScreenGroup::AddChild(&text);
 }
 
-extern "C" ui::CProgressBar* __fastcall CProgressBar_ConstructPart(ui::CProgressBar* self, S3RE_PART_EDX(void* edx)
-                                                                   const RECT* place,
-                                                                   std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CProgressBar, CProgressBar_ConstructPart, const RECT* place, std::uint32_t mostDerived);
 
 // Purpose: Builds a progress bar (a bar with its number as text).
 s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar* control, void*, const RECT* rect,
@@ -242,8 +239,8 @@ CUpDown::CUpDown(const RECT* place, std::uint32_t minimum, std::uint32_t maximum
     UpdateText();
 }
 
-extern "C" CUpDown* __fastcall CUpDown_ConstructPart(CUpDown* self, S3RE_PART_EDX(void* edx) const RECT* place, std::uint32_t minimum,
-                                                     std::uint32_t maximum, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CUpDown, CUpDown_ConstructPart, const RECT* place, std::uint32_t minimum, std::uint32_t maximum,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds a number spinner (a text and up / down buttons) with its
 // range; the value starts at the minimum.
@@ -295,9 +292,8 @@ ui::CListView::CListView(const RECT* place, std::uint32_t flags, std::uint32_t l
     LayoutLines();
 }
 
-extern "C" ui::CListView* __fastcall CListView_ConstructPart(ui::CListView* self, S3RE_PART_EDX(void* edx) const RECT* place,
-                                                             std::uint32_t flags, std::uint32_t lineHeight,
-                                                             std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CListView, CListView_ConstructPart, const RECT* place, std::uint32_t flags,
+                    std::uint32_t lineHeight, std::uint32_t mostDerived);
 
 // Purpose: Builds a list view (a table of typed cells with a header row and
 // a scroll bar); no columns or lines yet.
@@ -339,9 +335,8 @@ CVScrollBar::CVScrollBar(const RECT* place, std::uint32_t /*unused*/)
     CScreenGroup::AddChild(buttons[1].button.Element());
 }
 
-extern "C" CVScrollBar* __fastcall CVScrollBar_ConstructPart(CVScrollBar* self, S3RE_PART_EDX(void* edx) const RECT* place,
-                                                             std::uint32_t unused,
-                                                             std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CVScrollBar, CVScrollBar_ConstructPart, const RECT* place, std::uint32_t unused,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
 // track between them); no range yet.

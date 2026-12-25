@@ -231,8 +231,10 @@ using SoundFileConstructFn = decltype(&DirectX_CSoundFile_Construct);
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_ConstructPart(framework::CDirectSoundException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
-framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_ConstructPart(framework::CAppNotActiveException* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CDirectSoundException, DirectX_CDirectSoundException_ConstructPart, std::int32_t hr,
+                    const char* where, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CAppNotActiveException, DirectX_CAppNotActiveException_ConstructPart,
+                    const String* msg, std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x005c2270, DirectX_CSoundFile_Construct, SoundFileConstructFn, Original_DirectX_CSoundFile_Construct,

@@ -36,6 +36,14 @@ struct Jump {
 // function pointers in S3.EXE's data (host/data_relocation.cpp).
 bool InstallJumps(std::vector<Jump> jumps);
 
+// 64-bit build: our functions for the code addresses in S3.EXE's data, sorted
+// (generated: host/code_targets.cpp).
+struct CodeAddress {
+    std::uintptr_t original;
+    const std::uintptr_t* ours;
+};
+const CodeAddress* CodeTargets(std::size_t* count);
+
 // Direct build: our function for the original one at `address`, or 0.
 std::uintptr_t CodeTarget(std::uintptr_t address);
 
@@ -48,9 +56,13 @@ struct CrtRegistrar {
 
 }  // namespace s3re::host
 
+#ifdef _WIN64
+#define S3RE_HOST_CRT(address, name, function) S3RE_EXPORT_CODE(address, &function)
+#else
 #define S3RE_HOST_CRT(address, name, function) \
     S3RE_EXPORT_CODE(address, &function); \
     static ::s3re::host::CrtRegistrar s3re_host_crt_##name{#name, address, reinterpret_cast<void*>(&function)}
+#endif
 
 // The C runtime's startup (WinMainCRTStartup 0x621bc6) for the host:
 // initializers, WinMain, exit. Called by s3re_host.exe; does not return.

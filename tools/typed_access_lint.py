@@ -59,7 +59,7 @@ PART_DECLARATION = re.compile(
 
 def part_findings(relative: str, text: str) -> list[str]:
     return [f"src/s3re/{relative}:{text.count(chr(10), 0, match.start()) + 1}: {match.group(1)} needs "
-            "noexcept(false) (msvc6/virtual_base.h)"
+            "noexcept(false): declare it with S3RE_CONSTRUCT_PART / S3RE_DESTROY_PART (msvc6/virtual_base.h)"
             for match in PART_DECLARATION.finditer(text) if match.group(2) is None]
 
 

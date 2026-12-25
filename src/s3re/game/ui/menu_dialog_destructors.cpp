@@ -155,7 +155,7 @@ CMessageBox::~CMessageBox() noexcept(false) {
     delete ok_button;
 }
 
-extern "C" void __fastcall CMessageBox_DestroyPart(ui::ElementThis<CMessageBox>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CMessageBox>, CMessageBox_DestroyPart);
 
 // Purpose: Destroys a message box: its owned objects, then its controls.
 void __fastcall CMessageBox_Destroy(ui::ElementThis<CMessageBox>* self, void*) {
@@ -171,7 +171,7 @@ CCreditsDialog::~CCreditsDialog() noexcept(false) {
     S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(&view, nullptr);
 }
 
-extern "C" void __fastcall CCreditsDialog_DestroyPart(ui::ElementThis<CCreditsDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CCreditsDialog>, CCreditsDialog_DestroyPart);
 
 // Purpose: Destroys the credits screen: stops its music, frees the
 // scrolling text and its surface, then its controls.
@@ -203,7 +203,7 @@ CGameStatsDialog::~CGameStatsDialog() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(Element(), kCGameStatsDialog_element);
 }
 
-extern "C" void __fastcall CGameStatsDialog_DestroyPart(ui::ElementThis<CGameStatsDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CGameStatsDialog>, CGameStatsDialog_DestroyPart);
 
 // Purpose: Destroys the game statistics dialog's controls.
 void __fastcall CGameStatsDialog_Destroy(ui::ElementThis<CGameStatsDialog>* self, void*) {
@@ -214,7 +214,7 @@ CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {
     S3RE_PART_FUNCTION(CCampaignEndDialog_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CCampaignEndDialog_DestroyPart(ui::ElementThis<CCampaignEndDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CCampaignEndDialog>, CCampaignEndDialog_DestroyPart);
 
 // Purpose: Destroys the campaign end dialog's controls.
 void __fastcall CCampaignEndDialog_Destroy(ui::ElementThis<CCampaignEndDialog>* self, void*) {
@@ -225,7 +225,7 @@ CBriefingDialog::~CBriefingDialog() noexcept(false) {
     S3RE_PART_FUNCTION(CBriefingDialog_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CBriefingDialog_DestroyPart(ui::ElementThis<CBriefingDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CBriefingDialog>, CBriefingDialog_DestroyPart);
 
 // Purpose: Destroys the mission briefing dialog's buttons and text views.
 void __fastcall CBriefingDialog_Destroy(ui::ElementThis<CBriefingDialog>* self, void*) {
@@ -236,7 +236,7 @@ CLoadGameDialog::~CLoadGameDialog() noexcept(false) {
     S3RE_PART_FUNCTION(CLoadGameDialog_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CLoadGameDialog_DestroyPart(ui::ElementThis<CLoadGameDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CLoadGameDialog>, CLoadGameDialog_DestroyPart);
 
 // Purpose: Destroys the load game dialog's controls and lists.
 void __fastcall CLoadGameDialog_Destroy(ui::ElementThis<CLoadGameDialog>* self, void*) {

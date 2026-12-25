@@ -79,9 +79,8 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     g_cdAudio.get().Play(track, track);
 }
 
-extern "C" CCreditsDialog* __fastcall CCreditsDialog_ConstructPart(CCreditsDialog* self, S3RE_PART_EDX(void* edx)
-                                                                   gfx::CGraphicsData* graphics,
-                                                                   std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CCreditsDialog, CCreditsDialog_ConstructPart, gfx::CGraphicsData* graphics,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds the credits screen: a full-screen background with the
 // scrolling credits view, one invisible button over the whole screen that

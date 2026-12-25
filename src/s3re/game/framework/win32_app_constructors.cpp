@@ -202,21 +202,17 @@ static_assert(sizeof(CGameAppDrawAlone) == sizeof(CGameAppDraw));
 // The constructors under their second names (S3RE_PART_FUNCTION): with the
 // hidden last argument, which C++ can't write.
 extern "C" {
-CMessagedThread* __fastcall MessagedThread_ConstructPart(CMessagedThread* self, S3RE_PART_EDX(void* edx) std::uint32_t a,
-                                                         std::uint32_t b, std::uint32_t mostDerived) noexcept(false);
-CApplication* __fastcall Application_ConstructPart(CApplication* self, S3RE_PART_EDX(void* edx) void* instance,
-                                                   std::uint32_t mostDerived) noexcept(false);
-CWindowedApp* __fastcall WindowedApp_ConstructPart(CWindowedApp* self, S3RE_PART_EDX(void* edx) void* instance,
-                                                   const char* commandLine, std::uint32_t showCommand,
-                                                   std::uint32_t mostDerived) noexcept(false);
-CDirectXApplication* __fastcall DirectXApplication_ConstructPart(CDirectXApplication* self, S3RE_PART_EDX(void* edx) void* instance,
-                                                                 const char* commandLine, std::uint32_t showCommand,
-                                                                 std::uint32_t mostDerived) noexcept(false);
-CGameApp* __fastcall GameApp_ConstructPart(CGameApp* self, S3RE_PART_EDX(void* edx) void* instance, const char* commandLine,
-                                           std::uint32_t showCommand, std::uint32_t mostDerived) noexcept(false);
-CGameAppDraw* __fastcall GameAppDraw_ConstructPart(CGameAppDraw* self, S3RE_PART_EDX(void* edx) void* instance,
-                                                   const char* commandLine, std::uint32_t showCommand,
-                                                   std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CMessagedThread, MessagedThread_ConstructPart, std::uint32_t a, std::uint32_t b,
+                    std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(CApplication, Application_ConstructPart, void* instance, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(CWindowedApp, WindowedApp_ConstructPart, void* instance, const char* commandLine,
+                    std::uint32_t showCommand, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(CDirectXApplication, DirectXApplication_ConstructPart, void* instance, const char* commandLine,
+                    std::uint32_t showCommand, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(CGameApp, GameApp_ConstructPart, void* instance, const char* commandLine,
+                    std::uint32_t showCommand, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(CGameAppDraw, GameAppDraw_ConstructPart, void* instance, const char* commandLine,
+                    std::uint32_t showCommand, std::uint32_t mostDerived);
 }
 
 CMessagedThread* __fastcall Win32_CMessagedThread_Construct(CMessagedThread* self, void* edx, std::uint32_t a,

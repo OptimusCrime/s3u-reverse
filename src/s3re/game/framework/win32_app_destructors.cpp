@@ -221,10 +221,10 @@ CGameAppDraw::~CGameAppDraw() noexcept(false) {
 // the CThread, whose virtual destructor they override; the original's (and
 // so the hooked functions) its CWin32Handle part.
 extern "C" {
-void __fastcall MessagedThread_DestroyPart(CThread* self) noexcept(false);
-void __fastcall WindowedApp_DestroyPart(CThread* self) noexcept(false);
-void __fastcall GameApp_DestroyPart(CThread* self) noexcept(false);
-void __fastcall GameAppDraw_DestroyPart(CThread* self) noexcept(false);
+S3RE_DESTROY_PART(CThread, MessagedThread_DestroyPart);
+S3RE_DESTROY_PART(CThread, WindowedApp_DestroyPart);
+S3RE_DESTROY_PART(CThread, GameApp_DestroyPart);
+S3RE_DESTROY_PART(CThread, GameAppDraw_DestroyPart);
 }
 
 S3RE_HOOK(0x005b53d0, DirectX_CGameApp_Destructor, decltype(&DirectX_CGameApp_Destructor), Original_DirectX_CGameApp_Destructor,

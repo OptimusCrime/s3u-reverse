@@ -121,7 +121,8 @@ void __fastcall Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CFileNotFound* __fastcall Win32_CFileNotFound_ConstructPart(framework::CFileNotFound* self, S3RE_PART_EDX(void* edx) const char* name, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CFileNotFound, Win32_CFileNotFound_ConstructPart, const char* name,
+                    std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x00611b90, Win32_CException_Describe, decltype(&Win32_CException_Describe), Original_Win32_CException_Describe,

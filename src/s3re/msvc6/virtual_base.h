@@ -15,12 +15,14 @@
 // - S3RE_PART_FUNCTION(X_ConstructPart, 16) inside the body of a
 //   constructor or destructor gives that very function a second name for
 //   the linker, which is declared as an ordinary function:
-//       extern "C" X* __fastcall X_ConstructPart(X* self, S3RE_PART_EDX(void* edx) int argument, std::uint32_t mostDerived) noexcept(false);
-//       extern "C" void __fastcall X_DestroyPart(void* self) noexcept(false);
-//   `noexcept(false)` is needed: we build with /EHsc, where the compiler takes
+//       S3RE_CONSTRUCT_PART(X, X_ConstructPart, int argument, std::uint32_t mostDerived);
+//       S3RE_DESTROY_PART(X, X_DestroyPart);
+//   (the X or whatever its `self` points at, the name, the arguments after EDX).
+//   Their `noexcept(false)` is needed: we build with /EHsc, where the compiler takes
 //   an extern "C" function to throw nothing and, with /O2, drops the cleanup
 //   and the catch blocks of everything that calls it (the program dies when a
-//   constructor throws). tools/typed_access_lint.py checks it.
+//   constructor throws). tools/typed_access_lint.py checks that no part is
+//   declared any other way.
 //   The number is the bytes of the declared function's arguments, ECX and
 //   EDX included, part of its 32-bit decorated name. A wrong one fails
 //   to link, and so does a body inline in the class that nobody calls (it is
@@ -56,6 +58,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <new>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 
 namespace s3re::msvc6 {
 
@@ -79,11 +85,57 @@ FromMostDerived StoreVbtableWord(Class* object, std::size_t vbptrOffset, std::ui
 #endif
 
 #ifdef _WIN64
-#define S3RE_PART_FUNCTION(name, argumentBytes) \
-    __pragma(comment(linker, "/alternatename:" #name "=" __FUNCDNAME__))
+// The 64-bit build runs none of the original's constructors, so every call
+// builds a whole object, which `new` does, and nothing destroys an own part
+// alone: OwnPartDestroyed ends the program, and is not in the linked one as
+// long as nothing used calls it (the linker leaves it out; see s3re.map).
+// (S3RE_PART_FUNCTION is an option of Microsoft's linker.)
+namespace s3re::msvc6 {
+
+[[noreturn]] void BuiltAsPartOfAnotherObject(const char* part);  // msvc6/virtual_base.cpp
+[[noreturn]] void OwnPartDestroyed(const char* part);
+
+template <typename Class>
+struct WholeConstruction {
+    const char* name;
+
+    // The arguments and, last, the "most derived" flag.
+    template <typename... Args>
+    Class* operator()(Class* self, Args&&... args) const {
+        auto all = std::forward_as_tuple(std::forward<Args>(args)...);
+        constexpr std::size_t kFlag = sizeof...(Args) - 1;
+        if (std::get<kFlag>(all) == 0) {
+            BuiltAsPartOfAnotherObject(name);
+        }
+        if constexpr (std::is_abstract_v<Class>) {
+            BuiltAsPartOfAnotherObject(name);  // (its whole object is another class: CGameAppDraw)
+        } else if constexpr (std::is_same_v<std::tuple<std::decay_t<Args>...>, std::tuple<const Class*, std::uint32_t>>) {
+            return ::new (static_cast<void*>(self)) Class(*std::get<0>(all));  // a copy
+        } else {
+            return [&]<std::size_t... Index>(std::index_sequence<Index...>) {
+                return ::new (static_cast<void*>(self)) Class(std::get<Index>(std::move(all))...);
+            }(std::make_index_sequence<kFlag>{});
+        }
+    }
+};
+
+struct PartDestruction {
+    const char* name;
+    void operator()(const void*) const { OwnPartDestroyed(name); }
+};
+
+}  // namespace s3re::msvc6
+
+#define S3RE_PART_FUNCTION(name, argumentBytes) static_assert(true)
 #define S3RE_PART_EDX(edx)
+#define S3RE_CONSTRUCT_PART(Class, name, ...) \
+    [[maybe_unused]] static constexpr ::s3re::msvc6::WholeConstruction<Class> name{#name}
+#define S3RE_DESTROY_PART(This, name) [[maybe_unused]] static constexpr ::s3re::msvc6::PartDestruction name{#name}
 #else
 #define S3RE_PART_FUNCTION(name, argumentBytes) \
     __pragma(comment(linker, "/alternatename:@" #name "@" #argumentBytes "=" __FUNCDNAME__))
 #define S3RE_PART_EDX(edx) edx,
+#define S3RE_CONSTRUCT_PART(Class, name, ...) \
+    extern "C" Class* __fastcall name(Class* self, void* edx, __VA_ARGS__) noexcept(false)
+#define S3RE_DESTROY_PART(This, name) extern "C" void __fastcall name(This* self) noexcept(false)
 #endif

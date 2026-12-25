@@ -158,11 +158,10 @@ menus::CDrawThread::~CDrawThread() noexcept(false) {
 // The two under their second names (S3RE_PART_FUNCTION): the constructor with
 // its hidden last argument, the destructor of the own part.
 extern "C" {
-CDrawThread* __fastcall MenusDrawThread_ConstructPart(CDrawThread* self, S3RE_PART_EDX(void* edx) MessageQueue* eventQueue,
-                                                      framework::CDirectDraw* directDraw, MenuSharedData* shared,
-                                                      std::uint32_t startInSetup, std::uint32_t menuState,
-                                                      std::uint32_t mostDerived) noexcept(false);
-void __fastcall MenusDrawThread_DestroyPart(CDrawThread* self) noexcept(false);
+S3RE_CONSTRUCT_PART(CDrawThread, MenusDrawThread_ConstructPart, MessageQueue* eventQueue,
+                    framework::CDirectDraw* directDraw, MenuSharedData* shared, std::uint32_t startInSetup,
+                    std::uint32_t menuState, std::uint32_t mostDerived);
+S3RE_DESTROY_PART(CDrawThread, MenusDrawThread_DestroyPart);
 }
 
 // Purpose: Builds the menu thread (the thread that runs the menus and their

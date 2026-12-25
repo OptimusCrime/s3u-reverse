@@ -450,8 +450,8 @@ net::CEventFile::CEventFile() {
 
 net::CEventFile::~CEventFile() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCEventFile);
-    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(msvc6::old_ios::IosPlace(stream.get()), nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(msvc6::old_ios::IosOfWhole(stream.get()), nullptr);
+    msvc6::old_ios::DestroyWholeStream(stream.get(), S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor),
+                                       S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor));
 }
 
 // Purpose: Constructor of the `-record` / `-play` event file.

@@ -1872,8 +1872,8 @@ S3RE_HOOK(0x00411520, OfstreamCompleteDestructor, decltype(&OfstreamCompleteDest
 // Purpose: destroys a local output file stream when an exception unwinds the
 // console setup (the stream, then its ios virtual base).
 void __fastcall OfstreamCompleteDestructor(old_ios::Ofstream* self, void*) {
-    S3RE_CALL(0x0061cd79, old_ios::Host_Ofstream_Dtor)(old_ios::IosPlace(self), nullptr);
-    S3RE_CALL(0x0061cb9e, old_ios::Host_Ios_Dtor)(old_ios::IosOfWhole(self), nullptr);
+    old_ios::DestroyWholeStream(self, S3RE_CALL(0x0061cd79, old_ios::Host_Ofstream_Dtor),
+                                S3RE_CALL(0x0061cb9e, old_ios::Host_Ios_Dtor));
 }
 
 #if S3RE_WITH_TESTS

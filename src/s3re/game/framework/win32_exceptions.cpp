@@ -111,11 +111,14 @@ void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CException* __fastcall Win32_CException_ConstructPart(framework::CException* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
-framework::CRunTimeError* __fastcall Win32_CRunTimeError_ConstructPart(framework::CRunTimeError* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
-lobby::CDataError* __fastcall Lobby_CDataError_ConstructPart(lobby::CDataError* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
-lobby::CSyncError* __fastcall Lobby_CSyncError_ConstructPart(lobby::CSyncError* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
-lobby::CReparseError* __fastcall Lobby_CReparseError_ConstructPart(lobby::CReparseError* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CException, Win32_CException_ConstructPart, const String* msg,
+                    std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CRunTimeError, Win32_CRunTimeError_ConstructPart, const String* msg,
+                    std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(lobby::CDataError, Lobby_CDataError_ConstructPart, const String* msg, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(lobby::CSyncError, Lobby_CSyncError_ConstructPart, const String* msg, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(lobby::CReparseError, Lobby_CReparseError_ConstructPart, const String* msg,
+                    std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x00611a20, Win32_CException_Construct, decltype(&Win32_CException_Construct), Original_Win32_CException_Construct,

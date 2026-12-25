@@ -297,9 +297,8 @@ ui::CEditControl::CEditControl(RECT place, const String* startText)
     max_length = kNone;
 }
 
-extern "C" ui::CEditControl* __fastcall CEditControl_ConstructPart(ui::CEditControl* self, S3RE_PART_EDX(void* edx) RECT place,
-                                                                   const String* startText,
-                                                                   std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CEditControl, CEditControl_ConstructPart, RECT place, const String* startText,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
@@ -353,9 +352,8 @@ ui::CTextView::CTextView(const RECT* place, std::uint32_t flags)
         [&] { text.Destroy(); });
 }
 
-extern "C" ui::CTextView* __fastcall CTextView_ConstructPart(ui::CTextView* self, S3RE_PART_EDX(void* edx) const RECT* place,
-                                                             std::uint32_t flags,
-                                                             std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CTextView, CTextView_ConstructPart, const RECT* place, std::uint32_t flags,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds a multi-line text display with a scroll bar (the lobby
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
@@ -415,9 +413,7 @@ ui::CListBox::CListBox(RECT place, std::uint32_t flags)
     UpdateLayout();
 }
 
-extern "C" ui::CListBox* __fastcall CListBox_ConstructPart(ui::CListBox* self, S3RE_PART_EDX(void* edx) RECT place,
-                                                           std::uint32_t flags,
-                                                           std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CListBox, CListBox_ConstructPart, RECT place, std::uint32_t flags, std::uint32_t mostDerived);
 
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),
 // empty; its line height is the list box font's.
@@ -457,8 +453,7 @@ CDropdown::CDropdown(const RECT* place)
     CScreenGroup::AddChild(arrow.Element());
 }
 
-extern "C" CDropdown* __fastcall CDropdown_ConstructPart(CDropdown* self, S3RE_PART_EDX(void* edx) const RECT* place,
-                                                         std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CDropdown, CDropdown_ConstructPart, const RECT* place, std::uint32_t mostDerived);
 
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
 // a list box that opens below the field), empty.

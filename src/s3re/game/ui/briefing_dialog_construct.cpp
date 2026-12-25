@@ -94,12 +94,9 @@ CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     SetCancelButton(&back_button);
 }
 
-extern "C" CBriefingDialog* __fastcall CBriefingDialog_ConstructPart(CBriefingDialog* self, S3RE_PART_EDX(void* edx)
-                                                                     gfx::CGraphicsData* graphicsData,
-                                                                     menus::CDrawThread* drawThread,
-                                                                     const msvc6::String* text,
-                                                                     const msvc6::String* title,
-                                                                     std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CBriefingDialog, CBriefingDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
+                    menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds the mission briefing screen: the briefing text and its
 // title in two text views over the briefing background, with two buttons

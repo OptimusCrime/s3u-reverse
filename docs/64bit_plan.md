@@ -22,8 +22,8 @@ full list in `build/x64-survey.txt`.
    separates layout errors (sizes, offsets) from cut pointers. Done when the replays,
    savegames, random maps and menus are identical to the original. Reached
    2026-12-24: the replay with computer players (6000 ticks), savegames, a random map,
-   the Roman spells, the menus, focus loss and the CD and sound faults. The lobby and
-   timer checks wait for a replacement of DirectPlay (below).
+   the Roman spells, the menus, focus loss and the CD and sound faults. The LAN,
+   lobby and timer checks followed once we had our own DirectPlay (below).
 3. **Runs with high addresses** (`S3RE_HIGH_ADDRESSES`): the default base and heap are
    above 4 GB, so every pointer kept in 32 bits faults. Same checks again.
    Reached 2026-12-24 with the same nine checks.
@@ -47,6 +47,8 @@ full list in `build/x64-survey.txt`.
 | A literal byte count for an object with pointers (`OperatorNew(0x58)`, `kNodeBytes = 0x10`, `memset(p, 0, 0x1c)`, `n * 4`) | `sizeof(Type)`, equal to the literal in 32-bit |
 | An offset into such an object (`RawAt<T>(p, 0x14)`) | the member |
 | A structure or index computed by the original from the pointer size (`>> 2`, `/ 4`) | `sizeof(T)` / pointer difference |
+| One comparison or getter for several classes, because the original's linker folded equal code (`WCValOrderedVector` elements compared by the dword at +4) | the comparison on the element's own field: "+4" is the field after the vtable pointer in one class and a pointer in another |
+| A pointer kept in a number, or passed through a 32-bit parameter | `python tools/x64_cuts.py --types [filter]` finds every narrowing cast of an address-sized value by its type (clang; 2.5 minutes for all files) |
 | Assembler (`__asm`, naked) | plain C++ for the 64-bit build; the 32-bit version stays for the tests where it models registers |
 | An unsigned 32-bit offset that stands for a negative number, added to a pointer (`p + (row - 1) * pitch`): it wraps in 32-bit, points 4 GB away in 64-bit | signed (`std::ptrdiff_t`) before it meets the pointer; `python tools/x64_offsets.py [filter]` lists the candidates |
 | Our own copy of a Windows struct | check it against `<windows.h>` in `game/framework/windows_layouts.cpp`. Most are naturally aligned; the MCI ones are packed |
@@ -64,11 +66,10 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
 ## What 64-bit Windows does not have (checked 2026-12-24)
 
 - **DirectPlay.** `dplayx.dll` and `dpwsockx.dll` exist only in `SysWOW64`, and the
-  class is registered only for 32-bit programs. Multiplayer games (LAN and lobby
-  games) cannot run in the 64-bit build until we have our own network layer, which
-  macOS needs anyway. Without DirectPlay the game starts no network thread in the
-  menus and does not open the lobby either, so the `lan`, lobby and timer-fault checks
-  stay 32-bit until then.
+  class is registered only for 32-bit programs. Without it the game starts no network
+  thread and does not open the lobby. The 64-bit build has its own
+  (`host/direct_play.cpp`, `docs/network_layer.md`); `S3RE_OWN_NETWORK=1` uses it in the
+  32-bit direct build too.
 - **ProtectCD.** `ProtectCD_RunEmbeddedCheck` (0x5b2f70) loads a 32-bit DLL embedded in
   S3.EXE. In a 64-bit program the load fails and the check answers "failed", as the
   original does when it cannot load it. It stays that way: never bypassed.
@@ -91,6 +92,9 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
 
 ## Checks
 
+- A second compiler: `python tools/x64_survey.py --clang [filter]` (syntax only, list in
+  `build/clang-survey.txt`); it sees what MSVC accepts silently, and is the first step
+  of `docs/portable_plan.md`.
 - 32-bit unchanged: keep a direct build from before the batch and run
   `python tools/compare_builds.py <before> <after>`: no function differs, or each
   difference is read and the function's emulator spec and in-process tests pass.

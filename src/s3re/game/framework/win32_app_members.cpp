@@ -194,7 +194,7 @@ std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind) {
 
 // ~CApplication under its second name (S3RE_PART_FUNCTION): it gets the
 // CThread, the hooked function its CWin32Handle part.
-extern "C" void __fastcall Application_DestroyPart(framework::CThread* self) noexcept(false);
+S3RE_DESTROY_PART(framework::CThread, Application_DestroyPart);
 
 // Purpose: Destructor of the framework's application object: restores the
 // base vtables and forgets the global application pointer.

@@ -482,8 +482,8 @@ Ostream* __fastcall Host_Ostream_SeekpOff(Ostream* self, void*, std::int32_t off
 // The constructors and destructors under their second names
 // (S3RE_PART_FUNCTION): with the flag, and of the own part alone.
 extern "C" {
-Ostream* __fastcall OldOstream_ConstructPart(Ostream* self, S3RE_PART_EDX(void* edx) Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
-void __fastcall OldOstream_DestroyPart(IosPlaceOf<Ostream>* self) noexcept(false);
+S3RE_CONSTRUCT_PART(Ostream, OldOstream_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
+S3RE_DESTROY_PART(IosPlaceOf<Ostream>, OldOstream_DestroyPart);
 }
 
 Ostream::Ostream(Streambuf* buffer) : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream)) {
@@ -661,8 +661,8 @@ std::int32_t __fastcall Host_Istream_Tellg(Istream* self, void*) {
 }
 
 extern "C" {
-Istream* __fastcall OldIstream_ConstructPart(Istream* self, S3RE_PART_EDX(void* edx) Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
-void __fastcall OldIstream_DestroyPart(IosPlaceOf<Istream>* self) noexcept(false);
+S3RE_CONSTRUCT_PART(Istream, OldIstream_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
+S3RE_DESTROY_PART(IosPlaceOf<Istream>, OldIstream_DestroyPart);
 }
 
 Istream::Istream(Streambuf* buffer) : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldIstream)) {
@@ -711,10 +711,10 @@ S3RE_HOST_IOS(0x0061e2e5, istream_deleting_dtor, Host_Istream_DeletingDtor);
 // ---------------------------------------------------------------------------
 
 extern "C" {
-Iostream* __fastcall OldIostream_ConstructPart(Iostream* self, S3RE_PART_EDX(void* edx) Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
-void __fastcall OldIostream_DestroyPart(IosPlaceOf<Iostream>* self) noexcept(false);
-Fstream* __fastcall OldFstream_ConstructPart(Fstream* self, S3RE_PART_EDX(void* edx) std::int32_t mostDerived) noexcept(false);
-void __fastcall OldFstream_DestroyPart(IosPlaceOf<Fstream>* self) noexcept(false);
+S3RE_CONSTRUCT_PART(Iostream, OldIostream_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
+S3RE_DESTROY_PART(IosPlaceOf<Iostream>, OldIostream_DestroyPart);
+S3RE_CONSTRUCT_PART(Fstream, OldFstream_ConstructPart, std::int32_t mostDerived);
+S3RE_DESTROY_PART(IosPlaceOf<Fstream>, OldFstream_DestroyPart);
 }
 
 Iostream::Iostream(Streambuf* buffer)
@@ -826,14 +826,13 @@ S3RE_HOST_IOS(0x0061d2f2, fstream_close, Host_Fstream_Close);
 // ---------------------------------------------------------------------------
 
 extern "C" {
-Ofstream* __fastcall OldOfstream_ConstructPart(Ofstream* self, S3RE_PART_EDX(void* edx) std::int32_t mostDerived) noexcept(false);
-void __fastcall OldOfstream_DestroyPart(IosPlaceOf<Ofstream>* self) noexcept(false);
-Ostrstream* __fastcall OldOstrstream_ConstructPart(Ostrstream* self, S3RE_PART_EDX(void* edx) char* text, std::int32_t size,
-                                                   std::int32_t mode, std::int32_t mostDerived) noexcept(false);
-void __fastcall OldOstrstream_DestroyPart(IosPlaceOf<Ostrstream>* self) noexcept(false);
-OstreamWithassign* __fastcall OldOstreamWithassign_ConstructPart(OstreamWithassign* self, S3RE_PART_EDX(void* edx) Streambuf* buffer,
-                                                                 std::int32_t mostDerived) noexcept(false);
-void __fastcall OldOstreamWithassign_DestroyPart(IosPlaceOf<OstreamWithassign>* self) noexcept(false);
+S3RE_CONSTRUCT_PART(Ofstream, OldOfstream_ConstructPart, std::int32_t mostDerived);
+S3RE_DESTROY_PART(IosPlaceOf<Ofstream>, OldOfstream_DestroyPart);
+S3RE_CONSTRUCT_PART(Ostrstream, OldOstrstream_ConstructPart, char* text, std::int32_t size, std::int32_t mode,
+                    std::int32_t mostDerived);
+S3RE_DESTROY_PART(IosPlaceOf<Ostrstream>, OldOstrstream_DestroyPart);
+S3RE_CONSTRUCT_PART(OstreamWithassign, OldOstreamWithassign_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
+S3RE_DESTROY_PART(IosPlaceOf<OstreamWithassign>, OldOstreamWithassign_DestroyPart);
 }
 
 Ofstream::Ofstream() : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOfstream)), Ostream(NewFilebuf()) {

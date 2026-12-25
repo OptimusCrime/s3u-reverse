@@ -80,9 +80,8 @@ ui::CControl::~CControl() noexcept(false) {
     msvc6::String_Destroy(&tooltip_text, nullptr);
 }
 
-extern "C" ui::CControl* __fastcall CControl_ConstructPart(ui::CControl* self, S3RE_PART_EDX(void* edx) RECT place,
-                                                           std::uint32_t mostDerived) noexcept(false);
-extern "C" void __fastcall CControl_DestroyPart(ui::ElementThis<ui::CControl>* self) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CControl, CControl_ConstructPart, RECT place, std::uint32_t mostDerived);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CControl>, CControl_DestroyPart);
 
 // Purpose: Builds a control (the base of buttons, edit fields and dialogs):
 // no tooltip yet, enabled, the movement clock started, placed at `rect`.

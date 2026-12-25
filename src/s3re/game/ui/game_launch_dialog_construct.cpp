@@ -235,11 +235,9 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
     UpdatePlayerList();
 }
 
-extern "C" CGameLaunchDialog* __fastcall CGameLaunchDialog_ConstructPart(CGameLaunchDialog* self, S3RE_PART_EDX(void* edx)
-                                                                         gfx::CGraphicsData* graphicsData,
-                                                                         menus::CDrawThread* drawThread,
-                                                                         MenuSharedData* sharedData, std::uint32_t inLobby,
-                                                                         std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CGameLaunchDialog, CGameLaunchDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
+                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t inLobby,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds the multiplayer game launch screen: the player list with
 // its columns (depending on lobby, host and savegame), the race buttons,

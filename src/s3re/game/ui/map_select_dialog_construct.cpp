@@ -269,11 +269,8 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     UpdateMapTypeTabs();
 }
 
-extern "C" CMapSelectDialog* __fastcall CMapSelectDialog_ConstructPart(CMapSelectDialog* self, S3RE_PART_EDX(void* edx)
-                                                                       gfx::CGraphicsData* graphics,
-                                                                       menus::CDrawThread* owner,
-                                                                       std::uint32_t showSavedTab,
-                                                                       std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CMapSelectDialog, CMapSelectDialog_ConstructPart, gfx::CGraphicsData* graphics,
+                    menus::CDrawThread* owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
 
 // Purpose: Builds the "other maps" dialog of the game setup: the map type
 // tabs (random, single, multi, user, saved), the map list, the random-map

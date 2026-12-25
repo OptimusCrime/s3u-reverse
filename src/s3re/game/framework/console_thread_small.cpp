@@ -650,7 +650,7 @@ ConsoleThreadFields::~ConsoleThreadFields() noexcept(false) { S3RE_PART_FUNCTION
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the
 // CThread, the hooked function its CWin32Handle part.
-extern "C" void __fastcall ConsoleThread_DestroyPart(framework::CThread* self) noexcept(false);
+S3RE_DESTROY_PART(framework::CThread, ConsoleThread_DestroyPart);
 
 // Purpose: Destroys the console thread's members (the events and the
 // application base).

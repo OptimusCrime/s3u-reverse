@@ -339,12 +339,9 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     UpdateControls();
 }
 
-extern "C" CGameSetupDialog* __fastcall CGameSetupDialog_ConstructPart(CGameSetupDialog* self, S3RE_PART_EDX(void* edx)
-                                                                       gfx::CGraphicsData* graphicsData,
-                                                                       menus::CDrawThread* drawThread,
-                                                                       MenuSharedData* sharedData,
-                                                                       std::uint32_t singlePlayer,
-                                                                       std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CGameSetupDialog, CGameSetupDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
+                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t singlePlayer,
+                    std::uint32_t mostDerived);
 
 // Purpose: Builds the multiplayer "game setup" dialog the host fills in:
 // game name, map choice, goods, timeout, team setup, team counts, the

@@ -195,10 +195,13 @@ void __fastcall Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* se
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CHResult* __fastcall Win32_CHResult_ConstructPart(framework::CHResult* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) noexcept(false);
-framework::CTimeout* __fastcall Win32_CTimeout_ConstructPart(framework::CTimeout* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
-framework::CMMException* __fastcall Win32_CMMException_ConstructPart(framework::CMMException* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
-framework::CMCIException* __fastcall Win32_CMCIException_ConstructPart(framework::CMCIException* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CHResult, Win32_CHResult_ConstructPart, const String* msg, std::uint32_t code,
+                    const String* location, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CTimeout, Win32_CTimeout_ConstructPart, const String* msg, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CMMException, Win32_CMMException_ConstructPart, const String* msg, std::uint32_t code,
+                    std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CMCIException, Win32_CMCIException_ConstructPart, const String* msg,
+                    std::uint32_t code, std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x00613220, Win32_CHResult_Construct, decltype(&Win32_CHResult_Construct), Original_Win32_CHResult_Construct,

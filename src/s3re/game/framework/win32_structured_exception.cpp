@@ -223,8 +223,10 @@ using TrivialCopyFn = void*(__fastcall*)(void* self, void* edx, const void* othe
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CStructuredException* __fastcall Win32_CStructuredException_ConstructPart(framework::CStructuredException* self, S3RE_PART_EDX(void* edx) std::uint32_t code, const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived) noexcept(false);
-framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstructPart(framework::CStructuredException* self, S3RE_PART_EDX(void* edx) const framework::CStructuredException* other, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CStructuredException, Win32_CStructuredException_ConstructPart, std::uint32_t code,
+                    const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CStructuredException, Win32_CStructuredException_CopyConstructPart,
+                    const framework::CStructuredException* other, std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x00610380, Win32_TranslateStructuredException, TranslatorFn, Original_Win32_TranslateStructuredException,
@@ -341,8 +343,8 @@ String* DescribeStructured(const CStructuredException* self, String* result, [[m
     framework::MakeEmpty(result, allocator);
     msvc6::String_AssignSubstr(result, nullptr, &whole, 0, kWhole);
     framework::CallEraseAndFree(&whole);
-    S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor)(IosPlace(out), nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(IosOfWhole(out), nullptr);
+    msvc6::old_ios::DestroyWholeStream(out, S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor),
+                                       S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor));
     return result;
 }
 
@@ -372,8 +374,8 @@ String* __fastcall WrongStructuredDescribeStreambufHigh(CStructuredException* se
 // Purpose: destroys Describe's string stream when an exception unwinds it
 // (the stream, then its ios virtual base).
 void __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* /*edx*/) {
-    S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor)(IosPlace(self), nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(IosOfWhole(self), nullptr);
+    msvc6::old_ios::DestroyWholeStream(self, S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor),
+                                       S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor));
 }
 
 // Purpose: copies the root class part of an exception (its vtable; used

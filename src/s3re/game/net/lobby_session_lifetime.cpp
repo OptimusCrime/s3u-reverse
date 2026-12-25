@@ -226,8 +226,8 @@ void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
     DestroyMember(state, 14, watcom::VectorOf<ChatVector>(&session->chatBacklog));
     *state = kStateStream;
     msvc6::old_ios::Ofstream* const log = session->chatLog.get();
-    S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor)(msvc6::old_ios::IosPlace(log), nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(msvc6::old_ios::IosOfWhole(log), nullptr);
+    msvc6::old_ios::DestroyWholeStream(log, S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor),
+                                       S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor));
     DestroyMember(state, 12, session->textArguments.get());
     *state = kStateTextErase;
     session->text.Erase(0, msvc6::detail::Npos());

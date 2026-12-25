@@ -80,15 +80,11 @@ ui::CTextButton::~CTextButton() noexcept(false) {
     msvc6::String_Destroy(&text, nullptr);
 }
 
-extern "C" ui::CTextButton* __fastcall CTextButton_ConstructPart(ui::CTextButton* self, S3RE_PART_EDX(void* edx) const RECT* place,
-                                                                 const msvc6::String* label, std::uint32_t isToggle,
-                                                                 std::uint32_t gfxFile,
-                                                                 std::uint32_t mostDerived) noexcept(false);
-extern "C" ui::CTextButton* __fastcall CTextButton_ConstructTextIdPart(ui::CTextButton* self, S3RE_PART_EDX(void* edx)
-                                                                       const RECT* place, std::uint32_t textId,
-                                                                       std::uint32_t isToggle, std::uint32_t gfxFile,
-                                                                       std::uint32_t mostDerived) noexcept(false);
-extern "C" void __fastcall CTextButton_DestroyPart(ui::ElementThis<ui::CTextButton>* self) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CTextButton, CTextButton_ConstructPart, const RECT* place, const msvc6::String* label,
+                    std::uint32_t isToggle, std::uint32_t gfxFile, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(ui::CTextButton, CTextButton_ConstructTextIdPart, const RECT* place, std::uint32_t textId,
+                    std::uint32_t isToggle, std::uint32_t gfxFile, std::uint32_t mostDerived);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CTextButton>, CTextButton_DestroyPart);
 
 // Purpose: Builds a button with a text label (most menu buttons).
 s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(ui::CTextButton* button, void*, const RECT* rect,

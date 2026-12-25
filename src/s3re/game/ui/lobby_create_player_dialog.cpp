@@ -114,10 +114,8 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
 
 namespace s3re::game::ui {
 
-extern "C" CCreatePlayerDialog* __fastcall CCreatePlayerDialog_ConstructPart(CCreatePlayerDialog* self, S3RE_PART_EDX(void* edx)
-                                                                             gfx::CGraphicsData* graphics,
-                                                                             menus::CDrawThread* owner,
-                                                                             std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CCreatePlayerDialog, CCreatePlayerDialog_ConstructPart, gfx::CGraphicsData* graphics,
+                    menus::CDrawThread* owner, std::uint32_t mostDerived);
 
 // Purpose: Builds the lobby's "create player" dialog: three labelled input
 // lines (name, password and its repetition), OK (runs OnConfirm) and

@@ -92,8 +92,7 @@ ui::CScreenGroup::CScreenGroup(const RECT* place)
     children->exceptions = kGroupExceptions;
 }
 
-extern "C" ui::CScreenGroup* __fastcall CScreenGroup_ConstructPart(ui::CScreenGroup* self, S3RE_PART_EDX(void* edx) const RECT* place,
-                                                                   std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CScreenGroup, CScreenGroup_ConstructPart, const RECT* place, std::uint32_t mostDerived);
 
 // Purpose: Builds a group of UI elements (dialogs, list rows): no children
 // yet, room for ten, placed at `rect`.

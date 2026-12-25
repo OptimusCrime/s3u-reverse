@@ -73,7 +73,7 @@ ui::CScreen::CScreen()
     queue->exceptions = kAllExceptions;
 }
 
-extern "C" ui::CScreen* __fastcall CScreen_ConstructPart(ui::CScreen* self, S3RE_PART_EDX(void* edx) std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CScreen, CScreen_ConstructPart, std::uint32_t mostDerived);
 
 // Purpose: Builds a screen (a whole menu page): an 800 x 600 group with an
 // empty message queue.

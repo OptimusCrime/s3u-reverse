@@ -294,7 +294,7 @@ menus::CFTPThread::~CFTPThread() noexcept(false) {
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the
 // CThread, the hooked function its CWin32Handle part.
-extern "C" void __fastcall FTPThread_DestroyPart(framework::CThread* self) noexcept(false);
+S3RE_DESTROY_PART(framework::CThread, FTPThread_DestroyPart);
 
 // Purpose: Destroys the FTP download thread's own parts (its texts, lists
 // and internet handles), then the messaged thread.

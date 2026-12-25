@@ -117,14 +117,12 @@ void __cdecl JmpThunk_54be60();  // ../msvc6/thunks_adjustor.cpp
 namespace s3re::game {
 
 // The surfaces' constructors and destructors as functions (msvc6/virtual_base.h).
-extern "C" framework::CPrimarySurface* __fastcall CPrimarySurface_ConstructPart(framework::CPrimarySurface* self, S3RE_PART_EDX(void* edx)
-                                                                                std::uint32_t mostDerived) noexcept(false);
-extern "C" framework::CFlipSurface* __fastcall CFlipSurface_ConstructPart(framework::CFlipSurface* self, S3RE_PART_EDX(void* edx)
-                                                                          std::uint32_t backBuffers,
-                                                                          std::uint32_t mostDerived) noexcept(false);
-extern "C" void __fastcall CFlipSurface_DestroyPart(void* self) noexcept(false);
-extern "C" framework::CPrimaryFlipSurface* __fastcall CPrimaryFlipSurface_ConstructPart(
-    framework::CPrimaryFlipSurface* self, S3RE_PART_EDX(void* edx) std::uint32_t backBuffers, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CPrimarySurface, CPrimarySurface_ConstructPart, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CFlipSurface, CFlipSurface_ConstructPart, std::uint32_t backBuffers,
+                    std::uint32_t mostDerived);
+S3RE_DESTROY_PART(void, CFlipSurface_DestroyPart);
+S3RE_CONSTRUCT_PART(framework::CPrimaryFlipSurface, CPrimaryFlipSurface_ConstructPart, std::uint32_t backBuffers,
+                    std::uint32_t mostDerived);
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp

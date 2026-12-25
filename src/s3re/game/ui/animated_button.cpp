@@ -64,9 +64,8 @@ ui::CAnimatedButton::CAnimatedButton(const RECT* place, std::uint32_t isToggle, 
     frame = graphics->SequenceFrameCount(sequence) - 1;
 }
 
-extern "C" ui::CAnimatedButton* __fastcall CAnimatedButton_ConstructPart(
-    ui::CAnimatedButton* self, S3RE_PART_EDX(void* edx) const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
-    std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const RECT* place, std::uint32_t isToggle,
+                    std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
 
 // Purpose: Builds an animated button (GFX sequences for its states),
 // showing the first sequence's last frame.

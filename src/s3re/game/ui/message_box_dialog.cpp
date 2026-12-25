@@ -142,10 +142,8 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
     }
 }
 
-extern "C" CMessageBox* __fastcall CMessageBox_ConstructPart(CMessageBox* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphics,
-                                                             const msvc6::String* title, msvc6::String* text,
-                                                             std::uint32_t flags,
-                                                             std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CMessageBox, CMessageBox_ConstructPart, gfx::CGraphicsData* graphics, const msvc6::String* title,
+                    msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
 
 // Purpose: Builds the menus' message box: a title text, optionally an OK
 // and a Cancel button and an input field whose text OK writes back into

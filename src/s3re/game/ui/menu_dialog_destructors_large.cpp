@@ -121,7 +121,7 @@ CCampaignDialog::~CCampaignDialog() noexcept(false) {
     }
 }
 
-extern "C" void __fastcall CCampaignDialog_DestroyPart(ui::ElementThis<CCampaignDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CCampaignDialog>, CCampaignDialog_DestroyPart);
 
 // Purpose: Destroys the campaign selection dialog: stops the briefing's
 // audio, then its buttons and text views.
@@ -138,7 +138,7 @@ CMapSelectDialog::~CMapSelectDialog() noexcept(false) {
     delete map2654;
 }
 
-extern "C" void __fastcall CMapSelectDialog_DestroyPart(ui::ElementThis<CMapSelectDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CMapSelectDialog>, CMapSelectDialog_DestroyPart);
 
 // Purpose: Destroys the map selection dialog: its map files, texts, name
 // lists and controls.
@@ -155,7 +155,7 @@ CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
     map_file = nullptr;
 }
 
-extern "C" void __fastcall CGameSetupDialog_DestroyPart(ui::ElementThis<CGameSetupDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CGameSetupDialog>, CGameSetupDialog_DestroyPart);
 
 // Purpose: Destroys the game setup dialog: its map file, the map's team
 // setups, texts and lists, then its controls.
@@ -167,7 +167,7 @@ CMainMenu::~CMainMenu() noexcept(false) {
     S3RE_PART_FUNCTION(CMainMenu_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CMainMenu_DestroyPart(ui::ElementThis<CMainMenu>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CMainMenu>, CMainMenu_DestroyPart);
 
 // Purpose: Destroys the main menu's buttons and texts.
 void __fastcall CMainMenu_Destroy(ui::ElementThis<CMainMenu>* self, void*) {
@@ -178,7 +178,7 @@ CNationSelectDialog::~CNationSelectDialog() noexcept(false) {
     S3RE_PART_FUNCTION(CNationSelectDialog_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CNationSelectDialog_DestroyPart(ui::ElementThis<CNationSelectDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CNationSelectDialog>, CNationSelectDialog_DestroyPart);
 
 // Purpose: Destroys the nation (race) selection dialog's buttons and texts.
 void __fastcall CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>* self, void*) {
@@ -189,7 +189,7 @@ CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {
     S3RE_PART_FUNCTION(CGameLaunchDialog_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CGameLaunchDialog_DestroyPart(ui::ElementThis<CGameLaunchDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CGameLaunchDialog>, CGameLaunchDialog_DestroyPart);
 
 // Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
 // player list.
@@ -234,7 +234,7 @@ CConnectionDialog::~CConnectionDialog() noexcept(false) {
     ReleaseNetThread(*shared);
 }
 
-extern "C" void __fastcall CConnectionDialog_DestroyPart(ui::ElementThis<CConnectionDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CConnectionDialog>, CConnectionDialog_DestroyPart);
 
 // Purpose: Destroys the network connection dialog: its controls, sends the
 // net thread back to idle unless a game is being joined or hosted, then

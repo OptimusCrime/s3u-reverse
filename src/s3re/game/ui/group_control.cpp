@@ -59,8 +59,7 @@ ui::CGroupControl::CGroupControl(RECT place)
     S3RE_ORIGINAL_VTABLE(Element(), kCGroupControl_element);
 }
 
-extern "C" ui::CGroupControl* __fastcall CGroupControl_ConstructPart(ui::CGroupControl* self, S3RE_PART_EDX(void* edx) RECT place,
-                                                                     std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, RECT place, std::uint32_t mostDerived);
 
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).

@@ -241,9 +241,12 @@ std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CDirectInputException* __fastcall DirectX_CDirectInputException_ConstructPart(framework::CDirectInputException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
-framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_ConstructPart(framework::CDirectPlayException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
-framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_ConstructPart(framework::CDirectDrawException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CDirectInputException, DirectX_CDirectInputException_ConstructPart, std::int32_t hr,
+                    const char* where, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CDirectPlayException, DirectX_CDirectPlayException_ConstructPart, std::int32_t hr,
+                    const char* where, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CDirectDrawException, DirectX_CDirectDrawException_ConstructPart, std::int32_t hr,
+                    const char* where, std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x005b9160, DirectX_CDirectInputException_Construct, decltype(&DirectX_CDirectInputException_Construct),

@@ -268,6 +268,20 @@ Ios* IosOfWhole(Stream* stream) {
     return reinterpret_cast<Ios*>(IosPlace(stream));
 }
 
+// Destroys a whole stream: its class's part with `destroyPart`, then the ios
+// base with `destroyIos` (the original's two calls); in the 64-bit build the
+// class's destructor, which does both.
+template <typename Stream, typename DestroyPart, typename DestroyIos>
+__forceinline void DestroyWholeStream(Stream* stream, [[maybe_unused]] DestroyPart destroyPart,
+                                      [[maybe_unused]] DestroyIos destroyIos) {
+#ifdef _WIN64
+    stream->Stream::~Stream();
+#else
+    destroyPart(IosPlace(stream), nullptr);
+    destroyIos(IosOfWhole(stream), nullptr);
+#endif
+}
+
 // The family's functions (S3.EXE addresses). Names follow MSVCIRT.
 namespace addr {
 inline S3RE_CODE_CONSTANT std::uintptr_t kOstreamPutChar = S3RE_CODE(0x0061c4f0, Host_Ostream_PutChar);        // ostream::operator<<(unsigned char)

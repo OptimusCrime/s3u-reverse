@@ -246,12 +246,10 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
 // The constructors under their second names (S3RE_PART_FUNCTION), with the
 // hidden last argument.
 extern "C" {
-CFTPThread* __fastcall FTPThread_ConstructFilesPart(CFTPThread* self, S3RE_PART_EDX(void* edx) const String* url,
-                                                    const VectorBase* files, const VectorBase* sizes,
-                                                    std::uint32_t owner, std::uint32_t mostDerived) noexcept(false);
-CFTPThread* __fastcall FTPThread_ConstructFilePart(CFTPThread* self, S3RE_PART_EDX(void* edx) const String* url,
-                                                   std::uint32_t value, std::uint32_t owner,
-                                                   std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilesPart, const String* url, const VectorBase* files,
+                    const VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilePart, const String* url, std::uint32_t value,
+                    std::uint32_t owner, std::uint32_t mostDerived);
 }
 
 // Purpose: Sets up the lobby's FTP download thread for a list of files on

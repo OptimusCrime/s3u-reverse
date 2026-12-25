@@ -139,9 +139,12 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CProgrammingError* __fastcall Win32_CProgrammingError_ConstructPart(framework::CProgrammingError* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
-framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_ConstructPart(framework::CAssertmentFailed* self, S3RE_PART_EDX(void* edx) const char* expression, const char* file, std::uint32_t line, std::uint32_t mostDerived) noexcept(false);
-framework::COutOfMemory* __fastcall Win32_COutOfMemory_ConstructPart(framework::COutOfMemory* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CProgrammingError, Win32_CProgrammingError_ConstructPart, const String* msg,
+                    std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CAssertmentFailed, Win32_CAssertmentFailed_ConstructPart, const char* expression,
+                    const char* file, std::uint32_t line, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::COutOfMemory, Win32_COutOfMemory_ConstructPart, const String* msg,
+                    std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x00614eb0, Win32_CProgrammingError_Construct, decltype(&Win32_CProgrammingError_Construct), Original_Win32_CProgrammingError_Construct,

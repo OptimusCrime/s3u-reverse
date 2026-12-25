@@ -22,6 +22,7 @@ set(S3RE_SOURCES
     host/game_texts.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
+    host/code_targets.cpp
     host/data_pointers.cpp
 
     # test/: the differential test harness
@@ -54,6 +55,7 @@ set(S3RE_SOURCES
     msvc6/thunks.cpp
     msvc6/thunks_adjustor.cpp
     msvc6/class_data.cpp
+    msvc6/virtual_base.cpp
     msvc6/vtable_tables.cpp
     msvc6/vtable_tables_tests.cpp
     msvc6/thunks_vtordisp.cpp
@@ -997,6 +999,9 @@ if(S3RE_DIRECT_CALLS)
         # Win32::CThread::Execute catches Windows exceptions too (its
         # translator, catch (...)): the file says why.
         set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
+        # Every variable by itself for the linker: with /OPT:REF a function only a
+        # hook's variables name is left out (hooks.h).
+        target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
         # A pointer cut to 32 bits, or made from them, is an error.
         target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
     endif()

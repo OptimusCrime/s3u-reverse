@@ -198,11 +198,8 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     AddCampaignMissions(this);
 }
 
-extern "C" CCampaignDialog* __fastcall CCampaignDialog_ConstructPart(CCampaignDialog* self, S3RE_PART_EDX(void* edx)
-                                                                     gfx::CGraphicsData* graphicsData,
-                                                                     menus::CDrawThread* drawThread,
-                                                                     std::int32_t mission,
-                                                                     std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CCampaignDialog, CCampaignDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
+                    menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
 
 // Purpose: Builds the screen before a campaign mission: its briefing and a
 // second text, a picture of the campaign, start and back buttons; asks

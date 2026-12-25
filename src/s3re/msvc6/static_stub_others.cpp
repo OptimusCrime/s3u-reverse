@@ -228,8 +228,8 @@ namespace {
 // ios::~ios 0x61cb9e`: the stream part's destructor, then the ios base's.
 // The stubs leave ~ios's EAX, which exit() ignores.
 void DestroyStream(old_ios::OstreamWithassign* stream) {
-    S3RE_CALL(0x0061c88b, old_ios::Host_OstreamWithassign_Dtor)(old_ios::IosPlace(stream), nullptr);
-    S3RE_CALL(0x0061cb9e, old_ios::Host_Ios_Dtor)(old_ios::IosOfWhole(stream), nullptr);
+    old_ios::DestroyWholeStream(stream, S3RE_CALL(0x0061c88b, old_ios::Host_OstreamWithassign_Dtor),
+                                S3RE_CALL(0x0061cb9e, old_ios::Host_Ios_Dtor));
 }
 
 }  // namespace

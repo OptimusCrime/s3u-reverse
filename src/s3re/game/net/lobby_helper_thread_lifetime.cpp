@@ -226,11 +226,9 @@ HelperThread::~HelperThread() noexcept(false) {
 // Both under their second names (S3RE_PART_FUNCTION). The destructor gets the
 // CThread, the hooked function its CWin32Handle part.
 extern "C" {
-HelperThread* __fastcall HelperThread_ConstructPart(HelperThread* self, S3RE_PART_EDX(void* edx)
-                                                    lobby_protocol::LobbyProtocol* protocol,
-                                                    lobby::LobbySession* session, framework::CCriticalSection* lock,
-                                                    std::uint32_t mostDerived) noexcept(false);
-void __fastcall HelperThread_DestroyPart(framework::CThread* self) noexcept(false);
+S3RE_CONSTRUCT_PART(HelperThread, HelperThread_ConstructPart, lobby_protocol::LobbyProtocol* protocol,
+                    lobby::LobbySession* session, framework::CCriticalSection* lock, std::uint32_t mostDerived);
+S3RE_DESTROY_PART(framework::CThread, HelperThread_DestroyPart);
 }
 
 // Purpose: constructor of the lobby client's worker thread (it serves the

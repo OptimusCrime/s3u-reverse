@@ -335,7 +335,8 @@ using PlayerFullFn = decltype(&LobbyClient_CPlayer_ConstructFull);
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_ConstructPart(lobby::CLobbyClientError* self, S3RE_PART_EDX(void* edx) msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(lobby::CLobbyClientError, LobbyClient_CLobbyClientError_ConstructPart, msvc6::String* text,
+                    std::uint32_t code, std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_LobbyClient_CPlayer_ConstructFull,

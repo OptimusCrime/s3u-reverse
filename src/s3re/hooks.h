@@ -194,6 +194,23 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 #define S3RE_DETAIL_ORIGINAL_ONLY(FnType, address) reinterpret_cast<FnType>(address)
 #endif
 
+#ifdef _WIN64
+// The 64-bit build has no original code to hook and registers nothing: each of
+// these only defines the variables that say which function stands for S3.EXE's
+// address (S3RE_CODE, and host/code_targets.cpp for the function pointers in the
+// game's tables). The linker leaves out every function nothing uses.
+#define S3RE_DETAIL_HOOK(address, name, kind, FnType, original, installed, stats)  \
+    [[maybe_unused]] FnType original = S3RE_DETAIL_ORIGINAL_ONLY(FnType, address); \
+    static_assert(true)
+#define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
+    S3RE_EXPORT_CODE(address, &replacement);                                         \
+    [[maybe_unused]] FnType original = S3RE_DETAIL_ORIGINAL(FnType, address, replacement); \
+    static_assert(true)
+#define S3RE_DETAIL_HOOK_STUB(address, name, kind, FnType, original, initial, installed) \
+    S3RE_EXPORT_CODE(address, installed);                                           \
+    [[maybe_unused]] FnType original = initial;                                     \
+    static_assert(true)
+#else
 // Registers `installed` (the function Detours redirects to) for the hook;
 // `stats` is its call statistics or nullptr.
 #define S3RE_DETAIL_HOOK(address, name, kind, FnType, original, installed, stats)  \
@@ -202,17 +219,6 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         #name, address, kind, reinterpret_cast<void**>(&original),                  \
         reinterpret_cast<void*>(installed), stats}
 
-#ifdef _WIN64
-// The 64-bit build has no original code to hook: a registration only says
-// which function stands for S3.EXE's address (host::CodeTarget, for the
-// function pointers in the game's tables).
-#define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
-    S3RE_EXPORT_CODE(address, &replacement);                                         \
-    [[maybe_unused]] FnType original = S3RE_DETAIL_ORIGINAL(FnType, address, replacement); \
-    static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                  \
-        #name, address, kind, reinterpret_cast<void**>(&original),                   \
-        reinterpret_cast<void*>(&replacement), nullptr}
-#else
 // Same, behind the counting thunk: `replacement` is registered too, for the
 // entry stub that also counts direct calls (CallStats::ran).
 #define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
@@ -223,7 +229,6 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         reinterpret_cast<void*>(&::s3re::hooks::detail::Counting<FnType, &replacement>::Call), \
         &::s3re::hooks::detail::Counting<FnType, &replacement>::stats,               \
         ::s3re::hooks::Counted::Thunk, reinterpret_cast<void*>(&replacement)}
-#endif
 
 // Same, for a hook counted by a stub (Counted::Stub: whether it was called).
 #define S3RE_DETAIL_HOOK_STUB(address, name, kind, FnType, original, initial, installed) \
@@ -234,6 +239,7 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         #name, address, kind, reinterpret_cast<void**>(&original),                  \
         reinterpret_cast<void*>(installed), &s3re_hook_stats_##name,                \
         ::s3re::hooks::Counted::Stub}
+#endif  // _WIN64
 
 // Declares `original` as a pointer to the original function at `address` and
 // registers our `replacement` to run instead of it, behind a counting thunk

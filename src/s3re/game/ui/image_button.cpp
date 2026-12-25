@@ -38,10 +38,9 @@ ui::CImageButton::CImageButton(const RECT* place, std::uint32_t isToggle, std::u
     hover = hoverFrame;
 }
 
-extern "C" ui::CImageButton* __fastcall CImageButton_ConstructPart(
-    ui::CImageButton* self, S3RE_PART_EDX(void* edx) const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile,
-    std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame,
-    std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(ui::CImageButton, CImageButton_ConstructPart, const RECT* place, std::uint32_t isToggle,
+                    std::uint32_t gfxFile, std::uint32_t normalFrame, std::uint32_t pressedFrame,
+                    std::uint32_t hoverFrame, std::uint32_t mostDerived);
 
 // Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const RECT* rect, std::uint32_t toggle,

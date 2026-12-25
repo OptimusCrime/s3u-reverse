@@ -64,9 +64,8 @@ CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, men
     CScreenGroup::AddChild(close_button.Element());
 }
 
-extern "C" CCampaignEndDialog* __fastcall CCampaignEndDialog_ConstructPart(
-    CCampaignEndDialog* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-    std::int32_t picture, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CCampaignEndDialog, CCampaignEndDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
+                    menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
 
 // Purpose: Builds the screen shown when a campaign is finished: a full-screen
 // picture (chosen by `picture` / 8) covered by one invisible button that

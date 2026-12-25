@@ -255,9 +255,8 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     SetLabel(version_text, version);
 }
 
-extern "C" CMainMenu* __fastcall CMainMenu_ConstructPart(CMainMenu* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphicsData,
-                                                         menus::CDrawThread* drawThread,
-                                                         std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CMainMenu, CMainMenu_ConstructPart, gfx::CGraphicsData* graphicsData,
+                    menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 
 // Purpose: Builds the game's main menu: the column of menu buttons
 // (tutorial, campaigns, single player, LAN, options, help, credits, quit and

@@ -202,9 +202,8 @@ CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus
     SetCancelButton(&close_button);
 }
 
-extern "C" CNationSelectDialog* __fastcall CNationSelectDialog_ConstructPart(
-    CNationSelectDialog* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused,
-    std::uint32_t mode, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CNationSelectDialog, CNationSelectDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
+                    menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
 
 // Purpose: Builds the race selection screen (and, by `mode`, two related
 // pages of the same dialog): its buttons, picture buttons and texts, and

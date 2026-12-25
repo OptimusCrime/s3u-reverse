@@ -65,8 +65,10 @@ std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void*
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CException* __fastcall Win32_CException_CopyConstructPart(framework::CException* self, S3RE_PART_EDX(void* edx) const framework::CException* other, std::uint32_t mostDerived) noexcept(false);
-framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstructPart(framework::CRunTimeError* self, S3RE_PART_EDX(void* edx) const framework::CRunTimeError* other, std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(framework::CException, Win32_CException_CopyConstructPart, const framework::CException* other,
+                    std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(framework::CRunTimeError, Win32_CRunTimeError_CopyConstructPart,
+                    const framework::CRunTimeError* other, std::uint32_t mostDerived);
 }
 
 S3RE_HOOK(0x00610690, Win32_CException_CopyConstruct, decltype(&Win32_CException_CopyConstruct), Original_Win32_CException_CopyConstruct,

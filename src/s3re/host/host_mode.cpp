@@ -437,9 +437,18 @@ CrtRegistrar::CrtRegistrar(const char* name, std::uintptr_t address, void* funct
 }
 
 std::uintptr_t CodeTarget(std::uintptr_t address) {
+#ifdef _WIN64
+    std::size_t count = 0;
+    const CodeAddress* const targets = CodeTargets(&count);
+    const CodeAddress* const end = targets + count;
+    const CodeAddress* const found = std::lower_bound(
+        targets, end, address, [](const CodeAddress& target, std::uintptr_t a) { return target.original < a; });
+    return found != end && found->original == address ? *found->ours : 0;
+#else
     const auto it = std::lower_bound(g_functions.begin(), g_functions.end(), address,
                                      [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });
     return it != g_functions.end() && it->address == address ? reinterpret_cast<std::uintptr_t>(it->target) : 0;
+#endif
 }
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS

@@ -187,7 +187,7 @@ ui::CScreenGroup::~CScreenGroup() noexcept(false) {
     watcom::DestroyInPlace(children.get());
 }
 
-extern "C" void __fastcall CScreenGroup_DestroyPart(ui::ElementThis<ui::CScreenGroup>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CScreenGroup>, CScreenGroup_DestroyPart);
 
 // Purpose: Destructor of a container of UI elements (dialogs, screens,
 // grouped controls): takes every child out, then frees its lists.

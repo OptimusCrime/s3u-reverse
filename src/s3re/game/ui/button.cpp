@@ -55,9 +55,8 @@ CButton::~CButton() noexcept(false) {
     }
 }
 
-extern "C" CButton* __fastcall CButton_ConstructPart(CButton* self, S3RE_PART_EDX(void* edx) RECT place, std::uint32_t isToggle,
-                                                     std::uint32_t mostDerived) noexcept(false);
-extern "C" void __fastcall CButton_DestroyPart(ui::ElementThis<CButton>* self) noexcept(false);
+S3RE_CONSTRUCT_PART(CButton, CButton_ConstructPart, RECT place, std::uint32_t isToggle, std::uint32_t mostDerived);
+S3RE_DESTROY_PART(ui::ElementThis<CButton>, CButton_DestroyPart);
 
 // Purpose: Builds a push or toggle button (not pressed, no listeners).
 s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, RECT rect, std::uint32_t toggle,

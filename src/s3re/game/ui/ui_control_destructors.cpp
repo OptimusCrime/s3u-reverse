@@ -87,7 +87,7 @@ ui::CGroupControl::~CGroupControl() noexcept(false) {
     S3RE_PART_FUNCTION(CGroupControl_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CGroupControl_DestroyPart(ui::ElementThis<ui::CGroupControl>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CGroupControl>, CGroupControl_DestroyPart);
 
 // Purpose: Destructor of a control that contains other elements (buttons
 // of a scroll bar, a list's rows...).
@@ -100,7 +100,7 @@ ui::CDialog::~CDialog() noexcept(false) {
     S3RE_PART_FUNCTION(CDialog_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CDialog_DestroyPart(ui::ElementThis<ui::CDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CDialog>, CDialog_DestroyPart);
 
 // Purpose: Destructor of a dialog window of the menus.
 void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* /*edx*/) {
@@ -113,7 +113,7 @@ ui::CScreen::~CScreen() noexcept(false) {
     watcom::DestroyInPlace(messages.get());
 }
 
-extern "C" void __fastcall CScreen_DestroyPart(ui::ElementThis<ui::CScreen>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CScreen>, CScreen_DestroyPart);
 
 // Purpose: Destructor of a whole menu screen: its queued messages, then the
 // container.
@@ -138,10 +138,10 @@ ui::CTextView::~CTextView() noexcept(false) {
     text.Destroy();
 }
 
-extern "C" void __fastcall CTextView_DestroyPart(ui::ElementThis<ui::CTextView>* self) noexcept(false);
-extern "C" void __fastcall CVScrollBar_DestroyPart(ui::ElementThis<CVScrollBar>* self) noexcept(false);
-extern "C" void __fastcall CProgressBar_DestroyPart(ui::ElementThis<ui::CProgressBar>* self) noexcept(false);
-extern "C" void __fastcall CUpDown_DestroyPart(ui::ElementThis<CUpDown>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CTextView>, CTextView_DestroyPart);
+S3RE_DESTROY_PART(ui::ElementThis<CVScrollBar>, CVScrollBar_DestroyPart);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CProgressBar>, CProgressBar_DestroyPart);
+S3RE_DESTROY_PART(ui::ElementThis<CUpDown>, CUpDown_DestroyPart);
 
 // Purpose: Destructor of a scroll bar: its four buttons, then the control.
 void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void* /*edx*/) {

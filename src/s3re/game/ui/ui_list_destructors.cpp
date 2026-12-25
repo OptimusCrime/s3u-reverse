@@ -93,8 +93,8 @@ CDropdown::~CDropdown() noexcept(false) {
     S3RE_PART_FUNCTION(CDropdown_DestroyPart, 4);
 }
 
-extern "C" void __fastcall CListBox_DestroyPart(ui::ElementThis<ui::CListBox>* self) noexcept(false);
-extern "C" void __fastcall CDropdown_DestroyPart(ui::ElementThis<CDropdown>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CListBox>, CListBox_DestroyPart);
+S3RE_DESTROY_PART(ui::ElementThis<CDropdown>, CDropdown_DestroyPart);
 
 // Purpose: Destructor of a list box: its items, its scroll bar, then the
 // control.
@@ -118,7 +118,7 @@ ui::CListView::~CListView() noexcept(false) {
     Clear();
 }
 
-extern "C" void __fastcall CListView_DestroyPart(ui::ElementThis<ui::CListView>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CListView>, CListView_DestroyPart);
 
 // Purpose: Destructor of a list view (the multi-column lists of the menus):
 // its cells, rows, scroll bar, cell dictionary and column/line vectors, then

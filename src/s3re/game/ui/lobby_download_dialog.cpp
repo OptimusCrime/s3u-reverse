@@ -266,11 +266,8 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 
 namespace s3re::game::ui {
 
-extern "C" CDownloadDialog* __fastcall CDownloadDialog_ConstructPart(CDownloadDialog* self, S3RE_PART_EDX(void* edx)
-                                                                     gfx::CGraphicsData* graphics,
-                                                                     menus::CDrawThread* drawThread,
-                                                                     MenuSharedData* sharedData,
-                                                                     std::uint32_t mostDerived) noexcept(false);
+S3RE_CONSTRUCT_PART(CDownloadDialog, CDownloadDialog_ConstructPart, gfx::CGraphicsData* graphics,
+                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t mostDerived);
 
 // Purpose: Builds the dialog shown while a game update is downloaded from
 // the lobby's FTP servers, and starts the thread that downloads it.

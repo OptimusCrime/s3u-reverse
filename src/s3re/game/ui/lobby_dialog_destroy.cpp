@@ -135,7 +135,7 @@ CLobbyDialog::~CLobbyDialog() noexcept(false) {
     CloseTransfer(this);
 }
 
-extern "C" void __fastcall CLobbyDialog_DestroyPart(ui::ElementThis<CLobbyDialog>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<CLobbyDialog>, CLobbyDialog_DestroyPart);
 
 // Purpose: Destroys the lobby's main screen: empties the lobby lists, hides
 // its sub-dialogs, logs off the lobby (clearing the stored login) when

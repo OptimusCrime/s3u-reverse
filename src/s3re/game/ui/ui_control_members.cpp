@@ -397,7 +397,7 @@ ui::CEditControl::~CEditControl() noexcept(false) {
     text.res = 0;
 }
 
-extern "C" void __fastcall CEditControl_DestroyPart(ui::ElementThis<ui::CEditControl>* self) noexcept(false);
+S3RE_DESTROY_PART(ui::ElementThis<ui::CEditControl>, CEditControl_DestroyPart);
 
 // Purpose: Destroys an edit field: releases its text, then the control.
 void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*) {
