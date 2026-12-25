@@ -6,7 +6,12 @@
 #include "platform/platform.h"
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace s3re::portable {
 namespace {
@@ -51,6 +56,7 @@ char32_t Upper(char32_t c) {
     case 0x0161:
     case 0x017e: return c - 1;
     case 0xff: return 0x0178;
+    case 0x0192: return 0x0191;
     default: return c;
     }
 }
@@ -60,6 +66,15 @@ WORD KindOf(char32_t c) {
     constexpr WORD kUpper = 1, kLower = 2, kDigit = 4, kSpace = 8, kPunctuation = 0x10, kControl = 0x20, kBlank = 0x40,
                    kHex = 0x80, kLetter = 0x100, kDefined = 0x200;
     WORD kind = kDefined;
+    if (c == 0x20ac || c == 0x2c6 || c == 0x2dc || c == 0x2122) {
+        return kind;  // (signs newer than this function)
+    }
+    if (c == 0xad) {
+        return kind | kControl | kPunctuation;
+    }
+    if (c == 0xaa || c == 0xba || c == 0xb5) {
+        return kind | kLower | kLetter | kPunctuation;
+    }
     if (c < 0x20 || (c >= 0x7f && c < 0xa0)) {
         kind |= kControl;
         if ((c >= 9 && c <= 13) || c == 0x85) {
@@ -74,7 +89,7 @@ WORD KindOf(char32_t c) {
         kind |= kDigit | kHex;
     } else if (Lower(c) != c) {
         kind |= kUpper | kLetter;
-    } else if (Upper(c) != c || c == 0xdf || c == 0xaa || c == 0xba || c == 0x0192) {
+    } else if (Upper(c) != c || c == 0xdf || c == 0x0192) {
         kind |= kLower | kLetter;
     } else {
         kind |= kPunctuation;
@@ -97,28 +112,112 @@ int LengthWithEnd(const Char* text) {
     return length + 1;
 }
 
-// Windows' language rules reduced to the letters: first without case, then small
-// letters before capitals.
-template <typename Get>
-int Compare(DWORD flags, int countA, int countB, Get get) {
-    for (const bool capitals : {false, true}) {
-        if (capitals && (flags & NORM_IGNORECASE) != 0) {
-            break;
-        }
-        for (int k = 0; k < countA && k < countB; ++k) {
-            const char32_t a = get(0, k);
-            const char32_t b = get(1, k);
-            const char32_t left = capitals ? static_cast<char32_t>(Lower(a) != a) : Lower(a);
-            const char32_t right = capitals ? static_cast<char32_t>(Lower(b) != b) : Lower(b);
-            if (left != right) {
-                return left < right ? CSTR_LESS_THAN : CSTR_GREATER_THAN;
-            }
-        }
-        if (countA != countB) {
-            return countA < countB ? CSTR_LESS_THAN : CSTR_GREATER_THAN;
+// How Windows sorts texts (all of code page 1252; portable_system_check.exe compares):
+// first by the plain letters, then by accents, then small letters before capitals, and last
+// by the signs that count for nothing before (hyphens, apostrophes, control characters).
+struct Weight {
+    std::uint16_t letters[2] = {};  // 0: none; two for a letter that stands for two ("æ")
+    std::uint8_t accent = 0;
+    std::uint8_t form = 0;     // 1: a capital, 2: a raised one ("²")
+    std::uint8_t ignored = 0;  // its place among the signs that count last
+};
+
+std::array<Weight, 256> MakeWeights() {
+    constexpr std::string_view kIgnored =
+        "\xad\x01\x02\x03\x04\x05\x06\x07\x08\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x7f'-\x96\x97";
+    constexpr std::string_view kSigns =
+        " \xa0\t\n\v\f\r!\"#$%&()*,./:;?@[\\]^_`{|}~\xa1\xa6\xa8\xaf\xb4\xb8\xbf\x98\x91\x92\x82\x93\x94\x84\x8b\x9b\xa2\xa3\xa4"
+        "\xa5\x80+<=>\xb1\xab\xbb\xd7\xf7\xa7\xa9\xac\xae\xb0\xb5\xb6\xb7\x85\x86\x87\x95\x89\x81"
+        "0\xbc\xbd\xbe" "123456789abcdefghijklmnopqrstuvwxyz";
+    // Each letter's forms with accents, small and capital, in Windows' order.
+    constexpr std::string_view kAccents[] = {
+        "a\xe1\xc1\xe0\xc0\xe2\xc2\xe4\xc4\xe3\xc3\xe5\xc5", "c\xe7\xc7", "d\xf0\xd0", "e\xe9\xc9\xe8\xc8\xea\xca\xeb\xcb",
+        "f\x83\x83", "i\xed\xcd\xec\xcc\xee\xce\xef\xcf", "n\xf1\xd1", "o\xf3\xd3\xf2\xd2\xf4\xd4\xf6\xd6\xf5\xd5\xf8\xd8",
+        "s\x9a\x8a", "u\xfa\xda\xf9\xd9\xfb\xdb\xfc\xdc", "y\xfd\xdd\xff\x9f", "z\x9e\x8e"};
+    struct Pair {
+        char sign;
+        char letters[2];
+        std::uint8_t form;
+    };
+    constexpr Pair kPairs[] = {{'\xe6', {'a', 'e'}, 0}, {'\xc6', {'a', 'e'}, 1}, {'\x9c', {'o', 'e'}, 0},
+                               {'\x8c', {'o', 'e'}, 1}, {'\xfe', {'t', 'h'}, 0}, {'\xde', {'t', 'h'}, 1},
+                               {'\xdf', {'s', 's'}, 0}, {'\x99', {'t', 'm'}, 2}, {'\xaa', {'a', '\0'}, 2},
+                               {'\xba', {'o', '\0'}, 2}, {'\xb9', {'1', '\0'}, 2}, {'\xb2', {'2', '\0'}, 2},
+                               {'\xb3', {'3', '\0'}, 2}};
+    std::array<Weight, 256> weights;
+    const auto of = [&](char c) -> Weight& { return weights[static_cast<unsigned char>(c)]; };
+    for (std::size_t k = 0; k < kIgnored.size(); ++k) {
+        of(kIgnored[k]).ignored = static_cast<std::uint8_t>(k + 1);
+    }
+    for (std::size_t k = 0; k < kSigns.size(); ++k) {
+        of(kSigns[k]).letters[0] = static_cast<std::uint16_t>(k + 1);
+    }
+    for (const char unused : {'\x8d', '\x8f', '\x90', '\x9d'}) {
+        of(unused) = of('\x81');
+    }
+    of('\x88') = of('^');
+    for (char c = 'a'; c <= 'z'; ++c) {
+        of(static_cast<char>(c - 0x20)) = of(c);
+        of(static_cast<char>(c - 0x20)).form = 1;
+    }
+    for (const std::string_view row : kAccents) {
+        for (std::size_t k = 1; k < row.size(); ++k) {
+            of(row[k]) = of(row[0]);
+            of(row[k]).accent = static_cast<std::uint8_t>((k + 1) / 2);
+            of(row[k]).form = k % 2 == 0 && row[k] != row[k - 1] ? 1 : 0;
         }
     }
-    return CSTR_EQUAL;
+    for (const Pair& pair : kPairs) {
+        of(pair.sign) = {{of(pair.letters[0]).letters[0], pair.letters[1] == '\0' ? std::uint16_t{0} : of(pair.letters[1]).letters[0]},
+                         0, pair.form, 0};
+    }
+    return weights;
+}
+
+// A letter code page 1252 doesn't have comes after all others, by its number.
+template <typename Get>
+int Compare(DWORD flags, int countA, int countB, Get get) {
+    static const std::array<Weight, 256> kWeights = MakeWeights();
+    struct Side {
+        std::vector<std::uint32_t> letters;
+        std::vector<std::uint8_t> accents;
+        std::vector<std::uint8_t> forms;
+        std::vector<std::pair<std::size_t, std::uint8_t>> ignored;  // where, which
+    };
+    Side sides[2];
+    for (const int side : {0, 1}) {
+        Side& own = sides[side];
+        for (int k = 0; k < (side == 0 ? countA : countB); ++k) {
+            const char32_t c = get(side, k);
+            const int narrow = NarrowOf(c);
+            if (narrow < 0) {
+                own.letters.push_back(0x10000 + c);
+                own.accents.push_back(0);
+                own.forms.push_back(0);
+                continue;
+            }
+            const Weight& weight = kWeights[static_cast<std::size_t>(narrow)];
+            if (weight.ignored != 0) {
+                own.ignored.emplace_back(own.letters.size(), weight.ignored);
+            }
+            for (const std::uint16_t letter : weight.letters) {
+                if (letter != 0) {
+                    own.letters.push_back(letter);
+                    own.accents.push_back(weight.accent);
+                    own.forms.push_back(weight.form);
+                }
+            }
+        }
+        if ((flags & NORM_IGNORECASE) != 0) {
+            std::replace(own.forms.begin(), own.forms.end(), std::uint8_t{1}, std::uint8_t{0});
+        }
+    }
+    const auto order = [](const auto& a, const auto& b) { return a < b ? -1 : b < a ? 1 : 0; };
+    int result = order(sides[0].letters, sides[1].letters);
+    result = result != 0 ? result : order(sides[0].accents, sides[1].accents);
+    result = result != 0 ? result : order(sides[0].forms, sides[1].forms);
+    result = result != 0 ? result : order(sides[0].ignored, sides[1].ignored);
+    return result < 0 ? CSTR_LESS_THAN : result > 0 ? CSTR_GREATER_THAN : CSTR_EQUAL;
 }
 
 const char* LocaleText(LCTYPE type) {

@@ -39,16 +39,30 @@ struct Key {
     std::string name;
     std::vector<std::shared_ptr<Key>> keys;
     std::vector<Value> values;
+    DWORD longestKey = 0;  // of all keys and values it ever had, as Windows counts
+    DWORD longestName = 0;
+    DWORD longestValue = 0;
 
     std::shared_ptr<Key> Find(const std::string& wanted) const {
         const auto it = std::find_if(keys.begin(), keys.end(), [&](const auto& k) { return SameLetters(k->name, wanted); });
         return it == keys.end() ? nullptr : *it;
     }
+    void Count(const Value& value) {
+        longestName = (std::max)(longestName, static_cast<DWORD>(value.name.size()));
+        longestValue = (std::max)(longestValue, static_cast<DWORD>(value.data.size() * (value.type == REG_SZ ? 2 : 1)));
+    }  // (texts are kept with 16 bits a letter)
     Value* FindValue(const std::string& wanted) {
         const auto it = std::find_if(values.begin(), values.end(), [&](const Value& v) { return SameLetters(v.name, wanted); });
         return it == values.end() ? nullptr : &*it;
     }
 };
+
+std::string Capitals(std::string text) {
+    for (char& letter : text) {
+        letter = letter >= 'a' && letter <= 'z' ? static_cast<char>(letter - 0x20) : letter;
+    }
+    return text;
+}
 
 std::mutex g_lock;
 std::vector<std::shared_ptr<Key>*> g_open;  // what the handles point to
@@ -173,6 +187,7 @@ std::vector<Root>& Roots() {
                 value.name = Unquoted(line, &at);
                 if (at < line.size() && line[at] == '=') {
                     ReadValue(line.substr(at + 1), &value);
+                    key->Count(value);
                     key->values.push_back(value);
                 }
             }
@@ -241,7 +256,10 @@ std::shared_ptr<Key> Walk(std::shared_ptr<Key> key, const std::string& text, boo
                 if (next == nullptr) {
                     next = std::make_shared<Key>();
                     next->name = name;
-                    key->keys.push_back(next);
+                    key->longestKey = (std::max)(key->longestKey, static_cast<DWORD>(name.size()));
+                    // (in the alphabet's order, as Windows counts them)
+                    const auto before = [](const auto& a, const auto& b) { return Capitals(a->name) < Capitals(b->name); };
+                    key->keys.insert(std::upper_bound(key->keys.begin(), key->keys.end(), next, before), next);
                 }
             }
             key = next;
@@ -352,16 +370,6 @@ LONG RegQueryInfoKeyA(HKEY key, LPSTR keyClass, DWORD* classLength, DWORD*, DWOR
     if (found == nullptr) {
         return ERROR_INVALID_HANDLE;
     }
-    DWORD keyLetters = 0;
-    DWORD nameLetters = 0;
-    DWORD dataBytes = 0;
-    for (const auto& sub : found->keys) {
-        keyLetters = (std::max)(keyLetters, static_cast<DWORD>(sub->name.size()));
-    }
-    for (const Value& value : found->values) {
-        nameLetters = (std::max)(nameLetters, static_cast<DWORD>(value.name.size()));
-        dataBytes = (std::max)(dataBytes, static_cast<DWORD>(value.data.size()));
-    }
     const auto give = [](DWORD* out, DWORD value) {
         if (out != nullptr) {
             *out = value;
@@ -372,11 +380,11 @@ LONG RegQueryInfoKeyA(HKEY key, LPSTR keyClass, DWORD* classLength, DWORD*, DWOR
     }
     give(classLength, 0);
     give(subKeys, static_cast<DWORD>(found->keys.size()));
-    give(longestSubKey, keyLetters);
+    give(longestSubKey, found->longestKey);
     give(longestClass, 0);
     give(values, static_cast<DWORD>(found->values.size()));
-    give(longestName, nameLetters);
-    give(longestValue, dataBytes);
+    give(longestName, found->longestName);
+    give(longestValue, found->longestValue);
     give(security, 0);
     if (written != nullptr) {
         *written = {};
@@ -434,6 +442,7 @@ LONG RegSetValueExA(HKEY key, LPCSTR name, DWORD, DWORD type, const BYTE* data, 
     }
     value->type = type;
     value->data.assign(data, data + size);
+    found->Count(*value);
     g_changed = true;
     return ERROR_SUCCESS;
 }

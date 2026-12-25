@@ -1,5 +1,5 @@
 {
-  "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
+  "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, windows, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
   "updated": "2026-12-25",
   "phases": [
     {
@@ -75,7 +75,8 @@
         {
           "title": "Cross-platform layer",
           "status": "current",
-          "summary": "The Windows functions the game calls, all in one table, replaced by a portable layer (for example SDL). The whole game already runs on Windows that way, with all of the system behind one small interface; 261 in-game pictures and every simulation are identical to the original. Not yet built for another system (docs/portable_plan.md)."
+          "tab": "windows",
+          "summary": "All Windows-specific code replaced by code for every system, still building on Windows to compare the two: first SDL and FreeType for window, input, sound and letters, then the Windows names in the game's own code. Building for macOS and Linux follows once all of it is gone (docs/portable_plan.md)."
         },
         {
           "title": "macOS port",
