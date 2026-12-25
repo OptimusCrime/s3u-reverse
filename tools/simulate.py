@@ -42,7 +42,7 @@ import trace_cache  # noqa: E402
 
 
 # The settings of the portable program (tools/build_clang.py --portable), which
-# doesn't read the registry: src/portable/windows_registry.cpp. Those of the
+# doesn't read the registry: src/portable/system/registry.cpp. Those of the
 # installation the original's traces were made with; both add-ons are there.
 SETTINGS = "[HKEY_LOCAL_MACHINE\\SOFTWARE\\BlueByte\\Siedler3\\1.0\\General]\n" + "".join(
     f'"{name}"=dword:{value:08x}\n' for name, value in {

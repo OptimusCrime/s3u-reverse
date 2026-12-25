@@ -12,10 +12,8 @@
 
 #include <cstring>
 
-inline DWORD GetLastError() { return s3re::LastSystemError(); }
 inline void SetLastError(DWORD error) { s3re::SetLastSystemError(error); }
 inline DWORD GetEnvironmentVariableA(LPCSTR name, LPSTR value, DWORD size) { return s3re::LauncherOption(name, value, size); }
-inline HANDLE GetCurrentProcess() { return s3re::ThisProgram(); }
 inline DWORD GetCurrentProcessId() { return 1; }
 inline DWORD GetCurrentThreadId() { return s3re::ThisThreadNumber(); }
 inline DWORD GetModuleFileNameA(HMODULE, LPSTR buffer, DWORD size) {  // (null: this program's, not S3.EXE's)

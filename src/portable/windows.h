@@ -36,10 +36,7 @@ using BOOL = std::int32_t;
 using ATOM = std::uint16_t;
 using HRESULT = std::int32_t;
 using COLORREF = std::uint32_t;
-using LONGLONG = std::int64_t;
 using LONG64 = std::int64_t;
-using ULONGLONG = std::uint64_t;
-using DWORD64 = std::uint64_t;
 using LONG_PTR = std::intptr_t;
 using ULONG_PTR = std::uintptr_t;
 using UINT_PTR = std::uintptr_t;
@@ -56,9 +53,6 @@ using LPDWORD = DWORD*;
 using LPBYTE = BYTE*;
 using LPWSTR = wchar_t*;
 using LPCWSTR = const wchar_t*;
-using LCID = DWORD;
-using LCTYPE = DWORD;
-using FARPROC = LONG_PTR (*)();
 
 constexpr BOOL FALSE = 0;
 constexpr BOOL TRUE = 1;
@@ -70,7 +64,6 @@ using HANDLE = void*;
     using name = name##__*
 S3RE_DECLARE_HANDLE(HWND);
 S3RE_DECLARE_HANDLE(HINSTANCE);
-S3RE_DECLARE_HANDLE(HKEY);
 S3RE_DECLARE_HANDLE(HDC);
 S3RE_DECLARE_HANDLE(HICON);
 S3RE_DECLARE_HANDLE(HBRUSH);
@@ -113,11 +106,6 @@ using GUID = _GUID;
 using IID = GUID;
 using REFGUID = const GUID&;
 using REFIID = const IID&;
-
-struct FILETIME {
-    DWORD dwLowDateTime;
-    DWORD dwHighDateTime;
-};
 
 struct SYSTEMTIME {
     WORD wYear;
@@ -166,61 +154,7 @@ struct IUnknown {
 #define EXCEPTION_CONTINUE_SEARCH 0
 #endif
 
-// The processor's state and the record of an exception: only passed on.
-struct _EXCEPTION_RECORD {
-    DWORD ExceptionCode;
-    DWORD ExceptionFlags;
-    _EXCEPTION_RECORD* ExceptionRecord;
-    void* ExceptionAddress;
-    DWORD NumberParameters;
-    ULONG_PTR ExceptionInformation[15];
-};
-using EXCEPTION_RECORD = _EXCEPTION_RECORD;
-struct _CONTEXT {
-    DWORD ContextFlags;
-};
-using CONTEXT = _CONTEXT;
-struct _EXCEPTION_POINTERS {
-    EXCEPTION_RECORD* ExceptionRecord;
-    CONTEXT* ContextRecord;
-};
-using EXCEPTION_POINTERS = _EXCEPTION_POINTERS;
-
-// Files and memory-mapped files.
-inline const HANDLE INVALID_HANDLE_VALUE = reinterpret_cast<HANDLE>(static_cast<LONG_PTR>(-1));
-constexpr DWORD MAX_PATH = 260;
-constexpr DWORD GENERIC_READ = 0x80000000;
-constexpr DWORD GENERIC_WRITE = 0x40000000;
-constexpr DWORD FILE_SHARE_READ = 1;
-constexpr DWORD FILE_SHARE_WRITE = 2;
-constexpr DWORD CREATE_NEW = 1;
-constexpr DWORD CREATE_ALWAYS = 2;
-constexpr DWORD OPEN_EXISTING = 3;
-constexpr DWORD OPEN_ALWAYS = 4;
-constexpr DWORD TRUNCATE_EXISTING = 5;
-constexpr DWORD FILE_ATTRIBUTE_READONLY = 1;
-constexpr DWORD FILE_ATTRIBUTE_NORMAL = 0x80;
-constexpr DWORD INVALID_FILE_ATTRIBUTES = 0xffffffff;
-constexpr DWORD FILE_FLAG_SEQUENTIAL_SCAN = 0x08000000;
-constexpr DWORD FILE_FLAG_WRITE_THROUGH = 0x80000000;
-constexpr DWORD FILE_BEGIN = 0;
-constexpr DWORD FILE_CURRENT = 1;
-constexpr DWORD FILE_END = 2;
-constexpr DWORD FILE_MAP_COPY = 1;
-constexpr DWORD FILE_MAP_READ = 4;
-
-struct WIN32_FIND_DATAA {
-    DWORD dwFileAttributes;
-    FILETIME ftCreationTime;
-    FILETIME ftLastAccessTime;
-    FILETIME ftLastWriteTime;
-    DWORD nFileSizeHigh;
-    DWORD nFileSizeLow;
-    DWORD dwReserved0;
-    DWORD dwReserved1;
-    char cFileName[MAX_PATH];
-    char cAlternateFileName[14];
-};
+constexpr DWORD MAX_PATH = 260;  // of a file's name
 
 // Memory.
 struct MEMORY_BASIC_INFORMATION {
@@ -233,132 +167,22 @@ struct MEMORY_BASIC_INFORMATION {
     DWORD Protect;
     DWORD Type;
 };
-struct SYSTEM_INFO {
-    DWORD dwOemId;
-    DWORD dwPageSize;
-    void* lpMinimumApplicationAddress;
-    void* lpMaximumApplicationAddress;
-    DWORD_PTR dwActiveProcessorMask;
-    DWORD dwNumberOfProcessors;
-    DWORD dwProcessorType;
-    DWORD dwAllocationGranularity;
-    WORD wProcessorLevel;
-    WORD wProcessorRevision;
-};
 constexpr DWORD PAGE_EXECUTE = 0x10;
-constexpr DWORD MEM_RELEASE = 0x8000;
-constexpr DWORD MEM_PRIVATE = 0x20000;
-constexpr DWORD HEAP_ZERO_MEMORY = 8;
-constexpr DWORD IMAGE_SCN_MEM_DISCARDABLE = 0x02000000;
-constexpr DWORD IMAGE_SCN_MEM_EXECUTE = 0x20000000;
-constexpr DWORD IMAGE_SCN_MEM_READ = 0x40000000;
-constexpr DWORD IMAGE_SCN_MEM_WRITE = 0x80000000;
 constexpr DWORD PAGE_NOACCESS = 1;
-constexpr DWORD PAGE_READONLY = 2;
-constexpr DWORD PAGE_READWRITE = 4;
-constexpr DWORD PAGE_WRITECOPY = 8;
-constexpr DWORD PAGE_EXECUTE_READWRITE = 0x40;
-constexpr DWORD PAGE_EXECUTE_WRITECOPY = 0x80;
 constexpr DWORD PAGE_GUARD = 0x100;
 constexpr DWORD MEM_COMMIT = 0x1000;
 constexpr DWORD MEM_RESERVE = 0x2000;
-constexpr DWORD MEM_DECOMMIT = 0x4000;
 
 // Errors and waiting.
 constexpr DWORD ERROR_FILE_NOT_FOUND = 2;
-constexpr DWORD ERROR_PATH_NOT_FOUND = 3;
-constexpr DWORD ERROR_ACCESS_DENIED = 5;
-constexpr DWORD ERROR_NOT_ENOUGH_MEMORY = 8;
-constexpr DWORD ERROR_NO_MORE_FILES = 18;
-constexpr DWORD ERROR_INSUFFICIENT_BUFFER = 122;
 constexpr DWORD INFINITE = 0xffffffff;
-constexpr DWORD ERROR_SUCCESS = 0;
-constexpr DWORD ERROR_INVALID_HANDLE = 6;
-constexpr DWORD ERROR_FILE_EXISTS = 80;
-constexpr DWORD ERROR_INVALID_PARAMETER = 87;
-constexpr DWORD ERROR_ALREADY_EXISTS = 183;
-constexpr DWORD ERROR_ENVVAR_NOT_FOUND = 203;
-constexpr DWORD ERROR_MORE_DATA = 234;
-constexpr DWORD ERROR_NO_MORE_ITEMS = 259;
-constexpr DWORD ERROR_NO_UNICODE_TRANSLATION = 1113;
-constexpr DWORD WAIT_OBJECT_0 = 0;
 constexpr DWORD WAIT_TIMEOUT = 258;
-constexpr DWORD WAIT_FAILED = 0xffffffff;
-constexpr DWORD CREATE_SUSPENDED = 4;
-constexpr DWORD EXCEPTION_ACCESS_VIOLATION = 0xc0000005;
-constexpr DWORD EXCEPTION_BREAKPOINT = 0x80000003;
-constexpr DWORD EXCEPTION_FLT_DENORMAL_OPERAND = 0xc000008d;
-constexpr DWORD EXCEPTION_FLT_DIVIDE_BY_ZERO = 0xc000008e;
-constexpr DWORD EXCEPTION_FLT_INEXACT_RESULT = 0xc000008f;
-constexpr DWORD EXCEPTION_FLT_INVALID_OPERATION = 0xc0000090;
-constexpr DWORD EXCEPTION_FLT_OVERFLOW = 0xc0000091;
-constexpr DWORD EXCEPTION_FLT_STACK_CHECK = 0xc0000092;
-constexpr DWORD EXCEPTION_FLT_UNDERFLOW = 0xc0000093;
-constexpr DWORD EXCEPTION_INT_DIVIDE_BY_ZERO = 0xc0000094;
-constexpr DWORD EXCEPTION_STACK_OVERFLOW = 0xc00000fd;
-
-// A lock: `LockSemaphore` holds ours (windows_objects.cpp).
-struct CRITICAL_SECTION {
-    void* DebugInfo;
-    LONG LockCount;
-    LONG RecursionCount;
-    HANDLE OwningThread;
-    HANDLE LockSemaphore;
-    ULONG_PTR SpinCount;
-};
-
-// Texts and languages (windows_text.cpp).
-constexpr UINT CP_ACP = 0;
-constexpr DWORD MB_PRECOMPOSED = 1;
-constexpr DWORD MB_ERR_INVALID_CHARS = 8;
-constexpr DWORD WC_SEPCHARS = 0x20;
-constexpr DWORD WC_COMPOSITECHECK = 0x200;
-constexpr DWORD CT_CTYPE1 = 1;
-constexpr DWORD LCMAP_LOWERCASE = 0x100;
-constexpr DWORD LCMAP_UPPERCASE = 0x200;
-constexpr DWORD LCID_INSTALLED = 1;
-constexpr DWORD NORM_IGNORECASE = 1;
-constexpr int CSTR_LESS_THAN = 1;
-constexpr int CSTR_EQUAL = 2;
-constexpr int CSTR_GREATER_THAN = 3;
-constexpr LCTYPE LOCALE_IDEFAULTCODEPAGE = 0x0b;
-constexpr LCTYPE LOCALE_SDECIMAL = 0x0e;
-constexpr LCTYPE LOCALE_STHOUSAND = 0x0f;
-constexpr LCTYPE LOCALE_SGROUPING = 0x10;
-constexpr LCTYPE LOCALE_SSHORTDATE = 0x1f;
-constexpr LCTYPE LOCALE_SLONGDATE = 0x20;
-constexpr LCTYPE LOCALE_S1159 = 0x28;
-constexpr LCTYPE LOCALE_S2359 = 0x29;
-constexpr LCTYPE LOCALE_SDAYNAME1 = 0x2a;
-constexpr LCTYPE LOCALE_SABBREVDAYNAME1 = 0x31;
-constexpr LCTYPE LOCALE_SMONTHNAME1 = 0x38;
-constexpr LCTYPE LOCALE_SABBREVMONTHNAME1 = 0x44;
-constexpr LCTYPE LOCALE_SENGLANGUAGE = 0x1001;
-constexpr LCTYPE LOCALE_SENGCOUNTRY = 0x1002;
-constexpr LCTYPE LOCALE_STIMEFORMAT = 0x1003;
-constexpr LCTYPE LOCALE_IDEFAULTANSICODEPAGE = 0x1004;
-struct CPINFO {
-    UINT MaxCharSize;
-    BYTE DefaultChar[2];
-    BYTE LeadByte[12];
-};
-#define LANGIDFROMLCID(locale) (static_cast<WORD>(locale))
 
 struct SECURITY_ATTRIBUTES {
     DWORD nLength;
     LPVOID lpSecurityDescriptor;
     BOOL bInheritHandle;
 };
-
-// The registry.
-inline const HKEY HKEY_CLASSES_ROOT = reinterpret_cast<HKEY>(static_cast<LONG_PTR>(static_cast<LONG>(0x80000000)));
-inline const HKEY HKEY_CURRENT_USER = reinterpret_cast<HKEY>(static_cast<LONG_PTR>(static_cast<LONG>(0x80000001)));
-inline const HKEY HKEY_LOCAL_MACHINE = reinterpret_cast<HKEY>(static_cast<LONG_PTR>(static_cast<LONG>(0x80000002)));
-constexpr DWORD KEY_ALL_ACCESS = 0xf003f;
-constexpr DWORD REG_SZ = 1;
-constexpr DWORD REG_DWORD = 4;
-constexpr DWORD REG_CREATED_NEW_KEY = 1;
-constexpr DWORD REG_OPENED_EXISTING_KEY = 2;
 
 // Windows, messages and message boxes.
 constexpr UINT WM_CREATE = 0x0001;
@@ -515,15 +339,6 @@ struct TEXTMETRICA {
     BYTE tmCharSet;
 };
 
-struct OSVERSIONINFOA {
-    DWORD dwOSVersionInfoSize;
-    DWORD dwMajorVersion;
-    DWORD dwMinorVersion;
-    DWORD dwBuildNumber;
-    DWORD dwPlatformId;
-    char szCSDVersion[128];
-};
-
 // Rectangles: the few functions the game links to.
 inline BOOL SetRect(RECT* rect, int left, int top, int right, int bottom) {
     *rect = {left, top, right, bottom};
@@ -557,13 +372,6 @@ using LPTHREAD_START_ROUTINE = DWORD (*)(LPVOID parameter);
 
 inline LONG InterlockedExchange(volatile LONG* target, LONG value) {
     return __atomic_exchange_n(target, value, __ATOMIC_SEQ_CST);
-}
-inline LONG64 InterlockedExchangeAdd64(volatile LONG64* target, LONG64 value) {
-    return __atomic_fetch_add(target, value, __ATOMIC_SEQ_CST);
-}
-inline void* InterlockedCompareExchangePointer(void* volatile* target, void* value, void* expected) {
-    __atomic_compare_exchange_n(target, &expected, value, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-    return expected;
 }
 
 // The names of functions that are answered under our own (s3re/system).
