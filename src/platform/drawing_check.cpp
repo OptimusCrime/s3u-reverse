@@ -22,8 +22,6 @@
 // From drawing_check_windows.cpp, with Windows' headers.
 void* WindowsFunction(const char* name);
 
-void SetLastError(DWORD) {}  // (of portable/windows_system.cpp, which isn't here)
-
 namespace {
 
 template <typename Fn>

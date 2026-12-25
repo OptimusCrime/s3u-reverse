@@ -2,8 +2,9 @@
 
 #include "log.h"
 
-#include "objects.h"
 #include "system/c_library.h"
+#include "system/texts.h"
+#include "system/times.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -18,7 +19,7 @@ std::mutex g_lock;
 
 }  // namespace
 
-void Open(HMODULE) {
+void Open(void*) {
     char program[1040] = {};
     ProgramPath(program, sizeof(program));
     const auto path = portable::FileOf(program).parent_path() / "s3re.log";
@@ -34,14 +35,13 @@ void Close() {
 }
 
 void Write(const char* format, ...) {
-    SYSTEMTIME now;
-    GetLocalTime(&now);
+    const CalendarTime now = portable::LocalNow();
     std::lock_guard lock(g_lock);
     if (g_file == nullptr) {
         return;
     }
-    std::fprintf(g_file, "%02u:%02u:%02u.%03u [%5u] ", now.wHour, now.wMinute, now.wSecond, now.wMilliseconds,
-                 GetCurrentThreadId());
+    std::fprintf(g_file, "%02u:%02u:%02u.%03u [%5u] ", now.hour, now.minute, now.second, now.milliseconds,
+                 ThisThreadNumber());
     va_list args;
     va_start(args, format);
     std::vfprintf(g_file, format, args);

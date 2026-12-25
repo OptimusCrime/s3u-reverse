@@ -23,6 +23,7 @@
 #include "game/ui/menus_layout.h"
 #include "log.h"
 #include "msvc6/system_c.h"
+#include "system/environment.h"
 
 #include <windows.h>
 #include <ddraw.h>
@@ -159,7 +160,7 @@ void LogSurface(void* surface, const char* label) {
     char dir[MAX_PATH] = {};
     char path[MAX_PATH * 2] = {};
     const char* dump = nullptr;
-    const DWORD length = GetEnvironmentVariableA("S3RE_SCREEN_DUMP", dir, sizeof(dir));
+    const DWORD length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
     if (length > 0 && length < sizeof(dir)) {
         std::snprintf(path, sizeof(path), "%s\\%s.bmp", dir, label);
         dump = path;

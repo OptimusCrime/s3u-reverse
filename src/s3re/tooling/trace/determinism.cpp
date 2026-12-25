@@ -6,6 +6,7 @@
 #include "log.h"
 #include "msvc6/system_c.h"
 #include "msvc6/vtable_tables.h"
+#include "system/environment.h"
 #include "tooling/shutdown.h"
 
 #include <windows.h>
@@ -52,7 +53,7 @@ bool LocalViewSkipped();  // --trace-skip-local-view (below)
 int EnabledState() {
     static const int state = [] {
         char value[64] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_TRACE", value, sizeof(value));
+        const DWORD length = LauncherOption("S3RE_TRACE", value, sizeof(value));
         return (length > 0 && length < sizeof(value) && std::strstr(value, "determinism"))
                    ? 1
                    : 0;
@@ -157,7 +158,7 @@ bool IsDumpTick(std::uint32_t tick) {
     static const Ticks ticks = [] {
         Ticks result;
         char text[256] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_DUMP_TICK", text, sizeof(text));
+        const DWORD length = LauncherOption("S3RE_DUMP_TICK", text, sizeof(text));
         if (length == 0 || length >= sizeof(text)) {
             return result;
         }
@@ -188,7 +189,7 @@ bool IsDumpTick(std::uint32_t tick) {
 FILE* g_headerFile = nullptr;
 
 bool DumpHeadersEnabled() {
-    static const bool value = GetEnvironmentVariableA("S3RE_DUMP_HEADERS", nullptr, 0) > 0;
+    static const bool value = HasLauncherOption("S3RE_DUMP_HEADERS");
     return value;
 }
 
@@ -390,7 +391,7 @@ constexpr std::uint8_t kTileRedrawBit = 0x80;
 bool LocalViewSkipped() {
     static const bool skipped = [] {
         char value[16] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_TRACE_LOCAL_VIEW", value, sizeof(value));
+        const DWORD length = LauncherOption("S3RE_TRACE_LOCAL_VIEW", value, sizeof(value));
         return length > 0 && length < sizeof(value) && std::strcmp(value, "skip") == 0;
     }();
     return skipped;

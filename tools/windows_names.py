@@ -9,7 +9,7 @@
 
 Looks at src/s3re without comments, texts and test code (`*_tests.cpp`, `#if S3RE_WITH_TESTS`,
 test/) and without what stays Windows by nature (host/, tooling/, the DLL itself). A Windows name is
-one that src/portable's headers declare: these have everything the game uses.
+one in tools/windows_names.txt or declared by src/portable's headers: together everything the game used.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src", "s3re")
 PORTABLE = os.path.join(ROOT, "src", "portable")
+NAMES = os.path.join(ROOT, "tools", "windows_names.txt")
 HEADERS = ("windows.h", "windows_not_provided.h", "mmsystem.h", "dinput.h", "shellapi.h")
 WINDOWS_INCLUDE = re.compile(
     r"^\s*#\s*include\s*<(windows|windowsx|mmsystem|excpt|eh|intrin|objbase|unknwn|rpc|shellapi|winsock2|ws2tcpip"
@@ -62,8 +63,9 @@ GROUPS = (
 
 
 def declared() -> set[str]:
-    """The names src/portable's headers declare at the top level."""
-    names = {"_SECURITY_ATTRIBUTES", "tagMSG"}
+    """The names src/portable's headers declare at the top level, and those they declared before the portable
+    program answered them under our own names (windows_names.txt)."""
+    names = {"_SECURITY_ATTRIBUTES", "tagMSG"} | set(open(NAMES, encoding="ascii").read().split())
     for header in HEADERS:
         text = re.sub(r"//.*", "", open(os.path.join(PORTABLE, header), encoding="utf-8").read())
         names |= set(re.findall(r"^using (\w+) =", text, re.M))

@@ -9,9 +9,6 @@
 // The options are the same environment variables as everywhere (S3RE_LOAD_SAVE,
 // S3RE_SEED, S3RE_EXIT_AFTER_TICKS, ...).
 
-#include "objects.h"
-
-#include "game/globals.h"
 #include "host/data_relocation.h"
 #include "host/cd_audio.h"
 #include "host/host_mode.h"
@@ -20,6 +17,8 @@
 #include "log.h"
 #include "game/framework/exceptions.h"
 #include "msvc6/catch_match.h"
+#include "system/start.h"
+#include "system/texts.h"
 #include "tooling/input_inject.h"
 #include "tooling/trace/determinism.h"
 
@@ -28,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -125,23 +125,6 @@ std::uint8_t* PlaceImage(const std::vector<std::uint8_t>& file) {
     return image;
 }
 
-std::string& ImagePath() {
-    static std::string path;
-    return path;
-}
-
-// The game's module is S3.EXE, wherever it was read from. Any other is there but
-// has none of the functions asked for (GetProcAddress): the timers
-// (game/framework/win32_timer.cpp) then use the game's own way without them.
-void* __stdcall GameModuleHandle(const char* name) {
-    static char other = 0;
-    return name == nullptr ? reinterpret_cast<void*>(s3re::host::ImageBase()) : &other;
-}
-
-std::uint32_t __stdcall GameModuleFileName(const void*, char* buffer, std::uint32_t size) {
-    return CopyOut(ImagePath(), buffer, size);
-}
-
 void AtEnd() {
     s3re::host::CheckVariables();
     s3re::trace::CloseDeterminismTrace();
@@ -187,24 +170,21 @@ void StartExitTimer() {
     }).detach();
 }
 
+// An environment variable, as the launcher sets them.
+void SetOption(const char* name, const char* value) {
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    setenv(name, value, 1);
+#endif
+}
+
 int Fail(const char* what) {
     std::fprintf(stderr, "s3re: %s\n", what);
     return 1;
 }
 
 }  // namespace
-
-HMODULE GetModuleHandleA(LPCSTR) { return nullptr; }
-
-// Our own program: the log and the traces are written next to it.
-DWORD GetModuleFileNameA(HMODULE, LPSTR buffer, DWORD size) {
-    static const std::string path = [] {
-        const std::string line = GetCommandLineA();
-        const std::filesystem::path program = FileOf(line.substr(1, line.find('"', 1) - 1).c_str());
-        return GamePath(std::filesystem::absolute(program));
-    }();
-    return CopyOut(path, buffer, size);
-}
 
 int main(int count, char** arguments) {
     SetCommandLine(count, arguments);
@@ -217,7 +197,7 @@ int main(int count, char** arguments) {
 
     const char* const named = std::getenv("S3RE_HOST_IMAGE");
     const std::filesystem::path path = std::filesystem::absolute(FileOf(named != nullptr ? named : "S3.EXE"));
-    ImagePath() = GamePath(path);
+    SetGameFile(GamePath(path));
     std::ifstream stream(path, std::ios::binary);
     const std::vector<std::uint8_t> file{std::istreambuf_iterator<char>(stream), {}};
     if (file.empty()) {
@@ -229,11 +209,9 @@ int main(int count, char** arguments) {
     char block[24];
     std::snprintf(block, sizeof(block), "%llx",
                   static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(PlaceImage(file))));
-    SetEnvironmentVariableA("S3RE_HOST_BLOCK", block);
+    SetOption("S3RE_HOST_BLOCK", block);
 
     s3re::host::CopyOurData();
-    s3re::game::g_importGetModuleHandleA = &GameModuleHandle;
-    s3re::game::g_importGetModuleFileNameA = &GameModuleFileName;
     if (!s3re::host::RelocateOurData()) {
         return Fail("the game's data does not fit this program");
     }

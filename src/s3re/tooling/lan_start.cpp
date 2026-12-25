@@ -97,6 +97,7 @@
 // simulation's results; activation changes are logged ("stay-active:").
 
 #include "game/call.h"
+#include "system/environment.h"
 #include "tooling/lan_start.h"
 
 #include "game/framework/connection_shortcut_methods.h"
@@ -208,7 +209,7 @@ LanState g_lan;  // only touched by the menu thread
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
-    const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
+    const DWORD length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 

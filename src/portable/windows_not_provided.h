@@ -1,14 +1,11 @@
 #pragma once
 
 // Included by windows.h: functions for the screen, windows, the mouse, fonts
-// and sound, to be replaced by a platform layer (docs/portable_plan.md, step
-// 3). windows_not_provided.cpp ends the program with the name of the one
-// called. (The timers are there: windows_objects.cpp.)
+// and sound (windows_drawing.cpp, windows_window.cpp, windows_not_provided.cpp).
 
 HDC BeginPaint(HWND window, PAINTSTRUCT* paint);
 BOOL ClientToScreen(HWND window, POINT* point);
 BOOL ClipCursor(const RECT* rect);
-HRESULT CoCreateInstance(REFGUID id, IUnknown* outer, DWORD context, REFIID interfaceId, void** object);
 HDC CreateCompatibleDC(HDC dc);
 HBITMAP CreateDIBSection(HDC dc, const void* info, UINT usage, void** bits, HANDLE section, DWORD offset);
 HFONT CreateFontA(int height, int width, int escapement, int orientation, int weight, DWORD italic, DWORD underline,
@@ -58,7 +55,6 @@ BOOL EnumWindows(WNDENUMPROC each, LPARAM parameter);
 DWORD GetWindowThreadProcessId(HWND window, DWORD* process);
 BOOL PostMessageA(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
 void PostQuitMessage(int code);
-void RaiseException(DWORD code, DWORD flags, DWORD count, const ULONG_PTR* arguments);
 ATOM RegisterClassA(const WNDCLASSA* windowClass);
 ATOM RegisterClassExA(const WNDCLASSEXA* windowClass);
 int ReleaseDC(HWND window, HDC dc);
@@ -72,16 +68,7 @@ int SetBkMode(HDC dc, int mode);
 HCURSOR SetCursor(HCURSOR cursor);
 COLORREF SetTextColor(HDC dc, COLORREF colour);
 LONG_PTR SetWindowLongPtrA(HWND window, int index, LONG_PTR value);
-BOOL ShellExecuteExA(struct SHELLEXECUTEINFOA* info);
 int ShowCursor(BOOL show);
 BOOL ShowWindow(HWND window, int show);
 BOOL TextOutA(HDC dc, int x, int y, LPCSTR text, int length);
-DWORD timeBeginPeriod(UINT period);
-DWORD timeEndPeriod(UINT period);
-DWORD timeGetTime();
-DWORD timeKillEvent(UINT id);
-DWORD timeSetEvent(UINT delay, UINT resolution, void (*procedure)(UINT, UINT, DWORD_PTR, DWORD_PTR, DWORD_PTR),
-    DWORD_PTR user, UINT flags);
 BOOL TranslateMessage(const MSG* message);
-LONG RpcStringFreeA(BYTE** text);
-LONG UuidToStringA(const GUID* id, BYTE** text);

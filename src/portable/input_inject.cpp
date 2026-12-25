@@ -4,6 +4,7 @@
 #include "tooling/input_inject.h"
 
 #include "objects.h"
+#include "system/environment.h"
 
 #include <atomic>
 
@@ -17,7 +18,7 @@ std::atomic<LONG> g_pointY{0};
 
 void InstallInputInjection() {
     for (const char* const name : {"S3RE_INPUT_SCRIPT", "S3RE_MENU_SCRIPT"}) {
-        if (GetEnvironmentVariableA(name, nullptr, 0) > 0) {
+        if (HasLauncherOption(name)) {
             portable::DropRealInput();
         }
     }

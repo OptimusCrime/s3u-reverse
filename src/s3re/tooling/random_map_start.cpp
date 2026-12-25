@@ -75,6 +75,8 @@
 
 #include "game/fileformats/map_file.h"
 #include "game/call.h"
+#include "system/c_library.h"
+#include "system/environment.h"
 #include "tooling/random_map_start.h"
 
 #include "game/ui/game_settings_new_game.h"
@@ -156,7 +158,7 @@ constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer pla
 // A number from the environment variable `name`, or `fallback` if unset.
 std::uint32_t EnvironmentNumber(const char* name, std::uint32_t fallback) {
     char text[32] = {};
-    const DWORD length = GetEnvironmentVariableA(name, text, sizeof(text));
+    const DWORD length = LauncherOption(name, text, sizeof(text));
     return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10))
                                                  : fallback;
 }
@@ -190,7 +192,7 @@ static_assert(sizeof(MapInfoChunk) == 0x20);
 recording::GameSetup ReadParams() {
     recording::GameSetup params;
     char text[160] = {};
-    const DWORD length = GetEnvironmentVariableA("S3RE_RANDOM_MAP", text, sizeof(text));
+    const DWORD length = LauncherOption("S3RE_RANDOM_MAP", text, sizeof(text));
     if (length == 0 || length >= sizeof(text)) {
         return params;
     }
@@ -322,7 +324,7 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
                 CMapFile* random = MakeRandomMapFile(params);
                 if (random == nullptr) {
                     S3RE_LOG("random-map: out of memory; ending the game");
-                    TerminateProcess(GetCurrentProcess(), 4);
+                    KillProgram(4);
                     return;
                 }
                 S3RE_LOG("random-map: size %u, symmetry %u, field0c %u, seed %u", params.size,
@@ -342,7 +344,7 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
                     S3RE_LOG("random-map: can't set up %u computer players (out of "
                              "memory); ending the game",
                              params.computers);
-                    TerminateProcess(GetCurrentProcess(), 4);
+                    KillProgram(4);
                     return;
                 }
             }

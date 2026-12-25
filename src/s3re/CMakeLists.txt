@@ -1022,7 +1022,8 @@ if(S3RE_PORTABLE)
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(thirdparty/exception_report|game/framework/windows_layouts)\\.cpp$")
     # What the program answers itself (docs/windows_free_plan.md, level 3).
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^system/(languages|registry)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX
+        "^system/(c_library|clock|environment|files|languages|memory|program|registry|threads)\\.cpp$")
     file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp ../portable/system/*.cpp)
     # The system itself (platform/platform.h), the same for every one.
     add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_sdl.cpp
@@ -1083,8 +1084,9 @@ if(S3RE_PORTABLE)
     add_library(files_check_microsoft OBJECT ../platform/files_check_microsoft.cpp)
     target_include_directories(files_check_microsoft PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_executable(portable_files_check ../platform/files_check.cpp ../portable/system_c.cpp
-        ../portable/windows_files.cpp ../portable/windows_objects.cpp ../portable/windows_system.cpp
-        ../portable/system/languages.cpp ../platform/check_program.cpp ../portable/log.cpp $<TARGET_OBJECTS:files_check_microsoft>)
+        ../portable/system/files.cpp ../portable/system/threads.cpp ../portable/system/clock.cpp
+        ../portable/system/program.cpp ../portable/system/languages.cpp ../portable/log.cpp
+        $<TARGET_OBJECTS:files_check_microsoft>)
     target_include_directories(portable_files_check BEFORE PRIVATE ../portable)
     target_include_directories(portable_files_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(portable_files_check PRIVATE NOMINMAX)
@@ -1095,8 +1097,8 @@ if(S3RE_PORTABLE)
     target_include_directories(system_check_windows PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_definitions(system_check_windows PRIVATE NOMINMAX S3RE_CHECK_WINDOWS=1 s3re=s3re_windows)
     add_executable(portable_system_check ../platform/system_check.cpp ../platform/system_check_run.cpp
-        ../portable/system/languages.cpp ../portable/system/registry.cpp ../platform/check_program.cpp ../portable/windows_files.cpp
-        ../portable/windows_objects.cpp ../portable/windows_system.cpp ../portable/log.cpp
+        ../portable/system/languages.cpp ../portable/system/registry.cpp ../portable/system/files.cpp
+        ../portable/system/threads.cpp ../portable/system/clock.cpp ../portable/system/program.cpp ../portable/log.cpp
         $<TARGET_OBJECTS:system_check_windows>)
     target_include_directories(portable_system_check BEFORE PRIVATE ../portable)
     target_include_directories(portable_system_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

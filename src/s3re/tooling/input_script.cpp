@@ -86,6 +86,7 @@
 
 #include "game/call.h"
 #include "msvc6/system_c.h"
+#include "system/environment.h"
 #include "tooling/input_script.h"
 
 #include "game/globals.h"
@@ -149,7 +150,7 @@ std::string Lower(std::string s) {
 void Load(ScriptState& s) {
     s.initialized = true;
     char path[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableA("S3RE_INPUT_SCRIPT", path, sizeof(path));
+    const DWORD length = LauncherOption("S3RE_INPUT_SCRIPT", path, sizeof(path));
     if (length == 0 || length >= sizeof(path)) {
         return;
     }

@@ -9,6 +9,8 @@
 #include "hooks.h"
 #include "log.h"
 #include "msvc6/system_c.h"
+#include "system/c_library.h"
+#include "system/environment.h"
 #include "test/difftest.h"
 #include "tooling/random_map_start.h"
 
@@ -87,13 +89,13 @@ FILE* OpenFile(const char* path, const char* mode) {
 
 std::string Env(const char* name) {
     char value[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
+    const DWORD length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value) : std::string();
 }
 
 // The -map argument of the game's command line ("" if there is none).
 std::string MapArgument() {
-    const char* p = GetCommandLineA();
+    const char* p = ProgramCommandLine();
     std::string previous;
     while (*p != '\0') {
         while (*p == ' ' || *p == '\t') {
@@ -241,7 +243,7 @@ void Initialize() {
             // another game, would silently play a different game; stop
             // instead.
             S3RE_LOG("replay: aborting");
-            TerminateProcess(GetCurrentProcess(), 3);
+            KillProgram(3);
         }
     }
 }

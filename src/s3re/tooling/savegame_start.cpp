@@ -47,6 +47,8 @@
 #include "hooks.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "system/c_library.h"
+#include "system/environment.h"
 #include "tooling/lan_start.h"
 #include "tooling/lobby_start.h"
 #include "tooling/menu_script.h"
@@ -86,7 +88,7 @@ constexpr std::uint32_t kMenuStartGame = 4;
 
 std::string SaveToLoad() {
     char value[MAX_PATH * 2] = {};
-    const DWORD length = GetEnvironmentVariableA("S3RE_LOAD_SAVE", value, sizeof(value));
+    const DWORD length = LauncherOption("S3RE_LOAD_SAVE", value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
@@ -102,7 +104,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     if (result != 0) {
         S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game",
                  path.c_str(), result);
-        TerminateProcess(GetCurrentProcess(), 4);
+        KillProgram(4);
         return;
     }
     S3RE_LOG("load-save: loaded %s; starting the game", path.c_str());

@@ -11,9 +11,9 @@
 
 #include "system/registry.h"
 
-#include "objects.h"
 #include "system/c_library.h"
 #include "system/clock.h"
+#include "system/texts.h"
 
 #include "log.h"
 

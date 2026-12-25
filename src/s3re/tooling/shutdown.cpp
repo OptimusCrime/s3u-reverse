@@ -4,6 +4,7 @@
 
 #include "crash_log.h"
 #include "log.h"
+#include "system/c_library.h"
 #include "tooling/simulate.h"
 
 #include <windows.h>
@@ -29,7 +30,7 @@ DWORD WINAPI ShutdownWatchdog(LPVOID) {
     Sleep(15000);
     S3RE_LOG("clean shutdown did not finish within 15 s; terminating");
     crash::LogAllThreadStacks("hang");
-    TerminateProcess(GetCurrentProcess(), 0);
+    KillProgram(0);
     return 0;
 }
 

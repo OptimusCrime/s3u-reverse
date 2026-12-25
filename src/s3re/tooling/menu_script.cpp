@@ -79,6 +79,10 @@
 
 #include "game/call.h"
 #include "msvc6/system_c.h"
+#ifdef S3RE_PORTABLE
+#include "system/start.h"
+#endif
+#include "system/environment.h"
 #include "tooling/menu_script.h"
 
 #include "game/ui/list_box_methods.h"
@@ -452,14 +456,14 @@ ScriptState g_script;  // only touched by the menu thread
 
 std::string EnvironmentText(const char* name) {
     char value[512] = {};
-    const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
+    const DWORD length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
 // --- ShellExecuteExA (the online help) ---------------------------------------
 
 #if defined(S3RE_PORTABLE)
-void InterceptShellExecute() { KeepDocumentsClosed(); }
+void InterceptShellExecute() { portable::KeepDocumentsClosed(); }
 #else
 using ShellExecuteExFn = BOOL(WINAPI*)(SHELLEXECUTEINFOA* info);
 ShellExecuteExFn g_trueShellExecuteEx = nullptr;

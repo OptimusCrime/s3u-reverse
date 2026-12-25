@@ -4,9 +4,9 @@
 
 #include "system/languages.h"
 
-#include "objects.h"
 #include "platform/platform.h"
 #include "system/program.h"
+#include "system/texts.h"
 
 #include <algorithm>
 #include <array>

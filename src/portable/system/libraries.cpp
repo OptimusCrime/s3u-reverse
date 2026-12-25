@@ -1,0 +1,117 @@
+// Libraries and components (system/program.h): the parts of DirectX the game looks up
+// by name are our own; every other library "isn't installed", which the game copes with.
+
+#include "system/program.h"
+
+#include "game/globals.h"
+#include "host/our_data.h"
+#include "host/sound_mixer.h"
+#include "platform/platform.h"
+#include "system/numbers.h"
+#include "system/start.h"
+#include "system/texts.h"
+
+#include <cstring>
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace s3re {
+namespace portable {
+
+void* MouseLibraryStart();  // DirectInputCreateA (portable/mouse_library.cpp)
+
+namespace {
+
+constexpr const char* kLibraries[] = {"ddraw.dll", "dinput.dll", "dsound.dll"};
+
+std::string& GameFile() {
+    static std::string path;
+    return path;
+}
+
+// DirectDrawEnumerateA: the primary display and no other.
+std::int32_t __stdcall EnumerateDisplays(std::int32_t(__stdcall* callback)(const void*, char*, char*, void*),
+                                         void* context) {
+    char description[] = "Primary Display Driver";
+    char name[] = "display";
+    callback(nullptr, description, name, context);
+    return 0;
+}
+
+class PlatformSound final : public host::SoundOutput {
+public:
+    explicit PlatformSound(host::FillSound fill) : output_(platform::OpenSound(std::move(fill))) {}
+    bool Works() const { return output_ != nullptr; }
+
+private:
+    std::unique_ptr<platform::SoundOutput> output_;
+};
+
+std::int32_t __stdcall CreateDirectSound(const void*, void** object, void*) {
+    constexpr std::int32_t kNoDriver = static_cast<std::int32_t>(0x88780078);  // DSERR_NODRIVER
+    *object = host::CreateOwnDirectSound(&host::OpenSoundOutput, [](void*) { return platform::IsActive(); });
+    return *object != nullptr ? 0 : kNoDriver;
+}
+
+}  // namespace
+
+void SetGameFile(const std::string& path) { GameFile() = path; }
+
+}  // namespace portable
+
+host::SoundOutput* host::OpenSoundOutput(FillSound fill) {
+    auto output = std::make_unique<portable::PlatformSound>(std::move(fill));
+    return output->Works() ? output.release() : nullptr;
+}
+
+using namespace portable;
+
+void* OpenLibrary(const char* name) {
+    for (const char* const& library : kLibraries) {
+        if (SameLetters(name, library)) {
+            return const_cast<const char**>(&library);
+        }
+    }
+    SetLastSystemError(kErrorLibraryNotFound);
+    return nullptr;
+}
+
+int CloseLibrary(void*) { return 1; }
+
+void* FunctionInLibrary(void*, const char* name) {
+    if (std::strcmp(name, "DirectDrawEnumerateA") == 0) {
+        return reinterpret_cast<void*>(&EnumerateDisplays);
+    }
+    if (std::strcmp(name, "DirectInputCreateA") == 0) {
+        return MouseLibraryStart();
+    }
+    if (std::strcmp(name, "DirectSoundCreate") == 0) {
+        return reinterpret_cast<void*>(&CreateDirectSound);
+    }
+    SetLastSystemError(kErrorFunctionNotFound);
+    return nullptr;
+}
+
+// The game's module is S3.EXE, wherever it was read from. Any other is there but
+// has none of the functions asked for (FunctionInLibrary): the timers
+// (game/framework/win32_timer.cpp) then use the game's own way without them.
+void* LoadedLibrary(const char* name) {
+    static char other = 0;
+    return name == nullptr ? reinterpret_cast<void*>(host::ImageBase()) : &other;
+}
+
+// (S3.EXE's, not this program's own: that is ProgramPath.)
+std::uint32_t FileOfLibrary(const void*, char* buffer, std::uint32_t size) { return CopyOut(GameFile(), buffer, size); }
+
+// (There is nothing to start; its objects are our own.)
+std::int32_t StartComponents(void*) { return 0; }
+void StopComponents() {}
+
+// Through the import table until host/components.h: our DirectDraw and DirectPlay
+// (host/display.cpp, host/direct_play.cpp) put themselves there.
+std::int32_t NewComponent(const void* clsid, void* outer, std::uint32_t context, const void* iid, void** out) {
+    return game::g_importCoCreateInstance.get()(clsid, outer, context, iid, out);
+}
+
+}  // namespace s3re

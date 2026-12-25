@@ -38,6 +38,7 @@
 // in both modes.
 
 #include "game/call.h"
+#include "system/environment.h"
 #include "tooling/save_at.h"
 
 #include "game/globals.h"
@@ -75,7 +76,7 @@ constexpr U kSlots = 8;
 U SaveAtTick() {
     static const U value = [] {
         char text[32] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_SAVE_AT", text, sizeof(text));
+        const DWORD length = LauncherOption("S3RE_SAVE_AT", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;
@@ -84,7 +85,7 @@ U SaveAtTick() {
 // S3RE_SAVE_DIR with a trailing backslash, or "" if unset.
 std::string SaveFolder() {
     char text[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableA("S3RE_SAVE_DIR", text, sizeof(text));
+    const DWORD length = LauncherOption("S3RE_SAVE_DIR", text, sizeof(text));
     if (length == 0 || length >= sizeof(text)) {
         return {};
     }
@@ -162,7 +163,7 @@ void LogSlotInfos(game::CLogicThread* self) {
 // The tick --save-at counts from: 0 for a new game, the first tick seen for
 // a game loaded with --load-save (as --exit-after-ticks).
 U TickBase(U tick) {
-    static const U base = GetEnvironmentVariableA("S3RE_LOAD_SAVE", nullptr, 0) > 0 ? tick : 0;
+    static const U base = HasLauncherOption("S3RE_LOAD_SAVE") ? tick : 0;
     return base;
 }
 

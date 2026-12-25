@@ -35,6 +35,7 @@
 #include "game/net/net_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
+#include "system/environment.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
@@ -71,7 +72,7 @@ constexpr int kLoggedSchedules = 20;
 int Delay() {
     static const int delay = [] {
         char text[16] = {};
-        const DWORD n = GetEnvironmentVariableA("S3RE_NET_FIXED_DELAY", text, sizeof(text));
+        const DWORD n = LauncherOption("S3RE_NET_FIXED_DELAY", text, sizeof(text));
         return n > 0 && n < sizeof(text) ? std::atoi(text) : 0;
     }();
     return delay;

@@ -47,6 +47,7 @@
 #include "game/typed_fields.h"
 #include "game/world.h"
 #include "log.h"
+#include "system/environment.h"
 #include "tooling/spell_test.h"
 
 #include <windows.h>
@@ -95,7 +96,7 @@ constexpr U kLogDelay = 10;       // ticks after the route commands: the trade r
 U TradeTestTick() {
     static const U value = [] {
         char text[32] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_TRADE_TEST", text, sizeof(text));
+        const DWORD length = LauncherOption("S3RE_TRADE_TEST", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;

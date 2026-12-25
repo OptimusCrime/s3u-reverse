@@ -552,90 +552,9 @@ inline BOOL IntersectRect(RECT* result, const RECT* a, const RECT* b) {
 using LPTHREAD_START_ROUTINE = DWORD (*)(LPVOID parameter);
 
 // ---------------------------------------------------------------------------
-// Functions. Implemented in src/portable/windows_*.cpp with the C++ library;
-// those that need a screen, a mouse or sound are only named so far
-// (windows_not_provided.cpp: a call ends the program and says which).
+// Functions: only what is still called by Windows' names.
 // ---------------------------------------------------------------------------
 
-// Errors, settings of the process, time, memory (windows_system.cpp).
-DWORD GetLastError();
-void SetLastError(DWORD error);
-UINT SetErrorMode(UINT mode);
-DWORD FormatMessageA(DWORD flags, LPCVOID source, DWORD id, DWORD language, LPSTR buffer, DWORD size, void* arguments);
-void* LocalFree(void* memory);
-void OutputDebugStringA(LPCSTR text);
-void DebugBreak();
-[[noreturn]] void ExitProcess(UINT code);
-BOOL TerminateProcess(HANDLE process, UINT code);
-HANDLE GetCurrentProcess();
-DWORD GetCurrentProcessId();
-LPSTR GetCommandLineA();
-LPSTR CharNextA(LPCSTR text);
-DWORD GetEnvironmentVariableA(LPCSTR name, LPSTR value, DWORD size);
-BOOL SetEnvironmentVariableA(LPCSTR name, LPCSTR value);
-BOOL GetUserNameA(LPSTR buffer, DWORD* size);
-BOOL GetVersionExA(OSVERSIONINFOA* info);
-void GetSystemInfo(SYSTEM_INFO* info);
-void GlobalMemoryStatus(void* status);
-HMODULE GetModuleHandleA(LPCSTR name);
-DWORD GetModuleFileNameA(HMODULE module, LPSTR buffer, DWORD size);
-// (There is no COM to start; its objects are the platform layer's.)
-inline HRESULT CoInitialize(void*) { return 0; }
-inline void CoUninitialize() {}
-HMODULE LoadLibraryA(LPCSTR name);
-BOOL FreeLibrary(HMODULE module);
-FARPROC GetProcAddress(HMODULE module, LPCSTR name);
-void Sleep(DWORD milliseconds);
-DWORD GetTickCount();
-BOOL QueryPerformanceCounter(LONGLONG* value);
-BOOL QueryPerformanceFrequency(LONGLONG* value);
-void GetSystemTime(SYSTEMTIME* time);
-void GetLocalTime(SYSTEMTIME* time);
-void GetSystemTimeAsFileTime(FILETIME* time);
-BOOL FileTimeToLocalFileTime(const FILETIME* time, FILETIME* local);
-BOOL FileTimeToSystemTime(const FILETIME* time, SYSTEMTIME* system);
-BOOL FileTimeToDosDateTime(const FILETIME* time, WORD* date, WORD* timeOfDay);
-void* VirtualAlloc(void* address, SIZE_T bytes, DWORD type, DWORD protect);
-BOOL VirtualFree(void* address, SIZE_T bytes, DWORD type);
-BOOL VirtualProtect(void* address, SIZE_T bytes, DWORD protect, DWORD* old);
-SIZE_T VirtualQuery(LPCVOID address, MEMORY_BASIC_INFORMATION* info, SIZE_T bytes);
-HANDLE HeapCreate(DWORD options, SIZE_T initial, SIZE_T maximum);
-BOOL HeapDestroy(HANDLE heap);
-void* HeapAlloc(HANDLE heap, DWORD flags, SIZE_T bytes);
-BOOL HeapFree(HANDLE heap, DWORD flags, void* block);
-int lstrlenA(LPCSTR text);
-LPSTR lstrcpyA(LPSTR to, LPCSTR from);
-int wsprintfA(LPSTR buffer, LPCSTR format, ...);
-int wvsprintfA(LPSTR buffer, LPCSTR format, char* arguments);
-HRESULT CoCreateGuid(GUID* guid);
-
-// Events, locks and threads (windows_objects.cpp).
-BOOL CloseHandle(HANDLE handle);
-BOOL DuplicateHandle(HANDLE sourceProcess, HANDLE source, HANDLE targetProcess, HANDLE* target, DWORD access,
-                     BOOL inherit, DWORD options);
-HANDLE CreateEventA(SECURITY_ATTRIBUTES* security, BOOL manualReset, BOOL initialState, LPCSTR name);
-BOOL SetEvent(HANDLE event);
-BOOL ResetEvent(HANDLE event);
-BOOL PulseEvent(HANDLE event);
-HANDLE CreateSemaphoreA(SECURITY_ATTRIBUTES* security, LONG initial, LONG maximum, LPCSTR name);
-BOOL ReleaseSemaphore(HANDLE semaphore, LONG count, LONG* previous);
-HANDLE CreateMutexA(SECURITY_ATTRIBUTES* security, BOOL initialOwner, LPCSTR name);
-DWORD WaitForSingleObject(HANDLE handle, DWORD milliseconds);
-DWORD WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD milliseconds);
-void InitializeCriticalSection(CRITICAL_SECTION* section);
-void DeleteCriticalSection(CRITICAL_SECTION* section);
-void EnterCriticalSection(CRITICAL_SECTION* section);
-void LeaveCriticalSection(CRITICAL_SECTION* section);
-HANDLE CreateThread(SECURITY_ATTRIBUTES* security, SIZE_T stack, LPTHREAD_START_ROUTINE start, void* parameter,
-                    DWORD flags, DWORD* id);
-[[noreturn]] void ExitThread(DWORD code);
-DWORD ResumeThread(HANDLE thread);
-BOOL SetThreadPriority(HANDLE thread, int priority);
-HANDLE GetCurrentThread();
-DWORD GetCurrentThreadId();
-DWORD TlsAlloc();
-void* TlsGetValue(DWORD slot);
-BOOL TlsSetValue(DWORD slot, void* value);
 inline LONG InterlockedExchange(volatile LONG* target, LONG value) {
     return __atomic_exchange_n(target, value, __ATOMIC_SEQ_CST);
 }
@@ -647,33 +566,8 @@ inline void* InterlockedCompareExchangePointer(void* volatile* target, void* val
     return expected;
 }
 
-// Files (windows_files.cpp). Paths as the game writes them: backslashes,
-// letters of any case, code page 1252.
-HANDLE CreateFileA(LPCSTR name, DWORD access, DWORD share, SECURITY_ATTRIBUTES* security, DWORD disposition,
-                   DWORD attributes, HANDLE pattern);
-BOOL ReadFile(HANDLE file, void* buffer, DWORD size, DWORD* done, void* overlapped);
-BOOL WriteFile(HANDLE file, LPCVOID buffer, DWORD size, DWORD* done, void* overlapped);
-DWORD SetFilePointer(HANDLE file, LONG low, LONG* high, DWORD from);
-DWORD GetFileSize(HANDLE file, DWORD* high);
-BOOL GetFileTime(HANDLE file, FILETIME* creation, FILETIME* access, FILETIME* write);
-HANDLE CreateFileMappingA(HANDLE file, SECURITY_ATTRIBUTES* security, DWORD protect, DWORD sizeHigh, DWORD sizeLow,
-                          LPCSTR name);
-void* MapViewOfFile(HANDLE mapping, DWORD access, DWORD offsetHigh, DWORD offsetLow, SIZE_T bytes);
-BOOL UnmapViewOfFile(LPCVOID view);
-HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA* data);
-BOOL FindNextFileA(HANDLE find, WIN32_FIND_DATAA* data);
-BOOL FindClose(HANDLE find);
-DWORD GetFileAttributesA(LPCSTR path);
-BOOL SetFileAttributesA(LPCSTR path, DWORD attributes);
-BOOL DeleteFileA(LPCSTR path);
-BOOL MoveFileA(LPCSTR from, LPCSTR to);
-BOOL CopyFileA(LPCSTR from, LPCSTR to, BOOL failIfExists);
-BOOL CreateDirectoryA(LPCSTR path, SECURITY_ATTRIBUTES* security);
-DWORD GetCurrentDirectoryA(DWORD size, LPSTR buffer);
-BOOL SetCurrentDirectoryA(LPCSTR path);
-UINT GetDriveTypeA(LPCSTR root);
-DWORD GetTempPathA(DWORD size, LPSTR buffer);
-UINT GetTempFileNameA(LPCSTR folder, LPCSTR prefix, UINT unique, LPSTR buffer);
+// The names of functions that are answered under our own (s3re/system).
+#include "windows_shims.h"
 
-// Named only (windows_not_provided.cpp).
+// The window, drawing and sound.
 #include "windows_not_provided.h"

@@ -199,109 +199,221 @@ void FillGameImports() {
     s3re::game::g_importBeginPaint = ImportAs<s3re::game::BeginPaintImport>(&::BeginPaint);
     s3re::game::g_importClientToScreen = ImportAs<s3re::game::ClientToScreenImport>(&::ClientToScreen);
     s3re::game::g_importClipCursor = ImportAs<s3re::game::ClipCursorImport>(&::ClipCursor);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCloseHandle = ImportAs<s3re::game::CloseHandleImport>(&::CloseHandle);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCoCreateGuid = ImportAs<s3re::game::CoCreateGuidImport>(&::CoCreateGuid);
+#endif
     s3re::game::g_importCoCreateInstance = ImportAs<s3re::game::CoCreateInstanceImport>(&::CoCreateInstance);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCoInitialize = ImportAs<s3re::game::CoInitializeImport>(&::CoInitialize);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCoUninitialize = ImportAs<s3re::game::CoUninitializeImport>(&::CoUninitialize);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCopyFileA = ImportAs<s3re::game::CopyFileAImport>(&::CopyFileA);
+#endif
     s3re::game::g_importCreateCompatibleDC = ImportAs<s3re::game::CreateCompatibleDCImport>(&::CreateCompatibleDC);
     s3re::game::g_importCreateDIBSection = ImportAs<s3re::game::CreateDIBSectionImport>(&::CreateDIBSection);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCreateDirectoryA = ImportAs<s3re::game::CreateDirectoryAImport>(&::CreateDirectoryA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCreateEventA = ImportAs<s3re::game::CreateEventAImport>(&::CreateEventA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCreateFileA = ImportAs<s3re::game::CreateFileAImport>(&::CreateFileA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCreateFileMappingA = ImportAs<s3re::game::CreateFileMappingAImport>(&::CreateFileMappingA);
+#endif
     s3re::game::g_importCreateFontA = ImportAs<s3re::game::CreateFontAImport>(&::CreateFontA);
     s3re::game::g_importCreateFontIndirectA = ImportAs<s3re::game::CreateFontIndirectAImport>(&::CreateFontIndirectA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCreateMutexA = ImportAs<s3re::game::CreateMutexAImport>(&::CreateMutexA);
+#endif
     s3re::game::g_importCreatePen = ImportAs<s3re::game::CreatePenImport>(&::CreatePen);
     s3re::game::g_importCreateRectRgn = ImportAs<s3re::game::CreateRectRgnImport>(&::CreateRectRgn);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCreateSemaphoreA = ImportAs<s3re::game::CreateSemaphoreAImport>(&::CreateSemaphoreA);
+#endif
     s3re::game::g_importCreateWindowExA = ImportAs<s3re::game::CreateWindowExAImport>(&::CreateWindowExA);
     s3re::game::g_importDefWindowProcA = ImportAs<s3re::game::DefWindowProcAImport>(&::DefWindowProcA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importDeleteCriticalSection = ImportAs<s3re::game::DeleteCriticalSectionImport>(&::DeleteCriticalSection);
+#endif
     s3re::game::g_importDeleteDC = ImportAs<s3re::game::DeleteDCImport>(&::DeleteDC);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importDeleteFileA = ImportAs<s3re::game::DeleteFileAImport>(&::DeleteFileA);
+#endif
     s3re::game::g_importDeleteObject = ImportAs<s3re::game::DeleteObjectImport>(&::DeleteObject);
     s3re::game::g_importDestroyWindow = ImportAs<s3re::game::HandleCallImport>(&::DestroyWindow);
     s3re::game::g_importDispatchMessageA = ImportAs<s3re::game::MessageCallImport>(&::DispatchMessageA);
     s3re::game::g_importDrawTextA = ImportAs<s3re::game::DrawTextAImport>(&::DrawTextA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importDuplicateHandle = ImportAs<s3re::game::DuplicateHandleImport>(&::DuplicateHandle);
+#endif
     s3re::game::g_importEndPaint = ImportAs<s3re::game::PaintImport>(&::EndPaint);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importEnterCriticalSection = ImportAs<s3re::game::CriticalSectionImport>(&::EnterCriticalSection);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importFileTimeToDosDateTime = ImportAs<s3re::game::FileTimeToDosDateTimeImport>(&::FileTimeToDosDateTime);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importFileTimeToLocalFileTime = ImportAs<s3re::game::FileTimeToLocalFileTimeImport>(&::FileTimeToLocalFileTime);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importFindClose = ImportAs<s3re::game::FindCloseImport>(&::FindClose);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importFindFirstFileA = ImportAs<s3re::game::FindFirstFileAImport>(&::FindFirstFileA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importFormatMessageA = ImportAs<s3re::game::FormatMessageAImport>(&::FormatMessageA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importFreeLibrary = ImportAs<s3re::game::FreeLibraryImport>(&::FreeLibrary);
+#endif
     s3re::game::g_importGdiFlush = ImportAs<s3re::game::GdiFlushImport>(&::GdiFlush);
     s3re::game::g_importGetClientRect = ImportAs<s3re::game::GetClientRectImport>(&::GetClientRect);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetCurrentDirectoryA = ImportAs<s3re::game::GetCurrentDirectoryAImport>(&::GetCurrentDirectoryA);
+#endif
     s3re::game::g_importGetCurrentObject = ImportAs<s3re::game::GetCurrentObjectImport>(&::GetCurrentObject);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetCurrentProcess = ImportAs<s3re::game::GetCurrentProcessImport>(&::GetCurrentProcess);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetCurrentThread = ImportAs<s3re::game::GetCurrentThreadImport>(&::GetCurrentThread);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetCurrentThreadId = ImportAs<s3re::game::GetCurrentThreadIdImport>(&::GetCurrentThreadId);
+#endif
     s3re::game::g_importGetCursorPos = ImportAs<s3re::game::GetCursorPosImport>(&::GetCursorPos);
     s3re::game::g_importGetDC = ImportAs<s3re::game::GetDCImport>(&::GetDC);
     s3re::game::g_importGetDeviceCaps = ImportAs<s3re::game::GetDeviceCapsImport>(&::GetDeviceCaps);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetDriveTypeA = ImportAs<s3re::game::GetDriveTypeAImport>(&::GetDriveTypeA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetFileSize = ImportAs<s3re::game::GetFileSizeImport>(&::GetFileSize);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetFileTime = ImportAs<s3re::game::GetFileTimeImport>(&::GetFileTime);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetLastError = ImportAs<s3re::game::GetLastErrorImport>(&::GetLastError);
+#endif
     s3re::game::g_importGetMessageA = ImportAs<s3re::game::GetMessageAImport>(&::GetMessageA);
     s3re::game::g_importGetMessagePos = ImportAs<s3re::game::GetMessagePosImport>(&::GetMessagePos);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetModuleFileNameA = ImportAs<s3re::game::GetModuleFileNameAImport>(&::GetModuleFileNameA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetModuleHandleA = ImportAs<s3re::game::GetModuleHandleAImport>(&::GetModuleHandleA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetProcAddress = ImportAs<s3re::game::GetProcAddressImport>(&::GetProcAddress);
+#endif
     s3re::game::g_importGetStockObject = ImportAs<s3re::game::GetStockObjectImport>(&::GetStockObject);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetSystemInfo = ImportAs<s3re::game::GetSystemInfoImport>(&::GetSystemInfo);
+#endif
     s3re::game::g_importGetSystemMetrics = ImportAs<s3re::game::GetSystemMetricsImport>(&::GetSystemMetrics);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetSystemTime = ImportAs<s3re::game::GetSystemTimeImport>(&::GetSystemTime);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetSystemTimeAsFileTime = ImportAs<s3re::game::GetSystemTimeAsFileTimeImport>(&::GetSystemTimeAsFileTime);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetTempFileNameA = ImportAs<s3re::game::GetTempFileNameAImport>(&::GetTempFileNameA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetTempPathA = ImportAs<s3re::game::GetTempPathAImport>(&::GetTempPathA);
+#endif
     s3re::game::g_importGetTextExtentExPointA = ImportAs<s3re::game::GetTextExtentExPointAImport>(&::GetTextExtentExPointA);
     s3re::game::g_importGetTextExtentPoint32A = ImportAs<s3re::game::GetTextExtentPoint32AImport>(&::GetTextExtentPoint32A);
     s3re::game::g_importGetTextMetricsA = ImportAs<s3re::game::GetTextMetricsAImport>(&::GetTextMetricsA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetTickCount = ImportAs<s3re::game::GetTickCountImport>(&::GetTickCount);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetUserNameA = ImportAs<s3re::game::GetUserNameAImport>(&::GetUserNameA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGetVersionExA = ImportAs<s3re::game::GetVersionExAImport>(&::GetVersionExA);
+#endif
     s3re::game::g_importGetWindowLongA = ImportAs<s3re::game::GetWindowLongAImport>(&::GetWindowLongPtrA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importGlobalMemoryStatus = ImportAs<s3re::game::GlobalMemoryStatusImport>(&::GlobalMemoryStatus);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importHeapAlloc = ImportAs<s3re::game::HeapAllocImport>(&::HeapAlloc);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importInitializeCriticalSection = ImportAs<s3re::game::InitializeCriticalSectionImport>(&::InitializeCriticalSection);
+#endif
     s3re::game::g_importInterlockedExchange = ImportAs<s3re::game::InterlockedExchangeImport>(&::s3re::host::ExchangeLong);
     s3re::game::g_importIntersectRect = ImportAs<s3re::game::IntersectRectImport>(&::IntersectRect);
     s3re::game::g_importIsRectEmpty = ImportAs<s3re::game::IsRectEmptyImport>(&::IsRectEmpty);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importLeaveCriticalSection = ImportAs<s3re::game::CriticalSectionImport>(&::LeaveCriticalSection);
+#endif
     s3re::game::g_importLineTo = ImportAs<s3re::game::LineToImport>(&::LineTo);
     s3re::game::g_importLoadCursorA = ImportAs<s3re::game::LoadCursorAImport>(&::LoadCursorA);
     s3re::game::g_importLoadIconA = ImportAs<s3re::game::LoadResourceIdImport>(&::LoadIconA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importLoadLibraryA = ImportAs<s3re::game::LoadLibraryAImport>(&::LoadLibraryA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importLocalFree = ImportAs<s3re::game::LocalFreeImport>(&::LocalFree);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importLstrcpyA = ImportAs<s3re::game::LstrcpyAImport>(&::lstrcpyA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importLstrlenA = ImportAs<s3re::game::LstrlenAImport>(&::lstrlenA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importMapViewOfFile = ImportAs<s3re::game::MapViewOfFileImport>(&::MapViewOfFile);
+#endif
     s3re::game::g_importMciGetErrorStringA = ImportAs<s3re::game::MciGetErrorStringAImport>(&::mciGetErrorStringA);
     s3re::game::g_importMciSendCommandA = ImportAs<s3re::game::MciSendCommandAImport>(&::s3re::host_exe::CdAudioLoggedSendCommand);
     s3re::game::g_importMciSendStringA = ImportAs<s3re::game::MciSendStringAImport>(&::mciSendStringA);
     s3re::game::g_importMessageBoxA = ImportAs<s3re::game::MessageBoxAImport>(&::MessageBoxA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importMoveFileA = ImportAs<s3re::game::MoveFileAImport>(&::MoveFileA);
+#endif
     s3re::game::g_importMoveToEx = ImportAs<s3re::game::MoveToExImport>(&::MoveToEx);
     s3re::game::g_importMoveWindow = ImportAs<s3re::game::MoveWindowImport>(&::MoveWindow);
     s3re::game::g_importMsgWaitForMultipleObjects = ImportAs<s3re::game::MsgWaitForMultipleObjectsImport>(&::MsgWaitForMultipleObjects);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importOutputDebugStringA = ImportAs<s3re::game::OutputDebugStringAImport>(&::OutputDebugStringA);
+#endif
     s3re::game::g_importPeekMessageA = ImportAs<s3re::game::PeekMessageAImport>(&::PeekMessageA);
     s3re::game::g_importPostMessageA = ImportAs<s3re::game::PostMessageAImport>(&::PostMessageA);
     s3re::game::g_importPostQuitMessage = ImportAs<s3re::game::PostQuitMessageImport>(&::PostQuitMessage);
     s3re::game::g_importPostThreadMessageA = ImportAs<s3re::game::PostThreadMessageAImport>(&::PostThreadMessageA);
     s3re::game::g_importPtInRect = ImportAs<s3re::game::PtInRectImport>(&::PtInRect);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importPulseEvent = ImportAs<s3re::game::HandleCallImport>(&::PulseEvent);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importQueryPerformanceCounter = ImportAs<s3re::game::QueryPerformanceImport>(&::QueryPerformanceCounter);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importQueryPerformanceFrequency = ImportAs<s3re::game::QueryPerformanceImport>(&::QueryPerformanceFrequency);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRaiseException = ImportAs<s3re::game::RaiseExceptionImport>(&::RaiseException);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importReadFile = ImportAs<s3re::game::ReadFileImport>(&::ReadFile);
+#endif
 #ifndef S3RE_PORTABLE
     s3re::game::g_importRegCloseKey = ImportAs<s3re::game::RegCloseKeyImport>(&::RegCloseKey);
 #endif
@@ -332,47 +444,101 @@ void FillGameImports() {
     s3re::game::g_importRegisterClassA = ImportAs<s3re::game::RegisterClassAImport>(&::RegisterClassA);
     s3re::game::g_importRegisterClassExA = ImportAs<s3re::game::RegisterClassExAImport>(&::RegisterClassExA);
     s3re::game::g_importReleaseDC = ImportAs<s3re::game::ReleaseDCImport>(&::ReleaseDC);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importReleaseSemaphore = ImportAs<s3re::game::ReleaseSemaphoreImport>(&::ReleaseSemaphore);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importResetEvent = ImportAs<s3re::game::HandleCallImport>(&::ResetEvent);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importResumeThread = ImportAs<s3re::game::ResumeThreadImport>(&::ResumeThread);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRpcStringFreeA = ImportAs<s3re::game::RpcStringFreeAImport>(&::RpcStringFreeA);
+#endif
     s3re::game::g_importSelectClipRgn = ImportAs<s3re::game::SelectClipRgnImport>(&::SelectClipRgn);
     s3re::game::g_importSelectObject = ImportAs<s3re::game::SelectObjectImport>(&::SelectObject);
     s3re::game::g_importSendMessageA = ImportAs<s3re::game::SendMessageAImport>(&::SendMessageA);
     s3re::game::g_importSendMessageTimeoutA = ImportAs<s3re::game::SendMessageTimeoutAImport>(&::SendMessageTimeoutA);
     s3re::game::g_importSetBkColor = ImportAs<s3re::game::SetBkColorImport>(&::SetBkColor);
     s3re::game::g_importSetBkMode = ImportAs<s3re::game::SetBkModeImport>(&::SetBkMode);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSetCurrentDirectoryA = ImportAs<s3re::game::SetCurrentDirectoryAImport>(&::SetCurrentDirectoryA);
+#endif
     s3re::game::g_importSetCursor = ImportAs<s3re::game::SetCursorImport>(&::SetCursor);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSetErrorMode = ImportAs<s3re::game::SetErrorModeImport>(&::SetErrorMode);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSetEvent = ImportAs<s3re::game::HandleCallImport>(&::SetEvent);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSetFileAttributesA = ImportAs<s3re::game::SetFileAttributesAImport>(&::SetFileAttributesA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSetFilePointer = ImportAs<s3re::game::SetFilePointerImport>(&::SetFilePointer);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSetLastError = ImportAs<s3re::game::SetLastErrorImport>(&::SetLastError);
+#endif
     s3re::game::g_importSetRect = ImportAs<s3re::game::SetRectImport>(&::SetRect);
     s3re::game::g_importSetTextColor = ImportAs<s3re::game::SetTextColorImport>(&::SetTextColor);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSetThreadPriority = ImportAs<s3re::game::SetThreadPriorityImport>(&::SetThreadPriority);
+#endif
     s3re::game::g_importSetWindowLongA = ImportAs<s3re::game::SetWindowLongAImport>(&::SetWindowLongPtrA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importShellExecuteExA = ImportAs<s3re::game::ShellExecuteExAImport>(&::ShellExecuteExA);
+#endif
     s3re::game::g_importShowCursor = ImportAs<s3re::game::ShowCursorImport>(&::ShowCursor);
     s3re::game::g_importShowWindow = ImportAs<s3re::game::ShowWindowImport>(&::ShowWindow);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importSleep = ImportAs<s3re::game::SleepImport>(&::Sleep);
+#endif
     s3re::game::g_importTextOutA = ImportAs<s3re::game::TextOutAImport>(&::TextOutA);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importTimeBeginPeriod = ImportAs<s3re::game::TimePeriodImport>(&::timeBeginPeriod);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importTimeEndPeriod = ImportAs<s3re::game::TimePeriodImport>(&::timeEndPeriod);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importTimeGetTime = ImportAs<s3re::game::TimeGetTimeImport>(&::timeGetTime);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importTimeKillEvent = ImportAs<s3re::game::TimeKillEventImport>(&::timeKillEvent);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importTimeSetEvent = ImportAs<s3re::game::TimeSetEventImport>(&::timeSetEvent);
+#endif
     s3re::game::g_importTranslateMessage = ImportAs<s3re::game::MessageCallImport>(&::TranslateMessage);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importUnmapViewOfFile = ImportAs<s3re::game::UnmapViewOfFileImport>(&::UnmapViewOfFile);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importUuidToStringA = ImportAs<s3re::game::UuidToStringAImport>(&::UuidToStringA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importVirtualProtect = ImportAs<s3re::game::VirtualProtectImport>(&::VirtualProtect);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importVirtualQuery = ImportAs<s3re::game::VirtualQueryImport>(&::VirtualQuery);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importWaitForMultipleObjects = ImportAs<s3re::game::WaitForMultipleObjectsImport>(&::WaitForMultipleObjects);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importWaitForSingleObject = ImportAs<s3re::game::WaitForSingleObjectImport>(&::WaitForSingleObject);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importWriteFile = ImportAs<s3re::game::WriteFileImport>(&::WriteFile);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importWsprintfA = ImportAs<s3re::game::WsprintfAImport>(&::wsprintfA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importWvsprintfA = ImportAs<s3re::game::WvsprintfAImport>(&::wvsprintfA);
+#endif
 }
 
 }  // namespace s3re::host

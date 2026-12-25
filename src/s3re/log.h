@@ -1,11 +1,9 @@
 #pragma once
 
-#include <windows.h>
-
 namespace s3re::log {
 
 // Opens s3re.log in the same directory as the given module (our DLL).
-void Open(HMODULE module);
+void Open(void* module);
 void Close();
 
 // printf-style, timestamped, thread-safe; each line is flushed immediately so

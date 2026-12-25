@@ -143,6 +143,7 @@
 // dialog, or a manager error, stops them.
 
 #include "game/call.h"
+#include "system/environment.h"
 #include "tooling/lobby_start.h"
 
 #include "tooling/dialog_class.h"
@@ -204,7 +205,7 @@ constexpr DWORD kStatusCancelMillis = 3000;
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
-    const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
+    const DWORD length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 

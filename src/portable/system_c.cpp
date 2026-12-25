@@ -1,5 +1,5 @@
-// msvc6/system_c.h without Microsoft's C library: files on our own CreateFileA
-// (windows_files.cpp: backslashes, any letter case), with text mode as Microsoft's
+// msvc6/system_c.h without Microsoft's C library: files on our own OpenFileHandle
+// (system/files.cpp: backslashes, any letter case), with text mode as Microsoft's
 // _read and _write have it. What is not there: share modes (nobody is kept
 // out of an open file), and a Ctrl-Z at the end of a text file opened for both reading and
 // writing is not cut off.
@@ -8,7 +8,8 @@
 
 #include "log.h"
 #include "platform/platform.h"
-#include "windows.h"
+#include "system/c_library.h"
+#include "system/numbers.h"
 
 #include <algorithm>
 #include <cctype>
@@ -29,7 +30,7 @@ constexpr int kStandardError = 2;
 constexpr char kEndOfText = 0x1a;  // Ctrl-Z ends a text file
 
 struct OpenFileEntry {
-    HANDLE handle;
+    void* handle;
     int flags;
     bool ended = false;  // a Ctrl-Z was read; until the next Seek
 };
@@ -52,38 +53,37 @@ bool MayWrite(const OpenFileEntry& file) {
 }
 
 int ErrorNumber() {
-    switch (GetLastError()) {
-    case ERROR_FILE_NOT_FOUND:
-    case ERROR_PATH_NOT_FOUND: return ENOENT;
-    case ERROR_ACCESS_DENIED: return EACCES;
-    case ERROR_FILE_EXISTS: return EEXIST;
+    switch (LastSystemError()) {
+    case kErrorFileNotFound:
+    case kErrorPathNotFound: return ENOENT;
+    case kErrorAccessDenied: return EACCES;
+    case portable::kErrorFileExists: return EEXIST;
     default: return EINVAL;
     }
 }
 
-DWORD ReadBytes(const OpenFileEntry& file, char* buffer, DWORD size) {
-    DWORD done = 0;
-    ReadFile(file.handle, buffer, size, &done, nullptr);
+std::uint32_t ReadBytes(const OpenFileEntry& file, char* buffer, std::uint32_t size) {
+    std::uint32_t done = 0;
+    ReadFromFile(file.handle, buffer, size, &done, nullptr);
     return done;
 }
 
 }  // namespace
 
 int Open(const char* name, int flags, int /*share*/) {
-    DWORD disposition = OPEN_EXISTING;
+    std::uint32_t disposition = kFileOpenExisting;
     if ((flags & kCreate) != 0) {
-        disposition = (flags & kExclusive) != 0  ? CREATE_NEW
-                      : (flags & kTruncate) != 0 ? CREATE_ALWAYS
-                                                 : OPEN_ALWAYS;
+        disposition = (flags & kExclusive) != 0  ? portable::kFileCreateNew
+                      : (flags & kTruncate) != 0 ? kFileCreateAlways
+                                                 : portable::kFileOpenAlways;
     } else if ((flags & kTruncate) != 0) {
-        disposition = TRUNCATE_EXISTING;
+        disposition = portable::kFileEmptyExisting;
     }
-    const DWORD access = (flags & kReadWrite) != 0 ? GENERIC_READ | GENERIC_WRITE
-                         : (flags & kWriteOnly) != 0 ? GENERIC_WRITE
-                                                     : GENERIC_READ;
-    const HANDLE handle = CreateFileA(name, access, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, disposition,
-                                      FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) {
+    const std::uint32_t access = (flags & kReadWrite) != 0 ? kFileReadAccess | kFileWriteAccess
+                         : (flags & kWriteOnly) != 0 ? kFileWriteAccess
+                                                     : kFileReadAccess;
+    void* const handle = OpenFileHandle(name, access, kFileShareRead, nullptr, disposition, kFileNormal, nullptr);
+    if (handle == NoFile()) {
         errno = ErrorNumber();
         return -1;
     }
@@ -108,7 +108,7 @@ int Close(int number) {
         file = found->second;
         g_files.erase(found);
     }
-    return CloseHandle(file->handle) ? 0 : -1;
+    return CloseObject(file->handle) ? 0 : -1;
 }
 
 int Read(int number, void* buffer, unsigned size) {
@@ -124,13 +124,13 @@ int Read(int number, void* buffer, unsigned size) {
         return 0;
     }
     char* const text = static_cast<char*>(buffer);
-    const DWORD read = ReadBytes(*file, text, size);
+    const std::uint32_t read = ReadBytes(*file, text, size);
     if ((file->flags & kText) == 0) {
         return static_cast<int>(read);
     }
     // CR LF becomes LF, in place.
     char* out = text;
-    for (DWORD k = 0; k < read; ++k) {
+    for (std::uint32_t k = 0; k < read; ++k) {
         if (text[k] == kEndOfText) {
             file->ended = true;
             break;
@@ -156,7 +156,7 @@ int Read(int number, void* buffer, unsigned size) {
         } else if (next == '\n' && out == text) {
             *out++ = '\n';
         } else {
-            SetFilePointer(file->handle, -1, nullptr, FILE_CURRENT);
+            MoveInFile(file->handle, -1, nullptr, kSeekFromHere);
             if (next != '\n') {
                 *out++ = '\r';
             }
@@ -178,7 +178,7 @@ int Write(int number, const void* buffer, unsigned size) {
         return -1;
     }
     if ((file->flags & kAppend) != 0) {
-        SetFilePointer(file->handle, 0, nullptr, FILE_END);
+        MoveInFile(file->handle, 0, nullptr, kSeekFromEnd);
     }
     const char* const text = static_cast<const char*>(buffer);
     std::vector<char> lines;
@@ -195,8 +195,8 @@ int Write(int number, const void* buffer, unsigned size) {
         bytes = lines.data();
         length = lines.size();
     }
-    DWORD done = 0;
-    if (!WriteFile(file->handle, bytes, static_cast<DWORD>(length), &done, nullptr) && done == 0) {
+    std::uint32_t done = 0;
+    if (!WriteToFile(file->handle, bytes, static_cast<std::uint32_t>(length), &done, nullptr) && done == 0) {
         errno = ENOSPC;
         return -1;
     }
@@ -213,8 +213,8 @@ long Seek(int number, long offset, int origin) {
         return -1;
     }
     file->ended = false;  // (also when it fails)
-    const DWORD from = origin == SEEK_SET ? FILE_BEGIN : origin == SEEK_CUR ? FILE_CURRENT : FILE_END;
-    const DWORD place = SetFilePointer(file->handle, static_cast<LONG>(offset), nullptr, from);
+    const std::uint32_t from = origin == SEEK_SET ? kSeekFromStart : origin == SEEK_CUR ? kSeekFromHere : kSeekFromEnd;
+    const std::uint32_t place = MoveInFile(file->handle, static_cast<std::int32_t>(offset), nullptr, from);
     if (place == 0xffffffff) {
         errno = EINVAL;
         return -1;

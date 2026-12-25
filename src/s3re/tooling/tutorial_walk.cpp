@@ -23,6 +23,7 @@
 // lines in s3re.log.
 
 #include "game/call.h"
+#include "system/environment.h"
 #include "tooling/tutorial_walk.h"
 
 #include "game/globals.h"
@@ -51,7 +52,7 @@ constexpr U kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 U WalkTicks() {
     static const U value = [] {
         char text[32] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_TUTORIAL_WALK", text, sizeof(text));
+        const DWORD length = LauncherOption("S3RE_TUTORIAL_WALK", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;

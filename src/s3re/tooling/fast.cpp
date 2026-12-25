@@ -36,6 +36,7 @@
 // wait when --fast is on (g_fastLogicTicks, read once when the DLL loads).
 
 #include "game/call.h"
+#include "system/environment.h"
 #include "tooling/fast.h"
 
 #include "hooks.h"
@@ -58,7 +59,7 @@ namespace s3re::tooling {
 
 // Read when the DLL loads (the emulator runs no DLL start-up code, so there
 // it stays false).
-const bool g_fastLogicTicks = GetEnvironmentVariableA("S3RE_FAST", nullptr, 0) > 0;
+const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 
 namespace {
 
@@ -86,7 +87,7 @@ void* Wait(CWin32WaitableBag* self, void* edx, unsigned timeoutMs, int throwOnTi
 }
 
 bool FastMode() {
-    static const bool value = GetEnvironmentVariableA("S3RE_FAST", nullptr, 0) > 0;
+    static const bool value = HasLauncherOption("S3RE_FAST");
     return value;
 }
 

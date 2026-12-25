@@ -1,13 +1,20 @@
-// The file functions of <windows.h> with the C++ library (docs/portable_plan.md).
+// Files, folders and mapped files (system/files.h) with the C++ library
+// (docs/portable_plan.md). Paths as the game writes them: backslashes, letters of any
+// case, code page 1252.
 
-#include "objects.h"
+#include "system/files.h"
 
 #include "log.h"
+#include "system/c_library.h"
+#include "system/objects.h"
+#include "system/texts.h"
+#include "system/times.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -25,17 +32,11 @@
 
 namespace fs = std::filesystem;
 
-namespace s3re::portable {
-
+namespace s3re {
+namespace portable {
 namespace {
-void CloseFile(int number);
-}
 
-File::~File() {
-    CloseFile(number);
-}
-
-namespace {
+constexpr std::uint32_t kLongestPath = 260;  // of FoundFile::name
 
 std::string NameOf(const fs::path& path) {
     const auto text = path.u8string();
@@ -55,7 +56,7 @@ std::mutex g_viewLock;
 std::map<const void*, std::unique_ptr<std::uint64_t[]>> g_views;
 
 struct Search : Object {
-    std::vector<WIN32_FIND_DATAA> found;
+    std::vector<FoundFile> found;
     std::size_t next = 0;
 };
 
@@ -74,32 +75,32 @@ bool Matches(const char* pattern, const char* name) {
     return (*pattern == '?' || lower(*pattern) == lower(*name)) && Matches(pattern + 1, name + 1);
 }
 
-BOOL Fail(const std::error_code& error) {
+int Fail(const std::error_code& error) {
     if (error == std::errc::no_such_file_or_directory) {
-        SetLastError(ERROR_FILE_NOT_FOUND);
+        SetLastSystemError(kErrorFileNotFound);
     } else if (error == std::errc::file_exists) {
-        SetLastError(ERROR_ALREADY_EXISTS);
+        SetLastSystemError(kErrorAlreadyExists);
     } else {
-        SetLastError(ERROR_ACCESS_DENIED);
+        SetLastSystemError(kErrorAccessDenied);
     }
-    return FALSE;
+    return 0;
 }
 
-DWORD AttributesOf(const fs::path& path) {
+std::uint32_t AttributesOf(const fs::path& path) {
     std::error_code error;
     const fs::file_status status = fs::status(path, error);
     if (!fs::exists(status)) {
-        return INVALID_FILE_ATTRIBUTES;
+        return kNoAttributes;
     }
-    const DWORD readOnly = (status.permissions() & fs::perms::owner_write) == fs::perms::none ? FILE_ATTRIBUTE_READONLY : 0;
-    constexpr DWORD kDirectory = 0x10;  // FILE_ATTRIBUTE_DIRECTORY
+    const std::uint32_t readOnly = (status.permissions() & fs::perms::owner_write) == fs::perms::none ? kFileReadOnly : 0;
+    constexpr std::uint32_t kDirectory = 0x10;
     if (fs::is_directory(status)) {
         return kDirectory;
     }
-    return readOnly != 0 ? readOnly : FILE_ATTRIBUTE_NORMAL;
+    return readOnly != 0 ? readOnly : kFileNormal;
 }
 
-FILETIME WrittenAt(const fs::path& path) {
+FileTime WrittenAt(const fs::path& path) {
 #ifdef _WIN32
     struct _stat64 status{};
     _wstat64(path.c_str(), &status);
@@ -111,7 +112,7 @@ FILETIME WrittenAt(const fs::path& path) {
 }
 
 // A file by number; -1: failed.
-int OpenFile(const fs::path& path, bool writes, bool makeEmpty) {
+int OpenNumber(const fs::path& path, bool writes, bool makeEmpty) {
 #ifdef _WIN32
     int number = -1;
     _wsopen_s(&number, path.c_str(), _O_BINARY | _O_NOINHERIT | (writes ? _O_RDWR : _O_RDONLY) | (makeEmpty ? _O_CREAT | _O_TRUNC : 0),
@@ -122,7 +123,7 @@ int OpenFile(const fs::path& path, bool writes, bool makeEmpty) {
 #endif
 }
 
-void CloseFile(int number) {
+void CloseNumber(int number) {
     if (number >= 0) {
 #ifdef _WIN32
         _close(number);
@@ -178,6 +179,12 @@ long long Seek(int number, long long offset, int from) {
 #endif
 }
 
+struct File : Object {
+    ~File() override { CloseNumber(number); }
+    int number = -1;  // open()'s; no FILE*, whose buffer has no use here
+    fs::path path;
+};
+
 }  // namespace
 
 fs::path FileOf(const char* path) {
@@ -214,97 +221,98 @@ std::string GamePath(const fs::path& path) {
     return text;
 }
 
-}  // namespace s3re::portable
+}  // namespace portable
 
-using namespace s3re::portable;
+using namespace portable;
 
-HANDLE CreateFileA(LPCSTR name, DWORD access, DWORD, SECURITY_ATTRIBUTES*, DWORD disposition, DWORD, HANDLE) {
+void* OpenFileHandle(const char* name, std::uint32_t access, std::uint32_t, void*, std::uint32_t disposition,
+                     std::uint32_t, void*) {
     if (Tracing()) {
-        S3RE_LOG("CreateFileA(%s, %x, %u)", name, access, disposition);
+        S3RE_LOG("open file %s, access %x, how %u", name, access, disposition);
     }
     const fs::path path = FileOf(name);
     std::error_code error;
     const bool exists = fs::exists(path, error);
     if (exists && fs::is_directory(path, error)) {
-        SetLastError(ERROR_ACCESS_DENIED);
-        return INVALID_HANDLE_VALUE;
+        SetLastSystemError(kErrorAccessDenied);
+        return NoFile();
     }
-    if (exists && disposition == CREATE_NEW) {
-        SetLastError(ERROR_FILE_EXISTS);
-        return INVALID_HANDLE_VALUE;
+    if (exists && disposition == kFileCreateNew) {
+        SetLastSystemError(kErrorFileExists);
+        return NoFile();
     }
-    if (!exists && (disposition == OPEN_EXISTING || disposition == TRUNCATE_EXISTING)) {
-        SetLastError(path.has_parent_path() && !fs::exists(path.parent_path(), error) ? ERROR_PATH_NOT_FOUND
-                                                                                     : ERROR_FILE_NOT_FOUND);
-        return INVALID_HANDLE_VALUE;
+    if (!exists && (disposition == kFileOpenExisting || disposition == kFileEmptyExisting)) {
+        SetLastSystemError(path.has_parent_path() && !fs::exists(path.parent_path(), error) ? kErrorPathNotFound
+                                                                                     : kErrorFileNotFound);
+        return NoFile();
     }
-    const bool make = !exists || disposition == CREATE_ALWAYS || disposition == TRUNCATE_EXISTING;
-    const int number = OpenFile(path, make || (access & GENERIC_WRITE) != 0, make);
+    const bool make = !exists || disposition == kFileCreateAlways || disposition == kFileEmptyExisting;
+    const int number = OpenNumber(path, make || (access & kFileWriteAccess) != 0, make);
     if (number < 0) {
-        SetLastError(ERROR_ACCESS_DENIED);
-        return INVALID_HANDLE_VALUE;
+        SetLastSystemError(kErrorAccessDenied);
+        return NoFile();
     }
     auto* const file = new File;
     file->number = number;
     file->path = path;
-    SetLastError(exists && (disposition == CREATE_ALWAYS || disposition == OPEN_ALWAYS) ? ERROR_ALREADY_EXISTS
-                                                                                       : ERROR_SUCCESS);
+    SetLastSystemError(exists && (disposition == kFileCreateAlways || disposition == kFileOpenAlways) ? kErrorAlreadyExists
+                                                                                       : kErrorNone);
     return static_cast<Object*>(file);
 }
 
-BOOL ReadFile(HANDLE handle, void* buffer, DWORD size, DWORD* done, void*) {
+int ReadFromFile(void* handle, void* buffer, std::uint32_t size, std::uint32_t* done, void*) {
     auto* const file = ObjectOf<File>(handle);
     if (file == nullptr) {
-        return FALSE;
+        return 0;
     }
     const long long read = ReadFrom(file->number, buffer, size);
     if (done != nullptr) {
-        *done = read < 0 ? 0 : static_cast<DWORD>(read);
+        *done = read < 0 ? 0 : static_cast<std::uint32_t>(read);
     }
     if (read < 0) {
-        SetLastError(ERROR_ACCESS_DENIED);
-        return FALSE;
+        SetLastSystemError(kErrorAccessDenied);
+        return 0;
     }
-    return TRUE;
+    return 1;
 }
 
-BOOL WriteFile(HANDLE handle, LPCVOID buffer, DWORD size, DWORD* done, void*) {
+int WriteToFile(void* handle, const void* buffer, std::uint32_t size, std::uint32_t* done, void*) {
     auto* const file = ObjectOf<File>(handle);
     if (file == nullptr) {
-        return FALSE;
+        return 0;
     }
     const long long written = WriteTo(file->number, buffer, size);
     if (done != nullptr) {
-        *done = written < 0 ? 0 : static_cast<DWORD>(written);
+        *done = written < 0 ? 0 : static_cast<std::uint32_t>(written);
     }
     if (written != static_cast<long long>(size)) {
-        SetLastError(ERROR_ACCESS_DENIED);
-        return FALSE;
+        SetLastSystemError(kErrorAccessDenied);
+        return 0;
     }
-    return TRUE;
+    return 1;
 }
 
-DWORD SetFilePointer(HANDLE handle, LONG low, LONG* high, DWORD from) {
-    constexpr DWORD kFailed = 0xffffffff;
+std::uint32_t MoveInFile(void* handle, std::int32_t low, std::int32_t* high, std::uint32_t from) {
+    constexpr std::uint32_t kFailed = 0xffffffff;
     auto* const file = ObjectOf<File>(handle);
     if (file == nullptr) {
         return kFailed;
     }
     const long long offset =
-        high == nullptr ? low : static_cast<long long>(static_cast<unsigned long long>(*high) << 32 | static_cast<DWORD>(low));
-    const long long place = Seek(file->number, offset, from == FILE_BEGIN ? SEEK_SET : from == FILE_CURRENT ? SEEK_CUR : SEEK_END);
+        high == nullptr ? low : static_cast<long long>(static_cast<unsigned long long>(*high) << 32 | static_cast<std::uint32_t>(low));
+    const long long place = Seek(file->number, offset, from == kSeekFromStart ? SEEK_SET : from == kSeekFromHere ? SEEK_CUR : SEEK_END);
     if (place < 0) {
-        SetLastError(131);  // ERROR_NEGATIVE_SEEK
+        SetLastSystemError(kErrorNegativePlace);
         return kFailed;
     }
     if (high != nullptr) {
-        *high = static_cast<LONG>(place >> 32);
+        *high = static_cast<std::int32_t>(place >> 32);
     }
-    SetLastError(ERROR_SUCCESS);
-    return static_cast<DWORD>(place);
+    SetLastSystemError(kErrorNone);
+    return static_cast<std::uint32_t>(place);
 }
 
-DWORD GetFileSize(HANDLE handle, DWORD* high) {
+std::uint32_t SizeOfFile(void* handle, std::uint32_t* high) {
     auto* const file = ObjectOf<File>(handle);
     if (file == nullptr) {
         return 0xffffffff;
@@ -313,74 +321,60 @@ DWORD GetFileSize(HANDLE handle, DWORD* high) {
     const long long size = Seek(file->number, 0, SEEK_END);
     Seek(file->number, place, SEEK_SET);
     if (high != nullptr) {
-        *high = static_cast<DWORD>(size >> 32);
+        *high = static_cast<std::uint32_t>(size >> 32);
     }
-    return static_cast<DWORD>(size);
-}
-
-BOOL GetFileTime(HANDLE handle, FILETIME* creation, FILETIME* access, FILETIME* write) {
-    auto* const file = ObjectOf<File>(handle);
-    if (file == nullptr) {
-        return FALSE;
-    }
-    const FILETIME written = WrittenAt(file->path);  // (the only one every system keeps)
-    for (FILETIME* const time : {creation, access, write}) {
-        if (time != nullptr) {
-            *time = written;
-        }
-    }
-    return TRUE;
+    return static_cast<std::uint32_t>(size);
 }
 
 // A mapped file is a copy of it in memory: what the game writes there
-// (FILE_MAP_COPY) stays private in Windows too.
-HANDLE CreateFileMappingA(HANDLE handle, SECURITY_ATTRIBUTES*, DWORD, DWORD, DWORD sizeLow, LPCSTR) {
+// (kViewPrivateCopy) stays private in Windows too.
+void* MapFileIntoMemory(void* handle, void*, std::uint32_t, std::uint32_t, std::uint32_t sizeLow, const char*) {
     auto* const mapping = new Mapping;
     mapping->bytes = sizeLow;
-    if (handle != INVALID_HANDLE_VALUE) {
+    if (handle != NoFile()) {
         auto* const file = ObjectOf<File>(handle);
         if (file == nullptr) {
             delete mapping;
             return nullptr;
         }
         mapping->path = file->path;
-        const DWORD size = GetFileSize(handle, nullptr);
+        const std::uint32_t size = SizeOfFile(handle, nullptr);
         if (sizeLow == 0) {
             mapping->bytes = size;
         }
     }
     if (mapping->bytes == 0) {
         delete mapping;
-        SetLastError(1006);  // ERROR_FILE_INVALID: an empty file
+        SetLastSystemError(kErrorEmptyFile);
         return nullptr;
     }
-    SetLastError(ERROR_SUCCESS);
+    SetLastSystemError(kErrorNone);
     return static_cast<Object*>(mapping);
 }
 
-void* MapViewOfFile(HANDLE handle, DWORD access, DWORD, DWORD offset, SIZE_T bytes) {
-    constexpr DWORD kWrite = 2;  // FILE_MAP_WRITE
+void* ViewMappedFile(void* handle, std::uint32_t access, std::uint32_t, std::uint32_t offset, std::uintptr_t bytes) {
+    constexpr std::uint32_t kWrite = 2;
     auto* const mapping = ObjectOf<Mapping>(handle);
     if (mapping == nullptr) {
         return nullptr;
     }
     if (offset >= mapping->bytes || ((access & kWrite) != 0 && !mapping->path.empty())) {
-        SetLastError(ERROR_ACCESS_DENIED);  // (nothing in the game writes a file this way)
+        SetLastSystemError(kErrorAccessDenied);  // (nothing in the game writes a file this way)
         return nullptr;
     }
     const std::size_t size = bytes != 0 ? bytes : mapping->bytes - offset;
     auto view = std::make_unique<std::uint64_t[]>(size / sizeof(std::uint64_t) + 1);
     if (!mapping->path.empty()) {
-        const int number = OpenFile(mapping->path, false, false);
+        const int number = OpenNumber(mapping->path, false, false);
         if (number < 0) {
-            SetLastError(ERROR_ACCESS_DENIED);
+            SetLastSystemError(kErrorAccessDenied);
             return nullptr;
         }
         Seek(number, offset, SEEK_SET);
         const long long read = ReadFrom(number, view.get(), size);
-        CloseFile(number);
+        CloseNumber(number);
         if (read < static_cast<long long>((std::min)(size, mapping->bytes - offset))) {
-            SetLastError(ERROR_ACCESS_DENIED);
+            SetLastSystemError(kErrorAccessDenied);
             return nullptr;
         }
     }
@@ -390,16 +384,16 @@ void* MapViewOfFile(HANDLE handle, DWORD access, DWORD, DWORD offset, SIZE_T byt
     return address;
 }
 
-BOOL UnmapViewOfFile(LPCVOID view) {
+int CloseFileView(const void* view) {
     std::lock_guard lock(g_viewLock);
     if (g_views.erase(view) == 0) {
-        SetLastError(487);  // ERROR_INVALID_ADDRESS
-        return FALSE;
+        SetLastSystemError(kErrorInvalidAddress);
+        return 0;
     }
-    return TRUE;
+    return 1;
 }
 
-HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA* data) {
+void* FindFirst(const char* pattern, void* data) {
     const std::string text(pattern);
     const std::size_t slash = text.find_last_of("\\/:");
     const std::string folder = slash == std::string::npos ? std::string() : text.substr(0, slash + 1);
@@ -417,8 +411,8 @@ HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA* data) {
         names.emplace_back(NameOf(entry.path().filename()), entry.path());
     }
     if (error) {
-        SetLastError(ERROR_PATH_NOT_FOUND);
-        return INVALID_HANDLE_VALUE;
+        SetLastSystemError(kErrorPathNotFound);
+        return NoFile();
     }
     // Windows' file system gives them in the order of their capital letters.
     const auto capitals = [](std::string s) {
@@ -430,119 +424,118 @@ HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA* data) {
     std::sort(names.begin(), names.end(), [&](const auto& a, const auto& b) { return capitals(a.first) < capitals(b.first); });
     auto search = std::make_unique<Search>();
     for (const auto& [entry, where] : names) {
-        if (!Matches(name.c_str(), entry.c_str()) || entry.size() >= MAX_PATH) {
+        if (!Matches(name.c_str(), entry.c_str()) || entry.size() >= kLongestPath) {
             continue;
         }
-        WIN32_FIND_DATAA found{};
-        found.dwFileAttributes = AttributesOf(where);
-        found.ftCreationTime = found.ftLastAccessTime = found.ftLastWriteTime = WrittenAt(where);
+        FoundFile found{};
+        found.attributes = AttributesOf(where);
+        found.created = found.last_read = found.last_written = WrittenAt(where);
         const std::uintmax_t size = fs::is_regular_file(where, error) ? fs::file_size(where, error) : 0;
-        found.nFileSizeHigh = static_cast<DWORD>(static_cast<std::uint64_t>(size) >> 32);
-        found.nFileSizeLow = static_cast<DWORD>(size);
-        std::memcpy(found.cFileName, entry.c_str(), entry.size() + 1);
+        found.size_high = static_cast<std::uint32_t>(static_cast<std::uint64_t>(size) >> 32);
+        found.size_low = static_cast<std::uint32_t>(size);
+        std::memcpy(found.name, entry.c_str(), entry.size() + 1);
         search->found.push_back(found);
     }
     if (search->found.empty()) {
-        SetLastError(ERROR_FILE_NOT_FOUND);
-        return INVALID_HANDLE_VALUE;
+        SetLastSystemError(kErrorFileNotFound);
+        return NoFile();
     }
-    *data = search->found[0];
+    *static_cast<FoundFile*>(data) = search->found[0];
     search->next = 1;
     return static_cast<Object*>(search.release());
 }
 
-BOOL FindNextFileA(HANDLE find, WIN32_FIND_DATAA* data) {
+// (Of system/c_library.h, like FileAttributes below.)
+bool FindNextFileLike(void* find, FoundFile* data) {
     auto* const search = ObjectOf<Search>(find);
     if (search == nullptr) {
-        return FALSE;
+        return false;
     }
     if (search->next >= search->found.size()) {
-        SetLastError(ERROR_NO_MORE_FILES);
-        return FALSE;
+        SetLastSystemError(kErrorNoMoreFiles);
+        return false;
     }
     *data = search->found[search->next++];
-    return TRUE;
+    return true;
 }
 
-BOOL FindClose(HANDLE find) {
-    return CloseHandle(find);
-}
+int FindEnd(void* find) { return CloseObject(find); }
 
-DWORD GetFileAttributesA(LPCSTR path) {
-    const DWORD attributes = AttributesOf(FileOf(path));
-    if (attributes == INVALID_FILE_ATTRIBUTES) {
-        SetLastError(ERROR_FILE_NOT_FOUND);
+std::uint32_t FileAttributes(const char* path) {
+    const std::uint32_t attributes = AttributesOf(FileOf(path));
+    if (attributes == kNoAttributes) {
+        SetLastSystemError(kErrorFileNotFound);
     }
     return attributes;
 }
 
-BOOL SetFileAttributesA(LPCSTR path, DWORD attributes) {
+int SetFileFlags(const char* path, std::uint32_t attributes) {
     std::error_code error;
     fs::permissions(FileOf(path), fs::perms::owner_write,
-                    (attributes & FILE_ATTRIBUTE_READONLY) != 0 ? fs::perm_options::remove : fs::perm_options::add, error);
-    return error ? Fail(error) : TRUE;
+                    (attributes & kFileReadOnly) != 0 ? fs::perm_options::remove : fs::perm_options::add, error);
+    return error ? Fail(error) : 1;
 }
 
-BOOL DeleteFileA(LPCSTR path) {
+int RemoveFile(const char* path) {
     std::error_code error;
     const fs::path file = FileOf(path);
     if (fs::is_directory(file, error)) {
-        SetLastError(ERROR_ACCESS_DENIED);
-        return FALSE;
+        SetLastSystemError(kErrorAccessDenied);
+        return 0;
     }
     if (!fs::remove(file, error)) {
         return Fail(error ? error : std::make_error_code(std::errc::no_such_file_or_directory));
     }
-    return TRUE;
+    return 1;
 }
 
-BOOL MoveFileA(LPCSTR from, LPCSTR to) {
+int MoveFileTo(const char* from, const char* to) {
     std::error_code error;
     const fs::path source = FileOf(from);
     const fs::path target = FileOf(to);
     // (a file may be renamed to other capitals)
     if (fs::exists(target, error) && !fs::equivalent(source, target, error)) {
-        SetLastError(ERROR_ALREADY_EXISTS);
-        return FALSE;
+        SetLastSystemError(kErrorAlreadyExists);
+        return 0;
     }
     fs::rename(source, target, error);
-    return error ? Fail(error) : TRUE;
+    return error ? Fail(error) : 1;
 }
 
-BOOL CopyFileA(LPCSTR from, LPCSTR to, BOOL failIfExists) {
+int CopyFileTo(const char* from, const char* to, int failIfExists) {
     std::error_code error;
     fs::copy_file(FileOf(from), FileOf(to),
-                  failIfExists != FALSE ? fs::copy_options::none : fs::copy_options::overwrite_existing, error);
-    return error ? Fail(error) : TRUE;
+                  failIfExists != 0 ? fs::copy_options::none : fs::copy_options::overwrite_existing, error);
+    return error ? Fail(error) : 1;
 }
 
-BOOL CreateDirectoryA(LPCSTR path, SECURITY_ATTRIBUTES*) {
+int CreateFolder(const char* path, void*) {
     std::error_code error;
     if (!fs::create_directory(FileOf(path), error)) {
         return Fail(error ? error : std::make_error_code(std::errc::file_exists));
     }
-    return TRUE;
+    return 1;
 }
 
-DWORD GetCurrentDirectoryA(DWORD size, LPSTR buffer) {
+std::uint32_t WorkingFolder(std::uint32_t size, char* buffer) {
     std::error_code error;
     return CopyOut(GamePath(fs::current_path(error)), buffer, size);
 }
 
-BOOL SetCurrentDirectoryA(LPCSTR path) {
+int SetWorkingFolder(const char* path) {
     std::error_code error;
     fs::current_path(FileOf(path), error);
-    return error ? Fail(error) : TRUE;
+    return error ? Fail(error) : 1;
 }
 
-UINT GetDriveTypeA(LPCSTR root) {
+std::uint32_t KindOfDrive(const char* root) {
     std::error_code error;
-    constexpr UINT kNoRoot = 1;  // DRIVE_NO_ROOT_DIR
-    constexpr UINT kFixed = 3;   // DRIVE_FIXED
-    return fs::exists(FileOf(root), error) ? kFixed : kNoRoot;
+    constexpr std::uint32_t kNoSuchDrive = 1;
+    constexpr std::uint32_t kFixed = 3;
+    return fs::exists(FileOf(root), error) ? kFixed : kNoSuchDrive;
 }
 
-DWORD GetTempPathA(DWORD size, LPSTR buffer) {
+std::uint32_t TemporaryFolder(std::uint32_t size, char* buffer) {
     std::error_code error;
     std::string folder = GamePath(fs::temp_directory_path(error));
     if (folder.empty() || folder.back() != '\\') {
@@ -551,10 +544,10 @@ DWORD GetTempPathA(DWORD size, LPSTR buffer) {
     return CopyOut(folder, buffer, size);
 }
 
-UINT GetTempFileNameA(LPCSTR folder, LPCSTR prefix, UINT unique, LPSTR buffer) {
+std::uint32_t TemporaryFileName(const char* folder, const char* prefix, std::uint32_t unique, char* buffer) {
     const std::string start = std::string(folder) + "\\" + std::string(prefix).substr(0, 3);
-    for (UINT k = unique != 0 ? unique : GetTickCount();; ++k) {
-        const UINT number = k & 0xffff;
+    for (std::uint32_t k = unique != 0 ? unique : MillisecondsSinceStart();; ++k) {
+        const std::uint32_t number = k & 0xffff;
         char digits[8];
         std::snprintf(digits, sizeof(digits), "%x", number);
         const std::string name = start + digits + ".tmp";
@@ -562,16 +555,18 @@ UINT GetTempFileNameA(LPCSTR folder, LPCSTR prefix, UINT unique, LPSTR buffer) {
             if (number == 0) {
                 continue;
             }
-            const HANDLE file = CreateFileA(name.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, 0, nullptr);
-            if (file == INVALID_HANDLE_VALUE) {
-                if (GetLastError() == ERROR_FILE_EXISTS) {
+            void* const file = OpenFileHandle(name.c_str(), kFileWriteAccess, 0, nullptr, kFileCreateNew, 0, nullptr);
+            if (file == NoFile()) {
+                if (LastSystemError() == kErrorFileExists) {
                     continue;
                 }
                 return 0;
             }
-            CloseHandle(file);
+            CloseObject(file);
         }
         std::strcpy(buffer, name.c_str());
         return number;
     }
 }
+
+}  // namespace s3re

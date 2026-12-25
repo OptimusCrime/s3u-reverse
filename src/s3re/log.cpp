@@ -1,5 +1,7 @@
 #include "log.h"
 
+#include <windows.h>
+
 #include <share.h>
 
 #include <cstdarg>
@@ -13,11 +15,11 @@ CRITICAL_SECTION g_lock;
 
 }  // namespace
 
-void Open(HMODULE module) {
+void Open(void* module) {
     InitializeCriticalSection(&g_lock);
 
     wchar_t path[MAX_PATH];
-    const DWORD length = GetModuleFileNameW(module, path, MAX_PATH);
+    const DWORD length = GetModuleFileNameW(static_cast<HMODULE>(module), path, MAX_PATH);
     if (length == 0 || length >= MAX_PATH) {
         return;
     }

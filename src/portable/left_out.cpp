@@ -2,8 +2,8 @@
 // (docs/portable_plan.md): the answers of code that only works in Windows, or
 // that belongs to the injected build.
 
-#include "objects.h"
 #include "system/exceptions.h"
+#include "system/texts.h"
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -14,6 +14,7 @@
 #include "host/registry_view.h"
 #include "hooks.h"
 #include "log.h"
+#include "msvc6/catch_match.h"
 #include "pristine_code.h"
 #include "tooling/lan_start.h"
 #include "tooling/windowed.h"
@@ -24,7 +25,7 @@
 
 // The host's own registry and image.
 namespace s3re::host {
-void InstallRegistryView() {}  // (windows_registry.cpp is one of our own)
+void InstallRegistryView() {}  // (system/registry.cpp is one of our own)
 bool Active() { return true; }
 // An address of S3.EXE's code is a function we have none for.
 bool Provided(std::uintptr_t address) {
@@ -76,5 +77,5 @@ S3RE_EXPORT_CODE(0x00428720, &Hooked_DebugLog);
 
 // The report of a crash (thirdparty/exception_report.cpp): none is written.
 namespace s3re::thirdparty {
-int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers*, const char*) { return EXCEPTION_CONTINUE_SEARCH; }
+int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers*, const char*) { return msvc6::kNotCaught; }
 }  // namespace s3re::thirdparty

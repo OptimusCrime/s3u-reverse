@@ -94,6 +94,7 @@
 // and "lobby-script: done" at the end.
 
 #include "game/call.h"
+#include "system/environment.h"
 #include "tooling/lobby_script.h"
 #include "tooling/dialog_class.h"
 #include "tooling/menu_controls.h"
@@ -389,7 +390,7 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
 
 bool LoadScript(Script& s) {
     char path[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableA("S3RE_LOBBY_SCRIPT", path, sizeof(path));
+    const DWORD length = LauncherOption("S3RE_LOBBY_SCRIPT", path, sizeof(path));
     if (length == 0 || length >= sizeof(path)) {
         return false;
     }
@@ -471,7 +472,7 @@ void LogBanner(game::CLobbyDialog* dialog, const std::string& label) {
     char dir[MAX_PATH] = {};
     char path[MAX_PATH * 2] = {};
     const char* dump = nullptr;
-    const DWORD length = GetEnvironmentVariableA("S3RE_SCREEN_DUMP", dir, sizeof(dir));
+    const DWORD length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
     if (length > 0 && length < sizeof(dir)) {
         std::snprintf(path, sizeof(path), "%s\\banner-%s.bmp", dir, label.empty() ? "shown" : label.c_str());
         dump = path;

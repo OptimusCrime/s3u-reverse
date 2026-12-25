@@ -36,6 +36,10 @@
 #include "log.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/c_library.h"
+#include "system/environment.h"
+#include "system/files.h"
+#include "system/threads.h"
 #include "tooling/shutdown.h"
 
 #include <windows.h>
@@ -67,7 +71,7 @@ void __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/
 namespace s3re::tooling {
 
 bool SimulationOnly() {
-    static const bool value = GetEnvironmentVariableA("S3RE_SIMULATE", nullptr, 0) > 0;
+    static const bool value = HasLauncherOption("S3RE_SIMULATE");
     return value;
 }
 
@@ -98,7 +102,7 @@ msvc6::String* GameString(msvc6::String* s, const std::string& text) {
 
 std::string ProgramSetting(const char* name) {
     char value[MAX_PATH * 2] = {};
-    const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
+    const DWORD length = LauncherOption(name, value, sizeof(value));
     return length > 0 && length < sizeof(value) ? std::string(value, length) : std::string();
 }
 
@@ -108,7 +112,7 @@ void ReadSettings() {
     config_registry::GameConfig_ReadSettings(&g_config.get(), nullptr);
     g_config->bytes58[6] = 0;  // no CD music
     char folder[MAX_PATH] = {};
-    GetCurrentDirectoryA(sizeof(folder), folder);
+    WorkingFolder(sizeof(folder), folder);
     GameString(&g_gameFolder.get(), std::string(folder) + "\\");
 }
 
@@ -195,7 +199,7 @@ int RunSimulation(void* instance, char* commandLine) {
     logic->Setup(uiEvents, toNet, fromNet, g_gameSettings->LocalPlayerId() & 0xff, &drawData, NewEvent(0), drawRequest,
                  1, nullptr, nullptr);
     // This thread is the logic thread (OnStart sets its priority).
-    logic->Set(GetCurrentThread(), 0);
+    logic->Set(ThisThread(), 0);
     logic->OnStart();
     std::uint32_t drawnTick = g_gameTick;
     while (!ShutdownRequested()) {
@@ -216,7 +220,7 @@ int RunSimulation(void* instance, char* commandLine) {
         }
     }
     S3RE_LOG("simulate: done");
-    ExitProcess(0);  // (nothing is taken apart: the check is over)
+    EndProgram(0);  // (nothing is taken apart: the check is over)
 }
 
 #else
