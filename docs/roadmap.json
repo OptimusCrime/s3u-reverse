@@ -74,9 +74,9 @@
       "milestones": [
         {
           "title": "Cross-platform layer",
-          "status": "current",
+          "status": "done",
           "tab": "windows",
-          "summary": "All Windows-specific code replaced by code for every system, still building on Windows to compare the two: first SDL and FreeType for window, input, sound and letters, then the Windows names in the game's own code. Building for macOS and Linux follows once all of it is gone (docs/portable_plan.md)."
+          "summary": "All Windows-specific code replaced by code for every system: SDL and FreeType for window, input, sound and letters, our own functions for the rest, and nothing left that depends on Windows' compiler. The same program still builds on Windows with Windows' functions, to compare the two (docs/portable_plan.md)."
         },
         {
           "title": "macOS port",

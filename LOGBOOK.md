@@ -22,7 +22,9 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
    has a name and a declaration of our own in `src/s3re/system/`.
 3. **The portable program answers these functions itself** (level 3): done, `src/portable/system/`; no `windows.h`, no import
    table there. `tools/portable_imports.py` reads it from the compiled objects: 0 functions of Windows called.
-Next: a review of what else ties the code to Windows' compilers (`docs/portable_plan.md`, "What macOS does not have").
+4. **What ties the code to Windows' compiler** is gone too (table in `docs/portable_plan.md`, "What macOS does not have").
+**So every step before a build on another system is done.** That build is next; it needs a Mac, Linux or a build service (the
+user's decision, see below).
 **Rule:** after each step simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program
 build/portable/bin/s3re.exe` the portable one): one may break without the other.
 
@@ -45,7 +47,8 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Open questions and loose ends
 
-- **For the user (2026-12-25):** (1) the portable program's settings (serial) for checks of what
+- **For the user (2026-12-25):** (0) where to build for macOS and Linux first: WSL on this computer, a Mac, or GitHub's
+  build machines; (1) the portable program's settings (serial) for checks of what
   comes after "single player"; (2) whether our network layer must talk to the original's
   DirectPlay (assumed: no).
 
@@ -108,8 +111,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
-### 2026-12-25 (102): nothing depends on Windows' sizes of types
+### 2026-12-25 (102): nothing depends on Windows' compiler
 
+- **Wide texts are `char16_t`**, Microsoft's compiler words are in `system/compiler.h`, the calling conventions can be
+  defined away in one header (`src/portable/compiler_words.h`). Checks: `portable_names.py --all`, `portable_abi.py --extensions`.
+- The structs `CConsoleThread`, `lobby::CHelperThread` and `CSiedlerMainWindow` carry their original class names.
 - `S3RE_64BIT()` (`src/common/word_size.h`) instead of `_WIN64`; records and containers without `long` (8 bytes on macOS
   and Linux). `tools/portable_abi.py --long` reads all files with a `long` of 8 bytes and without `_WIN32`: 0 errors.
 - Build `release` before the emulator tests: `emutest/run.py` doesn't always rebuild that DLL.

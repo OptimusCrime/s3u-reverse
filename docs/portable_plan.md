@@ -34,17 +34,22 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 - **The simulation runs alone**, without window, threads, drawing or sound
   (`src/s3re/tooling/simulate.cpp`; `python tools/simulate.py`, `docs/tools/runtime_checks.md`).
 
-## What macOS does not have (counted without tests and tooling)
+## What macOS does not have
 
-| What | Where | Idea |
+None of it is left in the portable program (2026-12-25); each line has a check that keeps it so.
+
+| What | Now | Kept so by |
 |---|---|---|
-| `__try` around accesses that may fault | 8 files (debug log, crash report, surface copy, C runtime) | leave out, or check before |
-| `<windows.h>` | none in the portable program (2026-12-25) | done |
-| exception records, return addresses | 56 files | mostly the original's crash report: leave out |
-| `wchar_t` of 2 bytes, `L""` | none (2026-12-25) | done: the game's wide texts are `char16_t`, `u""` |
-| Microsoft's RTTI structures | `msvc6/class_data.cpp` | only names are used there: `typeid` |
-| signed plain `char` | everywhere | on ARM `-fsigned-char`; `src/portable/program.cpp` asserts it |
-| `long` of 4 bytes | none that matters (2026-12-25, `portable_abi.py --long`) | done |
+| Windows' headers and functions | `src/portable/system/`, `src/platform/` | `portable_imports.py`; an `#error` in `src/portable/windows.h` |
+| `__try`, Microsoft's keywords, pragmas, C library names | standard C++, `system/compiler.h`, `msvc6/system_c.h` | `portable_names.py --all` |
+| Microsoft's additions to the language | standard C++; calling conventions defined away (`compiler_words.h`) | `portable_abi.py --extensions` |
+| Microsoft's class layout and RTTI | the compiler's own | `portable_abi.py` |
+| `wchar_t` of 2 bytes | `char16_t`, `u""` | `portable_names.py --all` |
+| `long` of 4 bytes, `_WIN64` | `std::int32_t`, `S3RE_64BIT()` | `portable_abi.py --long`, `windows_names.py --check` |
+| signed plain `char` | on ARM the option `-fsigned-char` | an assertion in `src/portable/program.cpp` |
+
+**Never compiled yet** (they need another system's headers): the halves without `_WIN32` in `src/portable/system/files.cpp`,
+`src/portable/program.cpp` and `src/platform/sockets.cpp` (about 100 lines), and CMake's branch for other systems.
 
 ## What is left of Windows, measured
 
