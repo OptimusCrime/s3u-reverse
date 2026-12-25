@@ -185,9 +185,9 @@ S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectE
 // and sends the queued requests again.
 std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
-    watcom::WCValSkipListDictIter<unsigned long, net::ExecuteTypes> walk(self->execute_types);
+    watcom::WCValSkipListDictIter<watcom::UnsignedLong, net::ExecuteTypes> walk(self->execute_types);
     watcom::SkipListIterBase& iterator = *walk.Plain();
-    watcom::WCValSortedVector<unsigned long> later_steps(kStepsCapacity, kStepsGrow);
+    watcom::WCValSortedVector<watcom::UnsignedLong> later_steps(kStepsCapacity, kStepsGrow);
     watcom::IntVector& steps = *watcom::IntVectorOf(&later_steps);
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetCorrectExecuteTo, message->step);

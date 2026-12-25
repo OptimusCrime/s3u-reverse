@@ -588,7 +588,7 @@ void MouseClickControl(std::uintptr_t control, bool right) {
     const PixelRect r = ControlRect(control);
     const int x = (r.left + r.right) / 2;
     const int y = (r.top + r.bottom) / 2;
-    S3RE_LOG("menu-script: %s click at %d,%d (rect %ld,%ld,%ld,%ld)", right ? "right" : "left", x, y, r.left, r.top,
+    S3RE_LOG("menu-script: %s click at %d,%d (rect %d,%d,%d,%d)", right ? "right" : "left", x, y, r.left, r.top,
              r.right, r.bottom);
     InjectClick(x, y, right);
 }

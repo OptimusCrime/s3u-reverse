@@ -30,9 +30,9 @@ struct SyncInfo {
     std::uint32_t flags;
     std::uint32_t unk04;
 };
-using SyncInfoDictionary = watcom::WCValSkipListDict<unsigned long, SyncInfo>;
+using SyncInfoDictionary = watcom::WCValSkipListDict<watcom::UnsignedLong, SyncInfo>;
 static_assert(sizeof(void*) != 4 || sizeof(SyncInfoDictionary) == 0x84);
-using SyncInfoIterator = watcom::WCValSkipListDictIter<unsigned long, SyncInfo>;
+using SyncInfoIterator = watcom::WCValSkipListDictIter<watcom::UnsignedLong, SyncInfo>;
 // A node: the player's key and its flags.
 using SyncInfoNode = watcom::SkipNode<watcom::KeyValue<SyncInfo>>;
 static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<SyncInfo>>) == 0x0c);  // the links' place

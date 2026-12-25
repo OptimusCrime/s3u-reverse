@@ -119,17 +119,17 @@ void __fastcall CGameData_SeedRandom_Impl(CGameData* world, void* /*edx*/, std::
 namespace {
 
 // S3RE_SEED as a number, or -1 if unset or invalid.
-long SeedOverride() {
-    static const long value = [] {
+std::int32_t SeedOverride() {
+    static const std::int32_t value = [] {
         char text[32] = {};
         const std::uint32_t length = LauncherOption("S3RE_SEED", text, sizeof(text));
         if (length == 0 || length >= sizeof(text)) {
-            return -1L;
+            return -1;
         }
         char* end = nullptr;
         const unsigned long parsed = std::strtoul(text, &end, 0);
-        return (end != text && *end == '\0' && parsed <= 0xFFFF) ? static_cast<long>(parsed)
-                                                                 : -1L;
+        return (end != text && *end == '\0' && parsed <= 0xFFFF) ? static_cast<std::int32_t>(parsed)
+                                                                 : -1;
     }();
     return value;
 }
@@ -139,18 +139,18 @@ long SeedOverride() {
 extern CGameDataSeedRandomFn Original_CGameData_SeedRandom;
 
 namespace {
-std::atomic<long> g_lastSeed{-1};
+std::atomic<std::int32_t> g_lastSeed{-1};
 }  // namespace
 
-long LastSeed() {
+std::int32_t LastSeed() {
     return g_lastSeed.load();
 }
 
 // The installed hook: logs the seed, applies the override, then seeds.
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed) {
-    const long forced = SeedOverride();
+    const std::int32_t forced = SeedOverride();
     if (forced >= 0) {
-        S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %ld",
+        S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %d",
                  static_cast<void*>(world), seed & 0xFFFF, _ReturnAddress(), forced);
         seed = static_cast<std::uint32_t>(forced);
     } else {
@@ -166,7 +166,7 @@ void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t 
     S3RE_LOG("game settings: random race includes Amazons=%u (config byte %u)",
              static_cast<unsigned>(g_gameSettings->randomRaceAmazons),
              static_cast<unsigned>(g_config->has_amazons));
-    g_lastSeed = static_cast<long>(seed & 0xFFFF);
+    g_lastSeed = static_cast<std::int32_t>(seed & 0xFFFF);
     if (hooks::OriginalMode()) {
         Original_CGameData_SeedRandom(world, edx, seed);
     } else {

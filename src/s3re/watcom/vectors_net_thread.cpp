@@ -53,7 +53,7 @@ std::uint32_t __fastcall VectorDestructor_472360(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrOrderedVector<CAcknowledgeType>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_472440(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<unsigned long>>(self);
+    return DestroyVectorOf<WCValSortedVector<UnsignedLong>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_472660(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<void*>>(self);
@@ -68,10 +68,10 @@ std::uint32_t __fastcall VectorDestructor_472e00(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<void*>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_473000(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<unsigned long>>(self);
+    return DestroyVectorOf<WCValSortedVector<UnsignedLong>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_473060(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<unsigned long>>(self);
+    return DestroyVectorOf<WCValSortedVector<UnsignedLong>>(self);
 }
 // The network's request-table pairs <key, WCPtrSortedVector<CExecuteType>>:
 // the pair's destructor destroys the vector at +4.
@@ -83,7 +83,7 @@ std::uint32_t __fastcall VectorDestructor_473290(s3re::watcom::KeyValue<s3re::wa
 // `capacity` elements and a growth step (all but 0x4728a0: of an abstract
 // base, whose vtable they leave).
 VectorBase* __fastcall VectorConstructor_472700(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<unsigned long>>(self, capacity, grow);
+    ConstructVectorOf<WCValSortedVector<UnsignedLong>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_ulong);
     return self;
 }
@@ -96,7 +96,7 @@ VectorBase* __fastcall VectorConstructor_4728a0(VectorBase* self, void*, std::ui
     return ConstructVectorOf<WCPtrSortedVector<CExecuteType>>(self, capacity, grow);
 }
 VectorBase* __fastcall VectorConstructor_472920(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<unsigned long>>(self, capacity, grow);
+    ConstructVectorOf<WCValSortedVector<UnsignedLong>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_ulong);
     return self;
 }

@@ -608,7 +608,7 @@ std::int32_t Filebuf::Seekoff(std::int32_t offset, std::int32_t direction, std::
     if (Filebuf::Sync() == kEof) {
         return kEof;
     }
-    const long position = system_c::Seek(fd, offset, origin);
+    const std::int32_t position = system_c::Seek(fd, offset, origin);
     return position == -1 ? kEof : position;
 }
 

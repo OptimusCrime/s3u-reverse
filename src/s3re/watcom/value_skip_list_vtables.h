@@ -6,10 +6,12 @@
 // S3.EXE doesn't have (the original's compiler dropped the store: a
 // derived class's or a base's follows at once) stores nothing.
 
+#include "common/word_size.h"
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_skip_list.h"
 
+#if !S3RE_64BIT()  // (nothing to store there: watcom/except.h)
 namespace s3re::watcom {
 
 // HWND__*, game::framework::CCDAudio*
@@ -102,37 +104,37 @@ inline void StoreOriginalVtable(WCValSkipListDictIter<int, msvc6::String>* self)
 
 // unsigned long, WCPtrSortedVector<game::net::CExecuteType>
 template <>
-inline void StoreOriginalVtable(WCSkipListBase<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>* self) {
+inline void StoreOriginalVtable(WCSkipListBase<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_ULongExecuteTypes);
 }
 template <>
-inline void StoreOriginalVtable(WCValSkipListDict<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>* self) {
+inline void StoreOriginalVtable(WCValSkipListDict<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_ULongExecuteTypes);
 }
 template <>
-inline void StoreOriginalVtable(WCSkipListIterBase<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>* self) {
+inline void StoreOriginalVtable(WCSkipListIterBase<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListIterBase_ULongExecuteTypes);
 }
 template <>
-inline void StoreOriginalVtable(WCValSkipListDictIter<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>* self) {
+inline void StoreOriginalVtable(WCValSkipListDictIter<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDictIter_ULongExecuteTypes);
 }
 
 // unsigned long, game::net::SyncInfo
 template <>
-inline void StoreOriginalVtable(WCSkipListBase<unsigned long, game::net::SyncInfo>* self) {
+inline void StoreOriginalVtable(WCSkipListBase<UnsignedLong, game::net::SyncInfo>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_ULongSyncInfo);
 }
 template <>
-inline void StoreOriginalVtable(WCValSkipListDict<unsigned long, game::net::SyncInfo>* self) {
+inline void StoreOriginalVtable(WCValSkipListDict<UnsignedLong, game::net::SyncInfo>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_ULongSyncInfo);
 }
 template <>
-inline void StoreOriginalVtable(WCSkipListIterBase<unsigned long, game::net::SyncInfo>* self) {
+inline void StoreOriginalVtable(WCSkipListIterBase<UnsignedLong, game::net::SyncInfo>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListIterBase_ULongSyncInfo);
 }
 template <>
-inline void StoreOriginalVtable(WCValSkipListDictIter<unsigned long, game::net::SyncInfo>* self) {
+inline void StoreOriginalVtable(WCValSkipListDictIter<UnsignedLong, game::net::SyncInfo>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDictIter_ULongSyncInfo);
 }
 
@@ -229,3 +231,4 @@ inline void StoreOriginalVtable(WCValSkipListDictIter<unsigned, void*>* self) {
 }
 
 }  // namespace s3re::watcom
+#endif

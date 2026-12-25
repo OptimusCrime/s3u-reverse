@@ -60,8 +60,8 @@ full list in `build/x64-survey.txt`.
 | SEH frames, throw infos, MSVC 6 class data | real C++ `throw` / `catch` on the real classes |
 | x87 code | SSE2 doubles; the same results at 53 bits (`docs/reimplementation_notes.md`) |
 
-A 64-bit difference in the source is `#ifdef _WIN64` only where the two builds must
-really differ; prefer one spelling that is right in both (`sizeof`, real types).
+A 64-bit difference in the source is `#if S3RE_64BIT()` (`src/common/word_size.h`; `_WIN64` exists only
+on Windows) only where the two builds must really differ; prefer one spelling that is right in both (`sizeof`, real types).
 
 ## What 64-bit Windows does not have (checked 2026-12-24)
 

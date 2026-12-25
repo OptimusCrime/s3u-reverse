@@ -263,6 +263,7 @@ C++ code.
   - `src/portable/`: the same functions answered by ourselves (`src/portable/system/`), for systems without
     Windows (`docs/portable_plan.md`, `tools/build_clang.py --portable`); a Windows header there is an error.
     Microsoft-only C functions go through `msvc6/system_c.h` (`tools/portable_names.py`, `portable_abi.py`).
+    A 64-bit build is `#if S3RE_64BIT()` (`src/common/word_size.h`), never `_WIN64`; no `long` in records.
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
     (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).

@@ -37,7 +37,7 @@ int Open(const char* name, int flags, int share);  // -1: failed
 int Close(int number);                             // 0, or -1
 int Read(int number, void* buffer, unsigned size);
 int Write(int number, const void* buffer, unsigned size);
-long Seek(int number, long offset, int origin);  // the new place, or -1
+std::int32_t Seek(int number, std::int32_t offset, int origin);  // the new place, or -1
 bool IsText(int number);
 
 // Streams (fopen and so on).
@@ -49,9 +49,9 @@ int CloseStream(Stream* stream);                                     // 0, or EO
 int NumberOf(Stream* stream);
 std::size_t ReadItems(void* buffer, std::size_t size, std::size_t count, Stream* stream);
 std::size_t WriteItems(const void* buffer, std::size_t size, std::size_t count, Stream* stream);
-int SeekStream(Stream* stream, long offset, int origin, int* error);  // 0, or not
-long PlaceOf(Stream* stream, int* error);                             // -1: failed
-int ReadCharacter(Stream* stream);                                    // or EOF
+int SeekStream(Stream* stream, std::int32_t offset, int origin, int* error);  // 0, or not
+std::int32_t PlaceOf(Stream* stream, int* error);                             // -1: failed
+int ReadCharacter(Stream* stream);                                            // or EOF
 int WriteCharacter(int character, Stream* stream);
 int PutBack(int character, Stream* stream);
 bool AtEnd(Stream* stream);
@@ -64,8 +64,8 @@ int CompareIgnoringCase(const char* a, const char* b);
 
 // Local time.
 struct Zone {
-    long secondsWest;    // of UTC, in winter
-    long daylightBias;   // added to it in summer (-3600)
+    std::int32_t secondsWest;    // of UTC, in winter
+    std::int32_t daylightBias;   // added to it in summer (-3600)
     bool hasDaylight;
     std::string names[2];  // winter's and summer's; empty: unknown
 };

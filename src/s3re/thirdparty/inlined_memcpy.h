@@ -11,7 +11,7 @@
 namespace s3re::thirdparty {
 
 inline void CopyBytes(void* dst, const void* src, std::uint32_t count) {
-    __movsd(static_cast<unsigned long*>(dst), static_cast<const unsigned long*>(src), count / 4);
+    MoveDwords(dst, src, count / 4);
     const std::uint32_t copied = count & ~3u;
     __movsb(static_cast<unsigned char*>(dst) + copied, static_cast<const unsigned char*>(src) + copied, count % 4);
 }

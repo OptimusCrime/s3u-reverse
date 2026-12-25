@@ -117,10 +117,10 @@ IsvSList* __fastcall SListConstructor_5b7e00(IsvSList* self, void*, IsvSList::Al
 // Purpose: Constructors of iterators over the skip-list dictionaries (the
 // network's request tables, the string dictionaries of the menus).
 SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>(self, dictionary);
+    return ConstructIteratorBaseOf<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>(self, dictionary);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_472780(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<unsigned long, game::net::SyncInfo>(self, dictionary);
+    return ConstructIteratorBaseOf<UnsignedLong, game::net::SyncInfo>(self, dictionary);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructIteratorBaseOf<int, msvc6::String>(self, dictionary);

@@ -43,7 +43,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 | exception records, return addresses | 56 files | mostly the original's crash report: leave out |
 | `wchar_t` of 2 bytes, `L""` | 60 files | `-fshort-wchar` or `char16_t` |
 | Microsoft's RTTI structures | `msvc6/class_data.cpp` | only names are used there: `typeid` |
-| `long` of 4 bytes | 22 files | `std::int32_t` |
+| `long` of 4 bytes | none that matters (2026-12-25, `portable_abi.py --long`) | done |
 
 ## What is left of Windows, measured
 
@@ -62,7 +62,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    file formats) as a library without `<windows.h>`: a console program loads a recording and
    writes the determinism trace. The trace must equal the original's; that check runs on any system.
    Done 2026-12-25 with the portable program: 12 of 12 runs identical at full length, the whole game of
-   138,402 ticks in 48 s. Left for another system: `-fshort-wchar`, a `_WIN64` define,
+   138,402 ticks in 48 s. Left for another system: `-fshort-wchar`,
    Microsoft's own C library names (`fopen_s`, `sscanf_s`, `_spawnv`, `<io.h>`, `<process.h>`), and
    paths with backslashes given to `fopen` directly.
 3. **Window, input, sound, texts, network** (2026-12-25: runs on Windows, compared below).
@@ -113,9 +113,15 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    (24,000 cases, no difference). `dynamic_cast` and `typeid` are the compiler's own in 64 bits.
    `portable/intrin.h` has the few compiler functions other systems lack.
 
+   **Sizes (2026-12-25).** "64-bit build" is `#if S3RE_64BIT()` (`src/common/word_size.h`), not `_WIN64`. Nothing depends
+   on a `long` of 4 bytes: `python tools/portable_abi.py --long` reads every file with one of 8 bytes and without `_WIN32`,
+   so layout checks and log formats that need Windows' sizes are errors. `tools/windows_names.py --check` keeps both that way
+   (`_WIN64`, the switch without its brackets or header, `long` in a header). `long` for a local number that stays small,
+   or cast for `%lu`, is fine. The original's containers of `long` have `watcom::Long` as element (`watcom/except.h`).
+
    **Compiler options another system needs:** clang with `-fms-extensions` (`__declspec`, `__assume`,
    `_ReturnAddress`, calling conventions), `-fshort-wchar` (the wide texts in S3.EXE's data
-   have 16 bits a letter), `-D_WIN64` (the code's word for "64-bit").
+   have 16 bits a letter).
    Argument lists of the formatting functions are `msvc6/argument_list.h`: a pointer in S3.EXE's code,
    a struct in the portable program (compiled for Linux and macOS, both processors, as a trial).
 

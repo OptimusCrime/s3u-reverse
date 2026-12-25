@@ -157,9 +157,23 @@ def word_size_mistakes() -> list[str]:
     return bad
 
 
+def long_in_headers(files) -> list[str]:
+    """`long` in the declarations of the game's headers: 4 bytes on Windows, 8 on macOS and Linux
+    (tools/portable_abi.py --long finds what a layout check sees)."""
+    bad = []
+    for file in files:
+        if not file.path.endswith(".h") or file.path == "watcom/except.h":  # (watcom::Long is defined there)
+            continue
+        code = without_tests(without_comments(open(os.path.join(SOURCE, file.path), encoding="utf-8").read()))
+        code = re.sub(r"\blong\s+(long|double)\b|\b\w+_cast<[^<>()]*>", "", code)
+        if re.search(r"\blong\b", code):
+            bad.append(f"{file.path}: `long` in a header: std::int32_t (or watcom::Long as a container's element)")
+    return bad
+
+
 def findings(files) -> list[str]:
-    """The Windows names and headers in files that had none, wrong tests for 64 bits (inventory.py check)."""
-    return word_size_mistakes() + [f"{f.path}: Windows names in a file that has to be free of them ({', '.join(f.headers + sorted(f.names))}): "
+    """The Windows names and headers in files that had none, wrong tests for 64 bits and `long` (inventory.py check)."""
+    return word_size_mistakes() + long_in_headers(files) + [f"{f.path}: Windows names in a file that has to be free of them ({', '.join(f.headers + sorted(f.names))}): "
             "use src/s3re/system (docs/windows_free_plan.md)"
             for f in files if (f.headers or f.names) and not LEFT.fullmatch(f.path)]
 

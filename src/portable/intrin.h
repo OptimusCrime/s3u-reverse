@@ -8,6 +8,7 @@
 #else
 
 #include <stddef.h>
+#include <stdint.h>
 
 extern "C" void* _ReturnAddress();
 extern "C" void* _AddressOfReturnAddress();
@@ -23,12 +24,13 @@ inline void __movsb(unsigned char* to, const unsigned char* from, size_t count) 
     }
 }
 
-inline void __movsd(unsigned long* to, const unsigned long* from, size_t count) {
-    __movsb(reinterpret_cast<unsigned char*>(to), reinterpret_cast<const unsigned char*>(from), count * 4);
+// (Microsoft's takes `unsigned long`, which has 4 bytes there.)
+inline void __movsd(void* to, const void* from, size_t count) {
+    __movsb(static_cast<unsigned char*>(to), static_cast<const unsigned char*>(from), count * 4);
 }
 
-inline unsigned long _byteswap_ulong(unsigned long value) {
-    return __builtin_bswap32(static_cast<unsigned>(value));
+inline uint32_t _byteswap_ulong(uint32_t value) {
+    return __builtin_bswap32(value);
 }
 
 inline unsigned short _byteswap_ushort(unsigned short value) {

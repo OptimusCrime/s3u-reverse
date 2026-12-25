@@ -206,7 +206,7 @@ int Write(int number, const void* buffer, unsigned size) {
     return static_cast<int>(done - ((file->flags & kText) != 0 ? std::count(bytes, bytes + done, '\r') : 0));
 }
 
-long Seek(int number, long offset, int origin) {
+std::int32_t Seek(int number, std::int32_t offset, int origin) {
     const auto file = EntryOf(number);
     if (file == nullptr) {
         errno = EBADF;
@@ -214,12 +214,12 @@ long Seek(int number, long offset, int origin) {
     }
     file->ended = false;  // (also when it fails)
     const std::uint32_t from = origin == SEEK_SET ? kSeekFromStart : origin == SEEK_CUR ? kSeekFromHere : kSeekFromEnd;
-    const std::uint32_t place = MoveInFile(file->handle, static_cast<std::int32_t>(offset), nullptr, from);
+    const std::uint32_t place = MoveInFile(file->handle, offset, nullptr, from);
     if (place == 0xffffffff) {
         errno = EINVAL;
         return -1;
     }
-    return static_cast<long>(place);
+    return static_cast<std::int32_t>(place);
 }
 
 bool IsText(int number) {
@@ -297,19 +297,19 @@ std::size_t WriteItems(const void* buffer, std::size_t size, std::size_t count, 
     return written < 0 ? 0 : static_cast<std::size_t>(written) / size;
 }
 
-int SeekStream(Stream* stream, long offset, int origin, int* error) {
+int SeekStream(Stream* stream, std::int32_t offset, int origin, int* error) {
     if (origin == SEEK_CUR && stream->putBack != EOF) {
         --offset;
     }
     stream->putBack = EOF;
     stream->ended = false;
-    const long place = Seek(stream->number, offset, origin);
+    const std::int32_t place = Seek(stream->number, offset, origin);
     *error = place < 0 ? errno : 0;
     return place < 0 ? -1 : 0;
 }
 
-long PlaceOf(Stream* stream, int* error) {
-    const long place = Seek(stream->number, 0, SEEK_CUR);
+std::int32_t PlaceOf(Stream* stream, int* error) {
+    const std::int32_t place = Seek(stream->number, 0, SEEK_CUR);
     *error = place < 0 ? errno : 0;
     return place > 0 && stream->putBack != EOF ? place - 1 : place;
 }
@@ -358,7 +358,8 @@ int CompareIgnoringCase(const char* a, const char* b) {
 const Zone& LocalZone() {
     static const Zone zone = [] {
         const platform::Zone read = platform::LocalZone();
-        return Zone{read.secondsWest, read.daylightBias, read.hasDaylight, {read.names[0], read.names[1]}};
+        return Zone{static_cast<std::int32_t>(read.secondsWest), static_cast<std::int32_t>(read.daylightBias),
+                    read.hasDaylight, {read.names[0], read.names[1]}};
     }();
     return zone;
 }

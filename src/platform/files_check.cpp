@@ -145,9 +145,9 @@ void ByNumber(int number) {
             Same("write", ours::Write(a, text.data(), size), theirs::Write(b, text.data(), size), number);
         } else {
             const int origin = Upto(2);
-            const long offset = origin == SEEK_SET ? Upto(120) : Upto(40) - 30;
+            const std::int32_t offset = origin == SEEK_SET ? Upto(120) : Upto(40) - 30;
             Same("seek", ours::Seek(a, offset, origin), theirs::Seek(b, offset, origin), number);
-            const long place = theirs::Seek(b, 0, SEEK_CUR), end = theirs::Seek(b, 0, SEEK_END);
+            const std::int32_t place = theirs::Seek(b, 0, SEEK_CUR), end = theirs::Seek(b, 0, SEEK_END);
             theirs::Seek(b, place, SEEK_SET);
             if (writes && place > end) {  // no gaps (see the top)
                 Same("seek back", ours::Seek(a, 0, SEEK_END), theirs::Seek(b, 0, SEEK_END), number);
@@ -175,15 +175,15 @@ void Streams(int number) {
         const int action = Upto(4);
         if (action == 0 && !text) {  // (from the end of a text only by 0, as the C standard says)
             const int origin = Upto(2);
-            const long offset = origin == SEEK_SET ? Upto(120) : Upto(40) - 30;
+            const std::int32_t offset = origin == SEEK_SET ? Upto(120) : Upto(40) - 30;
             const int result = ours::SeekStream(a, offset, origin, &errorA);
             Same("fseek", result, theirs::SeekStream(b, offset, origin, &errorB), number);
             if (result != 0) {
                 break;  // (after a failed one Microsoft's stands where its buffer's reading ended)
             }
-            const long place = theirs::PlaceOf(b, &errorB);
+            const std::int32_t place = theirs::PlaceOf(b, &errorB);
             theirs::SeekStream(b, 0, SEEK_END, &errorB);
-            const long end = theirs::PlaceOf(b, &errorB);
+            const std::int32_t end = theirs::PlaceOf(b, &errorB);
             theirs::SeekStream(b, place, SEEK_SET, &errorB);
             if (place > end) {
                 Same("fseek back", ours::SeekStream(a, 0, SEEK_END, &errorA), theirs::SeekStream(b, 0, SEEK_END, &errorB), number);

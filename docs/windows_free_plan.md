@@ -8,7 +8,7 @@ about the game itself, `src/s3re` without `host/`, `test/` and `tooling/`.
 **Measured by `python tools/windows_names.py`** (`--groups`, `--imports`, `--files [folder]`;
 `--check` is part of `inventory.py check`: only the files in its list `LEFT` may still use them).
 `python tools/windows_code.py` counts the headers and the calls (the progress page). Test code and the 32-bit
-halves (`#ifndef _WIN64`) don't count: they are compared with a Windows program.
+halves (`#if !S3RE_64BIT()`) don't count: they are compared with a Windows program.
 
 **State: level 1 (batches 1 to 5) is done.** `game/`, `watcom/`, `thirdparty/` (but the crash report) and `msvc6/`
 (but `host_crt_*.cpp`, `system_c.cpp`) name nothing of Windows. Next: level 2.
