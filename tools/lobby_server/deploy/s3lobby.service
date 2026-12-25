@@ -1,0 +1,28 @@
+# Example systemd unit (not tested on a server yet). As /etc/systemd/system/s3lobby.service,
+# the program as /usr/local/bin/s3lobby, the configuration as /var/lib/s3lobby/s3lobby.json.
+[Unit]
+Description=Settlers 3 lobby and relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/s3lobby -config /var/lib/s3lobby/s3lobby.json
+DynamicUser=yes
+StateDirectory=s3lobby
+WorkingDirectory=/var/lib/s3lobby
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=90
+LimitNOFILE=16384
+MemoryMax=512M
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

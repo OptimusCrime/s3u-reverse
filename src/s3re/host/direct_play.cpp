@@ -21,20 +21,29 @@
 // The results and system messages follow Windows' DirectPlay; the test
 // OwnDirectPlay_MatchesWindows runs both through the same script.
 //
+// S3RE_NETWORK_RELAY=HOST[:PORT] (off by default): no port is opened; every
+// connection goes out to a relay (our Go server, tools/lobby_server/relay),
+// which joins them in pairs. A computer's address is then the relay's number
+// for it, in Address::ip with port 0; the rest works as with direct
+// connections. Protocol: docs/network_layer.md, "The relay".
+//
 // S3RE_NETWORK_LOOPBACK=1 keeps everything on this computer (127.0.0.1), for
 // the checks that run several games here.
 
 #include "host/direct_play.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -212,6 +221,26 @@ enum class Frame : std::uint8_t {
     kMessage,
     kPing,
 };
+
+// The relay's frames (tools/lobby_server/relay/relay.go).
+constexpr std::uint32_t kRelayProtocol = 0x31523353;  // "S3R1"
+constexpr std::uint16_t kRelayPort = 3346;
+constexpr milliseconds kRelayPingInterval{10000};
+constexpr milliseconds kRelayRetry{2000};          // between two attempts to reach it
+constexpr milliseconds kPublishInterval{200};      // between two looks at whether the search answer changed
+enum class RelayFrame : std::uint8_t {
+    kHello = 1,
+    kWelcome,
+    kConnected,
+    kRefused,
+    kPublish,
+    kUnpublish,
+    kSearch,
+    kFound,
+    kIncoming,
+    kPing,
+};
+enum class RelayPurpose : std::uint8_t { kControl = 1, kConnect, kAccept };
 
 // Writes numbers (low byte first), texts and blocks one after the other.
 class Writer {
@@ -522,6 +551,7 @@ struct Computer {
     bool players_known = false;
     bool lost = false;
 
+    void Send(RelayFrame type, const Writer& body) { Send(static_cast<Frame>(type), body); }
     void Send(Frame type, const Writer& body) {
         if (lost) return;
         Writer head;
@@ -619,7 +649,14 @@ std::vector<std::uint8_t> MakeAddress(const AddressElement* elements, std::uint3
 
 class OwnDirectPlay final : public DirectPlay4 {
 public:
-    explicit OwnDirectPlay(bool loopbackOnly) : loopback_only_(loopbackOnly) {}
+    explicit OwnDirectPlay(const NetworkOptions& options)
+        : loopback_only_(options.loopback_only), relay_key_(options.relay_key) {
+        const std::size_t colon = options.relay.find(':');
+        relay_host_ = options.relay.substr(0, colon);
+        if (colon != std::string::npos) {
+            relay_port_ = static_cast<std::uint16_t>(std::strtoul(options.relay.c_str() + colon + 1, nullptr, 10));
+        }
+    }
 
     std::int32_t __stdcall QueryInterface(const void* id, void** object) override {
         if (std::memcmp(id, game::g_iidDirectPlay4A.get(), sizeof(Guid)) != 0) {
@@ -707,9 +744,11 @@ private:
     void StartThread() {
         if (!thread_.joinable()) thread_ = std::thread([this] { Run(); });
     }
-    bool ListenForComputers();
+    bool ListenForComputers(std::unique_lock<std::mutex>* lock);
     void ListenForSearches();
     void AnswerSearch();
+    void WriteSearchAnswer(Writer* out);
+    void ReadSearchAnswer(Reader* in, const Address& host, bool passwordMatches);
     void SendSearch();
     void ReadSearchAnswers();
     Computer* FindComputer(std::uint32_t number);
@@ -741,6 +780,15 @@ private:
         return nullptr;
     }
 
+    // The relay. (These two without mutex_: they wait for the network.)
+    bool UsesRelay() const { return !relay_host_.empty(); }
+    bool ConnectToRelay();
+    bool ConnectThroughRelay(const Writer& hello, Computer* computer) const;
+    Writer RelayHello(RelayPurpose purpose) const;
+    void TendRelay();
+    void ReadRelay();
+    void Publish();
+
     void Run();
     // Waits for a search's answers; `instance`: until this session was found.
     void SearchAndWait(std::unique_lock<std::mutex>* lock, const Guid* instance);
@@ -768,6 +816,24 @@ private:
     std::vector<Address> search_targets_;
     std::vector<Found> found_;
     std::vector<Session> listed_;  // the texts the last list's descriptions point to
+
+    // The relay's side.
+    std::string relay_host_;  // empty: direct connections
+    std::uint16_t relay_port_ = kRelayPort;
+    const std::string relay_key_;
+    std::mutex relay_connecting_;  // one attempt at a time; taken before mutex_
+    std::optional<Computer> relay_;  // the control connection
+    std::uint32_t relay_address_ = 0;  // ours, for the others
+    std::array<std::uint8_t, 16> relay_secret_{};
+    Clock::time_point last_relay_attempt_{};
+    struct Caller {
+        std::uint32_t address;
+        std::array<std::uint8_t, 16> ticket;
+    };
+    std::vector<Caller> callers_;  // computers that want a connection to us
+    bool publishing_ = false;
+    std::vector<std::uint8_t> published_;
+    Clock::time_point last_publish_{};
 
     // The open session.
     bool open_ = false;
@@ -851,6 +917,16 @@ std::int32_t __stdcall OwnDirectPlay::GetCaps(void* caps, std::uint32_t /*flags*
 // --- Searching for sessions ------------------------------------------------
 
 void OwnDirectPlay::SendSearch() {
+    if (UsesRelay()) {
+        last_search_ = Clock::now();
+        if (!relay_ || relay_->lost) return;
+        Writer search;
+        search.U32(search_number_);
+        search.Id(search_application_);
+        search.Text(search_password_);
+        relay_->Send(RelayFrame::kSearch, search);
+        return;
+    }
     if (!search_socket_.valid()) {
         Socket socket = Socket::Udp();
         if (!socket.valid() || !socket.Bind({AnyAddress(), 0})) return;
@@ -907,15 +983,19 @@ void OwnDirectPlay::AnswerSearch() {
         packet.U32(number);
         packet.U16(listener_.Port());
         packet.U8(matches ? 1 : 0);
-        session_.desc.current_players = static_cast<std::uint32_t>(players_.size());
-        session_.Write(&packet);
-        packet.U32(static_cast<std::uint32_t>(players_.size()));
-        for (const auto& [id, player] : players_) {
-            packet.U32(id);
-            packet.Text(player.short_name);
-            packet.Text(player.long_name);
-        }
+        WriteSearchAnswer(&packet);
         search_listener_.SendTo(sender, packet.bytes().data(), packet.bytes().size());
+    }
+}
+
+void OwnDirectPlay::WriteSearchAnswer(Writer* out) {
+    session_.desc.current_players = static_cast<std::uint32_t>(players_.size());
+    session_.Write(out);
+    out->U32(static_cast<std::uint32_t>(players_.size()));
+    for (const auto& [id, player] : players_) {
+        out->U32(id);
+        out->Text(player.short_name);
+        out->Text(player.long_name);
     }
 }
 
@@ -928,33 +1008,39 @@ void OwnDirectPlay::ReadSearchAnswers() {
         Reader in(buffer, static_cast<std::size_t>(got));
         if (in.U32() != kProtocol || in.U8() != static_cast<std::uint8_t>(Packet::kSessionFound)) continue;
         if (in.U32() != search_number_) continue;
-        Found found;
-        found.host = {sender.ip, in.U16()};
-        found.password_matches = in.U8() != 0;
-        found.session.Read(&in);
-        const std::uint32_t count = in.U32();
-        for (std::uint32_t i = 0; i < count && in.ok(); ++i) {
-            Player player;
-            player.id = in.U32();
-            player.short_name = in.Text();
-            player.long_name = in.Text();
-            found.players.push_back(std::move(player));
-        }
-        if (!in.ok()) continue;
-        found.seen = Clock::now();
-        const auto known = std::find_if(found_.begin(), found_.end(), [&found](const Found& other) {
-            return other.session.desc.instance == found.session.desc.instance;
-        });
-        if (known == found_.end()) {
-            found_.push_back(std::move(found));
-        } else {
-            // (The answers over several networks: the address first heard of stays.)
-            found.host = known->host.ip != found.host.ip && Clock::now() - known->seen < kSearchInterval ? known->host
-                                                                                                          : found.host;
-            *known = std::move(found);
-        }
-        changed_.notify_all();
+        const Address host{sender.ip, in.U16()};
+        const bool matches = in.U8() != 0;
+        ReadSearchAnswer(&in, host, matches);
     }
+}
+
+void OwnDirectPlay::ReadSearchAnswer(Reader* in, const Address& host, bool passwordMatches) {
+    Found found;
+    found.host = host;
+    found.password_matches = passwordMatches;
+    found.session.Read(in);
+    const std::uint32_t count = in->U32();
+    for (std::uint32_t i = 0; i < count && in->ok(); ++i) {
+        Player player;
+        player.id = in->U32();
+        player.short_name = in->Text();
+        player.long_name = in->Text();
+        found.players.push_back(std::move(player));
+    }
+    if (!in->ok()) return;
+    found.seen = Clock::now();
+    const auto known = std::find_if(found_.begin(), found_.end(), [&found](const Found& other) {
+        return other.session.desc.instance == found.session.desc.instance;
+    });
+    if (known == found_.end()) {
+        found_.push_back(std::move(found));
+    } else {
+        // (The answers over several networks: the address first heard of stays.)
+        found.host = known->host.ip != found.host.ip && Clock::now() - known->seen < kSearchInterval ? known->host
+                                                                                                      : found.host;
+        *known = std::move(found);
+    }
+    changed_.notify_all();
 }
 
 void OwnDirectPlay::SearchAndWait(std::unique_lock<std::mutex>* lock, const Guid* instance) {
@@ -965,6 +1051,11 @@ void OwnDirectPlay::SearchAndWait(std::unique_lock<std::mutex>* lock, const Guid
     };
     const bool wasSearching = std::exchange(searching_, true);
     StartThread();
+    if (UsesRelay()) {
+        lock->unlock();
+        ConnectToRelay();
+        lock->lock();
+    }
     SendSearch();
     changed_.wait_for(*lock, kSyncSearchTime, isKnown);
     searching_ = wasSearching;
@@ -1028,7 +1119,13 @@ std::int32_t __stdcall OwnDirectPlay::EnumSessions(const SessionDescription* des
 
 // --- Opening and closing ---------------------------------------------------
 
-bool OwnDirectPlay::ListenForComputers() {
+bool OwnDirectPlay::ListenForComputers(std::unique_lock<std::mutex>* lock) {
+    if (UsesRelay()) {  // it tells us of them
+        lock->unlock();
+        const bool connected = ConnectToRelay();
+        lock->lock();
+        return connected;
+    }
     for (std::uint32_t i = 0; i <= kGamePortCount; ++i) {
         Socket socket = Socket::Tcp();
         const std::uint32_t port = i < kGamePortCount ? kFirstGamePort + i : 0;
@@ -1042,6 +1139,12 @@ bool OwnDirectPlay::ListenForComputers() {
 }
 
 void OwnDirectPlay::ListenForSearches() {
+    if (UsesRelay()) {
+        publishing_ = true;
+        published_.clear();
+        last_publish_ = {};
+        return;
+    }
     for (const std::uint16_t port : kSearchPorts) {
         Socket socket = Socket::Udp();
         if (!socket.valid() || !socket.Bind({AnyAddress(), port})) continue;
@@ -1060,7 +1163,7 @@ std::int32_t __stdcall OwnDirectPlay::Open(SessionDescription* description, std:
     const Session wanted = Session::From(*description);
     if ((flags & kOpenJoin) != 0) return Join(&lock, wanted);
     if ((flags & kOpenCreate) == 0) return kInvalidParams;
-    if (!ListenForComputers()) return kNoConnection;
+    if (!ListenForComputers(&lock)) return kNoConnection;
     session_ = wanted;
     if (NewUniqueNumber(&session_.desc.instance) < 0) return kNoConnection;
     own_number_ = host_number_ = last_number_ = 1;
@@ -1088,7 +1191,7 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
     const Found* const found = find();
     if (found == nullptr) return kNoSessions;
     const Address hostAddress = found->host;
-    if (!ListenForComputers()) return kNoConnection;
+    if (!ListenForComputers(lock)) return kNoConnection;
 
     // The host's answer (without the lock: this can take a while).
     Computer host;
@@ -1102,7 +1205,20 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
     request.Text(wanted.password);
     request.U16(listener_.Port());
     lock->unlock();
-    host.socket = platform::ConnectTo(hostAddress, static_cast<int>(kConnectTime.count()));
+    const auto connect = [this](Computer* computer) {
+        if (!UsesRelay()) {
+            computer->socket = platform::ConnectTo(computer->address, static_cast<int>(kConnectTime.count()));
+            return;
+        }
+        Writer hello = RelayHello(RelayPurpose::kConnect);
+        {
+            const std::lock_guard guard(mutex_);
+            hello.Raw(relay_secret_.data(), relay_secret_.size());
+        }
+        hello.U32(computer->address.ip);
+        if (!ConnectThroughRelay(hello, computer)) computer->socket.Close();
+    };
+    connect(&host);
     if (host.socket.valid()) {
         host.Send(Frame::kJoin, request);
         const auto end = Clock::now() + kConnectTime;
@@ -1138,7 +1254,7 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
             other.address.ip = in.U32();
             other.address.port = in.U16();
             // A computer the host reaches as "this computer" is the host's.
-            if (other.address.IsThisComputer()) other.address.ip = hostAddress.ip;
+            if (!UsesRelay() && other.address.IsThisComputer()) other.address.ip = hostAddress.ip;
             others.push_back(other);
         }
         if (!in.ok()) result = static_cast<std::uint32_t>(kNoConnection);
@@ -1153,7 +1269,7 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
             Computer computer;
             computer.number = other.number;
             computer.address = other.address;
-            computer.socket = platform::ConnectTo(other.address, static_cast<int>(kConnectTime.count()));
+            connect(&computer);
             if (!computer.socket.valid()) {
                 S3RE_LOG("network: computer %u of the session can't be reached", other.number);
                 result = static_cast<std::uint32_t>(kNoConnection);
@@ -1199,6 +1315,9 @@ void OwnDirectPlay::Reset() {
     open_ = false;
     listener_.Close();
     search_listener_.Close();
+    if (publishing_ && relay_) relay_->Send(RelayFrame::kUnpublish, Writer());
+    publishing_ = false;
+    callers_.clear();
     computers_.clear();
     players_.clear();
     locals_.clear();
@@ -1695,6 +1814,160 @@ void OwnDirectPlay::DropLostComputers() {
     }
 }
 
+// --- The relay ---------------------------------------------------------------
+
+Writer OwnDirectPlay::RelayHello(RelayPurpose purpose) const {
+    Writer hello;
+    hello.U32(kRelayProtocol);
+    hello.Text(relay_key_);
+    hello.U8(static_cast<std::uint32_t>(purpose));
+    return hello;
+}
+
+// A connection to another computer: what follows the relay's kConnected (it
+// may have arrived with it) is the other computer's.
+bool OwnDirectPlay::ConnectThroughRelay(const Writer& hello, Computer* computer) const {
+    const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_host_);
+    if (addresses.empty()) return false;
+    computer->socket =
+        platform::ConnectTo({addresses.front(), relay_port_}, static_cast<int>(kConnectTime.count()));
+    if (!computer->socket.valid()) return false;
+    computer->Send(RelayFrame::kHello, hello);
+    const auto end = Clock::now() + kConnectTime;
+    while (!computer->lost && Clock::now() < end) {
+        computer->Flush();
+        computer->Fetch();
+        Frame type{};
+        std::vector<std::uint8_t> body;
+        if (computer->NextFrame(&type, &body)) return static_cast<RelayFrame>(type) == RelayFrame::kConnected;
+        std::this_thread::sleep_for(milliseconds(1));
+    }
+    return false;
+}
+
+// Makes the control connection if there is none.
+bool OwnDirectPlay::ConnectToRelay() {
+    const std::lock_guard connecting(relay_connecting_);
+    {
+        const std::lock_guard lock(mutex_);
+        if (relay_ && !relay_->lost) return true;
+        last_relay_attempt_ = Clock::now();
+    }
+    Computer relay;
+    const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_host_);
+    if (!addresses.empty()) {
+        relay.socket = platform::ConnectTo({addresses.front(), relay_port_}, static_cast<int>(kConnectTime.count()));
+    }
+    if (!relay.socket.valid()) {
+        S3RE_LOG("network: the relay can't be reached");
+        return false;
+    }
+    relay.Send(RelayFrame::kHello, RelayHello(RelayPurpose::kControl));
+    const auto end = Clock::now() + kConnectTime;
+    while (!relay.lost && Clock::now() < end) {
+        relay.Flush();
+        relay.Fetch();
+        Frame type{};
+        std::vector<std::uint8_t> body;
+        if (!relay.NextFrame(&type, &body)) {
+            std::this_thread::sleep_for(milliseconds(1));
+            continue;
+        }
+        if (static_cast<RelayFrame>(type) != RelayFrame::kWelcome) break;
+        Reader in(body.data(), body.size());
+        const std::lock_guard lock(mutex_);
+        relay_address_ = in.U32();
+        in.Raw(relay_secret_.data(), relay_secret_.size());
+        if (!in.ok()) break;
+        relay_ = std::move(relay);
+        published_.clear();  // (the relay forgot our session with the old connection)
+        S3RE_LOG("network: connected to the relay");
+        return true;
+    }
+    S3RE_LOG("network: the relay refused us");
+    return false;
+}
+
+// Once a round of Run, without mutex_: the control connection, and the
+// connections other computers asked for.
+void OwnDirectPlay::TendRelay() {
+    bool connect = false;
+    std::vector<Caller> callers;
+    {
+        const std::lock_guard lock(mutex_);
+        const auto now = Clock::now();
+        connect = (searching_ || open_) && (!relay_ || relay_->lost) && now - last_relay_attempt_ >= kRelayRetry;
+    }
+    if (connect) ConnectToRelay();
+    {
+        const std::lock_guard lock(mutex_);
+        if (relay_ && !relay_->lost) ReadRelay();
+        if (publishing_ && IsHost()) Publish();
+        callers.swap(callers_);
+    }
+    for (const Caller& caller : callers) {
+        Computer computer;
+        computer.address = {caller.address, 0};
+        Writer hello = RelayHello(RelayPurpose::kAccept);
+        hello.Raw(caller.ticket.data(), caller.ticket.size());
+        if (!ConnectThroughRelay(hello, &computer)) continue;
+        const std::lock_guard lock(mutex_);
+        if (open_) computers_.push_back(std::move(computer));
+    }
+}
+
+void OwnDirectPlay::ReadRelay() {
+    const auto now = Clock::now();
+    relay_->Fetch();
+    Frame type{};
+    std::vector<std::uint8_t> body;
+    while (relay_->NextFrame(&type, &body)) {
+        Reader in(body.data(), body.size());
+        switch (static_cast<RelayFrame>(type)) {
+        case RelayFrame::kFound: {
+            const std::uint32_t number = in.U32();
+            const bool matches = in.U8() != 0;
+            const Address host{in.U32(), 0};
+            const std::vector<std::uint8_t> answer = in.Block();
+            Reader found(answer.data(), answer.size());
+            if (in.ok() && number == search_number_) ReadSearchAnswer(&found, host, matches);
+            break;
+        }
+        case RelayFrame::kIncoming: {
+            Caller caller{};
+            caller.address = in.U32();
+            in.Raw(caller.ticket.data(), caller.ticket.size());
+            if (in.ok() && open_) callers_.push_back(caller);
+            break;
+        }
+        default:  // kPing
+            break;
+        }
+    }
+    relay_->Flush();
+    if (now - relay_->last_sent >= kRelayPingInterval) relay_->Send(RelayFrame::kPing, Writer());
+    if (now > relay_->last_received && now - relay_->last_received >= kSilenceLimit) relay_->lost = true;
+    if (relay_->lost) S3RE_LOG("network: the connection to the relay ended");
+}
+
+// The host's entry at the relay, sent again when it changed.
+void OwnDirectPlay::Publish() {
+    const auto now = Clock::now();
+    if (!relay_ || relay_->lost || now - last_publish_ < kPublishInterval) return;
+    last_publish_ = now;
+    Writer answer;
+    WriteSearchAnswer(&answer);
+    Writer entry;
+    entry.U32(session_.desc.flags);
+    entry.Id(session_.desc.instance);
+    entry.Id(session_.desc.application);
+    entry.Text(session_.password);
+    entry.Block(answer.bytes().data(), answer.bytes().size());
+    if (entry.bytes() == published_) return;
+    published_ = entry.bytes();
+    relay_->Send(RelayFrame::kPublish, entry);
+}
+
 void OwnDirectPlay::Run() {
     while (!stop_) {
         // What to wait for (the sockets may close meanwhile: the wait then
@@ -1703,6 +1976,10 @@ void OwnDirectPlay::Run() {
         std::vector<std::intptr_t> writable;
         {
             const std::lock_guard lock(mutex_);
+            if (relay_ && !relay_->lost) {
+                readable.push_back(relay_->socket.get());
+                if (!relay_->unsent.empty()) writable.push_back(relay_->socket.get());
+            }
             for (const Socket* const socket : {&search_socket_, &listener_, &search_listener_}) {
                 if (socket->valid()) readable.push_back(socket->get());
             }
@@ -1716,13 +1993,15 @@ void OwnDirectPlay::Run() {
             std::this_thread::sleep_for(milliseconds(5));
         }
 
+        if (UsesRelay()) TendRelay();
+
         const std::lock_guard lock(mutex_);
         const auto now = Clock::now();
         if (searching_ && now - last_search_ >= kSearchInterval) SendSearch();
         if (search_socket_.valid()) ReadSearchAnswers();
         if (!open_) continue;
         if (search_listener_.valid()) AnswerSearch();
-        for (;;) {
+        while (listener_.valid()) {
             Address from;
             Socket socket = listener_.Accept(&from);
             if (!socket.valid()) break;
@@ -1793,7 +2072,7 @@ private:
 
 }  // namespace
 
-DirectPlay4* CreateOwnDirectPlay(bool loopbackOnly) { return new OwnDirectPlay(loopbackOnly); }
+DirectPlay4* CreateOwnDirectPlay(const NetworkOptions& options) { return new OwnDirectPlay(options); }
 
 DirectPlayLobby3* CreateOwnDirectPlayLobby() { return new OwnDirectPlayLobby(); }
 
@@ -1806,11 +2085,18 @@ bool IsSet(const char* variable) {
     return LauncherOption(variable, value, sizeof(value)) == 1 && value[0] == '1';
 }
 
+std::string Option(const char* variable) {
+    char value[256] = {};
+    const std::uint32_t length = LauncherOption(variable, value, sizeof(value));
+    return length < sizeof(value) ? std::string(value, length) : std::string();
+}
+
 }  // namespace
 
 bool NewOwnNetwork(const void* classId, void** object) {
     if (std::memcmp(classId, game::g_clsidDirectPlay.get(), sizeof(Guid)) == 0) {
-        *object = CreateOwnDirectPlay(IsSet("S3RE_NETWORK_LOOPBACK"));
+        *object = CreateOwnDirectPlay(
+            {IsSet("S3RE_NETWORK_LOOPBACK"), Option("S3RE_NETWORK_RELAY"), Option("S3RE_NETWORK_RELAY_KEY")});
         return true;
     }
     if (std::memcmp(classId, game::g_clsidDirectPlayLobby.get(), sizeof(Guid)) == 0) {

@@ -321,6 +321,45 @@ build run the same script.
    `tools/check_multiplayer.py`), whole-game-style records, the roadmap
    milestone done.
 
+## Next stage (2026-12-25): a server for real players
+
+One program, `s3lobby` (`tools/lobby_server/cmd/s3lobby`), for Windows, Linux
+and macOS, with no file beside it except a config (optional) and its accounts
+file. The test equipment (`lobbyserver.exe`) stays as it is: the checks compare
+its logs. Both share the packages `protocol` and `messages`; the lobby itself is
+written anew (`lobby/`), without the test commands. Nothing is deployed yet.
+
+1. **Limits** in `protocol/` (off for the test equipment): connections in all and
+   per address, datagrams per second, held and unacknowledged blocks, short
+   time-outs for openings that are never confirmed. Fuzz tests.
+2. **Accounts** (`accounts/`): one JSON file, written to a new file and renamed;
+   passwords as salted PBKDF2; a ban list as a text file. The serial number is
+   thrown away where the logon message is read. Any is accepted.
+3. **Lobby** (`lobby/`): zones and channels from the config, chat groups made by
+   players, the games list with its updates, the message of the day. Chat goes
+   through the server by default: behind home routers the clients can't reach
+   each other, and nobody sees the others' addresses.
+4. **Relay** (`relay/`): games between players behind home routers, for our own
+   network layer only (`docs/network_layer.md`).
+5. **Operation** (`service/`, `cmd/s3lobby/`): config, log without private data,
+   health and statistics on this computer only, orderly stop, builds for three
+   systems, operator's guide.
+6. **Load test:** some hundred simulated players over 127.0.0.1.
+
+Built 2026-12-25 (all six; how to run it: `tools/lobby_server/OPERATING.md`). Checks with real
+clients: `tools/check_s3lobby.py` (logon and chat), `check_multiplayer.py --lobby --s3lobby`
+(a game made and joined in a channel) and `--relay`. Left:
+
+- hosting it: domain, ports, who may register, what to tell the players about clear-text
+  passwords (the user's decisions);
+- `go test -race` (needs a C compiler; none here) and a run of the Linux build, the systemd unit
+  and the Dockerfile;
+- the game's whisper with chat through the server (`/tell` replaces it); a chat line shows up only
+  for clients in the channel, server answers only there too;
+- a setting for the relay and the lobby server in the game's own menus or the launcher;
+- a relay address given out by the lobby, so that players don't type it;
+- ladder and statistics (GameStatus is answered, not kept), clans, the message board.
+
 ## Decisions (user, 2026-12-09)
 
 - **Server language: Go** (the user's choice over Python). Go 1.27 is

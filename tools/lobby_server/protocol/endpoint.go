@@ -64,8 +64,17 @@ type Endpoint struct {
 	// Nonce draws our open nonce (default: like the client, rand() % 255 + 1).
 	Nonce func() uint32
 
+	// Limits, when set, bounds what clients can make us do (limits.go). The
+	// test equipment runs without (nil): its behaviour is compared run by run.
+	Limits *Limits
+	// Stats counts what the limits dropped.
+	Stats Stats
+
 	peers    map[netip.AddrPort]*Peer
 	contacts map[netip.AddrPort]int
+	sources  sources // per IP, with Limits only
+	// lastContact numbers the contacts with Limits (which forget addresses).
+	lastContact int
 	// deliverTag marks deliveries of held blocks ("late") in the events.
 	deliverTag string
 }
@@ -113,6 +122,10 @@ func (e *Endpoint) contact(addr netip.AddrPort) int {
 		return n
 	}
 	n := len(e.contacts) + 1
+	if e.Limits != nil {
+		e.lastContact++
+		n = e.lastContact
+	}
 	e.contacts[addr] = n
 	return n
 }
@@ -133,8 +146,12 @@ func (e *Endpoint) Receive(addr netip.AddrPort, data []byte, now time.Time) {
 			e.errorf(addr, "internal error handling a datagram: %v\n%s", r, debug.Stack())
 		}
 	}()
+	if e.Limits != nil && !e.admit(addr, len(data), now) {
+		return
+	}
 	msgs, err := ParseBlock(data)
 	if err != nil {
+		e.Stats.Malformed++
 		// The client would close a known connection (data error, state 8);
 		// we only log and drop the datagram (our choice: a test server that
 		// keeps going shows more).
@@ -168,6 +185,8 @@ func (e *Endpoint) Receive(addr netip.AddrPort, data []byte, now time.Time) {
 			e.logRecv(addr, msgs, seq, "unknown")
 			e.errorf(addr, "OpenConnection in block %d (must be 1); dropped", seq)
 			return
+		case p == nil && !e.roomFor(addr):
+			return
 		case p == nil:
 			p = newPeer(addr, now, e.contact(addr))
 			e.peers[addr] = p
@@ -180,6 +199,10 @@ func (e *Endpoint) Receive(addr netip.AddrPort, data []byte, now time.Time) {
 			e.notef(p, "connection opened (answered)")
 		case p.State == StateClosed || p.closedOrIdle():
 			e.notef(p, "new open after %s: connection restarted", p.State)
+			if e.Limits != nil {
+				// (The test equipment's logs were made without this.)
+				e.Handler.Closed(p, CloseClean)
+			}
 			e.answer(p, nonce, now)
 		case nonce != p.peerNonce:
 			// ReceivedOpenConnection 0x605e90: another nonce means the peer restarted.
@@ -215,6 +238,8 @@ func (e *Endpoint) Receive(addr netip.AddrPort, data []byte, now time.Time) {
 	case seq == 0:
 		e.logRecv(addr, msgs, seq, "unseq")
 		e.handleMessages(p, seq, msgs, true)
+	case e.Limits != nil && !e.canTake(p, seq, msgs):
+		return
 	default:
 		taken, inSequence := p.takeInSequence(seq)
 		switch {
@@ -225,6 +250,7 @@ func (e *Endpoint) Receive(addr netip.AddrPort, data []byte, now time.Time) {
 		case !inSequence:
 			e.logRecv(addr, msgs, seq, "held")
 			p.held[seq] = msgs
+			p.heldBytes += blockSize(msgs)
 			e.handleMessages(p, seq, msgs, false)
 		default:
 			e.logRecv(addr, msgs, seq, "new")
@@ -236,6 +262,7 @@ func (e *Endpoint) Receive(addr netip.AddrPort, data []byte, now time.Time) {
 					break
 				}
 				delete(p.held, next)
+				p.heldBytes -= blockSize(held)
 				p.lastTaken = next
 				e.deliverTag = "late"
 				e.handleMessages(p, next, held, true)
@@ -300,6 +327,9 @@ func (e *Endpoint) handleMessages(p *Peer, seq uint32, msgs []Message, deliver b
 				if !p.receivedAck(id) {
 					// The client checks vNonAckMessages.contains (msgid).
 					e.errorf(p.Addr, "ack for block %d, which we never sent", id)
+					if e.Limits != nil {
+						break // one line per message is enough
+					}
 				}
 			}
 		case IDMinMissingAck:
@@ -321,6 +351,9 @@ func (e *Endpoint) handleMessages(p *Peer, seq uint32, msgs []Message, deliver b
 			if deliver {
 				if v, err := m.Dword(); err == nil {
 					p.timeout = time.Duration(v) * time.Millisecond
+					if e.Limits != nil {
+						p.timeout = min(max(p.timeout, e.Limits.MinTimeout), e.Limits.MaxTimeout)
+					}
 					e.notef(p, "connection timeout set to %d ms", v)
 				} else {
 					e.errorf(p.Addr, "data error: %v", err)
@@ -363,6 +396,16 @@ func (e *Endpoint) Flush(now time.Time) {
 	}
 }
 
+// FlushPending is Flush for many connections: it visits only those that
+// have something to send (the others wait for their timers in Tick).
+func (e *Endpoint) FlushPending(now time.Time) {
+	for _, p := range e.peers {
+		if len(p.queue) > 0 || p.ackDirty {
+			e.flushPeer(p, now)
+		}
+	}
+}
+
 func (e *Endpoint) sortedPeers() []netip.AddrPort {
 	addrs := make([]netip.AddrPort, 0, len(e.peers))
 	for a := range e.peers {
@@ -378,7 +421,7 @@ func (e *Endpoint) flushPeer(p *Peer, now time.Time) {
 		// we split only when the block would pass 64 KB.
 		size := 8
 		n := 0
-		for n < len(p.queue) && (n == 0 || size+p.queue[n].Size() <= MaxBlockSize) {
+		for n < len(p.queue) && (n == 0 || size+p.queue[n].Size() <= e.maxBlock()) {
 			size += p.queue[n].Size()
 			n++
 		}
@@ -439,6 +482,10 @@ func (e *Endpoint) maybeForget(p *Peer) {
 
 func (e *Endpoint) remove(p *Peer, kind CloseKind) {
 	delete(e.peers, p.Addr)
+	if e.Limits != nil {
+		e.sources.left(p.Addr.Addr())
+		delete(e.contacts, p.Addr)
+	}
 	e.notef(p, "connection removed (%s)", kind)
 	e.Handler.Closed(p, kind)
 }
@@ -482,6 +529,9 @@ func (e *Endpoint) Tick(now time.Time) {
 		}
 		if p.State >= StateAnswered && p.State <= StateClosed && now.Sub(p.lastAckSent) >= KeepaliveInterval {
 			e.sendAcks(p, now)
+		}
+		if e.Limits != nil && e.expired(p, now) {
+			continue
 		}
 		if now.Sub(p.lastRecv) >= p.timeout {
 			p.State = StateTimedOut

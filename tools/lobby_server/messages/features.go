@@ -353,3 +353,29 @@ func UnpackAddGroupToGroupAny(p []byte) (AddGroupToGroup, error) {
 		Text1: r.String(), Text2: r.String(), Text3: r.String()}
 	return m, r.Err()
 }
+
+// What an UpdateGroup changes: its second dword, B (Lobby_SetSessionFields
+// 0x5dbf80). C is the new flags, D the new value (a game's places).
+const (
+	UpdateText1  uint32 = 0x1
+	UpdateText2  uint32 = 0x2
+	UpdateFlags  uint32 = 0x8
+	UpdateValue  uint32 = 0x10
+	UpdateRecord uint32 = 0x20
+	UpdateData   uint32 = 0x40
+)
+
+// UnpackUpdateGroup reads a client's UpdateGroup (25, CLMUpdateGroup
+// 0x5ea320; without its record, which a server must not pass on unchecked).
+func UnpackUpdateGroup(p []byte) (UpdateGroup, error) {
+	r := NewReader(p)
+	m := UpdateGroup{Group: r.Dword(), B: r.Dword(), C: r.Dword(), D: r.Dword(),
+		Text1: r.String(), Text2: r.String(), Text3: r.String()}
+	r.Bytes(0x2c)
+	n := r.Dword()
+	if n > uint32(r.Remaining()) {
+		return m, fmt.Errorf("data block of %d bytes, %d left", n, r.Remaining())
+	}
+	m.Data = r.Bytes(int(n))
+	return m, r.End()
+}
