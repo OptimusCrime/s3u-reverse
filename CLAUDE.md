@@ -284,8 +284,8 @@ C++ code.
   `job_ids.h`, `commands.h`, `terrain.h`, `objects.h`, `resources.h`,
   `directions.h`, `value.h`;
   include the ones you use, `game/enums.h` includes all; evidence in
-  `re/enums.md`; typed access to the
-  category fields through `game/typed_fields.h`), decimal except
+  `re/enums.md`; the category
+  fields carry these types themselves), decimal except
   addresses/offsets/masks, comments tracing back to original addresses.
 
 ## Runtime structure
@@ -422,8 +422,8 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
    call before declaring a function `void`. A replacement that also provides
    tooling (like `--seed`) uses `S3RE_HOOK_ALWAYS` and calls the original
    itself in original mode. Follow `docs/coding_style.md`: enums from
-   `game/enums/` for jobs, types, goods and races (via
-   `game/typed_fields.h`), named constants, decimal literals, helpers named
+   `game/enums/` for jobs, types, goods and races (the
+   fields carry these types), named constants, decimal literals, helpers named
    after what each block of the original does, comments with addresses.
 3. Write differential tests with `S3RE_TEST` in the same file. Run the
    original (through the `Original_*` trampoline) and our version on identical
