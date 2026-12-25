@@ -101,6 +101,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -544,11 +545,11 @@ std::uint32_t __fastcall LobbyGroupVector_Find(VectorBase* self, void*, const s3
     }
     msvc6::ObjectBytes<Group> none;
     none->Construct();
-    __try {
+    S3RE_TRY {
         AssignElement(out, none.get());
-    } __finally {
+    } S3RE_FINALLY {
         none->Destroy();
-    }
+    } S3RE_END;
     return 0;
 }
 

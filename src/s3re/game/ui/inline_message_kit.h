@@ -16,6 +16,7 @@
 #include "game/ui/menus_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -76,7 +77,7 @@ inline void BuildMessage(String* message, const char* text, std::uint8_t allocat
     } else {
         msvc6::String_FromText(&held, nullptr, text, &allocator);
     }
-    __try {
+    S3RE_TRY {
         String copy;
         if (copyBy == CopyBy::kAssign) {
             StartEmpty(&copy, allocator);
@@ -84,20 +85,20 @@ inline void BuildMessage(String* message, const char* text, std::uint8_t allocat
         } else {
             msvc6::String_FromSubstr(&copy, nullptr, &held, 0, kAllChars, &allocator);
         }
-        __try {
+        S3RE_TRY {
             msvc6::String_AssignSubstr(message, nullptr, &copy, 0, g_stringNpos.get());
             msvc6::String_Tidy(&copy, nullptr, 1);
             msvc6::String_Tidy(&held, nullptr, 1);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 TidyFree(&copy);
             }
-        }
-    } __finally {
-        if (AbnormalTermination()) {
+        } S3RE_END;
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&held);
         }
-    }
+    } S3RE_END;
 }
 
 // The inlined release of a string's buffer (without clearing the string).
@@ -141,32 +142,32 @@ inline void ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* dr
     const char* const text = graphics->TextAddress(textId, race);
     String message;
     StartEmpty(&message, allocator);
-    __try {
+    S3RE_TRY {
         if (text != nullptr) {
             BuildMessage(&message, text, allocator, form.held, form.copy);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&message);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         const std::uint32_t answer = drawThread->ShowMessageBox(&message, form.mode);
         if (form.answer != nullptr) {
             *form.answer = answer;
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&message);
         }
-    }
+    } S3RE_END;
     if (form.end == End::kRelease) {
         ReleaseInline(&message);
     } else {

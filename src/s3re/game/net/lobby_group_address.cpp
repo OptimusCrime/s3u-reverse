@@ -16,6 +16,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -42,17 +43,17 @@ namespace {
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copy passes a literal -1
 
 void CopyText(String* result, String* local) {
-    __try {
+    S3RE_TRY {
         result->allocator = msvc6::AllocatorByteFrom(result);
         result->ptr = nullptr;
         result->len = 0;
         result->res = 0;
         msvc6::String_AssignSubstr(result, nullptr, local, 0, kLiteralNpos);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             local->TidyFree();
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

@@ -184,7 +184,7 @@ R* NewObject(Cleanups& c, std::uint32_t bytes, R*(__fastcall* construct)(T*, voi
     return made;
 }
 
-int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int SocketErrorFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
@@ -196,12 +196,12 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** ca
 
 // The inner try: true when the socket is open; else *caught is the error.
 bool TryOpen(LobbySession* self, std::uint32_t port, framework::CException** caught) {
-    __try {
+    S3RE_TRY_CATCH {
         self->Open(port);
         return true;
-    } __except (SocketErrorFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
+    } S3RE_CATCH(SocketErrorFilter(S3RE_THROWN, caught)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 // The loop; returns the error the inner catch rethrows (none: open).
@@ -230,11 +230,11 @@ void OnSocketInitFailed(LobbySession* self, framework::CException* error) {
 void OpenSocket(LobbySession* self) {
     framework::CException* caught = nullptr;
     void* rethrown = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         rethrown = OpenLoop(self);
-    } __except (SocketErrorFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(SocketErrorFilter(S3RE_THROWN, &caught)) {
         rethrown = caught;
-    }
+    } S3RE_CATCH_END
     if (rethrown != nullptr) {
         OnSocketInitFailed(self, static_cast<framework::CException*>(rethrown));  // the outer catch's body (outside its try)
     }

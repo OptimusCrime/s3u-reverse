@@ -96,6 +96,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -888,13 +889,13 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
 }
 
 void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
-    __try {
+    S3RE_TRY {
         DrawLocked(self, data, allocator);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnlockDrawSurface(self);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

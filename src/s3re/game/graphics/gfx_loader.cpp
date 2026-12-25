@@ -268,8 +268,8 @@ void RestoreSavedDirectory(const char* saved) {
     }
 }
 
-int CatchHResult(const EXCEPTION_POINTERS* info, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCHResultPointer,
+int CatchHResult(msvc6::Thrown info, framework::CException** caught) {
+    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCHResultPointer,
                                                             ".PAVCHResult@Win32@@");
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -282,11 +282,11 @@ int CatchHResult(const EXCEPTION_POINTERS* info, framework::CException** caught)
 // (no C++ objects in this frame, so __try is allowed).
 void RestoreSavedDirectoryGuarded(const char* saved) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         RestoreSavedDirectory(saved);
         return;
-    } __except (CatchHResult(GetExceptionInformation(), &caught)) {
-    }
+    } S3RE_CATCH(CatchHResult(S3RE_THROWN, &caught)) {
+    } S3RE_CATCH_END
     msvc6::DeleteCaughtException(caught);
 }
 

@@ -37,6 +37,7 @@
 // since a message never extends past the block: the constructor's check
 // line 411 throws first).
 
+#include "game/net/lobby_group_access.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -48,6 +49,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -163,11 +165,11 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     const std::uint8_t* const at = block->CheckedAt(pos);
     msvc6::ObjectBytes<CLMGeneric> temporary;
     temporary->ConstructFromData(at, 0, BlockSize(block) - pos);
-    __try {
+    S3RE_TRY {
         message->block->Assign(temporary->block.get());
-    } __finally {
+    } S3RE_FINALLY {
         temporary->Destroy();
-    }
+    } S3RE_END;
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
             list->Plain(), nullptr, list->length, message);
@@ -207,13 +209,13 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
     ::new (list.get()) MessageVector(kListCapacity, kListGrow);
     message->ConstructEmpty();
     list->exceptions = kOrderedTag;
-    __try {
+    S3RE_TRY {
         TakeMessages(block, message.get(), list.get());
         resultBegun = true;
         ::new (static_cast<void*>(result)) MessageVector(0, 0);
         S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, list->Plain());
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!done && resultBegun) {
             S3RE_CALL(kResultUnwind, watcom::ElementVectorDestructor_60a630)(
                 result, nullptr);
@@ -226,7 +228,7 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
             S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(
                 list->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
     return result;
 }
 
@@ -377,7 +379,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
     const std::uint32_t firstId = FirstMessageId(block);
     out->Construct(block->GetAddress(), firstId);
     stage = 1;
-    __try {
+    S3RE_TRY {
         ::new (list.get()) MessageVector(kListCapacity, kListGrow);
         stage = 2;
         block->GetMessages(temporary->Plain());
@@ -401,8 +403,8 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
         fields->pendingBlocks = FirstMessageId(out.get());
         stage = 1;
         watcom::DestroyInPlace(list.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (stage == 4) {
                 S3RE_CALL(kPairUnwind, Lobby_MessageBlockPair_Destroy)(&pair, nullptr);
             }
@@ -414,7 +416,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
             }
         }
         out->Destroy();
-    }
+    } S3RE_END;
 }
 
 S3RE_HOOK(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom, decltype(&Lobby_CPlayerProtocol_HoldBackMessagesFrom),

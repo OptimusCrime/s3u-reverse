@@ -37,6 +37,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -145,7 +146,7 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
     setup->Construct();
     frame.lock.Lock(static_cast<framework::CCriticalSection*>(
         S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings.get(), nullptr)));
-    __try {
+    S3RE_TRY {
         frame.packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
         frame.packet.header[1] = 0;
         frame.packet.header[2] = kHeaderByte2;
@@ -153,11 +154,11 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
             FillEntry(frame, &frame.packet.entries[i], i);
         }
         g_gameSettings->ClearSlotInfosRequested();
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
             frame.lock.Unlock();
         }
-    }
+    } S3RE_END;
     frame.lock.Unlock();
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
     self->local_player->Send(kSendToAll, kSendGuaranteed, &frame.packet, size);

@@ -72,6 +72,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -218,20 +219,20 @@ void __fastcall CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, void*, s3re:
     }
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         msvc6::ObjectBytes<lobby::PrivateChat> chat;
         lobby::PrivateChat* const chatAddress = chat.get();
         chatAddress->ConstructWithId(partner);
-        __try {
+        S3RE_TRY {
             self->shared->lobby_client->ClosePrivateChat(chatAddress);
-        } __finally {
+        } S3RE_FINALLY {
             chatAddress->Destroy();
-        }
-    } __finally {
-        if (AbnormalTermination()) {
+        } S3RE_END;
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

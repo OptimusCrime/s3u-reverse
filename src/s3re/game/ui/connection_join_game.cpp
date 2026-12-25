@@ -58,6 +58,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/framework/running_session.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -130,20 +131,20 @@ void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race)
 // (_Tidy_free on unwinding) and freed.
 template <typename F>
 void UseThenFree(String* text, F&& body) {
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             text->Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(text, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ui::message::TidyFree(text);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(text, nullptr, 1);
 }
 
@@ -160,13 +161,13 @@ template <typename F>
 void Locked(CConnectionDialog* self, F&& body) {
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 
@@ -201,13 +202,13 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
         String temporary;
         const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
         msvc6::String_FromText(&temporary, nullptr, name, &allocator);
-        __try {
+        S3RE_TRY {
             msvc6::String_AssignSubstr(&shared.game_name, nullptr, &temporary, 0, g_stringNpos.get());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&temporary);
             }
-        }
+        } S3RE_END;
         msvc6::String_Tidy(&temporary, nullptr, 1);
     } else {
         const char* empty = texts::kEmpty.c_str();
@@ -266,20 +267,20 @@ void __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*ed
     CRunningSession session{};  // frame leftovers in the original (see the header)
     session.ConstructEmpty();
     String* const name = &session.name;
-    __try {
+    S3RE_TRY {
         JoinGame(self, session);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&session, nullptr);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(name, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ui::message::TidyFree(name);
         }
-    }
+    } S3RE_END;
     name->Tidy(1u);
 }
 

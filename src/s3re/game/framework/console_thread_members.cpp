@@ -129,7 +129,7 @@ void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where.c_str());
 }
 
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -142,11 +142,11 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CExcept
 // 0x405b7a..0x405b9a: try { DDRestoreDisplayMode } catch (CDirectDrawException* e) { delete e; }
 void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         directDraw->DDRestoreDisplayMode();
-    } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // A std::wstring freed as the original inlines it (and 0x409a50 does).

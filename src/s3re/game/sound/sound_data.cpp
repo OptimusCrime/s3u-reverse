@@ -289,9 +289,9 @@ std::int32_t ExceptionCode(framework::CException* exception) {
     return static_cast<std::int32_t>(exception->GetCode());
 }
 
-int CatchDSException(const EXCEPTION_POINTERS* info, DSCatch* clause) {
+int CatchDSException(msvc6::Thrown info, DSCatch* clause) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
-        info->ExceptionRecord, type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@");
+        info, type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@");
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
@@ -326,11 +326,11 @@ void DeleteCaught(framework::CException* exception) {
 bool TryConnect(CSoundData* sound) {
     static const std::int32_t kHandled[] = {kDSErrAllocated, kDSErrNoDriver, kEFail};
     DSCatch clause{kHandled, 3, nullptr};
-    __try {
+    S3RE_TRY_CATCH {
         sound->Connect(nullptr);
         return true;
-    } __except (CatchDSException(GetExceptionInformation(), &clause)) {
-    }
+    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
+    } S3RE_CATCH_END
     DeleteCaught(clause.caught);
     GameDebugLog(texts::kDSCannotCreate);
     return false;
@@ -347,11 +347,11 @@ void SetCooperativeLevel(CSoundData* sound, HWND window, std::uint32_t level) {
 bool TryPriorityLevel(CSoundData* sound, HWND window) {
     static const std::int32_t kHandled[] = {kDSErrAllocated};
     DSCatch clause{kHandled, 1, nullptr};
-    __try {
+    S3RE_TRY_CATCH {
         SetCooperativeLevel(sound, window, kCoopPriority);
         return true;
-    } __except (CatchDSException(GetExceptionInformation(), &clause)) {
-    }
+    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
+    } S3RE_CATCH_END
     DeleteCaught(clause.caught);
     GameDebugLog(texts::kDSNoPriorityLevel);
     SetCooperativeLevel(sound, window, kCoopNormal);
@@ -377,11 +377,11 @@ void SetPrimaryFormat(CSoundData* sound) {
 void TrySetPrimaryFormat(CSoundData* sound) {
     static const std::int32_t kHandled[] = {kDSErrBadFormat};
     DSCatch clause{kHandled, 1, nullptr};
-    __try {
+    S3RE_TRY_CATCH {
         SetPrimaryFormat(sound);
         return;
-    } __except (CatchDSException(GetExceptionInformation(), &clause)) {
-    }
+    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
+    } S3RE_CATCH_END
     DeleteCaught(clause.caught);
     GameDebugLog(texts::kDSFormatNotCapable);
 }
@@ -607,11 +607,11 @@ S3RE_HOOK(0x005fdef0, CSoundData_Restore, decltype(&CSoundData_Restore), Origina
 void __fastcall CSoundData_Restore(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
     DSCatch clause{nullptr, 0, nullptr};
-    __try {
+    S3RE_TRY_CATCH {
         RestoreEffects(sound);
         return;
-    } __except (CatchDSException(GetExceptionInformation(), &clause)) {
-    }
+    } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
+    } S3RE_CATCH_END
     msvc6::DeleteCaughtException(clause.caught);
     GameDebugLog(texts::kDSCannotRestore);
     sound->enabled = 0;

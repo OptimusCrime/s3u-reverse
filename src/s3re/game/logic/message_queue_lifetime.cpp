@@ -33,6 +33,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -83,13 +84,13 @@ Object* NewObject(std::uint32_t bytes, Result* (__fastcall* constructor)(Object*
         return nullptr;
     }
     Result* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = constructor(static_cast<Object*>(block), nullptr);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return static_cast<Object*>(object);
 }
 

@@ -27,9 +27,9 @@ class are in CPP_CLASSES; a real class missing there is an error.
 The 64-bit build (docs/64bit_plan.md) has none of the copies: every class is
 real there, so the compiler's own data is all there is. S3RE_CLASS_DATA(address)
 is a function ClassData_0x<address>() that gives the compiler's record: the
-type_info of a type_descriptor constant, or the throw info of a throw_info one
-(the compiler's intrinsic __GetExceptionInfo, what std::make_exception_ptr
-uses) for the C++ type whose name the original's record has.
+type_info of a type_descriptor constant, or for a throw_info one a ThrowInfo
+(msvc6/exception_data.h) whose function throws an object of the C++ type whose
+name the original's record has.
 
 Usage: python tools/class_data.py gen     write class_data.cpp, class_data.h, class_callees.h
        python tools/class_data.py check   exit 1 if class_data.cpp or class_data.h would change
@@ -992,11 +992,19 @@ def generate():
     types = {a: build.cpp_type(names[a]) for a in records}
     wide += sorted({f'#include "{by_type.get(t.rstrip("*"), CREDITS_ERROR_HEADER)}"' for t in types.values()
                     if t.startswith("::")})
-    wide += ["", "#include <typeinfo>", "",
-             "// The compiler's intrinsic (declared in <exception> too): the throw info `throw value` uses.",
-             "template <typename T>", "void* __GetExceptionInfo(T);", "", "namespace s3re::game {", "",
-             "template <typename T>", "static std::uintptr_t ThrowInfoOf(T* value) {",
-             "    return reinterpret_cast<std::uintptr_t>(__GetExceptionInfo(*value));", "}", ""]
+    wide += ["", '#include "msvc6/exception_data.h"', '#include "msvc6/try_finally.h"', "", "#include <type_traits>",
+             "#include <typeinfo>", "", "namespace s3re::game {", "",
+             "// Throws the object at `object` (the caller's bytes: gone once the copy is thrown).",
+             "template <typename T>", "[[noreturn]] static void Raise(void* object) {",
+             "    T& thrown = *static_cast<T*>(object);",
+             "    if constexpr (std::is_class_v<T>) {",
+             "        auto destroy = [&](bool) { thrown.~T(); };",
+             "        msvc6::FinallyGuard guard(destroy);",
+             "        throw T(thrown);",
+             "    } else {", "        throw thrown;", "    }", "}", "",
+             "template <typename T>", "static std::uintptr_t ThrowInfoOf(T*) {",
+             "    static constexpr msvc6::ThrowInfo kInfo{&Raise<T>};",
+             "    return reinterpret_cast<std::uintptr_t>(&kInfo);", "}", ""]
     for address in sorted(records):
         header.append(f"std::uintptr_t ClassData_0x{address:x}();  // {names[address]}")
         value = (f"reinterpret_cast<std::uintptr_t>(&typeid({types[address]}))"

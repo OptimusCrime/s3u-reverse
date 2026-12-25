@@ -38,6 +38,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/exception_data.h"
 #include "msvc6/exception_record.h"
 #include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
@@ -113,14 +114,8 @@ std::int32_t __cdecl AtexitReg_61e6d6() {
 // Purpose: Throws a C++ exception (`throw object;` compiles to this): raises
 // the Microsoft C++ exception with the object and its type information.
 #ifdef _WIN64
-#ifdef __clang__  // (the Microsoft compiler knows both without a declaration)
-struct _ThrowInfo;
-extern "C" [[noreturn]] void __stdcall _CxxThrowException(void* object, _ThrowInfo* info);
-#endif
-// (The 64-bit throw infos are the compiler's, relative to the program's base
-// address, which its runtime adds as a fourth parameter.)
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
-    _CxxThrowException(object, static_cast<_ThrowInfo*>(const_cast<void*>(throwInfo)));
+    static_cast<const ThrowInfo*>(throwInfo)->raise(object);  // a C++ throw of the object's type
 }
 #else
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {

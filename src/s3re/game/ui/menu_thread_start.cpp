@@ -70,6 +70,7 @@
 #include "test/scene.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -180,13 +181,13 @@ T* NewObject(std::uint32_t size, Construct construct) {
         return nullptr;
     }
     T* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = construct(block);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 
@@ -204,15 +205,15 @@ bool HasStartupMap() {
                                             ->StartMap(&map);
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;
-    __try {
+    S3RE_TRY {
         differs = result->CompareChars(0, result->len, empty, msvc6::detail::Length(empty)) != 0;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             // EH state 4 (0x493436): the unwind action 0x63fe51 destroys
             // the temporary with ~string 0x401b60.
             msvc6::String_Destroy(&map, nullptr);
         }
-    }
+    } S3RE_END;
     msvc6::detail::Erase(&map, 0, msvc6::detail::Npos());  // the inlined erase
     msvc6::String_Tidy(&map, nullptr, 1);
     return differs;

@@ -196,7 +196,7 @@ void PostAt(const CSiedlerMainWindowFields* self, std::uint8_t type, std::uint32
     Post(self, message);
 }
 
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -209,12 +209,12 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CExcept
 // 0x45c22d..0x45c267: try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindowFields* self, HWND__* hwnd, std::uint32_t x, std::uint32_t y) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         self->mouse_surface->SetPosition(x, y);
-    } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
         self->SetSoftwareCursor(hwnd, nullptr);
-    }
+    } S3RE_CATCH_END
 }
 
 }  // namespace

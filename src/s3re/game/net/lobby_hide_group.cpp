@@ -25,6 +25,7 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -92,12 +93,12 @@ void FailContains(std::uint8_t allocator) {
     String expression{};
     BuildCheckString(&file, texts::kLobbyClientSourceFile.c_str(), allocator);
     BuildCheckString(&expression, texts::kVisibleGroupsContains.c_str(), allocator);
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError)(&expression, &file, kLineContains);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);
-    }
+    } S3RE_END;
 }
 
 }  // namespace

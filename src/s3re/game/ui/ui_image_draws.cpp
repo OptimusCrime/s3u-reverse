@@ -64,6 +64,7 @@
 #include "test/difftest.h"
 #include "game/graphics/gfx_lookup.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -159,13 +160,13 @@ std::uint32_t Unlock(const DrawState& state) {
 // The try block: the body, unlocking when an exception leaves it.
 template <class Control>
 void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState<Control>& state)) {
-    __try {
+    S3RE_TRY {
         body(state);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unlock(state);
         }
-    }
+    } S3RE_END;
 }
 
 gfx::CGraphicsData& GraphicsData() {

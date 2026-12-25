@@ -42,6 +42,7 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -113,9 +114,9 @@ std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 #endif  // S3RE_WITH_TESTS
 
-int CatchCHResult(const EXCEPTION_POINTERS* info, framework::CException** caught) {
+int CatchCHResult(msvc6::Thrown info, framework::CException** caught) {
     const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
+        msvc6::MatchPointerCatch(info, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
@@ -251,13 +252,13 @@ void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
 // original's frame does.
 void DestroySessionMembers(LobbySession* session) {
     volatile std::int32_t state = kStateStart;
-    __try {
+    S3RE_TRY {
         DestroyMembers(session, &state);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(session, state);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -271,13 +272,13 @@ void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* 
     LobbySession* const session = self;
     if (session->helperThread != nullptr) {
         framework::CException* error = nullptr;
-        __try {
+        S3RE_TRY_CATCH {
             QuitAndWait(session->helperThread);
-        } __except (CatchCHResult(GetExceptionInformation(), &error)) {
+        } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &error)) {
             if (error != nullptr) {
                 msvc6::DeleteCaughtException(error);
             }
-        }
+        } S3RE_CATCH_END
         if (session->helperThread != nullptr) {
             delete static_cast<framework::CThread*>(session->helperThread);
         }

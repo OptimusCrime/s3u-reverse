@@ -30,6 +30,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -107,7 +108,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
     volatile int stage = -1;
     volatile bool resultBuilt = false;
     local->Construct();
-    __try {
+    S3RE_TRY {
         stage = 1;
         std::uint32_t i = 0;
         while (i < chats->length) {
@@ -124,8 +125,8 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
         stage = 0;
         local->Destroy();
         stage = -1;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (stage == 1) {
                 local->Destroy();
             }
@@ -133,7 +134,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetPrivateChatPa
                 result->Destroy();
             }
         }
-    }
+    } S3RE_END;
     return result;
 }
 

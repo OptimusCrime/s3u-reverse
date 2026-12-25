@@ -71,6 +71,7 @@
 #include "test/scene.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -198,22 +199,22 @@ void BuildText(String* cell, const char* text) {
     whole.allocator = allocator;
     whole.Tidy(0u);
     whole.AssignChars(text, msvc6::detail::Length(text));
-    __try {
+    S3RE_TRY {
         String part;
         part.FromSubstr(&whole, 0u, kAll, &allocator);
-        __try {
+        S3RE_TRY {
             cell->AssignSubstr(&part, 0u, msvc6::detail::Npos());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 TidyFree(&part);
             }
-        }
+        } S3RE_END;
         part.Tidy(1u);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&whole);
         }
-    }
+    } S3RE_END;
     whole.Tidy(1u);
 }
 
@@ -221,17 +222,17 @@ void BuildText(String* cell, const char* text) {
 // _Tidy_free (the "erase" states, e.g. 8).
 template <typename F>
 void WithString(String* s, bool built, F&& call) {
-    __try {
+    S3RE_TRY {
         call();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (built) {
                 Destroy(s);
             } else {
                 TidyFree(s);
             }
         }
-    }
+    } S3RE_END;
 }
 
 // A cell set to `text` through the inlined string(const char*) idiom
@@ -342,7 +343,7 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
 
     const msvc6::WString* const wide = l.player.ChatLine(&l.wide);
-    __try {  // state 63: the wide string destroyed (0x409a50) on unwinding
+    S3RE_TRY {  // state 63: the wide string destroyed (0x409a50) on unwinding
         String* narrow =
             S3RE_CALL(kWideToNarrow, WideToNarrowString)(&l.temp, wide);
         WithString(&l.temp, true, [&] {  // state 64
@@ -350,11 +351,11 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
         });
         WithString(&l.temp, false, [&] { msvc6::detail::Erase(&l.temp, 0, msvc6::detail::Npos()); });  // 65
         l.temp.Tidy(1u);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kWideDestroy, msvc6::WString_Destroy)(&l.wide, nullptr);
         }
-    }
+    } S3RE_END;
     ReleaseWideInline(&l.wide);
 
     const auto chat = static_cast<std::uint32_t>(kChat);
@@ -440,7 +441,7 @@ void UpdatePlayerList(CGameLaunchDialog* self) {
     Locals l;
     std::memset(static_cast<void*>(&l), 0, sizeof(l));
     int constructed = 0;
-    __try {
+    S3RE_TRY {
         l.player.Construct();
         constructed = 2;
         l.empty.allocator = 0;
@@ -460,8 +461,8 @@ void UpdatePlayerList(CGameLaunchDialog* self) {
         ReleaseNarrowInline(&l.empty);
         constructed = 0;
         l.player.Destruct();
-    } __finally {
-        if (_abnormal_termination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (constructed >= 4) {
                 l.lock.Unlock();
             }
@@ -472,7 +473,7 @@ void UpdatePlayerList(CGameLaunchDialog* self) {
                 l.player.Destruct();
             }
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

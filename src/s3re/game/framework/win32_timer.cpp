@@ -64,6 +64,7 @@
 #include "game/replacements.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -194,13 +195,13 @@ framework::CEvent* NewEvent() {
     void* const block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventSize);
     framework::CEvent* event = nullptr;
     if (block != nullptr) {
-        __try {
+        S3RE_TRY {
             event = static_cast<framework::CEvent*>(block)->Construct();
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 msvc6::GameOperatorDelete(block);
             }
-        }
+        } S3RE_END;
     }
     return event;
 }

@@ -33,6 +33,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -90,16 +91,16 @@ std::int32_t FindPlayer(PlayerIndexVector* players, lobby::SocketAddress* key) {
     msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
     probe->Construct(key);
-    __try {
+    S3RE_TRY {
         std::int32_t index = 0;
         if (players->length != 0) {
             if (players->Find(probe.get(), kFindMode, &index) != 0) {
                 found = index;
             }
         }
-    } __finally {
+    } S3RE_FINALLY {
         probe->Destroy();
-    }
+    } S3RE_END;
     return found;
 }
 
@@ -155,12 +156,12 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
         msvc6::ObjectBytes<PlayerIndex> probe;
         probe->Construct(key);
-        __try {
+        S3RE_TRY {
             S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
                 players->Plain(), nullptr, players->length, probe.get());
-        } __finally {
+        } S3RE_FINALLY {
             probe->Destroy();
-        }
+        } S3RE_END;
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {
             return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(

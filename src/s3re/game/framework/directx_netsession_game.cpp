@@ -245,6 +245,7 @@
 #include "watcom/vector_lifetime.h"
 #include "msvc6/leftover_register.h"
 #include "game/net/message_bytes.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -592,7 +593,7 @@ struct CaughtException {
     framework::CException* object = nullptr;
 };
 
-int DirectPlayExceptionFilter(const EXCEPTION_RECORD* record, CaughtException* caught) {
+int DirectPlayExceptionFilter(msvc6::Thrown record, CaughtException* caught) {
     static constexpr char kName[] = ".PAVCDirectPlayException@DirectX@@";
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kName);
@@ -617,10 +618,10 @@ void ReportAndDelete(const CPlayer* player, framework::CException* exception) {
 template <typename Body>
 std::uint32_t Guarded(Body body, CaughtException* caught) {
     std::uint32_t eax = 0;
-    __try {
+    S3RE_TRY_CATCH {
         eax = body();
-    } __except (DirectPlayExceptionFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
-    }
+    } S3RE_CATCH(DirectPlayExceptionFilter(S3RE_THROWN, caught)) {
+    } S3RE_CATCH_END
     return eax;
 }
 
@@ -664,13 +665,13 @@ int UnwindSession(CGameNetSession* session) {
 }
 
 void CloseUnwinding(CGameNetSession* session) {
-    __try {
+    S3RE_TRY {
         session->Close();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindSession(session);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -778,13 +779,13 @@ int FreeBlock(void* block) {
 
 CPlayer* ConstructRemote(void* block, std::uint32_t id, const framework::DirectPlayName* name) {
     CPlayer* made = nullptr;
-    __try {
+    S3RE_TRY {
         made = S3RE_CALL(kRemotePlayerConstruct, DirectX_CRemotePlayer_Construct)(static_cast<CPlayer*>(block), nullptr, id, name);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             FreeBlock(block);
         }
-    }
+    } S3RE_END;
     return made;
 }
 
@@ -1292,14 +1293,14 @@ int CloseFailed(CGameNetSession* session) {
 
 void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* where) {
     void* made = nullptr;
-    __try {
+    S3RE_TRY {
         made = S3RE_CALL(kDirectPlayExceptionConstruct, DirectX_CDirectPlayException_Construct)(static_cast<framework::CDirectPlayException*>(block), nullptr, hr,
                                                                                                 where, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             FreeBlock(block);
         }
-    }
+    } S3RE_END;
     return made;
 }
 
@@ -1315,17 +1316,17 @@ void ThrowDirectPlayError(std::int32_t hr, const GameText& where) {
 
 // The try block: IDirectPlay4::Close and the reconnection.
 void CloseAndReconnect(CGameNetSession* session) {
-    __try {
+    S3RE_TRY {
         const std::int32_t hr = session->play->Close();
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPClose);
         }
         session->Connect(session->shortcut.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             CloseFailed(session);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1367,7 +1368,7 @@ void ClearShortcuts(ShortcutVector* list) {
 // `code` (or a null one, whose code the original's catch reads and faults
 // on: the handler does the same); other codes go on (the original
 // rethrows them).
-int CodeFilter(const EXCEPTION_RECORD* record, CaughtException* caught, std::uint32_t code) {
+int CodeFilter(msvc6::Thrown record, CaughtException* caught, std::uint32_t code) {
     if (DirectPlayExceptionFilter(record, caught) != EXCEPTION_EXECUTE_HANDLER) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
@@ -1382,11 +1383,11 @@ bool TakeConnectionSettings(CGameNetSession* session) {
     std::uint8_t settings[kConnectionSettingsBytes];
     std::uint32_t size = kConnectionSettingsBytes;
     CaughtException caught;
-    __try {
+    S3RE_TRY_CATCH {
         session->DPLGetConnectionSettings(0, settings, &size);
         return true;
-    } __except (CodeFilter(GetExceptionInformation()->ExceptionRecord, &caught, kDPErrNotLobbied)) {
-    }
+    } S3RE_CATCH(CodeFilter(S3RE_THROWN, &caught, kDPErrNotLobbied)) {
+    } S3RE_CATCH_END
     if (caught.object == nullptr) {
         CodeOf(nullptr);  // faults like the original's catch
     }
@@ -1482,28 +1483,28 @@ void EnumInto(CGameNetSession* session, VectorBase* temp, const framework::Sessi
     // the temporary is alive: a fault there (no interface) unwinds nothing.
     const volatile std::uint32_t vtable = RawAt<const volatile std::uint32_t>(session->play, 0);
     static_cast<void>(vtable);
-    __try {
+    S3RE_TRY {
         const std::int32_t hr =
             session->play->EnumSessions(desc, 0, kCollectSessionCallback, temp, flags);
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumSessions);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindRunningSessions(temp, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // The result: an empty vector given the temporary's elements.
 void CopyInto(VectorBase* result, VectorBase* temp) {
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kRunningSessionsCopyPart, watcom::RunningSessionVector_CopyPart)(result, nullptr, temp);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindRunningSessions(temp, result);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1549,7 +1550,7 @@ int ClearPlayerList(CGameNetSession* session) {
 }
 
 void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, framework::CRunningSession* runningSession) {
-    __try {
+    S3RE_TRY {
         session->playerList = temp;
         const auto* const instance = static_cast<const framework::Guid*>(runningSession->GetInstance());
         const std::int32_t hr =
@@ -1557,29 +1558,29 @@ void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, framework::CRunn
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumPlayers);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ClearPlayerList(session);
         }
-    }
+    } S3RE_END;
     session->playerList = nullptr;
 }
 
 // DirectPlay's players of the running session, collected into `temp`
 // through the EnumPlayers callback (CollectPlayer 0x5bc770).
 void EnumPlayersInto(CGameNetSession* session, VectorBase* temp, framework::CRunningSession* runningSession) {
-    __try {
+    S3RE_TRY {
         EnumPlayersTry(session, temp, runningSession);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindPlayers(temp, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // The players of the session's index, inserted sorted into `temp`.
 void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
-    __try {
+    S3RE_TRY {
         PlayerIndexVector* const index = &session->playerIndex;
         for (std::uint32_t i = 0; i < index->length; ++i) {
             const std::uint32_t at = S3RE_CALL(kIndexFixIndex, watcom::Record8Vector_FixIndex)(index, nullptr, i);
@@ -1590,21 +1591,21 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
             }
             static_cast<PlayerVector*>(temp)->InsertAt(position, &player);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindPlayers(temp, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 void CopyPlayers(VectorBase* result, VectorBase* temp) {
-    __try {
+    S3RE_TRY {
         static_cast<PlayerVector*>(result)->CopyPart(static_cast<PlayerVector*>(temp));
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindPlayers(temp, result);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1690,13 +1691,13 @@ int DestroyTemporaryPlayer(framework::CPlayer* player) {
 }  // namespace
 
 void RemoveDestroyedPlayer(CGameNetSession* session, std::uint32_t id, framework::CPlayer* player) {
-    __try {
+    S3RE_TRY {
         RemoveFromIndex(session, id);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             DestroyTemporaryPlayer(player);
         }
-    }
+    } S3RE_END;
 }
 
 void RemoveFromIndex(CGameNetSession* session, std::uint32_t id) {
@@ -1764,13 +1765,13 @@ int DestroyLocalSession(framework::CRunningSession* local) {
 }
 
 void InsertSessionGuarded(RunningSessionVector* list, framework::CRunningSession* local) {
-    __try {
+    S3RE_TRY {
         InsertSession(list, local);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             DestroyLocalSession(local);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1807,15 +1808,15 @@ namespace {
 void AssignShortName(msvc6::String* name) {
     msvc6::String local{};
     local.Tidy(0);
-    __try {
+    S3RE_TRY {
         local.AssignChars(texts::kConfiguredInternetConnection.c_str(),
                           msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
         name->AssignSubstr(&local, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindThen(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &local);
         }
-    }
+    } S3RE_END;
     local.Tidy(1);
 }
 
@@ -1824,19 +1825,19 @@ void AssignShortName(msvc6::String* name) {
 void AssignLongName(msvc6::String* name, const msvc6::String* host) {
     msvc6::String sum{};
     const msvc6::String* const result = msvc6::Join(&sum, texts::kInternetConnectionTo.c_str(), host);
-    __try {
+    S3RE_TRY {
         msvc6::String_AssignSubstr(name, nullptr, result, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindThen(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &sum);
         }
-    }
+    } S3RE_END;
     msvc6::String_Destroy(&sum, nullptr);
 }
 
 // The body with the local CDirectPlay alive (EH state 2).
 void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* play, const msvc6::String* host) {
-    __try {
+    S3RE_TRY {
         AddressElement elements[2];
         std::memcpy(elements[0].guidDataType, g_dpaidServiceProvider.get(), kGuidBytes);
         elements[0].dataSize = kGuidBytes;
@@ -1860,11 +1861,11 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* p
         AssignShortName(&shortcut->shortName);
         AssignLongName(&shortcut->longName, host);
         shortcut->flags = 0;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindThen(S3RE_CALL(kDirectPlayDestroy, DirectX_CDirectPlay_Destroy), play);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1885,13 +1886,13 @@ void ConstructTcp(CConnectionShortcut* shortcut, const msvc6::String* host) {
 }
 
 void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
-    __try {
+    S3RE_TRY {
         ConstructTcp(shortcut, host);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindThen(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), host);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -2022,13 +2023,13 @@ void AppendShortcut(ShortcutVector* list, const CConnectionShortcut* shortcut) {
 }
 
 void AppendShortcutUnwinding(ShortcutVector* list, const CConnectionShortcut* made, CConnectionShortcut* shortcut) {
-    __try {
+    S3RE_TRY {
         AppendShortcut(list, made);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindThen(S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy), shortcut);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -2145,10 +2146,10 @@ void ConnectAt(CGameNetSession* session, std::uint32_t i) {
 }
 
 void TryConnectAt(CGameNetSession* session, std::uint32_t i, CaughtException* caught) {
-    __try {
+    S3RE_TRY_CATCH {
         ConnectAt(session, i);
-    } __except (CodeFilter(GetExceptionInformation()->ExceptionRecord, caught, kDPErrUnavailable)) {
-    }
+    } S3RE_CATCH(CodeFilter(S3RE_THROWN, caught, kDPErrUnavailable)) {
+    } S3RE_CATCH_END
 }
 
 // The catch body: the connection removed (removeAt() inlined: the position

@@ -116,6 +116,7 @@
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
@@ -357,14 +358,14 @@ framework::CGameDrawer* __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThrea
     menus::CDrawer* const block = framework::AllocateObject<menus::CDrawer>(kDrawerBytes);
     menus::CDrawer* drawer = nullptr;
     if (block != nullptr) {
-        __try {
+        S3RE_TRY {
             drawer = S3RE_CALL(kDrawerConstruct, MenuDrawer_Construct)(block, nullptr, self->direct_draw,
                                                                        self->graphics, self->sound);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 msvc6::GameOperatorDelete(block);
             }
-        }
+        } S3RE_END;
     }
     self->drawer = drawer;
     return drawer;

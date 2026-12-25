@@ -31,6 +31,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -85,17 +86,17 @@ S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, decltype(&CMenuSharedData_Destroy
 void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     framework::CLock lock{};
     lock.Lock(static_cast<framework::CCriticalSection*>(S3RE_CALL(0x005b6c20, ReturnThis)(&g_gameSettings, nullptr)));
-    __try {
+    S3RE_TRY {
         if (self->online != 0 && self->unlinked == 0) {
             self->DisconnectFromLobby();
         }
         DeleteEvent(self->net_to_event);
         DeleteEvent(self->net_from_event);
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 13
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 13
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 
     watcom::DestroyInPlace(watcom::VectorOf<PatchVersions>(&self->patch_versions));

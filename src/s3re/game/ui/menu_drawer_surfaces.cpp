@@ -71,6 +71,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -188,13 +189,13 @@ void* NewObject(std::uint32_t size, Construct construct) {
         return nullptr;
     }
     void* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = construct(block);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 
@@ -302,7 +303,7 @@ void DeleteMouseSurface(CDrawer* self) {
 
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -316,14 +317,14 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CExcept
 // delete the surface } (0x498557). True when the surface stays.
 bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         SetUpMouseSurface(self, desc);
-    } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
         self->mouse_surface->Hide();
         DeleteMouseSurface(self);
         return false;
-    }
+    } S3RE_CATCH_END
     return true;
 }
 

@@ -43,6 +43,7 @@
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -98,13 +99,13 @@ net::CAnnounceType* NewPendingPacket(net::NetThread* thread, std::uint8_t* packe
         return nullptr;
     }
     net::CAnnounceType* element = nullptr;
-    __try {
+    S3RE_TRY {
         element = block->Construct(packet, thread->now, thread->player_active);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return element;
 }
 

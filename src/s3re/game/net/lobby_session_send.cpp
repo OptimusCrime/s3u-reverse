@@ -27,6 +27,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -86,14 +87,14 @@ S3RE_CODE_CONSTANT std::uintptr_t kGameStatusConstruct = S3RE_CODE(0x005ec280, L
 
 // The message handed to the connection; destroyed when that throws.
 void SendBuilt(LobbySession* session, framework::CLMGeneric* message, framework::CLMGeneric* built) {
-    __try {
+    S3RE_TRY {
         session->connection
             ->SendMessage(session->server, built, 0);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
     message->Destroy();
 }
 
@@ -101,17 +102,17 @@ void SendBuilt(LobbySession* session, framework::CLMGeneric* message, framework:
 // connection test, as in the original).
 template <typename Build>
 void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build) {
-    __try {
+    S3RE_TRY {
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) == 0) {
             msvc6::ObjectBytes<framework::CLMGeneric> message;
             SendBuilt(session, message.get(), build(message.get()));
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock->Unlock();
         }
-    }
+    } S3RE_END;
 }
 
 template <typename Build>

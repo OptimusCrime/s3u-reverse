@@ -114,6 +114,7 @@
 //   Detours uses). Its one caller is the wstring code at 0x42855a, which
 //   throws std::_Xlen above it.
 
+#include "msvc6/catch_match.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/not_in_64bit.h"
@@ -373,11 +374,11 @@ constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
 
 // The try block's part after the allocation; false: the catch (...) ran.
 bool MoveIntoCatching(WString* self, std::uint16_t* block, std::uint32_t capacity) {
-    __try {
+    S3RE_TRY_CATCH {
         MoveInto(self, block, capacity);
-    } __except (kCatchAll) {
+    } S3RE_CATCH(kCatchAll) {
         return false;
-    }
+    } S3RE_CATCH_END
     return true;
 }
 

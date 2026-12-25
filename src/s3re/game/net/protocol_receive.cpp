@@ -130,6 +130,7 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -275,14 +276,14 @@ void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
     msvc6::ObjectBytes<MessageVector> temporary;
     const auto* result =
         msg->GetMessages(temporary->Plain());
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kMessagesAssign, Lobby_MessageVector_Assign_60a2f0)(messages->Plain(), nullptr, result);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(
                 temporary->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
     S3RE_CALL(kMessagesBareDestroy, watcom::ElementVectorDestructor_60a630)(
         temporary->Plain(), nullptr);
 }
@@ -291,24 +292,24 @@ void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
 void ReadIdList(framework::CLMGeneric* message) {
     msvc6::ObjectBytes<IdVector> ids;
     ::new (ids.get()) IdVector(kIdListCapacity, kIdListGrow);
-    __try {
+    S3RE_TRY {
         msvc6::ObjectBytes<IdVector> read;
         const VectorBase* const result = message->ReadDwordList(read->Plain());
-        __try {
+        S3RE_TRY {
             S3RE_CALL(kIdsAssign, watcom::DwordVector_AssignFull_5de1a0)(
                 ids->Plain(), nullptr, result);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 S3RE_CALL(kIdsUnwind, watcom::VectorDestructor_457a10)(
                     read->Plain(), nullptr);
             }
-        }
+        } S3RE_END;
         S3RE_CALL(kIdsBareDestroy, watcom::VectorDestructor_5de2d0)(read->Plain(), nullptr);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kIdsUnwind, watcom::VectorDestructor_457a10)(ids->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
     S3RE_CALL(kIdsSortedDestroy, watcom::VectorDestructor_5de270)(ids->Plain(), nullptr);
 }
 
@@ -366,17 +367,17 @@ void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
     msvc6::ObjectBytes<MessageVector> temporary;
     auto* const result =
         msg->GetMessages(temporary->Plain());
-    __try {
+    S3RE_TRY {
         if (messages->Plain() != result) {
             S3RE_CALL(kMessagesResize, Lobby_MessageVector_Resize_60b1c0)(messages->Plain(), nullptr, 0);
             S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(messages->Plain(), nullptr, result);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(
                 temporary->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
     S3RE_CALL(kOrderedBareDestroy, watcom::ElementVectorDestructor_60a590)(
         temporary->Plain(), nullptr);
 }
@@ -500,7 +501,7 @@ struct Caught {
 };
 
 // The try block's catch clauses, in the original's order (FuncInfo 0x68d4d0).
-int CatchProtocolError(const EXCEPTION_RECORD* record, Caught* caught) {
+int CatchProtocolError(msvc6::Thrown record, Caught* caught) {
     struct Clause {
         const msvc6::rtti::TypeDescriptor* descriptor;
         const char* name;
@@ -612,9 +613,9 @@ void OnSyncError(ReceiveFrame* f) {
 // CReparseError asks for another pass.
 bool ReceivePass(ReceiveFrame* f) {
     Caught caught;
-    __try {
+    S3RE_TRY_CATCH {
         ReceiveOnce(f);
-    } __except (CatchProtocolError(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchProtocolError(S3RE_THROWN, &caught)) {
         switch (caught.kind) {
         case CaughtKind::DataError: OnDataError(f); break;
         case CaughtKind::SyncError: OnSyncError(f); break;
@@ -622,7 +623,7 @@ bool ReceivePass(ReceiveFrame* f) {
         }
         msvc6::DeleteCaughtException(caught.object);
         return caught.kind == CaughtKind::Reparse;
-    }
+    } S3RE_CATCH_END
     return false;
 }
 
@@ -635,18 +636,18 @@ void DestroyLocals(ReceiveFrame* f) {
 
 void RunReceive(ReceiveFrame* f) {
     bool completed = false;
-    __try {
+    S3RE_TRY {
         while (ReceivePass(f)) {
         }
         completed = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!completed) {
             // The original's unwinding: the blocks, then vMsgs (0x609940).
             f->held->Destroy();
             f->block->Destroy();
             S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(f->messages->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
     DestroyLocals(f);
 }
 
@@ -666,20 +667,20 @@ void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* 
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     msvc6::ObjectBytes<framework::CLMMessageBlock> held;
     ReceiveFrame frame{self, key, messages.get(), block.get(), held.get(), 0, false};
-    __try {
+    S3RE_TRY {
         block->ConstructFromBytes(key, data, size);
-        __try {
+        S3RE_TRY {
             held->Construct(0, 0);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 block->Destroy();
             }
-        }
-    } __finally {
-        if (AbnormalTermination()) {
+        } S3RE_END;
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(messages->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
     RunReceive(&frame);
 }
 

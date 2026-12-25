@@ -45,6 +45,7 @@
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
 #include "msvc6/allocator_byte.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -94,34 +95,34 @@ void StartEmpty(String* s, std::uint8_t allocator) {
 // that last state).
 void BuildEmpty(String* s, std::uint8_t allocator) {
     StartEmpty(s, allocator);
-    __try {
+    S3RE_TRY {
         const char* text = texts::kEmpty.c_str();
         String held;
         StartEmpty(&held, allocator);
         msvc6::String_AssignChars(&held, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
-        __try {
+        S3RE_TRY {
             String copy;
             StartEmpty(&copy, allocator);
             msvc6::String_AssignSubstr(&copy, nullptr, &held, 0, kAllChars);
-            __try {
+            S3RE_TRY {
                 msvc6::String_AssignSubstr(s, nullptr, &copy, 0, g_stringNpos.get());
                 msvc6::String_Tidy(&copy, nullptr, 1);
                 msvc6::String_Tidy(&held, nullptr, 1);
-            } __finally {
-                if (AbnormalTermination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     TidyFree(&copy);
                 }
-            }
-        } __finally {
-            if (AbnormalTermination()) {
+            } S3RE_END;
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 TidyFree(&held);
             }
-        }
-    } __finally {
-        if (AbnormalTermination()) {
+        } S3RE_END;
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(s);
         }
-    }
+    } S3RE_END;
 }
 
 // The inlined index check (0x442b2a); the entry's index.
@@ -153,28 +154,28 @@ std::uint32_t CheckedIndex(lobby::GroupVector* v, std::uint32_t index) {
 // The inlined destructor of s (0x442bcc): erase(0, npos), _Tidy(true);
 // _Tidy_free when it throws.
 void DestroyInline(String* s) {
-    __try {
+    S3RE_TRY {
         msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(s, nullptr, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(s);
         }
-    }
+    } S3RE_END;
 }
 
 void JoinUnderLock(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index,
                    std::uint8_t allocator) {
     String s;
     BuildEmpty(&s, allocator);
-    __try {
+    S3RE_TRY {
         const std::uint32_t at = CheckedIndex(groups, index);
         self->shared->lobby_manager->JoinStateGroup(kind, groups->Elements() + at, &s);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             s.Destroy();
         }
-    }
+    } S3RE_END;
     DestroyInline(&s);
 }
 

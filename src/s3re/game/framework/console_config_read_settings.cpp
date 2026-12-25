@@ -72,6 +72,7 @@
 #include "watcom/vector_base.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
+#include "msvc6/try_finally.h"
 #include "watcom/ptr_vector.h"
 
 #include <windows.h>
@@ -131,7 +132,7 @@ const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 // The catch clauses: Win32::CHResult*.
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
-int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -165,16 +166,16 @@ bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart 
     const char* text = CStr(valueName);
     String name{};
     bool nameLive = false;
-    __try {
+    S3RE_TRY {
         StartName(&name, start);
         nameLive = true;
         framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
         *value = key->QueryDword(&name);
-    } __finally {
-        if (AbnormalTermination() && nameLive) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && nameLive) {
             msvc6::String_Destroy(&name, nullptr);
         }
-    }
+    } S3RE_END;
     framework::CallEraseAndFree(&name);
     return true;
 }
@@ -187,7 +188,7 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
     const char* text = CStr(valueName);
     String name{};
     bool nameLive = false;
-    __try {
+    S3RE_TRY {
         StartName(&name, start);
         nameLive = true;
         framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
@@ -196,11 +197,11 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
             key->QueryString(&value, &name);
         target->AssignSubstr(read, 0u, msvc6::detail::Npos());
         framework::CallEraseAndFree(&value);
-    } __finally {
-        if (AbnormalTermination() && nameLive) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && nameLive) {
             msvc6::String_Destroy(&name, nullptr);
         }
-    }
+    } S3RE_END;
     framework::CallEraseAndFree(&name);
 }
 
@@ -358,17 +359,17 @@ void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* ser
     for (std::int32_t i = 0; i < count; ++i) {
         msvc6::ObjectBytes<framework::CRegistryValueInfo> info;
         bool infoLive = false;
-        __try {
+        S3RE_TRY {
             const auto* got =
                 key->GetValueInfo(info.get(), static_cast<std::uint32_t>(i));
             infoLive = true;
             S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
                 servers, nullptr, static_cast<std::int32_t>(servers->length), &got->name);
-        } __finally {
-            if (AbnormalTermination() && infoLive) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING && infoLive) {
                 S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
             }
-        }
+        } S3RE_END;
         S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
     }
 }
@@ -378,13 +379,13 @@ void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
     S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
     servers->length = 0;
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         ReadIndexServerValues(key, servers);
-    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
         S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
         servers->length = 0;
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // The body after the key's construction (an exception passing through
@@ -392,11 +393,11 @@ void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
 void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     ReadUserName(self);
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         ReadValues(self, key);
-    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
     key->Close();
 
     // 3. (0x40f311..0x40f38d)
@@ -428,13 +429,13 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 void __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
-    __try {
+    S3RE_TRY {
         ReadAll(self, key.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             key->Destroy();
         }
-    }
+    } S3RE_END;
     key->Destroy();
 }
 

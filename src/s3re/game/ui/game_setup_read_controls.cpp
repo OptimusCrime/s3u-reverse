@@ -46,6 +46,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -159,7 +160,7 @@ void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
     String text;
     std::memset(&text, 0, sizeof(text));
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         const msvc6::String* const got = self->name_edit.GetText(&text);
         state = 0;
         dialog->game_name.AssignSubstr(got, 0u, msvc6::detail::Npos());
@@ -167,15 +168,15 @@ void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
         msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
         state = -1;
         text.Tidy(1u);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (state == 0) {
                 text.Destroy();  // 0x63e780
             } else if (state == 1) {
                 text.TidyFree();  // 0x63e788
             }
         }
-    }
+    } S3RE_END;
 }
 
 std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {

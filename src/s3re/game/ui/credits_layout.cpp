@@ -80,6 +80,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -592,7 +593,7 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* /*edx*/, con
         S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(&piece->style, nullptr);
     }
     TextPiece* owned = piece;
-    __try {
+    S3RE_TRY {
         AddTokenOwned(self, &owned, token, length, dc, width);
         // A merged piece stays the caller's (AppendPiece): freed here.
         if (owned != nullptr) {
@@ -600,12 +601,12 @@ void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void* /*edx*/, con
             owned = nullptr;
             DeletePiece(merged);
         }
-    } __finally {
+    } S3RE_FINALLY {
         // On a throw the owner frees the piece (unwind funclet 0x645680).
-        if (_abnormal_termination() && owned != nullptr) {
+        if (S3RE_UNWINDING && owned != nullptr) {
             DeletePiece(owned);
         }
-    }
+    } S3RE_END;
 }
 
 // Purpose: Sets up the credits text layout: an empty chain, the pen at

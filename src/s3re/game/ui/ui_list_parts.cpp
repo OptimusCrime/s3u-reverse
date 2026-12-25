@@ -22,6 +22,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -63,13 +64,13 @@ Object* NewObject(std::uint32_t size, Construct construct) {
         return nullptr;
     }
     Object* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = construct(static_cast<Object*>(block));
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 

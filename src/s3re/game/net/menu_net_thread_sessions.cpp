@@ -154,7 +154,7 @@ private:
     framework::CLock lock_{};
 };
 
-int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
     if (!match.matched) {
@@ -188,7 +188,7 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     desc->password = thread->password.ptr != nullptr ? thread->password.ptr
                                                      : g_stringNullBuffer.get();
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         msvc6::ObjectBytes<SessionVector> result{};  // built by the callee
         const VectorBase* const found = S3RE_CALL(kEnumSessions, DirectX_CDirectPlay_EnumSessions)(
             thread->session, nullptr, result->Plain(), *desc, kEnumFlags);
@@ -198,12 +198,12 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
         }
         watcom::DestroyInPlace(result.get());
         return 0;
-    } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
         DropDescription(caught);
         const auto hr = static_cast<std::int32_t>(HResultOf(caught));
         msvc6::DeleteCaughtException(caught);
         return hr;
-    }
+    } S3RE_CATCH_END
 }
 
 // The reset to "no session selected" (0x462213 / 0x4624a5).
@@ -234,7 +234,7 @@ void ClearPlayers(MenuSharedData* shared) {
 void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players, CRunningSession* copy,
                           std::int32_t* hr) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         msvc6::ObjectBytes<PlayerVector> result{};  // built by the callee
         const auto* const found =
             static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result->Plain(), copy));
@@ -243,10 +243,10 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players
             players->Plain()->Assign(found);
         }
         watcom::DestroyInPlace(result.get());
-    } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
         *hr = static_cast<std::int32_t>(HResultOf(caught));
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x46233b..0x46257d: the selected session's players.

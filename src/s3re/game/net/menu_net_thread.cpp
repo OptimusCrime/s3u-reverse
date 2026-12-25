@@ -86,6 +86,7 @@
 #include "game/framework/thread_test_parts.h"
 #include "test/difftest.h"
 #include "game/framework/running_session.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -240,14 +241,14 @@ void menus::CNetThread::OnStart() {
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(shared->GetLock());
-    __try {
+    S3RE_TRY {
         framework::AppendWaitable(waits.get(), shared->net_to_event);
         framework::AppendWaitable(waits.get(), timer);
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     if (in_session != 0) {
         EnterSession();

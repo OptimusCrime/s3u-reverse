@@ -36,6 +36,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -96,37 +97,37 @@ void Destroy(String* s) { s->Destroy(); }
 // The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when the
 // erase throws (the _Tidy runs in the outer state).
 void DestroyInline(String* s) {
-    __try {
+    S3RE_TRY {
         msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             s->TidyFree();
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
 // `body` while s is live (unwinding: ~string), then s destroyed inline.
 template <typename F>
 void LiveThenInline(String* s, F&& body) {
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(s);
         }
-    }
+    } S3RE_END;
     DestroyInline(s);
 }
 
 // `body` while s is live, then ~string.
 template <typename F>
 void LiveThenDestroy(String* s, F&& body) {
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
+    } S3RE_FINALLY {
         Destroy(s);
-    }
+    } S3RE_END;
 }
 
 

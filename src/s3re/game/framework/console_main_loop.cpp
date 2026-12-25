@@ -124,7 +124,7 @@ struct CaughtInput {
     const msvc6::ThrowInfo* info = nullptr;
 };
 
-int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
+int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
                                                              kCDirectInputExceptionPointerName);
     if (!match.matched) {
@@ -147,11 +147,11 @@ int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
 // CDirectInputException is deleted and forgotten.
 void TryAcquire(ConsoleThreadFields* thread) {
     CaughtInput caught;
-    __try {
+    S3RE_TRY_CATCH {
         thread->mouse->DIAcquire();
-    } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught.object);
-    }
+    } S3RE_CATCH_END
 }
 
 // The catch blocks 0x404909 / 0x404a4e.
@@ -192,15 +192,15 @@ void DropMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
 
 void GuardedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events, bool feed) {
     CaughtInput caught;
-    __try {
+    S3RE_TRY_CATCH {
         if (feed) {
             FeedMouseEvents(thread, events);
         } else {
             DropMouseEvents(thread, events);
         }
-    } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
         HandleInputError(thread, caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x40489c..0x4048ac: until the mouse has new data or the thread a message.

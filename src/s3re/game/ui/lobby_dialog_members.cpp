@@ -58,6 +58,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -115,13 +116,13 @@ int FreeAndPass(void* block) {
 
 CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDialog* self) {
     CDownloadDialog* dialog = nullptr;
-    __try {
+    S3RE_TRY {
         dialog = block->Construct(self->graphics, self->draw_thread, self->shared, 1u);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             FreeAndPass(block);
         }
-    }
+    } S3RE_END;
     return dialog;
 }
 

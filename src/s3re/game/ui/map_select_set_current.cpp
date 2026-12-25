@@ -36,6 +36,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -160,7 +161,7 @@ void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, co
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         frame.result.allocator = allocator;
         msvc6::String_Tidy(&frame.result, nullptr, 0);
         state = 0;
@@ -180,11 +181,11 @@ void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, co
         state = 4;
         msvc6::String_Destroy(&frame.result, nullptr);  // the inlined erase() and _Tidy(true)
         state = -1;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(frame, state);
         }
-    }
+    } S3RE_END;
     self->FillMapList();
     self->UpdateMapTypeTabs();
     self->map_list.SelectString(&self->map_name, 1);

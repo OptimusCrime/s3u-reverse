@@ -29,6 +29,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
@@ -100,7 +101,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
     bool resultBegun = false;
     bool done = false;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
-    __try {
+    S3RE_TRY {
         const auto count = static_cast<std::int32_t>(self->ReadDword(cursor));
         for (std::int32_t i = count; i > 0; --i) {
             const msvc6::String* const read = self->ReadString(&temp, cursor);
@@ -125,7 +126,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
             (*watcom::VectorOf<watcom::WCValOrderedVector<msvc6::String>>(result))[i].allocator = allocator;
         }
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (done) {
             watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list);
         } else {
@@ -140,7 +141,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
             S3RE_CALL(kListUnwind, watcom::StringVectorDestructor_409d50)(
                 &list, nullptr);
         }
-    }
+    } S3RE_END;
     return result;
 }
 

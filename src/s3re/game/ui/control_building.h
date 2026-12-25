@@ -8,6 +8,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -140,10 +141,10 @@ Object* ConstructKeepingGroupWords([[maybe_unused]] Object* object, [[maybe_unus
     const std::uint32_t elementWord = msvc6::VtableWord(element);
     const std::int32_t vtordispWord = *vtordisp;
     Object* built = nullptr;  // (a `return` inside __try would count as abnormal)
-    __try {
+    S3RE_TRY {
         built = construct();
-    } __finally {
-        if (AbnormalTermination() && msvc6::VtableWord(group) != msvc6::InstanceVtable<ui::CScreenGroup>::Address()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && msvc6::VtableWord(group) != msvc6::InstanceVtable<ui::CScreenGroup>::Address()) {
             msvc6::StoreVtableWord(group, groupWord);
             if (kept == KeptWords::kAll) {
                 *vtordisp = vtordispWord;
@@ -152,7 +153,7 @@ Object* ConstructKeepingGroupWords([[maybe_unused]] Object* object, [[maybe_unus
                 }
             }
         }
-    }
+    } S3RE_END;
     return built;
 #endif
 }

@@ -69,6 +69,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -149,14 +150,14 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String location;
     framework::ConstructFromText(&location, texts::kEmpty, &allocator);
-    __try {
+    S3RE_TRY {
         const std::uint32_t error = g_importGetLastError.get()();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kConsoleFile, line, error,
                                                                        &location);
-    } __finally {
+    } S3RE_FINALLY {
         Destroy(&location);
-    }
+    } S3RE_END;
     __assume(0);
 }
 
@@ -193,34 +194,34 @@ void AskForMissionCD() {
 void CopyMissionFile() {
     String target{};
     msvc6::Join(&target, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
-    __try {
+    S3RE_TRY {
         const char* const targetText = CStr(&target);
         String drive{};
         g_config.get().PathString(&drive, kCDDrive);
-        __try {
+        S3RE_TRY {
             String source{};
             msvc6::Join(&source, &drive, texts::kMissionCDUpdateFile.c_str());
-            __try {
+            S3RE_TRY {
                 if (g_importCopyFileA.get()(CStr(&source), targetText, FALSE) == 0) {
                     ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
                 }
-            } __finally {
-                if (AbnormalTermination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     Destroy(&source);
                 }
-            }
+            } S3RE_END;
             EraseAndFree(&source);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 Destroy(&drive);
             }
-        }
+        } S3RE_END;
         EraseAndFree(&drive);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&target);
         }
-    }
+    } S3RE_END;
     EraseAndFree(&target);
 }
 
@@ -230,7 +231,7 @@ struct CaughtHResult {
     const msvc6::ThrowInfo* info = nullptr;
 };
 
-int CatchCHResult(const EXCEPTION_RECORD* record, CaughtHResult* caught) {
+int CatchCHResult(msvc6::Thrown record, CaughtHResult* caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -256,26 +257,26 @@ void HandleCopyError(const CaughtHResult& caught) {
 
 void TryCopyMissionFile() {
     CaughtHResult caught;
-    __try {
+    S3RE_TRY_CATCH {
         CopyMissionFile();
-    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
         HandleCopyError(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x4095da..0x4096fa.
 void MakeMissionFileWritable() {
     String path{};
     msvc6::Join(&path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
-    __try {
+    S3RE_TRY {
         if (g_importSetFileAttributesA.get()(CStr(&path), kFileAttributeNormal) == 0) {
             ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&path);
         }
-    }
+    } S3RE_END;
     EraseAndFree(&path);
 }
 

@@ -38,6 +38,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -500,10 +501,10 @@ void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::
     const HostGameArgs args = {optionMask, name, guid, map, humans, computers, teams, mode, amazons};
     HostFrame frame;
     volatile int stage = -1;
-    __try {
+    S3RE_TRY {
         HostGameSteps(&frame, self, args, &stage);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             // The EH map's states 1 and 0 (only the ASSERT throws).
             if (stage >= 1) {
                 frame.group->Destroy();
@@ -512,7 +513,7 @@ void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::
                 frame.description->Destroy();
             }
         }
-    }
+    } S3RE_END;
 }
 
 S3RE_HOOK(0x00454780, CLobbyManager_HostGame, decltype(&CLobbyManager_HostGame), Original_CLobbyManager_HostGame, CLobbyManager_HostGame);

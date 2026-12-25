@@ -57,6 +57,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "watcom/except.h"
 #include "watcom/vector_lifetime.h"
 
@@ -342,15 +343,15 @@ void BuildAssertStrings(AssertFrame* frame, const AssertSite& site, std::uint8_t
 void AssertFailed(const AssertSite& site, std::uint8_t allocator) {
     AssertFrame frame{};
     volatile int stage = kNone;
-    __try {
+    S3RE_TRY {
         BuildAssertStrings(&frame, site, allocator, &stage);
         stage = kThrowing;
         Throw(site.thrower, &frame.text, &frame.file, site.line);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindAssert(stage, &frame);
         }
-    }
+    } S3RE_END;
 }
 
 // ASSERT(lpFrom == lpServer) of the handler.
@@ -364,20 +365,20 @@ void TakeText(LobbySession* session, s3re::game::framework::CLMGeneric* message)
     const msvc6::String* const text =
         S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(message, nullptr, &local);
     volatile bool destroying = false;
-    __try {
+    S3RE_TRY {
         (&session->text)->AssignSubstr(text, 0, msvc6::detail::Npos());
         destroying = true;
         local.Erase(0, msvc6::detail::Npos());
         local.Tidy(1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (destroying) {
                 local.TidyFree();
             } else {
                 local.Destroy();
             }
         }
-    }
+    } S3RE_END;
 }
 
 // WCValVector<String>::operator= inlined.
@@ -402,14 +403,14 @@ void TakeArguments(LobbySession* session, s3re::game::framework::CLMGeneric* mes
     watcom::VectorBase local;
     const watcom::VectorBase* const list =
         S3RE_CALL(kGetTextList, Lobby_CLMTextList_GetTextList)(message, nullptr, &local);
-    __try {
+    S3RE_TRY {
         AssignStrings(session->textArguments->Plain(), list);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(
                 &local, nullptr);
         }
-    }
+    } S3RE_END;
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local);
 }
 
@@ -737,13 +738,13 @@ std::uint32_t FindGroup(LobbySession* session, s3re::game::framework::CLMGeneric
     FindFrame frame;
     volatile int stage = kFindNone;
     std::uint32_t index = kNotFound;
-    __try {
+    S3RE_TRY {
         FindGroupSteps(&frame, session, message, parent, firstByTidy, groupId, &index, &stage);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFind(stage, &frame);
         }
-    }
+    } S3RE_END;
     return index;
 }
 
@@ -752,7 +753,7 @@ void AssertGroupFound(std::int32_t line) {
     msvc6::String file;
     msvc6::String text;
     volatile int stage = kFindNone;
-    __try {
+    S3RE_TRY {
         (&file)
             ->FromChars(texts::kLobbyClientSourceFile.c_str(), kAllChars);
         stage = 0;
@@ -760,8 +761,8 @@ void AssertGroupFound(std::int32_t line) {
             ->FromChars(texts::kIndexFound.c_str(), kAllChars);
         stage = 1;
         Throw(Thrower::SyncError, &text, &file, line);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (stage >= 1) {
                 text.Destroy();
             }
@@ -769,7 +770,7 @@ void AssertGroupFound(std::int32_t line) {
                 file.Destroy();
             }
         }
-    }
+    } S3RE_END;
 }
 
 // vf35's list: the group's text ids.
@@ -792,13 +793,13 @@ template <typename List>
 void AssignGroupList(lobby::GroupVector* groups, std::uint32_t index, framework::CLMGeneric* message) {
     watcom::VectorBase list;
     const watcom::VectorBase* const read = List::Read(message, &list);
-    __try {
+    S3RE_TRY {
         List::Store(&(*groups)[groups->FixIndex(index)], read);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             List::Destroy(&list);
         }
-    }
+    } S3RE_END;
     List::Destroy(&list);
 }
 
@@ -1058,13 +1059,13 @@ void UpdateVisibleGroup(lobby::GroupVector* groups, std::uint32_t parent, std::u
                         s3re::game::framework::CLMGeneric* message) {
     UpdateFrame frame;
     volatile int stage = kUpdateNone;
-    __try {
+    S3RE_TRY {
         UpdateVisibleGroupSteps<Message>(&frame, groups, parent, found, message, &stage);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindUpdate<Message>(stage, &frame);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1198,7 +1199,7 @@ constexpr std::uintptr_t kGroupRemoveVisible = 0x005dbb60;  // Lobby_sub_5dbb60 
 void AssertWithCStringCondition(const char* condition, Thrower thrower, std::int32_t line) {
     AssertFrame frame{};
     volatile int stage = kNone;
-    __try {
+    S3RE_TRY {
         std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
         frame.file.Default(&allocator);
         stage = kFileBuilt;
@@ -1209,11 +1210,11 @@ void AssertWithCStringCondition(const char* condition, Thrower thrower, std::int
         frame.text.FromChars(condition, kAllChars);
         stage = kThrowing;
         Throw(thrower, &frame.text, &frame.file, line);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindAssert(stage, &frame);
         }
-    }
+    } S3RE_END;
 }
 
 struct RemoveFrame {
@@ -1252,10 +1253,10 @@ void RemoveFromParentSteps(RemoveFrame* frame, lobby::GroupVector* groups, std::
 void RemoveFromParent(lobby::GroupVector* groups, std::uint32_t index, s3re::game::framework::CLMGeneric* message) {
     RemoveFrame frame;
     volatile int stage = kRemoveNone;
-    __try {
+    S3RE_TRY {
         RemoveFromParentSteps(&frame, groups, index, message, &stage);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             switch (stage) {
             case kRemoveGroup:
                 frame.group->Destroy();
@@ -1273,7 +1274,7 @@ void RemoveFromParent(lobby::GroupVector* groups, std::uint32_t index, s3re::gam
                 break;
             }
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1339,14 +1340,14 @@ void TakeServers(LobbySession* session, s3re::game::framework::CLMGeneric* messa
     watcom::VectorBase local;
     const watcom::VectorBase* const servers =
         S3RE_CALL(kGetServers, Lobby_CLMLobbyServerList_GetServers)(message, nullptr, &local);
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kServersAssign, watcom::VectorAssignFull_5df650)(session->serverData->Plain(), nullptr, servers);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dd9c0)(
                 &local, nullptr);
         }
-    }
+    } S3RE_END;
     S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dd9c0)(
         &local, nullptr);
 }
@@ -1455,13 +1456,13 @@ template <typename List>
 void TakeList(watcom::VectorBase* target, s3re::game::framework::CLMGeneric* message) {
     watcom::VectorBase local;
     const watcom::VectorBase* const list = List::Read(message, &local);
-    __try {
+    S3RE_TRY {
         List::Assign(target, list);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             List::Destroy(&local);
         }
-    }
+    } S3RE_END;
     List::Destroy(&local);
 }
 
@@ -1470,15 +1471,15 @@ void AssertBothCStrings(const char* condition, Thrower thrower, std::int32_t lin
     msvc6::String file;
     msvc6::String text;
     volatile int stage = kFindNone;
-    __try {
+    S3RE_TRY {
         (&file)
             ->FromChars(texts::kLobbyClientSourceFile.c_str(), kAllChars);
         stage = 0;
         text.FromChars(condition, kAllChars);
         stage = 1;
         Throw(thrower, &text, &file, line);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (stage >= 1) {
                 text.Destroy();
             }
@@ -1486,7 +1487,7 @@ void AssertBothCStrings(const char* condition, Thrower thrower, std::int32_t lin
                 file.Destroy();
             }
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -1580,7 +1581,7 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
     watcom::StringVector texts;
     msvc6::ObjectBytes<lobby::ChatMessage> chat;
     volatile int stage = -1;
-    __try {
+    S3RE_TRY {
         watcom::StringVector* const list = S3RE_CALL(kChatGetTexts, Lobby_CLMMessage35_GetTexts)(message, nullptr, &texts);
         stage = 10;
         const msvc6::String* const text = list->At(i);
@@ -1591,8 +1592,8 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
         stage = 10;
         chat->Destroy();
         stage = -1;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (stage == 11) {
                 chat->Destroy();
             }
@@ -1601,14 +1602,14 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
                     &texts, nullptr);
             }
         }
-    }
+    } S3RE_END;
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&texts);
 }
 
 void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
     watcom::StringVector texts;
     volatile int stage = -1;
-    __try {
+    S3RE_TRY {
         watcom::StringVector* const list = S3RE_CALL(kChatGetTexts, Lobby_CLMMessage35_GetTexts)(message, nullptr, &texts);
         stage = 12;
         const char* text = list->At(i)->ptr;
@@ -1621,15 +1622,15 @@ void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
         stage = 13;
         watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&texts);
         stage = -1;
-    } __finally {
-        if (AbnormalTermination() && stage >= 12) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && stage >= 12) {
             if (stage == 13) {
                 S3RE_CALL(0x00423a10, watcom::WCSkipNonTempBase_Destroy)(watcom::VectorOf<watcom::WCExcept>(&texts), nullptr);  // the EH map's action
             } else {
                 S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(&texts, nullptr);
             }
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

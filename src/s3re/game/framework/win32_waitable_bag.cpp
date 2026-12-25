@@ -71,6 +71,7 @@
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
 #include "msvc6/allocator_byte.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -144,7 +145,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
     void* thrown = nullptr;
     String message;
     bool messageLive = false;
-    __try {
+    S3RE_TRY {
         if (block != nullptr) {
             msvc6::String_Default(&message, nullptr, &messageAllocator);
             String text;
@@ -159,11 +160,11 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
             thrown = S3RE_CALL(kTimeoutConstruct, Win32_CTimeout_Construct)(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
         }
         msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
-    } __finally {
+    } S3RE_FINALLY {
         if (messageLive) {
             msvc6::String_Destroy(&message, nullptr);
         }
-    }
+    } S3RE_END;
     __assume(0);
 }
 
@@ -175,14 +176,14 @@ void CheckLastError(const char* file) {
     }
     String location{};  // (its padding bytes are compared by the emulator spec)
     msvc6::String_FromChars(&location, nullptr, texts::kEmpty.c_str(), 0xFFFFFFFFu);
-    __try {
+    S3RE_TRY {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
                                           const String* location);
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             texts::kErrorCheck.c_str(), file, kLineErrorCheck, g_importGetLastError.get()(), &location);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(&location, nullptr);
-    }
+    } S3RE_END;
 }
 
 // The checks after a wait that was not a message: the element r, or null.
@@ -220,7 +221,7 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(CW
     CWin32Waitable* result = nullptr;
     bool quit = false;
     std::int32_t exitCode = 0;  // (only read after a WM_QUIT)
-    __try {
+    S3RE_TRY {
         while (result == nullptr) {
             const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
             if (r == static_cast<std::uint32_t>(self->count)) {
@@ -235,11 +236,11 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(CW
             result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout),
                                 msvc6::AllocatorByteFrom(queue, msvc6::LeftoverByte::High));
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(handles);
         }
-    }
+    } S3RE_END;
     msvc6::GameOperatorDelete(handles);
     if (quit) {
         g_importPostQuitMessage.get()(exitCode);
@@ -253,16 +254,16 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self
                                                             std::uint32_t wakeMask) {
     Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
     CWin32Waitable* result = nullptr;
-    __try {
+    S3RE_TRY {
         const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
         if (r != static_cast<std::uint32_t>(self->count)) {
             result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout), 0);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(handles);
         }
-    }
+    } S3RE_END;
     msvc6::GameOperatorDelete(handles);
     return result;
 }
@@ -274,7 +275,7 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, v
                                                          std::uint32_t throwOnTimeout) {
     Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIpp.c_str());
     CWin32Waitable* result = nullptr;
-    __try {
+    S3RE_TRY {
         const std::uint32_t r = g_importWaitForMultipleObjects.get()(
             static_cast<std::uint32_t>(self->count), handles, 0, timeout);
         if (r == kWaitTimeout) {
@@ -284,11 +285,11 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, v
         } else {
             result = WaitableAt(self, r, 0, 0, 0, texts::kSynchronizeIpp.c_str());
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(handles);
         }
-    }
+    } S3RE_END;
     msvc6::GameOperatorDelete(handles);
     return result;
 }

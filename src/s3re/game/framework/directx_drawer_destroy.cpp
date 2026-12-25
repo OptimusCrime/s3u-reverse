@@ -37,6 +37,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
@@ -84,18 +85,18 @@ constexpr std::uintptr_t kDeviceVectorDestroy = 0x005b7ac0;
 constexpr std::size_t kDeviceBytes = 0x30;
 
 void ShutdownIfConnected(CGameDrawer* drawer) {
-    __try {
+    S3RE_TRY {
         if (drawer->directDraw != nullptr) {
             S3RE_CALL(kShutdown, DirectX_CGameDrawer_Shutdown)(drawer, nullptr);
         }
-    } __finally {
-        if (AbnormalTermination()) {  // the original's unwind actions of the vectors
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // the original's unwind actions of the vectors
             S3RE_CALL(kModeVectorDestroy, watcom::VectorDestructor_5b7c10)(
                 drawer->modes->Plain(), nullptr);
             S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0)(
                 drawer->devices->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

@@ -29,6 +29,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -69,13 +70,13 @@ void ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
     ui::message::StartEmpty(&empty, allocator);
     msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(),
                               static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str())));
-    __try {
+    S3RE_TRY {
         msvc6::String_AssignSubstr(&self->map_name, nullptr, &empty, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ui::message::TidyFree(&empty);
         }
-    }
+    } S3RE_END;
     empty.Tidy(1u);
 }
 

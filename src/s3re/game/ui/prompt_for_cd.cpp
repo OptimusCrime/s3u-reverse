@@ -56,6 +56,7 @@
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -349,7 +350,7 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     volatile bool resultBuilt = false;
-    __try {
+    S3RE_TRY {
         frame.a.allocator = 0;
         msvc6::String_Tidy(&frame.a, nullptr, 0);
         bool cancelled = false;
@@ -420,11 +421,11 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
         }
         state = 0;
         frame.a.Destroy();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(frame, result, resultBuilt, state);
         }
-    }
+    } S3RE_END;
     return result;
 }
 

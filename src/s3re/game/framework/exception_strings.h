@@ -11,6 +11,7 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -81,13 +82,13 @@ inline void CallEraseAndFree(String* s) {
 // The destructor of a string member: erased and freed; when that throws, only
 // freed (the original's EH state for the member).
 inline void DestroyMember(String* s) {
-    __try {
+    S3RE_TRY {
         EraseAndFree(s);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Tidy(s, nullptr, 1);
         }
-    }
+    } S3RE_END;
 }
 
 // string(text) for one expression: the message an exception's constructor
@@ -129,14 +130,14 @@ void* ConstructThrownObject(std::uint32_t bytes, Construct construct) {
     }
     void* object = nullptr;
     bool constructed = false;
-    __try {
+    S3RE_TRY {
         object = construct(block);
         constructed = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!constructed) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 
@@ -147,13 +148,13 @@ void* ConstructThrownObject(std::uint32_t bytes, Construct construct) {
 // `call` returns (a test stub), `s` is left to the caller.
 template <typename Call>
 void DestroyedOnUnwind(String* s, Call call) {
-    __try {
+    S3RE_TRY {
         call();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Destroy(s, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // `body`, with `undo` run while an exception from it unwinds (one EH state
@@ -161,13 +162,13 @@ void DestroyedOnUnwind(String* s, Call call) {
 // for consecutive states, the newest innermost.
 template <typename Body, typename Undo>
 void UndoOnUnwind(Body body, Undo undo) {
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             undo();
         }
-    }
+    } S3RE_END;
 }
 
 // The game's throw (_CxxThrowException 0x61f027) of a pointer.
@@ -183,11 +184,11 @@ void UndoOnUnwind(Body body, Undo undo) {
 // each), after a failed constructor's block is freed.
 template <typename Construct>
 [[noreturn]] void ThrowWithMessage(String* message, std::uint32_t bytes, Construct construct, const msvc6::ThrowInfo* info) {
-    __try {
+    S3RE_TRY {
         ThrowPointer(ConstructThrownObject(bytes, construct), info);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(message, nullptr);
-    }
+    } S3RE_END;
     __assume(0);
 }
 

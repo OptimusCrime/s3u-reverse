@@ -41,6 +41,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -191,16 +192,16 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, 
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kSetupClear, LobbyClient_CStatusMessage_ConstructEmpty)(&frame.status, nullptr);
         frame.lock1.Lock(self->shared->GetLock());
         state = 0;
         if (self->shared->online == 0) {
-            __leave;
+            S3RE_LEAVE;
         }
         for (;;) {  // 0x490f85
             if ((self->shared->lobby_manager->TakeStatusMessage(&frame.status) & 0xff) == 0) {
-                __leave;
+                S3RE_LEAVE;
             }
             if (frame.status.GetKind() == kNetPlayerLost &&
                 frame.status.GetValue() != 0) {
@@ -241,14 +242,14 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, 
         self->Element()->PostCommand(kCommandLobbyLost, 0);
         state = 0;
         frame.lock2.Unlock();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(frame, state);
         } else if (state == 0) {  // 0x4912ad
             state = -1;
             frame.lock1.Unlock();
         }
-    }
+    } S3RE_END;
 }
 
 #if S3RE_WITH_TESTS

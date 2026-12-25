@@ -22,6 +22,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/error_hook.h"
@@ -68,17 +69,17 @@ std::int32_t FindSelected(CLobbyDialog* self) {
     msvc6::ObjectBytes<Player> player;
     player->ConstructWithId(self->selected);
     std::int32_t position = -1;
-    __try {
+    S3RE_TRY {
         PlayerVector& players = ListOf(self->players);
         Dword found = 0;
         if (players.length != 0 && players.Virtual().Find(player.get(), 1, &found) != 0) {
             position = static_cast<std::int32_t>(found);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             player->Destroy();
         }
-    }
+    } S3RE_END;
     player->Destroy();
     return position;
 }

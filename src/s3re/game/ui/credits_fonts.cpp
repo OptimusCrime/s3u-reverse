@@ -36,6 +36,7 @@
 #include "hooks.h"
 #include "msvc6/throw.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -161,13 +162,13 @@ TextStyle* __fastcall Credits_FontCache_Add(TextStyle** head, void* /*edx*/, con
         S3RE_CALL(kStyleConstruct, Credits_TextStyle_Construct)(entry, nullptr);
     }
     *entry = *style;
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kCreateFont, Credits_TextStyle_CreateFont)(entry);
-    } __finally {
-        if (_abnormal_termination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(entry);  // the owner (unwind funclet 0x6456c0)
         }
-    }
+    } S3RE_END;
     entry->next = *head;
     *head = entry;
     msvc6::GameOperatorDelete(nullptr);  // the owner, released

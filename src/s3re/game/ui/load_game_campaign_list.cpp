@@ -35,6 +35,7 @@
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -120,27 +121,27 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
     const std::uint8_t allocator = 0;
     String text;
     ui::message::StartEmpty(&text, allocator);
-    __try {
+    S3RE_TRY {
         ui::message::BuildMessage(&text, label, allocator);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         self->list.SetCellText(row, 0u, &text);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             text.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(&text, nullptr, 1);
 }
 

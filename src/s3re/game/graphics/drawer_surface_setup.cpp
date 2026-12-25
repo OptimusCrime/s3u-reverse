@@ -439,7 +439,7 @@ void DropMouseSurface(framework::CException* caught, Setup& s) {
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 // catch (DirectX::CDirectDrawException* e): the caught pointer.
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -453,14 +453,14 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CExcept
 void TryMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         self->mouse_surface->SetPixelFormat(&s.desc.pixel_format);
         self->mouse_surface->Create(self->back_surface, kMouseSurfaceSize, kMouseSurfaceSize, 0, 0);
         self->SetMouseCursor(kCursorWait);
         self->software_cursor = 1;
-    } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
         DropMouseSurface(caught, s);
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x42ede7..0x42ef19: the software cursor's surface.

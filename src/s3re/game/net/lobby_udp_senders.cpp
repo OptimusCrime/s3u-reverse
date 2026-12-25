@@ -28,6 +28,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -71,13 +72,13 @@ lobby::SocketAddress* NewCopy(const lobby::SocketAddress* address) {
         return 0;
     }
     lobby::SocketAddress* copy = 0;
-    __try {
+    S3RE_TRY {
         copy = static_cast<lobby::SocketAddress*>(block)->Copy(address);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             FreeAndPass(block);
         }
-    }
+    } S3RE_END;
     return copy;
 }
 

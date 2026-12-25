@@ -73,37 +73,32 @@
     {
       "name": "faulttimer",
       "what": "a failing multimedia timer",
-      "low": null,
-      "high": null,
-      "blocked": "the menus' network thread needs DirectPlay, which 64-bit Windows does not have; the rest of the log is the same"
+      "low": "2026-12-25",
+      "high": "2026-12-25"
     },
     {
       "name": "lobby",
       "what": "the lobby dialogs against our lobby server",
-      "low": null,
-      "high": null,
-      "blocked": "the game opens the lobby only when DirectPlay is there"
+      "low": "2026-12-25",
+      "high": "2026-12-25"
     },
     {
       "name": "lobbypatch",
       "what": "the lobby's patch download",
-      "low": null,
-      "high": null,
-      "blocked": "the game opens the lobby only when DirectPlay is there"
+      "low": "2026-12-25",
+      "high": "2026-12-25"
     },
     {
       "name": "lobbygame",
       "what": "a game started from the lobby",
-      "low": null,
-      "high": null,
-      "blocked": "needs DirectPlay, which 64-bit Windows does not have"
+      "low": "2026-12-25",
+      "high": "2026-12-25"
     },
     {
       "name": "lan",
       "what": "LAN games with two or more programs",
-      "low": null,
-      "high": null,
-      "blocked": "needs DirectPlay, which 64-bit Windows does not have"
+      "low": "2026-12-25",
+      "high": "2026-12-25"
     }
   ]
 }

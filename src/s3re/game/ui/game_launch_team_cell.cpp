@@ -38,6 +38,7 @@
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -92,40 +93,40 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId, std::uint8_t rowByt
     String message;
     message.allocator = *allocator;
     Tidy(&message, 0);
-    __try {
+    S3RE_TRY {
         if (text != nullptr) {
             String first;
             first.allocator = *allocator;
             Tidy(&first, 0);
-            __try {
+            S3RE_TRY {
                 first.AssignChars(text,
                                                                    static_cast<std::uint32_t>(std::strlen(text)));
                 String copy;
                 copy.FromSubstr(&first, 0, kWhole, allocator);
-                __try {
+                S3RE_TRY {
                     message.AssignSubstr(&copy, 0,
                                                                          g_stringNpos.get());
-                } __finally {
-                    if (AbnormalTermination()) {
+                } S3RE_FINALLY {
+                    if (S3RE_UNWINDING) {
                         copy.Destroy();
                     }
-                }
+                } S3RE_END;
                 Tidy(&copy, 1);
-            } __finally {
-                if (AbnormalTermination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     first.Destroy();
                 }
-            }
+            } S3RE_END;
             Tidy(&first, 1);
         }
         self->draw_thread->ShowMessageBox(
             &message, kMessageBoxOk);
         message.Erase(0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message.Destroy();
         }
-    }
+    } S3RE_END;
     Tidy(&message, 1);
 }
 

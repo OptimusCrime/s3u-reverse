@@ -37,6 +37,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -87,20 +88,20 @@ void AskLogOn(CLogonDialog* self) {
 void StoreName(CLogonDialog* self) {
     String text;
     self->name_edit.GetText(&text);
-    __try {
+    S3RE_TRY {
         msvc6::String_AssignSubstr(&self->shared->player_name, nullptr, &text, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             text.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
-    }
+    } S3RE_END;
     text.Tidy(1u);
     self->Element()->PostCommand(kCommandNameChanged, 0u);
 }
@@ -113,13 +114,13 @@ void LogOnNow(CLogonDialog* self) {
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         StoreName(self);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

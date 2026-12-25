@@ -57,6 +57,7 @@
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -139,13 +140,13 @@ void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
 // erase(0, npos) (unwinding: _Tidy), then _Tidy(true).
 void EraseAndFree(String* s) {
-    __try {
+    S3RE_TRY {
         s->Erase(0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyUnwind(s);
         }
-    }
+    } S3RE_END;
     Tidy(s, 1);
 }
 
@@ -164,13 +165,13 @@ bool CdPresent(const CCampaignDialog* dialog) {
     const std::uint32_t which = MissionCd(dialog->mission);
     const String* got = dialog->draw_thread
                             ->PromptForCD(&cd, which, kCdPromptFlag);
-    __try {  // state 2 from here
+    S3RE_TRY {  // state 2 from here
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&cd);
         }
-    }
+    } S3RE_END;
     EraseAndFree(&cd);
     return present;
 }
@@ -181,14 +182,14 @@ fileformats::CMapFile* NewMapFile() {
         return nullptr;
     }
     fileformats::CMapFile* map = nullptr;
-    __try {
+    S3RE_TRY {
         map = static_cast<fileformats::CMapFile*>(block)
                   ->Construct(0);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return map;
 }
 
@@ -201,22 +202,22 @@ void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
         (config)->PathIndexForFileKind(MissionCd(mission));
     String folder;
     const String* left = config->PathString(&folder, index);
-    __try {  // state 5 from here
+    S3RE_TRY {  // state 5 from here
         String path;
         const String* full = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&path, left, MissionMapName(mission));
-        __try {  // state 6
+        S3RE_TRY {  // state 6
             map->Open(full, kOpenMode);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 Destroy(&path);
             }
-        }
+        } S3RE_END;
         EraseAndFree(&path);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&folder);
         }
-    }
+    } S3RE_END;
     EraseAndFree(&folder);
 }
 
@@ -225,23 +226,23 @@ void AssignMapName(String* name, const char* chars) {
     String text;
     const std::uint8_t textAllocator = 0;  // an uninitialized stack byte in the original
     text.FromText(chars, &textAllocator);
-    __try {
+    S3RE_TRY {
         String copy;
         const std::uint8_t copyAllocator = 0;  // likewise
         copy.FromSubstr(&text, 0, 0xffffffffu, &copyAllocator);
-        __try {
+        S3RE_TRY {
             name->AssignSubstr(&copy, 0, g_stringNpos.get());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 TidyUnwind(&copy);
             }
-        }
+        } S3RE_END;
         Tidy(&copy, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyUnwind(&text);
         }
-    }
+    } S3RE_END;
     Tidy(&text, 1);
 }
 
@@ -251,7 +252,7 @@ void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t 
     name.allocator = flag;
     Tidy(&name, 0);
     bool assigned = false;
-    __try {
+    S3RE_TRY {
         const char* chars = MissionMapName(mission);
         if (chars != nullptr) {
             AssignMapName(&name, chars);
@@ -263,15 +264,15 @@ void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t 
                                                   listB,
                                                   map, &name, 0, 0, 0, race, 0,
                                                   kNewGameLast);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (assigned) {
                 Destroy(&name);
             } else {
                 TidyUnwind(&name);
             }
         }
-    }
+    } S3RE_END;
     EraseAndFree(&name);
 }
 

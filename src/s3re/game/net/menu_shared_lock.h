@@ -5,6 +5,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -20,17 +21,17 @@ template <typename Body>
 void WithSharedLock(MenuSharedData* shared, Body&& body) {
     framework::CLock lock;
     lock.Lock(shared->GetLock());
-    __try {
+    S3RE_TRY {
         if constexpr (std::is_invocable_v<Body, const framework::CLock&>) {
             body(lock);
         } else {
             body();
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

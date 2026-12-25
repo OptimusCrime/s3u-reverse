@@ -59,6 +59,7 @@
 #include "watcom/skip_list_nodes.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -219,7 +220,7 @@ void AddTeamSetup(CGameSetupDialog* self, const fileformats::MapTeamSetupChunk* 
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(chunk);
     TeamSetupLocals locals;
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         StartEmpty(&locals.name, allocator);
         state = 1;
         if (text != nullptr) {
@@ -247,11 +248,11 @@ void AddTeamSetup(CGameSetupDialog* self, const fileformats::MapTeamSetupChunk* 
         msvc6::detail::Erase(&locals.name, 0, msvc6::detail::Npos());
         state = -1;
         locals.name.Tidy(1u);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindTeamSetup(locals, state);
         }
-    }
+    } S3RE_END;
 }
 
 void ReadTeamSetups(CGameSetupDialog* self) {
@@ -291,15 +292,15 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
     const std::uint32_t singlePlayer = self->single_player == 0 ? 1u : 0u;
     bool built = false;
     CMapSelectDialog* dialog = 0;
-    __try {
+    S3RE_TRY {
         dialog = memory->Construct(
                 self->graphics, self->draw_thread, singlePlayer, 1u);
         built = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!built) {
             msvc6::GameOperatorDelete(memory);
         }
-    }
+    } S3RE_END;
     return dialog;
 }
 

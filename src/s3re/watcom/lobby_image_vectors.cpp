@@ -46,6 +46,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
@@ -90,25 +91,25 @@ void CopyImage(ImageDescription* to, const ImageDescription* from, std::uint8_t 
     text->ptr = nullptr;
     text->len = 0;
     text->res = 0;
-    __try {
+    S3RE_TRY {
         msvc6::String_AssignSubstr(text, nullptr, &from->name, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
         }
-    }
+    } S3RE_END;
 }
 
 // An old element's string destroyed inline (_Tidy(true) 0x401d20 if the
 // erase throws).
 void DestroyImageText(String* text) {
-    __try {
+    S3RE_TRY {
         msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             text->TidyFree();
         }
-    }
+    } S3RE_END;
     msvc6::detail::TidyFreeReturningEax(text);
 }
 

@@ -52,6 +52,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "watcom/error_hook.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/except.h"
@@ -362,7 +363,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         ::new (f.items.get()) watcom::WCValOrderedVector<String>();
         state = 0;
         watcom::ConstructIteratorOf<int, String>(&f.iter, self->team_setups.Plain());
@@ -424,11 +425,11 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         watcom::DestroyIteratorOf<int, String>(&f.iter);
         state = 60;
         watcom::DestroyInPlace(f.items.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(f, state);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 

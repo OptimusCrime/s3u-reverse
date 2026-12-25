@@ -46,6 +46,7 @@
 #include "game/call.h"
 #include "game/fileformats/map_file_test_support.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -127,17 +128,17 @@ int Rename(const String* folder, const String* from, const String* to) {
     String oldPath{};
     int result = 0;
     msvc6::Join(&newPath, folder, to);
-    __try {
+    S3RE_TRY {
         const char* const newText = msvc6::detail::CStr(&newPath);
         msvc6::Join(&oldPath, folder, from);
-        __try {
+        S3RE_TRY {
             result = S3RE_CALL(kRename, msvc6::HostCrt_Rename)(msvc6::detail::CStr(&oldPath), newText);
-        } __finally {
+        } S3RE_FINALLY {
             Destroy(&oldPath);
-        }
-    } __finally {
+        } S3RE_END;
+    } S3RE_FINALLY {
         Destroy(&newPath);
-    }
+    } S3RE_END;
     return result;
 }
 
@@ -181,20 +182,20 @@ void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*) {
     BuildFolder(&folder);
     String names[kNames] = {};
     int built = 0;
-    __try {
+    S3RE_TRY {
         BuildNames(names, &built);
         GameDebugLog(texts::kMapRenamingStart);
         for (int pair = 0; pair < kMapPairs; ++pair) {
             RenamePair(&folder, &names[2 * pair], &names[2 * pair + 1]);
         }
         GameDebugLog(texts::kMapRenamingDone);
-    } __finally {
+    } S3RE_FINALLY {
         while (built > 0) {
             --built;
             Destroy(&names[built]);
         }
         Destroy(&folder);
-    }
+    } S3RE_END;
 }
 
 using RenameMapsFn = decltype(&CConsoleThread_RenameOldMultiplayerMaps);

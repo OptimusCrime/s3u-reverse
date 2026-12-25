@@ -877,7 +877,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         0xffffffffu, hresults);
     // PostMessage: no parent, or a parent at 0x2200 whose vbptr (+4) leads
-    // to an element with the fake vtable.
+    // to an element with the fake vtable. (The real assert throws; its
+    // stand-in returns, with a value that means nothing.)
+    const auto resultOf = [](std::uintptr_t base, std::uint32_t eax) {
+        return reinterpret_cast<const ui::CScreenElement*>(base + kThis)->parent != nullptr ? eax : 0;
+    };
     kit::Compare(
         ctx, "PostMessage", cases,
         [](test::Rng& r, std::uint8_t* b) {
@@ -893,14 +897,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             for (auto& w : ui::MessageWords(m)) {
                 w = Arg(r);
             }
-            return Original_CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m);
+            return resultOf(base, Original_CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             Message m{};
             for (auto& w : ui::MessageWords(m)) {
                 w = Arg(r);
             }
-            return CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m);
+            return resultOf(base, CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m));
         });
 }
 

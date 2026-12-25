@@ -69,6 +69,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "game/raw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 #include <intrin.h>
@@ -206,61 +207,61 @@ void DestroyPlayerStrings(Player* player, volatile std::int32_t* state) {
 void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator, const SocketAddress* address) {
     MakeEmpty(&player->text1c, allocator);
     CallAssignSubstr(&player->text1c, text);
-    __try {
+    S3RE_TRY {
         player->address->Copy(address);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 void BuildPlayerStrings(Player* player, const String* name, const String* text, std::uint8_t allocator,
                         const SocketAddress* address) {
     MakeEmpty(&player->name, allocator);
     CallAssignSubstr(&player->name, name);
-    __try {
+    S3RE_TRY {
         BuildPlayerText(player, text, allocator, address);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             static_cast<msvc6::String*>(&player->name)->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 void BuildPlayerFromParameter(Player* player, const String* name, const String* text, std::uint8_t allocator,
                               SocketAddress* address) {
-    __try {
+    S3RE_TRY {
         BuildPlayerStrings(player, name, text, allocator, address);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980)(address, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // The by-value address's destruction at the end of the full constructor.
 void DestroyAddressParameter(SocketAddress* address) {
-    __try {
+    S3RE_TRY {
         EraseAll(&address->host);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             address->host.TidyFree();
         }
-    }
+    } S3RE_END;
     CallTidy(&address->host, 1);
 }
 
 void CopyPlayerRest(Player* player, const Player* other) {
     MakeEmpty(&player->text1c, player->name.allocator);
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &other->text1c, 0, msvc6::detail::Npos());
-    __try {
+    S3RE_TRY {
         player->address->Copy(other->address.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 // CLobbyClientError's constructor after the base: the description built
@@ -270,37 +271,37 @@ void CopyPlayerRest(Player* player, const Player* other) {
 void CopyPlayerStrings(Player* player, const Player* source) {
     MakeEmpty(&player->name, msvc6::AllocatorByteFrom(source));
     CallAssignSubstr(&player->name, &source->name);
-    __try {
+    S3RE_TRY {
         CopyPlayerRest(player, source);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             static_cast<msvc6::String*>(&player->name)->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 // The destructor's body after the vtable, with the original's unwind states.
 void DestroyPlayer(Player* player) {
     volatile std::int32_t state = 0;
-    __try {
+    S3RE_TRY {
         DestroyPlayerStrings(player, &state);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(player, state);
         }
-    }
+    } S3RE_END;
 }
 
 void DescribeAndDrop(lobby::CLobbyClientError* self) {
     String local;  // its fields are written by Describe
     S3RE_CALL(kDescribe, LobbyClient_CLobbyClientError_Describe)(self, nullptr, &local);
-    __try {
+    S3RE_TRY {
         EraseAll(&local);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             local.TidyFree();
         }
-    }
+    } S3RE_END;
     ReleaseInline(&local);
 }
 
@@ -309,23 +310,23 @@ void DescribeAndDrop(lobby::CLobbyClientError* self) {
 void AssignThroughCopies(String* result, const char* buffer) {
     String local{};
     local.AssignChars(buffer, msvc6::detail::Length(buffer));
-    __try {
+    S3RE_TRY {
         String copy{};
         CallTidy(&copy, 0);
         CallAssignSubstr(&copy, &local);
-        __try {
+        S3RE_TRY {
             CallAssignSubstr(result, &copy);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 copy.TidyFree();
             }
-        }
+        } S3RE_END;
         ReleaseInline(&copy);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             local.TidyFree();
         }
-    }
+    } S3RE_END;
     ReleaseInline(&local);
 }
 
@@ -472,13 +473,13 @@ String* lobby::CLobbyClientError::Describe(String* result) {
     String* const out = result;
     out->allocator = 0;  // the original's: an uninitialized byte of its frame (see the header)
     CallTidy(out, 0);
-    __try {
+    S3RE_TRY {
         AssignThroughCopies(out, buffer);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             out->TidyFree();
         }
-    }
+    } S3RE_END;
     return result;
 }
 

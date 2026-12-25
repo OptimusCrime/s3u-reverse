@@ -59,6 +59,7 @@
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -343,7 +344,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog*
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         bool inLobby = false;
         if (Begin(self, frame, state, inLobby)) {
             if (CopySetup(self, frame, state, row)) {
@@ -377,11 +378,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog*
         }
         state = -1;
         frame.group->Destroy();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(frame, state, kRemoveUnwind);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 
@@ -393,7 +394,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* se
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         bool inLobby = false;
         if (Begin(self, frame, state, inLobby)) {
             if (CopySetup(self, frame, state, row)) {
@@ -419,11 +420,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* se
         }
         state = -1;
         frame.group->Destroy();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(frame, state, kCloseUnwind);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 

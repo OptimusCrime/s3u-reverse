@@ -63,6 +63,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -138,16 +139,16 @@ constexpr std::uint32_t kWhole = 0xffffffffu;     // -1 as a string length
 template <typename Control, typename Construct>
 Control* ConstructGuarded(Control* block, String* caption, Construct construct) {
     Control* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = construct();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (caption != nullptr) {
                 DestroyCaption(caption);
             }
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 
@@ -233,16 +234,16 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
                 RECT rect;
             } arguments{rect};
             // The string argument and the call inside the block's unwind state.
-            __try {
+            S3RE_TRY {
                 String text{};
                 text.FromChars(texts::kEmpty.c_str(), kWhole);
                 edit = S3RE_CALL(kEditConstruct, CEditControl_Construct)(static_cast<ui::CEditControl*>(block), nullptr,
                                                                          arguments.rect, text, 1);
-            } __finally {
-                if (AbnormalTermination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     msvc6::GameOperatorDelete(block);
                 }
-            }
+            } S3RE_END;
         }
         if (edit == nullptr) {
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);

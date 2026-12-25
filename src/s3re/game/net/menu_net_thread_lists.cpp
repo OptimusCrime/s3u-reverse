@@ -79,6 +79,7 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "game/framework/running_session.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -220,7 +221,7 @@ void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* sel
     const menus::CNetThread* const thread = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
-    __try {
+    S3RE_TRY {
         thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         msvc6::ObjectBytes<ShortcutVector> list;  // built by the callee
         const auto* const from =
@@ -232,11 +233,11 @@ void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* sel
         watcom::DestroyInPlace(list.get());  // 0x46023d..0x46029b
         thread->shared->last_error = 0;
         thread->shared->status_text = kStatusConnectionsRefreshed;
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 
@@ -280,7 +281,7 @@ void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std
     const menus::CNetThread* const thread = self;
     framework::CLock lock{};
     lock.Lock(thread->shared->GetLock());
-    __try {
+    S3RE_TRY {
         thread->shared->net_state = static_cast<std::int32_t>(state);
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(
             thread->shared->sessions->Plain(), nullptr, 0);
@@ -296,11 +297,11 @@ void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std
         shared->session.name.AssignSubstr(&empty.name, 0, msvc6::detail::Npos());
         // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
         // without a buffer, so only its fields are zeroed (a local).
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

@@ -38,6 +38,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "game/debug_log.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -133,13 +134,13 @@ void __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, st
     String answer;
     const String* const prompted = self->draw_thread->PromptForCD(&answer, cd, kPromptRetry);
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
-    __try {
+    S3RE_TRY {
         msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             answer.TidyFree();
         }
-    }
+    } S3RE_END;
     ui::message::ReleaseInline(&answer);
     if (!go) {
         return;

@@ -42,6 +42,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -108,13 +109,13 @@ PlayerProtocol* CloneProtocol(const PlayerProtocol* from) {
     if (block == nullptr) {
         return nullptr;
     }
-    __try {
+    S3RE_TRY {
         msvc6::ConstructKeepingVtableWordOnThrow(block, [&] { ::new (block) PlayerProtocol(*from); });
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return static_cast<PlayerProtocol*>(block);
 }
 

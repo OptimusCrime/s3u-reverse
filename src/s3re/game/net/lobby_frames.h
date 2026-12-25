@@ -39,6 +39,7 @@
 #include "game/net/lobby_generic_message_methods.h"
 #include "msvc6/string.h"
 #include "game/net/message_bytes.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -166,13 +167,13 @@ inline auto MessageUnwind() { return S3RE_CALL(0x00434680, Lobby_CLMGeneric_Dest
 // Runs `body`; a game C++ exception leaving it first unwinds `cleanups`.
 template <class Body>
 void Guarded(Cleanups& cleanups, Body&& body) {
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             cleanups.Unwind();
         }
-    }
+    } S3RE_END;
 }
 
 // --- strings -------------------------------------------------------------------

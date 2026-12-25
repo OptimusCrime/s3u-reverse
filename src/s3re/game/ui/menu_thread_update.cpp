@@ -97,6 +97,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -254,13 +255,13 @@ fileformats::CMapFile* NewMapFile() {
         return 0;
     }
     fileformats::CMapFile* file = 0;
-    __try {
+    S3RE_TRY {
         file = static_cast<fileformats::CMapFile*>(block)->Construct(0);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return file;
 }
 
@@ -425,7 +426,7 @@ void FollowLobbyGame(CDrawThread* self) {
     MenuSharedData* const shared = self->shared;
     framework::CLock lock{};  // Win32::CLock
     lock.Lock(shared->GetLock());
-    __try {
+    S3RE_TRY {
         if (shared->net_state == kNetStateGameStarts) {
             const std::uint32_t cd = static_cast<std::uint32_t>(g_cdUnk1c.get() | g_cdTriedFirst.get());
             if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) !=
@@ -441,9 +442,9 @@ void FollowLobbyGame(CDrawThread* self) {
                 ExitMenus(self, kExitCancel);
             }
         }
-    } __finally {
+    } S3RE_FINALLY {
         lock.Unlock();
-    }
+    } S3RE_END;
 }
 
 }  // namespace

@@ -78,6 +78,7 @@
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -266,7 +267,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
     framework::CLock lock{};
     lock.Lock(&self->lock);
     std::uint8_t added = 0;
-    __try {
+    S3RE_TRY {
         std::uint32_t size = kPlayerDataBytes;
         alignas(4) std::uint8_t data[kPlayerDataBytes];
         player->GetPlayerData(data, &size, 0);
@@ -328,11 +329,11 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
                 InlinedVectorAtResize<true>(Setups(self), static_cast<std::int32_t>(j), S3RE_CALL(kPlayerResize, PlayerVector_Resize)), nullptr);
         }
         message->Destroy();
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     return added;
 }
@@ -349,7 +350,7 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
     framework::CLock lock{};
     lock.Lock(&self->lock);
     std::uint32_t result = kNoNetId;
-    __try {
+    S3RE_TRY {
         auto typeAt = [self](std::int32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
                 Setups(self), nullptr, i);
@@ -374,11 +375,11 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
             }
             result = SetupAtDeleting(Setups(self), index)->PlayerId();
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     return result;
 }
@@ -393,7 +394,7 @@ S3RE_HOOK(0x00434a00, GameSettings_DestroyPlayer, decltype(&GameSettings_Destroy
 void __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std::uint32_t flag) {
     framework::CLock lock{};
     lock.Lock(&self->lock);
-    __try {
+    S3RE_TRY {
         const std::int32_t index = FindSetup(self, id);
         GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
         if (flag & 0xff) {
@@ -403,11 +404,11 @@ void __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint3
                                                       S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
             setup->SetType(kTypeHuman);
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 
@@ -454,7 +455,7 @@ S3RE_HOOK(0x00435820, GameSettings_UpdatePlayerFromNet, decltype(&GameSettings_U
 void __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std::uint32_t id) {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(&self->lock);
-    __try {
+    S3RE_TRY {
         const std::int32_t index = FindSetup(self, id);
         (SetupAddress(self, SetupIndex(self, index)))->ReadNetPlayerData();
         if (self->IsHost() & 0xff) {
@@ -465,11 +466,11 @@ void __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std:
             (SetupAddress(self, to))->SetRace(race);
             self->ResolveTeamRequests();
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

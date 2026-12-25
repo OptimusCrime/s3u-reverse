@@ -130,7 +130,8 @@ from elsewhere becomes a job).
 - References to records (`Settler& settler = world->settlers[id];`)
   instead of repeated indexing.
 - `const` wherever a value doesn't change; `constexpr` for compile-time
-  constants; no macros except the hook/test registration macros.
+  constants; no macros except the hook/test registration macros and the
+  exception blocks (`S3RE_TRY`, `S3RE_TRY_CATCH`: standard C++ in 64-bit).
 - Calling conventions stay as the original needs them (`__fastcall` with
   the dummy EDX for `__thiscall`, see `hooks.h`); wrap the convention at
   the boundary and write the body in plain C++.

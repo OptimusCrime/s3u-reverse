@@ -49,6 +49,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
@@ -105,42 +106,42 @@ void MakeEmpty(String* text, std::uint8_t allocator) {
 // The second string of a pair made in an unbuilt slot; ~string on the first
 // when that throws.
 void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, std::uint32_t npos) {
-    __try {
+    S3RE_TRY {
         MakeEmpty(&to->address, allocator);
         msvc6::String_AssignSubstr(&to->address, nullptr, &from->address, 0, npos);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Destroy(&to->name, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // A pair copied into an unbuilt slot by the bare resize: the first string by
 // _Tidy(false) and assign (DebugLog if that throws), the second inline.
 void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
-    __try {
+    S3RE_TRY {
         to->name.allocator = allocator;
         msvc6::String_Tidy(&to->name, nullptr, 0);
         msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, kLiteralNpos);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
         }
-    }
+    } S3RE_END;
     CopySecond(to, from, allocator, kLiteralNpos);
 }
 
 // A pair copied into an unbuilt slot by the base copy: both strings emptied
 // inline and assigned.
 void BaseCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
-    __try {
+    S3RE_TRY {
         MakeEmpty(&to->name, allocator);
         msvc6::String_AssignSubstr(&to->name, nullptr, &from->name, 0, kLiteralNpos);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
         }
-    }
+    } S3RE_END;
     CopySecond(to, from, allocator, msvc6::detail::Npos());
 }
 
@@ -148,57 +149,57 @@ void BaseCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator
 // it, then ~string on the first, if that throws) and an inlined _Tidy(true).
 void DestroySecond(ServerData* element) {
     String* const second = &element->address;
-    __try {
-        __try {
+    S3RE_TRY {
+        S3RE_TRY {
             msvc6::String_Erase(second, nullptr, 0, msvc6::detail::Npos());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 CallTidyFree(second);
             }
-        }
+        } S3RE_END;
         msvc6::detail::TidyFreeReturningEax(second);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Destroy(&element->name, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // An old pair destroyed.
 void DestroyPair(ServerData* element) {
     DestroySecond(element);
     String* const first = &element->name;
-    __try {
+    S3RE_TRY {
         msvc6::String_Erase(first, nullptr, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             CallTidyFree(first);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(first, nullptr, 1);
 }
 
 // A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
 void CopyAddress(SocketAddress* to, const SocketAddress* from, const void* logArg) {
-    __try {
+    S3RE_TRY {
         to->Copy(from);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
         }
-    }
+    } S3RE_END;
 }
 
 // An old CSocketAddress's host name destroyed inline (_Tidy_free if the
 // erase throws).
 void DestroyHostName(String* text) {
-    __try {
+    S3RE_TRY {
         msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             CallTidyFree(text);
         }
-    }
+    } S3RE_END;
     msvc6::detail::TidyFreeReturningEax(text);
 }
 

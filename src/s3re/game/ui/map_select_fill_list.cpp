@@ -66,6 +66,7 @@
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -162,13 +163,13 @@ void TidyFree(String* s) { s->TidyFree(); }
 // unwinding: `undo` runs when `body` is left by an exception.
 template <typename Body, typename Undo>
 void UndoOnUnwind(Body body, Undo undo) {
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             undo();
         }
-    }
+    } S3RE_END;
 }
 
 // erase(0, npos) (_Tidy_free on unwinding), then _Tidy(true).
@@ -393,7 +394,7 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
     static_assert(offsetof(Locals, found) == sizeof(String));
     Locals l;
     int constructed = 0;  // the EH state + 1
-    __try {
+    S3RE_TRY {
         const std::uint8_t allocator = 0;
         l.pattern.Default(&allocator);
         constructed = 1;
@@ -412,8 +413,8 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
         watcom::DestroyInPlace(l.found.get());
         constructed = 0;
         l.pattern.Destroy();
-    } __finally {
-        if (_abnormal_termination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (constructed >= 4) {
                 watcom::DestroyInPlace(l.times.get());
             }
@@ -427,7 +428,7 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
                 l.pattern.Destroy();
             }
         }
-    }
+    } S3RE_END;
 }
 
 #if S3RE_WITH_TESTS

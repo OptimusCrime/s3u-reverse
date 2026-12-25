@@ -50,6 +50,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -154,13 +155,13 @@ void ConstructRest(CLogicThread* self) {
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {
-        __try {
+        S3RE_TRY {
             timer = S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(static_cast<framework::CTimer*>(block), nullptr, 0);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 msvc6::GameOperatorDelete(block);
             }
-        }
+        } S3RE_END;
     }
     self->timer = timer;
     if (timer == nullptr) {
@@ -174,30 +175,30 @@ void ConstructRest(CLogicThread* self) {
 void ConstructMembers(CLogicThread* self) {
     framework::CWaitableBag* const bag = self->wait_set.get();
     ::new (bag) framework::CWaitableBag;
-    __try {
+    S3RE_TRY {
         ConstructChat(self);
-        __try {
+        S3RE_TRY {
             msvc6::EhConstructObjects(self->messages, sizeof(MessageLine), kMessageLines,
                                       S3RE_CALL(0x00523540, ConstructString),
                                       S3RE_CALL(0x00409a50, DestroyMessageLine));
-            __try {
+            S3RE_TRY {
                 ConstructRest(self);
-            } __finally {
-                if (AbnormalTermination()) {  // state 5
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {  // state 5
                     msvc6::EhDestroyObjects(self->messages, sizeof(MessageLine), kMessageLines,
                                             S3RE_CALL(0x00409a50, DestroyMessageLine));
                 }
-            }
-        } __finally {
-            if (AbnormalTermination()) {  // state 4
+            } S3RE_END;
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {  // state 4
                 S3RE_CALL(kWStringDestroy, msvc6::WString_Destroy)(&self->chat_text, nullptr);
             }
-        }
-    } __finally {
-        if (AbnormalTermination()) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
+        } S3RE_END;
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
             S3RE_CALL(kWaitableBagDestroy, Win32_CWin32WaitableBag_Waitable_Destructor)(bag, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // The fields up to the status texts (state 1), then the rest.
@@ -206,7 +207,7 @@ void ConstructParts(CLogicThread* self) {
     self->last_game_end_check = 0;
     msvc6::EhConstructObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
                               S3RE_CALL(0x00523540, ConstructString), S3RE_CALL(0x00401b60, DestroyString));
-    __try {
+    S3RE_TRY {
         self->world = nullptr;
         self->start_state = 1;
         self->step = 0;
@@ -219,12 +220,12 @@ void ConstructParts(CLogicThread* self) {
         self->draw_event = nullptr;
         self->draw_request_event = nullptr;
         ConstructMembers(self);
-    } __finally {
-        if (AbnormalTermination()) {  // state 1
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // state 1
             msvc6::EhDestroyObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
                                     S3RE_CALL(0x00401b60, DestroyString));
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

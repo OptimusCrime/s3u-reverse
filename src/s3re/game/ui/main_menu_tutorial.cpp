@@ -49,6 +49,7 @@
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -125,13 +126,13 @@ static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // size
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
 void EraseAndFree(String* s) {
-    __try {
+    S3RE_TRY {
         s->Erase(0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             s->TidyFree();
         }
-    }
+    } S3RE_END;
     s->Tidy(1);
 }
 
@@ -139,16 +140,16 @@ void EraseAndFree(String* s) {
 bool CdPresent(const CMainMenu* menu) {
     String cd;
     bool present = false;
-    __try {
+    S3RE_TRY {
         const String* got =
             menu->draw_thread
                 ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
         present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             cd.Destroy();
         }
-    }
+    } S3RE_END;
     EraseAndFree(&cd);
     return present;
 }
@@ -159,37 +160,37 @@ fileformats::CMapFile* NewMapFile() {
         return nullptr;
     }
     fileformats::CMapFile* map = nullptr;
-    __try {
+    S3RE_TRY {
         map = static_cast<fileformats::CMapFile*>(block)
                   ->Construct(0);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return map;
 }
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
     String folder;
-    __try {
+    S3RE_TRY {
         const String* left = msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
         String path;
-        __try {
+        S3RE_TRY {
             const String* full = msvc6::Join(&path, left, TutorialMapName());
             map->Open(full, kOpenMode);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 path.Destroy();
             }
-        }
+        } S3RE_END;
         EraseAndFree(&path);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             folder.Destroy();
         }
-    }
+    } S3RE_END;
     EraseAndFree(&folder);
 }
 

@@ -76,6 +76,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -186,13 +187,13 @@ T* NewObject(std::uint32_t bytes, Construct construct) {
         return nullptr;
     }
     T* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = construct(block);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 

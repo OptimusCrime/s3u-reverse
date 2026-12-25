@@ -78,6 +78,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -263,7 +264,7 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
     framework::CLock lock{};
     Lock(self, &lock);
     NetStatus status;
-    __try {
+    S3RE_TRY {
         ShowHostButtons(self);
         const MenuSharedData& shared = *self->shared;
         status.state = shared.net_state;
@@ -273,11 +274,11 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
         String argument{};
         AssignText(&argument, status.errorFlag, text);  // the allocator byte is the flag's frame byte
         SetLabel(self->status_text, argument);
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     return status;
 }
@@ -342,7 +343,7 @@ void ReportError(CGameLaunchDialog* self, std::uint32_t code, String* message) {
 void AcknowledgeError(CGameLaunchDialog* self) {
     framework::CLock lock{};
     Lock(self, &lock);
-    __try {
+    S3RE_TRY {
         MenuSharedData& shared = *self->shared;
         shared.error_flag = 0;
         S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kDlgErrorLog.c_str(), shared.requested_state, shared.net_state);
@@ -364,11 +365,11 @@ void AcknowledgeError(CGameLaunchDialog* self) {
         if (built) {
             location.Destroy();
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 54
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 54
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

@@ -95,6 +95,7 @@
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -251,13 +252,13 @@ S3RE_HOOK(0x005c0770, DirectX_CDirectPlay_Connect, decltype(&DirectX_CDirectPlay
 std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* /*edx*/) {
     DirectX_CDirectPlay_DPConnect(self, nullptr);  // outside the try: its exception passes untouched
     std::uint32_t result;
-    __try {
+    S3RE_TRY {
         result = DirectX_CDirectPlay_DPLConnect(self, nullptr);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ReleaseOnException(self);
         }
-    }
+    } S3RE_END;
     return result;
 }
 

@@ -117,8 +117,8 @@ struct Catch {
 // them do; catch (...) takes the rest). The exception is saved for the
 // rethrows; if it can't be (never for the game's pointer throws), the
 // clause's body runs here and the exception goes on unchanged.
-int StartFilter(const EXCEPTION_POINTERS* info, Catch* out, msvc6::SavedException* saved) {
-    const EXCEPTION_RECORD* const record = info->ExceptionRecord;
+int StartFilter(msvc6::Thrown info, Catch* out, msvc6::SavedException* saved) {
+    const msvc6::Thrown record = info;
     msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCAppNotActiveExceptionPointer, kAppNotActiveName);
     if (match.matched) {
@@ -197,11 +197,11 @@ void gfx::CDrawThread::OnStart() {
     Catch caught;
     msvc6::SavedException saved;
     saved.saved = false;
-    __try {
+    S3RE_TRY_CATCH {
         StartDrawing(this);
-    } __except (StartFilter(GetExceptionInformation(), &caught, &saved)) {
+    } S3RE_CATCH(StartFilter(S3RE_THROWN, &caught, &saved)) {
         HandleStartException(caught, &saved);
-    }
+    } S3RE_CATCH_END
 }
 
 S3RE_HOOK(0x0042c390, CDrawThread_OnStart, decltype(&CDrawThread_OnStart), Original_CDrawThread_OnStart, CDrawThread_OnStart);
@@ -380,7 +380,7 @@ int LogWin32First(const EXCEPTION_POINTERS* info, Catch* caught, msvc6::SavedExc
         LogDescription(match.object);
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    return StartFilter(info, caught, saved);
+    return StartFilter(info->ExceptionRecord, caught, saved);
 }
 
 void __fastcall WrongOnStartLogFirst(gfx::CDrawThread* self, void*) {

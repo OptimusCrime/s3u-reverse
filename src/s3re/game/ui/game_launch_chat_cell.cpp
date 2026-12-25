@@ -43,6 +43,7 @@
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -150,7 +151,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         const auto allocator = static_cast<std::uint8_t>(cell);
         frame.typed.allocator = allocator;
         frame.typed.Tidy(0);
@@ -164,7 +165,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
             frame.line.Tidy(1);
             state = -1;
             frame.typed.Tidy(1);
-            return 0;
+            S3RE_LEAVE;
         }
         frame.lock.Lock(self->shared->GetLock());
         const std::uint32_t netState = static_cast<std::uint32_t>(self->shared->net_state);
@@ -222,11 +223,11 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
         frame.line.len = 0;
         frame.line.res = 0;
         ReleaseInline(frame.typed);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(frame, state);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 

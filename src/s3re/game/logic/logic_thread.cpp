@@ -21,6 +21,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
+#include "tooling/shutdown.h"
 #include "tooling/give_up.h"
 #include "tooling/input_script.h"
 #include "tooling/save_at.h"
@@ -77,33 +78,6 @@ std::uint32_t ExitTickBase(std::uint32_t tick) {
                                           ? tick
                                           : 0;
     return base;
-}
-
-BOOL CALLBACK CloseProcessWindow(HWND window, LPARAM) {
-    DWORD pid = 0;
-    GetWindowThreadProcessId(window, &pid);
-    if (pid == GetCurrentProcessId()) {
-        PostMessageA(window, WM_CLOSE, 0, 0);
-    }
-    return TRUE;
-}
-
-DWORD WINAPI ShutdownWatchdog(LPVOID) {
-    Sleep(15000);
-    S3RE_LOG("clean shutdown did not finish within 15 s; terminating");
-    crash::LogAllThreadStacks("hang");
-    TerminateProcess(GetCurrentProcess(), 0);
-    return 0;
-}
-
-// Ask the game to quit the normal way (WM_CLOSE to its windows), so its
-// threads run their OnExit handlers and finish their files (e.g. the
-// `-record` event file). A watchdog kills the process if that hangs.
-void RequestShutdown() {
-    EnumWindows(CloseProcessWindow, 0);
-    if (HANDLE thread = CreateThread(nullptr, 0, ShutdownWatchdog, nullptr, 0, nullptr)) {
-        CloseHandle(thread);
-    }
 }
 
 // The x87 control word of the logic thread (fnstcw only reads it). The
@@ -182,7 +156,7 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
                  static_cast<unsigned long>(tick), exitAfter, static_cast<unsigned long>(base));
         trace::CloseDeterminismTrace();
         replay::CloseCommandLog();
-        RequestShutdown();
+        tooling::RequestShutdown();
     }
 }
 

@@ -172,7 +172,7 @@ private:
     framework::CLock lock_{};
 };
 
-int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
     if (!match.matched) {
@@ -214,12 +214,12 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 // 0x460945..0x460985: OpenGame (the first try block).
 std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         thread->session->OpenGame(&thread->chosen, name, &thread->password, 0);
         return 0;
-    } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
         return TakeHResult(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x46082d..0x46098a: the session taken over and opened.
@@ -272,12 +272,12 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
                             String* lobbyName, std::int32_t hr) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         AddLocalPlayerBody(thread, playerName, lobby, lobbyName);
         return hr;
-    } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
         return TakeHResult(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x460b49..0x460cc7: the shared state under the lock.

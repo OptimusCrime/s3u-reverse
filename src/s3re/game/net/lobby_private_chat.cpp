@@ -28,6 +28,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -80,13 +81,13 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 // destroys the group first, as the original's unwind action does.
 template <typename Build>
 void BuildPartner(PrivateChat* chat, Build build) {
-    __try {
+    S3RE_TRY {
         build();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             chat->group->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 void Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, lobby::SocketAddress* address) {

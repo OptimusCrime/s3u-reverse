@@ -51,6 +51,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
@@ -180,7 +181,7 @@ namespace {
 
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
-int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
     if (!match.matched) {
@@ -196,11 +197,11 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caug
 // LAN host after New Game, every time); other exceptions go on.
 void CloseDirectPlay(net::NetSession* self) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         self->DPClose();
-    } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // CloseSession's work under the lock.
@@ -221,13 +222,13 @@ void __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so
     // the settings' lock is released.
-    __try {
+    S3RE_TRY {
         CloseUnderLock(self);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

@@ -141,6 +141,7 @@
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
 
@@ -247,57 +248,57 @@ bool IsLadderGame() {
 // string built so far freed by _Tidy_free when a callee throws).
 void BuildMessageString(String* s, const char* text) {
     framework::MakeEmpty(s, 0);
-    __try {
+    S3RE_TRY {
         String fromText;
         framework::MakeEmpty(&fromText, 0);
-        __try {
+        S3RE_TRY {
             msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
             String copy;
             framework::MakeEmpty(&copy, 0);
-            __try {
+            S3RE_TRY {
                 msvc6::String_AssignSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu);
                 msvc6::String_AssignSubstr(s, nullptr, &copy, 0, msvc6::detail::Npos());
-            } __finally {
-                if (AbnormalTermination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     msvc6::String_TidyFree(&copy, nullptr);
                 }
-            }
+            } S3RE_END;
             msvc6::String_Tidy(&copy, nullptr, 1);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 msvc6::String_TidyFree(&fromText, nullptr);
             }
-        }
+        } S3RE_END;
         msvc6::String_Tidy(&fromText, nullptr, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_TidyFree(s, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // Widens `s` and shows it in `colour` (state 3: s destroyed on a throw).
 void ShowMessageString(CLogicThread* thread, String* s, std::uint32_t colour) {
-    __try {
+    S3RE_TRY {
         WString wide;
         S3RE_CALL(kWiden, NarrowToWideString)(&wide, s);
         S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(thread, nullptr, wide, colour);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Destroy(s, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // The inlined `erase(0, npos)` and `_Tidy(true)` (state 4: freed on a throw).
 void EraseAndFreeMessage(String* s) {
-    __try {
+    S3RE_TRY {
         msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_TidyFree(s, nullptr);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(s, nullptr, 1);
 }
 

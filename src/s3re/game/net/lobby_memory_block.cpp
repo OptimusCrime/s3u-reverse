@@ -54,6 +54,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -174,13 +175,13 @@ S3RE_HOOK(0x00601280, Lobby_MemoryBlock_Reserve, decltype(&Lobby_MemoryBlock_Res
 // Purpose: Makes a protocol buffer big enough for n bytes (moving the data
 // to a new block), or frees it for 0.
 std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t n) {
-    __try {
+    S3RE_TRY {
         Reserve(self, n);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             LogAndPass(texts::kDuringResize);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 
@@ -202,13 +203,13 @@ S3RE_HOOK(0x006011c0, Lobby_MemoryBlock_AppendBytes, decltype(&Lobby_MemoryBlock
 
 // Purpose: Appends n bytes to a protocol buffer (building a message).
 std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* /*edx*/, const void* p, std::uint32_t n) {
-    __try {
+    S3RE_TRY {
         AppendBytes(self, p, n);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             LogAndPass(texts::kDuringAppend);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 

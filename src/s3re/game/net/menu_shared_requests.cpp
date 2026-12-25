@@ -78,6 +78,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -337,7 +338,7 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
     f.pulse.flags = 0;
     std::memset(&f.local, 0, sizeof(f.local));  // the original's frame leftovers (see the header)
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         self->Lock();
         const std::uint32_t checked = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
             shared.shortcuts->Plain(), nullptr, static_cast<std::int32_t>(providerIndex));
@@ -365,11 +366,11 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
         state = -1;
         msvc6::String_Tidy(&f.local.session.name, nullptr, 1);
         PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 3, 6, 7);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindOpen(f, state);
         }
-    }
+    } S3RE_END;
     return self->Unlock();
 }
 
@@ -441,7 +442,7 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
     f.pulse.flags = 0;
     f.argument = nullptr;
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         self->Lock();
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
         if (IsTcpIp(shared.shortcut.get())) {
@@ -459,11 +460,11 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
         shared.lobby_group->Clear();
         PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 4, 7, 8);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindCreate(f, state);
         }
-    }
+    } S3RE_END;
     return self->Unlock();
 }
 
@@ -522,11 +523,11 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
     JoinFrame f;
     f.pulse.flags = 0;
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         self->Lock();
         if (shared.net_state != static_cast<std::int32_t>(MenuNetState::kNone) &&
             shared.net_state != static_cast<std::int32_t>(MenuNetState::kIdle)) {
-            __leave;
+            S3RE_LEAVE;
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
         const auto* host =
@@ -567,11 +568,11 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
         shared.lobby_group->Assign(game);
         PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindJoin(f, state);
         }
-    }
+    } S3RE_END;
     return self->Unlock();
 }
 

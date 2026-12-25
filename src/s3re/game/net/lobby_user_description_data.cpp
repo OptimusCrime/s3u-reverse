@@ -26,6 +26,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -112,12 +113,12 @@ void FailCheck(std::int32_t line) {
     String expression{};
     BuildCheckString(&file, texts::kLobbyFile.c_str());
     BuildCheckString(&expression, texts::kUserDescriptionFits.c_str());
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, line);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);
-    }
+    } S3RE_END;
 }
 
 const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& layout) {

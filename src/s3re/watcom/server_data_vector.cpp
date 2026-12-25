@@ -35,6 +35,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
@@ -68,14 +69,14 @@ ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {
 // destroyed again when the second's construction throws.
 void ConstructSecond(ServerData* element, const ServerData* from, const std::uint8_t* allocator) {
     bool done = false;
-    __try {
+    S3RE_TRY {
         msvc6::String_FromSubstr(&element->address, nullptr, &from->address, 0, kLiteralNpos, allocator);
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!done) {
             msvc6::String_Destroy(&element->name, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 void AssignServer(ServerData* to, const ServerData* from) {

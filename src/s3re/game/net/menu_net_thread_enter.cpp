@@ -42,6 +42,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -133,7 +134,7 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     // 0x4610e3: the shared state.
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         auto* const shared = self->shared;
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
@@ -154,11 +155,11 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
         shared->unk074 = self->local_player;
         shared->last_error = 0;
         shared->status_text = kStatusEntering;
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 10
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 10
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     self->shared->EndNetOperation(0);
 }

@@ -85,7 +85,7 @@ void BuildMessage(framework::CException* caught, String* described, String* mess
 }
 
 // The first try's clause: CMCIException* only.
-int OpenFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int OpenFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
     if (!match.matched) {
@@ -98,10 +98,10 @@ int OpenFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
 // The try block of 0x615520 and its catch.
 void CreateAndOpen(CCDAudio* self) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         self->CreateCallbackWindow();
         self->Open();
-    } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(OpenFilter(S3RE_THROWN, &caught)) {
         String described{};
         String message{};
         BuildMessage(caught, &described, &message);
@@ -110,17 +110,17 @@ void CreateAndOpen(CCDAudio* self) {
         msvc6::String_Erase(&described, nullptr, 0, msvc6::detail::Npos());
         msvc6::detail::Release(described.ptr);
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // The clauses of the second try: CMCIException* (handled after the
 // unwinding), then catch (...): saved, closed and rethrown after the
 // unwinding (`*caught` stays null). An exception that can't be saved (none
 // of the game's) is closed in the search phase and passed on.
-int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudio* self, framework::CException** caught,
+int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CException** caught,
                         msvc6::SavedException* saved) {
     const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
+        msvc6::MatchPointerCatch(info, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
     if (match.matched) {
         *caught = match.object;
         return EXCEPTION_EXECUTE_HANDLER;
@@ -149,9 +149,9 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(CCDAudio* self, void*, void* instan
     msvc6::SavedException saved;
     saved.saved = false;
     std::uint32_t eax = 0;
-    __try {
+    S3RE_TRY_CATCH {
         eax = self->SetTimeFormatTMSF();
-    } __except (SetTimeFormatFilter(GetExceptionInformation(), self, &caught, &saved)) {
+    } S3RE_CATCH(SetTimeFormatFilter(S3RE_THROWN, self, &caught, &saved)) {
         if (saved.saved) {  // catch (...)
             self->Close();
             msvc6::Rethrow(&saved);
@@ -165,7 +165,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(CCDAudio* self, void*, void* instan
         msvc6::String_Tidy(&described, nullptr, 1);
         self->Close();
         return kAfterSecondCatch;
-    }
+    } S3RE_CATCH_END
     return eax;
 }
 

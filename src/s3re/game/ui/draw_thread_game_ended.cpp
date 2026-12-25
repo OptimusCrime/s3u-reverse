@@ -63,6 +63,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -372,7 +373,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(Frame) - sizeof(frame.text));
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         msvc6::String_Tidy(&frame.login, nullptr, 0);
         state = 0;
         msvc6::String_Tidy(&frame.password, nullptr, 0);
@@ -421,11 +422,11 @@ std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, vo
         EraseAndFree(&frame.password);
         state = 34;
         EraseAndFree(&frame.login);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(frame, state);
         }
-    }
+    } S3RE_END;
     return 1;
 }
 

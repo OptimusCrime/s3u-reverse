@@ -54,6 +54,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -143,13 +144,13 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
 void ResetCurrentShortcut(MenuSharedData& shared) {
     msvc6::ObjectBytes<framework::CConnectionShortcut> local;
     const auto* const made = local->ConstructEmpty();
-    __try {
+    S3RE_TRY {
         shared.shortcut->Assign(made);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             local->Destroy();
         }
-    }
+    } S3RE_END;
     local->Destroy();
 }
 
@@ -164,22 +165,22 @@ void BuildLocation(String* location) {
     String text;
     ui::message::StartEmpty(&text, allocator);
     msvc6::String_AssignChars(&text, nullptr, empty, msvc6::detail::Length(empty));
-    __try {
+    S3RE_TRY {
         String copy;
         msvc6::String_FromSubstr(&copy, nullptr, &text, 0, kAllChars, &allocator);
-        __try {
+        S3RE_TRY {
             msvc6::String_AssignSubstr(location, nullptr, &copy, 0, msvc6::detail::Npos());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&copy);
             }
-        }
+        } S3RE_END;
         msvc6::String_Tidy(&copy, nullptr, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(&text, nullptr, 1);
 }
 
@@ -190,32 +191,32 @@ void PulseNetThread(MenuSharedData& shared) {
     void* const handle = shared.net_to_event->handle;
     if (g_importPulseEvent.get()(handle) == 0) {
         ui::message::StartEmpty(&location, 0);
-        __try {
+        S3RE_TRY {
             BuildLocation(&location);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&location);
             }
-        }
+        } S3RE_END;
         flags = 1;
-        __try {
+        S3RE_TRY {
             const std::uint32_t error = g_importGetLastError.get()();
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
-        } __finally {
-            if (AbnormalTermination() && (flags & 1) != 0) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING && (flags & 1) != 0) {
                 location.Destroy();
             }
-        }
+        } S3RE_END;
     }
     if ((flags & 1) != 0) {  // only after ThrowWin32Error returned
-        __try {
+        S3RE_TRY {
             msvc6::String_Erase(&location, nullptr, 0, msvc6::detail::Npos());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&location);
             }
-        }
+        } S3RE_END;
         msvc6::String_Tidy(&location, nullptr, 1);
     }
 }
@@ -250,13 +251,13 @@ void __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, vo
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         SelectProvider(self, index);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

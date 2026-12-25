@@ -35,6 +35,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -106,16 +107,16 @@ bool PlayersAreReady(CGameLaunchDialog* self) {
     bool ok = true;
     DirkPlayer player;
     player.Construct();
-    __try {
+    S3RE_TRY {
         if ((Settings().FirstSetupHasParty() & 0xff) == 0) {
             ok = false;
         }
         if (self->in_lobby == 0 && ok) {
             ok = CheckPlayers(self, player);
         }
-    } __finally {
+    } S3RE_FINALLY {
         player.Destruct();
-    }
+    } S3RE_END;
     return ok;
 }
 

@@ -18,6 +18,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -112,13 +113,13 @@ void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage*
 
 lobby::ChatMessage::~ChatMessage() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCChatMessage);
-    __try {
+    S3RE_TRY {
         DestroyText(&text);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             text.TidyFree();
         }
-    }
+    } S3RE_END;
 }
 
 #if S3RE_WITH_TESTS

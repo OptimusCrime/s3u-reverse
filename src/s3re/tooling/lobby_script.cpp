@@ -116,6 +116,7 @@
 #include "game/ui/static_surface_methods.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -379,11 +380,11 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
         return;
     }
     session->lock->Enter();
-    __try {
+    S3RE_TRY {
         DumpSession(session);
-    } __finally {
+    } S3RE_FINALLY {
         session->lock->Leave();
-    }
+    } S3RE_END;
 }
 
 bool LoadScript(Script& s) {

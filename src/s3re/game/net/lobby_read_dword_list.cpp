@@ -25,6 +25,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
@@ -93,7 +94,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
     bool done = false;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(&list, kListCapacity, kListGrow);
     list.unk04 = kSortedTag;
-    __try {
+    S3RE_TRY {
         if ((GetSize(self) & 3) != 0) {
             protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
         }
@@ -112,7 +113,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
         watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(result, 0, 0);
         watcom::IntVectorOf(result)->Assign(&list);
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (done) {
             watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
         } else {
@@ -123,7 +124,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
             S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(&list,
                                                                     nullptr);
         }
-    }
+    } S3RE_END;
     return result;
 }
 

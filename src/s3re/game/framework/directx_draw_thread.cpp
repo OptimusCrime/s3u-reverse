@@ -149,7 +149,7 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
     return result;
 }
 
-int AppNotActiveFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int AppNotActiveFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, kAppNotActiveDescriptor, kAppNotActiveName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -160,13 +160,13 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, framework::CException** c
 
 // 0x5b66d7..0x5b66da, Step's try block: true when it ended normally.
 bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, framework::CException** caught) {
-    __try {
+    S3RE_TRY_CATCH {
         *result = thread->Draw(thread->full_redraw);
         thread->full_redraw = 0;
         return true;
-    } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
+    } S3RE_CATCH(AppNotActiveFilter(S3RE_THROWN, caught)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 }  // namespace

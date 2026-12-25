@@ -49,6 +49,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -177,13 +178,13 @@ void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::ui
     MenuSharedData* const sharedData = self->shared;
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(sharedData->GetLock());
-    __try {
+    S3RE_TRY {
         const std::uint32_t kind =
             g_gameSettings.get().TeamLayoutKind();
         sharedData->lobby_manager->StartGame(kind);
-    } __finally {
+    } S3RE_FINALLY {
         lock.Unlock();
-    }
+    } S3RE_END;
 }
 
 // Purpose: When the game setup screen is shown, opens its map choice.

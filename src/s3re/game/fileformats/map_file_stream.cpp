@@ -92,7 +92,7 @@ struct Caught {
 };
 
 // The first clause (in source order) whose type the thrown object has.
-Caught MatchClauses(const EXCEPTION_RECORD* record, bool withFileNotFound) {
+Caught MatchClauses(msvc6::Thrown record, bool withFileNotFound) {
     if (withFileNotFound) {
         const msvc6::CatchMatch match =
             msvc6::MatchPointerCatch(record, type_descriptor::kCFileNotFoundPointer, kCFileNotFoundPointerName);
@@ -126,8 +126,8 @@ struct FilterState {
 
 // With `rethrow` set, the catch block stores the error and rethrows the
 // same exception: here the error is stored and the search goes on.
-int StreamFilter(const EXCEPTION_POINTERS* pointers, FilterState* state) {
-    const Caught caught = MatchClauses(pointers->ExceptionRecord, state->withFileNotFound);
+int StreamFilter(msvc6::Thrown pointers, FilterState* state) {
+    const Caught caught = MatchClauses(pointers, state->withFileNotFound);
     if (caught.clause == CatchClause::None) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
@@ -164,20 +164,20 @@ constexpr std::uint32_t kSeekCatchContinuation = 0x004a59a8;
 // objects in these frames, so __try is allowed.
 bool GuardedOpen(FilterState* state, const char* name, std::uint32_t access, std::uint32_t share,
                  std::uint32_t creation) {
-    __try {
+    S3RE_TRY_CATCH {
         S3RE_CALL(kFileOpen, Win32_CFile_Open)(state->stream->file.get(), nullptr, name, access, share, nullptr, creation,
                                                FILE_ATTRIBUTE_NORMAL, nullptr);
         return true;
-    } __except (StreamFilter(GetExceptionInformation(), state)) {
+    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 enum class Direction { Read, Write };
 
 bool GuardedTransfer(FilterState* state, Direction direction, void* buffer, std::uint32_t size,
                      std::uint32_t* transferred) {
-    __try {
+    S3RE_TRY_CATCH {
         framework::CFile* const file = state->stream->file.get();
         if (direction == Direction::Read) {
             S3RE_CALL(kFileRead, Win32_CFile_Read)(file, nullptr, buffer, size, transferred, nullptr);
@@ -185,36 +185,36 @@ bool GuardedTransfer(FilterState* state, Direction direction, void* buffer, std:
             S3RE_CALL(kFileWrite, Win32_CFile_Write)(file, nullptr, buffer, size, transferred, nullptr);
         }
         return true;
-    } __except (StreamFilter(GetExceptionInformation(), state)) {
+    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, std::uint32_t* position) {
-    __try {
+    S3RE_TRY_CATCH {
         *position = S3RE_CALL(kFileSeek, Win32_CFile_Seek)(state->stream->file.get(), nullptr, offset, nullptr, origin);
         return true;
-    } __except (StreamFilter(GetExceptionInformation(), state)) {
+    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
-    __try {
+    S3RE_TRY_CATCH {
         *size = S3RE_CALL(kFileGetSize, Win32_CFile_GetSize)(state->stream->file.get(), nullptr, nullptr);
         return true;
-    } __except (StreamFilter(GetExceptionInformation(), state)) {
+    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 bool GuardedClose(FilterState* state) {
-    __try {
+    S3RE_TRY_CATCH {
         state->stream->file->Close();
         return true;
-    } __except (StreamFilter(GetExceptionInformation(), state)) {
+    } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 // Read and Write: the same frame around CFile::Read / CFile::Write.

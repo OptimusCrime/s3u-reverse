@@ -85,6 +85,7 @@
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -409,7 +410,7 @@ void Download(Frame& f, std::uint32_t index) {
     Tidy(&f.copy);
 }
 
-int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -424,12 +425,12 @@ std::int32_t ReadPatchId(Frame& f) {
     std::int32_t id = 1;
     framework::CException* caught = nullptr;
     f.state = 46;
-    __try {
+    S3RE_TRY_CATCH {
         id = static_cast<std::int32_t>(
             f.patches->QueryDword(&g_ftpPatchIdValueName.get()));
-    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
     f.state = kTryState;
     return id;
 }
@@ -530,7 +531,7 @@ void OnError(Frame& f, framework::CHResult* caught) {
     CFTPThread* const t = f.thread;
     String* const message = &f.copy;
     int state = 48;
-    __try {
+    S3RE_TRY {
         t->error = caught->GetCode();
         S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);
         state = 49;
@@ -552,32 +553,32 @@ void OnError(Frame& f, framework::CHResult* caught) {
         Erase(message);
         state = 48;
         Tidy(message);
-    } __finally {
-        if (AbnormalTermination() && state > 48) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && state > 48) {
             if (state % 2 == 1) {  // 49, 51, 53: ~string; 50, 52, 54: _Tidy_free
                 message->Destroy();
             } else {
                 message->TidyFree();
             }
         }
-    }
+    } S3RE_END;
     msvc6::DeleteCaughtException(caught);
 }
 
 // The try block with its catch (states 4..54).
 void TryBody(Frame& f) {
     framework::CException* caught = nullptr;  // a Win32::CHResult*
-    __try {
-        __try {
+    S3RE_TRY_CATCH {
+        S3RE_TRY {
             Body(f);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 UnwindBody(f);
             }
-        }
-    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+        } S3RE_END;
+    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
         OnError(f, static_cast<framework::CHResult*>(caught));
-    }
+    } S3RE_CATCH_END
 }
 
 // With the locals made (state 3).
@@ -587,13 +588,13 @@ void RunWithLocals(Frame& f) {
     TryBody(f);
     t->done = 1;
     // file: erase (out of line), then free (state 55: _Tidy_free).
-    __try {
+    S3RE_TRY {
         Erase(&f.file);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             f.file.TidyFree();
         }
-    }
+    } S3RE_END;
     Tidy(&f.file);
 }
 
@@ -608,40 +609,40 @@ std::uint32_t __fastcall CFTPThread_Main(framework::ThreadOverrideThis<CFTPThrea
     f.thread = framework::ObjectFromThread(threadPart);
     f.state = -1;
     f.patches->Construct();
-    __try {
+    S3RE_TRY {
         f.patch->Construct();
-        __try {
+        S3RE_TRY {
             const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
             framework::MakeEmpty(&f.folder, allocator);
-            __try {
+            S3RE_TRY {
                 framework::MakeEmpty(&f.file, allocator);
-                __try {
+                S3RE_TRY {
                     RunWithLocals(f);
-                } __finally {
-                    if (AbnormalTermination()) {
+                } S3RE_FINALLY {
+                    if (S3RE_UNWINDING) {
                         static_cast<msvc6::String*>(&f.file)->Destroy();
                     }
-                }
+                } S3RE_END;
                 // folder: split, erase (inlined), then free (state 56: _Tidy_free).
-                __try {
+                S3RE_TRY {
                     msvc6::detail::Erase(&f.folder, 0, Npos());
-                } __finally {
-                    if (AbnormalTermination()) {
+                } S3RE_FINALLY {
+                    if (S3RE_UNWINDING) {
                         f.folder.TidyFree();
                     }
-                }
+                } S3RE_END;
                 Tidy(&f.folder);
-            } __finally {
-                if (AbnormalTermination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     static_cast<msvc6::String*>(&f.folder)->Destroy();
                 }
-            }
-        } __finally {
+            } S3RE_END;
+        } S3RE_FINALLY {
             f.patch->Destroy();
-        }
-    } __finally {
+        } S3RE_END;
+    } S3RE_FINALLY {
         f.patches->Destroy();
-    }
+    } S3RE_END;
     return 0;
 }
 

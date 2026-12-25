@@ -31,6 +31,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -154,21 +155,21 @@ S3RE_HOOK(0x005c5a70, LobbyClient_CLobbyServer_Destroy, decltype(&LobbyClient_CL
 // an exception unwinds it).
 void __fastcall LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self, void* /*edx*/) {
     CLobbyServer* const server = self;
-    __try {
+    S3RE_TRY {
         EraseAndFree(&server->address);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_TidyFree(&server->address, nullptr);
             msvc6::String_Destroy(&server->name, nullptr);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         EraseAndFree(&server->name);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_TidyFree(&server->name, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 #if S3RE_WITH_TESTS

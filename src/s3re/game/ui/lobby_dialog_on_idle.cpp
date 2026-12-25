@@ -78,6 +78,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -378,7 +379,7 @@ void TakeGroupInfoState(CLobbyDialog* self, Locals& l) {  // 0x446c9a
 void TakeManagerState(CLobbyDialog* self, Locals& l) {
     Lock lock;
     TakeLock(self, lock);
-    __try {
+    S3RE_TRY {
         l.error = S3RE_CALL(fn::kGetMember8, CLobbyManager_IsSuspended)(Manager(self), nullptr);
         l.state = Manager(self)->GetState();
         switch (l.state) {
@@ -389,11 +390,11 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
         case oi::kStateGroupInfo: TakeGroupInfoState(self, l); break;
         default: break;  // 5 (hosting) and anything else: nothing
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 7
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 7
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 
@@ -409,13 +410,13 @@ void ShowLobbyError(CLobbyDialog* self, Dword error) {
     EraseAndTidy(&message);
     Lock lock;
     TakeLock(self, lock);
-    __try {
+    S3RE_TRY {
         Manager(self)->ClearSuspended();
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 36
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 36
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 
@@ -595,13 +596,13 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     {
         Lock lock;
         TakeLock(self, lock);
-        __try {
+        S3RE_TRY {
             Manager(self)->Update(oi::kUpdateArgument);
-        } __finally {
-            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 6
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 6
                 lock.Unlock();
             }
-        }
+        } S3RE_END;
         lock.Unlock();
     }
     TakeManagerState(self, l);

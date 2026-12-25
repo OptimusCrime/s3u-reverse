@@ -201,7 +201,7 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     }
 }
 
-int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int SocketErrorFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
@@ -214,13 +214,13 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** ca
 // The try block; true with *caught when its catch (CSocketError*) runs.
 bool TryResolveAddresses(Cleanups& c, LobbySession* session, framework::CException** caught) {
     const int depth = c.Depth();
-    __try {
+    S3RE_TRY_CATCH {
         ResolveAddresses(c, session);
         return false;
-    } __except (SocketErrorFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
+    } S3RE_CATCH(SocketErrorFilter(S3RE_THROWN, caught)) {
         c.UnwindTo(depth);
         return true;
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x5c540f..0x5c54f2: the request sent to every server address.

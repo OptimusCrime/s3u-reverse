@@ -321,7 +321,7 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CG
 
 // 0x5b57ab..0x5b5822: one thread's wait for its end under the try block;
 // true when a CTimeout* was caught (it is returned in `caught`).
-int StopThreadsTimeoutFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int StopThreadsTimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer,
                                                              kTimeoutPointerName);
     if (!match.matched) {
@@ -332,14 +332,14 @@ int StopThreadsTimeoutFilter(const EXCEPTION_RECORD* record, framework::CExcepti
 }
 
 bool WaitForThreadGuarded(ThreadIter* iterator, framework::CException** caught) {
-    __try {
+    S3RE_TRY_CATCH {
         framework::CGameThread* const thread = iterator->Current();
         const std::uint32_t timeout = S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kStopTimeoutKind);
         thread->Wait(timeout, 1);
         return false;
-    } __except (StopThreadsTimeoutFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
+    } S3RE_CATCH(StopThreadsTimeoutFilter(S3RE_THROWN, caught)) {
         return true;
-    }
+    } S3RE_CATCH_END
 }
 
 // Purpose: stops every game thread (asks each to quit, waits for each, a

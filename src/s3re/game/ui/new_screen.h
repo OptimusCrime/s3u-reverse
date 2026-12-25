@@ -9,6 +9,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <cstdint>
 #include <excpt.h>
@@ -37,14 +38,14 @@ static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CMessageBox>) == 0x11
 template <typename Dialog, typename... Args>
 Dialog* ConstructScreen(void* block, Args... args) {
     Dialog* dialog = nullptr;
-    __try {
+    S3RE_TRY {
         // (the last argument: also construct the virtual base)
         dialog = static_cast<Dialog*>(block)->Construct(args..., 1u);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return dialog;
 }
 

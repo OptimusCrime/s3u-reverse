@@ -59,6 +59,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_base.h"
 
 #include <windows.h>
@@ -225,10 +226,10 @@ Exception* ConstructDataError(Exception*(__fastcall* construct)(Exception* self,
                               Exception* block, String message[4], bool* messageAlive) {
     Exception* thrown = nullptr;
     bool constructed = false;
-    __try {
+    S3RE_TRY {
         thrown = construct(block, nullptr, &message[3], 1);
         constructed = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!constructed) {
             for (const int k : {3, 2, 1, 0}) {
                 msvc6::String_Destroy(&message[k], nullptr);
@@ -236,7 +237,7 @@ Exception* ConstructDataError(Exception*(__fastcall* construct)(Exception* self,
             *messageAlive = false;
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return thrown;
 }
 
@@ -259,7 +260,7 @@ template <class Exception>
     void* thrown = nullptr;
     String message[4];
     bool messageAlive = false;
-    __try {
+    S3RE_TRY {
         if (error != nullptr) {
             BuildMessage(message, text, file, line);
             messageAlive = true;
@@ -267,13 +268,13 @@ template <class Exception>
         }
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
         msvc6::ThrowObject(&thrown, throwInfo);
-    } __finally {
+    } S3RE_FINALLY {
         if (messageAlive) {
             for (const int k : {0, 1, 2, 3}) {
                 msvc6::String_Destroy(&message[k], nullptr);
             }
         }
-    }
+    } S3RE_END;
     __assume(0);  // _CxxThrowException never returns
 }
 

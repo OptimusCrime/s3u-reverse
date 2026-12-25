@@ -33,6 +33,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 
@@ -72,7 +73,7 @@ constexpr std::size_t kWsaDataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // si
 constexpr char kCSocketErrorPointerName[] = ".PAVCSocketError@Lobby@@";
 
 
-int CatchSocketError(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchSocketError(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, kCSocketErrorPointerName);
     if (!match.matched) {
@@ -85,11 +86,11 @@ int CatchSocketError(const EXCEPTION_RECORD* record, framework::CException** cau
 // local = temp, then the temporary destroyed (also when the assignment
 // throws: the original's unwind action 0x411980).
 void AssignFromTemporary(SocketAddress* local, SocketAddress* temp) {
-    __try {
+    S3RE_TRY {
         LobbyRecord_Assign_5ed590(local, nullptr, temp);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(&temp->host, nullptr);
-    }
+    } S3RE_END;
 }
 
 // 0x41172f..0x4118a4: the try block (states 1..5).
@@ -131,12 +132,12 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
 
 void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         OpenTestSocket(config, local);
-    } __except (CatchSocketError(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchSocketError(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
         config->winsock_works = 0;
-    }
+    } S3RE_CATCH_END
 }
 
 }  // namespace
@@ -148,7 +149,7 @@ void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
     GameConfig* const config = self;
     msvc6::ObjectBytes<SocketAddress> local;
     Lobby_CSocketAddress_Construct(local.get(), nullptr, 0, 0);
-    __try {
+    S3RE_TRY {
         lobby::CWinsockLoader loader;  // (an empty object)
         Lobby_CWinsockLoader_Construct(&loader, nullptr);
         config->winsock_works = 1;
@@ -158,10 +159,10 @@ void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
         }
         TryOpenTestSocket(config, local.get());
         Lobby_Winsock_WSACleanup();
-    } __finally {
+    } S3RE_FINALLY {
         // The original's state 0/7 unwind action and its inline destroy.
         msvc6::String_Destroy(&local->host, nullptr);
-    }
+    } S3RE_END;
 }
 
 using CheckWinsockFn = decltype(&GameConfig_CheckWinsock);

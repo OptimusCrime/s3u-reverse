@@ -38,6 +38,7 @@
 // the constructor's own frames are unwound; ours does the same with a
 // __finally around the constructor call.
 
+#include "game/graphics/direct_draw.h"
 #include "game/call.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
@@ -51,10 +52,10 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
-#include <ddraw.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -122,14 +123,14 @@ template <typename Exception>
 Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, std::int32_t hr, const char* where) {
     Exception* exception = nullptr;
     bool constructed = false;
-    __try {
+    S3RE_TRY {
         exception = ctor(static_cast<Exception*>(block), nullptr, hr, where, 1);
         constructed = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!constructed) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return exception;
 }
 
@@ -262,9 +263,9 @@ std::int32_t __stdcall FakeBlt(void* surface, const RECT* dst, void* src, const 
     log.words.insert(log.words.end(), {0xb17u, Relative(surface), Relative(dst), Relative(src), Relative(srcRect),
                                        flags, Relative(fx)});
     if (fx != nullptr) {
-        const auto* const blt = static_cast<const DDBLTFX*>(fx);
-        log.words.push_back(blt->dwSize);
-        log.words.push_back(blt->dwFillColor);
+        const auto* const blt = static_cast<const ddraw::BltFx*>(fx);
+        log.words.push_back(blt->size);
+        log.words.push_back(blt->fill_colour);
     }
     return log.next < log.results.size() ? log.results[log.next++] : 0;
 }

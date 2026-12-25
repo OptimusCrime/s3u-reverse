@@ -78,6 +78,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -188,7 +189,7 @@ void SetText(framework::CRegistryKey* key, const String& name, const char* text)
     SetString(key, name, value);
 }
 
-int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -204,22 +205,22 @@ int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught
 void ReadString(framework::CRegistryKey* key, const String& name, String* target) {
     String temp{};
     S3RE_CALL(kQueryString, Win32_CRegistryKey_QueryString)(key, nullptr, &temp, ValueName(name));
-    __try {
+    S3RE_TRY {
         if (target != nullptr) {
             Assign(target, &temp);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&temp);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         EraseAndFree(&temp);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&temp);
         }
-    }
+    } S3RE_END;
 }
 
 struct Runner {
@@ -270,13 +271,13 @@ void CheckCurrentPatch(Runner* r) {
         String path{};
         msvc6::Join(&path, &g_gameFolder.get(), &r->fileName);
         g_importDeleteFileA.get()(CStr(&path));
-        __try {
+        S3RE_TRY {
             EraseAndFree(&path);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 TidyFree(&path);
             }
-        }
+        } S3RE_END;
         r->inPatch = 0;
         return;
     }
@@ -305,25 +306,25 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String temp{};
     msvc6::String_FromText(&temp, nullptr, name, &allocator);
-    __try {
+    S3RE_TRY {
         Assign(&r->keyName, &temp);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&temp);
         }
-    }
+    } S3RE_END;
     temp.Tidy(1);
 }
 
 template <typename Body>
 bool TryCHResult(Body body) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         body();
-    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
         return false;
-    }
+    } S3RE_CATCH_END
     return true;
 }
 
@@ -331,11 +332,11 @@ bool TryCHResult(Body body) {
 void OpenSubKey(Runner* r, std::uint32_t index) {
     msvc6::ObjectBytes<framework::CRegistryKey> temp{};
     r->patches->GetSubKey(temp.get(), index);
-    __try {
+    S3RE_TRY {
         r->patch->Assign(temp.get());
-    } __finally {
+    } S3RE_FINALLY {
         temp->Destroy();
-    }
+    } S3RE_END;
 }
 
 // 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
@@ -360,14 +361,14 @@ void FindPendingPatch(Runner* r) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String location;
     framework::ConstructFromText(&location, texts::kEmpty, &allocator);
-    __try {
+    S3RE_TRY {
         const std::uint32_t error = g_importGetLastError.get()();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyDuplicateHandle,
                                                                        texts::kConsoleFile, line, error, &location);
-    } __finally {
+    } S3RE_FINALLY {
         Destroy(&location);
-    }
+    } S3RE_END;
     __assume(0);
 }
 
@@ -516,23 +517,23 @@ void RunWithLocals(Runner* r) {
 void RunWithStrings(Runner* r) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     framework::MakeEmpty(&r->keyName, allocator);
-    __try {
+    S3RE_TRY {
         framework::MakeEmpty(&r->folder, allocator);
-        __try {
+        S3RE_TRY {
             r->converting = false;
             framework::MakeEmpty(&r->convertValue, 0);
-            __try {
+            S3RE_TRY {
                 r->convertNumber = 0;
                 RunWithLocals(r);
-            } __finally {
+            } S3RE_FINALLY {
                 Destroy(&r->convertValue);
-            }
-        } __finally {
+            } S3RE_END;
+        } S3RE_FINALLY {
             Destroy(&r->folder);
-        }
-    } __finally {
+        } S3RE_END;
+    } S3RE_FINALLY {
         Destroy(&r->keyName);
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -546,22 +547,22 @@ void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self,
     r.self = self;
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     framework::MakeEmpty(&r.fileName, allocator);
-    __try {
+    S3RE_TRY {
         r.lastIndex = kNoIndex;
         r.patches->Construct();
-        __try {
+        S3RE_TRY {
             r.patch->Construct();
-            __try {
+            S3RE_TRY {
                 RunWithStrings(&r);
-            } __finally {
+            } S3RE_FINALLY {
                 r.patch->Destroy();
-            }
-        } __finally {
+            } S3RE_END;
+        } S3RE_FINALLY {
             r.patches->Destroy();
-        }
-    } __finally {
+        } S3RE_END;
+    } S3RE_FINALLY {
         Destroy(&r.fileName);
-    }
+    } S3RE_END;
 }
 
 using RunPatchesFn = decltype(&CConsoleThread_RunPatches);

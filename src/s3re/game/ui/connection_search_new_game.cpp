@@ -48,6 +48,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -110,20 +111,20 @@ std::uint32_t Selection(CConnectionDialog* self) {
 template <typename F>
 void WithText(ui::CEditControl* edit, String* text, F&& body) {
     edit->GetText(text);
-    __try {
+    S3RE_TRY {
         body();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(text);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(text, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(text);
         }
-    }
+    } S3RE_END;
 }
 
 void OpenConnection(CConnectionDialog* self, String* address) {
@@ -208,13 +209,13 @@ void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std:
     }
     framework::CLock lock{};  // a Win32::CLock
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         StartNewGame(self);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

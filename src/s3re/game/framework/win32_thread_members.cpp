@@ -42,6 +42,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/game_new.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -94,13 +95,13 @@ T* NewObjectFreedOnUnwind(std::uint32_t bytes, Construct construct) {
         return nullptr;
     }
     T* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = construct(block);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 

@@ -83,6 +83,7 @@
 // teleports enemies, 14 gathers own units, 15 enemy bowmen become pioneers,
 // 16 own soldiers' damage * 3/4, 17 the strong hit.
 
+#include "game/world_methods.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/races.h"

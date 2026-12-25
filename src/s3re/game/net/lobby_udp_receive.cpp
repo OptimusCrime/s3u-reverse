@@ -33,6 +33,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -108,13 +109,13 @@ bool IsKnownSender(Senders* senders, const std::uint8_t* from) {
     msvc6::ObjectBytes<SocketAddress> temporary;
     temporary->ConstructFromSockAddr(from);
     bool found = false;
-    __try {
+    S3RE_TRY {
         SocketAddress* key = temporary.get();
         std::uint32_t index = 0;
         found = senders->length != 0 && senders->Find(&key, kFindExact, &index) != 0;
-    } __finally {
+    } S3RE_FINALLY {
         DestroyText(temporary.get());
-    }
+    } S3RE_END;
     return found;
 }
 
@@ -122,7 +123,7 @@ std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
     msvc6::ObjectBytes<SocketAddress> temporary;
     temporary->ConstructFromSockAddr(from);
     std::uint32_t result = 0;
-    __try {
+    S3RE_TRY {
         SocketAddress* key = temporary.get();
         std::uint32_t index = 0;
         std::int32_t found = -1;
@@ -132,9 +133,9 @@ std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
         result = watcom::CheckedIndex(senders, found, [senders] {
             return senders->Resize(1);
         });
-    } __finally {
+    } S3RE_FINALLY {
         DestroyText(temporary.get());
-    }
+    } S3RE_END;
     return result;
 }
 

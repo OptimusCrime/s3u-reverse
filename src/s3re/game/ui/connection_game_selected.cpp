@@ -44,6 +44,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -227,7 +228,7 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* sel
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         if (self->shared->busy != 0) {
             ShowBusyMessage(self, frame, state, static_cast<std::uint8_t>(index));
         } else {
@@ -246,11 +247,11 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* sel
             state = -1;
             frame.lock.Unlock();
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(frame, state);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 

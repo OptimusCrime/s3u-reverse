@@ -91,6 +91,7 @@
 #include "msvc6/throw.h"
 #include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -235,13 +236,13 @@ T* NewObject(std::uint32_t size, Construct construct) {
         return nullptr;
     }
     T* result = nullptr;
-    __try {
+    S3RE_TRY {
         result = construct(block);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return result;
 }
 
@@ -286,20 +287,20 @@ void CreateWindowWithTitle(ConsoleThreadFields* self) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String title;
     framework::MakeEmpty(&title, allocator);
-    __try {
+    S3RE_TRY {
         framework::AssignThroughAssigns(&title, texts::kMainWindowTitle, allocator);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::detail::TidyFreeReturningEax(&title);  // the unwind action: _Tidy_free 0x401d20
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         self->main_window->Create(&title);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Destroy(&title, nullptr);  // the unwind action: ~string 0x401b60
         }
-    }
+    } S3RE_END;
     framework::EraseAndFree(&title);
 }
 
@@ -351,7 +352,7 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
-int CatchInputException(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchInputException(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
                                                              kCDirectInputExceptionPointerName);
     if (!match.matched) {
@@ -363,11 +364,11 @@ int CatchInputException(const EXCEPTION_RECORD* record, framework::CException** 
 
 void TryAcquire(ConsoleThreadFields* self) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         self->mouse->DIAcquire();
-    } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x404f09..0x404fc4.

@@ -39,6 +39,7 @@
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -126,7 +127,7 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
     {
         framework::CLock lock{};  // Win32::CLock (one dword)
         lock.Lock(self->shared->GetLock());
-        __try {
+        S3RE_TRY {
             auto* const shared = self->shared;
             shared->net_state = static_cast<std::int32_t>(state);
             if ((setRequest & 0xff) != 0) {
@@ -138,18 +139,18 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
             shared->players->length = 0;
             shared->last_error = 0;
             shared->status_text = kStatusLeft;
-        } __finally {
-            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
                 lock.Unlock();
             }
-        }
+        } S3RE_END;
         lock.Unlock();
     }
 
     // 0x461d5a: tell the lobby.
     framework::CLock lock{};
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         auto* const shared = self->shared;
         if (shared->online != 0 &&
             shared->lobby_manager->GetState() == kManagerInGame) {
@@ -188,11 +189,11 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
             }
             text.Tidy(1);
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     self->session->CloseSession();
     (self->shared)

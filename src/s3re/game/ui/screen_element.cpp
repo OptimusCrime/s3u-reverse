@@ -36,6 +36,7 @@
 // this-0x78. The 0x429xxx functions are this-adjusting entry points of
 // derived classes that forward to them.
 
+#include "game/graphics/direct_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/raw.h"
@@ -51,7 +52,6 @@
 #include "watcom/ptr_vector.h"
 
 #include <windows.h>
-#include <ddraw.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -85,7 +85,7 @@ constexpr std::uint32_t kDefaultBackground = 0x1111;
 // y) from where it opened.
 constexpr std::int32_t kTooltipCloseDistance = 50;  // compared signed, like the original
 // DDPIXELFORMAT is 32 bytes (Dialog::PixelFormat copies it as dwords).
-constexpr int kPixelFormatDwords = sizeof(DDPIXELFORMAT) / 4;
+constexpr int kPixelFormatDwords = sizeof(ddraw::PixelFormat) / 4;
 static_assert(kPixelFormatDwords == 8);
 
 // The parent's CScreenElement part.
@@ -1072,11 +1072,11 @@ std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self,
     if (transparent != 0) {
         return transparent;
     }
-    static_assert(sizeof(void*) != 4 || (sizeof(DDBLTFX) == 0x64 && offsetof(DDBLTFX, dwFillColor) == 0x50));  // as the original builds it
-    DDBLTFX fx = {};  // the original leaves all but these two fields uninitialized
-    fx.dwSize = sizeof(fx);
-    fx.dwFillColor = self->background;
-    return DirectX_CSimpleSurface_DDBlt(surface, nullptr, rect, nullptr, nullptr, DDBLT_COLORFILL, &fx);
+    static_assert(sizeof(void*) != 4 || (sizeof(ddraw::BltFx) == 0x64 && offsetof(ddraw::BltFx, fill_colour) == 0x50));  // as the original builds it
+    ddraw::BltFx fx = {};  // the original leaves all but these two fields uninitialized
+    fx.size = sizeof(fx);
+    fx.fill_colour = self->background;
+    return DirectX_CSimpleSurface_DDBlt(surface, nullptr, rect, nullptr, nullptr, ddraw::kBltColorFill, &fx);
 }
 
 S3RE_HOOK(0x00417460, CScreenGroup_FillBackground, decltype(&CScreenGroup_FillBackground), Original_CScreenGroup_FillBackground,
@@ -1717,9 +1717,9 @@ std::int32_t __stdcall RecordingBlt(void* surface, const RECT* dst, void* src, c
     const auto rel = [](const void* p) {
         return p == nullptr ? 0xffffffffu : static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(p) - g_fillBase);
     };
-    const auto* const blt = static_cast<const DDBLTFX*>(fx);
+    const auto* const blt = static_cast<const ddraw::BltFx*>(fx);
     g_fillLog->insert(g_fillLog->end(), {rel(surface), rel(dst), rel(src), rel(srcRect), flags,
-                                         blt->dwSize, blt->dwFillColor});
+                                         blt->size, blt->fill_colour});
     return 0;
 }
 

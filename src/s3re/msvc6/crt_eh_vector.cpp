@@ -32,10 +32,12 @@
 //              frames); no emulator spec: the emulator can't set EBP for a
 //              call.
 
+#include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/not_in_64bit.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -64,8 +66,11 @@ constexpr std::uintptr_t kArrayUnwind = 0x0061f20a;
 const auto CrtTerminate = S3RE_CALL(0x006244ac, HostCrt_Terminate);  // terminate
 constexpr DWORD kCppException = 0xE06D7363;
 
-int UnwindFilter(const EXCEPTION_POINTERS* pointers) {
-    if (pointers->ExceptionRecord->ExceptionCode == kCppException) {
+int UnwindFilter([[maybe_unused]] Thrown thrown) {
+#ifndef _WIN64  // (there only C++ exceptions come here)
+    if (thrown->ExceptionCode == kCppException)
+#endif
+    {
         CrtTerminate();
     }
     return EXCEPTION_CONTINUE_SEARCH;
@@ -92,17 +97,17 @@ void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t co
     volatile bool done = false;
     volatile std::int32_t built = 0;
     char* volatile element = ptr;
-    __try {
+    S3RE_TRY {
         for (; built < count; built = built + 1) {
             ctor(element, nullptr);
             element = element + size;
         }
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!done) {
             Unwind(element, size, built, dtor);
         }
-    }
+    } S3RE_END;
 }
 
 // Purpose: Destroys the elements of an array, the last first (delete[]);
@@ -111,29 +116,29 @@ void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t coun
     volatile bool done = false;
     char* volatile element = ptr + size * static_cast<std::uint32_t>(count);
     volatile std::int32_t left = count;
-    __try {
+    S3RE_TRY {
         while ((left = left - 1) >= 0) {
             element = element - size;
             dtor(element, nullptr);
         }
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!done) {
             Unwind(element, size, left, dtor);
         }
-    }
+    } S3RE_END;
 }
 
 // Purpose: Destroys the `count` array elements before ptr while an
 // exception unwinds (a second C++ exception there ends the program).
 void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
-    __try {
+    S3RE_TRY_CATCH {
         while (--count >= 0) {
             ptr -= size;
             dtor(ptr, nullptr);
         }
-    } __except (UnwindFilter(GetExceptionInformation())) {
-    }
+    } S3RE_CATCH(UnwindFilter(S3RE_THROWN)) {
+    } S3RE_CATCH_END
 }
 
 #ifndef _WIN64

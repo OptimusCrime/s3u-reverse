@@ -50,6 +50,7 @@
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -106,7 +107,7 @@ constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
-int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -127,14 +128,14 @@ void ReadAndDrop(framework::CRegistryKey* sub, std::uint8_t allocator) {
     Temp t{};
     t.s.allocator = allocator;
     bool live = false;
-    __try {
+    S3RE_TRY {
         sub->QueryString(&t.s, kPatchFileValue);
         live = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (live) {
             framework::CallEraseAndFree(&t.s);
         }
-    }
+    } S3RE_END;
 }
 
 // 0x40903c..0x40908a: file = sub.QueryString(file value).
@@ -142,15 +143,15 @@ void ReadFile(framework::CRegistryKey* sub, String* file, std::uint8_t allocator
     Temp t{};
     t.s.allocator = allocator;
     bool live = false;
-    __try {
+    S3RE_TRY {
         sub->QueryString(&t.s, kPatchFileValue);
         live = true;
         msvc6::String_AssignSubstr(file, nullptr, &t.s, 0, g_stringNpos.get());
-    } __finally {
+    } S3RE_FINALLY {
         if (live) {
             framework::CallEraseAndFree(&t.s);
         }
-    }
+    } S3RE_END;
 }
 
 // 0x409099..0x4090ea: name = string(text) through a temporary (freed with
@@ -159,30 +160,30 @@ void SetName(String* name, const char* text, std::uint8_t allocator) {
     Temp t{};
     framework::MakeEmpty(&t.s, allocator);
     bool live = false;
-    __try {
+    S3RE_TRY {
         msvc6::String_AssignChars(&t.s, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
         live = true;  // state 8 from here (the original)
         msvc6::String_AssignSubstr(name, nullptr, &t.s, 0, g_stringNpos.get());
-    } __finally {
+    } S3RE_FINALLY {
         if (live) {
             msvc6::String_Tidy(&t.s, nullptr, 1);
         }
-    }
+    } S3RE_END;
 }
 
 // 0x40913a..0x40917b: DeleteFileA(g_gameFolder + file).
 void DeleteFile(const String* file) {
     Temp t{};
     bool live = false;
-    __try {
+    S3RE_TRY {
         msvc6::String_ConcatString(&t.s, &g_gameFolder.get(), file);
         g_importDeleteFileA.get()(CStr(t.s));
         live = true;  // the original registers the temporary (state 9) only after the call
-    } __finally {
+    } S3RE_FINALLY {
         if (live) {
             framework::CallEraseAndFree(&t.s);
         }
-    }
+    } S3RE_END;
 }
 
 // 0x408fdc..0x409180: the try block's body. Returns true when the key was
@@ -207,13 +208,13 @@ bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, in
 int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index, int number,
                     const char* text, String* file, String* name, std::uint8_t allocator) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         if (HandleSubKey(key, sub, number, text, file, name, allocator)) {
             return index;
         }
-    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
     return index + 1;
 }
 
@@ -221,11 +222,11 @@ int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, 
 void OpenSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index) {
     msvc6::ObjectBytes<framework::CRegistryKey> temp{};
     key->GetSubKey(temp.get(), index);
-    __try {
+    S3RE_TRY {
         sub->Assign(temp.get());
-    } __finally {
+    } S3RE_FINALLY {
         temp->Destroy();
-    }
+    } S3RE_END;
 }
 
 void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, String* file, String* name,
@@ -257,17 +258,17 @@ void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framew
     String name{};
     framework::MakeEmpty(&file, allocator);
     framework::MakeEmpty(&name, allocator);
-    __try {
+    S3RE_TRY {
         WalkSubKeys(key, sub.get(), &file, &name, allocator);
         msvc6::String_Destroy(&name, nullptr);
         framework::CallEraseAndFree(&file);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Destroy(&name, nullptr);
             msvc6::String_Destroy(&file, nullptr);
         }
         sub->Destroy();
-    }
+    } S3RE_END;
 }
 
 using DeletePatchKeysFn = decltype(&CConsoleThread_DeleteDonePatchKeys);

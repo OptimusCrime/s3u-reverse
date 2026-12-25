@@ -61,6 +61,7 @@
 #include "test/difftest.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -119,8 +120,8 @@ lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { r
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 
 // The catch clauses' filter: a Lobby::CSocketError* (its pointer kept).
-int CatchSocketError(const EXCEPTION_POINTERS* info, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCSocketErrorPointer,
+int CatchSocketError(msvc6::Thrown info, framework::CException** caught) {
+    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCSocketErrorPointer,
                                                              ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -143,11 +144,11 @@ void ReportSocketError(HelperThread* thread, framework::CException* error) {
 void ReportSocketErrorLocked(HelperThread* thread, framework::CException* error) {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->lock);
-    __try {
+    S3RE_TRY {
         ReportSocketError(thread, error);
-    } __finally {
+    } S3RE_FINALLY {
         lock.Unlock();
-    }
+    } S3RE_END;
 }
 
 // The wait on the session, with the log of a slow one.
@@ -178,19 +179,19 @@ void ReceiveFrames(HelperThread* thread, char* buffer) {
 }
 
 void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, char* buffer) {
-    __try {
+    S3RE_TRY {
         framework::CException* error = nullptr;
-        __try {
+        S3RE_TRY_CATCH {
             ReceiveFrames(thread, buffer);
             thread->protocol->UpdatePlayers();
-        } __except (CatchSocketError(GetExceptionInformation(), &error)) {
+        } S3RE_CATCH(CatchSocketError(S3RE_THROWN, &error)) {
             ReportSocketError(thread, error);
-        }
-    } __finally {
-        if (AbnormalTermination()) {
+        } S3RE_CATCH_END
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock->Unlock();
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -257,11 +258,11 @@ void __fastcall LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<He
     HelperThread* const thread = framework::ObjectFromQueue(self);
     char buffer[kFrameBytes];
     framework::CException* error = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         WaitForSession(thread);
-    } __except (CatchSocketError(GetExceptionInformation(), &error)) {
+    } S3RE_CATCH(CatchSocketError(S3RE_THROWN, &error)) {
         ReportSocketErrorLocked(thread, error);
-    }
+    } S3RE_CATCH_END
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->lock);
     ReceiveFramesLocked(thread, &lock, buffer);

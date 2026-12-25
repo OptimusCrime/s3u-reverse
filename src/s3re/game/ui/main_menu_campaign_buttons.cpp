@@ -50,6 +50,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -110,22 +111,22 @@ const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& butt
 void PromptInto(const CMainMenu* menu, String* cd, std::uint32_t which) {
     String temporary;
     const String* got = nullptr;
-    __try {
+    S3RE_TRY {
         got = menu->draw_thread
                   ->PromptForCD(&temporary, which, kCdPromptFlag);
         cd->AssignSubstr(got, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             temporary.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         temporary.Erase(0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             temporary.TidyFree();
         }
-    }
+    } S3RE_END;
     temporary.Tidy(1);
 }
 
@@ -154,46 +155,46 @@ void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte) {
     String message;
     message.allocator = allocatorByte;
     message.Tidy(0);
-    __try {
+    S3RE_TRY {
         if (text != nullptr) {
             String first;
             const String* made = first.FromText(text, &allocatorByte);
-            __try {
+            S3RE_TRY {
                 const std::uint8_t copyAllocator = 0;  // an uninitialized stack byte in the original (header)
                 String second;
                 const String* copy =
                     second.FromSubstr(made, 0, kWhole, &copyAllocator);
-                __try {
+                S3RE_TRY {
                     message.AssignSubstr(copy, 0,
                                                                          g_stringNpos.get());
-                } __finally {
-                    if (AbnormalTermination()) {
+                } S3RE_FINALLY {
+                    if (S3RE_UNWINDING) {
                         second.Destroy();
                     }
-                }
+                } S3RE_END;
                 second.Tidy(1);
-            } __finally {
-                if (AbnormalTermination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     first.Destroy();
                 }
-            }
+            } S3RE_END;
             first.Tidy(1);
         }
         (menu->draw_thread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         message.Erase(0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message.TidyFree();
         }
-    }
+    } S3RE_END;
     message.Tidy(1);
 }
 
@@ -240,13 +241,13 @@ void __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, ui::C
     String cd;
     cd.allocator = msvc6::AllocatorByteFrom(sender);  // the original's allocator byte is the argument slot's
     cd.Tidy(0);
-    __try {
+    S3RE_TRY {
         HandleButton(self, sender, &cd);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             cd.Destroy();
         }
-    }
+    } S3RE_END;
     ReleaseCd(&cd);
 }
 

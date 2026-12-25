@@ -31,6 +31,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -70,14 +71,14 @@ constexpr std::uint32_t kNone = 0xffffffffu;
 // The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when it
 // throws (states 3, 4, 5).
 void DestroyInline(String* s) {
-    __try {
+    S3RE_TRY {
         msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(s, nullptr, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             s->TidyFree();
         }
-    }
+    } S3RE_END;
 }
 
 void Destroy(String* s) { s->Destroy(); }
@@ -86,22 +87,22 @@ void Destroy(String* s) { s->Destroy(); }
 void PutWhisper(CLobbyDialog* self, String* name) {
     String left;
     msvc6::Join(&left, texts::kChatWhisper.c_str(), name);
-    __try {
+    S3RE_TRY {
         String line;
         msvc6::Join(&line, &left, texts::kColon.c_str());
-        __try {
+        S3RE_TRY {
             self->chat_edit.SetText(&line);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 Destroy(&line);
             }
-        }
+        } S3RE_END;
         DestroyInline(&line);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&left);
         }
-    }
+    } S3RE_END;
     DestroyInline(&left);
 }
 
@@ -124,13 +125,13 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
     const std::uint32_t at = ListOf(self->players).FixIndex(index);
     String name;
     self->players.Elements()[at].GetName(&name);
-    __try {
+    S3RE_TRY {
         PutWhisper(self, &name);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&name);
         }
-    }
+    } S3RE_END;
     DestroyInline(&name);
     self->player_list.SelectLine(kNoLine, 1u);
     return self->chat_edit.Element()->SetFocus(nullptr);

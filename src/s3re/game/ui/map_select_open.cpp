@@ -59,6 +59,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
 
@@ -459,7 +460,7 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self
     std::memset(static_cast<void*>(&f), 0, sizeof(f) - sizeof(f.date));
     volatile int state = -1;
     std::uint32_t result = kResultDone;
-    __try {
+    S3RE_TRY {
         ::new (f.first.get()) watcom::WCValOrderedVector<int>();
         state = 0;
         ::new (f.second.get()) watcom::WCValOrderedVector<int>();
@@ -482,11 +483,11 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self
         watcom::DestroyInPlace(f.second.get());
         state = 34;
         watcom::DestroyInPlace(f.first.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(f, state);
         }
-    }
+    } S3RE_END;
     return result;
 }
 

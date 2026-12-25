@@ -189,6 +189,7 @@ set(S3RE_SOURCES
     tooling/input_script.h
     tooling/save_at.cpp
     tooling/save_at.h
+    tooling/shutdown.cpp
     tooling/spell_test.cpp
     tooling/spell_test.h
     tooling/trade_test.cpp

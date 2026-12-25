@@ -11,6 +11,7 @@
 // empty string at 0x6553a0, whose "count byte" (0x65539f) assign() reads and
 // can even increment.
 
+#include "msvc6/catch_match.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
@@ -255,11 +256,11 @@ constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
 
 // The try block's part after the allocation; false: the catch (...) ran.
 bool String_CopyInto(String* self, char* block, std::uint32_t capacity) {
-    __try {
+    S3RE_TRY_CATCH {
         MoveInto(self, block, capacity);
-    } __except (kCatchAll) {
+    } S3RE_CATCH(kCatchAll) {
         return false;
-    }
+    } S3RE_CATCH_END
     return true;
 }
 

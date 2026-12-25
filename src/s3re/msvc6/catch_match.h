@@ -8,14 +8,35 @@
 // (by address, or by decorated name for descriptors of other modules, as
 // MSVC does), and the pointer is adjusted to the clause's type
 // (__AdjustPointer).
+//
+// Written as
+//
+//     S3RE_TRY_CATCH {
+//         ...
+//     } S3RE_CATCH(Filter(S3RE_THROWN, &caught)) {
+//         ...                       // the exceptions `Filter` takes (not 0)
+//     } S3RE_CATCH_END
+//
+// with `int Filter(msvc6::Thrown thrown, ...)`. In the 64-bit build it is
+// standard C++, a catch (...) that throws on what the filter doesn't take:
+// the filter runs after the inner frames are gone, not before, and an access
+// violation is never caught.
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 
 namespace s3re::game::framework {
 struct CException;  // game/framework/exceptions.h: the base of all the classes caught here
+}
+
+namespace s3re::thirdparty {
+struct CTextException;  // thirdparty/paintlib_layout.h
+}
+namespace s3re::game::credits {
+struct CreditsError;  // game/ui/credits_text.h
 }
 
 namespace s3re::msvc6 {
@@ -26,6 +47,41 @@ struct TypeDescriptor;  // msvc6/rtti.h
 
 struct ThrowInfo;  // msvc6/exception_data.h
 
+#ifdef _WIN64
+
+// The exception being handled: the framework's are thrown as pointers, two
+// other classes by value. All null: something else.
+struct ThrownException {
+    game::framework::CException* pointer = nullptr;
+    thirdparty::CTextException* text = nullptr;
+    game::credits::CreditsError* credits = nullptr;
+};
+using Thrown = const ThrownException*;
+
+// Purpose: what the innermost catch block is handling.
+ThrownException CurrentException();
+
+#define S3RE_TRY_CATCH try
+#define S3RE_CATCH(filter)                                                                     \
+    catch (...) {                                                                              \
+        [[maybe_unused]] const ::s3re::msvc6::ThrownException s3re_thrown = ::s3re::msvc6::CurrentException(); \
+        if ((filter) == EXCEPTION_CONTINUE_SEARCH) {                                           \
+            throw;                                                                             \
+        }
+#define S3RE_CATCH_END }
+#define S3RE_THROWN (&s3re_thrown)
+
+#else
+
+using Thrown = const EXCEPTION_RECORD*;
+
+#define S3RE_TRY_CATCH __try
+#define S3RE_CATCH(filter) __except (filter)
+#define S3RE_CATCH_END
+#define S3RE_THROWN (GetExceptionInformation()->ExceptionRecord)
+
+#endif
+
 struct CatchMatch {
     bool matched = false;
     game::framework::CException* object = nullptr;  // the caught pointer, adjusted to the clause's type
@@ -35,7 +91,7 @@ struct CatchMatch {
 
 // `descriptor`: the type descriptor (game::type_descriptor); `decoratedName`:
 // its name (".PAVCHResult@Win32@@").
-CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, const rtti::TypeDescriptor* descriptor, const char* decoratedName);
+CatchMatch MatchPointerCatch(Thrown thrown, const rtti::TypeDescriptor* descriptor, const char* decoratedName);
 
 // Deletes a caught framework exception the way the original catch blocks
 // do: its vtable slot 0 (scalar deleting destructor) with 1.
@@ -50,27 +106,45 @@ void DeleteCaughtException(game::framework::CException* object);
 // parameters, the object pointer pointing at the copy). A thrown object
 // bigger than kRethrowObjectBytes (none of the game's: they throw
 // pointers) falls back to running the cleanup in the filter.
+#ifdef _WIN64
+struct SavedException {
+    std::exception_ptr exception;
+    bool saved = false;
+};
+#else
 constexpr std::size_t kRethrowObjectBytes = 256;
 struct SavedException {
     EXCEPTION_RECORD record;
     alignas(8) std::uint8_t object[kRethrowObjectBytes];
     bool saved;
 };
+#endif
 // The filter: true when the exception was saved (handle it, then Rethrow).
-bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out);
+bool SaveForRethrow(Thrown thrown, SavedException* out);
 [[noreturn]] void Rethrow(SavedException* saved);
 
 template <typename Body, typename Cleanup>
 void CatchAllCleanUpRethrow(Body body, Cleanup cleanup) {
+#ifdef _WIN64
+    // What the original's source says. (A Windows exception, an access violation
+    // say, passes without the cleanup here: the program ends with it.)
+    try {
+        body();
+    } catch (...) {
+        cleanup();
+        throw;
+    }
+#else
     SavedException saved;
     saved.saved = false;
     __try {
         body();
-    } __except (SaveForRethrow(GetExceptionInformation(), &saved) ? EXCEPTION_EXECUTE_HANDLER
+    } __except (SaveForRethrow(S3RE_THROWN, &saved) ? EXCEPTION_EXECUTE_HANDLER
                                                                   : (cleanup(), EXCEPTION_CONTINUE_SEARCH)) {
         cleanup();
         Rethrow(&saved);
     }
+#endif
 }
 
 }  // namespace s3re::msvc6

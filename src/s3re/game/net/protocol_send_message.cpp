@@ -33,6 +33,7 @@
 #include "game/net/protocol.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -91,7 +92,7 @@ std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
     probe->Construct(key);
-    __try {
+    S3RE_TRY {
         std::int32_t index = 0;
         lobby_protocol::PlayerIndexVector* const players = &self->players;
         if (players->length != 0) {
@@ -99,9 +100,9 @@ std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
                 found = index;
             }
         }
-    } __finally {
+    } S3RE_FINALLY {
         probe->Destroy();
-    }
+    } S3RE_END;
     return found;
 }
 
@@ -147,12 +148,12 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyP
                                                           std::uint32_t direct) {
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     block->Construct(key, 0);
-    __try {
+    S3RE_TRY {
         SendMessage(self, key, message, static_cast<std::uint8_t>(direct) != 0,
                     block.get());
-    } __finally {
+    } S3RE_FINALLY {
         block->Destroy();
-    }
+    } S3RE_END;
     return 0;
 }
 

@@ -814,7 +814,7 @@ struct CaughtTimeout {
     framework::CException* object = nullptr;
 };
 
-int TimeoutFilter(const EXCEPTION_RECORD* record, CaughtTimeout* caught) {
+int TimeoutFilter(msvc6::Thrown record, CaughtTimeout* caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, kTimeoutPointerName);
     if (!match.matched) {
@@ -827,12 +827,12 @@ int TimeoutFilter(const EXCEPTION_RECORD* record, CaughtTimeout* caught) {
 // Runs the body inside the equivalent of the original's try block; true if
 // a CTimeout ended it (no C++ objects in this frame, so __try is allowed).
 bool ExecuteMessagesGuarded(CLogicThread* thread, FrameLocals* frame, std::uint32_t* stepped, CaughtTimeout* caught) {
-    __try {
+    S3RE_TRY_CATCH {
         ExecuteMessages(thread, *frame, *stepped);
         return false;
-    } __except (TimeoutFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
+    } S3RE_CATCH(TimeoutFilter(S3RE_THROWN, caught)) {
         return true;
-    }
+    } S3RE_CATCH_END
 }
 
 }  // namespace

@@ -37,6 +37,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/wstring.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -99,20 +100,20 @@ std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.
 void AssignText(String* to, String* local) {
-    __try {
+    S3RE_TRY {
         msvc6::String_AssignSubstr(to, nullptr, local, 0, msvc6::detail::Npos());
-    } __finally {
+    } S3RE_FINALLY {
         // The original's unwind action: runs while the exception unwinds,
         // after the inner frames (e.g. a failed check's strings).
-        if (AbnormalTermination()) {
+        if (S3RE_UNWINDING) {
             local->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 // The fields read from the message (EH state 0: a throw destroys it).
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
-    __try {
+    S3RE_TRY {
         setup->flag54 =
             static_cast<std::uint8_t>(S3RE_CALL(kPlayerdataIsFlagSet, CLMPlayerdata_IsFlagSet)(message, nullptr));
         setup->value58 = message->DwordAt4();
@@ -127,11 +128,11 @@ void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
         local.Split();
         msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&local, nullptr, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 void ReadInto(DirkPlayer* setup) {

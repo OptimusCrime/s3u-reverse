@@ -86,7 +86,7 @@ const Catch kDrawCatch{type_descriptor::kCDirectDrawExceptionPointer, ".PAVCDire
 const Catch kPlayCatch{type_descriptor::kCDirectPlayExceptionPointer, ".PAVCDirectPlayException@DirectX@@"};
 const Catch kSoundCatch{type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@"};
 
-int Filter(const EXCEPTION_RECORD* record, const Catch& clause, framework::CException** caught) {
+int Filter(msvc6::Thrown record, const Catch& clause, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -97,47 +97,47 @@ int Filter(const EXCEPTION_RECORD* record, const Catch& clause, framework::CExce
 
 void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         input->Create(&g_guidSysMouse.get());
         input->Release();
         self->has_direct_input = 1;
-    } __except (Filter(GetExceptionInformation()->ExceptionRecord, kInputCatch, &caught)) {
+    } S3RE_CATCH(Filter(S3RE_THROWN, kInputCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         S3RE_CALL(kDrawConnect, DirectX_CDirectDraw_Connect)(draw, nullptr, nullptr);
         S3RE_CALL(kDrawDisconnect, DirectX_CDirectDraw_Disconnect)(draw, nullptr);
         self->has_direct_draw = 1;
-    } __except (Filter(GetExceptionInformation()->ExceptionRecord, kDrawCatch, &caught)) {
+    } S3RE_CATCH(Filter(S3RE_THROWN, kDrawCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         play->Connect();
         const std::uint32_t version = play->version;
         play->Disconnect();
         self->directplay = version;
-    } __except (Filter(GetExceptionInformation()->ExceptionRecord, kPlayCatch, &caught)) {
+    } S3RE_CATCH(Filter(S3RE_THROWN, kPlayCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 void TrySound(GameConfig* self, framework::CDirectSound* sound) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         sound->Connect(0);
         sound->Disconnect();
         self->has_direct_sound = 1;
-    } __except (Filter(GetExceptionInformation()->ExceptionRecord, kSoundCatch, &caught)) {
+    } S3RE_CATCH(Filter(S3RE_THROWN, kSoundCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 }  // namespace

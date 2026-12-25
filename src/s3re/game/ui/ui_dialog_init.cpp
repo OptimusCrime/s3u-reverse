@@ -43,6 +43,7 @@
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
@@ -230,15 +231,15 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     String name;
     String* copy =
         Config()->FontName(&name);
-    __try {
+    S3RE_TRY {
         const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
         std::memcpy(font.lfFaceName, text, msvc6::detail::Length(text) + 1);
         name.Erase(0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             name.TidyFree();
         }
-    }
+    } S3RE_END;
     name.Tidy(1);
 
     font.lfHeight = static_cast<LONG>(

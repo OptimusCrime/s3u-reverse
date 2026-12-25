@@ -81,6 +81,7 @@
 #include "thirdparty/png_struct.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -199,8 +200,8 @@ Fn CallAt(std::uintptr_t address) {
 // The filter standing for the catch (CTextException) blocks: notes a
 // CTextException (the clause's type descriptor 0x69a4b0), handles nothing.
 constexpr char kTextExceptionName[] = ".?AVCTextException@@";
-int NoteTextException(const EXCEPTION_POINTERS* pointers, bool* seen) {
-    if (msvc6::MatchPointerCatch(pointers->ExceptionRecord, game::type_descriptor::kCTextException, kTextExceptionName)
+int NoteTextException(msvc6::Thrown pointers, bool* seen) {
+    if (msvc6::MatchPointerCatch(pointers, game::type_descriptor::kCTextException, kTextExceptionName)
             .matched) {
         *seen = true;
     }
@@ -349,13 +350,13 @@ CFileSource* NewFileSource() {
         return nullptr;
     }
     CFileSource* source = nullptr;
-    __try {
+    S3RE_TRY {
         source = S3RE_CALL(kCFileSourceConstruct, CFileSource_Construct)(block, nullptr);
-    } __finally {
-        if (_abnormal_termination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return source;
 }
 
@@ -407,16 +408,16 @@ void CPNGDecoder::DoDecode() {
     PngStruct* png = nullptr;
     PngInfo* info = nullptr;
     bool exception = false;
-    __try {
-        __try {
+    S3RE_TRY {
+        S3RE_TRY_CATCH {
             DecodePng(this, &png, &info);
-        } __except (NoteTextException(GetExceptionInformation(), &exception)) {
-        }
-    } __finally {
-        if (_abnormal_termination() && exception) {  // the catch block 0x5a4932
+        } S3RE_CATCH(NoteTextException(S3RE_THROWN, &exception)) {
+        } S3RE_CATCH_END
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && exception) {  // the catch block 0x5a4932
             S3RE_CALL(kPngDestroyReadStruct, png_destroy_read_struct)(&png, &info, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 void __fastcall CPNGDecoder_DoDecode(CPNGDecoder* self, void* /*edx*/) {
@@ -431,16 +432,16 @@ void CPicDecoder::MakeBmpFromFile(const char* fileName, CBmp* target, std::int32
     Trace(message, kDecodingTraceLevel);
     CFileSource* source = nullptr;
     bool exception = false;
-    __try {
-        __try {
+    S3RE_TRY {
+        S3RE_TRY_CATCH {
             DecodeFile(this, fileName, target, bppWanted, &source);
-        } __except (NoteTextException(GetExceptionInformation(), &exception)) {
-        }
-    } __finally {
-        if (_abnormal_termination() && exception) {  // the catch block 0x5a4b86
+        } S3RE_CATCH(NoteTextException(S3RE_THROWN, &exception)) {
+        } S3RE_CATCH_END
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && exception) {  // the catch block 0x5a4b86
             DeleteSource(source);
         }
-    }
+    } S3RE_END;
     DeleteSource(source);
 }
 

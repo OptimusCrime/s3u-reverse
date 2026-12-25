@@ -118,6 +118,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
@@ -245,11 +246,11 @@ void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::in
     String message;
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
-    __try {
+    S3RE_TRY {
         thrower(&message, &file, line);
-    } __finally {
+    } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
-    }
+    } S3RE_END;
     __assume(0);  // the thrower never returns
 }
 
@@ -262,11 +263,11 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     String message;
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a);
-    } __finally {
+    } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
-    }
+    } S3RE_END;
     __assume(0);
 }
 
@@ -276,11 +277,11 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     String message;
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a, b);
-    } __finally {
+    } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
-    }
+    } S3RE_END;
     __assume(0);
 }
 

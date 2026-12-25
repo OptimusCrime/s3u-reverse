@@ -65,6 +65,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -119,7 +120,7 @@ CDrawThread* AsThread(gfx::CDrawThread* self) { return self; }
 
 void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
-int TimeoutFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, kTimeoutName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -130,14 +131,14 @@ int TimeoutFilter(const EXCEPTION_RECORD* record, framework::CException** caught
 
 // 0x42c7a0..0x42c7cc, FetchDrawData's try block: true when it ended normally.
 bool FetchGuarded(CDrawThread* thread, framework::CException** caught) {
-    __try {
+    S3RE_TRY_CATCH {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kDrawDataWaitKind);
         thread->producer->Wait(timeout, 1);
         thread->draw_data = ExchangeDrawData(thread->shared_slot, thread->draw_data);
         return true;
-    } __except (TimeoutFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
+    } S3RE_CATCH(TimeoutFilter(S3RE_THROWN, caught)) {
         return false;
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x42c6e1: the constructor call; the block is freed when it throws.
@@ -147,16 +148,16 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
     const std::uint32_t lobby = thread->lobby;
     bool constructed = false;
     void* drawer = nullptr;
-    __try {
+    S3RE_TRY {
         drawer = static_cast<CDrawer*>(block)->Construct(
             thread, thread->drawer_arg,
             static_cast<std::uint32_t>(lobby));
         constructed = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!constructed) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return drawer;
 }
 

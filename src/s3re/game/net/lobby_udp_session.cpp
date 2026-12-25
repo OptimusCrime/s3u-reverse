@@ -69,6 +69,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/value_vector.h"
@@ -225,36 +226,36 @@ void DestroyMembersOnUnwind(CUDPSession* session) {
 
 // The constructor's WSAStartup check (members already built).
 void StartWinsock(CUDPSession* session) {
-    __try {
+    S3RE_TRY {
         std::uint8_t data[kWSADataBytes];  // WSADATA, not kept
         const std::int32_t result = static_cast<std::int32_t>(
             S3RE_CALL(kWSAStartup, Lobby_Winsock_WSAStartup)(kWinsockVersion, data));
         if (result != 0) {
             ThrowSocketError(texts::kErrorCheck, kLineStartup, result);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             DestroyMembersOnUnwind(session);
         }
-    }
+    } S3RE_END;
 }
 
 std::int32_t __fastcall CloseSocket(lobby::CUDPSession* self);
 
 // The destructor's first part: closing the socket and stopping WinSock.
 void CloseAndCleanUp(CUDPSession* session) {
-    __try {
+    S3RE_TRY {
         if (session->socket != kInvalidSocket) {
             CloseSocket(session);
         }
         if (static_cast<std::int32_t>(S3RE_CALL(kWSACleanup, Lobby_Winsock_WSACleanup)()) != 0) {
             ThrowSocketError(texts::kRetvalZero, kLineCleanup, LastError());
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             DestroyMembersOnUnwind(session);
         }
-    }
+    } S3RE_END;
 }
 
 // select on the socket for reading.

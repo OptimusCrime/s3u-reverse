@@ -53,6 +53,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -119,7 +120,7 @@ enum class CopyKind { kAssign, kConstructor };
 void FillMessage(String* message, const char* text, CopyKind kind) {
     String first;
     MakeEmpty(&first);
-    __try {
+    S3RE_TRY {
         first.AssignChars(text,
                                                            static_cast<std::uint32_t>(std::strlen(text)));
         String second;
@@ -127,24 +128,24 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
         if (kind == CopyKind::kAssign) {
             MakeEmpty(&second);
         }
-        __try {
+        S3RE_TRY {
             if (kind == CopyKind::kAssign) {
                 second.AssignSubstr(&first, 0, kWhole);
             } else {
                 second.FromSubstr(&first, 0, kWhole, &allocator);
             }
             message->AssignSubstr(&second, 0, g_stringNpos.get());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 second.Destroy();
             }
-        }
+        } S3RE_END;
         Tidy(&second, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             first.Destroy();
         }
-    }
+    } S3RE_END;
     Tidy(&first, 1);  // OnLanButton's inline release does the same
 }
 
@@ -185,7 +186,7 @@ void EraseMessage(String* message, EraseKind kind) {
 void ShowText(const CMainMenu* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
     const char* text = (menu->graphics)->TextAddress(textId, kAnyRace);
     MakeEmpty(message);
-    __try {
+    S3RE_TRY {
         if (text != nullptr) {
             FillMessage(message, text, kind);
         }
@@ -193,11 +194,11 @@ void ShowText(const CMainMenu* menu, String* message, std::uint32_t textId, Copy
             ->ShowMessageBox(message,
                              kMessageBoxOk);
         EraseMessage(message, erase);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 // With DirectPlay: the serial number check, then the menu's command.

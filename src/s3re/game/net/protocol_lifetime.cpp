@@ -112,6 +112,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -213,15 +214,15 @@ std::uint32_t StampTwice() {
 lobby_protocol::PlayerProtocol* ConstructProtocol(lobby_protocol::PlayerProtocol* block, lobby::CLMMessageHandler* a, lobby::SocketAddress* b, lobby::SocketAddress* key, std::uint32_t c) {
     lobby_protocol::PlayerProtocol* protocol = 0;
     bool constructed = false;
-    __try {
+    S3RE_TRY {
         protocol =
             S3RE_CALL(kPlayerProtocolConstruct, Lobby_CPlayerProtocol_Construct)(block, nullptr, a, b, key, c);
         constructed = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!constructed) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return protocol;
 }
 

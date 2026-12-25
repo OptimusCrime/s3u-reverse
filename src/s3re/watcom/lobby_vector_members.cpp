@@ -79,6 +79,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -302,11 +303,11 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
 void AssignDefaultChat(PrivateChat* result) {
     msvc6::ObjectBytes<PrivateChat> local;
     local->Construct();
-    __try {
+    S3RE_TRY {
         result->Assign(local.get());
-    } __finally {
+    } S3RE_FINALLY {
         local->Destroy();
-    }
+    } S3RE_END;
 }
 
 }  // namespace

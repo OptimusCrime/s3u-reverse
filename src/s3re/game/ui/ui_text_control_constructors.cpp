@@ -87,6 +87,7 @@
 //   listener (+0x180) = the arrow callback; the field's and the arrow's
 //   elements added to the group.
 
+#include "game/graphics/direct_draw.h"
 #include "game/ui/dropdown_methods.h"
 #include "game/ui/list_box_methods.h"
 #include "game/ui/text_view_methods.h"
@@ -114,7 +115,6 @@
 
 #include <windows.h>
 
-#include <ddraw.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -199,8 +199,7 @@ framework::CGameDrawer* GameDrawer() {
 // CStaticSurface's.
 constexpr std::uint32_t kOffscreenSurfaceBytes = sizeof(framework::COffscreenSurface);  // 0x50
 constexpr std::uint32_t kLineLpSurface = 0x844;
-constexpr std::uint32_t kBltColorFill = 0x400;  // DDBLT_COLORFILL
-constexpr std::uint32_t kBltFxBytes = sizeof(DDBLTFX);  // 100
+constexpr std::uint32_t kBltFxBytes = sizeof(ddraw::BltFx);  // 100
 
 // CEditControl's.
 constexpr std::uint32_t kNone = 0xffffffffu;
@@ -253,7 +252,7 @@ ui::CStaticSurface::CStaticSurface(const RECT* place) : CStaticControl(place), s
     std::uint8_t fx[kBltFxBytes] = {};
     const std::uint32_t size = kBltFxBytes;
     std::memcpy(fx, &size, 4);
-    surface->DDBlt(0, 0, 0, kBltColorFill, fx);
+    surface->DDBlt(0, 0, 0, ddraw::kBltColorFill, fx);
 }
 
 // Purpose: Builds a static control that shows an off-screen surface of its

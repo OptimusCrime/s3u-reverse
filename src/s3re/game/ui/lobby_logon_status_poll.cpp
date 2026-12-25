@@ -75,6 +75,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "watcom/vector_lifetime.h"
 
 #include <windows.h>
@@ -273,8 +274,8 @@ std::uint32_t ErrorCode(framework::CException* error) {
 // 10, 6 and 7 are rethrown there (`throw;`): the filter saves the
 // exception for that (msvc6::SaveForRethrow; b2-part4, the code was read
 // and the rethrow decided in the filter before).
-int CatchLobbyError(const EXCEPTION_POINTERS* info, Caught* caught, msvc6::SavedException* saved) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCLobbyClientErrorPointer,
+int CatchLobbyError(msvc6::Thrown info, Caught* caught, msvc6::SavedException* saved) {
+    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCLobbyClientErrorPointer,
                                                              kCLobbyClientErrorPointerName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -366,29 +367,29 @@ void TryLogOn(CLogonStatusDialog* self, Locals* locals) {
     Caught caught;
     msvc6::SavedException saved;
     saved.saved = false;
-    __try {
+    S3RE_TRY_CATCH {
         LogOn(self, locals);
-    } __except (CatchLobbyError(GetExceptionInformation(), &caught, &saved)) {
+    } S3RE_CATCH(CatchLobbyError(S3RE_THROWN, &caught, &saved)) {
         caught.code = ErrorCode(caught.error);
         if (!IsLogonCode(caught.code)) {
             msvc6::Rethrow(&saved);  // the original's `throw;`
         }
         LogOnFailed(self, caught);
-    }
+    } S3RE_CATCH_END
 }
 
 // SetTexts(serial number, name, password); the serial string is destroyed
 // when it throws (the original's unwind state 0x24).
 void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* serialNumber) {
     bool done = false;
-    __try {
+    S3RE_TRY {
         Client(self)->SetTexts(serialNumber, &self->name, &self->password);
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!done) {
             msvc6::String_Destroy(serial, nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 // 0x43b49c..0x43b5f2: the try block of state 2.
@@ -412,9 +413,9 @@ void ListServers(CLogonStatusDialog* self) {
 
 void TryListServers(CLogonStatusDialog* self) {
     Caught caught;
-    __try {
+    S3RE_TRY_CATCH {
         ListServers(self);
-    } __except (CatchLobbyError(GetExceptionInformation(), &caught, nullptr)) {
+    } S3RE_CATCH(CatchLobbyError(S3RE_THROWN, &caught, nullptr)) {
         // 0x43b600..0x43b6e8: only code 0x1e is handled (the others are
         // swallowed and not deleted).
         caught.code = ErrorCode(caught.error);
@@ -423,7 +424,7 @@ void TryListServers(CLogonStatusDialog* self) {
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
             Close(self);
         }
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
@@ -506,15 +507,15 @@ std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, voi
     locals.lock.Lock(self->shared->GetLock());
     bool done = false;
     std::uint32_t eax = 0;
-    __try {
+    S3RE_TRY {
         PollStates(self, &locals);
         done = true;
         eax = DestroyLocals(&locals);
-    } __finally {
+    } S3RE_FINALLY {
         if (!done) {  // an exception leaves: the original's unwinding
             DestroyLocals(&locals);
         }
-    }
+    } S3RE_END;
     return eax;
 }
 

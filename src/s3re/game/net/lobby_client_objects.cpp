@@ -51,6 +51,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -144,14 +145,14 @@ void BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
     player->clan = 0;
     EmptyString(player->name, allocator);
     EmptyString(player->text1c, allocator);
-    __try {
+    S3RE_TRY {
         player->address->Construct(0, 0);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::String_Destroy(&player->text1c, nullptr);
             msvc6::String_Destroy(&player->name, nullptr);
         }
-    }
+    } S3RE_END;
     player->unk50 = 0;
 }
 
@@ -162,13 +163,13 @@ lobby::LobbySession* NewSession() {
         return nullptr;
     }
     lobby::LobbySession* session = nullptr;
-    __try {
+    S3RE_TRY {
         session = S3RE_CALL(kSessionConstruct, LobbyClient_CLobbySession_Construct)(block, nullptr);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return session;
 }
 
@@ -213,18 +214,18 @@ void __fastcall LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::L
     LobbySession* const session = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
-    __try {
+    S3RE_TRY {
         if (static_cast<std::uint8_t>(
                 self->IsConnectionLost()) == 0) {
             S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(
                 session->connection, nullptr, session->server,
                 timeout);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

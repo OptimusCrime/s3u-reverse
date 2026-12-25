@@ -27,6 +27,7 @@
 //   frame (an SEH registration at fs:0) the original doesn't have.
 
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 
 #include <excpt.h>
 
@@ -100,13 +101,13 @@ void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
     construct();
 #else
     const std::uint32_t word = VtableWord(memory);
-    __try {
+    S3RE_TRY {
         construct();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             StoreVtableWord(memory, word);
         }
-    }
+    } S3RE_END;
 #endif
 }
 
@@ -119,13 +120,13 @@ void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
 template <typename Construct>
 void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original, Construct construct) {
     const std::uint32_t word = VtableWord(memory);
-    __try {
+    S3RE_TRY {
         construct();
-    } __finally {
-        if (AbnormalTermination() && VtableWord(memory) != original) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && VtableWord(memory) != original) {
             StoreVtableWord(memory, word);
         }
-    }
+    } S3RE_END;
 }
 
 // Runs `body` in a destructor. MSVC 6's frames destroy the bases for every
@@ -134,19 +135,23 @@ void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original,
 // but a C++ exception leaves `body`, `destroyBase` runs on the way out (for a
 // C++ exception the compiler's own frame destroys the base).
 template <typename Body, typename DestroyBase>
-void DestroyingBaseOnFault(Body body, DestroyBase destroyBase) {
+void DestroyingBaseOnFault(Body body, [[maybe_unused]] DestroyBase destroyBase) {
+#ifdef _WIN64  // standard C++: an access violation ends the program without unwinding
+    body();
+#else
     constexpr unsigned long kCppException = 0xe06d7363;  // MSVC's exception code, the same in both compilers
     bool fault = false;
-    __try {
+    S3RE_TRY {
         __try {
             body();
         } __except (fault = GetExceptionCode() != kCppException, EXCEPTION_CONTINUE_SEARCH) {
         }
-    } __finally {
-        if (AbnormalTermination() && fault) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && fault) {
             destroyBase();
         }
-    }
+    } S3RE_END;
+#endif
 }
 
 // The vtable of a class template's instance in S3.EXE: each instance has its

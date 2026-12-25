@@ -48,6 +48,7 @@
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -123,23 +124,23 @@ void AssignViaCopies(String* s, const char* text) {
     const std::uint8_t allocator = 0;  // uninitialized frame bytes in the original
     String held;
     msvc6::String_FromText(&held, nullptr, text, &allocator);
-    __try {
+    S3RE_TRY {
         String copy;
         msvc6::String_FromSubstr(&copy, nullptr, &held, 0, kAllChars, &allocator);
-        __try {
+        S3RE_TRY {
             msvc6::String_AssignSubstr(s, nullptr, &copy, 0, g_stringNpos.get());
             msvc6::String_Tidy(&copy, nullptr, 1);
             msvc6::String_Tidy(&held, nullptr, 1);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 TidyFree(&copy);
             }
-        }
-    } __finally {
-        if (AbnormalTermination()) {
+        } S3RE_END;
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&held);
         }
-    }
+    } S3RE_END;
 }
 
 void StartEmpty(String* s) {
@@ -153,33 +154,33 @@ void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
     String message;
     StartEmpty(&message);
-    __try {
+    S3RE_TRY {
         if (text != nullptr) {
             AssignViaCopies(&message, text);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&message);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         if (value != nullptr) {
             self->draw_thread->ShowMessageBox3(&message, value, kAskValue);
         } else {
             self->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&message);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(&message, nullptr, 1);
 }
 
@@ -229,27 +230,27 @@ void OnGoodsObjective(CGameSetupDialog* self) {
     msvc6::Sprintf(number, texts::kIntFormat.c_str(), self->ngo_minutes);
     String value;
     StartEmpty(&value);
-    __try {
+    S3RE_TRY {
         AssignViaCopies(&value, number);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&value);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         AskNgoMinutes(self, &value);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             value.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&value, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&value);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(&value, nullptr, 1);  // released inline in the original, the same steps
 }
 

@@ -57,6 +57,7 @@
 #include "hooks.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -339,16 +340,16 @@ void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, ui::CScreen
     OkFrame frame;
     frame.lock.section = nullptr;
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         frame.lock.Lock(dialog->shared->GetLock());
         state = 0;
         OkUnderLock(self, dialog, frame, state);
         state = -1;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindOk(frame, state);
         }
-    }
+    } S3RE_END;
     frame.lock.Unlock();
 }
 

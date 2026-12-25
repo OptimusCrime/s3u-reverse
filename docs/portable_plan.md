@@ -2,7 +2,7 @@
 
 Phase 2 of the project. Starts from the 64-bit direct build (`docs/64bit_plan.md`), the only
 one that can leave Windows: it uses none of S3.EXE's addresses or code.
-**Not started; this is the survey of 2026-12-25 and the proposed order.**
+**Survey and proposed order: 2026-12-25. Step 1 is being done.**
 
 ## What is there already
 
@@ -12,18 +12,21 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 - **Half of DirectX is ours in 64-bit:** DirectDraw (`host/display.cpp`), DirectPlay
   (`host/direct_play.cpp`, `docs/network_layer.md`; sockets, nearly the same on macOS) and
   the CD audio (`host/cd_audio.h`). DirectInput and DirectSound are still Windows'.
-- **clang takes the source.** `python tools/x64_survey.py --clang` compiles every file with
-  Visual Studio's clang (still for Windows). First run: 751 of 819 files. What is left is one
-  macro, `S3RE_PART_FUNCTION` (134 uses, a Microsoft linker option).
+- **clang builds the whole program** (still for Windows): `python tools/build_clang.py`, two
+  minutes, `build/x64-clang/bin/s3re.exe`. (`x64_survey.py --clang` only compiles.)
+- **Exceptions are standard C++ in the 64-bit build.** `S3RE_TRY` / `S3RE_FINALLY`
+  (`msvc6/try_finally.h`) and `S3RE_TRY_CATCH` / `S3RE_CATCH` (`msvc6/catch_match.h`) are
+  `__try` in 32-bit, where the tests compare the frames with the original's, and a guard
+  object or a `catch` in 64-bit. A throw is a `throw` of the object's own type
+  (`msvc6/class_data.cpp`). New code uses these, never `__try` itself.
 
 ## What macOS does not have (counted without tests and tooling)
 
 | What | Where | Idea |
 |---|---|---|
-| `__try` / `__except` / `__finally` | 213 files, about 1,190 lines | they repeat the original's unwinding order: `__finally` becomes a guard object, the filters for C++ exceptions a `catch` |
+| `__try` around accesses that may fault | 8 files (debug log, crash report, surface copy, C runtime) | leave out, or check before |
 | `<windows.h>` | 273 files, 19 of them in the simulation | the game's own declarations of what it uses; most files need only types |
 | exception records, return addresses | 56 files | mostly the original's crash report: leave out |
-| `S3RE_PART_FUNCTION` (a constructor without its virtual base) | 60 files | the direct build may not need it: check who calls it with "not most derived" |
 | `wchar_t` of 2 bytes, `L""` | 60 files | `-fshort-wchar` or `char16_t` |
 | Microsoft's RTTI structures | `msvc6/class_data.cpp` | only names are used there: `typeid` |
 | `long` of 4 bytes | 22 files | `std::int32_t` |

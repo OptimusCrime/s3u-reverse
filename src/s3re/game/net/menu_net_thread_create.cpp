@@ -177,7 +177,7 @@ private:
     framework::CLock lock_{};
 };
 
-int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
     if (!match.matched) {
@@ -201,16 +201,16 @@ void DropDescription(framework::CException* caught) {
 // 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
 std::int32_t OpenGame(const menus::CNetThread* thread) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         thread->session
             ->OpenGame(0, &thread->game_name, &thread->password, thread->in_session);
         return 0;
-    } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
         DropDescription(caught);
         const auto hr = static_cast<std::int32_t>(caught->GetCode());
         msvc6::DeleteCaughtException(caught);
         return hr;
-    }
+    } S3RE_CATCH_END
 }
 
 // 0x461433..0x4614e4: the own lobby player's id and name, logged.

@@ -32,6 +32,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -109,18 +110,18 @@ const watcom::VectorBase* ConfigServers() {
 void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(self->GetLock());
-    __try {
+    S3RE_TRY {
         AssignLocal(servers, ConfigServers());
         self->lobby_client->NewSession();
         const std::uint32_t value = g_config.get().Dword28();
         self->lobby_manager->Start(&self->player_name, value, 1);
         self->online = 1;
         self->lobby_group->Clear();
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 2
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 

@@ -63,6 +63,8 @@ union ValueOrSurface {
     void* surface;
 };
 
+constexpr std::uint32_t kBltColorFill = 0x400;  // DDBLT_COLORFILL
+
 // DDBLTFX
 struct BltFx {
     std::uint32_t size;                      // +0x00

@@ -52,6 +52,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -147,51 +148,51 @@ int LogAndPass(const GameText& text) {
 
 // 0x4704f2..0x470506: as the host while the game starts.
 void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
-    __try {
+    S3RE_TRY {
         (self)->SendKillPlayer(self->GetPlayer(id), kAllPlayers, reason);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             LogAndPass(catchText);
         }
-    }
+    } S3RE_END;
 }
 
 void AttachPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
-    __try {
+    S3RE_TRY {
         g_gameSettings->AttachNetPlayerToSlot((self)->GetPlayer(id));
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             LogAndPass(texts::kLobGetPlayerFromId1_5);
         }
-    }
+    } S3RE_END;
 }
 
 // 0x4705d1..0x4705fe: AL 1 for a savegame, else AddNetPlayer's AL.
 std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     std::uint8_t added = 1;
-    __try {
+    S3RE_TRY {
         if (g_gameSettings->IsSavegame() == 0) {
             added = static_cast<std::uint8_t>(g_gameSettings->AddNetPlayer(
                 (self)->GetPlayer(id), kAllPlayers));
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             LogAndPass(texts::kLobGetPlayerFromId2);
         }
-    }
+    } S3RE_END;
     return added;
 }
 
 void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPacket* packet) {
-    __try {
+    S3RE_TRY {
         framework::CPlayer* const player = self->GetPlayer(id);
         self->local_player->Send(player, kSendGuaranteed, packet,
                                                                      sizeof(GameSetupPacket));
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             LogAndPass(texts::kLobGetPlayerFromId3);
         }
-    }
+    } S3RE_END;
 }
 
 // 0x470610..0x4708a8: the game setup from the settings.

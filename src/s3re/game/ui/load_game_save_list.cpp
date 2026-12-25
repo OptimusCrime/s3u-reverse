@@ -66,6 +66,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/format.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -165,23 +166,23 @@ constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inline
 void JoinInto(String* target, String* joined, const String* left, const char* right) {
     const std::uint8_t allocator = 0;
     msvc6::Join(joined, left, right);
-    __try {
+    S3RE_TRY {
         msvc6::String_FromSubstr(target, nullptr, joined, 0, kAllChars, &allocator);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             joined->Destroy();
         }
-    }
+    } S3RE_END;
 }
 
 void EraseThenTidy(String* s) {
-    __try {
+    S3RE_TRY {
         msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msg::TidyFree(s);
         }
-    }
+    } S3RE_END;
     s->Tidy(1u);
 }
 
@@ -191,29 +192,29 @@ template <typename Use>
 void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use use) {
     String s;
     msg::StartEmpty(&s, 0);
-    __try {
+    S3RE_TRY {
         if (text != nullptr) {
             msg::BuildMessage(&s, text, 0, held, copy);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msg::TidyFree(&s);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         use(&s);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             s.Destroy();
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&s, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msg::TidyFree(&s);
         }
-    }
+    } S3RE_END;
     s.Tidy(1u);
 }
 
@@ -241,13 +242,13 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
     // (state 9), _Tidy_free while erased (state 10).
     String path{};
     msvc6::Join(&path, folder, fileName);
-    __try {
+    S3RE_TRY {
         mapFile->Open(&path, kOpenMode);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             path.Destroy();
         }
-    }
+    } S3RE_END;
     EraseThenTidy(&path);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(
         mapFile->GetChunk(kHeaderChunk, 0u));
@@ -342,13 +343,13 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     // 2 and those above it), the pattern likewise (state 6), the map file
     // from its construction to its destructor (state 8).
     JoinInto(&folder, &joinedFolder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-    __try {
+    S3RE_TRY {
         EraseThenTidy(&joinedFolder);
         JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
-        __try {
+        S3RE_TRY {
             EraseThenTidy(&joinedPattern);
             mapFileAt->Construct(0u);
-            __try {
+            S3RE_TRY {
                 auto* names = self->names.Plain();
                 S3RE_CALL(kNamesResize, watcom::StringVector_Resize)(names, nullptr, 0u);
                 names->length = 0;
@@ -371,20 +372,20 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
                     FillRow(self, row, buffer);
                 }
                 list->ScrollTo(0u);
-            } __finally {
+            } S3RE_FINALLY {
                 mapFileAt->Destruct();
-            }
-        } __finally {
-            if (AbnormalTermination()) {
+            } S3RE_END;
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 pattern.Destroy();
             }
-        }
+        } S3RE_END;
         EraseThenTidy(&pattern);  // state 43
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             folder.Destroy();
         }
-    }
+    } S3RE_END;
     EraseThenTidy(&folder);  // state 44
 }
 

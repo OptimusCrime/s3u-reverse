@@ -45,6 +45,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "watcom/except.h"
 #include "watcom/vector_lifetime.h"
 
@@ -181,7 +182,7 @@ void Unwind(const VectorKind& kind, Stage stage, watcom::VectorBase* local, watc
 // its catch(...)).
 void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
     auto* const messages = &session->chatMessages;
-    __try {
+    S3RE_TRY {
         if (local != messages) {  // the inlined operator=
             if (S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
                     local, nullptr, 0) != 0 &&
@@ -194,11 +195,11 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
         S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(
             messages, nullptr, 0);
         messages->length = 0;
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             session->lock->Leave();
         }
-    }
+    } S3RE_END;
     session->lock->Leave();
 }
 
@@ -238,13 +239,13 @@ S3RE_HOOK(0x005c9e20, LobbyClient_CLobbySession_GetPrivateChats, decltype(&Lobby
 s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::ChatMessageVector* result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
-    __try {
+    S3RE_TRY {
         TakeChatMessages(self, &local, result, &stage);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(Chats(), stage, &local, result);
         }
-    }
+    } S3RE_END;
     return result;
 }
 
@@ -253,13 +254,13 @@ s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbySession_TakeC
 s3re::game::lobby::PrivateChatVector* __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* /*edx*/, lobby::PrivateChatVector* result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
-    __try {
+    S3RE_TRY {
         GetPrivateChats(self, &local, result, &stage);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(PrivateChats(), stage, &local, result);
         }
-    }
+    } S3RE_END;
     return result;
 }
 

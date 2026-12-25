@@ -29,6 +29,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -85,7 +86,7 @@ S3RE_HOOK(0x00469310, CMouseSurface_Clear, decltype(&CMouseSurface_Clear), Origi
 void __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
     framework::CLock lock{};  // the scoped Win32::CLock
     lock.Lock(&self->lock);
-    __try {
+    S3RE_TRY {
         SurfaceDesc desc{};
         desc.size = sizeof(SurfaceDesc);
         ddraw::GetSurfaceDescChecked(self, &desc);
@@ -101,11 +102,11 @@ void __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
         // (The original zeroes src_key, +0xb4, a second time after setting the size.)
         std::memset(&self->overlay_fx, 0, sizeof(self->overlay_fx));
         self->overlay_fx.size = sizeof(self->overlay_fx);
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
 }
 
@@ -174,7 +175,7 @@ constexpr std::uint32_t kCapsAlignment = 0x1e;     // DDCAPS_ALIGNBOUNDARYDEST .
 constexpr std::uint32_t kColourKey2000 = 0x2000;
 
 
-int AppNotActiveFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
+int AppNotActiveFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCAppNotActiveExceptionPointerPointer, kAppNotActivePointerPointerName);
     if (!match.matched) {
@@ -187,11 +188,11 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, framework::CException** c
 // 0x46929e..0x4692cc: the overlay update inside its try.
 void UpdateOverlay(CMouseSurface* surface, RECT* source, RECT* clip) {
     framework::CException* caught = nullptr;
-    __try {
+    S3RE_TRY_CATCH {
         surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, &surface->overlay_fx);
-    } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } S3RE_CATCH(AppNotActiveFilter(S3RE_THROWN, &caught)) {
         msvc6::GameOperatorDelete(caught);
-    }
+    } S3RE_CATCH_END
 }
 
 }  // namespace
@@ -318,13 +319,13 @@ std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* sel
     lock.Lock(&self->lock);
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
-    __try {
+    S3RE_TRY {
         self->owner->DDGetCaps(driver, hel);
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     const std::uint32_t caps = driver[kCapsCaps];
     bool supported = (caps & kCapsOverlay) != 0 && driver[kCapsMaxVisibleOverlays] >= 1;
     if (supported && (caps & kCaps4000) != 0 && driver[kCaps88] != 0 && driver[kCaps8C] == 0) {

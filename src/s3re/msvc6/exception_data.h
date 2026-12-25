@@ -42,15 +42,23 @@ struct CatchableTypeArray {
     std::int32_t count;                    // +0x00
     TablePointer<CatchableType> types[1];  // +0x04
 };
+#ifdef _WIN64
+// What a throw needs in standard C++: a function that throws the object at
+// `object` as its own type (msvc6/class_data.cpp; ThrowObject calls it).
+struct ThrowInfo {
+    void (*raise)(void* object);
+};
+#else
 struct ThrowInfo {
     std::uint32_t attributes;                    // +0x00
     TablePointer<void> unwind;                   // +0x04 the thrown object's destructor
     TablePointer<void> forwardCompat;            // +0x08
     TablePointer<CatchableTypeArray> catchable;  // +0x0c
 };
+#endif
 #pragma pack(pop)
 static_assert(sizeof(CatchableType) == 0x1c);
 static_assert(offsetof(CatchableType, size) == 0x14);
-static_assert(sizeof(ThrowInfo) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(ThrowInfo) == 0x10);
 
 }  // namespace s3re::msvc6

@@ -36,6 +36,7 @@
 //   argument order; EAX = this. Called by MapEffect::MakeDrawRecord 0x544100.
 //   (The default constructor 0x5437b0 is in graphics_helpers.cpp.)
 
+#include "game/world_methods.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"

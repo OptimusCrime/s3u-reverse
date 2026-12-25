@@ -59,6 +59,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -179,46 +180,46 @@ bool LadderMapRejected(CGameSetupDialog* self) {
     String first{};  // zeroed: freed safely if a concatenation throws before it is built
     String second{};
     bool notRandom = false;
-    __try {
+    S3RE_TRY {
         String* path = BuildPath(self, &second, &first);
-        __try {
+        S3RE_TRY {
             notRandom =
                 path->CompareText(texts::kRandomMapPath.c_str()) != 0;
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 msg::TidyFree(&first);
             }
-        }
+        } S3RE_END;
         EraseAndTidy(&first);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msg::TidyFree(&second);
         }
-    }
+    } S3RE_END;
     EraseAndTidy(&second);
     if (!notRandom) {
         return false;
     }
     bool rejected = false;
-    __try {
+    S3RE_TRY {
         String* path = BuildPath(self, &first, &second);
-        __try {
+        S3RE_TRY {
             const std::uint32_t checksum =
                 self->map_file->GetChecksum();
             std::uint32_t unusedThis = 0;
             rejected = (S3RE_CALL(kCheckMapChecksum, game::ui::CheckMapChecksum)(&unusedThis, nullptr, path, checksum, kKnownMapKind) &
                         0xff) == 0;
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 msg::TidyFree(&second);
             }
-        }
+        } S3RE_END;
         EraseAndTidy(&second);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msg::TidyFree(&first);
         }
-    }
+    } S3RE_END;
     EraseAndTidy(&first);
     return rejected;
 }
@@ -284,11 +285,11 @@ void ShowEconomicWar(CGameSetupDialog* self) {
     const char* const text = self->graphics->TextAddress(kTextEconomicWar, msg::kAnyRace);
     String message;
     message.FromChars(text, kAllText);
-    __try {
+    S3RE_TRY {
         self->draw_thread->ShowMessageBox(&message, msg::kMessageBoxOk);
-    } __finally {
+    } S3RE_FINALLY {
         message.Destroy();
-    }
+    } S3RE_END;
 }
 
 }  // namespace

@@ -122,6 +122,7 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -415,15 +416,15 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(Group* self, v
 
 lobby::Group::Group() {
     volatile std::int32_t state = -1;
-    __try {
+    S3RE_TRY {
         BuildGroup(this, &state);
         S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
         Clear();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(this, state);
         }
-    }
+    } S3RE_END;
 }
 
 // Purpose: destroys a lobby group record.
@@ -434,13 +435,13 @@ void __fastcall LobbyClient_CGroup_Destroy(Group* self, void* /*edx*/) {
 lobby::Group::~Group() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
     volatile std::int32_t state = -1;
-    __try {
+    S3RE_TRY {
         DestroyGroup(this, &state);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(this, state);
         }
-    }
+    } S3RE_END;
 }
 
 // Purpose: removes a player from the group's player list (probably when
@@ -518,13 +519,13 @@ s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbyClient_GetGroups(lo
     }
     const lobby::GroupVector* const groups = session->GetMember11c();
     ::new (out) GroupList(0, 0);
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kGroupsCopy, watcom::LobbyGroupVector_CopyPart)(out->Plain(), nullptr, groups);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kGroupsResultDestroy, watcom::ElementVectorDestructor_458980)(out->Plain(), nullptr);
         }
-    }
+    } S3RE_END;
     out->grow = groups->grow;
     out->length = out->data != nullptr ? groups->length : 0;
     return result;
@@ -683,17 +684,17 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(Group* gro
 lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String* name_, const msvc6::String* text,
                     std::uint32_t unk2c, const GroupRecord* entry_, const void* data, std::uint32_t size) {
     volatile std::int32_t state = -1;
-    __try {
+    S3RE_TRY {
         BuildFullGroup(this, id_, unk28, name_, text, unk2c, entry_, &state);
         S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
         if ((flags & kFlagAppendBlock) != 0) {
             user_data->AppendBytes(data, size);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(this, state);
         }
-    }
+    } S3RE_END;
 }
 
 // Purpose: copies a lobby group record.
@@ -704,14 +705,14 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(lobby::Group* self,
 
 lobby::Group::Group(const Group& other) {
     volatile std::int32_t state = -1;
-    __try {
+    S3RE_TRY {
         CopyGroup(this, &other, &state);
         S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindCopy(this, state);
         }
-    }
+    } S3RE_END;
 }
 
 namespace {
@@ -785,26 +786,26 @@ void AssignFromEmptyLocal(String* target) {
     local.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
     local.AssignChars(empty, msvc6::detail::Length(empty));
-    __try {
+    S3RE_TRY {
         target->AssignSubstr(&local, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             local.TidyFree();
         }
-    }
+    } S3RE_END;
     local.Tidy(1);
 }
 
 // A record's host name erased (0x407b10 (0, npos); _Tidy(true) 0x401d20 if
 // that throws) and freed.
 void DestroyHost(String* host) {
-    __try {
+    S3RE_TRY {
         host->Erase(0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             host->TidyFree();
         }
-    }
+    } S3RE_END;
     host->Tidy(1);
 }
 
@@ -813,13 +814,13 @@ void DestroyHost(String* host) {
 void AssignDefaultEntry(Group* group, const GroupRecord* info) {
     GroupRecord entry;
     S3RE_CALL(kEntryCopy, Lobby_CGroupEntry_Copy)(&entry, nullptr, info);
-    __try {
+    S3RE_TRY {
         group->entry.address->Assign(entry.address.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(&entry, nullptr);
         }
-    }
+    } S3RE_END;
     CopyEntryFields(&group->entry, &entry);
     DestroyHost(&entry.address->host);
 }
@@ -831,13 +832,13 @@ void AssignDefaultEntry(Group* group, const GroupRecord* info) {
 void ResetEntry(Group* group) {
     GroupRecord info{};
     const GroupRecord* const built = info.ConstructInfo();
-    __try {
+    S3RE_TRY {
         AssignDefaultEntry(group, built);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             S3RE_CALL(kGroupInfoDestroy, DestroyStringMember14_455170)(&info, nullptr);
         }
-    }
+    } S3RE_END;
     DestroyHost(&info.address->host);
 }
 

@@ -133,6 +133,7 @@
 #include "game/net/lobby_group_access.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -298,14 +299,14 @@ constexpr std::uint32_t kChatMessageBytes = 0x20;
 void SendLogout(LobbySession* session) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built = S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(message.get(), nullptr);
-    __try {
+    S3RE_TRY {
         session->connection
             ->SendMessage(session->server, built, kSendLast);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
     message->Destroy();
     session->connection
         ->Update_608ea0(session->server);
@@ -320,14 +321,14 @@ void ClearName(msvc6::String* name, std::uint8_t allocator) {
     temp.Tidy(0);
     (&temp)
         ->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
-    __try {
+    S3RE_TRY {
         name
             ->AssignSubstr(&temp, 0, msvc6::detail::Npos());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             temp.TidyFree();
         }
-    }
+    } S3RE_END;
     temp.Tidy(1);
 }
 
@@ -387,13 +388,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(lobby::LobbySession* s
         return lost;
     }
     session->lock->Enter();
-    __try {
+    S3RE_TRY {
         LogoutUnderSection(session);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             session->lock->Leave();
         }
-    }
+    } S3RE_END;
     return session->lock->Leave();
 }
 
@@ -411,14 +412,14 @@ void RequestText(LobbySession* session, std::uint32_t id) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built =
         S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(message.get(), nullptr, id);
-    __try {
+    S3RE_TRY {
         session->connection
             ->SendMessage(session->server, built, kSendLast);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
     message->Destroy();
 }
 
@@ -480,13 +481,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(lobby::LobbySe
     }
     session->lock->Enter();
     std::uint8_t got = 0;
-    __try {
+    S3RE_TRY {
         got = GetTextUnderSection(session, id, text, arguments);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             session->lock->Leave();
         }
-    }
+    } S3RE_END;
     return (session->lock->Leave() & 0xFFFFFF00u) | got;
 }
 
@@ -551,7 +552,7 @@ std::uint32_t LogDropped(framework::CLMMessageBlock* message) {
     enum class Stage { None, Built, Destroying };
     volatile Stage stage = Stage::None;
     std::uint32_t eax = 0;
-    __try {
+    S3RE_TRY {
         const auto* const string = message->GetAddress()->GetText(&text, 1);
         stage = Stage::Built;
         const char* const chars = string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get();
@@ -559,15 +560,15 @@ std::uint32_t LogDropped(framework::CLMMessageBlock* message) {
                      S3RE_CALL(kMessageSize, Lobby_CLMMessageBlock_GetSize)(message, nullptr), chars);
         stage = Stage::Destroying;
         eax = DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
-    } __finally {
-        if (AbnormalTermination() && stage != Stage::None) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && stage != Stage::None) {
             if (stage == Stage::Destroying) {
                 text.TidyFree();
             } else {
                 text.Destroy();
             }
         }
-    }
+    } S3RE_END;
     return eax;
 }
 
@@ -586,33 +587,33 @@ void SendAddPlayer(LobbySession* session, const lobby::Group* group, const msvc6
     framework::CLMGeneric* const built = S3RE_CALL(kAddPlayerConstruct, Lobby_CLMAddPlayerToGroup_Construct)(
         message.get(), nullptr, groupId, own, a2,
         address, text);
-    __try {
+    S3RE_TRY {
         session->connection
             ->SendMessage(session->server, built, kSendLast);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
     message->Destroy();
 }
 
 void JoinUnderSection(LobbySession* session, const lobby::Group* group, const msvc6::String* a2) {
     msvc6::String name;  // filled by GetName (a hidden result)
     volatile NameStage stage = NameStage::None;
-    __try {
+    S3RE_TRY {
         SendAddPlayer(session, group, a2, &name, &stage);
         stage = NameStage::Destroying;
         DestroyStringInline(&name, SplitBy::GrowAndCopy, EraseEnd::Direct);
-    } __finally {
-        if (AbnormalTermination() && stage != NameStage::None) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && stage != NameStage::None) {
             if (stage == NameStage::Destroying) {
                 name.TidyFree();
             } else {
                 name.Destroy();
             }
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -631,13 +632,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_JoinGroup(lobby::LobbySession
         return lost;
     }
     session->lock->Enter();
-    __try {
+    S3RE_TRY {
         JoinUnderSection(session, group, a2);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             session->lock->Leave();
         }
-    }
+    } S3RE_END;
     return session->lock->Leave();
 }
 
@@ -668,17 +669,17 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, lobby::GroupRec
     const std::uint32_t parentId = g.parent->GetId();
     S3RE_CALL(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct)(message.get(), nullptr, parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
     *stage = GroupStage::Message;
-    __try {
+    S3RE_TRY {
         if ((g.flags & kFlagSizedBlock) != 0) {
             S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(message.get(), nullptr, g.data, g.size);
         }
         session->connection
             ->SendMessage(session->server, message.get(), kSendLast);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
     *stage = GroupStage::Copy;
     message->Destroy();
 }
@@ -708,7 +709,7 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
     lobby::GroupRecord entry;
     msvc6::ObjectBytes<SocketAddress> copy;
     volatile GroupStage stage = GroupStage::None;
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(&entry, nullptr);
         stage = GroupStage::Entry;
         copy->Copy(session->local.get());  // its own address
@@ -726,11 +727,11 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
         DestroyStringInline(&copy->host, SplitBy::Assign, EraseEnd::Eos);
         stage = GroupStage::EntryDestroying;
         DestroyStringInline(&entry.address->host, SplitBy::Assign, EraseEnd::Direct);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindGroupLocals(stage, &entry, copy.get());
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -756,13 +757,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbyS
     }
     const GameGroupArgs g{parent, a2, a3, flags, a5, a6, guid, a8, {a9, a10}, a11, a12, a13, a14};
     session->lock->Enter();
-    __try {
+    S3RE_TRY {
         CreateUnderSection(session, g);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             session->lock->Leave();
         }
-    }
+    } S3RE_END;
     return session->lock->Leave();
 }
 
@@ -809,7 +810,7 @@ void LogLogonTarget(lobby::SocketAddress* element) {
     msvc6::String text;  // filled by 0x5ecee0 (a hidden result)
     enum class Stage { None, Built, Erasing, Built2 };
     volatile Stage stage = Stage::None;
-    __try {
+    S3RE_TRY {
         const auto* const string = element
                                   ->GetText(&text, 1);
         stage = Stage::Built;
@@ -829,15 +830,15 @@ void LogLogonTarget(lobby::SocketAddress* element) {
         }
         stage = Stage::None;
         text.Tidy(1);
-    } __finally {
-        if (AbnormalTermination() && stage != Stage::None) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && stage != Stage::None) {
             if (stage == Stage::Erasing) {
                 text.TidyFree();
             } else {
                 text.Destroy();
             }
         }
-    }
+    } S3RE_END;
 }
 
 // What the logon message carries.
@@ -852,14 +853,14 @@ void SendLogon(LobbySession* session, s3re::game::lobby::SocketAddress* sender, 
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built = S3RE_CALL(kLogonConstruct, Lobby_CLMLogon_Construct)(
         message.get(), nullptr, a.user, a.password, a.version, a.serial);
-    __try {
+    S3RE_TRY {
         session->connection
             ->SendMessage(sender, built, kSendLast);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message->Destroy();
         }
-    }
+    } S3RE_END;
     message->Destroy();
 }
 
@@ -908,13 +909,13 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(lobby::LobbySession* se
     }
     const LogonArgs a{a2, a3, a4, a5};
     session->lock->Enter();
-    __try {
+    S3RE_TRY {
         LogonUnderSection(session, addresses, a);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             session->lock->Leave();
         }
-    }
+    } S3RE_END;
     if (session->logonRetval != kStateLogonStarted) {
         session->protocolPending = 0;
     }

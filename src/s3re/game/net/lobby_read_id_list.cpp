@@ -20,6 +20,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
@@ -102,12 +103,12 @@ void FailCheck(const GameText& expressionText, std::int32_t line) {
     String expression{};
     BuildCheckString(&file, texts::kLobbyFile.c_str());
     BuildCheckString(&expression, expressionText.c_str());
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, line);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);
-    }
+    } S3RE_END;
 }
 
 }  // namespace
@@ -118,7 +119,7 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*
     VectorBase list;
     bool done = false;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(&list, kListCapacity, kListGrow);
-    __try {
+    S3RE_TRY {
         if (self->GetSize() < kFirstId) {
             FailCheck(texts::kIdListHasCount, kLineHasCount);
         }
@@ -137,14 +138,14 @@ VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*
         S3RE_CALL(kVectorCopy, watcom::VectorCopy_5f3cc0)(result, nullptr,
                                                           &list);
         done = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (done) {
             watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
         } else {
             S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(&list,
                                                                     nullptr);
         }
-    }
+    } S3RE_END;
     return result;
 }
 

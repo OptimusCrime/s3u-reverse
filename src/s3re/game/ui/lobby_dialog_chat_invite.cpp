@@ -46,6 +46,7 @@
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
 
@@ -135,16 +136,16 @@ std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
     msvc6::ObjectBytes<lobby::Player> player;
     player->ConstructWithId(id);
     std::uint32_t index = 0xffffffffu;
-    __try {
+    S3RE_TRY {
         std::int32_t found = 0;
         if (self->players.length != 0 && self->players.Find(player.get(), kFindExact, &found) != 0) {
             index = found;
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             player->Destroy();
         }
-    }
+    } S3RE_END;
     player->Destroy();
     return index;
 }
@@ -154,36 +155,36 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
     const std::uint32_t at = ListOf(self->players).FixIndex(index);
     String name;
     self->players.Elements()[at].GetName(&name);
-    __try {
+    S3RE_TRY {
         String question;
         msvc6::Join(&question, &name, texts::kLobbyWantsToChat.c_str());
-        __try {
+        S3RE_TRY {
             msvc6::String_AssignSubstr(message, nullptr, &question, 0, g_stringNpos.get());
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 Destroy(&question);
             }
-        }
-        __try {
+        } S3RE_END;
+        S3RE_TRY {
             msvc6::String_Erase(&question, nullptr, 0, g_stringNpos.get());
             msvc6::String_Tidy(&question, nullptr, 1);  // released inline in the original, the same steps
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 TidyFree(&question);
             }
-        }
-    } __finally {
-        if (AbnormalTermination()) {
+        } S3RE_END;
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&name);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&name, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&name);
         }
-    }
+    } S3RE_END;
     msvc6::String_Tidy(&name, nullptr, 1);
 }
 
@@ -192,13 +193,13 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
     WithSharedLock(self->shared, [&] {
         msvc6::ObjectBytes<lobby::PrivateChat> chat;
         chat->ConstructWithId(id);
-        __try {
+        S3RE_TRY {
             self->shared->lobby_client->AnswerPrivateChat(chat.get(), yes ? 1u : 0u);
-        } __finally {
-            if (AbnormalTermination()) {
+        } S3RE_FINALLY {
+            if (S3RE_UNWINDING) {
                 chat->Destroy();
             }
-        }
+        } S3RE_END;
         chat->Destroy();
     });
 }
@@ -223,7 +224,7 @@ void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std:
     String message;
     message.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&message, nullptr, 0);
-    __try {
+    S3RE_TRY {
         TakeFirst(self, &request);
         const std::uint32_t index =
             FindPlayer(self, request.GetId());
@@ -233,18 +234,18 @@ void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std:
         if (answer == kAnswerYes) {
             self->OpenPrivateChat(request.GetId(), kAnswerYes);
         }
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Destroy(&message);
         }
-    }
-    __try {
+    } S3RE_END;
+    S3RE_TRY {
         msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             TidyFree(&message);
         }
-    }
+    } S3RE_END;
     message.Tidy(1u);
 }
 

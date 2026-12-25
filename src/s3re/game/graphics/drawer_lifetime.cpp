@@ -41,6 +41,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -85,14 +86,14 @@ T* NewConstructed(T*(__fastcall* constructor)(T* self, void* edx)) {
     }
     bool constructed = false;
     T* object = nullptr;
-    __try {
+    S3RE_TRY {
         object = constructor(static_cast<T*>(block), nullptr);
         constructed = true;
-    } __finally {
+    } S3RE_FINALLY {
         if (!constructed) {
             msvc6::GameOperatorDelete(block);
         }
-    }
+    } S3RE_END;
     return object;
 }
 

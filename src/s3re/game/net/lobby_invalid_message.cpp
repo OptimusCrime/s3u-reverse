@@ -21,6 +21,7 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -93,12 +94,12 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromText, nullptr, 1);
     }
-    __try {
+    S3RE_TRY {
         S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, kLineInvalid);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);
-    }
+    } S3RE_END;
 }
 
 using InvalidMessageFn = decltype(&Lobby_CLMMessageHandler_OnInvalidMessage);

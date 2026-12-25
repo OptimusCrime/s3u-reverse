@@ -52,6 +52,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -178,7 +179,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                                                        std::int32_t index) {
     Frame frame;
     volatile int state = -1;
-    __try {
+    S3RE_TRY {
         frame.chosen.allocator = static_cast<std::uint8_t>(index);
         msvc6::String_Tidy(&frame.chosen, nullptr, 0);
         state = 0;
@@ -276,11 +277,11 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
         state = 23;
         msvc6::String_Erase(&frame.chosen, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&frame.chosen, nullptr, 1);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindFrame(frame, state);
         }
-    }
+    } S3RE_END;
     return 0;
 }
 

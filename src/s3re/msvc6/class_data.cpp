@@ -22,17 +22,31 @@
 #include "msvc6/exception.h"
 #include "thirdparty/paintlib_layout.h"
 
-#include <typeinfo>
+#include "msvc6/exception_data.h"
+#include "msvc6/try_finally.h"
 
-// The compiler's intrinsic (declared in <exception> too): the throw info `throw value` uses.
-template <typename T>
-void* __GetExceptionInfo(T);
+#include <type_traits>
+#include <typeinfo>
 
 namespace s3re::game {
 
+// Throws the object at `object` (the caller's bytes: gone once the copy is thrown).
 template <typename T>
-static std::uintptr_t ThrowInfoOf(T* value) {
-    return reinterpret_cast<std::uintptr_t>(__GetExceptionInfo(*value));
+[[noreturn]] static void Raise(void* object) {
+    T& thrown = *static_cast<T*>(object);
+    if constexpr (std::is_class_v<T>) {
+        auto destroy = [&](bool) { thrown.~T(); };
+        msvc6::FinallyGuard guard(destroy);
+        throw T(thrown);
+    } else {
+        throw thrown;
+    }
+}
+
+template <typename T>
+static std::uintptr_t ThrowInfoOf(T*) {
+    static constexpr msvc6::ThrowInfo kInfo{&Raise<T>};
+    return reinterpret_cast<std::uintptr_t>(&kInfo);
 }
 
 std::uintptr_t ClassData_0x66a698() { return ThrowInfoOf<::s3re::game::framework::CDirectDrawException*>(nullptr); }

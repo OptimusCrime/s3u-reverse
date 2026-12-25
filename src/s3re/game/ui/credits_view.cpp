@@ -40,6 +40,7 @@
 // EAX of Draw and FileData is not used by the callers; Load's AL neither
 // (CreditsView::Init).
 
+#include "msvc6/catch_match.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/layout.h"
@@ -56,6 +57,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/exception_record.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -217,13 +219,19 @@ struct CaughtNote {
     void* object;
 };
 
-int NoteCmyException(const EXCEPTION_POINTERS* pointers, CaughtNote* note) {
-    const EXCEPTION_RECORD* record = pointers->ExceptionRecord;
+int NoteCmyException(msvc6::Thrown record, CaughtNote* note) {
+#ifdef _WIN64
+    if (record->credits != nullptr) {
+        note->cmy = true;
+        note->object = record->credits;
+    }
+#else
     if (record->ExceptionCode == kCppException && record->NumberParameters >= 3 &&
         msvc6::ExceptionPointer<const msvc6::ThrowInfo>(record->ExceptionInformation[2]) == throw_info::kCmyException) {
         note->cmy = true;
         note->object = msvc6::ExceptionPointer<void>(record->ExceptionInformation[1]);
     }
+#endif
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -288,17 +296,17 @@ void FreeOwner(FileData* owner) {
 // Purpose: Reads a whole file into memory (the credits text).
 s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
     Msvc6File* const file = S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(name, texts::kReadMode.c_str());
-    __try {
+    S3RE_TRY {
         if (file == nullptr) {
             ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(),
                               kLineFileMissing);
         }
         ReadFileData(self, file);
-    } __finally {
-        if (_abnormal_termination() && file != nullptr) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && file != nullptr) {
             Fclose(file);  // the FileHandle owner
         }
-    }
+    } S3RE_END;
     Fclose(file);
     return self;
 }
@@ -315,14 +323,14 @@ std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx
     if (owner != nullptr) {
         owner->bytes = nullptr;
     }
-    __try {
+    S3RE_TRY {
         CaughtNote note{false, nullptr};
         LoadState state{};
-        __try {
-            __try {
+        S3RE_TRY_CATCH {
+            S3RE_TRY {
                 TokenizeFile(self, &owner, file, dc, width, height, state);
-            } __finally {
-                if (_abnormal_termination()) {
+            } S3RE_FINALLY {
+                if (S3RE_UNWINDING) {
                     if (state.fontSaved) {
                         RestoreFont(dc, state);
                     }
@@ -334,9 +342,9 @@ std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx
                             note.object, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
                     }
                 }
-            }
-        } __except (NoteCmyException(GetExceptionInformation(), &note)) {
-        }
+            } S3RE_END;
+        } S3RE_CATCH(NoteCmyException(S3RE_THROWN, &note)) {
+        } S3RE_CATCH_END
         RestoreFont(dc, state);
         FreeScanner(state);
         Scroller* scroller = static_cast<Scroller*>(msvc6::GameOperatorNew(sizeof(Scroller)));
@@ -346,9 +354,9 @@ std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx
                 &self->layout, self->layout.frameLimit);
         }
         self->scroller = scroller;
-    } __finally {
+    } S3RE_FINALLY {
         FreeOwner(owner);  // the FileData owner (state 0), also after a throw
-    }
+    } S3RE_END;
     return 1;
 }
 
@@ -389,17 +397,17 @@ void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurf
     ddraw::GetDCChecked(self->surface, &dc);
     msvc6::String path;
     PathState state = PathState::None;
-    __try {
+    S3RE_TRY {
         LoadText(self, dc, &path, &state);
-    } __finally {
-        if (_abnormal_termination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             if (state == PathState::Built) {
                 path.Destroy();
             } else if (state == PathState::Erasing) {
                 path.TidyFree();
             }
         }
-    }
+    } S3RE_END;
     ddraw::ReleaseDCChecked(self->surface, dc);
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;

@@ -77,6 +77,7 @@
 #include "test/scene.h"
 #include "game/call.h"
 #include "game/fileformats/map_file_test_support.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -155,13 +156,13 @@ int UnwindNames(CConnectionShortcut* shortcut) {
 }
 
 void CopyConnectionUnwindingNames(CConnectionShortcut* shortcut, const void* data, std::uint32_t line) {
-    __try {
+    S3RE_TRY {
         CopyConnection(shortcut, data, line);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             UnwindNames(shortcut);
         }
-    }
+    } S3RE_END;
 }
 
 void DeleteBlock(void* block) { msvc6::GameOperatorDelete(block); }

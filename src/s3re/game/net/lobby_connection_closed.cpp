@@ -58,6 +58,7 @@
 #include "game/net/lobby_group_access.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/try_finally.h"
 
 #include <windows.h>
 
@@ -287,7 +288,7 @@ void Unwind(Frame& f) {
 
 void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
           std::uint32_t reason) {
-    __try {
+    S3RE_TRY {
         f.player->Construct();
         f.stage = kPlayer;
         lobby::SocketAddress* const socket = msvc6::DynamicCast<lobby::SocketAddress>(
@@ -309,11 +310,11 @@ void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::u
         }
         f.stage = kNone;
         f.player->Destroy();
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             Unwind(f);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

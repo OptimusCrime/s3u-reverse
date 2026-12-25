@@ -39,6 +39,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -178,13 +179,13 @@ std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*ed
     serial.allocator = 0;  // an uninitialized stack byte in the original (header)
     serial.Tidy(0);
     bool result = false;
-    __try {
+    S3RE_TRY {
         result = CheckSerial(menu, &serial);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             serial.Destroy();
         }
-    }
+    } S3RE_END;
     Free(&serial);
     return result ? 1 : 0;
 }

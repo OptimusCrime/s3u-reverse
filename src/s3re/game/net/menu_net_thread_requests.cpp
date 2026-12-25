@@ -43,6 +43,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -161,18 +162,18 @@ void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, ms
     thread->session->Connect(shortcut.get());
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
-    __try {
+    S3RE_TRY {
         MenuSharedData* const shared = thread->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         ClearSessions(shared, [](framework::CRunningSession* entry) { entry->name.Destroy(); });
         ClearPointers(shared);
         thread->shared->last_error = 0;
         thread->shared->status_text = kStatusConnectionOpen;
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     thread->shared->EndNetOperation(0);
     shortcut->Destroy();
@@ -183,7 +184,7 @@ void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, ms
 void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, framework::CRunningSession session) {
     framework::CLock lock{};
     lock.Lock(self->shared->GetLock());
-    __try {
+    S3RE_TRY {
         self->chosen.desc = session.desc;
         self->chosen.name.AssignSubstr(&session.name, 0, g_stringNpos.get());
         MenuSharedData* const shared = self->shared;
@@ -194,11 +195,11 @@ void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, fra
         ClearPointers(shared);
         self->shared->last_error = 0;
         self->shared->status_text = kStatusSessionSelected;
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     // 0x460547..0x4605cb: the argument's string destroyed (inlined ~string).
     msvc6::String& name = session.name;

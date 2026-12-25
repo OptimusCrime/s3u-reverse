@@ -35,6 +35,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -137,25 +138,25 @@ void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::ui
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
-    __try {
+    S3RE_TRY {
         (menu->draw_thread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             message.Destroy();
         }
-    }
+    } S3RE_END;
     Free(&message);
     String label;
     SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
-    __try {
+    S3RE_TRY {
         button->SetText(&label);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             label.Destroy();
         }
-    }
+    } S3RE_END;
     Free(&label);
 }
 

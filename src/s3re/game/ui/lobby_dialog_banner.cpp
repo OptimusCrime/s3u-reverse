@@ -49,6 +49,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_record.h"
 #include "msvc6/string.h"
+#include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -127,16 +128,19 @@ struct CaughtText {
     msvc6::ObjectBytes<thirdparty::CTextException> copy;
 };
 
-int CopyTextException(const EXCEPTION_POINTERS* info, CaughtText* out) {
-    const EXCEPTION_RECORD* record = info->ExceptionRecord;
+int CopyTextException(msvc6::Thrown record, CaughtText* out) {
     // Matched like a pointer catch, but the object is the thrown one itself.
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCTextException, kTextExceptionName);
     if (match.matched && !out->matched) {
         out->matched = true;
-        S3RE_CALL(fn::kTextExceptionCopy, thirdparty::CTextException_CopyConstruct)(
-            out->copy.get(), nullptr,
-            msvc6::ExceptionPointer<const thirdparty::CTextException>(record->ExceptionInformation[1]));
+#ifdef _WIN64
+        const auto* const text = record->text;
+#else
+        const auto* const text =
+            msvc6::ExceptionPointer<const thirdparty::CTextException>(record->ExceptionInformation[1]);
+#endif
+        S3RE_CALL(fn::kTextExceptionCopy, thirdparty::CTextException_CopyConstruct)(out->copy.get(), nullptr, text);
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -197,10 +201,10 @@ void OnTextException(CLobbyDialog* self, thirdparty::CTextException* caught) {
 
 // The try block with a filter that only builds the catch object.
 void LoadWithCopy(CLobbyDialog* self, Frame& f, CaughtText* caught) {
-    __try {
+    S3RE_TRY_CATCH {
         LoadIntoSurface(self, f);
-    } __except (CopyTextException(GetExceptionInformation(), caught)) {
-    }
+    } S3RE_CATCH(CopyTextException(S3RE_THROWN, caught)) {
+    } S3RE_CATCH_END
 }
 
 // try { } catch (CTextException e): a C++ catch (...) of our compiler, so
@@ -223,14 +227,14 @@ void TryLoad(CLobbyDialog* self, Frame& f) {
 }
 
 void LoadBanner(CLobbyDialog* self, Frame& f) {
-    __try {
+    S3RE_TRY {
         S3RE_CALL(fn::kAnyBmpConstruct, thirdparty::CAnyBmp_Construct)(f.bmp.get(), nullptr);
         f.bmpBuilt = true;
         S3RE_CALL(fn::kPngDecoderConstruct, thirdparty::CPNGDecoder_Construct)(f.decoder.get(), nullptr);
         f.decoderBuilt = true;
         TryLoad(self, f);
-    } __finally {
-        if (AbnormalTermination() && f.pathBuilt) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING && f.pathBuilt) {
             msvc6::String_Destroy(&f.path, nullptr);
         }
         if (f.decoderBuilt) {
@@ -239,7 +243,7 @@ void LoadBanner(CLobbyDialog* self, Frame& f) {
         if (f.bmpBuilt) {
             S3RE_CALL(fn::kAnyBmpDestroy, thirdparty::CAnyBmp_Destroy)(f.bmp.get(), nullptr);
         }
-    }
+    } S3RE_END;
 }
 
 }  // namespace

@@ -59,6 +59,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -126,13 +127,13 @@ void ThrowOutOfMemory(const char* name, std::uint32_t line) {
 template <typename Dialog, typename... Args>
 Dialog* ConstructDialog(void* memory, Args... args) {
     Dialog* dialog = nullptr;
-    __try {
+    S3RE_TRY {
         dialog = static_cast<Dialog*>(memory)->Construct(args...);
-    } __finally {
-        if (AbnormalTermination()) {
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(memory);
         }
-    }
+    } S3RE_END;
     return dialog;
 }
 
@@ -217,11 +218,11 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
 void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender) {
     String serial{};
     framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
-    __try {
+    S3RE_TRY {
         LogOn(self, &serial, sender);
-    } __finally {
+    } S3RE_FINALLY {
         msvc6::String_Destroy(&serial, nullptr);
-    }
+    } S3RE_END;
 }
 
 using LogOnFn = decltype(&CLogonDialog_LogOn);

@@ -79,6 +79,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "game/framework/running_session.h"
+#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -234,7 +235,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     framework::CLock lock{};
     lock.Lock(thread.shared->GetLock());
     Snapshot s{};
-    __try {
+    S3RE_TRY {
         MenuSharedData& shared = (*thread.shared);
         s.state = shared.net_state;
         s.requested = shared.requested_state;
@@ -249,11 +250,11 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
         if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
             shared.status_text = kStatusConnected;
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 5
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 5
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     return s;
 }
@@ -381,18 +382,18 @@ void PulseMenus(menus::CNetThread& thread, std::uint8_t allocator) {
 void UpdateSession(menus::CNetThread& thread) {
     framework::CLock lock{};
     lock.Lock(thread.shared->GetLock());
-    __try {
+    S3RE_TRY {
         const MenuSharedData& shared = (*thread.shared);
         if (shared.online != 0 &&
             static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) !=
                 0) {
             thread.shared->lobby_manager->Update(1);
         }
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 17
+    } S3RE_FINALLY {
+        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 17
             lock.Unlock();
         }
-    }
+    } S3RE_END;
     lock.Unlock();
     thread.PollSession();
     thread.SendTypedKeys();
