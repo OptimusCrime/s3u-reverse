@@ -58,6 +58,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
+#include "system/clock.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -78,7 +79,7 @@ constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kStateStart = 0;
 constexpr std::uint32_t kStateConnecting = 1;
 
-std::uint32_t Now() { return g_importTimeGetTime.get()(); }
+std::uint32_t Now() { return Milliseconds(); }
 
 }  // namespace
 

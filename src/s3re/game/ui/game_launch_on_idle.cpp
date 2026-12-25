@@ -75,6 +75,8 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/format.h"
@@ -356,10 +358,10 @@ void AcknowledgeError(CGameLaunchDialog* self) {
         void* const handle = self->shared->net_to_event->handle;
         String location{};
         bool built = false;
-        if (g_importPulseEvent.get()(handle) == 0) {
+        if (PulseSignal(handle) == 0) {
             location.FromChars(texts::kEmpty.c_str(), kAll);
             built = true;
-            const std::uint32_t lastError = g_importGetLastError.get()();
+            const std::uint32_t lastError = LastSystemError();
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
                                                                texts::kSynchronizeIpp.c_str(), kPulseEventLine,
                                                                lastError, &location);

@@ -79,6 +79,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/program.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -192,7 +193,7 @@ void TakeMapName(GameSettings* self, const char* name) {
 // Step 5 without chunk 0x1a: a new GUID; a failure throws (0x432e36..0x432f37;
 // NewGame's 0x431b80..0x431c89 is the same code).
 void CreateGameGuid(GameSettings* self, std::uint32_t line) {
-    if (g_importCoCreateGuid.get()(&self->game_guid) >= 0) {
+    if (NewUniqueNumber(&self->game_guid) >= 0) {
         return;
     }
     LocalString error;
@@ -205,7 +206,7 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
         copy.Free();
         empty.Free();
     }
-    const std::int32_t result = g_importCoCreateGuid.get()(&self->game_guid);
+    const std::int32_t result = NewUniqueNumber(&self->game_guid);
     using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::int32_t result,
                                       const msvc6::String* message);
     S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,

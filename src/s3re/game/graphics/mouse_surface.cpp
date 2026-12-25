@@ -31,6 +31,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
+#include "system/drawing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -295,7 +296,7 @@ void __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* /*edx*
     cursor.right = self->rect[2] + cursor.left;
     cursor.bottom = self->rect[3] + cursor.top;
     PixelRect clip;
-    g_importIntersectRect.get()(&clip, &cursor, self->target_rect);
+    IntersectRectangles(&clip, &cursor, self->target_rect);
     PixelRect source;
     source.left = self->rect[0] - clip.left + cursor.left;
     source.top = self->rect[1] - clip.top + cursor.top;

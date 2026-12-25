@@ -226,6 +226,8 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/clock.h"
+#include "system/threads.h"
 #include "test/difftest.h"
 #include "test/callee_stub.h"
 #include "test/scene.h"
@@ -1440,12 +1442,12 @@ std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetS
                                                             std::uint32_t flags) {
     CGameNetSession* const session = self;
     std::uint8_t found = 0;
-    const std::uint32_t start = g_importTimeGetTime.get()();
+    const std::uint32_t start = Milliseconds();
     std::memcpy(&session->findInstance, &desc->instance, sizeof(framework::Guid));
     session->found = 0;
     DebugLog(texts::kNetStartFindSession);
     for (;;) {
-        if (g_importTimeGetTime.get()() - start >= kFindSessionMilliseconds) {
+        if (Milliseconds() - start >= kFindSessionMilliseconds) {
             ThrowIfFailed(
                 session->play->EnumSessions(desc, 0, kEnumSessionsCallback, session, flags | kEnumSessionsStopAsync),
                 texts::kDPEnumSessions);
@@ -1457,7 +1459,7 @@ std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetS
         if (found != 0) {
             break;
         }
-        g_importSleep.get()(kFindSessionPollMilliseconds);
+        PauseThread(kFindSessionPollMilliseconds);
     }
     DebugLog(texts::kNetStopFindSession, found);
     if (found != 0) {

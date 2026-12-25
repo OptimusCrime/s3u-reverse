@@ -116,7 +116,7 @@ Fn CallAt(std::uintptr_t address) {
 
 std::uint32_t CreateMessageQueue() {
     alignas(void*) std::uint8_t message[kMessageBytes];
-    return static_cast<std::uint32_t>(g_importPeekMessageA.get()(message, nullptr, 0, 0, kPeekNoRemove));
+    return static_cast<std::uint32_t>(LookForMessage(message, nullptr, 0, 0, kPeekNoRemove));
 }
 
 // Throws the value `thrown` points at.

@@ -63,6 +63,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -184,8 +185,7 @@ S3RE_HOOK(0x00604410, Lobby_CTimeStamp_Now, decltype(&Lobby_CTimeStamp_Now), Ori
 
 // Purpose: Stamps an object with the current time (ms).
 lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* /*edx*/) {
-    const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
-    self->ms = timeGetTimeImport();
+    self->ms = Milliseconds();
     return self;
 }
 

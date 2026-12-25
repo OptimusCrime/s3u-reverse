@@ -66,6 +66,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
+#include "system/drawing.h"
 #include "system/fonts.h"
 #include "watcom/value_vectors.h"
 #include "game/ui/screen_element_layout.h"
@@ -133,35 +134,35 @@ constexpr std::int32_t kWholeText = -1;                 // DrawTextA's length: u
 // the callers' own lines).
 void SelectClipBox(DeviceContext dc, const PixelRect& box, std::uint32_t lineRegion, std::uint32_t lineSelect,
                    std::uint32_t lineDelete, std::uint8_t allocator) {
-    void* region = g_importCreateRectRgn.get()(box.left, box.top, box.right, box.bottom);
+    void* region = NewDrawingArea(box.left, box.top, box.right, box.bottom);
     if (region == nullptr) {
         ThrowVerify(texts::kRegionNotNull, lineRegion, allocator);
     }
-    if (g_importSelectClipRgn.get()(dc, region) == kRegionError) {
+    if (DrawOnlyInside(dc, region) == kRegionError) {
         ThrowVerify(texts::kRetvalNotError, lineSelect, allocator);
     }
-    if (g_importDeleteObject.get()(region) == 0) {
+    if (DropDrawingObject(region) == 0) {
         ThrowVerify(texts::kVerifyRetval, lineDelete, allocator);
     }
 }  // the text box is this much narrower on each side
 
 void SelectFontChecked(DeviceContext dc, void* font, const char* expression, std::uint32_t line,
                        std::uint8_t allocator) {
-    if (g_importSelectObject.get()(dc, font) == nullptr) {
+    if (UseForDrawing(dc, font) == nullptr) {
         ThrowVerify(expression, line, allocator);
     }
 }
 
 void TextColourChecked(DeviceContext dc, std::uint32_t colour, const char* expression, std::uint32_t line,
                        std::uint8_t allocator) {
-    if (g_importSetTextColor.get()(dc, colour) == kClrInvalid) {
+    if (SetTextColour(dc, colour) == kClrInvalid) {
         ThrowVerify(expression, line, allocator);
     }
 }
 
 void DrawLabelText(DeviceContext dc, const ui::CStaticText* label, PixelRect* box) {
     if (label->text.len != 0) {
-        g_importDrawTextA.get()(dc, Chars(label->text), static_cast<std::int32_t>(label->text.len), box, label->format);
+        DrawTextInside(dc, Chars(label->text), static_cast<std::int32_t>(label->text.len), box, label->format);
     }
 }
 
@@ -173,14 +174,14 @@ DeviceContext __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*,
                                                      std::int32_t top, std::int32_t right, std::int32_t bottom) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(surface, &dc);
-    void* region = g_importCreateRectRgn.get()(left, top, right, bottom);
+    void* region = NewDrawingArea(left, top, right, bottom);
     if (region == nullptr) {
         ThrowVerify(texts::kRegionNotNull, kLineClipRegion, msvc6::AllocatorByteFrom(surface));
     }
-    if (g_importSelectClipRgn.get()(dc, region) == kRegionError) {
+    if (DrawOnlyInside(dc, region) == kRegionError) {
         ThrowVerify(texts::kRetvalNotError, kLineSelectClip, msvc6::AllocatorByteFrom(surface));
     }
-    if (g_importDeleteObject.get()(region) == 0) {
+    if (DropDrawingObject(region) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDeleteRegion, msvc6::AllocatorByteFrom(surface));
     }
     return dc;
@@ -195,7 +196,7 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, framework
     PixelRect box{rect.left + kTextInset, rect.top, rect.right - kTextInset, rect.bottom};
     Intersect(&box, box, *clip);
     const DeviceContext dc = GetClippedDC(self, surface, *clip);
-    if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
+    if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineStaticBkMode, allocator);
     }
 
@@ -248,7 +249,7 @@ std::int32_t __fastcall CTextView_Draw(ui::ElementThis<ui::CTextView>* self, voi
     const DeviceContext dc = GetClippedDC(element, surface, *clip);
     if (!IsEmpty(box)) {
         SelectClipBox(dc, box, kLineViewRegion, kLineViewSelectClip, kLineViewDeleteRegion, msvc6::AllocatorByteFrom(surface));
-        if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
+        if (SetPaperMode(dc, kTransparent) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineViewBkMode, msvc6::AllocatorByteFrom(surface));
         }
         SelectFontChecked(dc, Font(kFontStaticText), texts::kSelectStaticTextFont, kLineViewFont, msvc6::AllocatorByteFrom(surface));
@@ -260,7 +261,7 @@ std::int32_t __fastcall CTextView_Draw(ui::ElementThis<ui::CTextView>* self, voi
         PixelRect area{client.left, static_cast<std::int32_t>(static_cast<std::uint32_t>(client.top) - scrolled), client.right,
                        client.bottom};
         const auto& text = view->text;
-        g_importDrawTextA.get()(dc, Chars(text), kWholeText, &area, view->format);
+        DrawTextInside(dc, Chars(text), kWholeText, &area, view->format);
     }
     return element->ReleaseDC(surface, dc);
 }
@@ -296,7 +297,7 @@ std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void*
     const DeviceContext dc = GetClippedDC(element, surface, *clip);
     if (!IsEmpty(box)) {
         SelectClipBox(dc, box, kLineListRegion, kLineListSelectClip, kLineListDeleteRegion, 0);
-        if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
+        if (SetPaperMode(dc, kTransparent) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineListBkMode, 0);
         }
         watcom::StringVector& items = *watcom::StringVectorOf(&list->items);
@@ -320,7 +321,7 @@ std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void*
             const char* text = Chars(*items.At(first + row));
             const PixelRect& itemRect = list->text_rect;
             const std::uint32_t y = list->line_height * row + static_cast<std::uint32_t>(itemRect.top);
-            if (g_importTextOutA.get()(dc, itemRect.left, static_cast<std::int32_t>(y), text,
+            if (DrawTextAt(dc, itemRect.left, static_cast<std::int32_t>(y), text,
                                        static_cast<std::int32_t>(length)) == 0) {
                 ThrowVerify(texts::kVerifyRetval, kLineItemText, 0);
             }
@@ -345,7 +346,7 @@ constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn wi
 constexpr std::int32_t kPressedShift = 2;          // the text moves this far while pressed or checked
 
 void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const msvc6::String& text, std::uint32_t line) {
-    if (g_importTextOutA.get()(dc, x, y, Chars(text), static_cast<std::int32_t>(text.len)) == 0) {
+    if (DrawTextAt(dc, x, y, Chars(text), static_cast<std::int32_t>(text.len)) == 0) {
         ThrowVerify(texts::kVerifyRetval, line, 0);
     }
 }
@@ -365,17 +366,17 @@ std::int32_t __fastcall CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self,
     button->CImageButton::Draw(surface, area, b);
     ui::CScreenElement* const element = button->Element();
     const DeviceContext dc = GetClippedDC(element, surface, *area);
-    if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
+    if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonBkMode, 0);
     }
     SelectFontChecked(dc, Font(button->style), texts::kSelectFontId, kLineButtonFont, 0);
     const auto& text = button->text;
     PixelSize extent;
-    if (g_importGetTextExtentPoint32A.get()(dc, Chars(text), static_cast<std::int32_t>(text.len), &extent) == 0) {
+    if (MeasureText(dc, Chars(text), static_cast<std::int32_t>(text.len), &extent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonExtent, 0);
     }
     FontMetrics metrics;
-    if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
+    if (MeasureFont(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineButtonMetrics, 0);
     }
     std::int32_t x = static_cast<std::int32_t>(

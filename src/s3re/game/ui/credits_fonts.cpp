@@ -37,6 +37,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
+#include "system/drawing.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -144,7 +145,7 @@ void __stdcall Credits_TextStyle_CreateFont(TextStyle* style) {
         ThrowCmyException(texts::kFontTakenTwice.c_str(), kLineFontTaken);
     }
     const std::uint32_t flags = style->flags;
-    *style->font = g_importCreateFontA.get()(style->height, 0, 0, 0,
+    *style->font = NewFont(style->height, 0, 0, 0,
                                              (flags & kBold) != 0 ? kWeightBold : kWeightNormal, flags & kItalic,
                                              flags & kUnderline, 0, 0, 0, 0, kNonAntialiasedQuality, kVariablePitch,
                                              style->face);
@@ -191,14 +192,14 @@ void __fastcall Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void*
             &self->style);
     }
     self->style.font = entry->font;
-    g_importSelectObject.get()(dc, *self->style.font);
+    UseForDrawing(dc, *self->style.font);
     Size size;
-    if (g_importGetTextExtentPoint32A.get()(dc, self->text, static_cast<std::int32_t>(std::strlen(self->text)),
+    if (MeasureText(dc, self->text, static_cast<std::int32_t>(std::strlen(self->text)),
                                             &size) == 0) {
         ThrowCmyException(texts::kWindowsRefuses.c_str(), kLineTextExtent);
     }
     TextMetrics metrics;
-    if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
+    if (MeasureFont(dc, &metrics) == 0) {
         ThrowCmyException(texts::kWindowsRefuses.c_str(), kLineTextMetrics);
     }
     self->width = size.cx;
@@ -210,22 +211,22 @@ void __fastcall Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void*
 void __fastcall Credits_TextStueck_Draw(TextPiece* self, void* /*edx*/, void* dc, void** current) {
     void* const font = *self->style.font;
     if (font != *current) {
-        g_importSelectObject.get()(dc, font);
+        UseForDrawing(dc, font);
         *current = font;
     }
     const std::int32_t y = self->y;
     const std::uint32_t colour = self->style.color;
     const std::int32_t x = self->x;
     const char* const text = self->text;
-    g_importSetBkMode.get()(dc, kTransparent);
-    g_importSetTextColor.get()(dc, colour);
-    g_importTextOutA.get()(dc, x, y, text, static_cast<std::int32_t>(std::strlen(text)));
+    SetPaperMode(dc, kTransparent);
+    SetTextColour(dc, colour);
+    DrawTextAt(dc, x, y, text, static_cast<std::int32_t>(std::strlen(text)));
 }
 
 // Purpose: Draws the credits text at its scroll position into a rectangle
 // of the screen (only the pieces that overlap it).
 void __fastcall Credits_Scroller_Draw(Scroller* self, void* /*edx*/, void* dc, const std::int32_t* rect) {
-    void* const previous = g_importGetCurrentObject.get()(dc, kObjFont);
+    void* const previous = UsedForDrawing(dc, kObjFont);
     void* current = previous;
     for (TextPiece* piece = self->layout->head->next; piece != nullptr; piece = piece->next) {
         piece->y += Ftol(self->offset);
@@ -238,7 +239,7 @@ void __fastcall Credits_Scroller_Draw(Scroller* self, void* /*edx*/, void* dc, c
         piece->y -= Ftol(self->offset);
     }
     if (previous != nullptr) {
-        g_importSelectObject.get()(dc, previous);
+        UseForDrawing(dc, previous);
     }
 }
 

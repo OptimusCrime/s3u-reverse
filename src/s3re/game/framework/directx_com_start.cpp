@@ -34,6 +34,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -75,12 +76,12 @@ using CoInitializeExFn = std::int32_t(__stdcall*)(void* reserved, std::uint32_t 
 
 // VERIFY(hKernel != NULL), then CoInitializeEx or, without it, CoInitialize.
 std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
-    void* const ole32 = g_importGetModuleHandleA.get()(texts::kOle32.c_str());
+    void* const ole32 = LoadedLibrary(texts::kOle32.c_str());
     if (ole32 == nullptr) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
@@ -88,11 +89,11 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     const auto coInitializeEx =
-        framework::ProcedureAs<CoInitializeExFn>(g_importGetProcAddress.get()(ole32, texts::kCoInitializeEx.c_str()));
+        framework::ProcedureAs<CoInitializeExFn>(FunctionInLibrary(ole32, texts::kCoInitializeEx.c_str()));
     if (coInitializeEx != nullptr) {
         return static_cast<std::uint32_t>(coInitializeEx(nullptr, 0));
     }
-    return static_cast<std::uint32_t>(g_importCoInitialize.get()(nullptr));
+    return static_cast<std::uint32_t>(StartComponents(nullptr));
 }
 
 }  // namespace

@@ -18,20 +18,11 @@ static_assert(kErrorFileNotFound == ERROR_FILE_NOT_FOUND && kErrorPathNotFound =
               kErrorNoMoreFiles == ERROR_NO_MORE_FILES);
 static_assert(kNoAttributes == INVALID_FILE_ATTRIBUTES && kFileReadOnly == FILE_ATTRIBUTE_READONLY);
 
-std::uint32_t LastSystemError() { return GetLastError(); }
-void SetLastSystemError(std::uint32_t error) { SetLastError(error); }
-
-bool RenameFile(const char* oldName, const char* newName) { return MoveFileA(oldName, newName) != 0; }
-bool MakeFolder(const char* path) { return CreateDirectoryA(path, nullptr) != 0; }
 std::uint32_t FileAttributes(const char* path) { return GetFileAttributesA(path); }
 
-void* FindFirstFileLike(const char* pattern, FoundFile* found) {
-    return FindFirstFileA(pattern, reinterpret_cast<WIN32_FIND_DATAA*>(found));
-}
 bool FindNextFileLike(void* search, FoundFile* found) {
     return FindNextFileA(search, reinterpret_cast<WIN32_FIND_DATAA*>(found)) != 0;
 }
-bool EndFileSearch(void* search) { return FindClose(search) != 0; }
 
 std::vector<std::uint8_t> ReadWholeFile(const std::string& path) {
     std::vector<std::uint8_t> bytes;
@@ -60,10 +51,6 @@ bool WallClockTime(const FileTime& time, CalendarTime* calendar) {
     std::memcpy(calendar, &fields, sizeof(fields));
     return true;
 }
-
-void CloseSystemHandle(void* handle) { CloseHandle(handle); }
-
-std::uint32_t CurrentThreadNumber() { return GetCurrentThreadId(); }
 
 void* StartThread(void* security, std::uint32_t stackBytes, ThreadBody body, void* argument, std::uint32_t flags,
                   std::uint32_t* threadNumber) {

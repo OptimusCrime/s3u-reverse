@@ -55,6 +55,7 @@
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
+#include "system/clock.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -172,7 +173,7 @@ S3RE_HOOK(0x005ff700, CSoundData_PurgeEffects, SndPurgeEffectsFn, Original_CSoun
 void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant,
                                         std::uint32_t keep) {
     CSoundData* const sound = self;
-    const std::uint32_t now = g_importTimeGetTime.get()();
+    const std::uint32_t now = Milliseconds();
     if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
         return;
     }
@@ -239,7 +240,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     }
     CSoundEffect* const effect = *sound->effects.ValueOf(key);
     std::uint32_t* const lastUse = sound->lastUse.ValueOf(key);
-    *lastUse = g_importTimeGetTime.get()();
+    *lastUse = Milliseconds();
     sound->PurgeEffects(kAnyVariant, kAnyVariant, key);
     return effect;
 }

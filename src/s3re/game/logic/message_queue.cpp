@@ -39,6 +39,8 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
@@ -113,7 +115,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).
 void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
-    if (g_importSetEvent.get()(event->handle) != 0) {
+    if (RaiseSignal(event->handle) != 0) {
         return;
     }
     String location;
@@ -127,7 +129,7 @@ void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
     msvc6::String_AssignSubstr(&location, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&fromText, nullptr, 1);
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifySetEvent.c_str(),
                                                           texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
                                                           &location);

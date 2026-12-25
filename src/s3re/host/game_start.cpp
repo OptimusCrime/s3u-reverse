@@ -23,6 +23,7 @@
 #include "msvc6/host_crt.h"
 #include "msvc6/static_stubs.h"
 #include "system/c_library.h"
+#include "system/program.h"
 #include "tooling/simulate.h"
 
 #include <algorithm>
@@ -224,11 +225,11 @@ extern "C" int __cdecl HostRun() {
     const int show = s3re::FirstWindowShow();
     char* commandLine = CommandLineAfterProgram();
     if (s3re::tooling::SimulationOnly()) {
-        return s3re::tooling::RunSimulation(s3re::game::g_importGetModuleHandleA.get()(nullptr), commandLine);
+        return s3re::tooling::RunSimulation(s3re::LoadedLibrary(nullptr), commandLine);
     }
     S3RE_LOG("host: WinMain('%s', %d)", commandLine, show);
     const int code = reinterpret_cast<WinMainFn>(kWinMain)(
-        s3re::game::g_importGetModuleHandleA.get()(nullptr), nullptr, commandLine, show);
+        s3re::LoadedLibrary(nullptr), nullptr, commandLine, show);
     s3re::host::HostExit(code);
     return code;
 }

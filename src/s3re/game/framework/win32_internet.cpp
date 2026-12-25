@@ -100,6 +100,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -187,7 +188,7 @@ Fn Code(std::uintptr_t address) {
 
 // The loader wrappers' "not loaded" result.
 std::uint32_t NotLoaded() {
-    g_importSetLastError.get()(kErrorModNotFound);
+    SetLastSystemError(kErrorModNotFound);
     return 0;
 }
 
@@ -205,7 +206,7 @@ void ThrowLastError(const char* expression, std::uint32_t line) {
     String location;
     framework::MakeEmpty(&location, 0);
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     Throw(expression, line, error, &location);
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
@@ -490,7 +491,7 @@ framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::ga
     void* const connection = S3RE_CALL(kConnect, Win32_CWininetLoader_InternetConnectA)(
         self->handle, server, port, user, password, kServiceFtp, flags, self);
     if (connection == nullptr) {
-        if (g_importGetLastError.get()() == kErrorInternetExtendedError) {
+        if (LastSystemError() == kErrorInternetExtendedError) {
             ThrowServerAnswer(texts::kVerifyRetval.c_str(), kLineConnectAnswer, texts::kFtpConnectWhere.c_str(),
                               kLineConnectServer, true);
         }
@@ -519,7 +520,7 @@ std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSe
     const std::uint32_t result = S3RE_CALL(kFtpGetFile, Win32_CWininetLoader_FtpGetFileA)(
         session->handle, remote, local, failIfExists, attributes, flags, self);
     if (result == 0) {
-        if (g_importGetLastError.get()() == kErrorInternetExtendedError) {
+        if (LastSystemError() == kErrorInternetExtendedError) {
             ThrowServerAnswer(texts::kResultExpression.c_str(), kLineGetFileAnswer, texts::kGetFileWhere.c_str(),
                               kLineGetFileServer, false);
         } else {

@@ -51,6 +51,8 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
@@ -238,11 +240,11 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
     self->shared->error_flag = 0;
     self->shared->requested_state = self->shared->net_state;
     void* const handle = self->shared->net_to_event->handle;
-    if (g_importPulseEvent.get()(handle) == 0) {
+    if (PulseSignal(handle) == 0) {
         f.cat.FromChars(texts::kEmpty.c_str(), kAll);
         f.flag = 1;
         state = 7;
-        const std::uint32_t lastError = g_importGetLastError.get()();
+        const std::uint32_t lastError = LastSystemError();
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kPulseEventLine, lastError, &f.cat);
     }

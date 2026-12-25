@@ -29,6 +29,7 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "system/media.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -77,7 +78,7 @@ void BuildFromText(String* to, const char* text, std::uint8_t allocator) {
 }
 
 void SendString(const String* command) {
-    g_importMciSendStringA.get()(msvc6::detail::CStr(command), nullptr, 0, nullptr);
+    SendPlayerText(msvc6::detail::CStr(command), nullptr, 0, nullptr);
 }
 
 // The destructor as the compiler inlined it: erase(), then _Tidy(true).

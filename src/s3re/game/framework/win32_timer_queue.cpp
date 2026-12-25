@@ -85,7 +85,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
     std::uint32_t result = 0;
     for (;;) {
         QueuedMessage message;
-        if (g_importPeekMessageA.get()(&message, nullptr, 0, 0, kLeaveInQueue) != 0) {
+        if (LookForMessage(&message, nullptr, 0, 0, kLeaveInQueue) != 0) {
             if (self->ProcessMessage(&result) == kQuit) {
                 return result;
             }

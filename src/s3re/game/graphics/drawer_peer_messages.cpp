@@ -50,6 +50,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -176,13 +177,13 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
             AppendPlayerName(&message, i);
             ShowCopy(self, surface, &message);
-            g_importSleep.get()(kPlayerPause);
+            PauseThread(kPlayerPause);
         }
     }
     if (self->lobby != 0) {
         // 2. The lobby's closing message.
         if ((g_gameSettings->Option2A() & 0xff) != 0) {
-            g_importSleep.get()(kLobbyPause);
+            PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyReady);
             String line;
             TextLine(&line, text);
@@ -195,7 +196,7 @@ void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/,
             framework::CallEraseAndFree(&line);
             ShowCopy(self, surface, &message);
         } else {
-            g_importSleep.get()(kLobbyPause);
+            PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);
             String line;
             msvc6::String_FromChars(&line, nullptr, text, kWholeString);

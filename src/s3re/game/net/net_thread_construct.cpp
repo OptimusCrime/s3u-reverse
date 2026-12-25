@@ -33,6 +33,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "game/framework/thread_test_parts.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -90,7 +91,7 @@ constexpr std::uint32_t kNone = 0xffffffffu;
 
 
 std::uint32_t Now() {
-    return g_importTimeGetTime.get()();
+    return Milliseconds();
 }
 
 }  // namespace

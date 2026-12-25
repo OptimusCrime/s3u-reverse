@@ -108,6 +108,7 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_base.h"
+#include "system/program.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -547,11 +548,11 @@ S3RE_HOOK(0x005b9ec0, DirectX_CDirectInputDevice_Create, decltype(&DirectX_CDire
 // the device with the given GUID (the mouse).
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/, const framework::Guid* guid) {
     CDirectInputDevice* const device = self;
-    void* const module = g_importLoadLibraryA.get()(texts::kDInputDll.c_str());
+    void* const module = OpenLibrary(texts::kDInputDll.c_str());
     if (module == nullptr) {
         CheckResult(self, kNoInterface, texts::kDICreate1.c_str());
     }
-    void* const create = g_importGetProcAddress.get()(module, texts::kDirectInputCreateA.c_str());
+    void* const create = FunctionInLibrary(module, texts::kDirectInputCreateA.c_str());
     if (create == nullptr) {
         CheckResult(self, kNoInterface, texts::kDICreate2.c_str());
     }

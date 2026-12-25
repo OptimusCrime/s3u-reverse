@@ -49,4 +49,50 @@ struct FoundFile {
 };
 static_assert(sizeof(FoundFile) == 0x140);
 
+// Functions (Windows' own names: system/files.cpp).
+
+// Opens or makes a file; NoFile() if it can't.
+void* OpenFileHandle(const char* name, std::uint32_t access, std::uint32_t share, void* security,
+                     std::uint32_t disposition, std::uint32_t flags, void* templateFile);
+// Reads bytes from where the file stands.
+int ReadFromFile(void* file, void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
+// Writes bytes there.
+int WriteToFile(void* file, const void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
+// How many bytes a file has.
+std::uint32_t SizeOfFile(void* file, std::uint32_t* high);
+// Moves the place where reading and writing goes on.
+std::uint32_t MoveInFile(void* file, std::int32_t low, std::int32_t* high, std::uint32_t method);
+// Makes a file (or plain memory) mappable.
+void* MapFileIntoMemory(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
+                        std::uint32_t sizeLow, const char* name);
+// Shows a part of it in memory.
+void* ViewMappedFile(void* mapping, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow,
+                     std::uintptr_t size);
+// Ends that.
+int CloseFileView(const void* view);
+// Copies a file.
+int CopyFileTo(const char* existing, const char* target, int failIfExists);
+// Renames or moves a file.
+int MoveFileTo(const char* existing, const char* target);
+// Deletes a file.
+int RemoveFile(const char* path);
+// Sets a file's attributes (read-only, ...).
+int SetFileFlags(const char* name, std::uint32_t attributes);
+// Makes a folder.
+int CreateFolder(const char* path, void* security);
+// The first file with a name like this, as a FoundFile; NoFile() if none.
+void* FindFirst(const char* name, void* data);
+// Ends the search.
+int FindEnd(void* find);
+// The folder that relative names start from.
+std::uint32_t WorkingFolder(std::uint32_t size, char* buffer);
+// Changes it.
+int SetWorkingFolder(const char* path);
+// The folder for files that are not kept.
+std::uint32_t TemporaryFolder(std::uint32_t size, char* buffer);
+// A name no file there has.
+std::uint32_t TemporaryFileName(const char* folder, const char* prefix, std::uint32_t unique, char* name);
+// What a drive is (5: for CDs).
+std::uint32_t KindOfDrive(const char* root);
+
 }  // namespace s3re

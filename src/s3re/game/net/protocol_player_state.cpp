@@ -89,6 +89,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -216,8 +217,7 @@ constexpr std::uint32_t kGenericSize = 0x14;
 
 
 std::uint32_t Now() {
-    const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
-    return timeGetTimeImport();
+    return Milliseconds();
 }
 
 std::uint8_t Al(std::uint32_t eax) { return static_cast<std::uint8_t>(eax & 0xFF); }

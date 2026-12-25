@@ -25,6 +25,7 @@
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/drawing.h"
 
 #include <cstdint>
 
@@ -112,10 +113,10 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
     for (;;) {
         DeviceContext dc = nullptr;
         SurfaceGetDC(DialogSurface(), &dc);
-        if (g_importSelectObject.get()(dc, Font(kStaticTextFont)) == nullptr) {
+        if (UseForDrawing(dc, Font(kStaticTextFont)) == nullptr) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont, 0);
         }
-        const std::int32_t height = g_importDrawTextA.get()(dc, Chars(*text), kWholeText, &box,
+        const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box,
                                                             self->format | kCalcRect);
         S3RE_CALL(kSurfaceReleaseDC, DirectX_CSurface_ReleaseDC)(
             DialogSurface(), nullptr, dc);

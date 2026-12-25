@@ -82,6 +82,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -222,7 +223,7 @@ void FreeByInlineErase(String* s) {
 // Returns whether the setup failed.
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
-    g_importUuidToStringA.get()(&self->game_guid, &guidText);
+    TextOfUniqueNumber(&self->game_guid, &guidText);
     String folder{};  // "Save\Multi\" (S1; its allocator byte is the cleared failure flag)
     folder.Tidy(0);
     framework::UndoOnUnwind(  // state 3
@@ -265,7 +266,7 @@ bool OpenSavegame(GameSettings* self) {
         FreeByErase(&base);  // state 12
     });
     FreeByErase(&folder);  // state 13
-    g_importRpcStringFreeA.get()(&guidText);
+    FreeUniqueNumberText(&guidText);
 
     const auto* chunk =
         static_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));

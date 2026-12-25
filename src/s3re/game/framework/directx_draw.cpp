@@ -105,6 +105,9 @@
 #include "game/debug_log.h"
 #include "game/replacements.h"
 #include "msvc6/leftover_register.h"
+#include "system/drawing.h"
+#include "system/program.h"
+#include "system/threads.h"
 
 #include <cstdint>
 #include <cstring>
@@ -288,11 +291,11 @@ S3RE_HOOK(0x005beb90, DirectX_CDirectDraw_DDDirectDrawEnumerate,
 // for the device choice).
 std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* /*self*/, void* /*edx*/, framework::DriverCallback* callback,
                                                                    void* context) {
-    void* const library = g_importLoadLibraryA.get()(texts::kDDrawDll.c_str());
+    void* const library = OpenLibrary(texts::kDDrawDll.c_str());
     if (library == nullptr) {
         ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate1.c_str());
     }
-    void* const procedure = g_importGetProcAddress.get()(library, texts::kDirectDrawEnumerateA.c_str());
+    void* const procedure = FunctionInLibrary(library, texts::kDirectDrawEnumerateA.c_str());
     if (procedure == nullptr) {
         ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate2.c_str());
     }
@@ -312,7 +315,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_Connect(framework::CDirectDraw* sel
 }
 
 std::uint32_t framework::CDirectDraw::Connect(const void* device) {
-    std::int32_t hr = g_importCoCreateInstance.get()(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2,
+    std::int32_t hr = NewComponent(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2,
                                                      framework::UntypedOutArgument(&directDraw));
     ThrowIfDDFailed(hr, texts::kDDConnect1.c_str());
     hr = directDraw->Initialize(device);
@@ -503,7 +506,7 @@ std::uint32_t __fastcall DirectX_CSimpleSurface_Lock(framework::CSimpleSurface* 
         const std::int32_t hr =
             self->DDLock(rect, desc, flags, nullptr);
         if (hr == kWasStillDrawing) {
-            g_importSleep.get()(0);
+            PauseThread(0);
             continue;
         }
         if (hr == kOk) {
@@ -569,7 +572,7 @@ std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* 
     SurfaceDesc desc{};
     desc.size = sizeof(SurfaceDesc);
     ddraw::GetSurfaceDescChecked(object, &desc);
-    return static_cast<std::uint32_t>(g_importSetRect.get()(object->rect, 0, 0,
+    return static_cast<std::uint32_t>(FillRectangle(object->rect, 0, 0,
                                                             static_cast<std::int32_t>(desc.width),
                                                             static_cast<std::int32_t>(desc.height)));
 }
@@ -729,7 +732,7 @@ std::int32_t __fastcall DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSu
     for (;;) {
         const std::int32_t hr = S3RE_CALL(0x005bf740, DirectX_CFlipSurface_DDFlip)(self, nullptr, target, 0);
         if (hr == kWasStillDrawing) {
-            g_importSleep.get()(0);
+            PauseThread(0);
             continue;
         }
         if (hr == kOk) {

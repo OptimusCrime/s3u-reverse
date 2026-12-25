@@ -73,6 +73,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -251,7 +252,7 @@ T* NewObject(std::uint32_t size, Construct construct) {
 // 0x404b8f..0x404bed and 0x405330..0x405358: the DirectX check.
 [[noreturn]] void FailWithoutDirectX() {
     GameDebugLog(texts::kNoDirectX3);
-    g_importMessageBoxA.get()(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
+    AskUser(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
     S3RE_CALL(kExit, host::HostExit)(-1);
     __assume(0);
 }

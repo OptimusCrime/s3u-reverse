@@ -117,7 +117,7 @@ const char* TextOf(const String* s) {
 }
 
 void ShowErrorBox(const char* text) {
-    g_importMessageBoxA.get()(nullptr, text, texts::kErrorTitle.c_str(), kErrorBoxStyle);
+    AskUser(nullptr, text, texts::kErrorTitle.c_str(), kErrorBoxStyle);
 }
 
 // 0x60e636: "CThread::HandleUnhandledException: " + the description, built

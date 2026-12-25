@@ -68,6 +68,7 @@
 #include "game/world.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -322,7 +323,7 @@ bool PassesAll(const BuildOrderRule& rule, Site site) {
     return true;
 }
 
-void OutputDebugText(const GameText& text) { g_importOutputDebugStringA.get()(text.c_str()); }
+void OutputDebugText(const GameText& text) { TellDebugger(text.c_str()); }
 
 // 0x580075..0x580092 (and the copies before it): the note, added as a root
 // note. The site is read after the allocation (the large tower and castle

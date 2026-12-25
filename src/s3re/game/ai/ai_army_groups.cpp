@@ -120,6 +120,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -590,7 +591,7 @@ void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std:
     }
     char text[kCenterTextBytes];
     msvc6::Sprintf(text, texts::kAiCenterGroup.c_str(), player, group);
-    g_importOutputDebugStringA.get()(text);
+    TellDebugger(text);
     const AiGroupPosition& gather = (&self->gather_positions[0][0])[index];
     g_aiCommandSender->SendMoveGroup(player, group, gather.x, gather.y);
 }

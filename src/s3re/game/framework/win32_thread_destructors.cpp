@@ -29,6 +29,7 @@
 // (DirectX::CGameThread's scalar deleting destructor 0x5b6070 is in
 // msvc6/deleting_destructors.cpp.)
 
+#include "system/threads.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/thread_layout.h"
 #include "game/debug_log.h"
@@ -128,7 +129,7 @@ framework::CThread::~CThread() noexcept(false) {
 
 // Purpose: Frees a Windows critical section.
 void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void*) {
-    g_importDeleteCriticalSection.get()(self);
+    DropLock(self);
 }
 
 // Purpose: Destroys one of the game's threads (logic, draw, network): its

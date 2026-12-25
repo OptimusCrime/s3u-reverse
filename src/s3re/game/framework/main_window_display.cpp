@@ -45,6 +45,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/program.h"
 #include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -91,7 +92,7 @@ constexpr std::uintptr_t kCacheInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_
 
 void ThrowCursorVerify(std::uint32_t line, const String* location,
                        const char* expression = texts::kVerifyCursorNotNull.c_str()) {
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
@@ -137,7 +138,7 @@ void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* se
     GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
     if (self->mouse_surface == nullptr) {
-        self->cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kArrowCursor));
+        self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
         if (self->cursor == nullptr) {
             String location;
             framework::MakeEmpty(&location, allocator);
@@ -145,11 +146,11 @@ void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* se
             ThrowCursorVerify(kLineArrow, &location);
             framework::CallEraseAndFree(&location);  // not reached
         }
-        g_importSetCursor.get()(self->cursor);
+        SetPointerPicture(self->cursor);
         if (self->unk28 != kNoCursorResource) {
             void* const instance = g_app.get()->instance;
             const char* const resource = ResourceName(self->unk28);
-            self->cursor = g_importLoadCursorA.get()(instance, resource);
+            self->cursor = LoadPointerPicture(instance, resource);
             if (self->cursor == nullptr) {
                 String location;
                 framework::MakeEmpty(&location, allocator);
@@ -159,7 +160,7 @@ void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* se
             }
         }
     }
-    return g_importSetCursor.get()(self->cursor);
+    return SetPointerPicture(self->cursor);
 }
 
 // Purpose: switches the mouse pointer to one of the game's cursor shapes
@@ -171,7 +172,7 @@ void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self,
         return;
     }
     const auto allocator = static_cast<std::uint8_t>(id);
-    self->cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kArrowCursor));
+    self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (self->cursor == nullptr) {
         String location;
         framework::MakeEmpty(&location, allocator);
@@ -179,12 +180,12 @@ void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self,
         ThrowCursorVerify(kLineSetArrow, &location);
         framework::CallEraseAndFree(&location);  // not reached
     }
-    g_importSetCursor.get()(self->cursor);
+    SetPointerPicture(self->cursor);
     if (self->unk28 == kNoCursorResource) {
-        g_importShowCursor.get()(1);
+        CountPointerShown(1);
     }
     if (id == kNoCursorResource) {
-        g_importShowCursor.get()(0);
+        CountPointerShown(0);
         self->unk28 = id;
         return;
     }
@@ -193,7 +194,7 @@ void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self,
         // 0x45c521..0x45c693: load the cursor and cache it.
         void* const instance = g_app.get()->instance;
         const char* const resource = ResourceName(id);
-        const watcom::KeyValue<void*> pair{id, g_importLoadCursorA.get()(instance, resource)};
+        const watcom::KeyValue<void*> pair{id, LoadPointerPicture(instance, resource)};
         self->cursor_cache.BaseInsert(&pair);
         if (*framework::ValueOf(&self->cursor_cache, id) == nullptr) {
             String location;
@@ -204,7 +205,7 @@ void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self,
         }
     }
     self->cursor = *framework::ValueOf(&self->cursor_cache, id);
-    g_importSetCursor.get()(self->cursor);
+    SetPointerPicture(self->cursor);
     self->unk28 = id;
 }
 

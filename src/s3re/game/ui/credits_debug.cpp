@@ -47,6 +47,7 @@
 #include "game/ui/credits_text.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/format.h"
@@ -141,12 +142,12 @@ S3RE_HOOK(0x0059fdf0, Credits_FileHandle_Destroy, FileHandleFn, Original_Credits
           Credits_FileHandle_Destroy);
 
 // Purpose: The credits code's debug output of a text.
-void __fastcall Credits_DebugPrint(const char* text) { g_importOutputDebugStringA.get()(text); }
+void __fastcall Credits_DebugPrint(const char* text) { TellDebugger(text); }
 
 // Purpose: The credits code's debug output of a text and a line break.
 void __fastcall Credits_DebugPrintLine(const char* text) {
-    g_importOutputDebugStringA.get()(text);
-    g_importOutputDebugStringA.get()(texts::kNewline.c_str());
+    TellDebugger(text);
+    TellDebugger(texts::kNewline.c_str());
 }
 
 // Purpose: The credits code's debug output of two texts.

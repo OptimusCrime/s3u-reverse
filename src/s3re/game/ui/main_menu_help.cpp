@@ -30,6 +30,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -125,7 +126,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::C
     info.parameters = nullptr;
     info.directory = msvc6::detail::CStr(&folder);
     info.show = kShowDefault;
-    if (g_importShellExecuteExA.get()(&info) == 0 && g_importGetLastError.get()() == kErrorNoAssociation) {
+    if (OpenForUser(&info) == 0 && LastSystemError() == kErrorNoAssociation) {
         const char* program = msvc6::detail::CStr(&viewer);
         S3RE_CALL(kSpawnl, msvc6::HostCrt_Spawnl)(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
     }

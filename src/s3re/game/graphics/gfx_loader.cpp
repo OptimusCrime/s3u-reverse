@@ -84,6 +84,7 @@
 #include "msvc6/allocator_byte.h"
 #include "system/files.h"
 #include "system/memory.h"
+#include "system/program.h"
 #include "watcom/vector_base.h"
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
@@ -253,7 +254,7 @@ std::uint32_t Npos() {
 void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint32_t allocator) {
     String message{};
     message.allocator = static_cast<std::uint8_t>(allocator);
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kGraphicsDataFile, static_cast<std::int32_t>(line), static_cast<std::uint32_t>(error), &message);
 }
 
@@ -263,7 +264,7 @@ void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint32_t a
 
 // The try block: restore the saved directory, VERIFY'd.
 void RestoreSavedDirectory(const char* saved) {
-    if (g_importSetCurrentDirectoryA.get()(saved) == 0) {
+    if (SetWorkingFolder(saved) == 0) {
         ThrowWin32Error(texts::kBResult, kLineRestoreDirectory, 0);
     }
 }
@@ -458,18 +459,18 @@ String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, voi
     String found{};
     found.allocator = static_cast<std::uint8_t>(allocator);
     char saved[kPathBuffer];
-    if (g_importGetCurrentDirectoryA.get()(kPathBuffer, saved) == 0) {
+    if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory, allocator);
     }
     std::uint32_t index = 0;
     do {
         RestoreSavedDirectoryGuarded(saved);
-        if (g_importSetCurrentDirectoryA.get()(CStr(folders->At(index))) != 0) {
+        if (SetWorkingFolder(CStr(folders->At(index))) != 0) {
             FoundFile data;
-            void* const search = g_importFindFirstFileA.get()(CStr(file), &data);
+            void* const search = FindFirst(CStr(file), &data);
             if (search != NoFile()) {
                 char current[kPathBuffer];
-                if (g_importGetCurrentDirectoryA.get()(kPathBuffer, current) == 0) {
+                if (WorkingFolder(kPathBuffer, current) == 0) {
                     ThrowWin32Error(texts::kDwResultNotZero, kLineFoundDirectory, allocator);
                 }
                 std::uint8_t textAllocator = 0;
@@ -477,7 +478,7 @@ String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, voi
                 msvc6::String_FromText(&text, nullptr, current, &textAllocator);
                 msvc6::String_AssignSubstr(&found, nullptr, &text, 0, Npos());
                 msvc6::String_Tidy(&text, nullptr, 1);
-                if (g_importFindClose.get()(search) == 0) {
+                if (FindEnd(search) == 0) {
                     ThrowWin32Error(texts::kBResult, kLineFindClose, 0);
                 }
             }
@@ -485,7 +486,7 @@ String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, voi
         ++index;
     } while (index < folders->length &&
              S3RE_CALL(kStringCompareText, msvc6::String_CompareText)(&found, nullptr, texts::kEmpty) == 0);
-    g_importSetCurrentDirectoryA.get()(saved);
+    SetWorkingFolder(saved);
     if (S3RE_CALL(kStringCompareText, msvc6::String_CompareText)(&found, nullptr, texts::kEmpty) == 0) {
         ThrowFileNotFound(CStr(file));
     }

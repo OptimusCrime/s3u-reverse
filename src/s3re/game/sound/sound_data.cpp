@@ -104,6 +104,7 @@
 #include "game/framework/virtuals.h"
 #include "game/sound/sound_layout.h"
 #include "game/framework/thread_layout.h"
+#include "system/clock.h"
 #include "system/files.h"
 #include "system/memory.h"
 
@@ -126,6 +127,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/framework/exceptions.h"
 #include "game/replacements.h"
+#include "system/program.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -269,7 +271,7 @@ const watcom::SkipLinks* NextNode(const sound::EffectDict& effects, const watcom
 // VERIFY failed in SoundData.cpp: ThrowWin32Error with an empty message.
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
     String message{};
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kSoundDataFile, line, error,
                                                                        &message);
 }
@@ -494,7 +496,7 @@ sound::CSoundData::CSoundData()
       lastUse(kDictProbability, kDictMaxLevels) {
     S3RE_ORIGINAL_VTABLE(this, kCSoundData);
     primary = nullptr;
-    createdTime = g_importTimeGetTime.get()();
+    createdTime = Milliseconds();
     unk148 = kNoValue;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         fileSizes[file] = 0;
@@ -702,20 +704,20 @@ String* __fastcall CSoundData_FindDirectoryContainingFile(void* /*self*/, void* 
                                                          StringVector* folders, const String* file) {
     String found{};
     char saved[kPathBuffer];
-    if (g_importGetCurrentDirectoryA.get()(kPathBuffer, saved) == 0) {
+    if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory);
     }
     std::uint32_t index = 0;
     do {
-        if (g_importSetCurrentDirectoryA.get()(saved) == 0) {
+        if (SetWorkingFolder(saved) == 0) {
             ThrowWin32Error(texts::kBResult, kLineRestoreDirectory);
         }
-        if (g_importSetCurrentDirectoryA.get()(CStr(folders->At(index))) != 0) {
+        if (SetWorkingFolder(CStr(folders->At(index))) != 0) {
             FoundFile data;
-            void* const search = g_importFindFirstFileA.get()(CStr(file), &data);
+            void* const search = FindFirst(CStr(file), &data);
             if (search != NoFile()) {
                 char current[kPathBuffer];
-                if (g_importGetCurrentDirectoryA.get()(kPathBuffer, current) == 0) {
+                if (WorkingFolder(kPathBuffer, current) == 0) {
                     ThrowWin32Error(texts::kDwResultNotZero, kLineFoundDirectory);
                 }
                 std::uint8_t textAllocator = 0;
@@ -723,14 +725,14 @@ String* __fastcall CSoundData_FindDirectoryContainingFile(void* /*self*/, void* 
                 msvc6::String_FromText(&text, nullptr, current, &textAllocator);
                 msvc6::String_AssignSubstr(&found, nullptr, &text, 0, Npos());
                 msvc6::String_Tidy(&text, nullptr, 1);
-                if (g_importFindClose.get()(search) == 0) {
+                if (FindEnd(search) == 0) {
                     ThrowWin32Error(texts::kBResult, kLineFindClose);
                 }
             }
         }
         ++index;
     } while (index < folders->length && found.CompareText(texts::kEmpty) == 0);
-    if (g_importSetCurrentDirectoryA.get()(saved) == 0) {
+    if (SetWorkingFolder(saved) == 0) {
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
     if (S3RE_CALL(kStringEqualsText, msvc6::String_EqualsText)(&found, texts::kEmpty) != 0) {

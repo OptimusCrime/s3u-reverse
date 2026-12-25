@@ -118,6 +118,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "hooks.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -241,7 +242,7 @@ template <typename... Args>
 void LogDebugString(const GameText& format, Args... args) {
     char text[kTextBytes];
     Format(text, format, args...);
-    g_importOutputDebugStringA.get()(text);
+    TellDebugger(text);
 }
 
 // A tile by its flat index x * 0x300 + y (wrapping like the original's

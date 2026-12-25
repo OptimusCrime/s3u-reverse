@@ -70,7 +70,7 @@ void FailWithOsError() {
 
 // Purpose: rename: renames a file (the console's map renaming).
 std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName) {
-    if (!RenameFile(oldName, newName)) {
+    if (MoveFileTo(oldName, newName) == 0) {
         FailWithOsError();
         return kFailed;
     }
@@ -95,7 +95,7 @@ std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode) {
 
 // Purpose: _mkdir: creates a folder (the savegame folder).
 std::int32_t __cdecl HostCrt_Mkdir(const char* path) {
-    if (!MakeFolder(path)) {
+    if (CreateFolder(path, nullptr) == 0) {
         FailWithOsError();
         return kFailed;
     }
@@ -172,7 +172,7 @@ void FailFind() {
 // map lists).
 std::intptr_t __cdecl HostCrt_FindFirst(const char* pattern, Msvc6FindData* data) {
     FoundFile found;
-    void* const handle = FindFirstFileLike(pattern, &found);
+    void* const handle = FindFirst(pattern, &found);
     if (handle == NoFile()) {
         FailFind();
         return kFailed;
@@ -194,7 +194,7 @@ std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data)
 
 // Purpose: _findclose: ends a search.
 std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle) {
-    if (!EndFileSearch(HandleOfCrtNumber(handle))) {
+    if (FindEnd(HandleOfCrtNumber(handle)) == 0) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
         return kFailed;
     }
@@ -223,7 +223,7 @@ std::intptr_t Spawn(std::int32_t mode, const char* path, const char* const* argu
         return kFailed;
     }
     if (mode == kOverlay) {
-        CloseSystemHandle(HandleOfCrtNumber(result));
+        CloseObject(HandleOfCrtNumber(result));
         host_crt::QuickExit(0);
     }
     return result;

@@ -80,6 +80,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -159,11 +160,11 @@ void LogDebugString(const GameText& format, Args... args) {
     char text[kTextBytes];
     using Fn = int(__cdecl*)(char* buffer, const char* format, ...);
     msvc6::Sprintf(text, format.c_str(), args...);
-    g_importOutputDebugStringA.get()(text);
+    TellDebugger(text);
 }
 
 void LogDebugString(const GameText& text) {
-    g_importOutputDebugStringA.get()(text.c_str());
+    TellDebugger(text.c_str());
 }
 
 void SetAreaCondition(std::uint8_t player, const std::uint16_t* area, std::uint8_t kind, std::uint8_t value) {

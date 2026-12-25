@@ -28,6 +28,9 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/media.h"
+#include "system/text_format.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -110,10 +113,10 @@ void __fastcall MenuDrawer_StopVideo(menus::CDrawer* self, void*) {
     GameDebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];
-    g_importWsprintfA.get()(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
-    g_importMciSendStringA.get()(command, answer, kAnswerBytes, self->window);
+    FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
+    SendPlayerText(command, answer, kAnswerBytes, self->window);
     GameDebugLog(texts::kStopAviEnd1);
-    if (g_importSendMessageTimeoutA.get()(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
+    if (SendToWindowWithin(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
         0) {
         framework::ThrowAppNotActive();
     }
@@ -225,7 +228,7 @@ void __fastcall WrongStopVideo(menus::CDrawer* self, void*) {
     GameDebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];
-    g_importWsprintfA.get()(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
+    FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
     g_importMciSendStringA.get()(command, answer, kAnswerBytes, self->window);
     GameDebugLog(texts::kStopAviEnd1);
     if (g_importSendMessageTimeoutA.get()(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==

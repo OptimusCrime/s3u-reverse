@@ -56,6 +56,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "game/ui/member_test_kit.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -131,17 +132,16 @@ void FindPlayers(NetThread* thread) {
 
 // 0x46a81b..0x46a927: the per-player times and marks.
 void ResetPlayers(NetThread* thread, watcom::WCValSortedVector<int>& ids) {
-    const auto now = g_importTimeGetTime.get();
     for (int i = 0; i < net::kNetPlayers; ++i) {
         thread->player_active[i] = 0;
-        thread->bad_packet_times[i] = now();
+        thread->bad_packet_times[i] = Milliseconds();
     }
     // The library's operator[]: the index check, then the element.
     const auto at = [&](std::uint32_t i) { return ids.Plain()->Index(static_cast<std::int32_t>(i)); };
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         thread->player_active[ids[at(i)]] = 1;
         const std::uint32_t timed = at(i);
-        const std::uint32_t time = now();
+        const std::uint32_t time = Milliseconds();
         thread->player_times[ids[timed]] = time;
         thread->player_misses[ids[at(i)]] = 0;
         thread->player_marks[ids[i]] = 0;

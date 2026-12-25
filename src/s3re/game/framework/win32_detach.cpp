@@ -37,6 +37,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "system/memory.h"
+#include "system/program.h"
 #include "test/difftest.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -72,7 +73,7 @@ using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* fil
 
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kFalse, texts::kDetachFile, line,
                                                                              error, &message);
 }
@@ -111,14 +112,14 @@ S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachM
 std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
     if (g_detachPageSize.get() == 0) {
         SystemProperties info;
-        g_importGetSystemInfo.get()(&info);
+        DescribeComputer(&info);
         g_detachPageSize.get() = info.page_bytes;
     }
     std::uint8_t* address = static_cast<std::uint8_t*>(start);
     std::uint8_t* const end = address + size;
     while (address < end) {
         MemoryRegion region;
-        if (g_importVirtualQuery.get()(address, &region, sizeof(region)) !=
+        if (DescribeMemory(address, &region, sizeof(region)) !=
             sizeof(region)) {
             ThrowUnexpected(kLineQuery);
             return 0;
@@ -136,13 +137,13 @@ std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
             const bool copyOnWrite = protect == kPagePrivateCopy || protect == kPageCodePrivateCopy;
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
-                if (g_importVirtualProtect.get()(region.start, static_cast<std::uint32_t>(regionEnd - base), kPageCodeReadWrite,
+                if (ChangeMemoryAccess(region.start, static_cast<std::uint32_t>(regionEnd - base), kPageCodeReadWrite,
                                                  &old) == 0) {
                     ThrowWin32Error(kLineProtect);
                     return 0;
                 }
                 if (old != region.protection) {
-                    g_importVirtualProtect.get()(region.start, static_cast<std::uint32_t>(regionEnd - base), old, &old);
+                    ChangeMemoryAccess(region.start, static_cast<std::uint32_t>(regionEnd - base), old, &old);
                     ThrowUnexpected(kLineProtectChanged);
                     return 0;
                 }
@@ -150,7 +151,7 @@ std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
             TouchPages(base, regionEnd);
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
-                if (g_importVirtualProtect.get()(region.start, static_cast<std::uint32_t>(regionEnd - base), region.protection, &old) ==
+                if (ChangeMemoryAccess(region.start, static_cast<std::uint32_t>(regionEnd - base), region.protection, &old) ==
                     0) {
                     ThrowWin32Error(kLineRestore);
                     return 0;

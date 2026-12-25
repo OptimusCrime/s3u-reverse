@@ -47,6 +47,9 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "system/clock.h"
+#include "system/files.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "system/version.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -79,23 +82,23 @@ using ExportFn = std::uint32_t(__stdcall*)(const char* marker, std::uint32_t key
 
 // The obfuscation's filler block (see the header).
 void Filler(int rounds) {
-    g_importGetModuleHandleA.get()(texts::kKernel32DllUpper.c_str());
-    g_importGetModuleHandleA.get()(texts::kUser32DllUpper.c_str());
+    LoadedLibrary(texts::kKernel32DllUpper.c_str());
+    LoadedLibrary(texts::kUser32DllUpper.c_str());
     for (int i = 0; i < rounds; ++i) {
-        g_importGetModuleHandleA.get()(texts::kShell32DllUpper.c_str());
-        g_importGetModuleHandleA.get()(texts::kGdi32DllUpper.c_str());
-        g_importTimeGetTime.get()();
+        LoadedLibrary(texts::kShell32DllUpper.c_str());
+        LoadedLibrary(texts::kGdi32DllUpper.c_str());
+        Milliseconds();
     }
 }
 
 // DeleteFileA until it works.
 void DeleteTempFile(const char* name) {
-    if (g_importDeleteFileA.get()(name) != 0) {
+    if (RemoveFile(name) != 0) {
         return;
     }
     do {
         Filler(8);
-    } while (g_importDeleteFileA.get()(name) == 0);
+    } while (RemoveFile(name) == 0);
 }
 
 }  // namespace
@@ -112,20 +115,20 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
 
     SystemVersion version{};
     version.bytes = sizeof(version);
-    g_importGetVersionExA.get()(&version);
+    DescribeSystem(&version);
     g_isWindowsNT.get() = version.platform == kPlatformNt ? 1 : 0;
 
     Filler(13);
-    g_importGetTempPathA.get()(kPathBytes, folder);
+    TemporaryFolder(kPathBytes, folder);
     Filler(13);
     if (g_protectCdCookie.get() < 0) {
         CalendarTime now;
-        g_importGetSystemTime.get()(&now);
+        UniversalTime(&now);
         g_protectCdCookie.get() = (static_cast<std::int32_t>(now.weekday) + 1) * kCookieFactor;
     }
-    g_importGetTempFileNameA.get()(folder, texts::kProtectCdTempPrefix.c_str(), 0, name);
+    TemporaryFileName(folder, texts::kProtectCdTempPrefix.c_str(), 0, name);
     void* const file =
-        g_importCreateFileA.get()(name, kReadWrite, 0, nullptr, kCreateAlways, kTemporaryFile, nullptr);
+        OpenFileHandle(name, kReadWrite, 0, nullptr, kCreateAlways, kTemporaryFile, nullptr);
     Filler(13);
     if (file == nullptr) {
         Filler(11);
@@ -134,11 +137,11 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
 
     Filler(13);
     std::uint32_t written = 0;
-    g_importWriteFile.get()(file, g_protectCdImage.get(),
+    WriteToFile(file, g_protectCdImage.get(),
                             g_protectCdImageSize.get(), &written, nullptr);
     Filler(11);
-    g_importCloseHandle.get()(file);
-    void* const module = g_importLoadLibraryA.get()(name);
+    CloseObject(file);
+    void* const module = OpenLibrary(name);
     Filler(11);
     if (module == nullptr) {
         Filler(11);
@@ -150,7 +153,7 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
     void* const entry = static_cast<std::uint8_t*>(module) + exportOffset;
     if (entry == nullptr) {
         Filler(12);
-        g_importFreeLibrary.get()(module);
+        CloseLibrary(module);
         Filler(11);
         DeleteTempFile(name);
         Filler(11);
@@ -161,7 +164,7 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
     const std::uint32_t result = framework::ProcedureAs<ExportFn>(entry)(marker, key ^ kKeyMask);
     Filler(11);
     Filler(12);
-    g_importFreeLibrary.get()(module);
+    CloseLibrary(module);
     Filler(11);
     DeleteTempFile(name);
     return result == kCheckPassed ? g_protectCdCookie.get() : 0;

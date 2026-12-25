@@ -55,6 +55,8 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/game_heap.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "system/files.h"
 #include "test/difftest.h"
@@ -156,10 +158,10 @@ constexpr std::uint32_t kOpenNoAccess = 5;  // also a mapping failure
 // The handles and the view released (Close's body, inlined in the
 // destructor).
 void ReleaseFile(CFileSource* source) {
-    game::g_importUnmapViewOfFile.get()(source->cursor);
+    CloseFileView(source->cursor);
     S3RE_CALL(kDataSourceClose, CDataSource_Close)(source, nullptr);
-    game::g_importCloseHandle.get()(source->mapping);
-    game::g_importCloseHandle.get()(source->file);
+    CloseObject(source->mapping);
+    CloseObject(source->file);
     source->mapping = nullptr;
     source->file = nullptr;
 }
@@ -170,7 +172,7 @@ void ReleaseFile(CFileSource* source) {
 // message).
 CTextException::CTextException(std::int32_t code, const char* text) {
     S3RE_ORIGINAL_VTABLE(this, kCTextException);
-    game::g_importSetErrorMode.get()(0);
+    SetErrorWindows(0);
     const auto size = static_cast<std::uint32_t>(std::strlen(text) + 1);
     this->text = static_cast<char*>(msvc6::GameOperatorNew(size));
     std::memcpy(this->text, text, size);
@@ -312,34 +314,34 @@ std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, 
 // Purpose: Opens a file for the decoder by mapping all of it into memory.
 std::uint32_t CFileSource::Open(const char* path) {
     CFileSource* const source = this;
-    source->file = game::g_importCreateFileA.get()(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting,
+    source->file = OpenFileHandle(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting,
                                                    kNormalSequential, nullptr);
     if (source->file == kInvalidHandle) {
-        switch (game::g_importGetLastError.get()()) {
+        switch (LastSystemError()) {
             case kErrorPathNotFound: return kOpenPathNotFound;
             case kErrorAccessDenied:
             case kErrorSharingViolation: return kOpenNoAccess;
             default: return kOpenFailed;
         }
     }
-    const std::uint32_t size = game::g_importGetFileSize.get()(source->file, nullptr);
-    source->mapping = game::g_importCreateFileMappingA.get()(source->file, nullptr, kPageReadonly, 0, 0, nullptr);
+    const std::uint32_t size = SizeOfFile(source->file, nullptr);
+    source->mapping = MapFileIntoMemory(source->file, nullptr, kPageReadonly, 0, 0, nullptr);
     if (source->mapping == nullptr) {
         return kOpenNoAccess;
     }
-    void* const view = game::g_importMapViewOfFile.get()(source->mapping, kFileMapRead, 0, 0, 0);
+    void* const view = ViewMappedFile(source->mapping, kFileMapRead, 0, 0, 0);
     if (view == nullptr) {
         return kOpenNoAccess;
     }
     try {
         S3RE_CALL(kDataSourceAttach, CDataSource_Attach)(source, nullptr, path, static_cast<std::uint8_t*>(view), size);
     } catch (...) {
-        game::g_importUnmapViewOfFile.get()(view);
+        CloseFileView(view);
         if (source->mapping != nullptr) {
-            game::g_importCloseHandle.get()(source->mapping);
+            CloseObject(source->mapping);
         }
         if (source->file != nullptr) {
-            game::g_importCloseHandle.get()(source->file);
+            CloseObject(source->file);
         }
         throw;
     }

@@ -53,6 +53,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "system/handles.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -214,7 +215,7 @@ void CreateSynchronization(ConsoleThreadFields* thread) {
 void SetGameFolder() {
     char path[kPathBytes];
     path[0] = 0;  // the original's buffer is uninitialized (only read if the call fails)
-    g_importGetModuleFileNameA.get()(nullptr, path, kPathBytes);
+    FileOfLibrary(nullptr, path, kPathBytes);
     const std::uint8_t* const text = msvc6::MultibyteText(path);
     const std::uint8_t* const lastBackslash = S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr)(text, '\\');
     String program;

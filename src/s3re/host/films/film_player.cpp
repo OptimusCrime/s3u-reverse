@@ -18,6 +18,7 @@
 #include "host/sound_mixer.h"
 #include "log.h"
 #include "system/c_library.h"
+#include "system/windowing.h"
 
 #include <algorithm>
 #include <atomic>
@@ -95,7 +96,7 @@ public:
         thread_ = std::thread([this, notify] {
             const bool ended = Run();
             if (notify != nullptr) {
-                game::g_importPostMessageA.get()(notify, kMciNotify, ended ? kSuccessful : kAborted, kDevice);
+                PostToWindow(notify, kMciNotify, ended ? kSuccessful : kAborted, kDevice);
             }
         });
     }

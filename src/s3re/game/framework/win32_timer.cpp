@@ -57,6 +57,8 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/clock.h"
+#include "system/program.h"
 #include "system/windowing.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -136,7 +138,7 @@ void ThrowLastError(const GameText& expression, std::uint32_t line) {
     String location;
     framework::MakeEmpty(&location, 0);
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
@@ -157,7 +159,7 @@ void Assert(const GameText& expression, std::uint32_t line) {
 // A Kernel32 function by name, as its type (null when Windows has none).
 template <typename Fn>
 Fn Proc(void* module, const GameText& name) {
-    return framework::ProcedureAs<Fn>(g_importGetProcAddress.get()(module, name.c_str()));
+    return framework::ProcedureAs<Fn>(FunctionInLibrary(module, name.c_str()));
 }
 
 
@@ -225,7 +227,7 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCTimer);
     S3RE_ORIGINAL_VTABLE(handlePart, kCTimer_handle);
-    void* const kernel = g_importGetModuleHandleA.get()(texts::kKernel32.c_str());
+    void* const kernel = LoadedLibrary(texts::kKernel32.c_str());
     if (kernel == nullptr) {
         ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
     }
@@ -237,7 +239,7 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
         return;
     }
     if (resolution != 0) {
-        const std::uint32_t result = g_importTimeBeginPeriod.get()(resolution);
+        const std::uint32_t result = AskForFineTimers(resolution);
         if (result != 0) {
             ThrowMMError(texts::kErrorCheck, kLineBeginPeriod, result);
         }
@@ -267,7 +269,7 @@ framework::CTimer::~CTimer() noexcept(false) {
             delete event;
         }
         if (resolution != 0) {
-            const std::uint32_t result = g_importTimeEndPeriod.get()(resolution);
+            const std::uint32_t result = EndFineTimers(resolution);
             if (result != 0) {
                 ThrowMMError(texts::kErrorCheck, kLineEndPeriod, result);
             }
@@ -302,7 +304,7 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
         }
     }
     self->timer_id =
-        g_importTimeSetEvent.get()(delay, 0, S3RE_CALL(kTimeProc, Win32_CTimer_TimeProc), framework::TimerUserValueOf(self),
+        StartTimer(delay, 0, S3RE_CALL(kTimeProc, Win32_CTimer_TimeProc), framework::TimerUserValueOf(self),
                                      flags);
     GameDebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
     if (self->timer_id == 0) {
@@ -321,7 +323,7 @@ std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
         }
         return result;
     }
-    const std::uint32_t result = g_importTimeKillEvent.get()(self->timer_id);
+    const std::uint32_t result = StopTimer(self->timer_id);
     if (result != 0) {
         ThrowMMError(texts::kErrorCheck, kLineKillEvent, result);
     }
@@ -333,7 +335,7 @@ std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
 // returns 1 when the quit message came.
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*, std::uint32_t* quitCode) {
     QueuedMessage message;
-    const int result = g_importGetMessageA.get()(&message, self->window, 0, 0);
+    const int result = NextMessage(&message, self->window, 0, 0);
     if (result == -1) {
         ThrowLastError(texts::kVerifyGetMessage, kLineGetMessage);
     }
@@ -343,11 +345,11 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framewor
         }
         return 1;
     }
-    g_importTranslateMessage.get()(&message);
+    MakeCharacters(&message);
     if (message.window == nullptr) {
         self->OnThreadMessage(message.message, message.w, static_cast<std::uintptr_t>(message.l));
     }
-    g_importDispatchMessageA.get()(&message);
+    DeliverMessage(&message);
     return 0;
 }
 

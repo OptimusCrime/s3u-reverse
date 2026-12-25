@@ -31,6 +31,8 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/files.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -133,7 +135,7 @@ std::uint32_t DriveBit(char* root, std::uint32_t flags) {
         return kRemoteBit;
     }
     root[3] = 0;  // the root ("X:\")
-    const std::uint32_t type = g_importGetDriveTypeA.get()(root);
+    const std::uint32_t type = KindOfDrive(root);
     return (1u << ((type - kDriveRemovable) & 31)) & kDriveFlags;
 }
 
@@ -151,10 +153,10 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
         return kInvalidArg;
     }
     char root[kRootSize];
-    if (g_importGetModuleFileNameA.get()(module, root, kRootSize) == 0) {
+    if (FileOfLibrary(module, root, kRootSize) == 0) {
         String location;
         MakeLocation(&location);
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);

@@ -63,6 +63,7 @@
 
 #include "game/framework/win32_internet_layout.h"
 #include "msvc6/allocator_byte.h"
+#include "system/clock.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
@@ -161,7 +162,7 @@ std::uint32_t Address(const void* p) {
 }
 #endif  // S3RE_WITH_TESTS
 std::uint32_t Now() {
-    return g_importTimeGetTime.get()();
+    return Milliseconds();
 }
 
 }  // namespace

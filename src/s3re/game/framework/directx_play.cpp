@@ -97,6 +97,7 @@
 #include "game/framework/directx_sound.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
+#include "system/program.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -144,7 +145,7 @@ template <typename Interface>
 std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, const void* iid, const char* where,
                             Interface** created) {
     void* local = self;
-    const std::int32_t hr = g_importCoCreateInstance.get()(clsid, nullptr, kAllContexts, iid, &local);
+    const std::int32_t hr = NewComponent(clsid, nullptr, kAllContexts, iid, &local);
     const std::uint32_t result = ThrowIfFailed(hr, where);
     *created = static_cast<Interface*>(local);
     return result;

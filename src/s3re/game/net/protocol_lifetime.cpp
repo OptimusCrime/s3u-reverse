@@ -114,6 +114,7 @@
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -196,8 +197,7 @@ constexpr std::int32_t kOpenCheckLine = 1589;      // protocol.cpp
 constexpr std::int32_t kAnswerCheckLine = 1602;
 
 std::uint32_t Now() {
-    const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
-    return timeGetTimeImport();
+    return Milliseconds();
 }
 
 // The two timeGetTime calls of the constructor's timestamps (the first

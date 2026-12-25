@@ -96,6 +96,7 @@
 // RestoreSurfaces (0x00498690, slot 4): CGameDrawer::RestoreSurfaces,
 //   SetCursor(+0xa0). EAX: SetCursor's.
 
+#include "system/windowing.h"
 #include "watcom/isv_slist.h"
 #include "game/ui/new_screen.h"
 #include "game/call.h"
@@ -768,7 +769,7 @@ std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* s
 }
 
 std::uint32_t CDrawer::SetConfiguredDisplayMode() {
-    return static_cast<std::uint32_t>(g_importSendMessageA.get()(window, kMessageSetDisplayMode, 1, 0));
+    return static_cast<std::uint32_t>(SendToWindow(window, kMessageSetDisplayMode, 1, 0));
 }
 
 // Purpose: Releases the menus' surfaces and graphics.
@@ -777,7 +778,7 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void
 }
 
 std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
-    g_importPostMessageA.get()(window, kMessageReleaseSurfaces, 0, 0);
+    PostToWindow(window, kMessageReleaseSurfaces, 0, 0);
     graphics->Close();
     const std::uint32_t result =
         S3RE_CALL(kGameDrawerRelease, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);

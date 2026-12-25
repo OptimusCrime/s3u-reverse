@@ -90,6 +90,8 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/program.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -210,7 +212,7 @@ void Push(const CSiedlerMainWindowFields* self, InputMessage& message) {
 
 // A message at the position of the message being handled (GetMessagePos).
 void PushAtMessagePos(const CSiedlerMainWindowFields* self, InputMessage& message) {
-    const std::uint32_t position = g_importGetMessagePos.get()();
+    const std::uint32_t position = PointerPlaceOfMessage();
     message.x = static_cast<std::int16_t>(position);
     message.y = static_cast<std::int16_t>(position >> 16);
     Push(self, message);
@@ -222,11 +224,11 @@ void PushScreenPoint(const CSiedlerMainWindowFields* self, std::uint8_t type, Sy
     InputMessage message{};
     message.type = type;
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
-    if (g_importClientToScreen.get()(hwnd, &point) == 0) {
+    if (PointOnScreen(hwnd, &point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
@@ -261,7 +263,7 @@ void MoveSoftwareCursor(CSiedlerMainWindowFields* self, SystemWindow* hwnd, std:
 
 // A failed VERIFY: ThrowWin32Error with GetLastError() and the location.
 void ThrowVerify(const GameText& expression, std::uint32_t line, const String* location) {
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
@@ -308,7 +310,7 @@ void HandleKey(CSiedlerMainWindowFields* self, std::uint32_t vk, std::uint32_t d
 
 void ShowWindowsCursor(CSiedlerMainWindowFields* self) {
     if (self->cursor_hidden != 0) {
-        g_importShowCursor.get()(1);
+        CountPointerShown(1);
         self->cursor_hidden = 0;
     }
 }
@@ -353,7 +355,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(CSiedlerMainWindowFiel
 // Purpose: Windows asks for the cursor: sets the game's.
 std::uint32_t __fastcall CSiedlerMainWindow_OnSetCursor(CSiedlerMainWindowFields* self, void*, SystemWindow*, std::uint32_t,
                                                         std::uint32_t, std::uint32_t) {
-    g_importSetCursor.get()(self->cursor);
+    SetPointerPicture(self->cursor);
     return 1;
 }
 
@@ -458,10 +460,10 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(CSiedlerMainWindow
         self->mouse_surface = surface;
         if (self->cursor_hidden == 0) {
             self->cursor_hidden = 1;
-            g_importShowCursor.get()(0);
+            CountPointerShown(0);
         }
         self->cursor = 0;
-        g_importSetCursor.get()(nullptr);
+        SetPointerPicture(nullptr);
     } else {
         self->mouse_surface = nullptr;
         ShowWindowsCursor(self);
@@ -475,7 +477,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(CSiedlerMainWindow
 void __fastcall CSiedlerMainWindow_OnMouseMove(CSiedlerMainWindowFields* self, void*, SystemWindow* hwnd, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t) {
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
-    if (g_importClientToScreen.get()(hwnd, &point) == 0) {
+    if (PointOnScreen(hwnd, &point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
@@ -502,7 +504,7 @@ void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* s
     }
     self->unk30 = 1;
     PixelPoint point;
-    if (g_importGetCursorPos.get()(&point) == 0) {
+    if (PointerPlace(&point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
@@ -510,7 +512,7 @@ void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* s
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     const PixelRect rect{point.x, point.y, point.x + 1, point.y + 1};
-    if (g_importClipCursor.get()(&rect) == 0) {
+    if (KeepPointerInside(&rect) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
@@ -527,7 +529,7 @@ void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* s
     if (self->mouse == nullptr || self->mouse_mode != kMouseModeClip || self->unk30 == 0) {
         return;
     }
-    if (g_importClipCursor.get()(nullptr) == 0) {
+    if (KeepPointerInside(nullptr) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);

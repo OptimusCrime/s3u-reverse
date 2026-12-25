@@ -78,7 +78,9 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/files.h"
 #include "system/handles.h"
+#include "system/program.h"
 #include "system/registry.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -325,7 +327,7 @@ void UnwindBody(Frame& f) {
     Tidy(&f.fromText);
     f.verifyFlags |= flag;
     f.state = first + 3;
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression.c_str(), texts::kMenuPrivToolsFile.c_str(), line,
                                                        error, &f.location);
     __assume(0);
@@ -477,7 +479,7 @@ void Body(Frame& f) {
     f.state = kTryState;
     GameDebugLog(texts::kFtpRunEntered);
     char saved[kPathBytes];
-    if (g_importGetCurrentDirectoryA.get()(kPathBytes, saved) == 0) {
+    if (WorkingFolder(kPathBytes, saved) == 0) {
         VerifyFailed(f, texts::kVerifyDwRetval, kLineGetDirectory, 1, 5);
     }
     if (t->owner == 0) {
@@ -485,11 +487,11 @@ void Body(Frame& f) {
     } else {
         BuildFolder(f, texts::kBannerFolderName, 12);
     }
-    if (g_importSetCurrentDirectoryA.get()(CStr(&f.folder)) == 0 &&
-        g_importCreateDirectoryA.get()(CStr(&f.folder), nullptr) == 0) {
+    if (SetWorkingFolder(CStr(&f.folder)) == 0 &&
+        CreateFolder(CStr(&f.folder), nullptr) == 0) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineCreateDirectory, 2, 14);
     }
-    if (g_importSetCurrentDirectoryA.get()(saved) == 0) {
+    if (SetWorkingFolder(saved) == 0) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 

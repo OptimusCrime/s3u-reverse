@@ -31,6 +31,8 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -181,7 +183,7 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state,
 // The shared data's event pulsed; when that fails the Win32 error thrown.
 void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& state, std::uint32_t index) {
     void* const handle = shared.net_to_event->handle;
-    if (g_importPulseEvent.get()(handle) != 0) {
+    if (PulseSignal(handle) != 0) {
         return;
     }
     const auto allocator = static_cast<std::uint8_t>(index);
@@ -200,7 +202,7 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
     msvc6::String_Tidy(&frame.first, nullptr, 1);
     frame.flag = 1;
     state = 9;
-    const std::uint32_t code = g_importGetLastError.get()();
+    const std::uint32_t code = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
                                                        kPulseEventLine, code, &frame.second);
     // 0x47ef79: only reached if the thrower returned.

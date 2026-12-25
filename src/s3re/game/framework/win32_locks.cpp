@@ -13,6 +13,7 @@
 
 #include "game/globals.h"
 #include "hooks.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -48,12 +49,12 @@ S3RE_HOOK(0x0060da20, Win32_CLock_Destroy,decltype(&Win32_CLock_Destroy), Origin
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).
 std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* /*edx*/) {
-    return g_importEnterCriticalSection.get()(self);
+    return EnterLock(self);
 }
 
 // Purpose: leaves a critical section.
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* /*edx*/) {
-    return g_importLeaveCriticalSection.get()(self);
+    return LeaveLock(self);
 }
 
 // Purpose: a scoped lock: remembers the section and enters it.

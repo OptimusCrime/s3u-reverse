@@ -43,6 +43,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/files.h"
 #include "system/handles.h"
 #include "test/difftest.h"
 #include "test/callee_stub.h"
@@ -180,7 +181,7 @@ void DeleteFile(const String* file) {
     bool live = false;
     S3RE_TRY {
         msvc6::String_ConcatString(&t.s, &g_gameFolder.get(), file);
-        g_importDeleteFileA.get()(CStr(t.s));
+        RemoveFile(CStr(t.s));
         live = true;  // the original registers the temporary (state 9) only after the call
     } S3RE_FINALLY {
         if (live) {

@@ -58,6 +58,8 @@
 #include "msvc6/exception_record.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "system/clock.h"
+#include "system/drawing.h"
 #include "system/exceptions.h"
 
 #include <cstdint>
@@ -121,7 +123,7 @@ constexpr std::uintptr_t kTimerUpdate = 0x0059f250;   // cmy::impuls::Timer::Upd
 constexpr std::uintptr_t kScrollerDraw = 0x005a1bf0;  // _t_Scroller::Draw
 
 // Purpose: The time in milliseconds (cmy::impuls::Now 0x59f2b0, a jump to GetTickCount).
-std::int32_t __stdcall Now() { return static_cast<std::int32_t>(g_importGetTickCount.get()()); }
+std::int32_t __stdcall Now() { return static_cast<std::int32_t>(MillisecondsSinceStart()); }
 S3RE_FOLDED(0x0059f2b0, msvc6::Impuls_Now, Now);
 
 }  // namespace
@@ -250,7 +252,7 @@ void TokenizeFile(CreditsText* self, FileData** owner, const char* file, void* d
                                                             nullptr,
                                                             owner);
     state.scannerBuilt = true;
-    state.previousFont = g_importGetCurrentObject.get()(dc, kObjFont);
+    state.previousFont = UsedForDrawing(dc, kObjFont);
     state.fontSaved = true;
     while ((S3RE_CALL(kNextToken, Credits_Scanner_NextToken)(&state.scanner,
                                                              nullptr) &
@@ -271,7 +273,7 @@ void TokenizeFile(CreditsText* self, FileData** owner, const char* file, void* d
 void RestoreFont(void* dc, LoadState& state) {
     state.fontSaved = false;
     if (state.previousFont != nullptr) {
-        g_importSelectObject.get()(dc, state.previousFont);
+        UseForDrawing(dc, state.previousFont);
     }
 }
 

@@ -63,6 +63,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "system/drawing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
@@ -303,10 +304,10 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
-    g_importSelectObject.get()(dc, S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont));
+    UseForDrawing(dc, S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont));
     const char* text = self->tooltip_text.ptr != nullptr ? self->tooltip_text.ptr : g_stringNullBuffer.get();
     PixelSize size;
-    g_importGetTextExtentPoint32A.get()(dc, text, static_cast<std::int32_t>(self->tooltip_text.len), &size);
+    MeasureText(dc, text, static_cast<std::int32_t>(self->tooltip_text.len), &size);
     ddraw::ReleaseDCChecked(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
 
     // The box below the mouse, kept inside the screen.

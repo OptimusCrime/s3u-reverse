@@ -55,6 +55,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -228,7 +229,7 @@ std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<Conso
             while (AlOf(QueueOf(thread)->HasPendingMessage())) {
                 if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
                     S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
-                    g_importPostQuitMessage.get()(static_cast<std::int32_t>(code));
+                    PostQuit(static_cast<std::int32_t>(code));
                 }
             }
             continue;

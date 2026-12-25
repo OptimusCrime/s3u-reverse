@@ -55,6 +55,8 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -187,7 +189,7 @@ void PulseNetThread(MenuSharedData& shared) {
     std::uint32_t flags = 0;  // bit 0: the location is built
     String location;
     void* const handle = shared.net_to_event->handle;
-    if (g_importPulseEvent.get()(handle) == 0) {
+    if (PulseSignal(handle) == 0) {
         ui::message::StartEmpty(&location, 0);
         S3RE_TRY {
             BuildLocation(&location);
@@ -198,7 +200,7 @@ void PulseNetThread(MenuSharedData& shared) {
         } S3RE_END;
         flags = 1;
         S3RE_TRY {
-            const std::uint32_t error = g_importGetLastError.get()();
+            const std::uint32_t error = LastSystemError();
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
         } S3RE_FINALLY {

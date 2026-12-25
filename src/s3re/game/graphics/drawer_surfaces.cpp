@@ -67,6 +67,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/virtual_class.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -151,7 +152,7 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t id) {
     }
     // (index 9 when not found: the dword after the table is read; kept)
     return static_cast<std::uint32_t>(
-        g_importPostMessageA.get()(self->window, kMessageSetCursor, table[index].resource, 0));
+        PostToWindow(self->window, kMessageSetCursor, table[index].resource, 0));
 }
 
 }  // namespace
@@ -216,7 +217,7 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
 }
 
 std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
-    g_importPostMessageA.get()(window, kMessageSurfacesReleased, 0, 0);
+    PostToWindow(window, kMessageSurfacesReleased, 0, 0);
     if (text_surface != nullptr) {
         framework::DestructorOf(text_surface).DeletingDestructor(1);
     }

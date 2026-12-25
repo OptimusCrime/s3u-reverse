@@ -53,6 +53,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/menus_layout.h"
+#include "system/clock.h"
 #include "watcom/ptr_vector.h"
 #include "game/ui/dialog_builder.h"
 #include "game/call.h"
@@ -297,7 +298,7 @@ void CheckTimeout(CLogonStatusDialog* self) {
     if (state != poll::kListingServers && state != poll::kConnecting && state != poll::kLoggingOn) {
         return;
     }
-    const std::uint32_t elapsed = g_importTimeGetTime.get()() - self->state_time;
+    const std::uint32_t elapsed = Milliseconds() - self->state_time;
     if (elapsed <= S3RE_CALL(callee::kWaitTime, App_WaitTime)(poll::kWaitKind)) {
         return;
     }

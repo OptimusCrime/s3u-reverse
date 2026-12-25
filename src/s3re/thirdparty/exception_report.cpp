@@ -34,6 +34,10 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "system/exceptions.h"
+#include "system/files.h"
+#include "system/memory.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "msvc6/exception_record.h"
 #include "test/difftest.h"
@@ -144,8 +148,8 @@ std::uintptr_t StackBase() { return __readfsdword(4); }  // NT_TIB::StackBase
 // a region whose allocation base has a file name.
 const char* CrashModuleName(const CONTEXT* context, char* path) {
     MEMORY_BASIC_INFORMATION info;
-    if (g_importVirtualQuery.get()(msvc6::ContextPointer(CodeAddress(context)), &info, kMemoryInfoSize) != 0 &&
-        g_importGetModuleFileNameA.get()(info.AllocationBase, path, kPathSize) > 0) {
+    if (DescribeMemory(msvc6::ContextPointer(CodeAddress(context)), &info, kMemoryInfoSize) != 0 &&
+        FileOfLibrary(info.AllocationBase, path, kPathSize) > 0) {
         return Win32_GetFilePart(path, nullptr);
     }
     return t::kCrashUnknown.c_str();
@@ -236,7 +240,7 @@ void PrintStackDumpGuarded(void* file, std::uintptr_t esp) {
 // ShowModuleInfo's body (read under SEH by the caller).
 void ShowModule(void* file, const std::uint8_t* module) {
     char path[kPathSize];
-    if (g_importGetModuleFileNameA.get()(module, path, kPathSize) == 0) {
+    if (FileOfLibrary(module, path, kPathSize) == 0) {
         return;
     }
     std::uint16_t mz;
@@ -248,20 +252,20 @@ void ShowModule(void* file, const std::uint8_t* module) {
     if (ReadDword(headers) != kPeSignature) {
         return;
     }
-    void* const image = g_importCreateFileA.get()(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+    void* const image = OpenFileHandle(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                                                   FILE_ATTRIBUTE_NORMAL, nullptr);
     char timeText[kTimeTextSize];
     timeText[0] = *t::kEmpty.c_str();
     std::memset(timeText + 1, 0, kTimeTextSize - 1);
     std::uint32_t fileSize = 0;
     if (image != INVALID_HANDLE_VALUE) {
-        fileSize = g_importGetFileSize.get()(image, nullptr);
+        fileSize = SizeOfFile(image, nullptr);
         FILETIME lastWrite;
         if (g_importGetFileTime.get()(image, nullptr, nullptr, &lastWrite) != 0) {
             g_importWsprintfA.get()(timeText, t::kCrashFileDate.c_str());
             Win32_PrintTime(timeText + g_importLstrlenA.get()(timeText), nullptr, lastWrite);
         }
-        g_importCloseHandle.get()(image);
+        CloseObject(image);
     }
     Win32_hprintf(file, t::kCrashModuleLine.c_str(), path, module, fileSize,
                   ReadDword(headers + kPeTimeStampOffset), timeText);
@@ -278,7 +282,7 @@ void __cdecl Win32_hprintf(void* file, const char* format, ...) {
     g_importWvsprintfA.get()(buffer, format, arguments);
     va_end(arguments);
     std::uint32_t written;
-    g_importWriteFile.get()(file, buffer, static_cast<std::uint32_t>(g_importLstrlenA.get()(buffer)), &written,
+    WriteToFile(file, buffer, static_cast<std::uint32_t>(g_importLstrlenA.get()(buffer)), &written,
                             nullptr);
 }
 
@@ -312,13 +316,13 @@ void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
 void __fastcall Win32_RecordModuleList(void* file) {
     Win32_hprintf(file, t::kCrashModuleList.c_str());
     SYSTEM_INFO system;
-    g_importGetSystemInfo.get()(&system);
+    DescribeComputer(&system);
     const auto* address = static_cast<const std::uint8_t*>(nullptr);
     const auto* const end = static_cast<const std::uint8_t*>(system.lpMaximumApplicationAddress);
     const void* lastAllocationBase = nullptr;
     while (address < end) {
         MEMORY_BASIC_INFORMATION info;
-        if (g_importVirtualQuery.get()(address, &info, kMemoryInfoSize) == 0 || info.RegionSize == 0) {
+        if (DescribeMemory(address, &info, kMemoryInfoSize) == 0 || info.RegionSize == 0) {
             address += kSkipWhenUnknown;
             continue;
         }
@@ -333,14 +337,14 @@ void __fastcall Win32_RecordModuleList(void* file) {
 void __fastcall Win32_RecordModuleList(void* file) {
     Win32_hprintf(file, t::kCrashModuleList.c_str());
     SYSTEM_INFO system;
-    g_importGetSystemInfo.get()(&system);
+    DescribeComputer(&system);
     const std::uint32_t pageSize = system.dwPageSize;
     const std::uint32_t pageLimit = kAddressSpacePages / pageSize * 4;
     const void* lastAllocationBase = nullptr;
     std::uint32_t page = 0;
     while (page < pageLimit) {
         MEMORY_BASIC_INFORMATION info;
-        if (g_importVirtualQuery.get()(PageAddress(page, pageSize), &info, kMemoryInfoSize) != 0 &&
+        if (DescribeMemory(PageAddress(page, pageSize), &info, kMemoryInfoSize) != 0 &&
             info.RegionSize > 0) {
             page += static_cast<std::uint32_t>(info.RegionSize) / pageSize;
             if (info.State == MEM_COMMIT && info.AllocationBase > lastAllocationBase) {
@@ -363,17 +367,17 @@ void __fastcall Win32_RecordSystemInformation(void* file) {
     Win32_PrintTime(timeText, nullptr, now);
     Win32_hprintf(file, t::kCrashOccurredAt.c_str(), timeText);
     char moduleName[kPathSize];
-    if (g_importGetModuleFileNameA.get()(nullptr, moduleName, kPathSize) == 0) {
+    if (FileOfLibrary(nullptr, moduleName, kPathSize) == 0) {
         g_importLstrcpyA.get()(moduleName, t::kCrashUnknown.c_str());
     }
     char userName[kUserNameSize];
     std::uint32_t userNameSize = kUserNameSize;
-    if (g_importGetUserNameA.get()(userName, &userNameSize) == 0) {
+    if (NameOfUser(userName, &userNameSize) == 0) {
         g_importLstrcpyA.get()(userName, t::kCrashUnknown.c_str());
     }
     Win32_hprintf(file, t::kCrashRunBy.c_str(), moduleName, userName);
     SYSTEM_INFO system;
-    g_importGetSystemInfo.get()(&system);
+    DescribeComputer(&system);
     Win32_hprintf(file, t::kCrashProcessors.c_str(), system.dwNumberOfProcessors, system.dwProcessorType);
     MEMORYSTATUS memory;
     memory.dwLength = kMemoryStatusSize;
@@ -394,7 +398,7 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
     std::memcpy(fileName, t::kCrashUnknown.c_str(), 8);  // "Unknown" and its zero
     std::memset(fileName + 8, 0, kPathSize - 8);
     char modulePath[kPathSize];
-    if (g_importGetModuleFileNameA.get()(nullptr, modulePath, kPathSize) == 0) {
+    if (FileOfLibrary(nullptr, modulePath, kPathSize) == 0) {
         modulePath[0] = 0;
     }
     // The program's name without its extension; the report goes next to it.
@@ -405,13 +409,13 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
         *period = 0;
     }
     g_importLstrcpyA.get()(filePart, t::kCrashLogFile.c_str());
-    void* const file = g_importCreateFileA.get()(modulePath, GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
+    void* const file = OpenFileHandle(modulePath, GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
                                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
-        g_importOutputDebugStringA.get()(t::kCrashLogCreateError.c_str());
+        TellDebugger(t::kCrashLogCreateError.c_str());
         return msvc6::kNotCaught;
     }
-    g_importSetFilePointer.get()(file, 0, nullptr, FILE_END);
+    MoveInFile(file, 0, nullptr, FILE_END);
     Win32_hprintf(file, t::kCrashSeparator.c_str());
 
     const auto* const exception = reinterpret_cast<const EXCEPTION_RECORD*>(data->record);
@@ -435,7 +439,7 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
     PrintCodeBytes(file, msvc6::ContextPointer(CodeAddress(context)));
     PrintStackDumpGuarded(file, StackAddress(context));
     Win32_RecordModuleList(file);
-    g_importCloseHandle.get()(file);
+    CloseObject(file);
     return msvc6::kNotCaught;
 }
 

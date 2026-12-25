@@ -94,6 +94,7 @@
 #include "game/call.h"
 #include "msvc6/throw.h"
 #include "msvc6/leftover_register.h"
+#include "system/program.h"
 
 #include <cstdint>
 
@@ -226,12 +227,12 @@ S3RE_HOOK(0x005c1d20, DirectX_CDirectSound_Connect, decltype(&DirectX_CDirectSou
 // Purpose: loads dsound.dll and creates the DirectSound object for a
 // sound device (null: the default device).
 std::uint32_t __fastcall DirectX_CDirectSound_Connect(framework::CDirectSound* self, void* /*edx*/, const void* device) {
-    void* const library = g_importLoadLibraryA.get()(texts::kDsoundDll);
+    void* const library = OpenLibrary(texts::kDsoundDll);
     if (library == nullptr) {
         DirectX_CheckDSResult(&self->sound, nullptr, kNotImplemented, texts::kDSConnect1);
     }
     using CreateFn = std::int32_t(__stdcall*)(const void* device, void** sound, void* outer);
-    const auto create = framework::ProcedureAs<CreateFn>(g_importGetProcAddress.get()(library, texts::kDirectSoundCreate));
+    const auto create = framework::ProcedureAs<CreateFn>(FunctionInLibrary(library, texts::kDirectSoundCreate));
     if (create == nullptr) {
         DirectX_CheckDSResult(&self->sound, nullptr, kNotImplemented, texts::kDSConnect2);
     }

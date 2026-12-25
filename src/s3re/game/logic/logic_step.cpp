@@ -90,6 +90,7 @@
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "hooks.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -484,7 +485,7 @@ void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
         return;
     }
     self->previous_step_time = self->step_time;
-    self->step_time = g_importTimeGetTime.get()();
+    self->step_time = Milliseconds();
     WaitForTick(self);
     S3RE_CALL(kProcessEvents, CLogicThread_ProcessEvents)(self, nullptr);
     S3RE_CALL(kUpdateLobby, CLogicThread_UpdateLobby)(self, nullptr);

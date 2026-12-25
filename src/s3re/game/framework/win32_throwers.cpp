@@ -102,6 +102,8 @@
 #include "game/call.h"
 #include "msvc6/virtual_base.h"
 #include "game/net/lobby_errors_layout.h"
+#include "system/media.h"
+#include "system/program.h"
 
 #include <cstdint>
 
@@ -253,7 +255,7 @@ void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed)
 }
 
 std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
-    return g_importFormatMessageA.get()(kFormatFlags, nullptr, id, kUserDefaultLanguage, framework::AllocatedBufferArgument(text),
+    return ErrorText(kFormatFlags, nullptr, id, kUserDefaultLanguage, framework::AllocatedBufferArgument(text),
                                         0, nullptr);
 }
 
@@ -285,7 +287,7 @@ String* framework::CHResult::Describe(String* result) {
             }
             sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
             framework::CallEraseAndFree(&described);
-            g_importLocalFree.get()(systemText);
+            FreeSystemMemory(systemText);
         }
     } else {
         FormatSystemMessage(code, &systemText);  // result not checked
@@ -298,7 +300,7 @@ String* framework::CHResult::Describe(String* result) {
         sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
         msvc6::String_Split(&described, nullptr);
         framework::EraseAndFree(&described);
-        g_importLocalFree.get()(systemText);
+        FreeSystemMemory(systemText);
     }
     framework::MakeEmpty(result, allocator);  // the original's allocator byte is uninitialized
     framework::AssignThroughAssigns(result, buffer, allocator);
@@ -482,7 +484,7 @@ String* framework::CMCIException::Describe(String* result) {
     const std::uint16_t start = g_emptyTextWord;
     mciText[0] = static_cast<char>(start & 0xFF);
     mciText[1] = static_cast<char>(start >> 8);
-    g_importMciGetErrorStringA.get()(code, mciText, kMciTextBytes);  // result not checked
+    PlayerErrorText(code, mciText, kMciTextBytes);  // result not checked
     const std::uint8_t allocator = 0;
     String closeAt;
     framework::MakeEmpty(&closeAt, allocator);

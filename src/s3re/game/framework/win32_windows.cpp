@@ -223,10 +223,10 @@ SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* 
     g_windowObjectOffset = windowClass.window_extra_bytes;
     windowClass.procedure = kStaticWindowProc;
     windowClass.window_extra_bytes += kObjectPointerBytes;
-    g_importRegisterClassA.get()(&windowClass);
+    AddWindowClass(&windowClass);
     g_windowBeingCreated = self;
     const framework::CApplication* app = g_app.get();
-    return static_cast<SystemWindow*>(g_importCreateWindowExA.get()(cs->extended_style, windowClass.name, cs->title, cs->style,
+    return static_cast<SystemWindow*>(NewWindow(cs->extended_style, windowClass.name, cs->title, cs->style,
                                                                     cs->x, cs->y, cs->width, cs->height, cs->parent, cs->menu,
                                                                     app->instance, cs->parameter));
 }
@@ -237,8 +237,8 @@ WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWin
     WindowClass windowClass{};
     windowClass.procedure = kStaticWindowProc;
     windowClass.program = g_app.get()->instance;
-    windowClass.icon = g_importLoadIconA.get()(nullptr, kStandardResource);
-    windowClass.cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kStandardResource));
+    windowClass.icon = LoadIconPicture(nullptr, kStandardResource);
+    windowClass.cursor = LoadPointerPicture(nullptr, ResourceName(kStandardResource));
     windowClass.background = reinterpret_cast<void*>(kWindowBackground);
     windowClass.name = texts::kCWindowClassName.c_str();
     std::memcpy(out, &windowClass, sizeof(windowClass));
@@ -248,7 +248,7 @@ WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWin
 // Purpose: a plain window's message handling: Windows' default.
 std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, SystemWindow* hwnd, std::uint32_t message,
                                                   std::uintptr_t wParam, std::uintptr_t lParam) {
-    return g_importDefWindowProcA.get()(hwnd, message, wParam, lParam);
+    return AnswerAsUsual(hwnd, message, wParam, lParam);
 }
 
 // Purpose: the window procedure of every framework window: finds the C++
@@ -257,10 +257,10 @@ std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindo
 std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                        std::uintptr_t lParam) {
     auto* object = framework::WindowLongObject<framework::CWindow>(
-        g_importGetWindowLongA.get()(hwnd, g_windowObjectOffset));
+        WindowValue(hwnd, g_windowObjectOffset));
     if (object == nullptr) {
         object = g_windowBeingCreated.get();
-        g_importSetWindowLongA.get()(hwnd, g_windowObjectOffset, framework::WindowLongOf(object));
+        SetWindowValue(hwnd, g_windowObjectOffset, framework::WindowLongOf(object));
         object->window = hwnd;
         g_windowBeingCreated = nullptr;
     }
@@ -269,7 +269,7 @@ std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std:
 
 // Purpose: WM_DESTROY of the main window: ends the message loop.
 std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* /*self*/, void* /*edx*/, SystemWindow* /*hwnd*/) {
-    g_importPostQuitMessage.get()(0);
+    PostQuit(0);
     return 0;  // EAX is PostQuitMessage's leftover; callers ignore it
 }
 
@@ -312,8 +312,8 @@ void __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainW
     cs.extended_style = kExTopmost;
     cs.title = TitleText(title);
     cs.style = kFullScreenPopup;
-    cs.width = g_importGetSystemMetrics.get()(kScreenWidth);
-    cs.height = g_importGetSystemMetrics.get()(kScreenHeight);
+    cs.width = SystemMeasure(kScreenWidth);
+    cs.height = SystemMeasure(kScreenHeight);
     CallCreateEx(self, &cs);
 }
 

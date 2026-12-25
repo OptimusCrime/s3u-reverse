@@ -75,6 +75,8 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -358,7 +360,7 @@ void PulseMenus(menus::CNetThread& thread, std::uint8_t allocator) {
     const framework::CEvent* const event = thread.shared->net_from_event;
     bool built = false;
     String location;
-    if (g_importPulseEvent.get()(event->handle) == 0) {
+    if (PulseSignal(event->handle) == 0) {
         MakeEmpty(&location, allocator);
         String text;
         MakeEmpty(&text, allocator);
@@ -369,7 +371,7 @@ void PulseMenus(menus::CNetThread& thread, std::uint8_t allocator) {
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
         built = true;
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
             texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
     }

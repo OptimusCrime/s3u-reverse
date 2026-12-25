@@ -55,6 +55,8 @@
 #include "hooks.h"
 #include "system/cd_audio.h"
 #include "system/exceptions.h"
+#include "system/media.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -122,7 +124,7 @@ CCDAudio* AsCD(framework::CCDAudio* self) {
 }
 
 std::uint32_t SendCommand(std::uint32_t device, std::uint32_t message, std::uint32_t flags, void* parameters) {
-    return g_importMciSendCommandA.get()(device, message, flags, parameters);
+    return SendPlayerCommand(device, message, flags, parameters);
 }
 
 // DebugLog (0x428720) with the error. EAX: the error, which the game's
@@ -184,7 +186,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* se
         return 0;
     }
     const std::uint32_t range = (to & 0xFFFF) << 16 | (from & 0xFFFF);
-    return static_cast<std::uint32_t>(g_importPostMessageA.get()(window, kMessagePlay, 0, range));
+    return static_cast<std::uint32_t>(PostToWindow(window, kMessagePlay, 0, range));
 }
 
 S3RE_HOOK(0x00615f70, Win32_CCDAudio_Stop,decltype(&Win32_CCDAudio_Stop), Original_Win32_CCDAudio_Stop, Win32_CCDAudio_Stop);
@@ -195,7 +197,7 @@ void __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void*
     if (window == nullptr) {
         return;
     }
-    static_cast<std::uint32_t>(g_importPostMessageA.get()(window, kMessageStop, 0, 0));
+    static_cast<std::uint32_t>(PostToWindow(window, kMessageStop, 0, 0));
 }
 
 S3RE_HOOK(0x00615f90, Win32_CCDAudio_DoStop,decltype(&Win32_CCDAudio_DoStop), Original_Win32_CCDAudio_DoStop, Win32_CCDAudio_DoStop);

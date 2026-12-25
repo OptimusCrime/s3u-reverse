@@ -33,6 +33,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -100,7 +101,7 @@ void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
             if (static_cast<std::uint32_t>(ids[i]) == local) {
                 continue;
             }
-            message.time = g_importTimeGetTime.get()();
+            message.time = Milliseconds();
             framework::CPlayer* const to = self->PlayerOfId(static_cast<std::uint32_t>(ids[i]));
             self->local_player->Send(to, kSendFlags, &message, kMessageBytes);
         }

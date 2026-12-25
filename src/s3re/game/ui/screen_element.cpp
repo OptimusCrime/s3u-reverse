@@ -47,6 +47,7 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -945,7 +946,7 @@ S3RE_HOOK(0x00418430, CControl_OnMouseMove, decltype(&CControl_OnMouseMove), Ori
 // defined in EAX.
 std::uint32_t __fastcall CControl_OnMouseMove(ui::ElementThis<ui::CControl>* self, void* /*edx*/, Message message) {
     CControl* const control = ObjectFromElement<CControl>(self);
-        control->last_move_time = g_importTimeGetTime.get()();
+        control->last_move_time = Milliseconds();
     const std::uint32_t x = message.x;
     const std::uint32_t y = message.y;
     control->mouse_x = x;

@@ -69,8 +69,11 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/files.h"
 #include "system/handles.h"
+#include "system/program.h"
 #include "system/registry.h"
+#include "system/threads.h"
 #include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -274,7 +277,7 @@ void CheckCurrentPatch(Runner* r) {
         SetText(r->patches.get(), g_patchKeyNameValueName, texts::kEmpty);
         String path{};
         msvc6::Join(&path, &g_gameFolder.get(), &r->fileName);
-        g_importDeleteFileA.get()(CStr(&path));
+        RemoveFile(CStr(&path));
         S3RE_TRY {
             EraseAndFree(&path);
         } S3RE_FINALLY {
@@ -285,7 +288,7 @@ void CheckCurrentPatch(Runner* r) {
         r->inPatch = 0;
         return;
     }
-    if (g_importMessageBoxA.get()(nullptr, texts::kPatchInstallError, texts::kSiedler3PatchInfo, kBoxYesNoWarning) !=
+    if (AskUser(nullptr, texts::kPatchInstallError, texts::kSiedler3PatchInfo, kBoxYesNoWarning) !=
         kIdNo) {
         return;
     }
@@ -366,7 +369,7 @@ void FindPendingPatch(Runner* r) {
     String location;
     framework::ConstructFromText(&location, texts::kEmpty, &allocator);
     S3RE_TRY {
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyDuplicateHandle,
                                                                        texts::kConsoleFile, line, error, &location);
@@ -378,12 +381,11 @@ void FindPendingPatch(Runner* r) {
 
 // A handle of this process that the started program inherits, as text.
 void InheritableProcessHandle(char* number, std::uint32_t line) {
-    const GetCurrentProcessImport current = g_importGetCurrentProcess.get();
-    void* const targetProcess = current();
-    void* const source = current();
-    void* const sourceProcess = current();
+    void* const targetProcess = ThisProgram();
+    void* const source = ThisProgram();
+    void* const sourceProcess = ThisProgram();
     void* handle;  // written by DuplicateHandle
-    if (g_importDuplicateHandle.get()(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) ==
+    if (CopyHandle(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) ==
         0) {
         ThrowVerifyFailed(line);
     }
@@ -437,7 +439,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     EraseAndFree(&fileConvert.full);
     Destroy(&fileConvert.named);
     Destroy(&fileConvert.quote);
-    g_importMessageBoxA.get()(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
+    AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
 
@@ -456,7 +458,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     msvc6::Join(&patchesFolder, &r->folder, texts::kPatchesFolder.c_str());
     String source{};
     msvc6::Join(&source, &patchesFolder, &r->fileName);
-    g_importCopyFileA.get()(CStr(&source), CStr(&target), 0);
+    CopyFileTo(CStr(&source), CStr(&target), 0);
     EraseAndFree(&source);
     EraseAndFree(&patchesFolder);
     EraseAndFree(&target);
@@ -484,7 +486,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     EraseAndFree(&file.full);
     EraseAndFree(&file.named);
     EraseAndFree(&file.quote);
-    g_importMessageBoxA.get()(nullptr, texts::kUpdateStartError, texts::kSiedler3PatchInfo, kBoxError);
+    AskUser(nullptr, texts::kUpdateStartError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
 
@@ -508,7 +510,7 @@ void RunWithLocals(Runner* r) {
                 RunFileConvert(r);
             }
             if (r->convertNumber != 0) {
-                g_importMessageBoxA.get()(nullptr, texts::kRunFileConvert, texts::kSettlers3PatchInfo, kBoxError);
+                AskUser(nullptr, texts::kRunFileConvert, texts::kSettlers3PatchInfo, kBoxError);
             }
             return;
         }

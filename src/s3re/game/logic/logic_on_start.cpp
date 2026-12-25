@@ -90,6 +90,7 @@
 #include "msvc6/virtual_class.h"
 #include "msvc6/wstring.h"
 #include "system/handles.h"
+#include "system/threads.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -605,7 +606,7 @@ void CheckCd(CLogicThread* self) {
             if (static_cast<std::uint8_t>(g_config.get().FindCDByValue(g_cdTriedFirst.get())) != 0) {
                 break;
             }
-            g_importSleep.get()(kCdRetryMs);
+            PauseThread(kCdRetryMs);
         }
         if (static_cast<std::uint8_t>(g_config.get().FindCDByValue(g_installedCd.get())) == 0) {
             g_gameOutcome = 0;

@@ -85,6 +85,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "msvc6/wstring.h"
+#include "system/drawing.h"
 
 #include <cstdint>
 #include <cstring>
@@ -315,7 +316,7 @@ std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t wi
     }
     std::int32_t fit = 0;
     PixelSize size;
-    if (g_importGetTextExtentExPointA.get()(dc, ui::gdi::Chars(*draw), static_cast<std::int32_t>(draw->len), width,
+    if (MeasureTextThatFits(dc, ui::gdi::Chars(*draw), static_cast<std::int32_t>(draw->len), width,
                                             &fit, nullptr, &size) == 0) {
         ui::gdi::ThrowVerify(texts::kGetTextExtentExPoint, kLineExtent, 0);
     }
@@ -332,7 +333,7 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
     while (surface->DDGetDC(&dc) != 0) {
     }
-    if (g_importSelectObject.get()(dc, Font(kEditFont)) == nullptr) {
+    if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);
     }
     std::int32_t& first = self->first_visible;
@@ -409,16 +410,16 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
     edit->CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = edit->Element();
     const DeviceContext dc = GetClippedDC(element, surface, *area);
-    if (g_importSelectObject.get()(dc, Font(kEditFont)) == nullptr) {
+    if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont, areaByte);
     }
-    if (g_importSetTextColor.get()(dc, Color(kEditFont)) == kClrInvalid) {
+    if (SetTextColour(dc, Color(kEditFont)) == kClrInvalid) {
         ThrowVerify(texts::kEditTextColor, kLineDrawColour, areaByte);
     }
-    if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
+    if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode, areaByte);
     }
-    g_importDrawTextA.get()(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<PixelRect*>(area),
+    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<PixelRect*>(area),
                             kEditFormat);
 
     if (edit->Element()->has_focus != 0) {
@@ -428,7 +429,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
         PixelSize extent;
         const std::uint32_t count = edit->cursor - edit->first_visible;
         const int measured =
-            g_importGetTextExtentPoint32A.get()(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
+            MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
         head.Erase(0, g_stringNpos.get());
         head.Tidy(1);
         if (measured == 0) {
@@ -438,15 +439,15 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
         if (pen == nullptr) {
             ThrowVerify(texts::kPenNotNull, kLinePen, areaByte);
         }
-        if (g_importSelectObject.get()(dc, pen) == nullptr) {
+        if (UseForDrawing(dc, pen) == nullptr) {
             ThrowVerify(texts::kSelectPen, kLineSelectPen, areaByte);
         }
         const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area->left) +
                                                  static_cast<std::uint32_t>(extent.width) + kCursorGap);
-        if (g_importMoveToEx.get()(dc, x, area->top, nullptr) == 0) {
+        if (MovePen(dc, x, area->top, nullptr) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineMoveTo, areaByte);
         }
-        if (g_importLineTo.get()(dc, x, area->bottom) == 0) {
+        if (DrawLineTo(dc, x, area->bottom) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineLineTo, kLineToAllocator);
         }
     }

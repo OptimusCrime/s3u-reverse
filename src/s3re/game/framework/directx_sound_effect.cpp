@@ -97,6 +97,7 @@
 #include "game/framework/direct_sound.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/skip_list_values.h"
+#include "system/clock.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -516,7 +517,7 @@ std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::
     watcom::WCValOrderedVector<int> stopped(kKeyVectorCapacity, kKeyVectorGrowth);
     watcom::IntVector& keys = *watcom::IntVectorOf(&stopped);
     std::uint8_t idle = 0;
-    const std::uint32_t now = g_importTimeGetTime.get()();
+    const std::uint32_t now = Milliseconds();
     if (now - effect->lastPurge >= kPurgeInterval) {
         effect->lastPurge = now;
         while (Next(&iter)) {

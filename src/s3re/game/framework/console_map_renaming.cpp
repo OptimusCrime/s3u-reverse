@@ -40,6 +40,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -170,7 +171,7 @@ void RenamePair(const String* folder, const String* from, const String* to) {
     }
     GameDebugLog(texts::kRenameErrorReason, result, static_cast<const char*>(reason));
     if (showBox) {
-        g_importMessageBoxA.get()(nullptr, reason, texts::kSiedler3Info, kIconHand);
+        AskUser(nullptr, reason, texts::kSiedler3Info, kIconHand);
     }
 }
 

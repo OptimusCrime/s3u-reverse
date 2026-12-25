@@ -61,6 +61,8 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -154,7 +156,7 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
     String location;
     framework::ConstructFromText(&location, texts::kEmpty, &allocator);
     S3RE_TRY {
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kConsoleFile, line, error,
                                                                        &location);
@@ -169,12 +171,12 @@ bool MissionFileExists() {
     String path{};
     msvc6::Join(&path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
     std::uint8_t data[kFindDataBytes];
-    void* const find = g_importFindFirstFileA.get()(CStr(&path), data);
+    void* const find = FindFirst(CStr(&path), data);
     EraseAndFree(&path);
     if (find == NoFile()) {
         return false;
     }
-    if (g_importFindClose.get()(find) == 0) {
+    if (FindEnd(find) == 0) {
         ThrowVerifyFailed(texts::kBResult, kLineFindClose);
     }
     return true;
@@ -182,12 +184,11 @@ bool MissionFileExists() {
 
 // 0x4093e8..0x409427: the questions; the game ends when the player cancels.
 void AskForMissionCD() {
-    const MessageBoxAImport box = g_importMessageBoxA.get();
-    if (box(nullptr, texts::kMissionFilesMissing, texts::kTheSettlers3, kBoxQuestion) == kIdCancel) {
+    if (AskUser(nullptr, texts::kMissionFilesMissing, texts::kTheSettlers3, kBoxQuestion) == kIdCancel) {
         Exit(kExitFailure);
     }
     while (!AlOf(g_config.get().FindCDByValue(kCDDrive))) {
-        if (box(nullptr, texts::kInsertMissionCD, texts::kTheSettlers3, kBoxQuestion) != kIdOk) {
+        if (AskUser(nullptr, texts::kInsertMissionCD, texts::kTheSettlers3, kBoxQuestion) != kIdOk) {
             Exit(kExitFailure);
         }
     }
@@ -205,7 +206,7 @@ void CopyMissionFile() {
             String source{};
             msvc6::Join(&source, &drive, texts::kMissionCDUpdateFile.c_str());
             S3RE_TRY {
-                if (g_importCopyFileA.get()(CStr(&source), targetText, 0) == 0) {
+                if (CopyFileTo(CStr(&source), targetText, 0) == 0) {
                     ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
                 }
             } S3RE_FINALLY {
@@ -249,7 +250,7 @@ int CatchCHResult(msvc6::Thrown record, CaughtHResult* caught) {
 // The catch block 0x409a0e.
 void HandleCopyError(const CaughtHResult& caught) {
     if (caught.object->GetCode() == kPathNotFound) {
-        g_importMessageBoxA.get()(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, kBoxOk);
+        AskUser(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, kBoxOk);
         msvc6::DeleteCaughtException(caught.object);
         Exit(kExitFailure);
     }
@@ -272,7 +273,7 @@ void MakeMissionFileWritable() {
     String path{};
     msvc6::Join(&path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
     S3RE_TRY {
-        if (g_importSetFileAttributesA.get()(CStr(&path), kFileAttributeNormal) == 0) {
+        if (SetFileFlags(CStr(&path), kFileAttributeNormal) == 0) {
             ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
         }
     } S3RE_FINALLY {
@@ -306,12 +307,11 @@ void DestroyQuotedPath(QuotedPath* path) {
 // 0x4096ff..0x409a09: Update.exe converts the graphics; the game ends.
 [[noreturn]] void RunFileConvert() {
     GameDebugLog(texts::kPatchStartConvert);
-    const GetCurrentProcessImport current = g_importGetCurrentProcess.get();
-    void* const targetProcess = current();
-    void* const source = current();
-    void* const sourceProcess = current();
+    void* const targetProcess = ThisProgram();
+    void* const source = ThisProgram();
+    void* const sourceProcess = ThisProgram();
     void* handle;  // written by DuplicateHandle
-    if (g_importDuplicateHandle.get()(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) ==
+    if (CopyHandle(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) ==
         0) {
         ThrowVerifyFailed(texts::kVerifyDuplicateHandle, kLineDuplicateHandle);
     }
@@ -333,7 +333,7 @@ void DestroyQuotedPath(QuotedPath* path) {
     DestroyQuotedPath(&update);
     DestroyQuotedPath(&game);
     DestroyQuotedPath(&fileConvert);
-    g_importMessageBoxA.get()(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
+    AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
 

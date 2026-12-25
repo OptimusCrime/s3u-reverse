@@ -59,6 +59,7 @@
 // none of them leaves the function (assign does not copy it).
 
 #include "game/framework/game_config_registry.h"
+#include "system/program.h"
 #include "system/registry.h"
 
 #include "game/framework/exception_strings.h"
@@ -232,7 +233,7 @@ bool IsOneOf(std::uint32_t value, std::initializer_list<std::uint32_t> allowed) 
 void ReadUserName(GameConfig* self) {
     char buffer[kUserNameBytes];
     std::uint32_t size = kUserNameBytes;
-    if (g_importGetUserNameA.get()(buffer, &size) == 0) {
+    if (NameOfUser(buffer, &size) == 0) {
         return;
     }
     String text;

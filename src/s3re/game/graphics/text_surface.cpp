@@ -73,6 +73,8 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
+#include "system/drawing.h"
+#include "system/program.h"
 #include "watcom/value_skip_list.h"
 
 #include <cstdarg>
@@ -204,7 +206,7 @@ CTextSurface* Surface(CTextSurface* self) {
 void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t allocator) {
     String message{};
     message.allocator = allocator;
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kTextFile, line, error, &message);
 }
 
@@ -322,11 +324,10 @@ S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts,decltype(&CTextSurface_
 // empties the font dictionary.
 void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = self;
-    const auto deleteObject = g_importDeleteObject.get();
-    deleteObject(surface->bitmap);
+    DropDrawingObject(surface->bitmap);
     surface->bitmap = nullptr;
     for (const watcom::SkipLinks* links = surface->fonts->header->next[0]; links != nullptr;) {
-        deleteObject(CTextSurface::FontDict::Node::Of(links)->pair.value);
+        DropDrawingObject(CTextSurface::FontDict::Node::Of(links)->pair.value);
         links = links->next[0];
     }
     surface->fonts->Clear();
@@ -373,16 +374,16 @@ void __fastcall CTextSurface_Create(CTextSurface* self, void* /*edx*/, std::int3
     info.colours[1][0] = 0xff;
     info.colours[1][1] = 0xff;
     info.colours[1][2] = 0xff;
-    void* const dc = g_importGetDC.get()(nullptr);
+    void* const dc = ScreenDeviceContext(nullptr);
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineGetDc, 0);
     }
-    surface->bitmap = g_importCreateDIBSection.get()(dc, &info, kDibRgbColours,
+    surface->bitmap = NewDrawingPicture(dc, &info, kDibRgbColours,
                                                      framework::UntypedOutArgument(&surface->bits), nullptr, 0);
     if (surface->bitmap == nullptr) {
         ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap, 0);
     }
-    g_importReleaseDC.get()(nullptr, dc);
+    ReleaseScreenDeviceContext(nullptr, dc);
     std::int32_t dwords = width / kBitsPerDword;
     if (width % kBitsPerDword != 0) {
         ++dwords;
@@ -396,7 +397,7 @@ S3RE_HOOK(0x004a7df0, CTextSurface_AddFont, decltype(&CTextSurface_AddFont), Ori
 // and files it under its id; the drawer sets up its panel fonts with it.
 void __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int32_t font, const String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
-    void* const defaultFont = g_importGetStockObject.get()(kDefaultGuiFont);
+    void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
         ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont, 0);
     }
@@ -410,7 +411,7 @@ void __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int
         logFont.weight = kBoldWeight;
     }
     logFont.italic = static_cast<std::uint8_t>(italic);
-    void* created = g_importCreateFontIndirectA.get()(&logFont);
+    void* created = NewFontLike(&logFont);
     if (created == nullptr) {
         created = defaultFont;
     }
@@ -427,7 +428,7 @@ S3RE_HOOK(0x004a8bd0, CTextSurface_Lock, LockFn, Original_CTextSurface_Lock, CTe
 // Purpose: gives the panel text code the surface's pixels after GDI has
 // finished drawing into them (GdiFlush), and marks the surface busy.
 std::uint8_t* __fastcall CTextSurface_Lock(CTextSurface* self, void* /*edx*/) {
-    if (g_importGdiFlush.get()() == 0) {
+    if (FinishDrawing() == 0) {
         ThrowVerify(texts::kGdiFlush, kLineGdiFlush, 0);
     }
     CTextSurface* const surface = self;
@@ -456,30 +457,30 @@ TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void* /*edx*/, Te
     const std::uint32_t format = DrawTextFormat(flags);
     const auto allocator = msvc6::AllocatorByteFrom(rect);
 
-    void* const dc = g_importCreateCompatibleDC.get()(nullptr);
+    void* const dc = NewDeviceContext(nullptr);
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineCreateDc, allocator);
     }
-    if (g_importSelectObject.get()(dc, surface->bitmap) == nullptr) {
+    if (UseForDrawing(dc, surface->bitmap) == nullptr) {
         ThrowVerify(texts::kSelectBitmap, kLineSelectBitmap, allocator);
     }
-    if (g_importSetBkMode.get()(dc, kOpaque) == 0) {
+    if (SetPaperMode(dc, kOpaque) == 0) {
         ThrowVerify(texts::kSetBkModeOpaque, kLineBkMode, allocator);
     }
-    if (g_importSetBkColor.get()(dc, kBlack) == kClrInvalid) {
+    if (SetPaperColour(dc, kBlack) == kClrInvalid) {
         ThrowVerify(texts::kSetBkColorBlack, kLineBkColor, allocator);
     }
-    if (g_importSetTextColor.get()(dc, kWhite) == kClrInvalid) {
+    if (SetTextColour(dc, kWhite) == kClrInvalid) {
         ThrowVerify(texts::kSetTextColorWhite, kLineTextColor, allocator);
     }
     void* const fontHandle = FontHandle(surface, font);
-    if (g_importSelectObject.get()(dc, fontHandle) == nullptr) {
+    if (UseForDrawing(dc, fontHandle) == nullptr) {
         ThrowVerify(texts::kSelectFont, kLineSelectFont, allocator);
     }
     const char* const characters = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
     const std::int32_t height =
-        g_importDrawTextA.get()(dc, characters, static_cast<std::int32_t>(text->len), &area, format);
-    if (g_importDeleteDC.get()(dc) == 0) {
+        DrawTextInside(dc, characters, static_cast<std::int32_t>(text->len), &area, format);
+    if (DropDeviceContext(dc) == 0) {
         ThrowVerify(texts::kDeleteDc, kLineDeleteDc, 0);
     }
     surface->busy = 0;

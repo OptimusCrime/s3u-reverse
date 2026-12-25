@@ -45,6 +45,10 @@
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
 #include "msvc6/virtual_class.h"
+#include "system/media.h"
+#include "system/program.h"
+#include "system/text_format.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -109,7 +113,7 @@ struct AliasString {
 };
 
 std::uint32_t SendLogged(const char* command, char* answer, std::uint32_t length, void* window, const String* file) {
-    const std::uint32_t result = g_importMciSendStringA.get()(command, answer, length, window);
+    const std::uint32_t result = SendPlayerText(command, answer, length, window);
     GameDebugLog(texts::kMciResultLog, result, msvc6::detail::CStr(file));
     return result;
 }
@@ -131,7 +135,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromText, nullptr, 1);
     }
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyClientToScreenMain.c_str(),
                                                            texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
@@ -146,12 +150,12 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
     void* const videoWindow =
         framework::WindowOfMciAnswer(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(answer));
     PixelRect client;
-    g_importGetClientRect.get()(WindowOf(self), &client);
+    InsideOfWindow(WindowOf(self), &client);
     PixelPoint point{0, 0};
-    if (g_importClientToScreen.get()(WindowOf(self), &point) == 0) {
+    if (PointOnScreen(WindowOf(self), &point) == 0) {
         ThrowClientToScreenFailed();
     }
-    g_importMoveWindow.get()(videoWindow, -point.x, -point.y, kVideoWidth, kVideoHeight, kRepaint);
+    PlaceWindow(videoWindow, -point.x, -point.y, kVideoWidth, kVideoHeight, kRepaint);
 }
 
 }  // namespace
@@ -164,7 +168,7 @@ std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, cons
     AliasString alias;
     framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
     self->ReleaseSurfaces(kKeepGraphics);
-    g_importSendMessageA.get()(WindowOf(self), kMessageVideoStarts, 0, 0);
+    SendToWindow(WindowOf(self), kMessageVideoStarts, 0, 0);
     self->SetCursor(kHiddenCursor);
 
     char openCommand[kCommandBytes];
@@ -172,18 +176,18 @@ std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, cons
     char statusCommand[kCommandBytes];
     char playCommand[kCommandBytes];
     const char* const aliasText = msvc6::detail::CStr(&alias.text);
-    g_importWsprintfA.get()(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText,
+    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText,
                             self->window);
-    g_importWsprintfA.get()(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, self->window);
-    g_importWsprintfA.get()(statusCommand, texts::kMciStatusWindowHandle.c_str(), aliasText);
-    g_importWsprintfA.get()(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);
+    FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, self->window);
+    FormatShortText(statusCommand, texts::kMciStatusWindowHandle.c_str(), aliasText);
+    FormatShortText(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);
 
     std::uint32_t result = SendLogged(openCommand, nullptr, 0, nullptr, file);
     if (Failed(result)) {
         return result;
     }
     // The status answer goes into the open command's buffer.
-    if (g_importMciSendStringA.get()(statusCommand, openCommand, kCommandBytes, nullptr) == 0) {
+    if (SendPlayerText(statusCommand, openCommand, kCommandBytes, nullptr) == 0) {
         PlaceVideoWindow(self, openCommand);
     }
     char answer[kAnswerBytes];
@@ -370,10 +374,10 @@ std::uint32_t __fastcall WrongPlayVideo(CDrawer* self, void* edx, const String* 
     char windowCommand[kCommandBytes];
     char playCommand[kCommandBytes];
     const char* const aliasText = msvc6::detail::CStr(&alias.text);
-    g_importWsprintfA.get()(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText,
+    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText,
                             self->window);
-    g_importWsprintfA.get()(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, self->window);
-    g_importWsprintfA.get()(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);
+    FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, self->window);
+    FormatShortText(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);
     std::uint32_t result = SendLogged(openCommand, nullptr, 0, nullptr, file);
     if (Failed(result)) {
         return result;

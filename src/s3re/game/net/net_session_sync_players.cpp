@@ -51,6 +51,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -209,7 +210,7 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
                 player = self->GetPlayer(id);
             } else if (!SyncHas(self, id)) {
                 GameDebugLog(texts::kNetAddingAddSync, id);
-                AddSync(self, id, kSyncAdd, g_importTimeGetTime.get()());
+                AddSync(self, id, kSyncAdd, Milliseconds());
             }
         }
         SlotInfo record;
@@ -222,7 +223,7 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
             continue;
         }
         GameDebugLog(texts::kNetAddingDelSync, static_cast<std::uint32_t>(gone[gone.Plain()->Index(i)]));
-        const std::uint32_t time = g_importTimeGetTime.get()();
+        const std::uint32_t time = Milliseconds();
         AddSync(self, gone[gone.Plain()->Index(i)], kSyncDelete, time);
     }
 }

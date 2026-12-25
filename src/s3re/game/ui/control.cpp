@@ -36,6 +36,7 @@
 #include "hooks.h"
 #include "game/globals.h"
 #include "msvc6/string.h"
+#include "system/clock.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,8 +60,8 @@ ui::CControl::CControl(PixelRect place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(t
     tooltip_text.len = 0;
     tooltip_text.res = 0;
     tooltip = nullptr;
-    g_importTimeGetTime.get()();  // (called twice; the first result is unused)
-    last_move_time = g_importTimeGetTime.get()();
+    Milliseconds();  // (called twice; the first result is unused)
+    last_move_time = Milliseconds();
     S3RE_ORIGINAL_VTABLE(this, kCControl);
     S3RE_ORIGINAL_VTABLE(Element(), kCControl_element);
     framework::UndoOnUnwind([&] { SetRect(&place); },
@@ -106,7 +107,7 @@ std::uint32_t __fastcall CControl_OnTimer(ui::ElementThis<ui::CControl>* self, v
     if (control->Element()->mouse_inside != 0) {
         const auto offScreen = static_cast<std::uint8_t>(control->Element()->IsOffScreen());
         if (offScreen == 0 && control->tooltip == 0) {
-            const std::uint32_t now = g_importTimeGetTime.get()();
+            const std::uint32_t now = Milliseconds();
             if (static_cast<std::int32_t>(now - control->last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
                 control->ShowTooltip();
             }

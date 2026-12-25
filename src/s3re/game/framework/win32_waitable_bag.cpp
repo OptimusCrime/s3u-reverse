@@ -65,6 +65,9 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
+#include "system/program.h"
+#include "system/threads.h"
+#include "system/windowing.h"
 #include "watcom/isv_slist.h"
 #include "watcom/value_slist_iter.h"
 #include "game/framework/thread_layout.h"
@@ -169,7 +172,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
 // 0x60dc13..0x60dc79: a failed wait (r beyond the handles) throws the last
 // error, if there is one.
 void CheckLastError(const char* file) {
-    if (g_importGetLastError.get()() == 0) {
+    if (LastSystemError() == 0) {
         return;
     }
     String location{};  // (its padding bytes are compared by the emulator spec)
@@ -178,7 +181,7 @@ void CheckLastError(const char* file) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
                                           const String* location);
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
-            texts::kErrorCheck.c_str(), file, kLineErrorCheck, g_importGetLastError.get()(), &location);
+            texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
     } S3RE_FINALLY {
         msvc6::String_Destroy(&location, nullptr);
     } S3RE_END;
@@ -199,7 +202,7 @@ CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t mess
 
 std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uint32_t timeout,
                          std::uint32_t wakeMask) {
-    return g_importMsgWaitForMultipleObjects.get()(static_cast<std::uint32_t>(bag->count), handles, 0, timeout,
+    return WaitForSeveralOrInput(static_cast<std::uint32_t>(bag->count), handles, 0, timeout,
                                                    wakeMask);
 }
 
@@ -241,7 +244,7 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(CW
     } S3RE_END;
     msvc6::GameOperatorDelete(handles);
     if (quit) {
-        g_importPostQuitMessage.get()(exitCode);
+        PostQuit(exitCode);
     }
     return result;
 }
@@ -274,7 +277,7 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, v
     Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIpp.c_str());
     CWin32Waitable* result = nullptr;
     S3RE_TRY {
-        const std::uint32_t r = g_importWaitForMultipleObjects.get()(
+        const std::uint32_t r = WaitForSeveral(
             static_cast<std::uint32_t>(self->count), handles, 0, timeout);
         if (r == kWaitTimeout) {
             if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {

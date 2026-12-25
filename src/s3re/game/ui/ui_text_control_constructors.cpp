@@ -109,6 +109,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "system/drawing.h"
 #include "system/fonts.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
@@ -392,11 +393,11 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     // CScreenElement::GetLineHeight's code, inlined.
     DeviceContext dc = nullptr;
     SurfaceGetDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), &dc);
-    if (g_importSelectObject.get()(dc, Font(kListBoxFont)) == nullptr) {
+    if (UseForDrawing(dc, Font(kListBoxFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
     }
     FontMetrics metrics;
-    if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
+    if (MeasureFont(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
     }
     text_height = static_cast<std::uint32_t>(metrics.descent + metrics.ascent);

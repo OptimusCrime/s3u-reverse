@@ -70,6 +70,7 @@
 // WCIsvSListIter::operator+= (0x60b5f0); the current element without a
 // list or link is null after the library's error hook (0x59f200).
 
+#include "system/program.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/debug_log.h"
@@ -235,7 +236,7 @@ S3RE_HOOK(0x005b5a40, DirectX_CGameAppDraw_Initialize, decltype(&DirectX_CGameAp
 // thunk.)
 void __fastcall DirectX_CApplication_OnExit(framework::ThreadOverrideThis<framework::CDirectXApplication>* /*self*/,
                                             void* /*edx*/) {
-    g_importCoUninitialize.get()();
+    StopComponents();
 }
 S3RE_FOLDED(0x005b8fb0, msvc6::ImportThunk_5b8fb0, DirectX_CApplication_OnExit);
 

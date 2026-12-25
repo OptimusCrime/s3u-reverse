@@ -115,6 +115,9 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/program.h"
+#include "system/threads.h"
+#include "system/windowing.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -535,7 +538,7 @@ void CreateLandscapeSurface(Setup& s) {
 // location string built through two shared copies of "".
 void ReleaseGraphicsLock(const void* textAllocation) {
     void* const handle = g_graphicsDataLock.get()->handle;
-    if (g_importReleaseSemaphore.get()(handle, 1, nullptr) != 0) {
+    if (AddToSemaphore(handle, 1, nullptr) != 0) {
         return;
     }
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(textAllocation, msvc6::LeftoverByte::High);
@@ -550,7 +553,7 @@ void ReleaseGraphicsLock(const void* textAllocation) {
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
     }
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyReleaseSemaphore.c_str(),
                                                           texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore, error,
                                                           &location);
@@ -591,7 +594,7 @@ void BuildSurfaces(Setup& s) {
     OpenSound(s);
     self->graphics->SetShadowMethod(ConfigByte(S3RE_CALL(kConfigByte5D, GameConfig_Byte5D)) != 0 ? 0 : 1);
     CreateMouseSurface(s);
-    g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0,
+    PostToWindow(self->window, kMessageSurfacesChanged, 0,
                                self->software_cursor != 0 ? framework::MessageParameterOf(self->mouse_surface) : 0);
     g_mouseTypeChanged.get()->Wait(kLockTimeout, 1);
     self->SetMouseCursor(kCursorWait);
@@ -623,7 +626,7 @@ void BuildSurfaces(Setup& s) {
 // catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
 void CleanUpOnException(CDrawer* self) {
     GameDebugLog(texts::kDrawCreationError);
-    g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
+    PostToWindow(self->window, kMessageSurfacesChanged, 0, 0);
     delete self->mouse_surface;
     self->mouse_surface = nullptr;
     if (self->text_surface != nullptr) {

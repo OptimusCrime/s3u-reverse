@@ -72,6 +72,8 @@
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
 #include "msvc6/try_finally.h"
+#include "system/program.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -270,7 +272,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     String location;
     framework::MakeEmpty(&location, kAllocator);
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), kAllocator);
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyGetCursorPosCursor.c_str(),
                                                            texts::kNetdialogsFile.c_str(), kLineGetCursorPos, error,
@@ -290,7 +292,7 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     DrawCursorImage(self, desc);
     ddraw::UnlockChecked(mouse, desc->surface);
     PixelPoint cursor;
-    if (g_importGetCursorPos.get()(&cursor) == 0) {
+    if (PointerPlace(&cursor) == 0) {
         ThrowGetCursorPosFailed();
     }
     mouse->SetPosition(cursor.x, cursor.y);
@@ -367,11 +369,11 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
     if (!noSoftwareCursor && CreateMouseSurface(this, &desc)) {
         // 0x4985e9..: the mouse surface announced to the window.
         AddSurface(mouse_surface);
-        g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0,
+        PostToWindow(window, kMessageSurfacesChanged, 0,
                                    static_cast<std::uintptr_t>(framework::MessageParameterOf(mouse_surface)));
     } else {
         // 0x4985a7..: no software cursor.
-        g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0, 0);
+        PostToWindow(window, kMessageSurfacesChanged, 0, 0);
     }
     WaitForMouseType();
     return SetCursor(static_cast<std::uint32_t>(kCursorWait));

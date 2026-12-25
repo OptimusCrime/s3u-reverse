@@ -49,6 +49,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -207,7 +208,7 @@ std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface*
             hr = DirectX_CSimpleSurface_CheckResult(self, nullptr, hr, texts::kDDBltName.c_str());
         }
         if (hr == kWasStillDrawing) {
-            g_importSleep.get()(0);
+            PauseThread(0);
         }
     } while (hr != 0);
     return 0;
@@ -228,7 +229,7 @@ std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurf
             hr = DirectX_CSimpleSurface_CheckResult(self, nullptr, hr, texts::kDDBltFastName.c_str());
         }
         if (hr == kWasStillDrawing) {
-            g_importSleep.get()(0);
+            PauseThread(0);
         }
     } while (hr != 0);
     return 0;

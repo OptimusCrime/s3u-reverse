@@ -40,6 +40,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
+#include "system/files.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -124,7 +125,7 @@ String* __fastcall GameConfig_FindCDDrive(String* result, const String* file) {
     bool found = false;
     for (; letter <= kLastLetter; ++letter) {
         root[0] = letter;
-        g_importGetDriveTypeA.get()(root);  // result not used (see the header)
+        KindOfDrive(root);  // result not used (see the header)
         if (AccessJoined(root, file, kAccessExists, true) != kAccessFailed) {
             AccessJoined(root, file, kAccessWrite, false);  // result not used
             found = true;

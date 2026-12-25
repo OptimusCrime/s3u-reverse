@@ -52,6 +52,7 @@
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -226,7 +227,6 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
             static_cast<std::uint8_t>(p->IsClosedOrIdle()) == 0) {
             bool resent = false;
             if (static_cast<std::int32_t>(p->unk24c) < kResendSteps) {
-                const TimeGetTimeImport clock = g_importTimeGetTime.get();
                 while (S3RE_CALL(kIteratorNext, watcom::SkipListIter_Increment)(&it, nullptr) != 0) {
                     if (p->state == kStateOpening || p->state == kStateAnswered) {
                         if (it.current == nullptr) {
@@ -242,7 +242,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                     std::uint32_t resendAt;
                     S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, copy.get())
                         ->GetResendAt(&resendAt);
-                    const bool due = static_cast<std::int32_t>(now - clock()) >= 0;
+                    const bool due = static_cast<std::int32_t>(now - Milliseconds()) >= 0;
                     copy->Destroy();
                     if (!due) {
                         continue;

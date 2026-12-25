@@ -25,6 +25,7 @@
 #include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -86,7 +87,7 @@ lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsock
         return self;
     }
     g_winsockLoadTried.get() = 1;
-    void* module = g_importLoadLibraryA.get()(texts::kWsock32Dll.c_str());
+    void* module = OpenLibrary(texts::kWsock32Dll.c_str());
     if (module == nullptr) {
         MarkFailed();
         return self;
@@ -95,7 +96,7 @@ lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsock
         if (g_winsockLoadFailed.get() != 0) {
             return self;
         }
-        void* address = g_importGetProcAddress.get()(module, kEntryNames[entry]->c_str());
+        void* address = FunctionInLibrary(module, kEntryNames[entry]->c_str());
         g_winsockEntryPoints.get()[entry] = address;
         if (address == nullptr) {
             MarkFailed();

@@ -79,6 +79,8 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "system/program.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -220,13 +222,13 @@ void BuildLocation(PulseFrame& f, FirstCopy how, volatile int& state, int textSt
 // one while ThrowWin32Error runs, `eraseState` the one of the erase after.
 void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volatile int& state, int locationState,
                     int thrownState, int eraseState) {
-    if (g_importPulseEvent.get()(shared.net_to_event->handle) == 0) {
+    if (PulseSignal(shared.net_to_event->handle) == 0) {
         MakeEmpty(&f.location);
         state = locationState;
         BuildLocation(f, how, state, locationState + 1);
         f.flags = 1;
         state = thrownState;
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
                                                            texts::kSynchronizeIpp.c_str(),
                                                            static_cast<std::int32_t>(kLinePulseEvent), error,

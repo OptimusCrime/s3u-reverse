@@ -29,6 +29,8 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "system/drawing.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
@@ -91,14 +93,14 @@ void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game:
     PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
-    if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
+    if (SetPaperMode(dc, kTransparent) == 0) {
         String message{};
         message.allocator = msvc6::AllocatorByteFrom(surface);
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
                                                               kLineSetBkMode, error, &message);
     }
-    g_importDrawTextA.get()(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
+    DrawTextInside(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);
     self->DoFlip();
     DestroyParameter(&text);

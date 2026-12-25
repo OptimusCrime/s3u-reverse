@@ -95,6 +95,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -215,7 +216,7 @@ template <typename... Args>
 void LogDebugString(const GameText& format, Args... args) {
     char text[kTextBytes];
     Format(text, format, args...);
-    g_importOutputDebugStringA.get()(text);
+    TellDebugger(text);
 }
 
 std::uint32_t LoggedRandom() {
@@ -419,7 +420,7 @@ bool CheckGarrisons(std::uint32_t player) {
         CheckGarrisonIndex(id);
         if ((GarrisonWord(id) & bit) == 0) {
             unmanned = true;
-            g_importOutputDebugStringA.get()(texts::kAiTowerUnoccupied.c_str());
+            TellDebugger(texts::kAiTowerUnoccupied.c_str());
         }
     }
     return unmanned;
@@ -465,7 +466,7 @@ void PatrolStep(std::uint32_t player, std::uint32_t group, std::uint8_t& steps) 
         Format(text, texts::kAiNextPatrolPoint1, player, group, static_cast<std::uint32_t>(target.patrol0));  // (quirk)
     }
     if (static_cast<std::int32_t>(destination) > 0 && EnemyBowmenNear(SettlerAt(Member(index, 0)), player) == 0) {
-        g_importOutputDebugStringA.get()(text);
+        TellDebugger(text);
         SendToBuilding(player, group, destination);
     }
     steps = static_cast<std::uint8_t>(flags - 1);
@@ -497,7 +498,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
         }
         if (static_cast<std::int32_t>(towerTarget) > 0) {
             target.patrol0 = static_cast<std::uint16_t>(towerTarget);
-            g_importOutputDebugStringA.get()(texts::kAiSendTroopToTower.c_str());
+            TellDebugger(texts::kAiSendTroopToTower.c_str());
         } else if (group > 1 && (Random() & 0xffff) < kPatrolSkipDraw) {
             target.patrol0 = static_cast<std::uint16_t>(S3RE_CALL(kAlwaysNone, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone)(EnemySearch(), nullptr, player, x, y));
         } else {
@@ -547,7 +548,7 @@ void Patrol(std::uint32_t player, bool unmanned) {
             if (tower > 0) {
                 const layout::Building& record = BuildingAt(static_cast<std::uint32_t>(tower));
                 towerTarget = NearestFreeInteriorBuilding(player, record.x, record.y);
-                g_importOutputDebugStringA.get()(texts::kAiUnoccupiedTowerFound.c_str());
+                TellDebugger(texts::kAiUnoccupiedTowerFound.c_str());
             }
         }
         std::uint8_t& steps = (&orders.patrol_steps[0][0])[index];

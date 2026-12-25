@@ -24,6 +24,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/program.h"
 #include "system/windowing.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -60,7 +61,7 @@ using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* 
                                             std::uint32_t error, const String* location);
 
 void Throw(const GameText& expression, std::uint32_t line, const String* location) {
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
@@ -108,14 +109,14 @@ void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
     windowClass.name = texts::kCDAudioWindowClass.c_str();
     windowClass.small_icon = nullptr;
     const std::uint8_t allocator = 0;
-    if (g_importRegisterClassExA.get()(&windowClass) == 0) {
+    if (AddSizedWindowClass(&windowClass) == 0) {
         String location;
         framework::MakeEmpty(&location, allocator);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), allocator);
         Throw(texts::kVerifyRegisterClassEx, kLineRegisterClass, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
-    self->window = g_importCreateWindowExA.get()(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
+    self->window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
                                                  0, kAnyPlace, kAnyPlace, kAnyPlace, kAnyPlace,
                                                  nullptr, nullptr, self->instance, self);
     if (self->window == nullptr) {

@@ -27,6 +27,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "system/files.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -104,7 +105,7 @@ std::uint32_t __fastcall IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, c
     root[1] = text != nullptr ? text[1] : empty[0];
     root[2] = text != nullptr ? text[2] : empty[0];
     root[3] = 0;
-    const std::uint32_t type = g_importGetDriveTypeA.get()(root);
+    const std::uint32_t type = KindOfDrive(root);
     const std::uint32_t result = type == kDriveRemovable || type == kDriveCdrom ? 1 : (otherwise & 0xff);
     return (type & 0xffffff00u) | result;
 }

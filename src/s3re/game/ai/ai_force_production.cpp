@@ -89,6 +89,7 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -196,7 +197,7 @@ void ForceProduction(const std::uint16_t* player, const std::uint16_t* area, boo
     S3RE_CALL(kForceProduction, COMP_ForceProduction)(player, area, &flag);
 }
 
-void LogDebugString(const char* text) { g_importOutputDebugStringA.get()(text); }
+void LogDebugString(const char* text) { TellDebugger(text); }
 
 // (kind, value) of one SetAreaCondition command.
 struct AreaCondition {

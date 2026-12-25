@@ -54,10 +54,18 @@ set(S3RE_SOURCES
     # system/: the game's own declarations of what it takes from the system
     # (docs/windows_free_plan.md)
     system/c_library.cpp
+    system/clock.cpp
+    system/drawing.cpp
     system/environment.cpp
+    system/files.cpp
     system/geometry.cpp
     system/languages.cpp
+    system/media.cpp
+    system/memory.cpp
+    system/program.cpp
+    system/registry.cpp
     system/threads.cpp
+    system/windowing.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/catch_match.cpp

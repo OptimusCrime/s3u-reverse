@@ -90,7 +90,9 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/surface_copy.h"
 #include "msvc6/leftover_register.h"
+#include "system/clock.h"
 #include "system/compiler.h"
+#include "system/threads.h"
 
 #ifndef S3RE_PORTABLE
 #include <mmintrin.h>
@@ -324,7 +326,7 @@ void ProtectedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* ds
 // Waits until the surface can blit again (0x5c4226..).
 void WaitUntilIdle(framework::CSimpleSurface* surface) {
     do {
-        g_importSleep.get()(0);
+        PauseThread(0);
     } while (static_cast<std::uint32_t>(S3RE_CALL(kGetBltStatus, DirectX_CSimpleSurface_DDGetBltStatus)(surface, nullptr, kCanBlt)) != 0);
 }
 
@@ -599,21 +601,21 @@ void __fastcall SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framew
     double seconds = 0.0;
     std::uint32_t calls = 0;
     std::int64_t frequency = 0;
-    if (g_importQueryPerformanceFrequency.get()(&frequency) != 0) {
+    if (FineCounterRate(&frequency) != 0) {
         do {
             std::int64_t before = 0;
             std::int64_t after = 0;
-            g_importQueryPerformanceCounter.get()(&before);
+            FineCounter(&before);
             routine(src, dst, 1, &rect, &rect);
-            g_importQueryPerformanceCounter.get()(&after);
+            FineCounter(&after);
             ++calls;
             seconds = static_cast<double>(after - before) / static_cast<double>(frequency) + seconds;
         } while (!(seconds >= kMeasureSeconds) && calls < kMaxMeasureCalls);
     } else {
         do {
-            const std::uint32_t before = g_importGetTickCount.get()();
+            const std::uint32_t before = MillisecondsSinceStart();
             routine(src, dst, 1, &rect, &rect);
-            const std::uint32_t after = g_importGetTickCount.get()();
+            const std::uint32_t after = MillisecondsSinceStart();
             ++calls;
             seconds = static_cast<double>(after - before) * kSecondsPerTick + seconds;
         } while (!(seconds >= kMeasureSeconds) && calls < kMaxMeasureCalls);

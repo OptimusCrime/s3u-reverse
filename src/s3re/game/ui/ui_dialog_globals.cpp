@@ -14,6 +14,7 @@
 //   g_dialogPen (not cleared). EAX = DeleteObject's.
 
 #include "game/call.h"
+#include "system/drawing.h"
 #include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
@@ -68,7 +69,7 @@ std::uint32_t CheckedIndex(FontVector* fonts, std::int32_t index) {
 }
 
 std::uint32_t DeleteGdiObject(void* handle) {
-    return static_cast<std::uint32_t>(g_importDeleteObject.get()(handle));
+    return static_cast<std::uint32_t>(DropDrawingObject(handle));
 }
 
 }  // namespace

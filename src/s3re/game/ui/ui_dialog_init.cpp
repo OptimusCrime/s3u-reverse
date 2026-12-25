@@ -31,6 +31,7 @@
 //   EAX.
 
 #include "game/call.h"
+#include "system/drawing.h"
 #include "system/fonts.h"
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
@@ -178,7 +179,7 @@ void AppendInlined(FontVector* fonts, void* font) {
 // a created font into the font vector.
 template <typename Append>
 void* CreateFont(const FontDescription* font, void* defaultFont, Append append) {
-    void* const handle = g_importCreateFontIndirectA.get()(font);
+    void* const handle = NewFontLike(font);
     if (handle == nullptr) {
         GameDebugLog(texts::kDlgFontFailed);
         return defaultFont;
@@ -213,10 +214,10 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
 
     DeviceContext dc = nullptr;
     SurfaceGetDC(dialogSurface, &dc);
-    g_importGetDeviceCaps.get()(dc, kLogPixelsY);
+    DeviceProperty(dc, kLogPixelsY);
     SurfaceReleaseDC(dialogSurface, dc);
 
-    void* const defaultFont = g_importGetStockObject.get()(kDefaultGuiFont);
+    void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
         ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont, 0);
     }
@@ -275,7 +276,7 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     g_dialogColors[10] = kColour10;
     g_dialogColors[12] = kHighlight;
     g_dialogColors[13] = 0;
-    void* const pen = g_importCreatePen.get()(kPenSolid, kPenWidth, kDefaultColour);
+    void* const pen = NewPen(kPenSolid, kPenWidth, kDefaultColour);
     g_dialogPen = pen;
     return pen;
 }

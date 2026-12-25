@@ -74,6 +74,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "system/clock.h"
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
@@ -255,7 +256,7 @@ namespace {
 // 0x46ab72..0x46ac4a: Step's try block.
 void StepBody(NetThread* thread) {
     WaitForWork(thread);
-    thread->now = g_importTimeGetTime.get()();
+    thread->now = Milliseconds();
     thread->ReceivePackets();
     thread->ProcessLogicMessages();
     thread->PlayEventsFromFile();

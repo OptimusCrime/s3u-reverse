@@ -52,6 +52,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -116,8 +117,8 @@ CApplication::CApplication(void* programInstance)
         return;  // (not reached: the assertion throws)
     }
     g_app = this;
-    Set(g_importGetCurrentThread.get()(), 0);
-    threadId = g_importGetCurrentThreadId.get()();
+    Set(ThisThread(), 0);
+    threadId = ThisThreadNumber();
 }
 
 // (Each class below: its two vbptrs are its CApplication's and its

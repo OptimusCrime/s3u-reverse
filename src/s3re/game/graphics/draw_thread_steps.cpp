@@ -61,6 +61,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/thread_test_parts.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -267,7 +268,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     if (no_drawer != 0) {
         FetchDrawData();
         SignalFrameDone();
-        g_importSleep.get()(kNoDrawerSleep);
+        PauseThread(kNoDrawerSleep);
         return 0;
     }
     FetchDrawData();

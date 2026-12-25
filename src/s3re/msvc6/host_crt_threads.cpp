@@ -86,7 +86,7 @@ void EndByFault(std::uint32_t code) {
 std::uint32_t __stdcall ThreadStart(void* parameter) {
     auto* data = static_cast<ThreadData*>(parameter);
     t_threadData = data;
-    data->threadId = CurrentThreadNumber();
+    data->threadId = ThisThreadNumber();
     // The per-thread FP hook (0x7a577c -> 0x61cb23) is a bare `ret`.
     const std::uint32_t result = RunThreadBody(data->startAddress, data->startArgument, &EndByFault);
     FreeThreadData(data);
@@ -113,7 +113,7 @@ ThreadData* __cdecl HostCrt_GetPtd() {
         }
         t_threadData = data;
         InitThreadData(data);
-        data->threadId = CurrentThreadNumber();
+        data->threadId = ThisThreadNumber();
         data->threadHandle = kUnknownHandle;
     }
     SetLastSystemError(lastError);

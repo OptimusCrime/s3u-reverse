@@ -43,6 +43,7 @@
 #include "game/texts.h"
 #include "msvc6/virtual_class.h"
 #include "hooks.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -126,7 +127,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
         result = refresh;
     } else {
         result = static_cast<std::uint32_t>(
-            g_importSendMessageA.get()(self->window, kMessageSetDisplayMode, index, 0));
+            SendToWindow(self->window, kMessageSetDisplayMode, index, 0));
     }
     if (hadSurfaces) {
         result = self->CreateSurfaces(1);

@@ -82,6 +82,7 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
+#include "system/drawing.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -703,7 +704,7 @@ void* __fastcall Credits_FontCache_Destroy(TextStyle** self, void* /*edx*/) {
         TextStyle* const next = entry->next;
         if (void** const holder = entry->font) {
             if (*holder != nullptr) {
-                g_importDeleteObject.get()(*holder);
+                DropDrawingObject(*holder);
             }
             msvc6::GameOperatorDelete(holder);
         }

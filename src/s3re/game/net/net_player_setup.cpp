@@ -66,6 +66,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
+#include "system/clock.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -292,7 +293,7 @@ void __fastcall DirkPlayer_RequestParty(DirkPlayer* self, void*, std::uint32_t p
 // Purpose: Records the round-trip time of a ping (sent at `sent`).
 void __fastcall DirkPlayer_AddPing(DirkPlayer* self, void*, std::uint32_t sent) {
     DirkPlayer* const setup = self;
-    const std::uint32_t now = g_importTimeGetTime.get()();
+    const std::uint32_t now = Milliseconds();
     setup->ping_times[setup->ping_next] = static_cast<std::int32_t>(now - sent);
     setup->ping_next = (setup->ping_next + 1) % kPingSlots;
     const std::int32_t count = static_cast<std::int32_t>(setup->ping_count) + 1;

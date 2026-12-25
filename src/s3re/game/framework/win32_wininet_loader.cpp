@@ -18,6 +18,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/framework/win32_internet_layout.h"
@@ -69,7 +70,7 @@ framework::CWininetLoader* __fastcall Win32_CWininetLoader_Construct(framework::
         return self;
     }
     g_wininetLoadTried.get() = 1;
-    void* module = g_importLoadLibraryA.get()(texts::kWininetDll.c_str());
+    void* module = OpenLibrary(texts::kWininetDll.c_str());
     if (module == nullptr) {
         MarkFailed(texts::kWininetDllNotFound);
         return self;
@@ -78,7 +79,7 @@ framework::CWininetLoader* __fastcall Win32_CWininetLoader_Construct(framework::
         if (g_wininetLoadFailed.get() != 0) {
             return self;
         }
-        void* address = g_importGetProcAddress.get()(module, entry.name.c_str());
+        void* address = FunctionInLibrary(module, entry.name.c_str());
         entry.target() = address;
         if (address == nullptr && entry.checked) {
             MarkFailed(entry.missing);

@@ -57,6 +57,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/framework/thread_layout.h"
@@ -155,12 +156,11 @@ void ReportSocketErrorLocked(HelperThread* thread, framework::CException* error)
 
 // The wait on the session, with the log of a slow one.
 void WaitForSession(HelperThread* thread) {
-    const auto timeGetTime = g_importTimeGetTime.get();
-    timeGetTime();
-    const std::uint32_t start = timeGetTime();
+    Milliseconds();  // (asked twice, as the original does)
+    const std::uint32_t start = Milliseconds();
     thread->session->Wait(kWaitMilliseconds, 0);
-    if (static_cast<std::int32_t>(timeGetTime() - start) >= kSlowWaitMilliseconds) {
-        GameDebugLog(texts::kLobVeryLongWait, timeGetTime() - start);
+    if (static_cast<std::int32_t>(Milliseconds() - start) >= kSlowWaitMilliseconds) {
+        GameDebugLog(texts::kLobVeryLongWait, Milliseconds() - start);
     }
 }
 

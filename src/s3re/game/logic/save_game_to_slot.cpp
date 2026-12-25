@@ -26,6 +26,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
+#include "system/program.h"
 
 #include <cstdint>
 #include <cstring>
@@ -74,9 +75,9 @@ std::uint32_t __fastcall CLogicThread_SaveGameToSlot(CLogicThread* self, void* /
     }
     std::uint32_t guid[4];
     char* guidText = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    g_importUuidToStringA.get()(g_gameSettings->GameGuid(guid), &guidText);
+    TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &guidText);
     const std::uint8_t saved = SaveUnder(self, texts::kMultiplayerSaveName.c_str());
-    g_importRpcStringFreeA.get()(&guidText);
+    FreeUniqueNumberText(&guidText);
     return saved;
 }
 

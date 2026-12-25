@@ -12,6 +12,7 @@
 #include "game/call.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
+#include "system/drawing.h"
 #include "system/fonts.h"
 
 #include <cstdint>
@@ -39,11 +40,11 @@ framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_S
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
-    if (g_importSelectObject.get()(dc, Font(kLineHeightFont)) == nullptr) {
+    if (UseForDrawing(dc, Font(kLineHeightFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont, 0);
     }
     FontMetrics metrics;
-    if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
+    if (MeasureFont(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
     }
     const std::int32_t height = metrics.external_leading + metrics.descent + metrics.ascent;

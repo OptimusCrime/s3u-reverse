@@ -23,6 +23,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/string.h"
+#include "system/program.h"
 
 #include <cstdint>
 
@@ -63,7 +64,7 @@ using ddraw::kWasStillDrawing;
 inline void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t allocator) {
     msvc6::String message{};
     message.allocator = allocator;
-    const std::uint32_t error = g_importGetLastError.get()();
+    const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kDialogFile, line, error, &message);
 }
 

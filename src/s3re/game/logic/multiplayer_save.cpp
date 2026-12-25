@@ -30,6 +30,8 @@
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/files.h"
+#include "system/program.h"
 #include "test/difftest.h"
 
 #if S3RE_WITH_TESTS
@@ -61,7 +63,7 @@ constexpr std::uint8_t kAllocator = 0;  // (uninitialized stack bytes in the ori
 char* FormatGameGuid() {
     std::uint32_t guid[4];
     char* text = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    g_importUuidToStringA.get()(g_gameSettings->GameGuid(guid), &text);
+    TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &text);
     return text;
 }
 
@@ -99,7 +101,7 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self
     } else {
         msvc6::String_AssignChars(&guidText, nullptr, texts::kEmpty.c_str(), 0);
     }
-    g_importRpcStringFreeA.get()(&rpcText);
+    FreeUniqueNumberText(&rpcText);
 
     // 0x50b034..0x50b218: delete Save\Multi\<GUID>.mps.
     {
@@ -112,7 +114,7 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self
         msvc6::String_ConcatString(&withGuid, &multiFolder, &guidText);
         String target;
         msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
-        g_importDeleteFileA.get()(msvc6::detail::CStr(&target));
+        RemoveFile(msvc6::detail::CStr(&target));
         CallEraseAndFree(&target);
         CallEraseAndFree(&withGuid);
         CallEraseAndFree(&multiFolder);
@@ -137,7 +139,7 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self
     String tempFolder;
     String tempPath;
     SavePath(&tempFolder, &tempPath, &tempName);
-    const bool moved = g_importMoveFileA.get()(msvc6::detail::CStr(&tempPath), msvc6::detail::CStr(&target)) != 0;
+    const bool moved = MoveFileTo(msvc6::detail::CStr(&tempPath), msvc6::detail::CStr(&target)) != 0;
     msvc6::String_Destroy(&tempPath, nullptr);
     msvc6::String_Destroy(&tempFolder, nullptr);
     msvc6::String_Destroy(&tempName, nullptr);
@@ -166,7 +168,7 @@ std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /
     } else {
         msvc6::String_AssignChars(&guidText, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
     }
-    g_importRpcStringFreeA.get()(&rpcText);
+    FreeUniqueNumberText(&rpcText);
 
     // 0x50b49f..0x50b5de: DeleteFileA(g_gameFolder + "Save\" + "Multi\temp.mps").
     String tempName;
@@ -175,7 +177,7 @@ std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /
     String folder;
     String path;
     SavePath(&folder, &path, &tempName);
-    const bool deleted = g_importDeleteFileA.get()(msvc6::detail::CStr(&path)) != 0;
+    const bool deleted = RemoveFile(msvc6::detail::CStr(&path)) != 0;
     CallEraseAndFree(&path);
     CallEraseAndFree(&folder);
     CallEraseAndFree(&tempName);

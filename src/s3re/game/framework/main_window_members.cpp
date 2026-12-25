@@ -38,6 +38,8 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "system/drawing.h"
+#include "system/program.h"
 #include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -145,27 +147,27 @@ void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindowFields* self, void*,
     create.style = self->unk18;
     create.x = 0;
     create.y = 0;
-    create.width = g_importGetSystemMetrics.get()(kScreenWidthMetric);
-    create.height = g_importGetSystemMetrics.get()(kScreenHeightMetric);
+    create.width = SystemMeasure(kScreenWidthMetric);
+    create.height = SystemMeasure(kScreenHeightMetric);
     create.parent = nullptr;
     create.menu = nullptr;
     create.parameter = nullptr;
     S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, &create);
     if (g_optionDemo.get() != 0) {
-        g_importShowCursor.get()(0);
+        CountPointerShown(0);
     }
 }
 
 // Purpose: Describes the game's window class (double clicks, no
 // background brush, the arrow cursor, the game's icon).
 WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindowFields* self, void*, WindowClass* result) {
-    self->cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kArrowCursor));
+    self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (self->cursor == nullptr) {
         String location;
         framework::MakeEmpty(&location, msvc6::AllocatorByteFrom(result));
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(),
                                         msvc6::AllocatorByteFrom(result));
-        const std::uint32_t error = g_importGetLastError.get()();
+        const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
                 texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
@@ -178,9 +180,9 @@ WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindowFiel
     std::memcpy(&windowClass, base, sizeof(windowClass));
     windowClass.name = texts::kWindowClassName.c_str();
     windowClass.style |= kStyleDoubleClicks;
-    windowClass.background = g_importGetStockObject.get()(kNullBrush);
+    windowClass.background = SystemDrawingObject(kNullBrush);
     windowClass.cursor = self->cursor;
-    windowClass.icon = g_importLoadIconA.get()(g_app.get()->instance, kIconId);
+    windowClass.icon = LoadIconPicture(g_app.get()->instance, kIconId);
     std::memcpy(result, &windowClass, sizeof(windowClass));
     return result;
 }

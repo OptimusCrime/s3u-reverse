@@ -49,6 +49,7 @@
 // test's throwing cases found it).
 
 #include "game/ui/controls_layout.h"
+#include "system/program.h"
 #include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
@@ -289,7 +290,7 @@ void AddMaps(CMapSelectDialog* self, Locals& l) {
 // 31..37).
 bool NamedAfterItsGame(watcom::StringVector& found, std::uint32_t i, const fileformats::SaveSetup1AChunk* setup) {
     char* text = nullptr;
-    g_importUuidToStringA.get()(setup->game_guid, &text);
+    TextOfUniqueNumber(setup->game_guid, &text);
     bool same = false;
     String guid;
     String file;
@@ -300,7 +301,7 @@ bool NamedAfterItsGame(watcom::StringVector& found, std::uint32_t i, const filef
         });
     });
     EraseAndFree(&guid);
-    g_importRpcStringFreeA.get()(&text);
+    FreeUniqueNumberText(&text);
     return same;
 }
 

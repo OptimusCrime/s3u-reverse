@@ -132,6 +132,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -244,7 +245,7 @@ template <typename... Args>
 void LogDebugString(const GameText& format, Args... args) {
     char text[kTextBytes];
     Format(text, format, args...);
-    g_importOutputDebugStringA.get()(text);
+    TellDebugger(text);
 }
 
 // A Random draw's low word, logged "RANDOM_55 wert = %u" through DebugLog.

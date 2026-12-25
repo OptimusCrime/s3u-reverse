@@ -41,4 +41,11 @@ struct SystemProperties {
     std::uint16_t processor_revision;
 };
 
+// Functions (Windows' own names: system/memory.cpp).
+
+// What may be done with a range of memory.
+int ChangeMemoryAccess(void* address, std::uintptr_t size, std::uint32_t protect, std::uint32_t* old);
+// What a range of memory is.
+std::uint32_t DescribeMemory(const void* address, void* info, std::uintptr_t size);
+
 }  // namespace s3re

@@ -21,6 +21,7 @@
 #include "game/globals.h"
 #include "game/net/protocol_layout.h"
 #include "hooks.h"
+#include "system/clock.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -95,8 +96,7 @@ using UpdatePlayersFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol
 // whose connection closed (telling the listener how it closed).
 void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
     lobby_protocol::PlayerIndexVector& players = self->players;
-    const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
-    const std::uint32_t now = timeGetTimeImport();
+    const std::uint32_t now = Milliseconds();
     std::uint32_t i = 0;
     while (i < players.length) {
         const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::LobbyPlayerIndexVector_IndexCheck)(

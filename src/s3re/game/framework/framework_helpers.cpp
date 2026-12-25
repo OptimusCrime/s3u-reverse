@@ -43,6 +43,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/threads.h"
 #include "test/difftest.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
@@ -267,7 +268,7 @@ std::uint32_t framework::CWin32Handle::Close() {
     // EAX: the handle itself when nothing is closed, else CloseHandle's result.
     std::uint32_t result = msvc6::PointerLeftover(handle);
     if (handle != nullptr && owned == 1) {
-        result = static_cast<std::uint32_t>(g_importCloseHandle.get()(handle));
+        result = static_cast<std::uint32_t>(CloseObject(handle));
     }
     handle = nullptr;
     owned = 0;

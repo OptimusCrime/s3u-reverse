@@ -49,6 +49,7 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "system/program.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -207,7 +208,7 @@ std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self
 std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
     BlackBoardNote* child = ChildOfType(note, kHouseRequestType);
     if (child == nullptr) {
-        g_importOutputDebugStringA.get()(texts::kAiNoChildNote.c_str());
+        TellDebugger(texts::kAiNoChildNote.c_str());
         return 0;  // AX (the upper half is the API's EAX; the caller tests AX)
     }
     return ExecuteAtHandler(child);

@@ -95,7 +95,7 @@ std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std
     case kMciNotify:
         AudioOf(hwnd)->notified = static_cast<std::uint32_t>(wParam);  // x64-ok: a number, no address
         if (AudioOf(hwnd)->notifyWindow != nullptr) {
-            g_importPostMessageA.get()(static_cast<WindowHandle>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
+            PostToWindow(static_cast<WindowHandle>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
         }
         return 0;
     case kPlayMessage: {
@@ -108,7 +108,7 @@ std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std
     case kTrackCountMessage:
         return AudioOf(hwnd)->GetTrackCount();
     default:
-        return g_importDefWindowProcA.get()(hwnd, message, wParam, lParam);
+        return AnswerAsUsual(hwnd, message, wParam, lParam);
     }
 }
 

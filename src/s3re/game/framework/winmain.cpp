@@ -103,9 +103,9 @@ const std::uintptr_t kLocaleName = texts::kLocaleAnsiCodePage.address();
 int __stdcall S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCommand) {
     constexpr std::uint16_t kLastYearPlusOne = 2038;
     CalendarTime now;
-    g_importGetSystemTime.get()(&now);
+    UniversalTime(&now);
     if (now.year >= kLastYearPlusOne) {
-        g_importMessageBoxA.get()(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), kBoxOk);
+        AskUser(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), kBoxOk);
         s3re::host::HostExit(-1);
     }
     msvc6::HostCrt_Setlocale(LC_ALL, texts::kLocaleAnsiCodePage.c_str());
