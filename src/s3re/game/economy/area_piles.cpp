@@ -381,12 +381,13 @@ std::uint32_t __fastcall CGameData_CreatePile(CGameData* world, void* /*edx*/, s
     tile.object_number = static_cast<std::uint16_t>(pile);
     const std::uint32_t area = tile.area;
     // The goods index is the full dword argument (the 32-bit address
-    // arithmetic of the indexing matches the original's).
-    std::uint16_t& goodsHead = world->areas[area].piles_by_goods[goods];
+    // arithmetic of the indexing matches the original's). An empty pile's goods
+    // (0xff) have no list, so it is only looked up where it is used.
+    const auto goodsHead = [&]() -> std::uint16_t& { return world->areas[area].piles_by_goods[goods]; };
     if (amount == 0) {
         if (IsStorageKind(kind)) {
             if (goods != Value(Good::Empty)) {
-                LinkAtHead(world, pile, goodsHead);
+                LinkAtHead(world, pile, goodsHead());
             } else {
                 // Same links; the original clears the previous link before
                 // writing the head here (different words, same result).
@@ -397,7 +398,7 @@ std::uint32_t __fastcall CGameData_CreatePile(CGameData* world, void* /*edx*/, s
     } else if (IsStorageKind(kind) || kind == Value(PileKind::Dropped) || kind == Value(PileKind::Output)) {
         // Piles in water or in area 0 get no links.
         if (area != 0 && area < layout::kTileAreaWater) {
-            LinkAtHead(world, pile, goodsHead);
+            LinkAtHead(world, pile, goodsHead());
         } else {
             record.next = 0;
             record.prev = 0;

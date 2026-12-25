@@ -20,6 +20,7 @@ identical.
 """
 
 import argparse
+import collections
 import concurrent.futures
 import contextlib
 import glob
@@ -92,6 +93,10 @@ def cached_runs():
     return [(label, *best[label]) for label in sorted(best)]
 
 
+# What a program built with checks (tools/build_clang.py --check) complained about.
+FINDINGS = collections.Counter()
+
+
 def check(args, run):
     """(ok, text) of one run, in a folder of its own (the log and the trace are written next to the program)."""
     label, arguments, reference = run
@@ -107,6 +112,11 @@ def check(args, run):
     if args.window:
         command.insert(2, "--windowed")
         environment = dict(os.environ)
+    findings = os.path.join(folder, "findings")
+    path = findings.replace("\\", "/")
+    environment.update(UBSAN_OPTIONS=f"log_path='{path}'", ASAN_OPTIONS=f"halt_on_error=0:log_path='{path}'")
+    for dll in glob.glob(os.path.join(os.path.dirname(args.program), "clang_rt.*.dll")):
+        shutil.copy(dll, folder)
     started = time.time()
     code = subprocess.run(command, env=environment, capture_output=True, text=True).returncode
     seconds = time.time() - started
@@ -119,6 +129,15 @@ def check(args, run):
         ok, report = trace_cache.compare(reference, traces[0], ticks, folder)
     text = (f"{label}: {'identical' if ok else 'DIFFERENT'}, {ticks} ticks, {seconds:.1f} s"
             f" (the original's trace: tooling version {reference['key']['tooling_version']})")
+    said = [line for name in glob.glob(findings + "*")
+            for line in open(name, encoding="utf-8", errors="replace").read().splitlines()]
+    FINDINGS.update(line for line in said if "runtime error:" in line)
+    for start, line in enumerate(said):
+        if "ERROR: AddressSanitizer" in line:
+            what = re.sub(r"==\d+==", "", line).split(" on address")[0].strip()
+            where = [re.sub(r"^\s*#\d+ 0x\w+ ", "", frame)[:200] for frame in said[start + 1:start + 6]]
+            where[0] = where[0].split(" at 0x")[0]
+            FINDINGS["\n    ".join([what, *where])] += 1
     if ok and not args.keep:
         shutil.rmtree(folder)
     else:
@@ -154,6 +173,8 @@ def main():
         for ok, text in pool.map(lambda r: check(args, r), runs):
             print(text, flush=True)
             good += ok
+    for line, count in sorted(FINDINGS.items()):
+        print(f"finding ({count} times): {line}")
     print(f"SIMULATION {'OK' if good == len(runs) else 'FAILED'}: {good} of {len(runs)} identical, "
           f"{time.time() - started:.0f} s")
     return 0 if good == len(runs) else 1

@@ -267,16 +267,19 @@ void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::u
         return;
     }
     // The original indexes the site caches as one flat array (owner * 30 + slot), re-reading both per cell.
+    const auto cacheOfSite = [&]() -> PlayerSiteCache& {
+        const std::uint32_t slot = building.owner * kSlotsPerPlayer + building.levelling_slot;
+        return world->site_cache[slot / kSlotsPerPlayer][slot % kSlotsPerPlayer];
+    };
     for (std::uint32_t i = 0; i < kGrid; ++i) {
         for (std::uint32_t j = 0; j < kGrid; ++j) {
-            const PlayerSiteCache& cache = world->site_cache[0][building.owner * kSlotsPerPlayer + building.levelling_slot];
-            if (cache.grid[j * kGrid + i] != 0) {
+            if (cacheOfSite().grid[j * kGrid + i] != 0) {
                 TileAt(world, building.x + j - kGridCentre, building.y + i - kGridCentre).flags &=
                     static_cast<std::uint8_t>(~kTileLevelling);
             }
         }
     }
-    world->site_cache[0][building.owner * kSlotsPerPlayer + building.levelling_slot].valid = 0;
+    cacheOfSite().valid = 0;
 }
 
 // Purpose: Blocks a tile for a building, removing its landscape object and

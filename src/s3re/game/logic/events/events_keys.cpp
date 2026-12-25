@@ -125,13 +125,13 @@ constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 }  // namespace
 
-std::uint16_t& GroupCount(std::int32_t group) {
-    return *(GlobalSettlerGroups().counts + group);  // group -1 reads before the table, as the original does
+std::uint16_t GroupCount(std::int32_t group) {
+    return SettlersInGroup(group);
 }
 
 std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
-    return *(GlobalSettlerGroups().counts + static_cast<std::int32_t>(SettlerGroups::kGroups) +
-             group * static_cast<std::int32_t>(SettlerGroups::kWords) + index);
+    // An index past the group's list is in the next group's, as in the original.
+    return *(&GlobalSettlerGroups().lists[0][0] + group * static_cast<std::int32_t>(SettlerGroups::kWords) + index);
 }
 
 void ShowWideMessage(Run& run, const msvc6::WString& text) {
@@ -162,7 +162,7 @@ void DropHealthySettlers(Run& run) {
             cleared = last;
         }
         GroupEntry(group, cleared) = 0;
-        --GroupCount(group);
+        --GlobalSettlerGroups().counts[group];
         --i;
     }
 }

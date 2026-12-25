@@ -19,6 +19,7 @@
 
 #include "game/call.h"
 #include "hooks.h"
+#include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
 #include "test/difftest.h"
 
@@ -30,8 +31,8 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* argptr);         // msvc6/crt_output.cpp
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, char* arglist);  // msvc6/crt_input.cpp
+std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);         // msvc6/crt_output.cpp
+std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);  // msvc6/crt_input.cpp
 std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);  // msvc6/host_crt_stdio.cpp (_flsbuf)
 std::size_t __cdecl Crt_strlen(const char* s);                                  // msvc6/crt_strings.cpp
 
@@ -68,7 +69,7 @@ std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args
     stream.base = buffer;
     stream.flag = kIoWrite | kIoString;
     stream.cnt = kUnlimited;
-    const std::int32_t count = CrtOutput(&stream, format, args);
+    const std::int32_t count = CrtOutput(&stream, format, ListOf(args));
     if (--stream.cnt >= 0) {
         *stream.ptr = 0;
     } else {
@@ -84,7 +85,7 @@ std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list a
     stream.base = const_cast<char*>(text);
     stream.ptr = const_cast<char*>(text);
     stream.cnt = static_cast<std::int32_t>(CrtStrlen(text));
-    return CrtInput(&stream, format, args);
+    return CrtInput(&stream, format, ListOf(args));
 }
 
 // Purpose: Formats text into a buffer (C runtime sprintf: names, numbers and

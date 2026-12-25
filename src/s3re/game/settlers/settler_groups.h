@@ -28,4 +28,11 @@ inline SettlerGroups& GlobalSettlerGroups() {
     return g_settlerGroups;
 }
 
+// The number of settlers in a group; -1 is "no group" and has none. The
+// original doesn't check: it reads the word before the counts, the high half
+// of the last g_settlerGroupChanged flag (0 or 1), which is always 0.
+inline std::uint16_t SettlersInGroup(std::int32_t group) {
+    return group < 0 ? std::uint16_t{0} : GlobalSettlerGroups().counts[group];
+}
+
 }  // namespace s3re::game

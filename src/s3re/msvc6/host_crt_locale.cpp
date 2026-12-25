@@ -139,13 +139,14 @@ bool CrtGetStringTypeA(DWORD infoType, const char* source, int count, WORD* type
     return GetStringTypeW(infoType, wide.data(), converted, types) != FALSE;
 }
 
-// strncnt 0x62ec4b: the length of `text` within `count` bytes.
+// strncnt 0x62ec4b: the length of `text` within `count` bytes. (The original looks at the byte after
+// them too, which changes nothing.)
 int StrNCount(const char* text, int count) {
-    const char* p = text;
-    for (int left = count; left != 0 && *p != '\0'; --left) {
-        ++p;
+    int length = 0;
+    while (length < count && text[length] != '\0') {
+        ++length;
     }
-    return *p == '\0' ? static_cast<int>(p - text) : count;
+    return length;
 }
 
 // __crtLCMapStringA 0x62648b (case mappings; no sort keys).

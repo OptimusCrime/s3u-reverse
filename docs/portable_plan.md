@@ -105,8 +105,20 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
    **Compiler options another system needs:** clang with `-fms-extensions` (`__declspec`, `__assume`,
    `_ReturnAddress`, calling conventions), `-fshort-wchar` (the wide texts in S3.EXE's data
    have 16 bits a letter), `-D_WIN64` (the code's word for "64-bit").
-   **Known, not done:** `Crt_Output` takes its arguments as a `char*`, which is what a `va_list` is on
-   Windows and on Apple's processors, but not on an Intel Mac or Linux.
+   Argument lists of the formatting functions are `msvc6/argument_list.h`: a pointer in S3.EXE's code,
+   a struct in the portable program (compiled for Linux and macOS, both processors, as a trial).
+
+   **Code that only works by luck (2026-12-25).** Undefined behaviour and memory errors do no harm with
+   one compiler and break with the next one or on ARM. `python tools/build_clang.py --portable
+   --check undefined|address|alignment` builds the portable program with clang's checks, `tools/simulate.py
+   --program build/portable-undefined/bin/s3re.exe` (also with `--window`) runs it and prints what they
+   find; the picture checks run it with `check_screens.py --portable`. Result for all cached traces up to their ends (the recorded game: 138,402 ticks), the whole
+   game with window, the menus, a savegame, the intro and the in-game pictures: five places, all fixed
+   (three indexes past an array whose address was right or not used, one byte read behind a text, the
+   settler group number -1, "no selection", which reads the word before the table: `SettlersInGroup`).
+   Misaligned access: plain loads and stores only (packed records, file data), which ARM64 allows; no
+   lock or atomic operation among them.
+   **Not looked at:** the order in which threads see each other's writes, which is weaker on ARM.
 5. **Another system:** its file in `src/platform` (window, sound, fonts; `sockets.cpp` has an
    untried part for it), CMake without Windows' options. On the Windows machine
    this takes WSL (Linux) or a toolchain with that ABI (llvm-mingw), neither is installed; macOS

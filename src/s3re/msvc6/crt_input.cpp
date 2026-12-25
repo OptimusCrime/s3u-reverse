@@ -34,6 +34,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
 #include "test/difftest.h"
 
@@ -95,7 +96,7 @@ std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c);
 std::int32_t __cdecl Crt_InputInc(Msvc6File* stream);
 void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
 std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, char* arglist);
+std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);
 
 using HexToDecFn = decltype(&Crt_InputHexToDec);
 S3RE_HOOK(0x00629a36, Crt_InputHexToDec, HexToDecFn, Original_Crt_InputHexToDec, Crt_InputHexToDec);
@@ -155,13 +156,13 @@ std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream)
 
 // Purpose: The scanf engine: reads fields from a stream by a format and
 // stores them through the argument list (sscanf; the credits text's tags).
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, char* arglist) {
+std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist) {
     std::int32_t charCount = 0;  // characters read so far (%n)
     std::int32_t count = 0;      // fields stored
     std::int8_t match = 0;       // conversions and literals matched (a byte, as in the original)
     std::int32_t ch = 0;         // the character last read (uninitialized in the original, see above)
     std::uint8_t* pointer = nullptr;  // the current conversion's target
-    char* savedArgs = arglist;
+    ArgumentList savedArgs = arglist;
     std::uint64_t number64 = 0;
 
     while (*format != 0) {
@@ -252,7 +253,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, char* argl
             }
             if (suppress == 0) {
                 savedArgs = arglist;
-                pointer = va_arg(arglist, std::uint8_t*);
+                pointer = NextArgument<std::uint8_t*>(arglist);
             }
             doneFlag = 0;
             if (wideChar == 0) {
@@ -844,7 +845,7 @@ void CompareInput(test::Context& ctx, const InputOps& ours, int cases) {
 }
 
 // Deliberately wrong: a width digit counts one less.
-std::int32_t __cdecl WrongCrtInput(Msvc6File* stream, const char* format, char* arglist) {
+std::int32_t __cdecl WrongCrtInput(Msvc6File* stream, const char* format, ArgumentList arglist) {
     char copy[256];
     std::size_t n = 0;
     for (const char* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {

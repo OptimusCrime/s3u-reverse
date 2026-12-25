@@ -32,6 +32,7 @@
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
+#include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
 #include "msvc6/host_crt.h"
 #include "msvc6/system_c.h"
@@ -278,7 +279,7 @@ std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file) {
 }
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_output.cpp).
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* argptr);
+std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
 
 namespace {
 
@@ -307,7 +308,7 @@ std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...) {
         string.cnt = static_cast<std::int32_t>(text.size());
         string.bufsiz = string.cnt;
         string.flag = kStringWrite;
-        length = CrtOutput(&string, format, arguments);
+        length = CrtOutput(&string, format, ListOf(arguments));
         if (length >= 0 && static_cast<std::size_t>(length) < text.size()) {
             break;
         }

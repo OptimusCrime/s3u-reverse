@@ -224,9 +224,9 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kIsMultiplayer = S3RE_CODE(0x004318d0, 
 inline S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress(id)
 }  // namespace callee
 
-// The settler groups by a signed group number (-1 reads before the table,
-// as the original does with g_currentSettlerGroup == -1; events_keys.cpp).
-std::uint16_t& GroupCount(std::int32_t group);
+// The settler groups by group number; -1 (g_currentSettlerGroup without a
+// selection) has no settlers (events_keys.cpp).
+std::uint16_t GroupCount(std::int32_t group);
 std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index);
 // CLogicThread::ShowMessage(text, colour of the local player); the callee
 // frees text (events_keys.cpp).

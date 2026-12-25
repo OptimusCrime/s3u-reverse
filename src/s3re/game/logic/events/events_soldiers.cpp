@@ -85,12 +85,6 @@ bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
 }
 
-// g_settlerGroupChanged by a signed group number (-1 reads before the
-// table, as the original does).
-std::int32_t& GroupChanged(std::int32_t group) {
-    return *(&g_settlerGroupChanged.get()[0] + group);
-}
-
 std::uint8_t& Command(Run& run, std::int32_t index) {
     return run.frame->command[index];
 }
@@ -113,7 +107,7 @@ bool GroupButton(const Run& run) {
 // the group changed; then it is marked unchanged.
 void SendGroupIfChanged(Run& run) {
     const std::int32_t group = g_currentSettlerGroup;
-    if (GroupChanged(group) == 0) {
+    if (g_settlerGroupChanged[group] == 0) {
         return;
     }
     const std::uint16_t count = GroupCount(group);
@@ -131,7 +125,7 @@ void SendGroupIfChanged(Run& run) {
     if (g_gameOutcome != 0) {
         PushCommand(run, static_cast<std::uint32_t>(Command(run, 2)) >> 2, kSignal);
     }
-    GroupChanged(g_currentSettlerGroup) = 0;
+    g_settlerGroupChanged[g_currentSettlerGroup.get()] = 0;
 }
 
 // 0x52ecac..0x52edca: page 0: hold position.

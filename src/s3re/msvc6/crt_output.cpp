@@ -39,6 +39,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "hooks.h"
+#include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
 #include "msvc6/leftover_register.h"
 #include "test/difftest.h"
@@ -105,15 +106,15 @@ const auto CrtWctomb = S3RE_CALL(0x0062b832, HostCrt_Wctomb);               // w
 
 }  // namespace
 
-using GetIntArgFn = std::uint32_t(__cdecl*)(char** argptr);
+using GetIntArgFn = std::uint32_t(__cdecl*)(ArgumentList* argptr);
 
 std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written);
 void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written);
 void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written);
-std::uint32_t __cdecl Crt_OutputGetIntArg(char** argptr);
-std::uint64_t __cdecl Crt_OutputGetInt64Arg(char** argptr);
-std::uint32_t __cdecl Crt_OutputGetShortArg(char** argptr);
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* argptr);
+std::uint32_t __cdecl Crt_OutputGetIntArg(ArgumentList* argptr);
+std::uint64_t __cdecl Crt_OutputGetInt64Arg(ArgumentList* argptr);
+std::uint32_t __cdecl Crt_OutputGetShortArg(ArgumentList* argptr);
+std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
 
 using WriteCharFn = decltype(&Crt_OutputWriteChar);
 S3RE_HOOK(0x006253f1, Crt_OutputWriteChar, WriteCharFn, Original_Crt_OutputWriteChar, Crt_OutputWriteChar);
@@ -169,20 +170,24 @@ void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6Fi
 }
 
 // Purpose: printf's next 32-bit argument.
-std::uint32_t __cdecl Crt_OutputGetIntArg(char** argptr) {
-    return va_arg(*argptr, std::uint32_t);
+std::uint32_t __cdecl Crt_OutputGetIntArg(ArgumentList* argptr) {
+    return NextArgument<std::uint32_t>(*argptr);
 }
 
 // Purpose: printf's next 64-bit argument (I64).
-std::uint64_t __cdecl Crt_OutputGetInt64Arg(char** argptr) {
-    return va_arg(*argptr, std::uint64_t);
+std::uint64_t __cdecl Crt_OutputGetInt64Arg(ArgumentList* argptr) {
+    return NextArgument<std::uint64_t>(*argptr);
 }
 
 // Purpose: printf's next 16-bit argument (a wide character); the high half
 // of EAX is the advanced pointer's.
-std::uint32_t __cdecl Crt_OutputGetShortArg(char** argptr) {
-    const std::uint16_t value = va_arg(*argptr, std::uint16_t);
+std::uint32_t __cdecl Crt_OutputGetShortArg(ArgumentList* argptr) {
+    const std::uint16_t value = NextArgument<std::uint16_t>(*argptr);
+#ifdef S3RE_PORTABLE
+    return value;
+#else
     return WordOverLeftover(*argptr, value);
+#endif
 }
 
 namespace {
@@ -215,7 +220,7 @@ std::int32_t NextState(std::int32_t characterClass, std::int32_t state) {
 }
 
 // 0x624f3e..0x6250b6: e E f g G.
-void ConvertFloat(Conversion& c, char ch, char*& argptr, char* buffer) {
+void ConvertFloat(Conversion& c, char ch, ArgumentList& argptr, char* buffer) {
     c.flags |= kSigned;
     char* text = buffer;
     c.text = text;
@@ -224,7 +229,7 @@ void ConvertFloat(Conversion& c, char ch, char*& argptr, char* buffer) {
     } else if (c.precision == 0 && ch == 'g') {
         c.precision = 1;
     }
-    double value = va_arg(argptr, double);
+    double value = NextArgument<double>(argptr);
     game::g_crtFloatConvert(&value, buffer, static_cast<std::int32_t>(static_cast<signed char>(ch)), c.precision,
                             c.capitalExponent);
     const bool alternate = (c.flags & kAlternate) != 0;
@@ -243,10 +248,10 @@ void ConvertFloat(Conversion& c, char ch, char*& argptr, char* buffer) {
 }
 
 // 0x624edd..0x625123: s S (the precision limits the length).
-void ConvertString(Conversion& c, char*& argptr) {
+void ConvertString(Conversion& c, ArgumentList& argptr) {
     std::int32_t limit = c.precision == -1 ? kIntMax : c.precision;
     if ((c.flags & (kLong | kWideChar)) != 0) {
-        const std::uint16_t* text = va_arg(argptr, const std::uint16_t*);
+        const std::uint16_t* text = NextArgument<const std::uint16_t*>(argptr);
         if (text == nullptr) {
             text = game::g_crtWideNullString;
         }
@@ -258,7 +263,7 @@ void ConvertString(Conversion& c, char*& argptr) {
         }
         c.textLength = static_cast<std::int32_t>(p - text);
     } else {
-        const char* text = va_arg(argptr, const char*);
+        const char* text = NextArgument<const char*>(argptr);
         if (text == nullptr) {
             text = game::g_crtNullString;
         }
@@ -272,7 +277,7 @@ void ConvertString(Conversion& c, char*& argptr) {
 }
 
 // 0x624f6b..0x624fce: c C.
-void ConvertChar(Conversion& c, char*& argptr, char* buffer) {
+void ConvertChar(Conversion& c, ArgumentList& argptr, char* buffer) {
     if ((c.flags & (kLong | kWideChar)) != 0) {
         const std::uint32_t wideChar = Crt_OutputGetShortArg(&argptr);
         c.textLength = CrtWctomb(buffer, wideChar);
@@ -287,8 +292,8 @@ void ConvertChar(Conversion& c, char*& argptr, char* buffer) {
 }
 
 // 0x624fd3..0x625014: Z (a counted string; its length in bytes).
-void ConvertCountedString(Conversion& c, char*& argptr) {
-    const auto* string = va_arg(argptr, const CountedString*);
+void ConvertCountedString(Conversion& c, ArgumentList& argptr) {
+    const auto* string = NextArgument<const CountedString*>(argptr);
     if (string == nullptr || string->buffer == nullptr) {
         const char* const text = game::g_crtNullString;
         c.text = text;
@@ -307,7 +312,7 @@ void ConvertCountedString(Conversion& c, char*& argptr) {
 }
 
 // 0x6251a0..0x6252b7: d i u o x X p, `radix` set by the conversion.
-void ConvertInteger(Conversion& c, std::int32_t radix, char*& argptr, char* buffer) {
+void ConvertInteger(Conversion& c, std::int32_t radix, ArgumentList& argptr, char* buffer) {
     std::uint64_t number;
     if ((c.flags & kInt64) != 0) {
         number = Crt_OutputGetInt64Arg(&argptr);
@@ -423,7 +428,7 @@ void WriteConversion(Conversion& c, Msvc6File* stream, std::int32_t* written) {
 
 // Purpose: The C runtime's printf engine: writes the formatted text into
 // the stream (sprintf: the game's names, numbers and paths).
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* argptr) {
+std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr) {
     std::int32_t written = 0;
     std::int32_t state = kStateNormal;
     Conversion c;
@@ -531,9 +536,9 @@ std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* arg
             case 'n': {
                 // 0x62516b: the count so far, nothing written.
                 if ((c.flags & kShort) != 0) {
-                    *va_arg(argptr, std::int16_t*) = static_cast<std::int16_t>(written);
+                    *NextArgument<std::int16_t*>(argptr) = static_cast<std::int16_t>(written);
                 } else {
-                    *va_arg(argptr, std::int32_t*) = written;
+                    *NextArgument<std::int32_t*>(argptr) = written;
                 }
                 c.noOutput = true;
                 break;
@@ -871,7 +876,7 @@ void CompareOutput(test::Context& ctx, const OutputOps& ours, int cases) {
 }
 
 // Deliberately wrong: ignores the '+' flag.
-std::int32_t __cdecl WrongCrtOutput(Msvc6File* stream, const char* format, char* argptr) {
+std::int32_t __cdecl WrongCrtOutput(Msvc6File* stream, const char* format, ArgumentList argptr) {
     char copy[256];
     std::size_t n = 0;
     for (const char* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {

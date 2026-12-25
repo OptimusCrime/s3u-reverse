@@ -632,7 +632,7 @@ void LeftUp(Run& run) {
         return;
     }
     // 0x53410a: the selection becomes the group.
-    GroupCount(selection.group) = static_cast<std::uint16_t>(selection.count);
+    GlobalSettlerGroups().counts[selection.group] = static_cast<std::uint16_t>(selection.count);
     g_settlerGroupChanged[selection.group] = 1;
     thread->group_selection_changed = 1;
     g_selectedBuilding = 0;
