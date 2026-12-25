@@ -449,6 +449,16 @@ void FollowLobbyGame(CDrawThread* self) {
 
 }  // namespace
 
+#ifdef S3RE_DIRECT_CALLS
+bool StartGameFromStartMap(menus::CDrawThread* self) {
+    if (static_cast<std::uint8_t>(self->IsCDPresent(kStartMapCD)) == 0) {
+        return false;  // (the prompt for it needs the screen)
+    }
+    StartStartupMap(self);
+    return self->menuState == kStateStartGame;
+}
+#endif
+
 bool IsStartupMapNewGameCall() {
     return g_inStartupMapNewGame;
 }

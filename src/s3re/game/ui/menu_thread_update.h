@@ -23,6 +23,13 @@ std::uint32_t __fastcall MenuDrawThread_Update(menus::CDrawThread* self, void* e
 // state: set and cleared around that one call on the menu thread.
 bool IsStartupMapNewGameCall();
 
+#ifdef S3RE_DIRECT_CALLS
+// Step 1 of the update alone, for the simulation without a window
+// (tooling/simulate.cpp): the new game from the startup map (`-map`). False
+// when the game's CD is missing or the start was refused.
+bool StartGameFromStartMap(menus::CDrawThread* self);
+#endif
+
 using MenuDrawThreadUpdateFn = std::uint32_t(__fastcall*)(menus::CDrawThread* self, void* edx,
                                                           std::uint32_t redraw);
 

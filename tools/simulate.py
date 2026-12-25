@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""The simulation without a window (step 2 of docs/portable_plan.md): our
+64-bit program runs the logic thread alone (src/s3re/tooling/simulate.cpp)
+and writes the determinism trace, which must equal the original game's.
+
+Usage: python tools/simulate.py [FILTER ...] [--max-ticks N] [--program FILE]
+                                [--jobs N] [--list]
+
+Every whole-game run of the original with a cached trace (tools/trace_cache.py;
+this checkout's cache and the main checkout's) can be repeated: savegames,
+recordings and random maps. Of runs that differ only in length or in the
+version of the tooling, the longest and newest is taken (an outdated trace
+could only make this check fail). FILTER: parts of the names --list shows.
+--max-ticks (default 20000; 0: all) leaves the rest of longer traces out.
+
+No window opens, no game lock is needed and the runs go in parallel. New
+traces of the original come from check_save.py, check_replay.py and
+check_random_map.py with --against-original. Exit code 0 if every trace is
+identical.
+"""
+
+import argparse
+import concurrent.futures
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_dirs  # noqa: E402
+import check_save  # noqa: E402
+import game_lock  # noqa: E402
+import trace_cache  # noqa: E402
+
+
+def cache_folders():
+    """This checkout's trace cache and, from a worktree, the main one's."""
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT,
+                            capture_output=True, text=True).stdout.strip()
+    folders = [trace_cache.CACHE_DIR, os.path.join(os.path.dirname(common), "build", "trace_cache")]
+    return [f for i, f in enumerate(folders) if os.path.isdir(f) and os.path.normpath(f) not in
+            [os.path.normpath(g) for g in folders[:i]]]
+
+
+def trace_version():
+    source = open(os.path.join(ROOT, "src", "s3re", "tooling", "trace", "determinism.cpp"), encoding="utf-8").read()
+    return int(re.search(r"s3re determinism trace v(\d+)", source).group(1))
+
+
+def cached_runs():
+    """[(name, launcher arguments, cache entry)] of the runs that can be repeated."""
+    inputs = {}
+    for path in [*check_save.savegames(), *glob.glob(os.path.join(ROOT, "recordings", "*.s3rec"))]:
+        inputs["file:" + trace_cache.content_sha256(path)] = path
+    exe = trace_cache.sha256(os.path.join(game_lock.game_dir(), "S3.EXE"))
+    version = trace_version()
+    best = {}
+    for folder in cache_folders():
+        for name in glob.glob(os.path.join(folder, "*.json")):
+            entry = json.load(open(name, encoding="utf-8"))
+            key = entry["key"]
+            if key["trace_version"] != version or key["exe_sha256"] != exe or "--original" not in key["args"]:
+                continue
+            files = [a for a in key["args"] if a.startswith("file:")]
+            if any(f not in inputs for f in files):
+                continue
+            arguments = [inputs.get(a, a) for a in key["args"] if a != "--original"]
+            label = (os.path.splitext(os.path.basename(inputs[files[0]]))[0] if files else
+                     " ".join(a.lstrip("-") for a in arguments if a not in ("--trace-determinism", "--fast")))
+            entry["trace"] = name[:-5] + ".tsv"
+            old = best.get(label)
+            if old is None or ((entry["ticks"], key["tooling_version"]) >
+                               (old[1]["ticks"], old[1]["key"]["tooling_version"])):
+                best[label] = (arguments, entry)
+    return [(label, *best[label]) for label in sorted(best)]
+
+
+def check(args, run):
+    """(ok, text) of one run, in a folder of its own (the log and the trace are written next to the program)."""
+    label, arguments, reference = run
+    ticks = min(reference["ticks"], args.max_ticks or reference["ticks"])
+    folder = tempfile.mkdtemp(prefix="s3re-simulate-")
+    shutil.copyfile(args.program, os.path.join(folder, "s3re.exe"))
+    launcher = os.path.join(folder, "s3re_launcher.exe")
+    shutil.copyfile(os.path.join(build_dirs.original_bin_dir("x64/Release"), "s3re_launcher.exe"), launcher)
+    command = [launcher, "--host", "--exit-after-ticks", str(ticks), "--timeout", str(args.timeout), *arguments]
+    started = time.time()
+    code = subprocess.run(command, env=dict(os.environ, S3RE_SIMULATE="1"), capture_output=True, text=True).returncode
+    seconds = time.time() - started
+    traces = glob.glob(os.path.join(folder, "determinism-*.tsv"))
+    log = os.path.join(folder, "s3re.log")
+    ok, report = False, "(no log)"
+    if os.path.exists(log):
+        report = "\n".join(open(log, encoding="utf-8", errors="replace").read().splitlines()[-15:])
+    if code == 0 and len(traces) == 1:
+        ok, report = trace_cache.compare(reference, traces[0], ticks, folder)
+    text = (f"{label}: {'identical' if ok else 'DIFFERENT'}, {ticks} ticks, {seconds:.1f} s"
+            f" (the original's trace: tooling version {reference['key']['tooling_version']})")
+    if ok:
+        shutil.rmtree(folder)
+    else:
+        text += f"\n  exit code {code}\n{report}\n  kept: {folder}"
+    return ok, text
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("filter", nargs="*")
+    parser.add_argument("--max-ticks", type=int, default=20000)
+    parser.add_argument("--program", default=os.path.join(ROOT, "build", "x64", "bin", "Release", "s3re.exe"))
+    parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--list", action="store_true", help="only list the runs")
+    args = parser.parse_args()
+    runs = [r for r in cached_runs() if not args.filter or any(f in r[0] for f in args.filter)]
+    if args.list:
+        for label, _, entry in runs:
+            print(f"{label}: {entry['ticks']} ticks")
+        return 0
+    if not runs:
+        print("no cached trace of the original to compare with")
+        return 2
+    runs.sort(key=lambda r: -r[2]["ticks"])  # the longest first
+    started = time.time()
+    good = 0
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        for ok, text in pool.map(lambda r: check(args, r), runs):
+            print(text, flush=True)
+            good += ok
+    print(f"SIMULATION {'OK' if good == len(runs) else 'FAILED'}: {good} of {len(runs)} identical, "
+          f"{time.time() - started:.0f} s")
+    return 0 if good == len(runs) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

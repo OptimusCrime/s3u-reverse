@@ -19,6 +19,7 @@
 // function the game reaches has a host version (S3RE_HOST_CRT) on top of
 // today's C runtime.
 
+#include "tooling/simulate.h"
 #include "game/call.h"
 #include "host/host_mode.h"
 #include "host/data_relocation.h"
@@ -742,6 +743,9 @@ extern "C" int __cdecl HostRun() {
     GetStartupInfoA(&startup);
     const int show = (startup.dwFlags & STARTF_USESHOWWINDOW) != 0 ? startup.wShowWindow : SW_SHOWDEFAULT;
     char* commandLine = CommandLineAfterProgram();
+    if (s3re::tooling::SimulationOnly()) {
+        return s3re::tooling::RunSimulation(s3re::game::g_importGetModuleHandleA.get()(nullptr), commandLine);
+    }
     S3RE_LOG("host: WinMain('%s', %d)", commandLine, show);
     const int code = reinterpret_cast<WinMainFn>(kWinMain)(
         reinterpret_cast<HINSTANCE>(s3re::game::g_importGetModuleHandleA.get()(nullptr)), nullptr, commandLine, show);

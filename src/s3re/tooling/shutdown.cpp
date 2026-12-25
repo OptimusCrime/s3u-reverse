@@ -4,12 +4,17 @@
 
 #include "crash_log.h"
 #include "log.h"
+#include "tooling/simulate.h"
 
 #include <windows.h>
+
+#include <atomic>
 
 namespace s3re::tooling {
 
 namespace {
+
+std::atomic<bool> g_requested{false};
 
 BOOL CALLBACK CloseProcessWindow(HWND window, LPARAM) {
     DWORD pid = 0;
@@ -30,7 +35,13 @@ DWORD WINAPI ShutdownWatchdog(LPVOID) {
 
 }  // namespace
 
+bool ShutdownRequested() { return g_requested; }
+
 void RequestShutdown() {
+    g_requested = true;
+    if (SimulationOnly()) {
+        return;
+    }
     EnumWindows(CloseProcessWindow, 0);
     if (HANDLE thread = CreateThread(nullptr, 0, ShutdownWatchdog, nullptr, 0, nullptr)) {
         CloseHandle(thread);

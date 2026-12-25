@@ -7,4 +7,7 @@ namespace s3re::tooling {
 // `-record` event file). A watchdog kills the process if that hangs.
 void RequestShutdown();
 
+// Whether RequestShutdown was called (the simulation without a window ends then).
+bool ShutdownRequested();
+
 }  // namespace s3re::tooling
