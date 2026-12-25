@@ -7,6 +7,10 @@ something we control and their lobby traffic can be compared. Plan:
 `re/lobby_protocol.md` (framing, protocol messages, message catalogue,
 result codes, with addresses).
 
+**The server for real players is another program, `s3lobby`** (`cmd/s3lobby`; packages `lobby`,
+`accounts`, `relay`, `service`; `OPERATING.md`). It shares `protocol` and `messages` with this
+one. Note for both: the game sends passwords in clear text.
+
 ## Go
 
 Go 1.27 is installed at `C:\Users\thoma\AppData\Local\Programs\go\bin\go.exe`
