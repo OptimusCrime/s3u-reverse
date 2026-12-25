@@ -30,7 +30,7 @@ build/portable/bin/s3re.exe` the portable one): one may break without the other.
 **Done before it:** the 64-bit build (`docs/64bit_plan.md`; only the direct build, `s3re.exe`, is 64-bit; the
 injected build, emulator specs and in-process tests stay 32-bit), multiplayer over our own network layer
 (`docs/network_layer.md`), films (`re/film_format.md`); the standalone program without S3.EXE's code or
-addresses (`docs/standalone_plan.md`); ordinary C++ (stage 4), the last casts removed 2026-12-25 (`tools/idiomatic.py`); whole-game coverage 92.45% (what is left without evidence, and why:
+addresses (`docs/standalone_plan.md`); ordinary C++ (stage 4), the last casts removed 2026-12-25 (`tools/idiomatic.py`); whole-game coverage 92.68% (what is left without evidence, and why:
 the archive, December, "Focus texts of December").
 
 **Standing decisions** (details in `CLAUDE.md` and the archive):
@@ -123,6 +123,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - Runs that stalled until their time limit (menu scripts, original and ours alike): our `--windowed` posted "you are
   active" to a game whose window was not in front; it then failed to acquire the mouse and showed its error box. Now
   sent before the mouse exists (tooling version 43).
+- `work/lobby-server`: `s3lobby`, one Go program for real players (index, lobby, relay; `tools/lobby_server/OPERATING.md`,
+  `docs/lobby_server_plan.md`). Nothing is hosted; the user decides on address, registration, chat and relay key first.
+- `work/evidence`: whole-game coverage 92.45 -> 92.68% (915 functions left with tests only, `docs/todo/evidence.md`);
+  `check_maps.py`, `--workshop-test`, `--desync-test`. No difference in game code.
+- `work/pictures`: seven new picture scripts identical (Romans, Amazons, landscapes, mission 1). **A bug of ours:** the
+  direct build's copy of `g_raceAnimations` ended at slot 401 of 446; a finished small temple crashed the draw thread.
+  The other 32 tables without a fixed length were compared with what follows them: no second case.
 
 ### 2026-12-25 (102): nothing depends on Windows' compiler
 

@@ -100,7 +100,7 @@ void BuildUp(game::layout::Building& building, U stage) {
 U BuildingAtPlace(const game::CGameData* world, U player, U type, U x, U y) {
     for (U n = 1; n < std::size(world->buildings); ++n) {
         const game::layout::Building& b = world->buildings[n];
-        if (b.owner == player && b.art == type && b.x == x && b.y == y) return n;
+        if (b.owner == player && Value(b.art) == type && b.x == x && b.y == y) return n;
     }
     return 0;
 }

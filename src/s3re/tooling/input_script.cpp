@@ -508,7 +508,7 @@ void ViewAny(game::CGameData* world, const Line& line) {
         for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
             const game::layout::Settler& settler = world->settlers[n];
             const std::uint32_t value =
-                line.action == "view-job" ? static_cast<std::uint32_t>(settler.job) : settler.art;
+                line.action == "view-job" ? game::Value(settler.job) : game::Value(settler.art);
             if (settler.owner >= kPlayerSlots || !InList(line.args[0], value) || skip-- > 0) continue;
             CenterOn(world, settler.x, settler.y, line, n);
             return;
@@ -530,8 +530,8 @@ void Survey(const game::CGameData* world) {
     for (std::uint32_t n = 0; n < kPlayerSlots; ++n) {
         const game::layout::Player& p = world->players[n];
         if (p.active == 0) continue;
-        S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, p.race, p.team, p.start_x, p.start_y,
-                 static_cast<std::int32_t>(n) == world->local_player ? ", local" : "");
+        S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, game::Value(p.race), p.team,
+                 p.start_x, p.start_y, static_cast<std::int32_t>(n) == world->local_player ? ", local" : "");
     }
     std::uint32_t types[256] = {};
     std::uint32_t jobs[512] = {};
@@ -539,7 +539,7 @@ void Survey(const game::CGameData* world) {
     for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
         const game::layout::Settler& settler = world->settlers[n];
         if (settler.owner >= kPlayerSlots) continue;
-        ++types[settler.art];
+        ++types[game::Value(settler.art)];
         ++jobs[static_cast<std::uint32_t>(settler.job) % 512];
     }
     for (std::uint32_t x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
