@@ -708,6 +708,16 @@ constexpr std::uint32_t kHeapEnd = 0x3a00;
 constexpr std::size_t kVtable = 0x3b00;  // the elements' and vectors' table
 constexpr std::uint32_t kSlotId = 0xc0000000u;  // callee id of slot s: kSlotId + 4 * s
 
+// The record an insertion gets: anywhere in the other block, or one of the
+// vector's own elements. (Never across two of them: no caller could, and the
+// order in which a record's three dwords are copied would show.)
+const game::lobby::StatusMessage* RecordToInsert(std::uintptr_t base, test::Rng& r) {
+    const bool own = r.Chance(1, 2);
+    const std::uint32_t place = r.Below(8);
+    return reinterpret_cast<const game::lobby::StatusMessage*>(
+        own ? base + kSelfBlock + place % 5 * kRecord12Size : base + kFromBlock + 4 * place);
+}
+
 std::uint32_t g_next = kHeap;
 std::uint32_t g_stringSlot = 0;
 
@@ -952,12 +962,12 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t index = SmallArg(r);
                 return Original_LobbyStatusMessageVector_InsertAt(reinterpret_cast<VectorBase*>(base + kThis), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const s3re::game::lobby::Group*>(index))),
-                                                        reinterpret_cast<const s3re::game::lobby::StatusMessage*>(base + (r.Chance(1, 2) ? kSelfBlock : kFromBlock) + 4 * r.Below(8)));
+                                                        RecordToInsert(base, r));
             },
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t index = SmallArg(r);
                 return ours.recordInsert(reinterpret_cast<VectorBase*>(base + kThis), nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const s3re::game::lobby::Group*>(index))),
-                                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<s3re::game::lobby::Group*>(base + (r.Chance(1, 2) ? kSelfBlock : kFromBlock) + 4 * r.Below(8)))));
+                                         Word(RecordToInsert(base, r)));
             },
             0xffffffffu, &Effect);
         ok &= kit::Compare(

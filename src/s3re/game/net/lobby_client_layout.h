@@ -254,7 +254,7 @@ struct Group {
     void AddVisibleGroup(s3re::game::lobby::Group* group);
     s3re::game::lobby::Group* Assign(const s3re::game::lobby::Group* other);
     std::uint32_t AssignTextIds(const s3re::watcom::VectorBase* other);
-    std::uint32_t Clear();
+    void Clear();
     s3re::game::lobby::Group* Construct();
     s3re::game::lobby::Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text, std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size);
     s3re::game::lobby::Group* Copy(const s3re::game::lobby::Group* other);

@@ -246,7 +246,6 @@ namespace {
 namespace kit = ui::kit;
 using kit::kThis;
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::size_t kRecords = 0x0100;   // the settings' records (up to 6)
 constexpr std::size_t kPlayers = 0x0200;   // the session's 8-byte records (up to 8)
 constexpr std::size_t kElements = 0x0280;  // the iterator's elements
@@ -369,7 +368,7 @@ void CompareAll(test::Context& ctx, SyncPlayerListFn ours, int cases) {
         .This<kListFind, 1>()
         .This<kGetPlayer, 1>()
         .This<kSettingsCount, 0>()
-        .Cdecl<kDebugLog, 3>()
+        .DebugLog()
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();
     test::ScopedJump iterIncrement(kIterIncrement, reinterpret_cast<const void*>(&IterIncrementStub));

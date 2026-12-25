@@ -526,7 +526,6 @@ constexpr std::uintptr_t kReceivePackets = 0x0046ada0;          // ours, below
 namespace kit = ui::kit;
 using kit::kThis;
 
-constexpr std::uint32_t kDebugLog = 0x00428720;
 constexpr std::size_t kQueue = 0x2c00;      // the logic -> net queue (+0x24 count, +0x28 cursor)
 constexpr std::size_t kPlayer = 0x2d00;     // the local player (own vtable)
 constexpr std::size_t kSender = 0x2d80;     // the sender player (+8 its net id)
@@ -780,7 +779,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kNet46de70, 0>()
             .This<kNet46e290, 0>()
             .This<kTransfer, 0>()
-            .Cdecl<kDebugLog, 2>();
+            .DebugLog();
         const std::uint32_t saved = g_importTimeGetTime.address();
         const auto fake = reinterpret_cast<std::uintptr_t>(&FakeTimeGetTime);
         test::PatchBytes(g_importTimeGetTime.address(), &fake, 4);
@@ -813,14 +812,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kCorrectExecuteTo, 1>()
             .This<kOnNetCurrentStep, 2>()
             .This<kNet46c8d0, 2>()
-            .This<kPostStatus, 1>();
-        // DebugLog with 4 arguments when logging (the received packet), else
-        // 2 (an invalid message): one stub scope per path.
-        if (logging) {
-            stubs.Cdecl<kDebugLog, 4>();
-        } else {
-            stubs.Cdecl<kDebugLog, 2>();
-        }
+            .This<kPostStatus, 1>()
+            .DebugLog();
         Pair(ctx, logging ? "ReceivePackets (logging)" : "ReceivePackets", cases * 2,
              logging ? +[](test::Rng& r, std::uint8_t* b) {
                  ReceiveSetup(r, b);
@@ -842,7 +835,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     }
     {
         kit::Stubs stubs;
-        stubs.Cdecl<kDebugLog, 4>().Cdecl<msvc6::kOperatorNew, 1>().Cdecl<msvc6::kOperatorDelete, 1>();
+        stubs.DebugLog().Cdecl<msvc6::kOperatorNew, 1>().Cdecl<msvc6::kOperatorDelete, 1>();
         Pair(ctx, "FillPingInfo", cases, PingSetup, test::AnyFunction(Original_CNetThread_FillPingInfo), f.ping,
              [](Member1 fn, std::uintptr_t base, test::Rng&) {
                  return fn(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, static_cast<std::uint32_t>(base + kOther + 0x100));

@@ -46,6 +46,7 @@
 #include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/same_stack.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -387,8 +388,8 @@ int CompareWinMain(test::Context& ctx, WinMainFn ours, int cases) {
             arg = ctx.rng().Next32();
         }
         c.pattern = ctx.rng().Next32();
-        const WinMainRun expected = RunWinMain(Original_WinMain, c);
-        const WinMainRun actual = RunWinMain(ours, c);
+        const auto [expected, actual] = test::RunBothOnSameStack<WinMainFn>(
+            Original_WinMain, ours, [&](WinMainFn fn) { return RunWinMain(fn, c); });
         if (!S3RE_EXPECT(expected == actual)) {
             ctx.Fail(__FILE__, __LINE__,
                      "  case %d (year %u): eax %08x / %08x, exit %d / %d, log %zu / %zu, calls %zu / %zu", i, c.year,

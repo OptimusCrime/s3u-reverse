@@ -44,6 +44,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "test/same_stack.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
@@ -443,8 +444,10 @@ int CompareVideo(test::Context& ctx, GetCDVideoDirectoryFn fn, int cases) {
         }
         const std::int32_t which = rng.Chance(1, 10) ? static_cast<std::int32_t>(rng.Next32())
                                                      : static_cast<std::int32_t>(rng.Below(4));
-        const VideoOutcome expected = RunVideo(Original_GameConfig_GetCDVideoDirectory, config, which);
-        const VideoOutcome actual = RunVideo(fn, config, which);
+        // (The result's allocator byte comes from the address of a stack slot.)
+        const auto [expected, actual] = test::RunBothOnSameStack<GetCDVideoDirectoryFn>(
+            Original_GameConfig_GetCDVideoDirectory, fn,
+            [&](GetCDVideoDirectoryFn f) { return RunVideo(f, config, which); });
         for (String& path : config.paths) {
             msvc6::String_Tidy(&path, nullptr, 1);
         }

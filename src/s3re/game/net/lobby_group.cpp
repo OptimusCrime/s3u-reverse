@@ -63,7 +63,9 @@
 //   vector's elements' strings (+8 of each 0x18-byte element) erased and
 //   freed, its block freed (operator delete 0x61e4ef), filled = min(filled,
 //   0), data = capacity = length = 0 (the +0xd4 vector is left alone).
-//   EAX: operator delete's. Known difference: the entry's sin_zero (+0x3c
+//   EAX is what free left, no result: none of the callers (0x451917,
+//   0x451ece, 0x4531df, 0x467045, 0x4677ef, 0x4678d8, 0x467b3d, 0x5da859)
+//   reads it. Known difference: the entry's sin_zero (+0x3c
 //   ..+0x43) and build number (+0x68..+0x6f) come from the local
 //   CGroupInfo, whose constructor (0x5e2d20) leaves them uninitialized
 //   (original: its frame's leftovers; the address comparisons use family,
@@ -204,7 +206,7 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(s3re::game
                                                          const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
-std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* edx);
+void __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* edx);
 msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void* edx, msvc6::String* result);
 
 namespace {
@@ -844,20 +846,19 @@ void ResetEntry(Group* group) {
     DestroyHost(&info.address->host);
 }
 
-// The +0x100 vector emptied inline; EAX of operator delete.
-std::uint32_t FreeImages(ImageVector* images) {
+// The +0x100 vector emptied inline.
+void FreeImages(ImageVector* images) {
     const std::int32_t kept = images->filled >= 0 ? 0 : images->filled;
     if (images->filled > 0) {
         for (std::int32_t i = 0; i < images->filled; ++i) {
             DestroyHost(&images->data[i].name);
         }
     }
-    const std::uint32_t eax = msvc6::GameOperatorDelete(images->data);
+    msvc6::GameOperatorDelete(images->data);
     images->filled = kept;
     images->data = 0;
     images->capacity = 0;
     images->length = 0;
-    return eax;
 }
 
 }  // namespace
@@ -876,7 +877,7 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(lobby::Group* sel
 
 // Purpose: resets a lobby group record to an empty group (used by the
 // constructor and when the lobby leaves or releases a group).
-std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*edx*/) {
+void __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*edx*/) {
     auto* const group = self;
     group->id = 0;
     AssignFromEmptyLocal(&group->name);
@@ -897,7 +898,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*ed
     for (int i = 0; i < 6; ++i) {
         group->server_numbers[i] = six[i];
     }
-    return FreeImages(group->images.get());
+    FreeImages(group->images.get());
 }
 
 #if S3RE_WITH_TESTS
@@ -920,8 +921,9 @@ std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*ed
 // itself); Clear with the entry's host name built and the +0x100 vector's
 // block on the game heap (elements' strings built). Every non-string callee is a logged stub (one call may
 // throw, so the unwinding runs too); the string calls and operator
-// new/delete are real. Compared: EAX (relative; not for the two without
-// a result), whether it threw, the
+// new/delete are real. Compared: EAX (relative; not for the three
+// without a result: Clear leaves what free returned, and none of its
+// callers, listed at Clear above, reads it), whether it threw, the
 // calls, the strings by contents, the copied blocks, the other bytes
 // (heap pointers replaced by markers; the constructor's two allocator
 // bytes left out).
@@ -1318,7 +1320,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         TakeBlock(VectorAt(group, offsetof(Group, images)), true, 0, &run.contents);  // left after a throw
     }
     run.eax = Place(run.eax) == 0xF0000000u ? run.eax : Place(run.eax);
-    if (op == kDestroyOp || op == kClearOp) {
+    if (op == kDestroyOp) {
         run.eax = (run.eax & 0xff) | (run.eax != 0 ? 0x100 : 0);  // a heap pointer's low byte, or delete's
     }
     run.world = scratch;
@@ -1384,7 +1386,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
         const Run a = RunOne(ops[op].original, op, start);
         const Run b = RunOne(ops[op].ours, op, start);
         bool same = S3RE_EXPECT_EQ(a.threw, b.threw);
-        if (!a.threw && op != kRemoveOp && op != kAssignOp) {  // those two leave no result
+        if (!a.threw && op != kRemoveOp && op != kAssignOp && op != kClearOp) {  // those leave no result
             same &= S3RE_EXPECT_EQ(a.eax, b.eax);
         }
         same &= S3RE_EXPECT(a.calls == b.calls);
@@ -1465,10 +1467,9 @@ lobby::Group* __fastcall WrongGroupConstruct(lobby::Group* self, void* edx) {
 
 // The reset with a wrong address byte (+0x38, near the ignored sin_zero
 // +0x3c..+0x43).
-std::uint32_t __fastcall WrongGroupClear(lobby::Group* self, void* edx) {
-    const std::uint32_t eax = LobbyClient_CGroup_Clear(self, edx);
+void __fastcall WrongGroupClear(lobby::Group* self, void* edx) {
+    LobbyClient_CGroup_Clear(self, edx);
     self->entry.address->address ^= 1;
-    return eax;
 }
 
 }  // namespace s3re::game

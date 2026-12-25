@@ -689,8 +689,7 @@ double g_times[5];
 std::uint32_t g_timeIndex = 0;
 std::uint32_t g_mmx = 0;
 
-std::uintptr_t RunSelect(SelectFastestTestFn f, std::vector<test::StubCall>* calls) {
-    TimedSurfaces fakes;
+std::uintptr_t RunSelect(SelectFastestTestFn f, TimedSurfaces& fakes, std::vector<test::StubCall>* calls) {
     test::CalleeStubs stubs;
     stubs.SetWorld(nullptr);
     stubs.Install<0, 0x005c3810>([](CGameData*, std::uint32_t, const std::uint32_t*) {
@@ -723,10 +722,11 @@ int CompareSelect(test::Context& ctx, SelectFastestTestFn candidate, int cases) 
             t = rng.Chance(1, 12) ? std::numeric_limits<double>::quiet_NaN() : kTimes[rng.Below(7)];
         }
         g_mmx = rng.Below(2);
+        TimedSurfaces fakes;  // (one for both: the calls are compared with the surfaces' addresses)
         std::vector<test::StubCall> expectedCalls;
         std::vector<test::StubCall> actualCalls;
-        const std::uintptr_t expected = RunSelect(Original_SurfaceCopy_SelectFastest, &expectedCalls);
-        const std::uintptr_t actual = RunSelect(candidate, &actualCalls);
+        const std::uintptr_t expected = RunSelect(Original_SurfaceCopy_SelectFastest, fakes, &expectedCalls);
+        const std::uintptr_t actual = RunSelect(candidate, fakes, &actualCalls);
         bool same = S3RE_EXPECT_EQ(static_cast<std::uint32_t>(expected), static_cast<std::uint32_t>(actual));
         same = S3RE_EXPECT(expectedCalls == actualCalls) && same;
         if (!same) {
