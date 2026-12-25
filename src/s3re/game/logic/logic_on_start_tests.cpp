@@ -93,7 +93,7 @@ struct Case {
     std::uint32_t memberCount;
     bool lobby, lobbyOnline;
     bool disableUpdates;
-    std::int32_t campaignMission, cdTriedFirst, installedCd, cdUnk1c, cdUnk20;
+    std::int32_t campaignMission, cdCopy0, installedCd, cdCopy3, cdCopy4;
     std::uint8_t localNetId;
     std::int32_t localPlayer;
     std::uint8_t objectivesEnabled, firstComputer;
@@ -172,10 +172,10 @@ Case RandomCase(test::Rng& rng) {
     c.lobbyOnline = rng.Chance(2, 3);
     c.disableUpdates = rng.Chance(1, 4);
     c.campaignMission = rng.Chance(1, 2) ? 0xff : static_cast<std::int32_t>(rng.Below(10));
-    c.cdTriedFirst = static_cast<std::int32_t>(rng.Below(4));
+    c.cdCopy0 = static_cast<std::int32_t>(rng.Below(4));
     c.installedCd = static_cast<std::int32_t>(rng.Below(6));
-    c.cdUnk1c = static_cast<std::int32_t>(rng.Below(4));
-    c.cdUnk20 = static_cast<std::int32_t>(rng.Below(8));
+    c.cdCopy3 = static_cast<std::int32_t>(rng.Below(4));
+    c.cdCopy4 = static_cast<std::int32_t>(rng.Below(8));
     c.localNetId = static_cast<std::uint8_t>(rng.Below(5));
     c.localPlayer = static_cast<std::int32_t>(rng.Below(20));
     c.objectivesEnabled = static_cast<std::uint8_t>(rng.Below(3) == 0);
@@ -257,7 +257,7 @@ struct Outcome {
 // The S3.EXE globals OnStart reads or writes.
 struct Globals {
     std::int32_t scrollMode, scrollSpeed, configDword80, placeOne, minimapMode, minimapBuildings, minimapSettlers,
-        revealMap, global7deb50, campaignMission, gameOutcome, cdTriedFirst, installedCd, cdUnk1c, cdUnk20;
+        revealMap, global7deb50, campaignMission, gameOutcome, cdCopy0, installedCd, cdCopy3, cdCopy4;
     std::uint32_t lastSaveTick;
     std::uint8_t worldUpdateDisabled, victoryProtect, showBuildCosts, flag7deb48;
     std::uint16_t paused;
@@ -278,10 +278,10 @@ struct Globals {
         g.global7deb50 = g_global7deb50;
         g.campaignMission = g_campaignMission;
         g.gameOutcome = g_gameOutcome;
-        g.cdTriedFirst = g_cdTriedFirst;
+        g.cdCopy0 = g_installedCdCopy0;
         g.installedCd = g_installedCd;
-        g.cdUnk1c = g_cdUnk1c;
-        g.cdUnk20 = g_cdUnk20;
+        g.cdCopy3 = g_installedCdCopy3;
+        g.cdCopy4 = g_installedCdCopy4;
         g.lastSaveTick = g_lastSaveTick;
         g.worldUpdateDisabled = g_worldUpdateDisabled;
         g.victoryProtect = g_victoryProtectActive;
@@ -305,10 +305,10 @@ struct Globals {
         g_global7deb50 = global7deb50;
         g_campaignMission = campaignMission;
         g_gameOutcome = gameOutcome;
-        g_cdTriedFirst = cdTriedFirst;
+        g_installedCdCopy0 = cdCopy0;
         g_installedCd = installedCd;
-        g_cdUnk1c = cdUnk1c;
-        g_cdUnk20 = cdUnk20;
+        g_installedCdCopy3 = cdCopy3;
+        g_installedCdCopy4 = cdCopy4;
         g_lastSaveTick = lastSaveTick;
         g_worldUpdateDisabled = worldUpdateDisabled;
         g_victoryProtectActive = victoryProtect;
@@ -371,10 +371,10 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
     g_soundData = reinterpret_cast<game::sound::CSoundData*>(objects + kSound);
     g_app = test::AnyPointer(objects + kApp);
     g_campaignMission = c.campaignMission;
-    g_cdTriedFirst = c.cdTriedFirst;
+    g_installedCdCopy0 = c.cdCopy0;
     g_installedCd = c.installedCd;
-    g_cdUnk1c = c.cdUnk1c;
-    g_cdUnk20 = c.cdUnk20;
+    g_installedCdCopy3 = c.cdCopy3;
+    g_installedCdCopy4 = c.cdCopy4;
     BuildRecords(c);
 
     Log log;

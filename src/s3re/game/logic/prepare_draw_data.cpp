@@ -1513,7 +1513,7 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
         } else {
             cell.workers[0] = b.kind_bytes[0];
             if (type == B::CatapultWorkshop || type == B::BallistaWorkshop || type == B::CannonWorkshop) {
-                cell.workers[1] = b.unk36;
+                cell.workers[1] = b.ammunition;
             }
         }
     }

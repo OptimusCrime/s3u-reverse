@@ -115,7 +115,7 @@ Tile& OwnTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx
 // The digger releases its slot at the site (one bit of digger_slots).
 void ReleaseDiggerSlot(Building& building, bool alsoWanted) {
     if (ClearHighestBit(building.digger_slots)) {
-        --building.site.workers_at_work;
+        --building.site.diggers_at_work;
         if (alsoWanted) {
             --building.site.diggers;
         }
@@ -546,7 +546,7 @@ JobResult CarrierAtTargetPile(SettlerContext& ctx) {
 
 void ReleaseBuilderSlot(Building& building) {
     if (ClearHighestBit(building.builder_slots)) {
-        --building.site.unk1e;  // +0x1e: builders holding a slot
+        --building.site.builders_at_work;
     }
 }
 

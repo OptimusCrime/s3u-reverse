@@ -780,7 +780,7 @@ bool SoldierShoot(Walk& w) {
         return false;
     }
     if (!amazon) {
-        --s.arrows;
+        --s.ammunition;
     }
     // The delay before the shot lands, a random share of shots per race
     // (rolls are 0..65535; the order of the Random calls matters).
@@ -809,7 +809,7 @@ bool SoldierShoot(Walk& w) {
     s.direction = S3RE_CALL(kDirectionFromDelta, DirectionFromDelta)(tx - s.x, ty - s.y) + 0x8000;
     s.job = Job::Shoot;
     if (amazon) {
-        s.arrows = 6;
+        s.ammunition = 6;
     }
     const std::uint32_t x = s.x, y = s.y;
     const std::uint32_t targetScreenY = world->TileScreenY(tx, ty);
@@ -976,7 +976,7 @@ std::uint32_t ArriveWaiting(Walk& w) {
     } else if (state == kWalkStateThiefArrived && thief) {
         SetJobNow(s, Job::ThiefChoosePile);
         handled = true;
-    } else if (state == kWalkStateShoot && s.arrows != 0 && s.path_cache[4] == kNearMark &&
+    } else if (state == kWalkStateShoot && s.ammunition != 0 && s.path_cache[4] == kNearMark &&
                S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
         handled = SoldierShoot(w);
     } else if (state == kWalkStateBoardShip && CanBoardShip(s.art)) {

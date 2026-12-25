@@ -153,11 +153,11 @@ struct GameConfig {
     std::uint8_t byteBC;               // +0xbc the same
     std::uint8_t unk0bd[3];
     msvc6::String paths[6];            // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
-    std::uint32_t cd_found[5];         // +0x120..+0x130 the CD each kind of check last found (FindCD's `which`):
-                                       //       0, 5, -2, 0x1c, 16 from GameConfig::GameConfig 0x40d170;
-                                       //       CDrawThread::PromptForCD 0x497040 stores the CD found in all
-                                       //       five, the menu thread sets them to -1 (0x493ae6) and combines
-                                       //       them for IsCDPresent 0x497020 (was dwords120)
+    // +0x120..+0x130: the CD found, five times. PromptForCD 0x497040 stores the same number in all five, the
+    // menu thread sets all to -1 (0x493ae6: any CD), and every use combines two or three copies with & and |,
+    // which gives that number back. The constructor's 0, 5, -2, 0x1c, 16 don't: probably so that a start that
+    // skips PromptForCD never finds its CD. (Was cd_found, dwords120.)
+    std::uint32_t cd_copies[5];
     msvc6::String font_name;           // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
     std::uint32_t font_size;           // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
                                        //       scales them by it; getter GameConfig::FontSize 0x4131a0)
@@ -481,7 +481,7 @@ S3RE_GLOBAL(g_config, 0x7a7af0, GameConfig);
 // The installed CD (3 the mission CD, 4 Gold Edition CD 1, 5 Gold CD 2,
 // anything else the original CD); written by 0x493af0 / 0x4976ad, chooses
 // the music track table (CLogicThread::PlayNextMusicTrack).
-S3RE_GLOBAL_MEMBER(g_installedCd, 0x7a7c18, g_config, offsetof(GameConfig, cd_found[2]), std::int32_t);
+S3RE_GLOBAL_MEMBER(g_installedCd, 0x7a7c18, g_config, offsetof(GameConfig, cd_copies[2]), std::int32_t);
 // The game's draw thread (DirectX::CGameDrawThread; RequestFullRedraw
 // 0x5b6730); null before it exists.
 S3RE_GLOBAL(g_drawThread, 0x7e8bec, framework::CGameDrawThread*);
@@ -1093,10 +1093,10 @@ S3RE_GLOBAL(g_configDword80, 0x7acf80, std::int32_t);  // GameConfig::Dword80 at
 S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);     // 1 at game start (no other use found)
 S3RE_GLOBAL(g_soundData, 0x7a8014, sound::CSoundData*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
-S3RE_GLOBAL_MEMBER(g_cdTriedFirst, 0x7a7c10, g_config, offsetof(GameConfig, cd_found[0]), std::int32_t);   // OnStart waits up to 5 s for this CD
-S3RE_GLOBAL_MEMBER(g_cdUnk14, 0x7a7c14, g_config, offsetof(GameConfig, cd_found[1]), std::int32_t);        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
-S3RE_GLOBAL_MEMBER(g_cdUnk1c, 0x7a7c1c, g_config, offsetof(GameConfig, cd_found[3]), std::int32_t);        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
-S3RE_GLOBAL_MEMBER(g_cdUnk20, 0x7a7c20, g_config, offsetof(GameConfig, cd_found[4]), std::int32_t);        // and-ed with g_installedCd: 0 "insert CD 1"
+S3RE_GLOBAL_MEMBER(g_installedCdCopy0, 0x7a7c10, g_config, offsetof(GameConfig, cd_copies[0]), std::int32_t);  // OnStart waits up to 5 s for this CD
+S3RE_GLOBAL_MEMBER(g_installedCdCopy1, 0x7a7c14, g_config, offsetof(GameConfig, cd_copies[1]), std::int32_t);  // a loaded game: (copy 1 & copy 3) | copy 4
+S3RE_GLOBAL_MEMBER(g_installedCdCopy3, 0x7a7c1c, g_config, offsetof(GameConfig, cd_copies[3]), std::int32_t);  // copy 3 | copy 0: 1 "insert CD 2", 2 "the Mission CD"
+S3RE_GLOBAL_MEMBER(g_installedCdCopy4, 0x7a7c20, g_config, offsetof(GameConfig, cd_copies[4]), std::int32_t);  // copy 4 & g_installedCd (copy 2): 0 "insert CD 1"
 // (end of logic-r9)
 
 // --- libs-r10 ---

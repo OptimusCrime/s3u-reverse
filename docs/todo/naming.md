@@ -22,25 +22,3 @@ LOGBOOK session entry).
   so far calls SpawnProjectile (soldiers shooting from a post) or, probably,
   boards a ship; a recorded late game with fighting and ships would cover
   them (settler_walk.cpp; LOGBOOK session 45).
-- **Remaining `unk` fields of the world records** (layout.h, session 45
-  struct pass): Settler +0x1b/+0x2f, Building +0x01/+0x36/+0x37 and the
-  site byte +0x1e (Player +0x8 / +0x18 are `flags` / `town_placed` since b2-part5),
-  the MapEffect graphics fields (+0x6, +0x18..+0x24, +0x2c..+0x39; their
-  reader is the draw code), world +0x2d2ec/+0x2d304..+0x2d310. Name them
-  when their readers (UpdateSettlers, ExecuteCommands, PrepareDrawData)
-  are reimplemented.
-- **GameConfig +0x120..+0x130 `cd_found` (wip/b1-part3, was dwords120):**
-  PromptForCD 0x497040 stores the CD found in all five, the menu thread
-  sets them to -1 (0x493ae6..0x494e1b through 0x7a7c10..0x7a7c20) and
-  combines them for IsCDPresent 0x497020; the constructor's values 0, 5,
-  -2, 0x1c, 16 don't fit "a CD index" well. Check what each of the five
-  slots means when the menu thread code is reimplemented. b2-part5: the
-  readers always combine them before IsCDPresent (FindCD 0x4131d0 knows
-  the groups -1, -2, -3 and single CDs): 0x4940e5 `+0x12c | +0x120`,
-  0x494dda `+0x128 & +0x130`, 0x494e03 `(+0x124 & +0x12c) | +0x130`, and
-  CLogicThread code at 0x53d84b polls `+0x120` (10 x Sleep(500)), then
-  `+0x128`, `+0x130 & +0x128`, `+0x12c | +0x120`; the constructor's values
-  look like an obfuscation of the copy protection (with all five -1 every
-  combination is -1, "any CD"). Name them after those uses, not as five
-  equal "cd_found" slots.
-

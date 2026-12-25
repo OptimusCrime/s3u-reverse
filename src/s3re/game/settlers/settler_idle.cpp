@@ -331,7 +331,7 @@ void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint3
                               Job::DiggerRaise})) {
         Building& site = world->buildings[settler.building];
         if (ClearHighestBit(site.digger_slots)) {
-            --site.site.workers_at_work;
+            --site.site.diggers_at_work;
         }
     }
     // 7. Builders (jobs 14, 15, 17, 18).
@@ -339,7 +339,7 @@ void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint3
                 {Job::BuilderStart, Job::BuilderWalkToWait, Job::BuilderWalkToSpot, Job::BuilderBuild})) {
         Building& site = world->buildings[settler.building];
         if (ClearHighestBit(site.builder_slots)) {
-            --site.site.workers_at_work;
+            --site.site.diggers_at_work;
         }
     }
     // 8.

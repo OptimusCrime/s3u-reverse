@@ -114,8 +114,8 @@ CControl, CGroupControl), the Dialog getters and their globals
 (`g_dialogSurface`, `g_dialogGraphicsData`, `g_dialogFonts`,
 `g_dialogColors`, `g_dialogPen`, `g_dialogPixelFormat`), CControl
 `timer_functor` / `disabled`, `std::wstring::_Eos`,
-`Menus::CDrawThread::OnMainMenuResult`. `Menus::CDrawThread::OnMessage10`
-0x4941c0 (slots 12 and 20) keeps its name.
+`Menus::CDrawThread::OnMainMenuResult`. 0x4941c0 (slots 12 and 20) is
+`Menus::CDrawThread::OnSkipVideoMessage` (was OnMessage10).
 
 - `CControl::OnMessage10` (0x418380) -> `CControl::OnLButtonDown` (type 0x10 is the
   left button down; buttons press on it, edit/list controls take the focus).

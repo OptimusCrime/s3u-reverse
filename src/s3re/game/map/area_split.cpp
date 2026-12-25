@@ -142,7 +142,7 @@
 // +0x241 setting_241, +0x242 counters_242, +0x245 condition_enabled, +0x278
 // counters_278; tile byte +0x10 Tile::walk_region ("byte 10"), word +0x16
 // Tile::wide_region ("word 16"); building +0x20 Building::workshop.extra_tiles,
-// +0x22 dock_direction, +0x30/+0x32 work_x/work_y, +0x36 unk36.
+// +0x22 dock_direction, +0x30/+0x32 work_x/work_y, +0x36 ammunition.
 
 #include "game/debug_log.h"
 #include "game/enums/races.h"
@@ -760,10 +760,10 @@ constexpr BuildingType kCastle = B::Castle;
 
 // Building::workshop.state: the high nibble is the state.
 constexpr std::uint8_t kStateMask = 0xf0;
-constexpr std::uint8_t kStateMachineWaiting = 0x20;  // done only once unk36 <= 24
+constexpr std::uint8_t kStateAmmunition = 0x20;     // making ammunition: done only while the stock is <= 24
 constexpr std::uint8_t kStateTradeShip = 0x30;       // the shipyard launches a trade ship
 constexpr std::uint8_t kStateFerry = 0x40;           // ... or a ferry
-constexpr std::uint8_t kMaxUnk36ForDone = 24;        // 0x18
+constexpr std::uint8_t kMaxAmmunition = 24;          // 0x18
 constexpr std::uint16_t kNoShipPosition = 0xffff;    // Building::work_x unset
 constexpr std::uint8_t kGone = 0xff;                 // Settler::owner of a removed settler
 
@@ -804,8 +804,8 @@ void __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::u
     }
     const BuildingType type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
-        if ((record.workshop.state & kStateMask) == kStateMachineWaiting) {
-            if (record.unk36 <= kMaxUnk36ForDone) {
+        if ((record.workshop.state & kStateMask) == kStateAmmunition) {
+            if (record.ammunition <= kMaxAmmunition) {
                 record.workshop.extra_tiles = kExtraDone;
             }
             return;
@@ -1645,7 +1645,7 @@ std::uint32_t SetUpExtraTilesBuilding(test::Context& ctx, test::WorldPair& world
         record(w).owner = owner;
         record(w).workshop.extra_tiles = extraTiles;
         record(w).workshop.state = storedState;
-        record(w).unk36 = byte36;
+        record(w).ammunition = byte36;
     });
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
         // The building's position is a word: y = cy - dy must not be negative.

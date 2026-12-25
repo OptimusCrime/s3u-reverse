@@ -52,7 +52,7 @@
 //    (+0xf0) object +4: the last message with code 0x30 to slot 2.
 // 6. 0x4940b9: under the shared data's lock (GetLock 0x4672d0, CLock
 //    0x60da00 / 0x60da20): its net state (+8) 6 (a lobby game starts): with
-//    the CD (IsCDPresent(g_cdUnk1c.get() | g_cdTriedFirst.get())) and state not 5:
+//    the CD (IsCDPresent(g_installedCdCopy3.get() | g_installedCdCopy0.get())) and state not 5:
 //    ExitMenus(1), the shared data's UnlinkFromLobbyGame 0x4681d0 when
 //    online (+0x15c), state 5; without: ExitMenus(2).
 // 7. 0x494150: the element's NeedsRedraw 0x415830 (AL), the argument or
@@ -301,11 +301,11 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
         mapFile->ReleaseChunk(kSpecialChunk, 0);
         self->menuState = kStateStartGame;
         ExitMenus(self, kExitStart);
-        g_cdTriedFirst = -1;
-        g_cdUnk14 = -1;
+        g_installedCdCopy0 = -1;
+        g_installedCdCopy1 = -1;
         g_installedCd = -1;
-        g_cdUnk1c = -1;
-        g_cdUnk20 = -1;
+        g_installedCdCopy3 = -1;
+        g_installedCdCopy4 = -1;
         ClearStartMap();
     } else if (PromptForCD(self, kStartMapCD)) {
         self->unk144 = kNoMission;
@@ -426,7 +426,7 @@ void FollowLobbyGame(CDrawThread* self) {
     lock.Lock(shared->GetLock());
     S3RE_TRY {
         if (shared->net_state == kNetStateGameStarts) {
-            const std::uint32_t cd = static_cast<std::uint32_t>(g_cdUnk1c.get() | g_cdTriedFirst.get());
+            const std::uint32_t cd = static_cast<std::uint32_t>(g_installedCdCopy3.get() | g_installedCdCopy0.get());
             if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) !=
                 0) {
                 if (self->menuState != kStateLobbyGame) {

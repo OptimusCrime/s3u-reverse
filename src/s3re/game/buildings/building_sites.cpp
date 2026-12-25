@@ -425,8 +425,8 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     b.site.stones_missing = static_cast<std::uint8_t>(layout[1]);
     b.site.diggers = 0;
     b.site.builders = 0;
-    b.site.workers_at_work = 0;
-    b.site.unk1e = 0;
+    b.site.diggers_at_work = 0;
+    b.site.builders_at_work = 0;
     b.site.materials_total = static_cast<std::uint8_t>(b.site.boards_missing + b.site.stones_missing);
     b.site.materials_used = 0;
     // Words +0x24..+0x34.
@@ -439,7 +439,7 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     b.work_x = 0;
     b.work_y = 0;
     b.trade = 0;
-    b.unk36 = 0;
+    b.ammunition = 0;
 
     // The player's countdown (int32 +0x84), used as uint32 like the original: it counts down from 65535
     // and restarts there once it reaches 60000.
@@ -536,7 +536,7 @@ bool TileSuitsSite(const Tile& tile, std::uint32_t owner, std::uint32_t area, Si
             }
             break;
         case SiteGroup::kAsian:
-            if (ground != kTerrainClassGrass && ground != kTerrainClass90) {
+            if (ground != kTerrainClassGrass && ground != kTerrainClassMud) {
                 return false;
             }
             break;

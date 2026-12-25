@@ -27,7 +27,7 @@
 // Point16_Construct (0x005fdab0): (x, y) thiscall: word +0 = x, word
 // +2 = y; EAX = this. ret 8 (19 callers; a 16-bit point or size).
 //
-// LogicRecord24_Construct (0x005437b0): thiscall: nine dwords, all 0 except
+// DrawExtraSprite_Construct (0x005437b0): thiscall: nine dwords, all 0 except
 // +0x10 = -1; EAX = this. ret. 100 of them are built at +0xc690c of the
 // object constructed by 0x523480.
 
@@ -62,7 +62,7 @@ std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, st
 std::uint16_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
 s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
-DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void* edx);
+DrawExtraSprite* __fastcall DrawExtraSprite_Construct(DrawExtraSprite* self, void* edx);
 
 using PackColourFn = decltype(&Render_PackColour);
 S3RE_HOOK(0x004c7b00, Render_PackColour, PackColourFn, Original_Render_PackColour, Render_PackColour);
@@ -112,16 +112,16 @@ s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16*
     return self;
 }
 
-using Record24Fn = decltype(&LogicRecord24_Construct);
-S3RE_HOOK(0x005437b0, LogicRecord24_Construct, Record24Fn, Original_LogicRecord24_Construct,
-          LogicRecord24_Construct);
+using Record24Fn = decltype(&DrawExtraSprite_Construct);
+S3RE_HOOK(0x005437b0, DrawExtraSprite_Construct, Record24Fn, Original_DrawExtraSprite_Construct,
+          DrawExtraSprite_Construct);
 
 // Purpose: Empties a draw record of a map effect (no animation), as the
 // draw data's hundred extra sprites start.
-DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void* /*edx*/) {
+DrawExtraSprite* __fastcall DrawExtraSprite_Construct(DrawExtraSprite* self, void* /*edx*/) {
     self->x = 0;
     self->y = 0;
-    self->unk08 = 0;
+    self->column = 0;
     self->row = 0;
     self->animation = 0xffffffffu;
     self->frame = 0;
@@ -216,7 +216,7 @@ struct GraphicsFunctions {
 void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int cases) {
     const GraphicsFunctions original{Original_Render_PackColour, Original_CGraphicsData_SequenceFrameCount,
                                      Original_GfxDword_Construct, Original_Point16_Construct,
-                                     Original_LogicRecord24_Construct};
+                                     Original_DrawExtraSprite_Construct};
     std::uint32_t saved[6];
     std::memcpy(saved, &g_pixelFormat, sizeof(saved));
     for (int i = 0; i < cases; ++i) {
@@ -290,14 +290,14 @@ std::uint32_t __stdcall WrongPackColour(std::uint32_t c1, std::uint32_t c2, std:
 
 S3RE_TEST(GraphicsHelpers_MatchOriginal) {
     CompareGraphics(ctx, {&Render_PackColour, &CGraphicsData_SequenceFrameCount, &GfxDword_Construct, &Point16_Construct,
-                          &LogicRecord24_Construct},
+                          &DrawExtraSprite_Construct},
                     50000);
 }
 
 S3RE_TEST(GraphicsHelpers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareGraphics(probe, {&WrongPackColour, &CGraphicsData_SequenceFrameCount, &GfxDword_Construct, &Point16_Construct,
-                            &LogicRecord24_Construct},
+                            &DrawExtraSprite_Construct},
                     5000);
     S3RE_EXPECT(probe.failures() > 0);
 }

@@ -341,7 +341,11 @@ enum: the code masks the class nibble and compares values alike.
 | class 0x50 | kTerrainClassSwamp | high | the swamp chain ends at 0x50 (0x10 -> 0x15 -> 0x51 -> 0x50) |
 | class 0x60 | kTerrainClassStream | medium | the waterworker draws water only here (WaterworkerSearch / Draw) |
 | class 0x80 | kTerrainClassSnow | high | the snow chain ends at 0x80 (0x20 -> 0x23 -> 0x81 -> 0x80); the map generator puts resources into mountains and this class |
-| class 0x90 | kTerrainClass90 | placeholder | Asians may build on it |
+| class 0x90 | kTerrainClassMud | high | Asians may build on it; "Mud" in the map editor's terrain list (S3Editor.exe: Grass, Desert, Rocky Terrain, Swamp, Mud, Snow; the only class left for it), brown on the minimap; the chain 0x90 -> 0x91 -> 0x17 -> 0x10 around a burnt tree (was kTerrainClass90) |
+| 0x14, 0x41 | kTerrainDesertGrass, kTerrainDesertEdge | high | the two steps between grass and desert (NextTransformTerrain, CanTerrainsBorder; own textures in landscape_render.cpp) |
+| 0x51 | kTerrainSwampEdge | high | between swampy grass 0x15 and swamp 0x50 |
+| 0x17, 0x91 | kTerrainMuddyGrass, kTerrainMudEdge | high | the two steps between grass and mud |
+| 0x23, 0x81 | kTerrainSnowyMountain, kTerrainSnowEdge | high | the two steps between mountain and snow |
 | 4 | kTerrainHarbourWater | medium | the shipyard and the harbour need it within 20 tiles (CheckBuildingSite) |
 | 5, 6 | kTerrainWater5/6 | medium | water a ferry can lie in |
 | 0x10 | kTerrainGrass | high | what a field without crops and a faded worn path turn back into |
@@ -359,7 +363,13 @@ stage, so constants rather than an enum.
 
 | values | names | confidence | evidence |
 |---|---|---|---|
-| 0x01..0x43 | (none yet) | — | decorations scattered by the map generator (world_create.cpp kObjectsBeforeGroups) |
+| 0x01..0x08, 0x09..0x0c, 0x15..0x1c | kObjectFirst/LastBigStone, ...MediumStone, ...SmallStone | high | decorations scattered by the map generator (world_create.cpp kObjectsBeforeGroups). Names of 0x01..0x43: the tool table of the map editor (S3Editor.exe, .data at file offset 0x2f4f0, 56 bytes per tool: string id, ..., object value), "Big Stone 1..8", "Stone 1..4", "Small Stone 1..8" |
+| 0x0d..0x14 | (none) | — | scattered on grass too, but the editor has no tool for them |
+| 0x1d..0x21, 0x22 | kObjectFirst/LastWreck, kObjectGrave | high | "Wreck 1..5" (on the shore), "Grave" |
+| 0x23..0x25, 0x26..0x28, 0x29..0x2a, 0x2b..0x2c | ...SmallPlant, ...Toadstool, ...TreeStump, ...DeadTree | high | the editor's names; dead trees stand in the desert |
+| 0x2d..0x30, 0x31 | ...Cactus, kObjectSkeleton | high | the editor's names; desert |
+| 0x32..0x34, 0x35..0x38, 0x39..0x3d | ...Flower, ...SmallBush, ...Bush | high | the editor's names |
+| 0x3e..0x43 | ...Reed | high | the editor's names; swamp |
 | 0x44..0x53 | kObjectFirstTree..kObjectLastTree | high | a young tree becomes (stage + 0x4a) * 2 + a random bit = 0x44..0x53 (8 kinds x 2 variants); fire spreads to all of them; the map generator scatters 0x44..0x51 by kind |
 | 0x52 | kObjectLastCuttableTree | high | the woodcutter, the beekeeper's search and the hives' growth only look at 0x44..0x52 (0x53 is never cut, as the original); BurnTrees stops at 0x51 (local to spells.cpp) |
 | 0x54 | kObjectSapling | high | ForesterPlant and TreeCurse place it; the landscape pass turns it into a young tree (0xe0..0xe4, 0xe6) |
@@ -857,7 +867,7 @@ id: `re/execute_commands.md`.
 | 0x16 | UnloadShip | medium | a ferry (type 0x2c) puts its passengers on the shore |
 | 0x17 | SetHarbourDock | medium | as 0x14 for a harbour |
 | 0x18 | PromoteSoldiers | medium | soldier levels +0xb8..+0xc0 for mana, SetPromotionCost |
-| 0x19 | LoadShip | low | units from water buildings into a ship (+0x15 up to 6) |
+| 0x19 | LoadAmmunition | medium | a war machine (settler type 41) takes shots from the war machine workshops of its owner within 15 tiles (Building +0x36 -> Settler +0x15, up to 6). Was LoadShip |
 | 0x1b | HoldPosition | low | soldiers get flag 0x20 and their position as home |
 | 0x1c | SetStorehouseGoods | medium | storehouse (type 1) piles: ChangePileGood |
 | 0xf1 | RevealMap | medium | global 0x7dfd84 = 1 (also set by SpellRevealMap) |

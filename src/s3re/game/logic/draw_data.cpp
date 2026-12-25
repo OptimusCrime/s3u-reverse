@@ -7,7 +7,7 @@
 //   message lines (0x1c bytes, a std::string first) at +0xc66d8, both
 //   through the CRT's `eh vector constructor iterator` (0x61ff7f) with the
 //   element constructor 0x523540; the std::string at +0xc66c0 inlined; 100
-//   effect draw records (LogicRecord24::LogicRecord24 0x5437b0) at +0xc690c;
+//   effect draw records (DrawExtraSprite::DrawExtraSprite 0x5437b0) at +0xc690c;
 //   then +0x2ec = 0. Everything else keeps the heap block's bytes.
 //   Known difference: the allocator byte of the string at +0xc66c0 comes
 //   from an uninitialized local of the original's frame (the string lives on
@@ -40,11 +40,11 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // below
 msvc6::WString* __fastcall WString_EmptyHighByteAllocator(msvc6::WString* self, void*);  // below (the same code)
-DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void*);  // graphics/graphics_helpers.cpp
+DrawExtraSprite* __fastcall DrawExtraSprite_Construct(DrawExtraSprite* self, void*);  // graphics/graphics_helpers.cpp
 
 namespace {
 
-constexpr std::uintptr_t kRecordConstruct = 0x005437b0;  // LogicRecord24::LogicRecord24 (verified)
+constexpr std::uintptr_t kRecordConstruct = 0x005437b0;  // DrawExtraSprite::DrawExtraSprite (verified)
 
 
 }  // namespace
@@ -96,7 +96,7 @@ DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* /*edx*/) {
         S3RE_CALL(0x00523540, WString_EmptyHighByteAllocator)(&line.text, nullptr);
     }
     for (DrawExtraSprite& record : self->extras) {
-        S3RE_CALL(kRecordConstruct, LogicRecord24_Construct)(&record, nullptr);
+        S3RE_CALL(kRecordConstruct, DrawExtraSprite_Construct)(&record, nullptr);
     }
     self->unk2ec = 0;
     return self;

@@ -17,9 +17,6 @@ only, as before). Left:
   (86 states), CGameLaunchDialog::OnIdle 0x48e180 (funcinfo 0x63f5dc),
   CLobbyDialog::OnIdle 0x4465e0 (funcinfo 0x6363b3); see
   known-differences.md.
-- 0x49f540, named Dirk::CPlayer::RequestedRace, is called by
-  CGameLaunchDialog::UpdatePlayerList 0x48fb30 on GameSettings as the
-  setup count: check and rename.
 - CLobbyDialog::OnIdle: the channel list's local CGroup (+0x2bc) is never
   assigned, so its selection always searches for a default group (a
   finding, not a difference).

@@ -152,13 +152,12 @@ Field names (wip/logic-r8, in layout.h and re/world_layout.md):
 ## Map effects and draw records
 
 - MapEffect fields +0x18/+0x1c/+0x20/+0x24 are **start tile x/y and end tile x/y** (`MapEffect::TileAt`
-  0x5441c0). In layout.h they are still unk18..unk24.
+  0x5441c0). In layout.h they are start_tile_x..end_tile_y.
 - +0x2c is the graphic id (-1 = none). +0x06 is the animation period, +0x30/+0x32 are the first frame and the
-  frame count (frame = unk30 + ((tick - start) % unk06) * unk32 / unk06). +0x38/+0x39/+0x34 are copied into
+  frame count (frame = unk30 + ((tick - start) % unk06) * unk32 / unk06). +0x38 (colour), +0x39 (brightness) and +0x34 (sound) are copied into
   the draw record; +0x39 non-zero overrides the fog brightness.
-- **`LogicRecord24` (0x5437b0, verified; `DrawExtraSprite` in graphics/draw_data_layout.h) is the map-effect draw record** in DrawData+0xc690c (100 of them),
-  filled by `MapEffect::MakeDrawRecord` 0x544100 / `LogicRecord24_args` 0x5437e0. Suggested rename for the
-  verified row and its struct: `EffectDrawRecord` (not done here because the row is verified).
+- **`DrawExtraSprite` (0x5437b0, verified; graphics/draw_data_layout.h; was LogicRecord24) is the map-effect draw record** in DrawData+0xc690c (100 of them),
+  filled by `MapEffect::MakeDrawRecord` 0x544100 / `DrawExtraSprite_args` 0x5437e0.
 - `MapEffects::MapEffects` 0x5442c0 is the table constructor, called from CGameData::CGameData.
 
 ## Corrections of existing names (rows outside the list or verified; not in the TSV)

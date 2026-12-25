@@ -54,13 +54,13 @@ enum class CommandId : std::uint8_t {
     ConvertCarriers = 16,       // carriers -> types 0x16 / 0x17 / 0x28 or back
     SetAreaCondition = 17,      // area condition_enabled[kind], ResetAreaConditionCounters
     SetTradeRoute = 18,         // harbour / marketplace route points and orders
-    SetWorkshopProduction = 19, // water buildings and shipyard: production state
+    SetWorkshopProduction = 19, // war machine workshops and shipyard: production state
     SetShipyardDock = 20,       // BlockBuildingLine + PlaceDockLine (shipyard)
     CastSpell = 21,             // a priest's spell (godly event)
     UnloadShip = 22,            // a ship (type 0x2c) lands its passengers at the shore
     SetHarbourDock = 23,        // BlockBuildingLine + PlaceDockLine (harbour)
     PromoteSoldiers = 24,       // soldier level up for mana, SetPromotionCost
-    LoadShip = 25,              // load units into a ship from a water building
+    LoadAmmunition = 25,        // a war machine takes shots from a workshop near it
     HoldPosition = 27,          // 0x1b: soldiers of a group keep their position
     SetStorehouseGoods = 28,    // 0x1c: storehouse pile goods (ChangePileGood)
     RevealMap = 241,            // 0xf1: g_mapRevealed (0x7dfd84) = 1

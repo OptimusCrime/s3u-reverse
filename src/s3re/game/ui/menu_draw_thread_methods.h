@@ -28,9 +28,9 @@ std::uint32_t __fastcall MenuDrawThread_OnLoadGameResult(s3re::game::menus::CDra
 std::uint32_t __fastcall MenuDrawThread_OnLobbyResult(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
 std::uint32_t __fastcall MenuDrawThread_OnLogonResult(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
 std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
-std::uint32_t __fastcall MenuDrawThread_OnMessage10(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall MenuDrawThread_OnMessageBoxResult(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
 std::uint32_t __fastcall MenuDrawThread_OnModalDialogResult(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
+std::uint32_t __fastcall MenuDrawThread_OnSkipVideoMessage(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* self, void* edx, s3re::game::ui::Message message);
 void __fastcall MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self, void* edx);
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(s3re::game::menus::CDrawThread* self, void* edx);
 s3re::game::ui::Message* __fastcall MenuDrawThread_PopEvent(s3re::game::menus::CDrawThread* self, void* edx, s3re::game::ui::Message* out);
@@ -99,14 +99,14 @@ __forceinline std::uint32_t CDrawThread::OnLogonResult(std::uint32_t arg2, std::
 __forceinline std::uint32_t CDrawThread::OnMainMenuResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6) {
     return S3RE_CALL(0x00494990, s3re::game::MenuDrawThread_OnMainMenuResult)(this, nullptr, arg2, arg3, arg4, code, arg6);
 }
-__forceinline std::uint32_t CDrawThread::OnMessage10(s3re::game::ui::Message message) {
-    return S3RE_CALL(0x004941c0, s3re::game::MenuDrawThread_OnMessage10)(s3re::game::ui::ElementPlace(this), nullptr, message);
-}
 __forceinline std::uint32_t CDrawThread::OnMessageBoxResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6) {
     return S3RE_CALL(0x00495ce0, s3re::game::MenuDrawThread_OnMessageBoxResult)(this, nullptr, arg2, arg3, arg4, code, arg6);
 }
 __forceinline std::uint32_t CDrawThread::OnModalDialogResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6) {
     return S3RE_CALL(0x00495d00, s3re::game::MenuDrawThread_OnModalDialogResult)(this, nullptr, arg2, arg3, arg4, code, arg6);
+}
+__forceinline std::uint32_t CDrawThread::OnSkipVideoMessage(s3re::game::ui::Message message) {
+    return S3RE_CALL(0x004941c0, s3re::game::MenuDrawThread_OnSkipVideoMessage)(s3re::game::ui::ElementPlace(this), nullptr, message);
 }
 __forceinline void CDrawThread::OnStart() {
     return S3RE_CALL(0x004932e0, s3re::game::MenuDrawThread_OnStart)(this, nullptr);

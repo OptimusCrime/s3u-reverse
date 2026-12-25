@@ -145,7 +145,7 @@ void ResetSite(Building& building) {
     building.site.stones_missing = 0;
     building.site.diggers = 0;
     building.site.builders = 0;
-    building.site.unk1e = 0;  // +0x1d (workers_at_work) stays
+    building.site.builders_at_work = 0;  // +0x1d (diggers_at_work) stays
     building.site.materials_total = 0;
     building.site.materials_used = 0;
     building.request_flags = 1;

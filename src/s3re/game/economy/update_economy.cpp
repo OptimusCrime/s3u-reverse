@@ -428,14 +428,14 @@ void UpdateConstructionSite(CGameData* world, std::uint32_t n) {
     const std::uint32_t material = std::uint32_t{PileAt(world, site.piles[1]).amount} +
                                    std::uint32_t{PileAt(world, site.piles[0]).amount};
     if (((site.request_flags & kRequestForceBuilders) != 0 || playerCounter(kBuildersCounter) == 0) &&
-        material != 0 && (site.buildup >= kSiteLevelled || (site.work_x < 40 && site.site.workers_at_work != 0)) &&
+        material != 0 && (site.buildup >= kSiteLevelled || (site.work_x < 40 && site.site.diggers_at_work != 0)) &&
         wantsInputs()) {
         RequestSiteWorkers(world, n, &Building::builder_slots, &SiteBuilders, SettlerType::Builder);
     }
     if (site.buildup == kSiteLevelled) {
         FinishLevelling(world, site);
     }
-    if ((site.site.workers_at_work != 0 || site.buildup >= kSiteLevelled) && wantsInputs()) {
+    if ((site.site.diggers_at_work != 0 || site.buildup >= kSiteLevelled) && wantsInputs()) {
         RequestMaterial(world, n, 0, site.site.boards_missing, Good::Board, kBoardsCounter, kRequestForceBoards,
                         kConsumerSiteBoards);
         RequestMaterial(world, n, 1, site.site.stones_missing, Good::Stone, kStonesCounter, kRequestForceStones,

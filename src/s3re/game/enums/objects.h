@@ -17,6 +17,38 @@ namespace s3re::game {
 // better that way; decimal in the comment where the code compares decimal.
 constexpr std::uint8_t kObjectNone = 0;
 
+// Decorations the map generator scatters. The names are the map editor's
+// ("Set Objects" in S3Editor.exe, whose tools carry these values); it has no
+// tool for 0x0d..0x14, which the generator puts on grass.
+constexpr std::uint8_t kObjectFirstBigStone = 0x01;
+constexpr std::uint8_t kObjectLastBigStone = 0x08;
+constexpr std::uint8_t kObjectFirstMediumStone = 0x09;  // "Stone 1..4"
+constexpr std::uint8_t kObjectLastMediumStone = 0x0c;
+constexpr std::uint8_t kObjectFirstSmallStone = 0x15;
+constexpr std::uint8_t kObjectLastSmallStone = 0x1c;
+constexpr std::uint8_t kObjectFirstWreck = 0x1d;
+constexpr std::uint8_t kObjectLastWreck = 0x21;
+constexpr std::uint8_t kObjectGrave = 0x22;
+constexpr std::uint8_t kObjectFirstSmallPlant = 0x23;
+constexpr std::uint8_t kObjectLastSmallPlant = 0x25;
+constexpr std::uint8_t kObjectFirstToadstool = 0x26;
+constexpr std::uint8_t kObjectLastToadstool = 0x28;
+constexpr std::uint8_t kObjectFirstTreeStump = 0x29;
+constexpr std::uint8_t kObjectLastTreeStump = 0x2a;
+constexpr std::uint8_t kObjectFirstDeadTree = 0x2b;
+constexpr std::uint8_t kObjectLastDeadTree = 0x2c;
+constexpr std::uint8_t kObjectFirstCactus = 0x2d;
+constexpr std::uint8_t kObjectLastCactus = 0x30;
+constexpr std::uint8_t kObjectSkeleton = 0x31;
+constexpr std::uint8_t kObjectFirstFlower = 0x32;
+constexpr std::uint8_t kObjectLastFlower = 0x34;
+constexpr std::uint8_t kObjectFirstSmallBush = 0x35;
+constexpr std::uint8_t kObjectLastSmallBush = 0x38;
+constexpr std::uint8_t kObjectFirstBush = 0x39;
+constexpr std::uint8_t kObjectLastBush = 0x3d;
+constexpr std::uint8_t kObjectFirstReed = 0x3e;
+constexpr std::uint8_t kObjectLastReed = 0x43;
+
 // Trees: 8 kinds x 2 variants. A young tree becomes (stage + 0x4a) * 2 + a
 // random bit (UpdateEnvironment), which lands in 0x44..0x53.
 constexpr std::uint8_t kObjectFirstTree = 0x44;

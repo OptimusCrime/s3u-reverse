@@ -627,12 +627,12 @@ JobResult HealerHeal(SettlerContext& ctx) {
 // ---------------------------------------------------------------- soldiers, thief
 
 // 0x4f7842..0x4f78ab, job 337 (Shoot): race 3 bowmen shoot on while they
-// have arrows (slot >= 4); then back to idle.
+// have shots left (ammunition >= 4); then back to idle.
 JobResult ShootReload(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    if (PlayerAt(world, s.owner).race == Race::Amazon && s.arrows >= 4) {
-        --s.arrows;
+    if (PlayerAt(world, s.owner).race == Race::Amazon && s.ammunition >= 4) {
+        --s.ammunition;
         const std::int32_t race = Value(PlayerAt(world, s.owner).race);
         s.counter = static_cast<std::uint16_t>((&g_raceShotTime[0])[race] - 1);
         return JobResult::Next;

@@ -801,11 +801,11 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
     switch (static_cast<S>(ctx.type)) {
     case S::Carrier: return CarrierArrives(ctx);
     case S::Digger:  // 0x4eadd0: one more worker at the site
-        ++BuildingAt(world, settler.building).site.workers_at_work;
+        ++BuildingAt(world, settler.building).site.diggers_at_work;
         settler.job = Job::DiggerDig;
         return Wait(ctx);
     case S::Builder:  // 0x4eae05
-        ++BuildingAt(world, settler.building).site.unk1e;
+        ++BuildingAt(world, settler.building).site.builders_at_work;
         settler.job = Job::BuilderStart;
         return Wait(ctx);
     case S::Woodcutter: return StartWork(ctx, Job::WoodcutterGoIn, 4);

@@ -110,11 +110,11 @@ constexpr std::size_t kDrawMessageLines = 20;
 
 // One extra sprite of the draw data (+0xc690c, drawn by the frame drawer
 // 0x4b26c0 after the cells; probably flying objects and effects). The logic
-// makes it from a map effect (constructors LogicRecord24 0x5437b0 and
+// makes it from a map effect (constructors DrawExtraSprite 0x5437b0 and
 // 0x5437e0, MapEffect::MakeDrawRecord 0x544100).
 struct DrawExtraSprite {
     std::int32_t x, y;            // +0x00 map pixel position (minus the view position)
-    std::int32_t unk08;
+    std::int32_t column;          // +0x08 the map column (MakeDrawRecord 0x544100 stores the tile x; no reader)
     std::int32_t row;             // +0x0c the draw queue row (minus origin_row, doubled)
     std::uint32_t animation;      // +0x10 animation id (-1: none)
     std::int32_t frame;           // +0x14

@@ -330,7 +330,7 @@ constexpr ByteRange kHeaderSkips[] = {
     {offsetof(CGameData, notification_blink), offsetof(CGameData, notification_icon)},
     // Last search result position (x, y), written by 0x4ff0a0/0x4ff170,
     // called from 0x524fa0 on every step (volatile).
-    {offsetof(CGameData, last_search_x), offsetof(CGameData, unk2d2ec)},
+    {offsetof(CGameData, last_search_x), offsetof(CGameData, unused2d2ec)},
     // UI cursor mode: set by CLogicThread::ProcessEvents, read by
     // CLogicThread::PrepareDrawData.
     {offsetof(CGameData, ui_cursor_mode), offsetof(CGameData, landscape_x)},

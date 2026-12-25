@@ -85,7 +85,7 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     // <generated methods: python tools/class_methods.py gen>
     void ExitMenus(std::uint32_t code);
     std::uint32_t IsCDPresent(std::uint32_t value);
-    std::uint32_t OnMessage10(s3re::game::ui::Message message);
+    std::uint32_t OnSkipVideoMessage(s3re::game::ui::Message message);
     std::uint32_t OnVideoFinished();
     s3re::game::ui::Message* PopEvent(s3re::game::ui::Message* out);
     s3re::msvc6::String* PromptForCD(s3re::msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);

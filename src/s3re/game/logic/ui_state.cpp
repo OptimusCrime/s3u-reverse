@@ -843,7 +843,7 @@ void ComparePickHitArea(test::Context& ctx, PickFn candidate, int cases) {
     static HitArea saved[20000];
     std::memcpy(saved, &g_hitAreas.get(), sizeof(saved));
     const std::int32_t savedCount = g_hitAreaReadCount, savedHalf = g_hitAreaReadHalf;
-    test::WorldPair worlds(ctx, offsetof(CGameData, unk2d2ec));
+    test::WorldPair worlds(ctx, offsetof(CGameData, unused2d2ec));
     for (int i = 0; i < cases; ++i) {
         const std::int32_t x = ctx.rng().Range(-50, 1100), y = ctx.rng().Range(-50, 800);
         const std::uint32_t kind = ctx.rng().Below(8);

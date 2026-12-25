@@ -30,7 +30,7 @@
 //       text, 0x95) != 0, DebugLog "CHECK.3" (3, +0x148, found); found: +0x148
 //       = 1; not: the message 0x9015f the same way (states 13..17), cancelled
 //       unless it returns 1; DebugLog "CHECK.4" (3, +0x148, found);
-//   g_config.cd_found[0..4] = which; found: result = string_substr(
+//   g_config.cd_copies[0..4] = which; found: result = string_substr(
 //     GameConfig::PathString 0x412b00 (which)) (state 18), the path and B
 //     erased and freed (19, 20); not found: result = string_from_cstr
 //     0x401a10 ("", -1) and ~B (state 1); then ~A.
@@ -398,7 +398,7 @@ String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, S
         }
 
         // 0x49769b
-        for (std::uint32_t& index : g_config->cd_found) {
+        for (std::uint32_t& index : g_config->cd_copies) {
             index = static_cast<std::uint32_t>(which);
         }
         if (found) {
@@ -507,14 +507,14 @@ struct ConfigFlags {
 
 ConfigFlags SaveConfig() {
     ConfigFlags saved{g_config->has_mission_cd, g_config->has_amazons, {}};
-    std::memcpy(saved.indices, g_config->cd_found, sizeof(saved.indices));
+    std::memcpy(saved.indices, g_config->cd_copies, sizeof(saved.indices));
     return saved;
 }
 
 void RestoreConfig(const ConfigFlags& saved) {
     g_config->has_mission_cd = saved.has_mission_cd;
     g_config->has_amazons = saved.amazons;
-    std::memcpy(g_config->cd_found, saved.indices, sizeof(saved.indices));
+    std::memcpy(g_config->cd_copies, saved.indices, sizeof(saved.indices));
 }
 
 void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
@@ -576,10 +576,10 @@ void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
                 return dt::RunCase(initial, options, throwAt, [&] {
                     g_config->has_mission_cd = flag150;
                     g_config->has_amazons = flag158;
-                    std::memset(g_config->cd_found, 0xcc, sizeof(g_config->cd_found));
+                    std::memset(g_config->cd_copies, 0xcc, sizeof(g_config->cd_copies));
                     const auto eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                         fn(self, nullptr, result, kind, check)));
-                    std::memcpy(scene::ScenePtr(kConfigCopy), g_config->cd_found, sizeof(g_config->cd_found));
+                    std::memcpy(scene::ScenePtr(kConfigCopy), g_config->cd_copies, sizeof(g_config->cd_copies));
                     result->allocator = 0;  // an unwritten frame byte of the original's (see above)
                     return eax;
                 });
