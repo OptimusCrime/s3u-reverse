@@ -11,6 +11,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "test/same_stack.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -336,8 +337,12 @@ void Compare(test::Context& ctx, const Functions& candidate, int cases) {
     const Functions original = Original();
     for (int n = 0; n < cases; ++n) {
         const Case c = RandomCase(ctx.rng());
-        const std::vector<std::uint32_t> a = RunCase(original, c, &slots[0], &drawers[0]);
-        const std::vector<std::uint32_t> b = RunCase(candidate, c, &slots[2], &drawers[1]);
+        // (EnumDevicesCallback's allocator bytes come from the address of its local device.)
+        int side = 0;
+        const auto [a, b] = test::RunBothOnSameStack(original, candidate, [&](const Functions& f) {
+            const int run = side++;
+            return RunCase(f, c, &slots[2 * run], &drawers[run]);
+        });
         if (!S3RE_EXPECT(a == b)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: op %u", n, c.op);
             break;

@@ -27,7 +27,8 @@
 //   player +0x5c, &text, 0)) handed to AddChatMessage (0x5cbd00) and
 //   destroyed (0x5dc350). Any matching player counts as found.
 // - None found: "Ignore: Player " + copy + " not found!" to the chat.
-// - The copy erased and freed; EAX: _Tidy's.
+// - The copy erased and freed. No result: EAX is what the frame's end leaves,
+//   and both calls (0x5c6965, 0x5c6a6b) load EAX right afterwards.
 // Unwinding (EH map 0x683e80) by stage. The locals sit at the original's
 // frame offsets (S3RE_FRAME_THUNK): the copies' allocator bytes come from
 // its uninitialized frame bytes (+0x13, +0x2b) and reach the chat lines'
@@ -288,16 +289,15 @@ static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
 #if S3RE_64BIT()
-std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
-                                                                const lobby::Group* group, std::uint32_t ignore) {
+void __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
+                                                       const lobby::Group* group, std::uint32_t ignore) {
     RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
-    return 0;  // (left over in the original, no caller reads it)
 }
 #else
-__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* /*self*/, void* /*edx*/,
-                                                                                const String* /*name*/,
-                                                                                const lobby::Group* /*group*/,
-                                                                                std::uint32_t /*ignore*/)
+__declspec(naked) void __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* /*self*/, void* /*edx*/,
+                                                                         const String* /*name*/,
+                                                                         const lobby::Group* /*group*/,
+                                                                         std::uint32_t /*ignore*/)
     S3RE_FRAME_THUNK(IgnorePlayerBody, 0xdc, 0xc)
 #endif  // S3RE_64BIT()
 
@@ -368,7 +368,7 @@ void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, c
 // constructor (records the text's characters), its destructor,
 // AddChatMessage. Real: the string members, ToUpperCopy, GetName,
 // GetVector9c, the index checks, the ids, insertAt. Any stub may throw (one
-// throw per run). Compared: EAX, the exception, the stub calls, DebugLog,
+// throw per run). Compared (EAX is no result): the exception, the stub calls, DebugLog,
 // the heap log and arena, the scene.
 // ---------------------------------------------------------------------------
 
@@ -505,10 +505,10 @@ void Compare(test::Context& ctx, IgnorePlayerFn original, IgnorePlayerFn ours, i
             test::CalleeStubs stubs;
             InstallStubs(stubs);
             return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
-                return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-                         reinterpret_cast<const String*>(test::scene::ScenePtr(kNameAt)),
-                         reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)), flagWord);
+                test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
+                                        reinterpret_cast<const String*>(test::scene::ScenePtr(kNameAt)),
+                                        reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)), flagWord);
+                return 0u;
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -521,10 +521,10 @@ void Compare(test::Context& ctx, IgnorePlayerFn original, IgnorePlayerFn ours, i
 
 // Wrong: the flag's upper bytes count (an ignore with AL == 0 but a set
 // upper byte).
-std::uint32_t __fastcall WrongIgnorePlayer(LobbySession* self, void* edx, const String* name, const lobby::Group* group,
-                                           std::uint32_t ignore) {
+void __fastcall WrongIgnorePlayer(LobbySession* self, void* edx, const String* name, const lobby::Group* group,
+                                  std::uint32_t ignore) {
     const std::uint32_t flag = ignore != 0 ? 1u : 0u;
-    return LobbyClient_CLobbySession_IgnorePlayer(self, edx, name, group, flag);
+    LobbyClient_CLobbySession_IgnorePlayer(self, edx, name, group, flag);
 }
 
 }  // namespace
