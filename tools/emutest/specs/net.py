@@ -345,7 +345,7 @@ SPECS += [
     Spec("Lobby_CSocketAddress_Copy", 0x005ecd50, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
          presets=member_strings((), (0x14,)), globals=lobby_address_copy_globals, callees=LOBBY_FIELD_CALLEES,
          exempt_blocks=(0x005ecdab, 0x005ecdbc, 0x005ecdd7, 0x005ecdff)),
-    Spec("Lobby_CSocketAddress_SetPort", 0x005ecec0, "thiscall", [anything], globals=lobby_address_globals,
+    Spec("Lobby_CSocketAddress_SetPortNumber", 0x005ecec0, "thiscall", [anything], globals=lobby_address_globals,
          callees=LOBBY_FIELD_CALLEES, eax_mask=0),
     Spec("Lobby_CSocketAddress_GetSockAddr", 0x005ed200, "thiscall", [], callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CSocketAddress_IsEqual", 0x005ed210, "thiscall", [anything], callees=LOBBY_FIELD_CALLEES),
@@ -5366,7 +5366,7 @@ SPECS += [
 ]
 
 
-# -- b2-part3: CLobbyProtocol::SendMessage (net/protocol_send_message.cpp):
+# -- b2-part3: CLobbyProtocol::SendProtocolMessage (net/protocol_send_message.cpp):
 # the protocol is the world: the player index +0x20 (fake vtable: slot 3
 # the find writing an index, slot 1 the empty vector's grow; data +0x28
 # at world 0x400 with 12-byte entries whose protocol (+8) is at 0x800 +
@@ -5390,7 +5390,7 @@ def b2sm_find(machine, ecx, args, h):
 
 
 SPECS += [
-    Spec("Lobby_CLobbyProtocol_SendMessage", 0x00606ff0, "thiscall",
+    Spec("Lobby_CLobbyProtocol_SendProtocolMessage", 0x00606ff0, "thiscall",
          [one_of(0, 0, 5, 0x1234), one_of(WORLD_BASE + 0x700), one_of(0, 1, 0x100, 0xff)],
          presets=b2sm_world, eax_mask=0,  # callers ignore it
          virtuals={0x0c: (3, {2: 4}, {"masks": {0: 0}, "effect_eax": True}), 0x00: (1, {}, {"masks": {0: 0}}), 0x04: 1},

@@ -216,16 +216,16 @@ static_assert(sizeof(void*) != 4 || sizeof(CThread) == 0x28);
 // Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
 // logic/net MessageQueue of logic_thread_layout.h). RTTI base: Win32::CObject.
 struct CMessageQueue : CObject {
-    explicit CMessageQueue(HWND__* ownerWindow);  // 0x60d690
+    explicit CMessageQueue(SystemWindow* ownerWindow);  // 0x60d690
     ~CMessageQueue() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
     virtual void OnIdle();  // slot 1: 0x60d720 (asserts: a class with idle work overrides it)
     // A message posted to the thread, not to a window: ignored.
     virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uintptr_t /*wParam*/, std::uintptr_t /*lParam*/) { return 0; }  // slot 2: 0x41abd0
 
-    HWND__* window;  // +0x04 the window filter passed to GetMessageA (null = all windows)
+    SystemWindow* window;  // +0x04 the window filter passed to GetMessageA (null = all windows)
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CMessageQueue* Construct(HWND__* window);
+    s3re::game::framework::CMessageQueue* Construct(s3re::SystemWindow* window);
     std::uint32_t HasPendingMessage() const;
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();

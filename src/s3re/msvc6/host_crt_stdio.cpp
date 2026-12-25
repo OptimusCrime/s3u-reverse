@@ -38,7 +38,9 @@
 #include "msvc6/system_c.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -456,7 +458,6 @@ S3RE_HOST_CRT(0x006214d6, fprintf, HostCrt_Fprintf);
 S3RE_HOST_CRT(0x00624b98, _flsbuf, HostCrt_Flsbuf);
 S3RE_HOST_CRT(0x0062839f, _filbuf, HostCrt_Filbuf);
 S3RE_HOST_CRT(0x0062c1af, _ungetc_lk, HostCrt_UngetcLocked);
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

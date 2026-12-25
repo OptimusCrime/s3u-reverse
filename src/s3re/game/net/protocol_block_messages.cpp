@@ -57,8 +57,6 @@
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

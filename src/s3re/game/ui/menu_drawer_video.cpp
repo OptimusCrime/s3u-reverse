@@ -49,7 +49,9 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -143,9 +145,9 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 void PlaceVideoWindow(CDrawer* self, const char* answer) {
     void* const videoWindow =
         framework::WindowOfMciAnswer(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(answer));
-    RECT client;
+    PixelRect client;
     g_importGetClientRect.get()(WindowOf(self), &client);
-    POINT point{0, 0};
+    PixelPoint point{0, 0};
     if (g_importClientToScreen.get()(WindowOf(self), &point) == 0) {
         ThrowClientToScreenFailed();
     }
@@ -253,7 +255,7 @@ std::uint32_t __stdcall SendMessageStub(void* window, std::uint32_t message, std
     return 0x5e0du;
 }
 
-std::uint32_t __stdcall GetClientRectStub(void* window, RECT* rect) {
+std::uint32_t __stdcall GetClientRectStub(void* window, PixelRect* rect) {
     scene::Log({0x6552ccu, Word(window), Word(rect)});
     rect->left = 1;
     rect->top = 2;
@@ -262,15 +264,15 @@ std::uint32_t __stdcall GetClientRectStub(void* window, RECT* rect) {
     return 1;
 }
 
-std::uint32_t __stdcall ClientToScreenStub(void* window, POINT* point) {
+std::uint32_t __stdcall ClientToScreenStub(void* window, PixelPoint* point) {
     scene::Log({0x6552bcu, Word(window), Word(point), static_cast<std::uint32_t>(point->x),
                 static_cast<std::uint32_t>(point->y)});
     test::Rng& rng = scene::Current().rng;
     if (rng.Chance(1, 8)) {
         return 0;
     }
-    point->x = static_cast<LONG>(rng.Below(2000)) - 1000;
-    point->y = static_cast<LONG>(rng.Below(2000)) - 1000;
+    point->x = static_cast<std::int32_t>(rng.Below(2000)) - 1000;
+    point->y = static_cast<std::int32_t>(rng.Below(2000)) - 1000;
     return 1;
 }
 

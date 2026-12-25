@@ -4,15 +4,12 @@
 // taken from the SDK's ddraw.h: the drawing code stays free of windows.h.
 // Names after DirectDraw's.
 
+#include "system/handles.h"
+
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::framework { struct CGameDrawer; }
-
-// HDC: windows.h (with STRICT, its default) declares it as `HDC__*`; the
-// same forward declaration here keeps this header free of windows.h and
-// still gives GetDC the SDK's own type.
-struct HDC__;
 
 namespace s3re::game::ddraw {
 
@@ -110,8 +107,7 @@ static_assert(sizeof(void*) != 4 || offsetof(SurfaceDesc, surface) == 0x24);
 static_assert(sizeof(void*) != 4 || offsetof(SurfaceDesc, pixel_format) == 0x48);
 static_assert(sizeof(void*) != 4 || sizeof(SurfaceDesc) == 0x6c);
 
-// A GDI device context (HDC, see HDC__ above).
-using DeviceContext = ::HDC__*;
+using s3re::DeviceContext;
 
 constexpr std::int32_t kOk = 0;                                                   // DD_OK
 constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);  // DDERR_WASSTILLDRAWING

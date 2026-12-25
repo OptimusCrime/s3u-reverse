@@ -43,8 +43,6 @@
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <initializer_list>
 
@@ -68,14 +66,14 @@ constexpr std::uint32_t kButtonStyle = 0x20004;
 constexpr std::uint32_t kMissionCdGfx = 0x3c0000;  // raw-ok: a graphics id (file << 16 | image)
 constexpr std::uint32_t kAmazonGfx = 0x300002;     // raw-ok: a graphics id (file << 16 | image)
 constexpr std::uint32_t kCloseResult = 1;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The places, in pixels, shared by a text and the invisible button over it.
-constexpr RECT kMissionCdText0{575, 388, 677, 422};
-constexpr RECT kMissionCdText1{49, 424, 151, 485};
-constexpr RECT kMissionCdText2{521, 96, 621, 130};
-constexpr RECT kAmazonText0{63, 401, 170, 441};
-constexpr RECT kAmazonText1{613, 495, 721, 535};
+constexpr PixelRect kMissionCdText0{575, 388, 677, 422};
+constexpr PixelRect kMissionCdText1{49, 424, 151, 485};
+constexpr PixelRect kMissionCdText2{521, 96, 621, 130};
+constexpr PixelRect kAmazonText0{63, 401, 170, 441};
+constexpr PixelRect kAmazonText1{613, 495, 721, 535};
 
 void AddChildren(CNationSelectDialog* dialog, std::initializer_list<CScreenElement*> children) {
     for (CScreenElement* const child : children) {

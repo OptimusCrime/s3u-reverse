@@ -51,14 +51,13 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/skip_list.h"
-
-#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -143,7 +142,7 @@ static_assert(sizeof(GameSetupPacket) == 0x13b);
 // The catch (...) blocks: log, then let the exception go on.
 int LogAndPass(const GameText& text) {
     GameDebugLog(text);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 // 0x4704f2..0x470506: as the host while the game starts.

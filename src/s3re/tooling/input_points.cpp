@@ -35,7 +35,8 @@ const game::ui::CScreenElement* ElementOf(std::uintptr_t object) {
 }  // namespace
 
 RECT ControlRect(std::uintptr_t object) {
-    return ElementOf(object)->rect;
+    const PixelRect& r = ElementOf(object)->rect;
+    return {r.left, r.top, r.right, r.bottom};
 }
 
 bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y) {

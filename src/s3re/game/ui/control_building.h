@@ -11,8 +11,6 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -26,8 +24,8 @@ void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String 
 
 // The rectangle of a member, passed to its constructor by address.
 struct Place {
-    RECT rect;
-    operator const RECT*() const { return &rect; }
+    PixelRect rect;
+    operator const PixelRect*() const { return &rect; }
 };
 
 // The original builds string("") on its stack for a text without a caption.
@@ -35,8 +33,8 @@ inline constexpr msvc6::String kNoCaption{};
 
 // The dialogs' layout is in units of 4 pixels (the original calls
 // Lobby_ScaleBy4 0x44c450 or has it inlined).
-constexpr RECT Scaled(LONG left, LONG top, LONG right, LONG bottom) {
-    return RECT{left * 4, top * 4, right * 4, bottom * 4};
+constexpr PixelRect Scaled(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+    return PixelRect{left * 4, top * 4, right * 4, bottom * 4};
 }
 
 // string(text): a copy of a text for one expression.

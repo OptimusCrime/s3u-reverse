@@ -42,7 +42,9 @@
 #include "msvc6/leftover_register.h"
 #include "game/raw.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

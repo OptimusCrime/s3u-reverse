@@ -23,7 +23,9 @@
 #include "msvc6/format.h"
 #include "thirdparty/png_struct.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstdio>

@@ -100,8 +100,6 @@
 #include "test/world_buffer.h"
 #include "msvc6/format.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

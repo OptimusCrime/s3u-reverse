@@ -31,8 +31,6 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

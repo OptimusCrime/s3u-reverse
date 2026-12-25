@@ -81,8 +81,8 @@ namespace s3re::game {
 // ui/game_setup_type_options.cpp
 // ui/game_setup_update_controls.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const RECT* rectA,
-                                           const RECT* rectB);
+std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const PixelRect* rectA,
+                                           const PixelRect* rectB);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -146,8 +146,8 @@ std::uint32_t __fastcall CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDial
 
 // Purpose: Draws the credits screen and its scrolling text, and asks to be
 // drawn again.
-std::uint32_t __fastcall CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* self, void*, framework::CSurface* surface, const RECT* a,
-                                            const RECT* b) {
+std::uint32_t __fastcall CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                                            const PixelRect* b) {
     auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
     dialog->CScreenGroup::Draw(surface, a, b);
     S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw)(

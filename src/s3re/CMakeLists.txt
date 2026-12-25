@@ -51,6 +51,10 @@ set(S3RE_SOURCES
     test/scene.cpp
     test/raw_call.cpp
 
+    # system/: the game's own declarations of what it takes from the system
+    # (docs/windows_free_plan.md)
+    system/geometry.cpp
+
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/catch_match.cpp
     msvc6/static_string_inits.cpp

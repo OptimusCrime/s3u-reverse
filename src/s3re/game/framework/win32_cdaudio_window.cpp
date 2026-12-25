@@ -40,7 +40,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(HWND hwnd, UINT message, WPARAM wParam,
+LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, UINT message, WPARAM wParam,
                                                     LPARAM lParam);  // framework/win32_cdaudio_proc.cpp
 
 namespace {
@@ -93,7 +93,8 @@ void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
     WNDCLASSEXA windowClass;
     windowClass.cbSize = sizeof(WNDCLASSEXA);
     windowClass.style = 0;
-    windowClass.lpfnWndProc = S3RE_CALL(0x00615bd0, Win32_CCDAudio_CallbackWindowProc);
+    windowClass.lpfnWndProc =
+        reinterpret_cast<WNDPROC>(S3RE_CALL(0x00615bd0, Win32_CCDAudio_CallbackWindowProc));
     windowClass.cbClsExtra = 0;
     windowClass.cbWndExtra = 0;
     windowClass.hInstance = static_cast<HINSTANCE>(self->instance);

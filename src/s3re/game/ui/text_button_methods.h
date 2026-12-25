@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void* edx, const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void* edx, const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void* edx, const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void* edx, const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 void __fastcall CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void* edx);
-std::int32_t __fastcall CTextButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
+std::int32_t __fastcall CTextButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);
 void __fastcall CTextButton_SetStyle(s3re::game::ui::CTextButton* self, void* edx, std::uint32_t style);
 std::uint32_t __fastcall CTextButton_SetText(s3re::game::ui::CTextButton* self, void* edx, const s3re::msvc6::String* text);
 
@@ -21,16 +21,16 @@ std::uint32_t __fastcall CTextButton_SetText(s3re::game::ui::CTextButton* self, 
 
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CTextButton* CTextButton::Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CTextButton* CTextButton::Construct(const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041b470, s3re::game::CTextButton_Construct)(this, nullptr, rect, text, toggle, file, mostDerived);
 }
-__forceinline s3re::game::ui::CTextButton* CTextButton::ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CTextButton* CTextButton::ConstructTextId(const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived) {
     return S3RE_CALL(0x0041b640, s3re::game::CTextButton_ConstructTextId)(this, nullptr, rect, textId, toggle, file, mostDerived);
 }
 __forceinline void CTextButton::Destroy() {
     return S3RE_CALL(0x0042ab70, s3re::game::CTextButton_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CTextButton::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
+__forceinline std::uint32_t CTextButton::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b) {
     return static_cast<std::uint32_t>(S3RE_CALL(0x0041b980, s3re::game::CTextButton_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b));
 }
 __forceinline void CTextButton::SetStyle(std::uint32_t style) {

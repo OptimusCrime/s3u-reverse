@@ -53,8 +53,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::game {

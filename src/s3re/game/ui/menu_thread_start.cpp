@@ -72,8 +72,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

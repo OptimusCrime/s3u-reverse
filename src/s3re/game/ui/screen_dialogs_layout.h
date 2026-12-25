@@ -180,7 +180,7 @@ struct CBriefingDialog : ui::CDialog {
     CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const msvc6::String* text,
                     const msvc6::String* title);  // 0x479de0
     virtual ~CBriefingDialog() noexcept(false);  // 0x49b1c0
-    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x47a0c0
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;  // slot 10: 0x47a0c0
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
@@ -240,7 +240,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CCampaignEndDialog) == 0x178);
 struct CCreditsDialog : ui::CDialog {
     explicit CCreditsDialog(gfx::CGraphicsData* graphics);  // 0x4923d0
     virtual ~CCreditsDialog() noexcept(false);  // 0x492620
-    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x492790
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;  // slot 10: 0x492790
     std::uint32_t OnMessage20(ui::Message message) override;    // slot 20: 0x492750
 
     credits::CreditsView view;  // 0x00c0

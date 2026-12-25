@@ -61,8 +61,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -92,7 +90,7 @@ constexpr std::int32_t kGroupSize = 24;             // missions per campaign gro
 constexpr std::uint32_t kFramePictureA = 0x3c0001;  // raw-ok: a picture id
 constexpr std::uint32_t kFramePictureB = 0x300003;  // raw-ok: a picture id
 constexpr std::uint32_t kFramePictureOther = 0x2002d;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // Whether the mission belongs to the `group`-th 24 missions.
 bool InGroup(std::int32_t mission, std::int32_t group) {

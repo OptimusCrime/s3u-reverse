@@ -25,17 +25,17 @@
 namespace s3re::game {
 
 // The functions under test (ui_text_draws.cpp, ui_dialog_fonts.cpp).
-HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, framework::CSurface* surface, std::int32_t left,
-                                           std::int32_t top, std::int32_t right, std::int32_t bottom);
-std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                         const RECT* b);
+DeviceContext __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, framework::CSurface* surface, std::int32_t left,
+                                                     std::int32_t top, std::int32_t right, std::int32_t bottom);
+std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                         const PixelRect* b);
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused);
-void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc);
+void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, DeviceContext dc);
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
-std::int32_t __fastcall CTextView_Draw(ui::ElementThis<ui::CTextView>* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                       const RECT* b);
-std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                      const RECT* b);
+std::int32_t __fastcall CTextView_Draw(ui::ElementThis<ui::CTextView>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                       const PixelRect* b);
+std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                      const PixelRect* b);
 std::uint32_t __fastcall CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, void* edx, ui::Message message);
 using OnKeyDownFn = decltype(&CEditControl_OnKeyDown);
 extern OnKeyDownFn Original_CEditControl_OnKeyDown;
@@ -44,13 +44,13 @@ extern OnKeyDownFn Original_CEditControl_OnChar;
 void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void* edx);
 using ScrollToCursorFn = decltype(&CEditControl_ScrollToCursor);
 extern decltype(&CEditControl_ScrollToCursor) Original_CEditControl_ScrollToCursor;
-void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void* edx, framework::CSurface* surface, const RECT* area,
-                                           const RECT* b);
+void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void* edx, framework::CSurface* surface, const PixelRect* area,
+                                           const PixelRect* b);
 using EditDrawFn = decltype(&CEditControl_Draw);
 extern decltype(&CEditControl_Draw) Original_CEditControl_Draw;
 
-std::int32_t __fastcall CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, void* edx, framework::CSurface* surface, const RECT* area,
-                                         const RECT* b);
+std::int32_t __fastcall CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, void* edx, framework::CSurface* surface, const PixelRect* area,
+                                         const PixelRect* b);
 
 using GetClippedDCFn = decltype(&CScreenElement_GetClippedDC);
 using StaticTextDrawFn = decltype(&CStaticText_Draw);
@@ -89,16 +89,16 @@ constexpr std::uint32_t kGdiLogId = 0x6d1fffffu;
 // Results of the scripted stubs, drawn from this per run.
 test::Rng* g_script = nullptr;
 
-std::int32_t __stdcall GetDCStub(std::uint32_t self, HDC* dc) {
+std::int32_t __stdcall GetDCStub(std::uint32_t self, DeviceContext* dc) {
     const std::uint32_t args[1] = {self};
     kit::Record(kGetDCId, 0, args, 1, false);
-    *dc = reinterpret_cast<HDC>(static_cast<std::uintptr_t>(0xdc000000u + g_script->Below(0x10000)));
+    *dc = reinterpret_cast<DeviceContext>(static_cast<std::uintptr_t>(0xdc000000u + g_script->Below(0x10000)));
     static const std::int32_t kResults[] = {0, 0, 0, ui::gdi::kWasStillDrawing, ui::gdi::kSurfaceLost,
                                             static_cast<std::int32_t>(0x88760005)};
     return kResults[g_script->Below(6)];
 }
 
-std::int32_t __stdcall ReleaseDCStub(std::uint32_t self, HDC dc) {
+std::int32_t __stdcall ReleaseDCStub(std::uint32_t self, DeviceContext dc) {
     const std::uint32_t args[2] = {self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dc))};
     kit::Record(kReleaseDCId, 0, args, 2, false);
     return g_script->Chance(1, 2) ? 0 : ui::gdi::kSurfaceLost;
@@ -465,7 +465,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
     auto clipped = [](GetClippedDCFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
             return WithFakes(args, [&] {
-                const RECT clip = *reinterpret_cast<const RECT*>(base + kClip);
+                const PixelRect clip = *reinterpret_cast<const PixelRect*>(base + kClip);
                 return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                     fn(test::AnyPointer(base + kit::kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface), clip.left, clip.top,
                        clip.right, clip.bottom)));
@@ -483,8 +483,8 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             return WithFakes(args, [&] {
                 return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::CStaticText*>(base + kit::kThis), nullptr,
                                                      reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
-                                                     reinterpret_cast<const RECT*>(base + kClip),
-                                                     reinterpret_cast<const RECT*>(b)));
+                                                     reinterpret_cast<const PixelRect*>(base + kClip),
+                                                     reinterpret_cast<const PixelRect*>(b)));
             });
         };
     };
@@ -506,7 +506,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 
     auto release = [](SurfaceReleaseDCFn fn) {
         return [fn](std::uintptr_t base, test::Rng& args) {
-            const auto dc = reinterpret_cast<HDC>(static_cast<std::uintptr_t>(args.Next32()));
+            const auto dc = reinterpret_cast<DeviceContext>(static_cast<std::uintptr_t>(args.Next32()));
             return WithFakes(args, [&] {
                 fn(reinterpret_cast<framework::CSurface*>(base + kSurface), nullptr, dc);
                 return 0;
@@ -536,7 +536,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             return WithFakes(args, [&] {
                 return static_cast<std::uint32_t>(fn(test::AnyPointer(base + kit::kThis), nullptr,
                                                      reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
-                                                     reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b)));
+                                                     reinterpret_cast<const PixelRect*>(base + kClip), reinterpret_cast<const PixelRect*>(b)));
             });
         };
     };
@@ -580,7 +580,7 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             const std::uint32_t b = args.Next32();
             return WithFakes(args, [&] {
                 fn(reinterpret_cast<ui::ElementThis<ui::CEditControl>*>(base + kit::kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
-                   reinterpret_cast<const RECT*>(base + kClip), reinterpret_cast<const RECT*>(b));
+                   reinterpret_cast<const PixelRect*>(base + kClip), reinterpret_cast<const PixelRect*>(b));
                 return 0u;
             });
         };
@@ -599,12 +599,12 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong versions for the harness check.
-HDC __fastcall WrongGetClippedDC(ui::CScreenElement* self, void* edx, framework::CSurface* surface, std::int32_t left,
-                                 std::int32_t top, std::int32_t right, std::int32_t bottom) {
+DeviceContext __fastcall WrongGetClippedDC(ui::CScreenElement* self, void* edx, framework::CSurface* surface, std::int32_t left,
+                                           std::int32_t top, std::int32_t right, std::int32_t bottom) {
     return CScreenElement_GetClippedDC(self, edx, surface, left, top, right, bottom + 1);  // one row more
 }
 std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, framework::CSurface* surface,
-                                            const RECT* clip, const RECT* b) {
+                                            const PixelRect* clip, const PixelRect* b) {
     self->unk38 = self->unk38 == 0 ? 1 : 0;  // highlight inverted
     const std::int32_t result = CStaticText_Draw(self, edx, surface, clip, b);
     self->unk38 = self->unk38 == 0 ? 1 : 0;
@@ -613,27 +613,27 @@ std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, fr
 std::int32_t __fastcall WrongGetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused) {
     return CScreenElement_GetLineHeight(self, edx, unused) + 1;
 }
-void __fastcall WrongSurfaceReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC) {
+void __fastcall WrongSurfaceReleaseDC(s3re::game::framework::CSurface* self, void* edx, DeviceContext) {
     DirectX_CSurface_ReleaseDC(self, edx, nullptr);  // not the DC it was given
 }
-std::int32_t __fastcall WrongTextViewDraw(ui::ElementThis<ui::CTextView>* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                          const RECT* b) {
+std::int32_t __fastcall WrongTextViewDraw(ui::ElementThis<ui::CTextView>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                          const PixelRect* b) {
     auto& first = *reinterpret_cast<std::int32_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x34);
     first += 1;  // one line further down
     const std::int32_t result = CTextView_Draw(self, edx, surface, clip, b);
     first -= 1;
     return result;
 }
-std::int32_t __fastcall WrongListBoxDraw(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                         const RECT* b) {
+std::int32_t __fastcall WrongListBoxDraw(ui::ElementThis<ui::CListBox>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                         const PixelRect* b) {
     auto& selection = *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x2c);
     selection += 1;  // the item below highlighted
     const std::int32_t result = CListBox_Draw(self, edx, surface, clip, b);
     selection -= 1;
     return result;
 }
-std::int32_t __fastcall WrongTextButtonDraw(ui::ElementThis<ui::CTextButton>* self, void* edx, framework::CSurface* surface, const RECT* area,
-                                            const RECT* b) {
+std::int32_t __fastcall WrongTextButtonDraw(ui::ElementThis<ui::CTextButton>* self, void* edx, framework::CSurface* surface, const PixelRect* area,
+                                            const PixelRect* b) {
     auto& checked = *reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x74 + 0x4a);
     const std::uint8_t saved = checked;
     checked = 0;  // ignores IsChecked
@@ -662,8 +662,8 @@ std::int32_t __fastcall WrongScrollToCursor(ui::CEditControl* self, void* edx) {
     cursor -= 1;
     return result;
 }
-std::uint32_t __fastcall WrongEditDraw(ui::ElementThis<ui::CEditControl>* self, void* edx, framework::CSurface* surface, const RECT* area,
-                                       const RECT* b) {
+std::uint32_t __fastcall WrongEditDraw(ui::ElementThis<ui::CEditControl>* self, void* edx, framework::CSurface* surface, const PixelRect* area,
+                                       const PixelRect* b) {
     auto& password = *reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(self) - 0x29);
     const std::uint8_t saved = password;
     password = 0;  // passwords shown

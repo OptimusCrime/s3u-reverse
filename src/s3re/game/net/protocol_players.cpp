@@ -68,7 +68,9 @@
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

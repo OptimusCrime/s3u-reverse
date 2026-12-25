@@ -21,6 +21,7 @@
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
+#include "system/geometry.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -963,6 +964,10 @@ S3RE_IMPORT(g_importCreateDIBSection, 0x655060, CreateDIBSectionImport);
 // CTextSurface::Destroy 0x4a7d30 (GDI32).
 using IntersectRectImport = int(__stdcall*)(void* out, const void* a, const void* b);
 S3RE_IMPORT(g_importIntersectRect, 0x6552fc, IntersectRectImport);  // USER32.dll
+using IsRectEmptyImport = int(__stdcall*)(const void* rect);
+using PtInRectImport = int(__stdcall*)(const void* rect, PixelPoint point);
+S3RE_IMPORT(g_importIsRectEmpty, 0x655300, IsRectEmptyImport);  // USER32.dll
+S3RE_IMPORT(g_importPtInRect, 0x655304, PtInRectImport);        // USER32.dll
 // (DeleteObject: g_importDeleteObject above.)
 // wip/dialog-r10: the GDI text code of Dirk\dialog.cpp (ui_text_draws.cpp,
 // ui_dialog_fonts.cpp, ui_edit_text.cpp; test/fake_gdi.h fakes them).

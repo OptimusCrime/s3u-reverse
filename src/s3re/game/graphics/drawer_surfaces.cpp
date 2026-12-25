@@ -71,7 +71,9 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

@@ -76,8 +76,9 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
 #include <intrin.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -237,7 +238,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    self->sound->Open(static_cast<HWND>(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+    self->sound->Open(static_cast<WindowHandle>(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
                       soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||
@@ -288,7 +289,7 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     mouse->Lock(nullptr, desc, 0);
     DrawCursorImage(self, desc);
     ddraw::UnlockChecked(mouse, desc->surface);
-    POINT cursor;
+    PixelPoint cursor;
     if (g_importGetCursorPos.get()(&cursor) == 0) {
         ThrowGetCursorPosFailed();
     }
@@ -307,10 +308,10 @@ int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caug
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // try { SetUpMouseSurface } catch (CDirectDrawException* e) { delete e; Hide;
@@ -454,14 +455,14 @@ constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;  // DirectX::ThrowIfDDFa
 
 std::uint32_t Hash(const void* p) { return scene::Norm(scene::Address(p)); }
 
-std::uint32_t __stdcall GetCursorPosStub(POINT* point) {
+std::uint32_t __stdcall GetCursorPosStub(PixelPoint* point) {
     scene::Log({0x6552c4u, Hash(point)});
     test::Rng& rng = scene::Current().rng;
     if (rng.Chance(1, 8)) {
         return 0;
     }
-    point->x = static_cast<LONG>(rng.Below(1600));
-    point->y = static_cast<LONG>(rng.Below(1200));
+    point->x = static_cast<std::int32_t>(rng.Below(1600));
+    point->y = static_cast<std::int32_t>(rng.Below(1200));
     return 1;
 }
 

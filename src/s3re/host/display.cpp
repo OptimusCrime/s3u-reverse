@@ -303,7 +303,7 @@ public:
 
     std::int32_t __stdcall GetDC(ddraw::DeviceContext* dc) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
-        *dc = pixels_.DeviceContext();
+        *dc = reinterpret_cast<SystemDeviceContext*>(pixels_.DeviceContext());
         return ddraw::kOk;
     }
     std::int32_t __stdcall ReleaseDC(void* /*dc*/) override {

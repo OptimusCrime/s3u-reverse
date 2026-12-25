@@ -7,9 +7,12 @@
 #pragma once
 
 #include "game/ui/ui_message.h"
-#include <windows.h>
 
 #include <cstdint>
+
+namespace s3re {
+struct PixelRect;
+}  // namespace s3re
 
 namespace s3re::game {
 struct CBriefingDialog;
@@ -113,9 +116,9 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(s3re::game::framework::Q
 std::uint32_t __fastcall CGroupControl_SetFocus(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::ui::CScreenElement* child);  // 0x429d70 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, std::uint32_t argument);  // 0x429dd0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_WantsMessage(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, const s3re::game::ui::Message* message);  // 0x429df0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CGroupControl_DispatchMessage(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::ui::Message message);  // 0x429e10 game/ui/screen_element.cpp
-std::uint32_t __fastcall CProgressBar_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x4232f0 game/ui/ui_gdi_members.cpp
-std::uint32_t __fastcall CGroupControl_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rect);  // 0x429e50 game/ui/screen_element.cpp
+std::uint32_t __fastcall CGroupControl_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::ui::Message message);  // 0x429e10 game/ui/screen_element.cpp
+std::uint32_t __fastcall CProgressBar_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x4232f0 game/ui/ui_gdi_members.cpp
+std::uint32_t __fastcall CGroupControl_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);  // 0x429e50 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::ui::Message message);  // 0x429e80 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::ui::Message message);  // 0x429ec0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*);  // 0x429f10 game/ui/group_control.cpp
@@ -123,14 +126,14 @@ std::uint32_t __fastcall CGroupControl_OnMouseEnter(s3re::game::ui::ElementThis<
 std::uint32_t __fastcall CGroupControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::ui::Message message);  // 0x429f90 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_OnParentChanged(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, std::uint32_t attached);  // 0x429fd0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CGroupControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, std::uint32_t shown);  // 0x42a000 game/ui/screen_element.cpp
-std::uint32_t __fastcall CGroupControl_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, const RECT* rect, const std::int32_t* delta);  // 0x42a030 game/ui/screen_element.cpp
+std::uint32_t __fastcall CGroupControl_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, const s3re::PixelRect* rect, const std::int32_t* delta);  // 0x42a030 game/ui/screen_element.cpp
 std::uint32_t __fastcall CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, s3re::game::ui::CScreenGroup* parent);  // 0x427d20 game/ui/ui_group_members.cpp
-std::uint32_t __fastcall CGroupControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);  // 0x42a180 game/ui/screen_element.cpp
-std::uint32_t __fastcall CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip);  // 0x427b80 game/ui/ui_surface_draws.cpp
+std::uint32_t __fastcall CGroupControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);  // 0x42a180 game/ui/screen_element.cpp
+std::uint32_t __fastcall CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);  // 0x427b80 game/ui/ui_surface_draws.cpp
 std::uint32_t __fastcall CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*, s3re::game::ui::Message message);  // 0x427940 game/ui/ui_dialog_focus.cpp
 std::uint32_t __fastcall CButton_KillFocus(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*);  // 0x41aa40 game/ui/ui_button_scroll.cpp
 void __cdecl CControl_AcceptsFocus();  // 0x418800 game/ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CAnimatedButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41b2b0 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CAnimatedButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41b2b0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CButton_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*, s3re::game::ui::Message message);  // 0x41aaa0 game/ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CButton_OnLButtonUp(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*, s3re::game::ui::Message);  // 0x41ab10 game/ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, s3re::game::ui::Message message);  // 0x418430 game/ui/screen_element.cpp
@@ -138,67 +141,67 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(s3re::game::ui::ElementThis<s3r
 std::uint32_t __fastcall CControl_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, s3re::game::ui::Message);  // 0x4184b0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*, s3re::game::ui::Message message);  // 0x41ab70 game/ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, std::uint32_t shown);  // 0x418520 game/ui/screen_element.cpp
-std::int32_t __fastcall CTextView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x4212b0 game/ui/ui_text_draws.cpp
-std::uint32_t __fastcall CTextView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rect);  // 0x421a20 game/ui/ui_gdi_members.cpp
-std::uint32_t __fastcall CTextView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*, const RECT* rect, const std::int32_t*);  // 0x421bb0 game/ui/ui_text_view_layout.cpp
+std::int32_t __fastcall CTextView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x4212b0 game/ui/ui_text_draws.cpp
+std::uint32_t __fastcall CTextView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);  // 0x421a20 game/ui/ui_gdi_members.cpp
+std::uint32_t __fastcall CTextView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*, const s3re::PixelRect* rect, const std::int32_t*);  // 0x421bb0 game/ui/ui_text_view_layout.cpp
 std::uint32_t __fastcall CScreenGroup_SetFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::ui::CScreenElement* child);  // 0x417650 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenGroup_KillFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*);  // 0x417680 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenGroup_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, std::uint32_t argument);  // 0x417be0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenGroup_WantsMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, const s3re::game::ui::Message* message);  // 0x417100 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_DispatchMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::ui::Message message);  // 0x417130 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rectA, const RECT* rectB);  // 0x417480 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rect);  // 0x417460 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::ui::Message message);  // 0x417130 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);  // 0x417480 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);  // 0x417460 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenGroup_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, s3re::game::ui::Message message);  // 0x4176b0 game/ui/screen_element.cpp
 std::uint32_t __fastcall CScreenGroup_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, std::uint32_t shown);  // 0x4177f0 game/ui/screen_element.cpp
-std::uint32_t __fastcall CScreenGroup_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, const RECT*, const std::int32_t* delta);  // 0x417ab0 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreenGroup_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*, const s3re::PixelRect*, const std::int32_t* delta);  // 0x417ab0 game/ui/screen_element.cpp
 std::uintptr_t __fastcall CScreen_OnMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*, s3re::game::ui::Message message);  // 0x417e70 game/ui/ui_screen_queue.cpp
-std::uint32_t __fastcall CScreen_DispatchMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*, s3re::game::ui::Message message);  // 0x417f60 game/ui/screen_element.cpp
+std::uint32_t __fastcall CScreen_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*, s3re::game::ui::Message message);  // 0x417f60 game/ui/screen_element.cpp
 s3re::game::ui::CScreen* __fastcall CScreen_GetScreen(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*);  // 0x417f90 game/ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreen_PostMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*, s3re::game::ui::Message message);  // 0x417fa0 game/ui/screen.cpp
-std::uint32_t __fastcall CControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x4187d0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CScreen_QueueMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*, s3re::game::ui::Message message);  // 0x417fa0 game/ui/screen.cpp
+std::uint32_t __fastcall CControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);  // 0x4187d0 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, s3re::game::ui::Message);  // 0x418380 game/ui/screen_element.cpp
 std::uint32_t __fastcall CControl_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*);  // 0x4183c0 game/ui/control.cpp
 std::uint32_t __fastcall CControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*, s3re::game::ui::Message);  // 0x4184e0 game/ui/screen_element.cpp
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
-std::uint32_t __fastcall CImageButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41ad70 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CImageButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41ad70 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CImageButton_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void*, s3re::game::ui::Message message);  // 0x41acf0 game/ui/ui_group_members.cpp
 std::uint32_t __fastcall CImageButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void*, s3re::game::ui::Message message);  // 0x41ad30 game/ui/ui_group_members.cpp
-std::int32_t __fastcall CTextButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);  // 0x41b980 game/ui/ui_text_draws.cpp
-void __fastcall CEditControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);  // 0x419b80 game/ui/ui_edit_text.cpp
+std::int32_t __fastcall CTextButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);  // 0x41b980 game/ui/ui_text_draws.cpp
+void __fastcall CEditControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);  // 0x419b80 game/ui/ui_edit_text.cpp
 std::uint32_t __fastcall CEditControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*, s3re::game::ui::Message message);  // 0x419b30 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CEditControl_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*, s3re::game::ui::Message message);  // 0x418fe0 game/ui/ui_edit_text.cpp
 std::uint32_t __fastcall CEditControl_OnChar(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*, s3re::game::ui::Message message);  // 0x419280 game/ui/ui_edit_text.cpp
 std::uint32_t __fastcall CEditControl_OnFocusChanged(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*, std::uint32_t);  // 0x419b10 game/ui/ui_dialog_setters.cpp
-std::int32_t __fastcall CListBox_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41f700 game/ui/ui_text_draws.cpp
-std::uint32_t __fastcall CListBox_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rect);  // 0x420340 game/ui/ui_gdi_members.cpp
+std::int32_t __fastcall CListBox_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);  // 0x41f700 game/ui/ui_text_draws.cpp
+std::uint32_t __fastcall CListBox_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);  // 0x420340 game/ui/ui_gdi_members.cpp
 std::uint32_t __fastcall CListBox_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, s3re::game::ui::Message message);  // 0x4203f0 game/ui/ui_text_view_layout.cpp
-std::uint32_t __fastcall CListBox_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, const RECT* rect, const std::int32_t*);  // 0x4204d0 game/ui/ui_group_members.cpp
-std::uint32_t __fastcall CUpDown_OnResized(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void*, const RECT* rect, const std::int32_t*);  // 0x422d90 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CListBox_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*, const s3re::PixelRect* rect, const std::int32_t*);  // 0x4204d0 game/ui/ui_group_members.cpp
+std::uint32_t __fastcall CUpDown_OnResized(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void*, const s3re::PixelRect* rect, const std::int32_t*);  // 0x422d90 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CDropdown_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*, std::uint32_t flag);  // 0x422490 game/ui/ui_control_members.cpp
-std::uint32_t __fastcall CDropdown_Draw(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x4227d0 game/ui/ui_button_scroll.cpp
+std::uint32_t __fastcall CDropdown_Draw(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);  // 0x4227d0 game/ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CDropdown_OnFocusChanged(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*, std::uint32_t focused);  // 0x422770 game/ui/ui_button_scroll.cpp
-std::uint32_t __fastcall CDropdown_OnResized(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*, const RECT* rect, const std::int32_t*);  // 0x4224c0 game/ui/ui_control_members.cpp
-std::uint32_t __fastcall CListView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x4267c0 game/ui/ui_control_members.cpp
-std::uint32_t __fastcall CListView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, s3re::game::framework::CSurface* surface, const RECT* rect);  // 0x4273f0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CDropdown_OnResized(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*, const s3re::PixelRect* rect, const std::int32_t*);  // 0x4224c0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CListView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);  // 0x4267c0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CListView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);  // 0x4273f0 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CListView_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* element, void*, s3re::game::ui::Message message);  // 0x4268d0 game/ui/ui_list_view_setters.cpp
 std::uint32_t __fastcall CListView_OnMessage13(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* element, void*, s3re::game::ui::Message message);  // 0x426bb0 game/ui/ui_list_view_setters.cpp
-std::uint32_t __fastcall CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, const RECT*, const std::int32_t*);  // 0x4268c0 game/ui/ui_dialog_setters.cpp
-std::int32_t __fastcall CVScrollBar_Draw(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* rect);  // 0x41e580 game/ui/ui_surface_draws.cpp
+std::uint32_t __fastcall CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*, const s3re::PixelRect*, const std::int32_t*);  // 0x4268c0 game/ui/ui_dialog_setters.cpp
+std::int32_t __fastcall CVScrollBar_Draw(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* rect);  // 0x41e580 game/ui/ui_surface_draws.cpp
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, s3re::game::ui::Message message);  // 0x41e470 game/ui/ui_control_input.cpp
-std::uint32_t __fastcall CVScrollBar_OnMoved(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const RECT* rect, const std::int32_t* delta);  // 0x41e9e0 game/ui/ui_control_members.cpp
-std::uint32_t __fastcall CVScrollBar_OnResized(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const RECT* rect, const std::int32_t*);  // 0x41e940 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CVScrollBar_OnMoved(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const s3re::PixelRect* rect, const std::int32_t* delta);  // 0x41e9e0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall CVScrollBar_OnResized(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*, const s3re::PixelRect* rect, const std::int32_t*);  // 0x41e940 game/ui/ui_control_members.cpp
 void __fastcall Win32_CMessagedThread_OnStart(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CMessagedThread>* self, void*);  // 0x60f430 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall CFTPThread_Main(s3re::game::framework::ThreadOverrideThis<s3re::game::menus::CFTPThread>* threadPart, void*);  // 0x465520 game/net/ftp_thread_main.cpp
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* element, void*, s3re::game::ui::Message message);  // 0x494210 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnMessage10(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* element, void*, s3re::game::ui::Message message);  // 0x4941c0 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_OnResultMessage(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* element, void*, std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);  // 0x494260 game/ui/menu_thread_screens.cpp
-std::uint32_t __fastcall CCreditsDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x492790 game/ui/menu_dialog_members.cpp
+std::uint32_t __fastcall CCreditsDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);  // 0x492790 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CCreditsDialog_OnMessage20(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>*, void*, s3re::game::ui::Message);  // 0x492750 game/ui/menu_dialog_members.cpp
 std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self, void*, std::uint32_t shown);  // 0x486e60 game/ui/menu_dialog_members.cpp
-std::uint32_t __fastcall CBriefingDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x47a0c0 game/ui/map_preview_draw.cpp
+std::uint32_t __fastcall CBriefingDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);  // 0x47a0c0 game/ui/map_preview_draw.cpp
 s3re::game::CConnectionDialog* __fastcall CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* element, void*, std::uint32_t flags);  // 0x49b980 game/ui/menu_dialog_destructors.cpp
-std::uint32_t __fastcall CMapSelectDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void*, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);  // 0x484260 game/ui/map_preview_draw.cpp
+std::uint32_t __fastcall CMapSelectDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void*, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);  // 0x484260 game/ui/map_preview_draw.cpp
 void __fastcall DirectX_CGameApp_OnStart(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CGameApp>* self, void*);  // 0x5b5510 game/framework/directx_game_app.cpp
 void __fastcall DirectX_CGameApp_OnExit(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CGameApp>* self, void*);  // 0x5b5530 game/framework/directx_game_app.cpp
 s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void*, std::uint32_t flags);  // 0x5b8760 game/framework/win32_app_destructors.cpp
@@ -212,7 +215,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Main(s3re::game::framework::T
 void __cdecl NoOp();  // 0x59f200 game/ai/ai_constant_slots.cpp
 s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::lobby::HelperThread>* self, void*, std::uint32_t flags);  // 0x5e1690 game/net/lobby_client_objects.cpp
 void __fastcall LobbyClient_CHelperThread_OnIdle(s3re::game::framework::QueueOverrideThis<s3re::game::lobby::HelperThread>* self, void*);  // 0x5c4520 game/net/lobby_helper_thread_lifetime.cpp
-void __cdecl Hooked_DebugLog(const char*, ...);  // 0x428720 debug_log.cpp
+void __cdecl Hooked_DebugLog(const char* format, ...);  // 0x428720 ../portable/left_out.cpp
 void __fastcall Win32_CApplication_HandleUnhandledException(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CApplication>*, void*, std::uint32_t kind, void* exception);  // 0x60f010 game/framework/win32_unhandled.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Main(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CMessagedThread>* self, void*);  // 0x60f470 game/framework/win32_app_start.cpp
 void __fastcall Win32_CWindowedApp_OnStart(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CWindowedApp>* self, void*);  // 0x60f880 game/framework/win32_app_start.cpp

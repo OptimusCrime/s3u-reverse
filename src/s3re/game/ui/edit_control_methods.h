@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void __fastcall CEditControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void* edx);
-void __fastcall CEditControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
+void __fastcall CEditControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);
 s3re::msvc6::String* __fastcall CEditControl_GetText(s3re::game::ui::CEditControl* self, void* edx, s3re::msvc6::String* result);
 s3re::msvc6::WString* __fastcall CEditControl_GetTextW(s3re::game::ui::CEditControl* self, void* edx, s3re::msvc6::WString* result);
 void __fastcall CEditControl_NotifyRejectedChar(s3re::game::ui::CEditControl* self, void* edx);
@@ -31,7 +31,7 @@ namespace s3re::game::ui {
 __forceinline void CEditControl::Destroy() {
     return S3RE_CALL(0x00421f50, s3re::game::CEditControl_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CEditControl::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
+__forceinline std::uint32_t CEditControl::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b) {
     S3RE_CALL(0x00419b80, s3re::game::CEditControl_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b);
     return 0;
 }

@@ -89,10 +89,10 @@ const Catch kSoundCatch{type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDi
 int Filter(msvc6::Thrown record, const Catch& clause, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {

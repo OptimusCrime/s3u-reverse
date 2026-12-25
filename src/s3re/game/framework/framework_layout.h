@@ -74,15 +74,15 @@ struct CWindowBase : CObject {
     CWindowBase();                            // 0x60f960
     ~CWindowBase() noexcept(false) override;  // 0x60f9a0; slot 0: 0x60f980
 
-    HWND window;           // +0x04 the window handle
+    WindowHandle window;           // +0x04 the window handle
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWindowBase* Construct();
     void Destroy();
     void Destructor();
-    std::uint32_t PostMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+    std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Show();
-    HWND GetHandle() const;
+    s3re::WindowHandle GetHandle() const;
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CWindowBase, window) == 0x04);
@@ -94,11 +94,11 @@ struct CWindow : CWindowBase {
     ~CWindow() noexcept(false) override;  // 0x60fe90; slot 0: 0x60fe70
     virtual void Create(const msvc6::String* title);             // slot 1: 0x60fea0 (EAX, the window, is not used)
     virtual WNDCLASSA* GetWindowClass(WNDCLASSA* result);        // slot 2: 0x60ffa0
-    virtual std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 3: 0x610020
+    virtual std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 3: 0x610020
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWindow* Construct();
-    HWND__* CreateEx(const void* createStruct);
+    s3re::SystemWindow* CreateEx(const void* createStruct);
     void Destructor();
     // </generated methods>
 };
@@ -107,8 +107,8 @@ struct CWindow : CWindowBase {
 struct CMainWindow : CWindow {
     CMainWindow();                                      // 0x6100a0
     ~CMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (calls ~CWindow through the jump 0x6100c0)
-    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x6100e0
-    virtual std::uint32_t OnDestroy(HWND__* hwnd);      // slot 4: 0x6100d0
+    std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x6100e0
+    virtual std::uint32_t OnDestroy(SystemWindow* hwnd);      // slot 4: 0x6100d0
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CMainWindow* Construct();
@@ -119,8 +119,8 @@ struct CMainWindow : CWindow {
 struct CDirectXMainWindow : CMainWindow {
     CDirectXMainWindow();                                      // 0x5b8fc0
     ~CDirectXMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (CMainWindow's)
-    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b9020
-    virtual std::uint32_t OnActivateApp(HWND__* hwnd, std::uint32_t activate, std::uint32_t threadId);  // slot 5: 0x5b9000
+    std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b9020
+    virtual std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);  // slot 5: 0x5b9000
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CDirectXMainWindow* Construct();
@@ -132,13 +132,13 @@ struct CGameMainWindow : CDirectXMainWindow {
     CGameMainWindow();                            // 0x5b5cf0
     ~CGameMainWindow() noexcept(false) override;  // 0x5b5d30; slot 0: 0x5b5d10
     void Create(const msvc6::String* title) override;  // slot 1: 0x5b5d50
-    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b5ea0
-    virtual std::uint32_t OnClose(HWND__* hwnd);  // slot 6: 0x5b5dc0
+    std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b5ea0
+    virtual std::uint32_t OnClose(SystemWindow* hwnd);  // slot 6: 0x5b5dc0
     // WM_ERASEBKGND: 1, the background is never erased.
-    virtual std::uint32_t OnEraseBackground(HWND__* /*hwnd*/, std::uint32_t /*dc*/) { return 1; }  // slot 7: 0x5b5de0
-    virtual std::uint32_t OnPaint(HWND__* hwnd);  // slot 8: 0x5b5df0
-    virtual std::uint32_t OnSetCursor(HWND__* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // slot 9: 0x5b5e20
-    virtual std::uint32_t OnSysCommand(HWND__* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);  // slot 10: 0x5b5e50
+    virtual std::uint32_t OnEraseBackground(SystemWindow* /*hwnd*/, std::uint32_t /*dc*/) { return 1; }  // slot 7: 0x5b5de0
+    virtual std::uint32_t OnPaint(SystemWindow* hwnd);  // slot 8: 0x5b5df0
+    virtual std::uint32_t OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // slot 9: 0x5b5e20
+    virtual std::uint32_t OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);  // slot 10: 0x5b5e50
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CGameMainWindow* Construct();
@@ -244,8 +244,8 @@ struct CSimpleSurface : CObject {
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     s3re::game::framework::CSimpleSurface* Construct();
     s3re::game::framework::CSimpleSurface* Construct4(s3re::game::framework::CDirectDraw* a, s3re::game::ddraw::Surface* b, s3re::game::ddraw::Surface* c, std::uint32_t d);
-    std::uint32_t DDBlt(const RECT* dst, s3re::game::framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags, void* fx);
-    std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags);
+    std::uint32_t DDBlt(const s3re::PixelRect* dst, s3re::game::framework::CSimpleSurface* src, const s3re::PixelRect* srcRect, std::uint32_t flags, void* fx);
+    std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src, const s3re::PixelRect* srcRect, std::uint32_t flags);
     std::int32_t DDGetBltStatus(std::uint32_t flags);
     std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     s3re::game::ddraw::Surface* GetInterface();
@@ -277,6 +277,7 @@ struct CSurface : CSimpleSurface {
     std::int32_t DDRestore();
     s3re::game::framework::CSurface* DeletingDestroy(std::uint32_t flags);
     void Destroy();
+    void ReleaseDC(s3re::game::ddraw::DeviceContext dc);
     void SetCaps(std::uint32_t caps);
     void SetPixelFormat(const void* format);
     void UseOwnInterfaceForDrawing();

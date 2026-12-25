@@ -76,7 +76,10 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#include <intrin.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -188,7 +191,6 @@ struct TimeVal {
 CUDPSession* AsSession(lobby::CUDPSession* self) {
     return self;
 }
-
 
 #if S3RE_WITH_TESTS
 std::uint32_t Ptr(const void* p) {

@@ -208,7 +208,7 @@ std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, vo
     message.type = ui::message_type::kCommand;
     message.command = a;
     message.argument = b;
-    return self->PostMessage(message);
+    return self->QueueMessage(message);
 }
 
 S3RE_HOOK(0x00416f10, CScreenGroup_AddChild, decltype(&CScreenGroup_AddChild), Original_CScreenGroup_AddChild, CScreenGroup_AddChild);

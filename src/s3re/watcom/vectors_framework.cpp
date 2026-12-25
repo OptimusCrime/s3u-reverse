@@ -34,7 +34,7 @@ using game::framework::DirectDrawDevice;
 // Purpose: Destructors of the vectors of fonts, display modes and mapped
 // views: free the element block.
 std::uint32_t __fastcall VectorDestructor_427de0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<HFONT__*>>(self);
+    return DestroyVectorOf<WCValOrderedVector<SystemFont*>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SurfaceDesc>>(self);
@@ -53,7 +53,7 @@ std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*)
 // display modes, with room for `capacity` elements and a growth step (the
 // last two: of the abstract WCVectorBase, whose vtable they leave).
 VectorBase* __fastcall VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVectorOf<WCValOrderedVector<HFONT__*>>(self, capacity, grow);
+    return ConstructVectorOf<WCValOrderedVector<SystemFont*>>(self, capacity, grow);
 }
 VectorBase* __fastcall VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<DirectDrawDevice>>(self, capacity, grow);

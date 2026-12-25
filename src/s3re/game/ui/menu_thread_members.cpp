@@ -120,7 +120,9 @@
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -159,7 +161,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::fra
 std::uint32_t __fastcall Win32_CTimer_Stop(game::framework::CTimer* self, void*);
 // graphics/directx_surface.cpp
 std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void*, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
-                                                    const RECT* srcRect, std::uint32_t flags);
+                                                    const PixelRect* srcRect, std::uint32_t flags);
 // graphics/gfx_files.cpp
 void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void*);
 // logic/message_queue.cpp
@@ -753,8 +755,8 @@ CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGr
 // the primary surface.
 std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void*, s3re::game::ui::CScreenElement* element) {
     CDrawer* const drawer = self;
-    RECT clip{0, 0, drawer->width, drawer->height};
-    RECT source{0, 0, drawer->width, drawer->height};
+    PixelRect clip{0, 0, drawer->width, drawer->height};
+    PixelRect source{0, 0, drawer->width, drawer->height};
     element->DrawClipped(drawer->back, &clip);
     framework::CSurface* const primary = drawer->primary;
     return primary->DDBltFast(0, 0, drawer->back, &source, 0);
@@ -1263,7 +1265,7 @@ std::uint32_t __fastcall WrongMessageBox(menus::CDrawThread* self, void* edx, co
 }
 std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint32_t element) {
     CDrawer* const drawer = As<CDrawer>(self);
-    RECT clip{0, 0, drawer->width, drawer->height};
+    PixelRect clip{0, 0, drawer->width, drawer->height};
     Call2(kDrawClipped, element, reinterpret_cast<std::uintptr_t>(drawer->back), Address(&clip));
     return Call5(kDDBltFast, reinterpret_cast<std::uintptr_t>(static_cast<framework::CSurface*>(drawer->primary)), 0, 0,
                  reinterpret_cast<std::uintptr_t>(drawer->back), Address(&clip), 1);

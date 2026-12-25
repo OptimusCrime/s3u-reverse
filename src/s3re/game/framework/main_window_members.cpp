@@ -60,7 +60,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
-HWND__* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
+SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
                                                 const void* createStruct);                // framework/win32_windows.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
@@ -112,7 +112,7 @@ CSiedlerMainWindowFields::CSiedlerMainWindowFields(ConsoleThreadFields* consoleT
     lead_byte_waits = 0;
     mouse_surface = 0;
     cursor_hidden = 0;
-    watcom::ConstructDictionaryOf<int, HICON__*>(&cursor_cache, kCacheProbability, kCacheMaxLevel);
+    watcom::ConstructDictionaryOf<int, SystemIcon*>(&cursor_cache, kCacheProbability, kCacheMaxLevel);
 }
 
 // Purpose: Gives the window the DirectInput mouse, which it acquires while
@@ -130,7 +130,7 @@ void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
 
 CSiedlerMainWindowFields::~CSiedlerMainWindowFields() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
-    watcom::DestroyDictionaryOf<int, HICON__*>(&cursor_cache);
+    watcom::DestroyDictionaryOf<int, SystemIcon*>(&cursor_cache);
 }
 
 // Purpose: Creates the game's window: a topmost popup over the whole

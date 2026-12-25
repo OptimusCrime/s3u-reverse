@@ -35,8 +35,6 @@
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 

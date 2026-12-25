@@ -34,8 +34,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -179,14 +177,14 @@ int AppNotActiveFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCAppNotActiveExceptionPointerPointer, kAppNotActivePointerPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // 0x46929e..0x4692cc: the overlay update inside its try.
-void UpdateOverlay(CMouseSurface* surface, RECT* source, RECT* clip) {
+void UpdateOverlay(CMouseSurface* surface, PixelRect* source, PixelRect* clip) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, &surface->overlay_fx);
@@ -291,14 +289,14 @@ void __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* /*edx*
     self->lock.Enter();
     self->x = x;
     self->y = y;
-    RECT cursor;
+    PixelRect cursor;
     cursor.left = x - self->hotspot_x;
     cursor.top = y - self->hotspot_y;
     cursor.right = self->rect[2] + cursor.left;
     cursor.bottom = self->rect[3] + cursor.top;
-    RECT clip;
+    PixelRect clip;
     g_importIntersectRect.get()(&clip, &cursor, self->target_rect);
-    RECT source;
+    PixelRect source;
     source.left = self->rect[0] - clip.left + cursor.left;
     source.top = self->rect[1] - clip.top + cursor.top;
     source.right = clip.right - cursor.right + self->rect[2];

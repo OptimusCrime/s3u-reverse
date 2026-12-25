@@ -19,14 +19,12 @@
 #include "game/vtables.h"
 #include "hooks.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
 
-ui::CImageButton::CImageButton(const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile,
+ui::CImageButton::CImageButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t gfxFile,
                                std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCImageButton)), CButton(*place, isToggle) {
     S3RE_PART_FUNCTION(CImageButton_ConstructPart, 36);
@@ -38,12 +36,12 @@ ui::CImageButton::CImageButton(const RECT* place, std::uint32_t isToggle, std::u
     hover = hoverFrame;
 }
 
-S3RE_CONSTRUCT_PART(ui::CImageButton, CImageButton_ConstructPart, const RECT* place, std::uint32_t isToggle,
+S3RE_CONSTRUCT_PART(ui::CImageButton, CImageButton_ConstructPart, const PixelRect* place, std::uint32_t isToggle,
                     std::uint32_t gfxFile, std::uint32_t normalFrame, std::uint32_t pressedFrame,
                     std::uint32_t hoverFrame, std::uint32_t mostDerived);
 
 // Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
-s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const RECT* rect, std::uint32_t toggle,
+s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const PixelRect* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived) {
     return CImageButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, file, normal, pressed, hover, mostDerived);

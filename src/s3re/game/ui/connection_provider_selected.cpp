@@ -59,8 +59,6 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

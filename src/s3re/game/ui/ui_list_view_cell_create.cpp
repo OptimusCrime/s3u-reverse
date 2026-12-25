@@ -65,8 +65,6 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -82,7 +80,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, PixelRect rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 
 namespace {
@@ -187,8 +185,8 @@ ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui
 // Purpose: Creates the control of one list view cell (by its column's type),
 // places it and adds it to its line.
 void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
-    const RECT& client = self->client;
-    RECT rect;
+    const PixelRect& client = self->client;
+    PixelRect rect;
     if (column == 0) {
         rect.left = client.left;
     } else {
@@ -231,7 +229,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         ui::CEditControl* edit = nullptr;
         if (block != nullptr) {
             struct EditArguments {
-                RECT rect;
+                PixelRect rect;
             } arguments{rect};
             // The string argument and the call inside the block's unwind state.
             S3RE_TRY {
@@ -383,7 +381,7 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 }
 
 // The edit field's constructor takes a rect and a string by value.
-std::uint32_t __fastcall EditStub(std::uint32_t self, void*, RECT rect, String text, std::uint32_t a) {
+std::uint32_t __fastcall EditStub(std::uint32_t self, void*, PixelRect rect, String text, std::uint32_t a) {
     const std::uint32_t values[8] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
                                      static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
                                      text.allocator, text.len, a, Address(text.ptr) != 0};
@@ -395,7 +393,7 @@ std::uint32_t __fastcall EditStub(std::uint32_t self, void*, RECT rect, String t
 // The text cells' constructors: the caption recorded by its allocator byte,
 // length and whether it has a buffer (its padding bytes after the
 // allocator byte are stack leftovers in the original), the rect by value.
-std::uint32_t CaptionCall(std::uint32_t callee, std::uint32_t self, const RECT* rect, const String* caption,
+std::uint32_t CaptionCall(std::uint32_t callee, std::uint32_t self, const PixelRect* rect, const String* caption,
                           std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t values[8] = {static_cast<std::uint32_t>(rect->left), static_cast<std::uint32_t>(rect->top),
                                      static_cast<std::uint32_t>(rect->right), static_cast<std::uint32_t>(rect->bottom),
@@ -403,11 +401,11 @@ std::uint32_t CaptionCall(std::uint32_t callee, std::uint32_t self, const RECT* 
                                      a ^ (b << 1) ^ (c << 2)};
     return kit::Record(callee, self, values, 8, false);
 }
-std::uint32_t __fastcall StaticTextStub(std::uint32_t self, void*, const RECT* rect, const String* caption,
+std::uint32_t __fastcall StaticTextStub(std::uint32_t self, void*, const PixelRect* rect, const String* caption,
                                         std::uint32_t font) {
     return CaptionCall(kStaticTextConstruct, self, rect, caption, font, 0, 0);
 }
-std::uint32_t __fastcall TextButtonStub(std::uint32_t self, void*, const RECT* rect, const String* caption,
+std::uint32_t __fastcall TextButtonStub(std::uint32_t self, void*, const PixelRect* rect, const String* caption,
                                         std::uint32_t image, std::uint32_t style, std::uint32_t a) {
     return CaptionCall(kTextButtonConstruct, self, rect, caption, image, style, a);
 }
@@ -463,9 +461,9 @@ void Compare(test::Context& ctx, CreateCellFn ours, int cases) {
 }
 
 void __fastcall WrongCreate(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column) {
-    Field<LONG>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect) += 1;  // one pixel more to the right in column 0
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect) += 1;  // one pixel more to the right in column 0
     CListView_CreateCell(self, edx, line, column);
-    Field<LONG>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect) -= 1;
+    Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kClientRect) -= 1;
 }
 
 }  // namespace

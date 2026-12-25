@@ -57,6 +57,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "test/difftest.h"
@@ -64,8 +65,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-#include <windows.h>
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -111,7 +110,7 @@ constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMe
 
 int FreeAndPass(void* block) {
     msvc6::GameOperatorDelete(block);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDialog* self) {

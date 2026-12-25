@@ -47,8 +47,6 @@
 #include "game/enums/directions.h"
 #include "game/framework/exceptions.h"
 
-#include <windows.h>
-
 #include <cstring>
 
 namespace s3re::replay {
@@ -818,10 +816,10 @@ int TimeoutFilter(msvc6::Thrown record, CaughtTimeout* caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, kTimeoutPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     caught->object = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // Runs the body inside the equivalent of the original's try block; true if

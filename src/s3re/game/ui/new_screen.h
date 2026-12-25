@@ -12,7 +12,6 @@
 #include "msvc6/try_finally.h"
 
 #include <cstdint>
-#include <excpt.h>
 
 namespace s3re::game {
 

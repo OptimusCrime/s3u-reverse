@@ -35,10 +35,10 @@ from tu import K  # noqa: E402
 R = base.R
 WORKERS = 3
 UI = 's3re::game::ui::'
-SLOTS = ('SetParent OnMessage SetFocus KillFocus AcceptsFocus SetFlag1F Invalidate WantsMessage DispatchMessage Draw '
+SLOTS = ('SetParent OnMessage SetFocus KillFocus AcceptsFocus SetFlag1F Invalidate WantsMessage RouteMessage Draw '
          'FillBackground OnLButtonDown OnLButtonUp OnMessage13 OnMessage15 OnMouseMove OnKeyDown OnKeyUp OnChar '
          'OnMessage20 OnTimer OnCommand OnMouseEnter OnMouseLeave OnFocusChanged OnParentChanged OnShow OnMoved '
-         'OnResized GetScreen PostMessage')
+         'OnResized GetScreen QueueMessage')
 # The direct calls that get their class's name, by class (None: every class
 # of the family), and the views of the vtables.
 MODES = {

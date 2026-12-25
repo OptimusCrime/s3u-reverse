@@ -69,8 +69,6 @@
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

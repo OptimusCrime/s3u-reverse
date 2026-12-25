@@ -38,7 +38,7 @@
 //   Was App_sub_405d90.
 // CConsoleThread::SetGameState (0x00405de0): (state, flag) ret 8: state 2
 //   posts message 16 (WM_CLOSE) to the window +0x54
-//   (Win32::CWindowBase::PostMessage 0x60f9b0); otherwise, coming from
+//   (Win32::CWindowBase::QueueMessage 0x60f9b0); otherwise, coming from
 //   state 1, +0xbc = 14 with the flag, else 15; then the window gets
 //   Lobby_sub_45ae60(state, 0), the thread's virtual slot 5 runs, +0x44 =
 //   state and slot 4 runs. EAX: the last call's. Was App_sub_405de0.
@@ -272,7 +272,7 @@ msvc6::old_ios::Ostream* __fastcall ostream_ApplyManipulator(msvc6::old_ios::Ost
 namespace {
 
 constexpr std::uintptr_t kWindowSetState = 0x0045ae60;      // Lobby_sub_45ae60 (on the main window)
-constexpr std::uintptr_t kPostMessage = 0x0060f9b0;         // Win32::CWindowBase::PostMessage (verified)
+constexpr std::uintptr_t kPostMessage = 0x0060f9b0;         // Win32::CWindowBase::QueueMessage (verified)
 constexpr std::uintptr_t kAppOnThreadMessage = 0x0060f940;  // Win32::CWindowedApp::OnThreadMessage
 constexpr std::uintptr_t kAppShutdown = 0x005b5cb0;         // DirectX::CGameAppDraw::Shutdown
 constexpr std::uintptr_t kDestroy405a50 = 0x00405a50;       // DrawData::~DrawData (ours, through its hook)
@@ -315,7 +315,7 @@ std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* se
 std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, void*, std::uint32_t state,
                                                      std::uint32_t flag) {
     if (state == kStateClosing) {
-        return self->main_window->PostMessage(kWmClose, 0, 0);
+        return self->main_window->QueueMessage(kWmClose, 0, 0);
     }
     if (self->game_state == kStateOne) {
         self->value_bc = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;

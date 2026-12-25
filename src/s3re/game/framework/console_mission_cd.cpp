@@ -235,12 +235,12 @@ int CatchCHResult(msvc6::Thrown record, CaughtHResult* caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     caught->object = match.object;
     caught->thrown = match.thrown;
     caught->info = match.info;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // The catch block 0x409a0e.

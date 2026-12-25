@@ -46,6 +46,7 @@
 // rethrows; DebugLog is silent in the release build).
 
 #include "game/call.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/leftover_register.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -56,8 +57,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "test/difftest.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <cstring>
@@ -95,7 +94,7 @@ void GameDelete(void* block) {
 
 int LogAndPass(const GameText& text) {
     GameDebugLog(text);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 }  // namespace

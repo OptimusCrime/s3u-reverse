@@ -11,7 +11,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/class_types.h"
 #include "watcom/value_vector.h"
-#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -25,12 +24,12 @@ namespace s3re::game {
 // CButton (vtables 0x655f00, the element's 0x655e7c): a control that can be
 // clicked.
 struct CButton : ui::CControl {
-    CButton(RECT place, std::uint32_t isToggle);     // 0x41a830
+    CButton(PixelRect place, std::uint32_t isToggle);     // 0x41a830
     virtual ~CButton() noexcept(false);              // 0x41a900
     std::uint32_t KillFocus() override;                              // slot 4: 0x41aa40
     // A plain button draws nothing (a shared empty function), not even
     // CControl's background.
-    std::uint32_t Draw(framework::CSurface* /*surface*/, const RECT* /*a*/, const RECT* /*b*/) override {
+    std::uint32_t Draw(framework::CSurface* /*surface*/, const PixelRect* /*a*/, const PixelRect* /*b*/) override {
         return 0;
     }                                                                // slot 10: 0x41abd0
     std::uint32_t OnLButtonDown(ui::Message message) override;       // slot 12: 0x41aaa0
@@ -48,7 +47,7 @@ struct CButton : ui::CControl {
 
     // <generated methods: python tools/class_methods.py gen>
     void Click();
-    s3re::game::CButton* Construct(RECT rect, std::uint32_t toggle, std::uint32_t mostDerived);
+    s3re::game::CButton* Construct(s3re::PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived);
     void Destroy();
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;

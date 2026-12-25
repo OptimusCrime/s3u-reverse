@@ -90,14 +90,13 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <initializer_list>
@@ -238,7 +237,7 @@ namespace {
 // the inner frames).
 int ReleaseOnException(framework::CDirectPlay* self) {
     self->DPDisconnect();
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 }  // namespace

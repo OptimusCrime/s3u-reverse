@@ -4,9 +4,7 @@
 // the instances of Watcom's templates are named with
 // (watcom/value_vector_vtables.h, value_skip_list_vtables.h).
 
-struct HFONT__;
-struct HICON__;
-struct HWND__;
+#include "system/handles.h"
 
 namespace s3re::game {
 struct CTeam;

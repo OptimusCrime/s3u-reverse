@@ -52,7 +52,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -111,10 +113,10 @@ int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // A temporary string: built by `fill` (it may throw), then erased and freed
@@ -274,7 +276,6 @@ void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framew
 using DeletePatchKeysFn = decltype(&CConsoleThread_DeleteDonePatchKeys);
 S3RE_HOOK(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Original_CConsoleThread_DeleteDonePatchKeys,
           CConsoleThread_DeleteDonePatchKeys);
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

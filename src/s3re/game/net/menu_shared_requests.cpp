@@ -85,7 +85,9 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

@@ -40,7 +40,9 @@
 #include "msvc6/system_c.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

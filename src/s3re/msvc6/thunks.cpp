@@ -18,10 +18,12 @@
 
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#include <intrin.h>
+#endif
 
 #include <cstring>
-#include <intrin.h>
 
 namespace s3re::msvc6 {
 

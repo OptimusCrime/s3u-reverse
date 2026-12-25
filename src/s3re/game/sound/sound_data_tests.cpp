@@ -76,7 +76,7 @@ std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* edx)
 void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* edx, std::uint32_t otherwise);
 String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, watcom::StringVector* folders,
                                                          const String* file);
-void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, HWND window, const String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, WindowHandle window, const String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 
 using SndConstructFn = decltype(&CSoundData_Construct);
@@ -205,7 +205,7 @@ std::uint32_t Dispatch(const Functions* f, const Call* call) {
         case Op::Find:
             return reinterpret_cast<std::uint32_t>(f->find(call->self, nullptr, call->result, call->folders, call->file));
         case Op::Open:
-            f->open(test::AnyPointer(call->self), nullptr, reinterpret_cast<HWND>(static_cast<std::uintptr_t>(call->a)),
+            f->open(test::AnyPointer(call->self), nullptr, reinterpret_cast<WindowHandle>(static_cast<std::uintptr_t>(call->a)),
                     call->basePath, call->b, call->c);
             return 0;
     }
@@ -747,7 +747,7 @@ void __fastcall WrongClose(sound::CSoundData* self, void* edx) {
 }
 
 // Wrong: unk148 from the last file instead of the first.
-void __fastcall WrongOpen(void* self, void* edx, HWND window, const String* basePath,
+void __fastcall WrongOpen(void* self, void* edx, WindowHandle window, const String* basePath,
                           std::uint32_t detachMode, std::uint32_t format) {
     CSoundData_Open(reinterpret_cast<sound::CSoundData*>(self), edx, window, basePath, detachMode, format);
     CSoundData* const sound = static_cast<CSoundData*>(self);

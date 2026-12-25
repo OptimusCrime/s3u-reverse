@@ -116,8 +116,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -415,7 +413,7 @@ void OpenSound(Setup& s) {
     }
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
     const std::uint32_t detach = g_config.get().GetDetachFlags();
-    self->sound->Open(static_cast<HWND>(self->window), &g_gameFolder.get(), static_cast<std::uint32_t>(detach),
+    self->sound->Open(static_cast<WindowHandle>(self->window), &g_gameFolder.get(), static_cast<std::uint32_t>(detach),
                       soundFormat);
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
@@ -443,10 +441,10 @@ int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caug
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // 0x42ee68..0x42eea1, inside try { }: the mouse surface over the primary.

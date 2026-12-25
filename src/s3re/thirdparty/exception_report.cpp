@@ -32,6 +32,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "test/callee_stub.h"
 #include "msvc6/exception_record.h"
 #include "test/difftest.h"
@@ -175,7 +176,7 @@ void PrintCodeBytes(void* file, const std::uint8_t* code) {
     for (int i = 0; i < kCodeBytes; ++i) {
         __try {
             Win32_hprintf(file, t::kCrashCodeByte.c_str(), code[i]);
-        } __except (EXCEPTION_EXECUTE_HANDLER) {
+        } __except (msvc6::kCaught) {
             Win32_hprintf(file, t::kCrashUnreadableByte.c_str());
         }
     }
@@ -226,7 +227,7 @@ void PrintStackDumpGuarded(void* file, std::uintptr_t esp) {
     Win32_hprintf(file, t::kCrashStackDump.c_str());  // (before the original's __try)
     __try {
         PrintStackDump(file, esp);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } __except (msvc6::kCaught) {
         Win32_hprintf(file, t::kCrashStackDumpFailed.c_str());
     }
 }
@@ -299,7 +300,7 @@ void __fastcall Win32_PrintTime(char* output, void* /*edx*/, FILETIME time) {
 void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
     __try {
         ShowModule(file, module);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } __except (msvc6::kCaught) {
     }
 }
 
@@ -385,7 +386,7 @@ void __fastcall Win32_RecordSystemInformation(void* file) {
 // exception handler; the exception goes on to the next handler.
 int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char* message) {
     if (g_crashReportWritten.get() != 0) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     g_crashReportWritten.get() = 1;
     char fileName[kPathSize];
@@ -407,7 +408,7 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
                                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         g_importOutputDebugStringA.get()(t::kCrashLogCreateError.c_str());
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     g_importSetFilePointer.get()(file, 0, nullptr, FILE_END);
     Win32_hprintf(file, t::kCrashSeparator.c_str());
@@ -434,7 +435,7 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
     PrintStackDumpGuarded(file, StackAddress(context));
     Win32_RecordModuleList(file);
     g_importCloseHandle.get()(file);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 }  // namespace s3re::thirdparty

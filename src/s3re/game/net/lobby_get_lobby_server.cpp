@@ -74,7 +74,7 @@ void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self,
                                                                void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(
@@ -106,7 +106,7 @@ constexpr std::uintptr_t kServersResize = 0x005df470;     // the server data lis
 constexpr std::uintptr_t kServersCheckIndex = 0x005df6b0;
 constexpr std::uintptr_t kRequestConstruct = 0x005e16f0;  // Lobby::CLMGetLobbyServerList
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
-constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
+constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendProtocolMessage
 constexpr std::uintptr_t kServerFromStrings = 0x005c46e0;  // CLobbyServer::CLobbyServer_FromStrings
 S3RE_CODE_CONSTANT std::uintptr_t kServerUnwind = S3RE_CODE(0x005c5a70, LobbyClient_CLobbyServer_Destroy);      // ~CLobbyServer (the EH map's)
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
@@ -158,7 +158,7 @@ void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerFrame* 
     framework::CLMGeneric* const request = frame->request.message.get();
     framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct)(request, nullptr);
     c.Push(MessageUnwind(), request);
-    session->connection->SendMessage(session->server, made, 0);
+    session->connection->SendProtocolMessage(session->server, made, 0);
     c.Pop();
     request->Destroy();
 }

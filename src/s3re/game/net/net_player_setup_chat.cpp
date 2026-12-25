@@ -60,7 +60,9 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 
+#ifndef _WIN64
 #include <intrin.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

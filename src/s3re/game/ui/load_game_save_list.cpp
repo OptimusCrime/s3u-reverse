@@ -44,8 +44,6 @@
 // temporaries were _Tidy_free'd instead of destroyed (the in-process
 // test's throwing cases found it).
 
-#include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
-
 #include "game/ui/controls_layout.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"

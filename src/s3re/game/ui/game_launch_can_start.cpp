@@ -24,8 +24,6 @@
 // The strings' allocator byte is an uninitialized frame byte of the
 // original; ours 0.
 
-#include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
-
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"

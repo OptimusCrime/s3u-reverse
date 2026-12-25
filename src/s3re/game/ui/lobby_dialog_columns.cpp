@@ -64,7 +64,7 @@
 
 namespace s3re::game {
 // framework/framework_small.cpp
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 }  // namespace s3re::game
 
@@ -91,8 +91,8 @@ constexpr std::uint32_t kMaxRows = 5;
 // One part's rectangle (0x44c259..0x44c40c), in the lobby's units of 4.
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right,
                std::int32_t bottom) {
-    RECT rect;
-    const RECT* const scaled = S3RE_CALL(cols::kScaleRect, Lobby_ScaleBy4_44c450)(
+    PixelRect rect;
+    const PixelRect* const scaled = S3RE_CALL(cols::kScaleRect, Lobby_ScaleBy4_44c450)(
         &rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
         static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
     part->SetRect(scaled);

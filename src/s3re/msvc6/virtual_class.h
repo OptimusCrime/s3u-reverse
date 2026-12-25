@@ -26,10 +26,13 @@
 //   exception through a destructor; a noexcept one would get a terminate
 //   frame (an SEH registration at fs:0) the original doesn't have.
 
+#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
+#ifndef _WIN64
 #include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -144,7 +147,7 @@ void DestroyingBaseOnFault(Body body, [[maybe_unused]] DestroyBase destroyBase) 
     S3RE_TRY {
         __try {
             body();
-        } __except (fault = GetExceptionCode() != kCppException, EXCEPTION_CONTINUE_SEARCH) {
+        } __except (fault = GetExceptionCode() != kCppException, kNotCaught) {
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING && fault) {

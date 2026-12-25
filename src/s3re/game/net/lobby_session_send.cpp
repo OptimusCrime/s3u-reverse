@@ -30,7 +30,9 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -89,7 +91,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kGameStatusConstruct = S3RE_CODE(0x005ec280, L
 void SendBuilt(LobbySession* session, framework::CLMGeneric* message, framework::CLMGeneric* built) {
     S3RE_TRY {
         session->connection
-            ->SendMessage(session->server, built, 0);
+            ->SendProtocolMessage(session->server, built, 0);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();

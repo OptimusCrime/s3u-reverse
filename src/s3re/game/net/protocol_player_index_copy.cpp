@@ -51,7 +51,9 @@
 #include "watcom/skip_list.h"
 #include "watcom/value_vectors.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

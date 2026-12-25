@@ -43,7 +43,9 @@
 #include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

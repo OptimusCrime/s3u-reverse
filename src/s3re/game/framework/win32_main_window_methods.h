@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 s3re::game::framework::CMainWindow* __fastcall Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self, void* edx);
-std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, void* edx, HWND__* hwnd);
-std::uintptr_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+std::uintptr_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 
 }  // namespace s3re::game
 
@@ -21,10 +21,10 @@ namespace s3re::game::framework {
 __forceinline s3re::game::framework::CMainWindow* CMainWindow::Construct() {
     return S3RE_CALL(0x006100a0, s3re::game::Win32_CMainWindow_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CMainWindow::OnDestroy(HWND__* hwnd) {
+__forceinline std::uint32_t CMainWindow::OnDestroy(s3re::SystemWindow* hwnd) {
     return S3RE_CALL(0x006100d0, s3re::game::Win32_CMainWindow_OnDestroy)(this, nullptr, hwnd);
 }
-__forceinline std::uintptr_t CMainWindow::WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
+__forceinline std::uintptr_t CMainWindow::WindowProc(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x006100e0, s3re::game::Win32_CMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
 }
 

@@ -41,8 +41,6 @@
 #include "hooks.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -68,10 +66,10 @@ constexpr std::uintptr_t kUpdateLayout = 0x00420d90;     // CTextView::UpdateLay
 constexpr std::uintptr_t kTextViewScrollTo = 0x00420d60;  // CTextView::ScrollTo (ours)
 constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl::OnLButtonDown (ours)
 
-constexpr LONG kClientInset = 4;
-constexpr LONG kClientRightWithBar = 16;
-constexpr LONG kScrollBarWidth = 12;
-constexpr LONG kResizeInset = 2;          // OnResized's client top/bottom inset
+constexpr std::int32_t kClientInset = 4;
+constexpr std::int32_t kClientRightWithBar = 16;
+constexpr std::int32_t kScrollBarWidth = 12;
+constexpr std::int32_t kResizeInset = 2;          // OnResized's client top/bottom inset
 constexpr std::int32_t kEndMargin = 3;    // fewer lines below the first than this: scroll to the end
 constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
@@ -94,7 +92,7 @@ using UpdateLayoutFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx
 std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
     // (the element is looked up for every field, as in the original)
     const bool showBar = self->line_count > self->visible_lines;
-    RECT& client = self->client;
+    PixelRect& client = self->client;
     client.left = self->Element()->rect.left + kClientInset;
     client.top = self->Element()->rect.top + kClientInset;
     client.right = self->Element()->rect.right - (showBar ? kClientRightWithBar : kClientInset);
@@ -107,14 +105,14 @@ std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
 
 // Purpose: Lays a text view out for its new size; a view that showed the
 // end of its text (a chat) keeps showing it.
-std::uint32_t __fastcall CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
+std::uint32_t __fastcall CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     const bool showedEnd = view->line_count - view->first_line < view->visible_lines;
-    RECT& client = view->client;
+    PixelRect& client = view->client;
     client.top = rect->top + kResizeInset;
     client.bottom = rect->bottom - kResizeInset;
     view->visible_lines = (client.bottom - client.top - 1) / view->line_height;
-    const RECT bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
+    const PixelRect bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
     view->scroll_bar.Element()->SetRect(&bar);
     SetScrollRange(view);
     const std::uint32_t laidOut = view->UpdateLayout();
@@ -133,13 +131,13 @@ std::uint32_t __fastcall CTextView_OnResized(ui::ElementThis<ui::CTextView>* sel
 // Purpose: Selects the list box item that was clicked and tells the listener.
 std::uint32_t __fastcall CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* self, void*, Message message) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
-    const auto x = static_cast<LONG>(message.x);
-    const auto y = static_cast<LONG>(message.y);
+    const auto x = static_cast<std::int32_t>(message.x);
+    const auto y = static_cast<std::int32_t>(message.y);
     const std::uint32_t handled = list->CControl::OnLButtonDown(message);
     if (list->disabled != 0) {
         return handled & 0xffffff00u;  // xor al, al over the handler's EAX
     }
-    if (PtInRect(&list->text_rect, POINT{x, y}) == 0) {
+    if (!PointInside(list->text_rect, PixelPoint{x, y})) {
         return 0;
     }
     std::int32_t& selection = list->selection;
@@ -230,7 +228,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // OnResized: `this` = kResizedView + 0x434; the rect in the buffer.
     auto resized = [](OnResizedFn fn) {
         return [fn](std::uintptr_t base, test::Rng&) {
-            return fn(reinterpret_cast<ui::ElementThis<ui::CTextView>*>(base + kResizedView + 0x434), nullptr, reinterpret_cast<const RECT*>(base + 0x80), nullptr);
+            return fn(reinterpret_cast<ui::ElementThis<ui::CTextView>*>(base + kResizedView + 0x434), nullptr, reinterpret_cast<const PixelRect*>(base + 0x80), nullptr);
         };
     };
     kit::Compare(
@@ -285,8 +283,8 @@ std::uint32_t __fastcall WrongUpdate(ui::CTextView* self, void* edx) {
     self->client.bottom += 1;
     return result;
 }
-std::uint32_t __fastcall WrongResized(ui::ElementThis<ui::CTextView>* self, void* edx, const RECT* rect, const std::int32_t* delta) {
-    RECT shifted = *rect;
+std::uint32_t __fastcall WrongResized(ui::ElementThis<ui::CTextView>* self, void* edx, const PixelRect* rect, const std::int32_t* delta) {
+    PixelRect shifted = *rect;
     shifted.bottom += 1;  // one more pixel: the fitting count differs now and then
     return CTextView_OnResized(self, edx, &shifted, delta);
 }

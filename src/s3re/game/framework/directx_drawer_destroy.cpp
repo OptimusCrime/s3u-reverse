@@ -41,7 +41,9 @@
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

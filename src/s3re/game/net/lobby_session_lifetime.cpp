@@ -44,7 +44,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -107,7 +109,6 @@ constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0:
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
 constexpr std::uint32_t kDeleteFlag = 1;
 
-
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
@@ -118,10 +119,10 @@ int CatchCHResult(msvc6::Thrown info, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(info, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // The quit message and the wait for the thread's end.

@@ -26,8 +26,6 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -44,7 +42,7 @@ namespace s3re::game {
 // ui/screen_element.cpp
 framework::CSurface* __cdecl Dialog_Surface();
 // ui/ui_text_reflow.cpp
-void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, HDC dc);
+void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, DeviceContext dc);
 
 namespace {
 
@@ -55,7 +53,7 @@ constexpr std::uintptr_t kSurfaceReleaseDC = 0x00421210;   // DirectX::CSurface:
 constexpr std::uintptr_t kMemmove = 0x0061e860;            // the game's memmove
 
 constexpr std::int32_t kNoLimit = -1;
-constexpr LONG kMeasureHeight = 10000;
+constexpr std::int32_t kMeasureHeight = 10000;
 constexpr std::uint32_t kStaticTextFont = 5;
 constexpr std::uint32_t kLineSelectFont = 0xacc;
 constexpr std::uint32_t kCalcRect = 0x400;  // DT_CALCRECT
@@ -102,17 +100,17 @@ framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_S
 
 // Purpose: Releases a surface's GDI device context (repeated once when the
 // surface was lost).
-void __fastcall DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, HDC dc) {
+void __fastcall DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, DeviceContext dc) {
     SurfaceReleaseDC(self, dc);
 }
 
 // Purpose: Counts the lines of a text view's text at its width; with a line
 // limit, drops the oldest lines until the text fits it (a log window).
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
-    RECT box{self->client.left, 0, self->client.right, kMeasureHeight};
+    PixelRect box{self->client.left, 0, self->client.right, kMeasureHeight};
     auto* text = &self->text;
     for (;;) {
-        HDC dc = nullptr;
+        DeviceContext dc = nullptr;
         SurfaceGetDC(DialogSurface(), &dc);
         if (g_importSelectObject.get()(dc, Font(kStaticTextFont)) == nullptr) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont, 0);

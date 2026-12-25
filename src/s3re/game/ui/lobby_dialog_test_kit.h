@@ -11,8 +11,9 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
-
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -48,18 +49,18 @@ inline std::uint32_t __cdecl LobbySurfaceStub() {
     Record(0x00416870, 0, nullptr, 0);
     return static_cast<std::uint32_t>(Current().base + kLobbySurface);
 }
-inline std::int32_t __stdcall LobbyGetDCStub(std::uint32_t, HDC* dc) {
+inline std::int32_t __stdcall LobbyGetDCStub(std::uint32_t, DeviceContext* dc) {
     Record(0xc1000044u, 0, nullptr, 0);
     *dc = nullptr;
     return 0;
 }
-inline std::int32_t __stdcall LobbyReleaseDCStub(std::uint32_t, HDC) {
+inline std::int32_t __stdcall LobbyReleaseDCStub(std::uint32_t, DeviceContext) {
     Record(0xc1000068u, 0, nullptr, 0);
     return 0;
 }
 inline std::uint32_t __fastcall LobbyCheckStub(std::uint32_t, void*, std::uint32_t, std::uint32_t) { return 0; }
-inline HGDIOBJ WINAPI LobbySelectObject(HDC, HGDIOBJ) { return reinterpret_cast<HGDIOBJ>(std::uintptr_t{1}); }
-inline BOOL WINAPI LobbyTextMetrics(HDC, TEXTMETRICA* metrics) {
+inline HGDIOBJ WINAPI LobbySelectObject(DeviceContext, HGDIOBJ) { return reinterpret_cast<HGDIOBJ>(std::uintptr_t{1}); }
+inline BOOL WINAPI LobbyTextMetrics(DeviceContext, TEXTMETRICA* metrics) {
     *metrics = TEXTMETRICA{};
     metrics->tmAscent = 11;
     metrics->tmDescent = 3;

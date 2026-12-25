@@ -318,7 +318,7 @@ void CreateMainWindow(ConsoleThreadFields* self) {
     }
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
-    const HWND window = self->main_window->GetHandle();
+    const WindowHandle window = self->main_window->GetHandle();
     S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, cdArgument, window);
 
 }
@@ -339,7 +339,7 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
     self->direct_draw->Connect(nullptr);
-    const HWND window = self->main_window->GetHandle();
+    const WindowHandle window = self->main_window->GetHandle();
     const auto directDraw = [self] {
         return self->direct_draw->directDraw;
     };
@@ -356,10 +356,10 @@ int CatchInputException(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
                                                              kCDirectInputExceptionPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 void TryAcquire(ConsoleThreadFields* self) {
@@ -383,7 +383,7 @@ void CreateMouse(ConsoleThreadFields* self) {
         ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
     }
     self->mouse->Initialize();
-    const HWND window = self->main_window->GetHandle();
+    const WindowHandle window = self->main_window->GetHandle();
     self->mouse->DISetCooperativeLevel(window, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
     self->mouse->DISetProperty(DIPROP_BUFFERSIZE, &bufferSize.diph);
     TryAcquire(self);

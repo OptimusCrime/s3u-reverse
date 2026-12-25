@@ -141,7 +141,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x005df950, PrivateC
 S3RE_CODE_CONSTANT std::uintptr_t kAnswerPlayer = S3RE_CODE(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer);      // Lobby::CLobbyProtocol::AnswerPlayer
 S3RE_CODE_CONSTANT std::uintptr_t kImageListConstruct = S3RE_CODE(0x005ebf50, Lobby_CLMGetImageList_Construct);  // Lobby::CLMGetImageList::CLMGetImageList(group id)
 S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);      // Lobby::CLMGeneric::~CLMGeneric
-S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendMessage);         // Lobby::CLobbyProtocol::SendMessage (to, message, 0)
+S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage);         // Lobby::CLobbyProtocol::SendProtocolMessage (to, message, 0)
 constexpr std::uintptr_t kStatusConstruct = 0x005dc820;     // CStatusMessage(category, code, value)
 constexpr std::uintptr_t kStatusAppend = 0x005dfef0;        // WCValSList<CStatusMessage>::append
 constexpr std::uint32_t kInsertPositionMode = 3;    // the groups' slot 3: where a group goes
@@ -266,7 +266,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
         framework::CLMGeneric* const made = S3RE_CALL(kImageListConstruct, Lobby_CLMGetImageList_Construct)(
             request.get(), nullptr, message->DwordAt4());
         c.Push(MessageUnwind(), request.get());
-        session->connection->SendMessage(session->server, made, 0);
+        session->connection->SendProtocolMessage(session->server, made, 0);
         c.Pop();
         request->Destroy();
     }

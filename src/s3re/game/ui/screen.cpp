@@ -12,7 +12,7 @@
 //   0x18-byte link from the list's allocator (+0x10, called with ECX =
 //   0x18) or operator new; next = 0, the 5 message dwords copied. EAX = the
 //   link (0 when out of memory).
-// CScreen::PostMessage (0x00417fa0, vtable slot 31): (message by value) ret
+// CScreen::QueueMessage (0x00417fa0, vtable slot 31): (message by value) ret
 //   0x14: the queue is at this - 0x1c: NewLink, WCIsvList::insert 0x60b430
 //   and the queue's last link (+8) = the new link; EAX = insert's. Out of
 //   memory: the queue's error handler 0x59f200 (an empty function); EAX =
@@ -37,8 +37,6 @@
 #include "watcom/error_hook.h"
 #include "watcom/isv_slist.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -47,8 +45,8 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kAllExceptions = 127;
-constexpr LONG kScreenWidth = 800;   // a screen's rect: the menu resolution
-constexpr LONG kScreenHeight = 600;
+constexpr std::int32_t kScreenWidth = 800;   // a screen's rect: the menu resolution
+constexpr std::int32_t kScreenHeight = 600;
 constexpr std::uint32_t kLinkBytes = sizeof(ui::MessageLink);
 constexpr std::uintptr_t kNewLink = 0x00429900;               // WCValSList<MsgConsole>::NewLink (ours)
 
@@ -59,7 +57,7 @@ using ui::MessageLink;
 
 namespace {
 
-constexpr RECT kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
+constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 
 }  // namespace
 
@@ -96,7 +94,7 @@ watcom::SLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, 
 }
 
 // Purpose: Queues a UI message on a screen (handled on its next update).
-std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
+std::uint32_t __fastcall CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
     watcom::IsvSList* const queue = screen->messages.get();
     watcom::SLink* const link = S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message);
@@ -113,7 +111,7 @@ using ScreenConstructFn = decltype(&CScreen_Construct);
 S3RE_HOOK(0x00417d10, CScreen_Construct, ScreenConstructFn, Original_CScreen_Construct, CScreen_Construct);
 using NewLinkFn = decltype(&MsgConsoleList_NewLink);
 S3RE_HOOK(0x00429900, MsgConsoleList_NewLink, NewLinkFn, Original_MsgConsoleList_NewLink, MsgConsoleList_NewLink);
-using PostMessageFn = decltype(&CScreen_PostMessage);
-S3RE_HOOK(0x00417fa0, CScreen_PostMessage, PostMessageFn, Original_CScreen_PostMessage, CScreen_PostMessage);
+using PostMessageFn = decltype(&CScreen_QueueMessage);
+S3RE_HOOK(0x00417fa0, CScreen_QueueMessage, PostMessageFn, Original_CScreen_QueueMessage, CScreen_QueueMessage);
 
 }  // namespace s3re::game

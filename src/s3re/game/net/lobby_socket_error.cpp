@@ -56,7 +56,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/virtual_base.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -78,7 +80,6 @@ std::int32_t __fastcall String_CompareChars(const String* self, void* edx, std::
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-
 
 namespace {
 

@@ -4,15 +4,15 @@
 // and for the landscape (CLandscapeSurface::blit).
 #pragma once
 
-#include <cstdint>
+#include "system/geometry.h"
 
-struct tagRECT;
+#include <cstdint>
 
 namespace s3re::game::framework {
 
 struct CSimpleSurface;
 
 using SurfaceCopyFn = std::uint32_t(__fastcall*)(CSimpleSurface* src, CSimpleSurface* dst, std::uint32_t count,
-                                                 const tagRECT* srcRects, const tagRECT* dstRects);
+                                                 const PixelRect* srcRects, const PixelRect* dstRects);
 
 }  // namespace s3re::game::framework

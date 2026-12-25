@@ -63,7 +63,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -124,10 +126,10 @@ int CatchSocketError(msvc6::Thrown info, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCSocketErrorPointer,
                                                              ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // The catch blocks' body: the error reported to the session and deleted,

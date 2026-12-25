@@ -55,7 +55,9 @@
 #include "test/scene.h"
 #include "thirdparty/paintlib_layout.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -142,7 +144,7 @@ int CopyTextException(msvc6::Thrown record, CaughtText* out) {
 #endif
         S3RE_CALL(fn::kTextExceptionCopy, thirdparty::CTextException_CopyConstruct)(out->copy.get(), nullptr, text);
     }
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 std::uint16_t Pixel16(const std::uint8_t* bgra, bool is565) {

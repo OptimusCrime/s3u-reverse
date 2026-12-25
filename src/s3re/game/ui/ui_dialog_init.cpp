@@ -27,10 +27,11 @@
 //   g_dialogFonts: all 14 the normal font, then [3] and [6] the bold one,
 //   [7] and [11] the larger, [9] the largest. The colour table: all 14
 //   0x00dcff, then [7], [9], [12] 0x1a5cf9, [8], [11], [13] 0, [10]
-//   0x410c01. The pen = CreatePen(PS_SOLID, 2, 0x00dcff) -> g_dialogPen and
+//   0x410c01. The pen = CreatePen(kPenSolid, 2, 0x00dcff) -> g_dialogPen and
 //   EAX.
 
 #include "game/call.h"
+#include "system/fonts.h"
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -47,8 +48,6 @@
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
-
-#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -90,12 +89,13 @@ constexpr std::uintptr_t kVectorErrorHook = 0x0059f200;  // the containers' erro
 
 constexpr std::size_t kDescPixelFormat = 0x48;       // DDSURFACEDESC::ddpfPixelFormat
 constexpr int kLogPixelsY = 90;                      // GetDeviceCaps(LOGPIXELSY)
+constexpr std::int32_t kPenSolid = 0;                // CreatePen(PS_SOLID)
 constexpr int kDefaultGuiFont = 17;                  // GetStockObject(DEFAULT_GUI_FONT)
 constexpr std::uint32_t kLineDefaultFont = 0x1e0;
 constexpr std::uint32_t kJapanese = 7;               // GameConfig::Dword28 for SHIFTJIS_CHARSET
 constexpr std::uint8_t kShiftJisCharset = 0x80;
 constexpr std::uint8_t kDefaultCharset = 1;
-constexpr LONG kBold = 700;
+constexpr std::int32_t kBold = 700;
 constexpr std::int32_t kLargeScale = 18;    // the third font: FontSize * 18 / 15
 constexpr std::int32_t kLargestScale = 24;  // the fourth: FontSize * 24 / 15
 constexpr std::int32_t kScaleBase = 15;
@@ -177,7 +177,7 @@ void AppendInlined(FontVector* fonts, void* font) {
 // A font, or the default font after a log line when it fails; `append` puts
 // a created font into the font vector.
 template <typename Append>
-void* CreateFont(const LOGFONTA* font, void* defaultFont, Append append) {
+void* CreateFont(const FontDescription* font, void* defaultFont, Append append) {
     void* const handle = g_importCreateFontIndirectA.get()(font);
     if (handle == nullptr) {
         GameDebugLog(texts::kDlgFontFailed);
@@ -211,7 +211,7 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     ddraw::GetSurfaceDescChecked(dialogSurface, &desc);
     std::memcpy(&g_dialogPixelFormat, &desc.pixel_format, sizeof(desc.pixel_format));
 
-    HDC dc = nullptr;
+    DeviceContext dc = nullptr;
     SurfaceGetDC(dialogSurface, &dc);
     g_importGetDeviceCaps.get()(dc, kLogPixelsY);
     SurfaceReleaseDC(dialogSurface, dc);
@@ -224,16 +224,16 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     // The face name is a strcpy of any length, as the original's (which
     // would run past the LOGFONTA on its stack too); ours has room after it.
     struct {
-        LOGFONTA font;
+        FontDescription font;
         char overflow[256];
     } logFont{};
-    LOGFONTA& font = logFont.font;
+    FontDescription& font = logFont.font;
     String name;
     String* copy =
         Config()->FontName(&name);
     S3RE_TRY {
         const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
-        std::memcpy(font.lfFaceName, text, msvc6::detail::Length(text) + 1);
+        std::memcpy(font.face, text, msvc6::detail::Length(text) + 1);
         name.Erase(0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
@@ -242,9 +242,9 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     } S3RE_END;
     name.Tidy(1);
 
-    font.lfHeight = static_cast<LONG>(
+    font.height = static_cast<std::int32_t>(
         Config()->FontSize());
-    font.lfCharSet =
+    font.char_set =
         Config()->Dword28() == kJapanese
             ? kShiftJisCharset
             : kDefaultCharset;
@@ -252,15 +252,15 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
     }
-    font.lfWeight = kBold;
+    font.weight = kBold;
     void* const bold = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
-    font.lfHeight = Scaled(Config()->FontSize(), kLargeScale);
+    font.height = Scaled(Config()->FontSize(), kLargeScale);
     void* const large = CreateFont(&font, defaultFont, &AppendCalled);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
-    font.lfHeight = Scaled(Config()->FontSize(), kLargestScale);
+    font.height = Scaled(Config()->FontSize(), kLargestScale);
     void* const largest =
         CreateFont(&font, defaultFont, [](void* handle) { AppendInlined(Fonts(), handle); });
     g_dialogFonts[kLargestSlot] = largest;
@@ -275,7 +275,7 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     g_dialogColors[10] = kColour10;
     g_dialogColors[12] = kHighlight;
     g_dialogColors[13] = 0;
-    void* const pen = g_importCreatePen.get()(PS_SOLID, kPenWidth, kDefaultColour);
+    void* const pen = g_importCreatePen.get()(kPenSolid, kPenWidth, kDefaultColour);
     g_dialogPen = pen;
     return pen;
 }
@@ -330,16 +330,16 @@ std::int32_t __stdcall GetSurfaceDescStub(std::uint32_t self, std::uint8_t* desc
     return kResults[g_script->Below(4)];
 }
 
-std::int32_t __stdcall GetDCStub(std::uint32_t self, HDC* dc) {
+std::int32_t __stdcall GetDCStub(std::uint32_t self, DeviceContext* dc) {
     const std::uint32_t args[1] = {self};
     kit::Record(kGetDCId, 0, args, 1, false);
-    *dc = reinterpret_cast<HDC>(static_cast<std::uintptr_t>(0xdc000000u + g_script->Below(0x10000)));
+    *dc = reinterpret_cast<DeviceContext>(static_cast<std::uintptr_t>(0xdc000000u + g_script->Below(0x10000)));
     static const std::int32_t kResults[] = {0, 0, 0, kWasStillDrawing, kSurfaceLost,
                                             static_cast<std::int32_t>(0x88760005)};
     return kResults[g_script->Below(6)];
 }
 
-std::int32_t __stdcall ReleaseDCStub(std::uint32_t self, HDC dc) {
+std::int32_t __stdcall ReleaseDCStub(std::uint32_t self, DeviceContext dc) {
     const std::uint32_t args[2] = {self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dc))};
     kit::Record(kReleaseDCId, 0, args, 2, false);
     return g_script->Chance(1, 2) ? 0 : kSurfaceLost;

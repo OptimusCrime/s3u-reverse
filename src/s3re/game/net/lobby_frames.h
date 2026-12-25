@@ -42,8 +42,6 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <type_traits>

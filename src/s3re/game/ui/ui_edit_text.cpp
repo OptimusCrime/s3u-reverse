@@ -300,7 +300,7 @@ struct UnwindDestroy {
 void DestroyNarrow(msvc6::String* s) { s->Destroy(); }
 
 // How many characters of text[first..] fit the width (0x4197c8..0x41998d).
-std::int32_t FittingChars(HDC dc, const WString& text, std::int32_t width, std::uint32_t first,
+std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t width, std::uint32_t first,
                           WString* visible, msvc6::String* draw) {
     visible->Tidy(0);
     AssignSubstr(visible, &text, first, 0xffffffffu);
@@ -314,7 +314,7 @@ std::int32_t FittingChars(HDC dc, const WString& text, std::int32_t width, std::
         return 0;
     }
     std::int32_t fit = 0;
-    SIZE size;
+    PixelSize size;
     if (g_importGetTextExtentExPointA.get()(dc, ui::gdi::Chars(*draw), static_cast<std::int32_t>(draw->len), width,
                                             &fit, nullptr, &size) == 0) {
         ui::gdi::ThrowVerify(texts::kGetTextExtentExPoint, kLineExtent, 0);
@@ -328,7 +328,7 @@ std::int32_t FittingChars(HDC dc, const WString& text, std::int32_t width, std::
 // in steps of three characters.
 void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
-    HDC dc = nullptr;
+    DeviceContext dc = nullptr;
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
     while (surface->DDGetDC(&dc) != 0) {
     }
@@ -344,7 +344,7 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     if (self->text.len == 0) {
         first = 0;
     } else {
-        const RECT& rect = self->Element()->rect;
+        const PixelRect& rect = self->Element()->rect;
         bool again = true;
         while (again) {
             WString visible;
@@ -379,8 +379,8 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
 // (as '*' for a password), and the cursor line while it has the focus.
-void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*, framework::CSurface* surface, const RECT* area,
-                                           const RECT* b) {
+void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*, framework::CSurface* surface, const PixelRect* area,
+                                           const PixelRect* b) {
     using namespace ui::gdi;
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     const std::uint8_t areaByte = msvc6::AllocatorByteFrom(area);
@@ -408,7 +408,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
 
     edit->CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = edit->Element();
-    const HDC dc = GetClippedDC(element, surface, *area);
+    const DeviceContext dc = GetClippedDC(element, surface, *area);
     if (g_importSelectObject.get()(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont, areaByte);
     }
@@ -418,14 +418,14 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode, areaByte);
     }
-    g_importDrawTextA.get()(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<RECT*>(area),
+    g_importDrawTextA.get()(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<PixelRect*>(area),
                             kEditFormat);
 
     if (edit->Element()->has_focus != 0) {
         const std::uint32_t before = edit->cursor - edit->first_visible;
         msvc6::String head;
         head.FromSubstr(&shown, 0, before, &areaByte);
-        SIZE extent;
+        PixelSize extent;
         const std::uint32_t count = edit->cursor - edit->first_visible;
         const int measured =
             g_importGetTextExtentPoint32A.get()(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
@@ -442,7 +442,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
             ThrowVerify(texts::kSelectPen, kLineSelectPen, areaByte);
         }
         const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area->left) +
-                                                 static_cast<std::uint32_t>(extent.cx) + kCursorGap);
+                                                 static_cast<std::uint32_t>(extent.width) + kCursorGap);
         if (g_importMoveToEx.get()(dc, x, area->top, nullptr) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineMoveTo, areaByte);
         }

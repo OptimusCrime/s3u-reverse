@@ -82,7 +82,7 @@ void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage*
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
@@ -124,7 +124,7 @@ constexpr std::uintptr_t kCompareString = 0x00441690;     // std::string::compar
 constexpr std::uintptr_t kFindText = 0x005d0690;          // std::string::find(const char*, pos)
 constexpr std::uintptr_t kWhisperConstruct = 0x005e2ad0;  // Lobby::CLMChatMessage2
 S3RE_CODE_CONSTANT std::uintptr_t kCommandConstruct = S3RE_CODE(0x005e2c80, Lobby_CLMChatCommand_Construct);  // Lobby::CLMChatCommand
-S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendMessage);       // Lobby::CLobbyProtocol::SendMessage
+S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage);       // Lobby::CLobbyProtocol::SendProtocolMessage
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
 S3RE_CODE_CONSTANT std::uintptr_t kMessageDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
@@ -406,7 +406,7 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
                                                             own, Message(), kWhisperFlag);
     c_.Push(MessageUnwind(), message);
     lobby::SocketAddress* const address = PlayerAt(i)->GetAddress();
-    session_->connection->SendMessage(address, made, kSendDirect);
+    session_->connection->SendProtocolMessage(address, made, kSendDirect);
     c_.Pop();
     message->Destroy();
     String* const first = At(w.lineFirst);
@@ -508,7 +508,7 @@ void Command::SendCommand() {
         kCommandConstruct, Lobby_CLMChatCommand_Construct)(message, nullptr,
                                                            group_->GetId(), text_, 0);
     c_.Push(MessageUnwind(), message);
-    session_->connection->SendMessage(session_->server, made, kSendServer);
+    session_->connection->SendProtocolMessage(session_->server, made, kSendServer);
     c_.Pop();
     message->Destroy();
 }

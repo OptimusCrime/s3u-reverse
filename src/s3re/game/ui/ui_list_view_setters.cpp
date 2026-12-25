@@ -85,8 +85,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -312,7 +310,7 @@ void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, ui::CScreenE
 // Purpose: Places every cell of a list view at its column and line.
 std::uint32_t __fastcall CListView_LayoutCells(ui::CListView* self, void*) {
     for (std::uint32_t line = 0; line < self->lines.length; ++line) {
-        RECT rect;
+        PixelRect rect;
         rect.top = LineChecked(self, line).y;
         const ListLine& entry = LineChecked(self, line);
         rect.bottom = LineChecked(self, line).height + entry.y;
@@ -337,7 +335,7 @@ std::uint32_t __fastcall CListView_OnLButtonDown(ui::ElementThis<ui::CListView>*
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     self->CControl::OnLButtonDown(message);
-    if (PtInRect(&self->client, POINT{x, y}) == 0) {
+    if (!PointInside(self->client, PixelPoint{x, y})) {
         return 0;
     }
     const std::uint32_t line = LineAt(self, y);
@@ -372,7 +370,7 @@ std::uint32_t __fastcall CListView_OnMessage13(ui::ElementThis<ui::CListView>* e
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
     S3RE_CALL(kElementOnMessage13, CScreenElement_OnLButtonDown)(self->Element(), nullptr, message);
-    if (PtInRect(&self->client, POINT{x, y}) == 0) {
+    if (!PointInside(self->client, PixelPoint{x, y})) {
         return result;
     }
     const std::uint32_t line = LineAt(self, y);

@@ -102,7 +102,7 @@ constexpr std::uint32_t kDefaultTimeout = 2;
 constexpr std::uint32_t kDefaultNgoMinutes = 60;
 constexpr std::uint32_t kInitialTeamCount = 2;
 constexpr std::uint32_t kUpDownMax = 20;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The game name gets "' game" after an 's', else "'s game" (0x485162).
 void AppendGameSuffix(msvc6::String* name) {

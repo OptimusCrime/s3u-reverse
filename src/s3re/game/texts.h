@@ -914,7 +914,7 @@ S3RE_TEXT(kSettlerTodoLog, 0x6a0060, "art %u, owner %u, todo %u, todocount %u");
 S3RE_TEXT(kSuspiciousTodoCountLog, 0x6a0088, "extrem verd\344chtiger todocount");
 
 // ------------------------------------------------------------ wip/dialog-r8 batch
-// Dirk\dialog.cpp (CScreenElement::PostMessage's assert).
+// Dirk\dialog.cpp (CScreenElement::QueueMessage's assert).
 S3RE_TEXT(kNotConnectedToScreen, 0x697730, "Not connected to screen");
 // ------------------------------------------------------------ wip/console-r8 batch
 S3RE_TEXT(kNetSendSlotInfosRequested, 0x699678, "NET: SendSlotInfos requested");

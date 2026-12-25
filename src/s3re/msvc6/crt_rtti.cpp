@@ -47,6 +47,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/exception.h"
 #ifdef _WIN64
 #include "msvc6/not_in_64bit.h"
@@ -55,7 +56,9 @@
 #include "msvc6/throw.h"
 #include "test/difftest.h"
 
+#ifndef _WIN64
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -195,7 +198,7 @@ bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* l
 
 #ifndef _WIN64
 int IsAccessViolation(unsigned long code) {
-    return code == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH;
+    return code == EXCEPTION_ACCESS_VIOLATION ? kCaught : kNotCaught;
 }
 
 // 0x61fa2e..0x61fad4: the body of __RTDynamicCast's __try.

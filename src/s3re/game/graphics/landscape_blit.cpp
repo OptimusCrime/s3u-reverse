@@ -41,7 +41,7 @@ constexpr std::uint32_t kBottomBand = 40;    // pixels at the bottom of the surf
 constexpr std::size_t kMaxRects = 4;
 
 // A RECT from the unsigned pixel positions of the computation below.
-RECT Rect(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom) {
+PixelRect Rect(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom) {
     return {static_cast<LONG>(left), static_cast<LONG>(top), static_cast<LONG>(right), static_cast<LONG>(bottom)};
 }
 
@@ -84,8 +84,8 @@ void __fastcall CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* 
     const std::uint32_t width = right - left;
     const std::uint32_t height = bottom - top;
 
-    RECT source[kMaxRects] = {};
-    RECT destination[kMaxRects] = {};
+    PixelRect source[kMaxRects] = {};
+    PixelRect destination[kMaxRects] = {};
     source[0] = Rect(left, top, right, bottom);
     destination[0] = Rect(sidebar, originY, sidebar + width, originY + height);
     std::uint32_t count = 1;

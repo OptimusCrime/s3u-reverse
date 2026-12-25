@@ -32,8 +32,6 @@
 #include "watcom/value_vectors.h"
 #include "watcom/vector_lifetime.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>

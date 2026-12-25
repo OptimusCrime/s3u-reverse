@@ -60,8 +60,6 @@
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 

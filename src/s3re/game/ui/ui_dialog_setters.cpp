@@ -87,7 +87,7 @@
 //     ret 8: the interface's ReleaseDC (COM slot 0x68), CheckResult(hr,
 //     "CSurface::DDReleaseDC"); if that gives DDERR_SURFACELOST once more
 //     (ReleaseDC, CheckResult). EAX = the last CheckResult's.
-//   CScreenElement::PostMessage (0x004160f0; slot 31): (message by value)
+//   CScreenElement::QueueMessage (0x004160f0; slot 31): (message by value)
 //     ret 0x14: the parent (+0x18) element part's slot 31 with the message;
 //     no parent: Win32::ThrowAssertmentFailed 0x6119b0("Not connected to
 //     screen", dialog.cpp, 434). EAX = the call's.
@@ -398,7 +398,7 @@ std::uint32_t __fastcall CFunctor2_Invoke(ui::CFunctor2<ui::CScreenElement*, std
 }
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
-std::uint32_t __fastcall CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, const RECT* /*rect*/,
+std::uint32_t __fastcall CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, const PixelRect* /*rect*/,
                                              const std::int32_t* /*delta*/) {
     return ui::ObjectFromElement<ui::CListView>(self)->UpdateScrollBar();
 }
@@ -496,14 +496,14 @@ std::int32_t __fastcall CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, v
 }
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
-std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, void*, Message message) {
+std::uint32_t __fastcall CScreenElement_QueueMessage(ui::CScreenElement* self, void*, Message message) {
     const auto* const parent = self->parent;
     if (parent == nullptr) {
         S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kNotConnectedToScreen, texts::kDialogFile,
                                                             kPostMessageLine);
         return 0;  // (not reached: it throws)
     }
-    return parent->Element()->PostMessage(message);
+    return parent->Element()->QueueMessage(message);
 }
 
 using GetFn = decltype(&CScreen_GetScreen);
@@ -557,8 +557,8 @@ S3RE_HOOK(0x00419ae0, DirectX_CSurface_DDGetDC, decltype(&DirectX_CSurface_DDGet
 using ReleaseDCFn = decltype(&CScreenElement_ReleaseDC);
 S3RE_HOOK(0x00416080, CScreenElement_ReleaseDC, ReleaseDCFn, Original_CScreenElement_ReleaseDC,
           CScreenElement_ReleaseDC);
-S3RE_HOOK(0x004160f0, CScreenElement_PostMessage, decltype(&CScreenElement_PostMessage), Original_CScreenElement_PostMessage,
-          CScreenElement_PostMessage);
+S3RE_HOOK(0x004160f0, CScreenElement_QueueMessage, decltype(&CScreenElement_QueueMessage), Original_CScreenElement_QueueMessage,
+          CScreenElement_QueueMessage);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -897,14 +897,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             for (auto& w : ui::MessageWords(m)) {
                 w = Arg(r);
             }
-            return resultOf(base, Original_CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m));
+            return resultOf(base, Original_CScreenElement_QueueMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             Message m{};
             for (auto& w : ui::MessageWords(m)) {
                 w = Arg(r);
             }
-            return resultOf(base, CScreenElement_PostMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m));
+            return resultOf(base, CScreenElement_QueueMessage(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, m));
         });
 }
 

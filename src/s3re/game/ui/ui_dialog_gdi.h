@@ -24,8 +24,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/string.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::game {
@@ -39,8 +37,8 @@ std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSur
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
 void* __stdcall Dialog_Font(std::uint32_t index);
 // ui/ui_text_draws.cpp
-HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
-                                           std::int32_t top, std::int32_t right, std::int32_t bottom);
+DeviceContext __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
+                                                     std::int32_t top, std::int32_t right, std::int32_t bottom);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::gdi {
@@ -75,12 +73,12 @@ inline void* Font(std::uint32_t index) { return S3RE_CALL(kDialogFont, Dialog_Fo
 inline std::uint32_t Color(std::uint32_t index) { return S3RE_CALL(kDialogColor, Dialog_Color)(index); }
 
 // IDirectDrawSurface::GetDC until it works (ddraw::GetDCChecked).
-inline void SurfaceGetDC(CSurface* surface, HDC* dc) { ddraw::GetDCChecked(surface, dc); }
+inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChecked(surface, dc); }
 
 // ReleaseDC, checked (CScreenElement::ReleaseDC's code, inlined).
-inline std::int32_t SurfaceReleaseDC(CSurface* surface, HDC dc) { return ddraw::ReleaseDCChecked(surface, dc); }
+inline std::int32_t SurfaceReleaseDC(CSurface* surface, DeviceContext dc) { return ddraw::ReleaseDCChecked(surface, dc); }
 
-inline HDC GetClippedDC(ui::CScreenElement* element, CSurface* surface, const RECT& clip) {
+inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface, const PixelRect& clip) {
     return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(element, nullptr, surface, clip.left, clip.top,
                                                                  clip.right, clip.bottom);
 }

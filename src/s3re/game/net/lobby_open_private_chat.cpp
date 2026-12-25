@@ -81,7 +81,7 @@ struct String;
 
 namespace s3re::game {
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*);             // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
@@ -110,7 +110,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kInfoDestroy = S3RE_CODE(0x00455170, DestroySt
 S3RE_CODE_CONSTANT std::uintptr_t kAddGroupConstruct = S3RE_CODE(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct);  // Lobby::CLMAddGroupToGroup (8 arguments)
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);     // the message's destructor (the EH map's)
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
+constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendProtocolMessage
 constexpr std::uintptr_t kChatConstruct = 0x005dc570;     // LobbyClient::CPrivateChat::CPrivateChat_5dc570
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);       // LobbyClient::CPrivateChat::~CPrivateChat
 constexpr std::uintptr_t kChatsInsertAt = 0x005df950;     // WCValOrderedVector<CPrivateChat>::InsertAt
@@ -200,7 +200,7 @@ void SendOpenMessage(Cleanups& c, OpenPrivateChatFrame* frame, LobbySession* ses
     framework::CLMGeneric* const made = S3RE_CALL(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct)(
         message, nullptr, group->GetId(), 0, third, second, first, a3, kMessageNoTarget, madeInfo);
     c.Push(MessageUnwind(), message);
-    session->connection->SendMessage(peer, made, 0);
+    session->connection->SendProtocolMessage(peer, made, 0);
     c.Pop();
     message->Destroy();
     c.Pop();

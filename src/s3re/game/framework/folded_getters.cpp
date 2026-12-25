@@ -121,7 +121,7 @@ S3RE_HOOK(0x00618250, Folded_GetMember4, decltype(&Folded_GetMember4), Original_
 // +4 is a handle or a pointer (S3RE_FOLDED, game/call.h; the methods
 // GetHandle / GetData of class_methods.py's SHARED_GETTERS):
 // Purpose: A window's handle (CWindowBase +4).
-HWND __fastcall CWindowBase_GetHandle(const framework::CWindowBase* self, void*) {
+WindowHandle __fastcall CWindowBase_GetHandle(const framework::CWindowBase* self, void*) {
     return self->window;
 }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CWindowBase_GetHandle);

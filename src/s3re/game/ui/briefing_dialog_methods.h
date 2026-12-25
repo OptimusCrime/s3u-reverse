@@ -12,7 +12,7 @@ namespace s3re::game {
 
 s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, const s3re::msvc6::String* text, const s3re::msvc6::String* title, std::uint32_t mostDerived);
 void __fastcall CBriefingDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void* edx);
-std::uint32_t __fastcall CBriefingDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
+std::uint32_t __fastcall CBriefingDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
 
 }  // namespace s3re::game
 
@@ -24,7 +24,7 @@ __forceinline s3re::game::CBriefingDialog* CBriefingDialog::Construct(s3re::game
 __forceinline void CBriefingDialog::Destroy() {
     return S3RE_CALL(0x0049b1c0, CBriefingDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CBriefingDialog::Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b) {
+__forceinline std::uint32_t CBriefingDialog::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
     return S3RE_CALL(0x0047a0c0, CBriefingDialog_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, a, b);
 }
 

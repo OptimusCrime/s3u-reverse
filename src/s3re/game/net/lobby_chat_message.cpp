@@ -21,8 +21,6 @@
 #include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -40,7 +38,6 @@ lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_ConstructFull(s3re::game
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void* edx);
 
 namespace {
-
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }

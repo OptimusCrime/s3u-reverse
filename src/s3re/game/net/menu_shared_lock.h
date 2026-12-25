@@ -7,8 +7,6 @@
 #include "game/net/menu_shared_layout.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <type_traits>
 

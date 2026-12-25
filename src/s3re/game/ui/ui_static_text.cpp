@@ -48,8 +48,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -81,7 +79,7 @@ using ui::CStaticText;
 
 using SetFontTypeFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const PixelRect* rect, const String* text,
                                        std::uint32_t font);
 void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
@@ -106,7 +104,7 @@ using StaticTextCtorFn = decltype(&CStaticText_Construct);
 S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticText_Construct,
           CStaticText_Construct);
 
-ui::CStaticText::CStaticText(const RECT* place, const String* label, std::uint32_t font) : CStaticControl(place) {
+ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
     S3RE_ORIGINAL_VTABLE(this, kCStaticText);
     unk20 = 0;
     const auto allocator = msvc6::AllocatorByteFrom(place);
@@ -118,12 +116,12 @@ ui::CStaticText::CStaticText(const RECT* place, const String* label, std::uint32
 }
 
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
-ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const RECT* rect, const String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const PixelRect* rect, const String* text,
                                        std::uint32_t font) {
     return ::new (self) CStaticText(rect, text, font);
 }
 
-ui::CStaticText::CStaticText(const RECT* place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
+ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
     S3RE_ORIGINAL_VTABLE(this, kCStaticText);
     unk20 = 0;
     EmptyString(text, msvc6::AllocatorByteFrom(place));
@@ -136,7 +134,7 @@ ui::CStaticText::CStaticText(const RECT* place, std::uint32_t textId, std::uint3
 }
 
 // Purpose: Builds a text label showing a text from the game's text table.
-ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t font) {
     return ::new (self) CStaticText(rect, textId, font);
 }
@@ -211,7 +209,7 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
     constexpr std::size_t kGuard = 8, kObject = sizeof(CStaticText);
     std::uint8_t a[kGuard * 2 + kObject], b[sizeof(a)];
     char text[64];
-    RECT rects[4];
+    PixelRect rects[4];
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : ctx.rng().Below(60);
         for (std::uint32_t k = 0; k < length; ++k) {
@@ -223,7 +221,7 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
         String textA = MakeText(length, count, text, none);
         String textB = MakeText(length, count, text, none);
         ctx.rng().Fill(rects, sizeof(rects));
-        const RECT* rect = &rects[ctx.rng().Below(4)];
+        const PixelRect* rect = &rects[ctx.rng().Below(4)];
         const std::uint32_t font = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
         const std::uint32_t style = ctx.rng().Next32();
         ctx.rng().Fill(a, sizeof(a));
@@ -255,7 +253,7 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn 
     }
 }
 
-ui::CStaticText* __fastcall WrongStaticText(ui::CStaticText* self, void* edx, const RECT* rect, const String* text, std::uint32_t font) {
+ui::CStaticText* __fastcall WrongStaticText(ui::CStaticText* self, void* edx, const PixelRect* rect, const String* text, std::uint32_t font) {
     CStaticText_Construct(self, edx, rect, text, font);
     self->text.allocator = 0;  // wrong: allocator byte not taken from the rectangle's address
     return self;

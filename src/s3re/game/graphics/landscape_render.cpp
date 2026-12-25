@@ -56,8 +56,6 @@
 #include "hooks.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 

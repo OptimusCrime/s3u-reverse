@@ -27,6 +27,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "host/host_mode.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/host_crt.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -92,7 +93,7 @@ void CallTerminateHandler(TerminateHandlerFn handler) {
 #else
     __try {
         handler();
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } __except (kCaught) {
     }
 #endif
 }

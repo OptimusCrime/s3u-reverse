@@ -28,7 +28,9 @@
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

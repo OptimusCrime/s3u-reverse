@@ -38,7 +38,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -65,10 +67,10 @@ int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caug
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // 0x42cdd2..0x42cdde: the wait; a CDirectDrawException turns the option off.
@@ -86,7 +88,7 @@ std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
         return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(self->primary_surface, nullptr, 0);
     }
-    const RECT rect{0, 0, g_displayWidth, g_displayHeight};
+    const PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {
         WaitForVerticalBlank(self);
     }
@@ -131,8 +133,8 @@ std::uint32_t Rel(const void* p) {
     return p == nullptr ? 0 : reinterpret_cast<std::uint32_t>(p) - g_flipBase;
 }
 
-std::uint32_t __fastcall RecordFlip(framework::CSimpleSurface* destination, framework::CSimpleSurface* source, std::uint32_t count, const RECT* sourceRects,
-                                    const RECT* destinationRects) {
+std::uint32_t __fastcall RecordFlip(framework::CSimpleSurface* destination, framework::CSimpleSurface* source, std::uint32_t count, const PixelRect* sourceRects,
+                                    const PixelRect* destinationRects) {
     g_flipLog->insert(g_flipLog->end(), {0xf11b, Rel(destination), Rel(source), count,
                                          static_cast<std::uint32_t>(sourceRects == destinationRects)});
     const auto* r = reinterpret_cast<const std::uint32_t*>(sourceRects);

@@ -159,7 +159,7 @@ s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::So
 }
 
 // Purpose: Sets the port of a lobby socket address (host order in).
-void __fastcall Lobby_CSocketAddress_SetPort(lobby::SocketAddress* self, void*, std::uint32_t port) {
+void __fastcall Lobby_CSocketAddress_SetPortNumber(lobby::SocketAddress* self, void*, std::uint32_t port) {
     const std::uint32_t network = Lobby_Winsock_htons(port);
     self->port = static_cast<std::uint16_t>(network);
 }
@@ -297,8 +297,8 @@ S3RE_HOOK(0x005ecd00, Lobby_CSocketAddress_ConstructFromSockAddr, decltype(&Lobb
           Original_Lobby_CSocketAddress_ConstructFromSockAddr, Lobby_CSocketAddress_ConstructFromSockAddr);
 S3RE_HOOK(0x005ecd50, Lobby_CSocketAddress_Copy, decltype(&Lobby_CSocketAddress_Copy), Original_Lobby_CSocketAddress_Copy,
           Lobby_CSocketAddress_Copy);
-S3RE_HOOK(0x005ecec0, Lobby_CSocketAddress_SetPort,decltype(&Lobby_CSocketAddress_SetPort), Original_Lobby_CSocketAddress_SetPort,
-          Lobby_CSocketAddress_SetPort);
+S3RE_HOOK(0x005ecec0, Lobby_CSocketAddress_SetPortNumber,decltype(&Lobby_CSocketAddress_SetPortNumber), Original_Lobby_CSocketAddress_SetPortNumber,
+          Lobby_CSocketAddress_SetPortNumber);
 S3RE_HOOK(0x005ed200, Lobby_CSocketAddress_GetSockAddr, decltype(&Lobby_CSocketAddress_GetSockAddr), Original_Lobby_CSocketAddress_GetSockAddr,
           Lobby_CSocketAddress_GetSockAddr);
 S3RE_HOOK(0x005ed1d0, Lobby_CSocketAddress_CopySockAddr, decltype(&Lobby_CSocketAddress_CopySockAddr), Original_Lobby_CSocketAddress_CopySockAddr,
@@ -516,7 +516,7 @@ std::uint32_t CallCopy(bool o, void* obj, const void* other, std::uint32_t, std:
     return U(Pick<decltype(&Lobby_CSocketAddress_Copy)>(o, Original_Lobby_CSocketAddress_Copy, &Lobby_CSocketAddress_Copy)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, reinterpret_cast<const s3re::game::lobby::SocketAddress*>(other)));
 }
 std::uint32_t CallSetPort(bool o, void* obj, const void*, std::uint32_t a, std::uint32_t) {
-    Pick<decltype(&Lobby_CSocketAddress_SetPort)>(o, Original_Lobby_CSocketAddress_SetPort, &Lobby_CSocketAddress_SetPort)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, a);
+    Pick<decltype(&Lobby_CSocketAddress_SetPortNumber)>(o, Original_Lobby_CSocketAddress_SetPortNumber, &Lobby_CSocketAddress_SetPortNumber)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, a);
     return 0;
 }
 std::uint32_t CallGetSockAddr(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {

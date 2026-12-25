@@ -60,8 +60,6 @@
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -333,7 +331,6 @@ void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::
     Frame f;
     Body(f, session, address, byLocal, reason);
 }
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

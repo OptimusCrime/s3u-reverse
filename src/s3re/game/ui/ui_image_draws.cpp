@@ -66,8 +66,6 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -126,7 +124,7 @@ using ui::ObjectFromElement;
 // One Draw call's state: what the drawing inside the try block needs.
 struct DrawState {
     framework::CSurface* surface;
-    const RECT* clip;
+    const PixelRect* clip;
     SurfaceDesc desc;
     Point16 point;
     gfx::GfxDword sprite;      // the local DrawSprite runs on
@@ -140,7 +138,7 @@ struct ControlDrawState : DrawState {
 };
 
 void BeginDraw(DrawState& state, ui::CScreenElement* element) {
-    const RECT* rect = element->Rect();
+    const PixelRect* rect = element->Rect();
     const auto top = static_cast<std::uint16_t>(rect->top);
     rect = element->Rect();
     static_cast<gfx::Point16*>(&state.point)->Construct(static_cast<std::uint16_t>(rect->left), top);
@@ -181,7 +179,7 @@ void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame
     state.sprite.DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
 
-std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const RECT* b) {
+std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const PixelRect* b) {
     const std::uint32_t result = Unlock(state);
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
@@ -190,13 +188,13 @@ std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const REC
 }
 
 // CButton's own Draw: the shared empty function 0x41abd0 (`ret 0Ch`).
-void __fastcall CButton_DrawNothing(ui::ElementThis<CButton>*, void*, framework::CSurface*, const RECT*, const RECT*) {}
+void __fastcall CButton_DrawNothing(ui::ElementThis<CButton>*, void*, framework::CSurface*, const PixelRect*, const PixelRect*) {}
 S3RE_FOLDED(0x0041abd0, CMessageQueue_vf02, CButton_DrawNothing);
 
 // The buttons' fallback is an empty function (`ret 0Ch`, called on
 // the CButton part): EAX keeps what the call's setup left in it, the clip
 // rect's address.
-std::uint32_t EndButton(DrawState& state, CButton* button, const RECT* b) {
+std::uint32_t EndButton(DrawState& state, CButton* button, const PixelRect* b) {
     const std::uint32_t result = Unlock(state);
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
@@ -276,12 +274,12 @@ void ImageButtonBody(ControlDrawState<CImageButton>& state) {
 
 }  // namespace
 
-using DrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                          const RECT* b);
+using DrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                          const PixelRect* b);
 
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
-std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, framework::CSurface* surface, const RECT* clip,
-                                           const RECT* b) {
+std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                                           const PixelRect* b) {
     ControlDrawState<CStaticImage> state{{surface, clip}, self};
     BeginDraw(state, self);
     LockSurface(state);
@@ -290,8 +288,8 @@ std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CStaticImage* self, v
 }
 
 // Purpose: Draws one frame of a GFX animation as a static picture.
-std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void*, framework::CSurface* surface, const RECT* clip,
-                                           const RECT* b) {
+std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                                           const PixelRect* b) {
     ControlDrawState<CStaticFrame> state{{surface, clip}, self};
     BeginDraw(state, self);
     LockSurface(state);
@@ -302,7 +300,7 @@ std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, v
 // Purpose: The colour-indexed (player-coloured) frame picture; in this
 // build it draws nothing but its fallback.
 std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, void*, framework::CSurface* surface,
-                                                       const RECT* clip, const RECT* b) {
+                                                       const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, self};
     BeginDraw(state, self);
     state.nothingDrawn = false;
@@ -315,8 +313,8 @@ std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticCo
 }
 
 // Purpose: Draws an animated button's current animation frame.
-std::uint32_t __fastcall CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButton>* self, void*, framework::CSurface* surface, const RECT* clip,
-                                              const RECT* b) {
+std::uint32_t __fastcall CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButton>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                                              const PixelRect* b) {
     auto* const button = ObjectFromElement<CAnimatedButton>(self);
     ControlDrawState<CAnimatedButton> state{{surface, clip}, button};
     BeginDraw(state, button->Element());
@@ -326,8 +324,8 @@ std::uint32_t __fastcall CAnimatedButton_Draw(ui::ElementThis<ui::CAnimatedButto
 }
 
 // Purpose: Draws an image button: its pressed, hover or normal frame.
-std::uint32_t __fastcall CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, framework::CSurface* surface, const RECT* clip,
-                                           const RECT* b) {
+std::uint32_t __fastcall CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                                           const PixelRect* b) {
     auto* const button = ObjectFromElement<CImageButton>(self);
     ControlDrawState<CImageButton> state{{surface, clip}, button};
     BeginDraw(state, button->Element());
@@ -546,8 +544,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         };
         auto call = [](DrawFn draw) {
             return [draw](std::uintptr_t base, test::Rng& r) {
-                return draw(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface), reinterpret_cast<const RECT*>(base + kClip),
-                            reinterpret_cast<const RECT*>(r.Next32()));
+                return draw(base + kThis, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface), reinterpret_cast<const PixelRect*>(base + kClip),
+                            reinterpret_cast<const PixelRect*>(r.Next32()));
             };
         };
         kit::Compare(ctx, names[k], cases, setup, call(originals[k]), call(ours.draws[k]), 0xffffffffu, &Effect);
@@ -557,32 +555,32 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongStaticFrame(s3re::game::ui::CStaticFrame* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                          const RECT* b) {
+std::uint32_t __fastcall WrongStaticFrame(s3re::game::ui::CStaticFrame* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                          const PixelRect* b) {
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x24) += 1;  // the next frame
     const std::uint32_t result = CStaticFrame_Draw(self, edx, surface, clip, b);
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x24) -= 1;
     return result;
 }
-std::uint32_t __fastcall WrongStaticImage(s3re::game::ui::CStaticImage* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                          const RECT* b) {
+std::uint32_t __fastcall WrongStaticImage(s3re::game::ui::CStaticImage* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                          const PixelRect* b) {
     return CStaticImage_Draw(self, edx, surface, clip,
-                             reinterpret_cast<const RECT*>(reinterpret_cast<std::uintptr_t>(b) ^ 1));  // b passed on wrongly
+                             reinterpret_cast<const PixelRect*>(reinterpret_cast<std::uintptr_t>(b) ^ 1));  // b passed on wrongly
 }
-std::uint32_t __fastcall WrongColorIndexed(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                           const RECT* b) {
+std::uint32_t __fastcall WrongColorIndexed(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                           const PixelRect* b) {
     CStaticColorIndexedFrame_Draw(self, edx, surface, clip, b);
     return 0;
 }
-std::uint32_t __fastcall WrongAnimated(ui::ElementThis<ui::CAnimatedButton>* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                       const RECT* b) {
+std::uint32_t __fastcall WrongAnimated(ui::ElementThis<ui::CAnimatedButton>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                       const PixelRect* b) {
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), -0x1c) ^= 1;  // the other sequence
     const std::uint32_t result = CAnimatedButton_Draw(self, edx, surface, clip, b);
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), -0x1c) ^= 1;
     return result;
 }
-std::uint32_t __fastcall WrongImageButton(ui::ElementThis<ui::CImageButton>* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                          const RECT* b) {
+std::uint32_t __fastcall WrongImageButton(ui::ElementThis<ui::CImageButton>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                          const PixelRect* b) {
     std::swap(Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), -8), Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), -0x10));  // hover and normal frames swapped
     const std::uint32_t result = CImageButton_Draw(self, edx, surface, clip, b);
     std::swap(Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), -8), Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), -0x10));

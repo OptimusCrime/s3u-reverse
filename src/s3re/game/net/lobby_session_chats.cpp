@@ -75,7 +75,9 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -244,7 +246,7 @@ void SendToServer(LobbySession* session, lobby::PrivateChat* chat, const msvc6::
         session->ownPlayer->GetId(),
         text, kChatMessage2Last);
     S3RE_TRY {
-        session->connection->SendMessage(*chat->GetAddress(), built, kSendLast);
+        session->connection->SendProtocolMessage(*chat->GetAddress(), built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -347,7 +349,7 @@ void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
         session->ownPlayer->GetId());
     S3RE_TRY {
         lobby::PrivateChat* const chat = pick();
-        session->connection->SendMessage(*chat->GetAddress(), built, kSendLast);
+        session->connection->SendProtocolMessage(*chat->GetAddress(), built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -422,7 +424,7 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
         framework::CLMGeneric* const built = S3RE_CALL(
             kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(message.get(), nullptr, groupId, own);
         S3RE_TRY {
-            session->connection->SendMessage(session->server, built, kSendLast);
+            session->connection->SendProtocolMessage(session->server, built, kSendLast);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 message->Destroy();

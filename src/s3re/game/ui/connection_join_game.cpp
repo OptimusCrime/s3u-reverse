@@ -60,8 +60,6 @@
 #include "game/framework/running_session.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

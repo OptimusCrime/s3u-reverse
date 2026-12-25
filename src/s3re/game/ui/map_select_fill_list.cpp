@@ -75,7 +75,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <excpt.h>
 
 // The functions called here.
 namespace s3re::msvc6 {

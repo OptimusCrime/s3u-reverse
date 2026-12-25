@@ -50,8 +50,6 @@
 #include "test/difftest.h"
 #include "game/ui/ui_control_fields.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -92,7 +90,7 @@ constexpr std::uintptr_t kCreateCell = 0x00425ca0;      // CListView::CreateCell
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;     // CListView::LayoutLines (ours)
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;     // CListView::LayoutCells (ours)
 
-constexpr LONG kClientInset = 4;
+constexpr std::int32_t kClientInset = 4;
 constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
 constexpr std::int32_t kVectorStep = 0x18;              // a Watcom vector's growth step
 
@@ -107,9 +105,9 @@ void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
 // those that fit (and are not hidden), hides the rest, and updates the
 // scroll bar.
 std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
-    RECT& client = self->client;
+    PixelRect& client = self->client;
     if (self->headers_shown != 0) {
-        client.top = self->Element()->rect.top + static_cast<LONG>(self->header_height) + kClientInset;
+        client.top = self->Element()->rect.top + static_cast<std::int32_t>(self->header_height) + kClientInset;
     } else {
         client.top = self->Element()->rect.top + kClientInset;
     }
@@ -117,7 +115,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
     client.left = self->Element()->rect.left + kClientInset;
     client.right = self->Element()->rect.right - kClientInset;
 
-    RECT r{0, 0, 0, 0};
+    PixelRect r{0, 0, 0, 0};
     const auto topLine = [&] { return static_cast<std::uint32_t>(self->top_line); };
     for (std::uint32_t line = 0; line < (topLine() < self->lines.length ? topLine() : self->lines.length); ++line) {
         LineChecked(self, line).y = r.top;
@@ -126,7 +124,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
     }
 
     std::uint32_t line = topLine();
-    r = RECT{client.left, client.top, client.right, client.top};
+    r = PixelRect{client.left, client.top, client.right, client.top};
     auto& visible = self->visible_lines;
     visible = 0;
     if (client.top <= client.bottom) {
@@ -148,15 +146,15 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
         ShowLine(self, 0, LineBare(self, line));
     }
 
-    const LONG bottom = client.bottom;
+    const std::int32_t bottom = client.bottom;
     if (r.bottom < bottom) {
         const auto height = static_cast<std::int32_t>(self->default_line_height);
         const auto rest = static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) -
                                                     static_cast<std::uint32_t>(r.bottom) - 1);
         const std::int32_t more = rest / height + 1;
         visible = static_cast<std::int32_t>(static_cast<std::uint32_t>(visible) + static_cast<std::uint32_t>(more));
-        r.bottom = static_cast<LONG>(static_cast<std::uint32_t>(r.bottom) +
-                                     static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
+        r.bottom = static_cast<std::int32_t>(static_cast<std::uint32_t>(r.bottom) +
+                                             static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
     self->fully_visible_lines = r.bottom <= bottom ? visible : visible - 1;
     return self->UpdateScrollBar();

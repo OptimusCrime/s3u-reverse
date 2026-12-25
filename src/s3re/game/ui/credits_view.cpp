@@ -59,10 +59,7 @@
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstdint>
-#include <excpt.h>
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -184,7 +181,7 @@ constexpr std::uint32_t kLineFileMissing = 0x15;
 constexpr std::uint32_t kLineOutOfMemory = 0x9f;
 constexpr std::uint32_t kLineReadError = 0x1c;
 constexpr std::uint32_t kLineTokenize = 0x1ad;
-constexpr DWORD kCppException = 0xE06D7363;  // MSVC's C++ exception code
+constexpr std::uint32_t kCppException = 0xE06D7363;  // MSVC's C++ exception code
 
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
@@ -232,7 +229,7 @@ int NoteCmyException(msvc6::Thrown record, CaughtNote* note) {
         note->object = msvc6::ExceptionPointer<void>(record->ExceptionInformation[1]);
     }
 #endif
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 // The try block of Load (states 1..3): the scanner and the font restorer.

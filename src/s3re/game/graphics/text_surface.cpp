@@ -415,7 +415,7 @@ void __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int
         created = defaultFont;
     }
     // A failed insert (null) makes the original write to address 0.
-    *self->fonts->ValueOf(font) = static_cast<HFONT__*>(created);
+    *self->fonts->ValueOf(font) = static_cast<SystemFont*>(created);
 }
 
 using LockFn = decltype(&CTextSurface_Lock);

@@ -72,8 +72,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -88,9 +86,9 @@ std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* s
 std::uint32_t __fastcall CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);
-std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const RECT* rect);
-std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const RECT* rectA,
-                                           const RECT* rectB);
+std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const PixelRect* rect);
+std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const PixelRect* rectA,
+                                           const PixelRect* rectB);
 // ui/ui_constant_slots.cpp
 std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* self, void* edx, std::uint32_t focused);
 
@@ -110,10 +108,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kControlOnLButtonDown = S3RE_CODE(0x00418380, 
 S3RE_CODE_CONSTANT std::uintptr_t kControlOnMouseLeave = S3RE_CODE(0x004184e0, CControl_OnMouseLeave);   // CControl::OnMouseLeave (ours)
 
 constexpr std::uint8_t kCommandMessage = 0x40;  // message type of a button's command
-constexpr LONG kListLeftOverhang = 4;
-constexpr LONG kListGap = 2;
-constexpr LONG kListRightInset = 10;
-constexpr LONG kListExtra = 8;
+constexpr std::int32_t kListLeftOverhang = 4;
+constexpr std::int32_t kListGap = 2;
+constexpr std::int32_t kListRightInset = 10;
+constexpr std::int32_t kListExtra = 8;
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 // 0x41aa4f..0x41aa7f (and the same in OnLButtonUp / OnMouseLeave): a
@@ -156,7 +154,7 @@ void __fastcall CButton_Click(CButton* self, void*) {
     Message message{};  // (only the type byte and the id are set in the original)
     message.type = kCommandMessage;
     message.command = self->command_id;
-    self->Element()->PostMessage(message);
+    self->Element()->QueueMessage(message);
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
@@ -279,10 +277,10 @@ std::uint32_t __fastcall CVScrollBar_GetPosition(const CVScrollBar* self, void*)
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
 void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*) {
-    const RECT field = *self->Element()->Rect();
+    const PixelRect field = *self->Element()->Rect();
     if (self->open == 0) {
-        const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
-                        self->list_height + field.bottom + kListExtra};
+        const PixelRect list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
+                             self->list_height + field.bottom + kListExtra};
         self->list.Element()->SetRect(&list);
         self->AddChild(self->list.Element());
         self->open = 1;
@@ -302,8 +300,8 @@ std::uint32_t __fastcall CDropdown_OnFocusChanged(ui::ElementThis<CDropdown>* se
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).
-std::uint32_t __fastcall CDropdown_Draw(ui::ElementThis<CDropdown>* self, void*, framework::CSurface* surface, const RECT* a,
-                                        const RECT* b) {
+std::uint32_t __fastcall CDropdown_Draw(ui::ElementThis<CDropdown>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                                        const PixelRect* b) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
     return dropdown->CScreenGroup::Draw(surface, a, b);
@@ -410,7 +408,7 @@ std::uint32_t __fastcall Functor2Stub(std::uint32_t self, void*, std::uint32_t a
     Log({6, self, a, b});
     return Result(6);
 }
-std::uint32_t __fastcall SetRectStub(std::uint32_t self, void*, const RECT* rect) {
+std::uint32_t __fastcall SetRectStub(std::uint32_t self, void*, const PixelRect* rect) {
     Log({7, self, static_cast<std::uint32_t>(rect->left), static_cast<std::uint32_t>(rect->top),
          static_cast<std::uint32_t>(rect->right), static_cast<std::uint32_t>(rect->bottom)});
     return Result(7);
@@ -720,10 +718,10 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
     ok = ok && CompareMember(
                    ctx, "CDropdown::Draw", &SetUpDropdown, kAll,
                    [&](std::uintptr_t b, std::uint64_t s) {
-                       return o.draw(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
+                       return o.draw(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const PixelRect*>(Arg(s, 1)), reinterpret_cast<const PixelRect*>(Arg(s, 2)));
                    },
                    [&](std::uintptr_t b, std::uint64_t s) {
-                       return ours.draw(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
+                       return ours.draw(reinterpret_cast<ui::ElementThis<CDropdown>*>(dropElement(b)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const PixelRect*>(Arg(s, 1)), reinterpret_cast<const PixelRect*>(Arg(s, 2)));
                    },
                    cases);
     return ok;

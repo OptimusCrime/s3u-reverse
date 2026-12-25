@@ -32,8 +32,6 @@
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::game {
@@ -42,7 +40,7 @@ namespace {
 
 constexpr std::uint32_t kCloseResult = 2;
 constexpr std::int32_t kPictureStep = 8;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 }  // namespace
 

@@ -37,8 +37,6 @@
 #include "game/globals.h"
 #include "msvc6/string.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -52,7 +50,7 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 
 // Builds a control: no tooltip yet, enabled, the movement clock started,
 // placed at `place`. The mouse fields stay as they were.
-ui::CControl::CControl(RECT place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCControl), &place) {
+ui::CControl::CControl(PixelRect place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCControl), &place) {
     S3RE_PART_FUNCTION(CControl_ConstructPart, 28);
     timer_functor = nullptr;
     disabled = 0;
@@ -80,12 +78,12 @@ ui::CControl::~CControl() noexcept(false) {
     msvc6::String_Destroy(&tooltip_text, nullptr);
 }
 
-S3RE_CONSTRUCT_PART(ui::CControl, CControl_ConstructPart, RECT place, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(ui::CControl, CControl_ConstructPart, PixelRect place, std::uint32_t mostDerived);
 S3RE_DESTROY_PART(ui::ElementThis<ui::CControl>, CControl_DestroyPart);
 
 // Purpose: Builds a control (the base of buttons, edit fields and dialogs):
 // no tooltip yet, enabled, the movement clock started, placed at `rect`.
-s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, void*, RECT rect, std::uint32_t mostDerived) {
+s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
     // The text's allocator byte (an empty class, never read): the original's
     // compiler let it share the stack slot of the "most derived" argument.
     const auto storeAllocator = [&] { control->tooltip_text.allocator = static_cast<std::uint8_t>(mostDerived); };

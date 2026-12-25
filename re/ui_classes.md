@@ -21,7 +21,7 @@ the flag is set in style 5, but that isn't enough to name it).
 
 ### Message types and vtable slots (CScreenElement, 32 slots, by slot number)
 
-Messages are 20-byte records. The slots come from `DispatchMessage` 0x4158d0 and
+Messages are 20-byte records. The slots come from `RouteMessage` 0x4158d0 and
 their implementations:
 
 | slot | off | meaning | evidence |
@@ -32,7 +32,7 @@ their implementations:
 | 3/4 | 0x0c/0x10 | SetFocus / KillFocus | |
 | 6 | 0x18 | SetFlag1F | |
 | 7 | 0x1c | Invalidate | |
-| 8/9 | | WantsMessage / DispatchMessage | |
+| 8/9 | | WantsMessage / RouteMessage | |
 | 10 | 0x28 | **Draw** (surface, rectA, rectB) | every control's override draws |
 | 11 | 0x2c | FillBackground | |
 | 12 | 0x30 | type **0x10 = left button down** | CButton presses, CEditControl/CListBox take the focus and select |
@@ -51,7 +51,7 @@ their implementations:
 | 27 | 0x6c | shown on a screen (bool) | CScreenGroup propagates it, CControl deletes its tooltip on 0 |
 | 28/29 | 0x70/0x74 | moved / resized | CVScrollBar/CListBox re-layout |
 | 30 | 0x78 | **GetScreen** | base asks the parent, CScreen 0x417f90 returns itself |
-| 31 | 0x7c | **PostMessage** | base forwards to the parent (assert without one), CScreen 0x417fa0 queues it |
+| 31 | 0x7c | **QueueMessage** | base forwards to the parent (assert without one), CScreen 0x417fa0 queues it |
 
 So notifications (type 0x40 commands) go up the parent chain to the CScreen,
 which queues them (WCQueue<MsgConsole> at CScreen+0x80). `Menus::CDrawThread::Update`
@@ -168,7 +168,7 @@ the implementations in this range:
   handler skips children whose slot 5 returns 0; CScreenElement::vf05 returns
   0, the CControl version 0x418800 returns 1), 6 SetFlag1F, 7 Invalidate,
   10 Draw, 11 FillBackground.
-- slots 12..22 are the message handlers by type (DispatchMessage): 12 = 0x10
+- slots 12..22 are the message handlers by type (RouteMessage): 12 = 0x10
   (OnMessage10, probably mouse down), 14 = 0x13 (probably a double click:
   CListView's handler notifies its "activate" listener), 16 = 0x16
   (OnMouseMove), 17 = type 1 (key: CDialog's handler reads the key code at
@@ -496,7 +496,7 @@ routes to the handler of the current state: 0 -> slot 14 (OnDialogResult), 17 ->
 (OnCampaignSelectResult), 16 -> 16, 21 -> 17, 18 -> 18, 2 -> 20, 3 -> 21, 6..9 -> 22..25,
 14/15 -> 27, 19 -> 28, 22 -> 29; byte +0x134 -> slot 19, +0x13c set -> slot 26.
 
-### Message types and CScreenElement slots (from the verified DispatchMessage 0x4158d0)
+### Message types and CScreenElement slots (from the verified RouteMessage 0x4158d0)
 
 slot 12 = type 0x10 (mouse button, `OnMessage10`), 13 = 0x12, 14 = 0x13, 15 = 0x15, 16 = 0x16
 (mouse move), 17 = type 1 (key down; virtual key at message+4), 18 = 2, 19 = 3, 20 = 0x20,

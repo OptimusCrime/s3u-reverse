@@ -14,15 +14,15 @@ namespace s3re::watcom {
 
 // HFONT__*
 template <>
-inline void StoreOriginalVtable(WCBareVectorBase<HFONT__*>* self) {
+inline void StoreOriginalVtable(WCBareVectorBase<SystemFont*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCBareVectorBase_HFONT);
 }
 template <>
-inline void StoreOriginalVtable(WCVectorBase<HFONT__*>*) {}
+inline void StoreOriginalVtable(WCVectorBase<SystemFont*>*) {}
 template <>
-inline void StoreOriginalVtable(WCOrderedVectorBase<HFONT__*>*) {}
+inline void StoreOriginalVtable(WCOrderedVectorBase<SystemFont*>*) {}
 template <>
-inline void StoreOriginalVtable(WCValOrderedVector<HFONT__*>* self) {
+inline void StoreOriginalVtable(WCValOrderedVector<SystemFont*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValOrderedVector_HFONT);
 }
 

@@ -14,7 +14,7 @@ s3re::game::framework::CDirectInputDevice* __fastcall DirectX_CDirectInputDevice
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* edx, const GUID* guid);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, DWORD size, DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, HWND window, DWORD flags);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, s3re::WindowHandle window, DWORD flags);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* edx, HANDLE event);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* edx, REFGUID property, const DIPROPHEADER* header);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
@@ -38,7 +38,7 @@ __forceinline std::int32_t CDirectInputDevice::DIAcquire() {
 __forceinline std::int32_t CDirectInputDevice::DIGetDeviceData(DWORD size, DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags) {
     return S3RE_CALL(0x005b9fd0, s3re::game::DirectX_CDirectInputDevice_DIGetDeviceData)(this, nullptr, size, data, count, flags);
 }
-__forceinline std::int32_t CDirectInputDevice::DISetCooperativeLevel(HWND window, DWORD flags) {
+__forceinline std::int32_t CDirectInputDevice::DISetCooperativeLevel(s3re::WindowHandle window, DWORD flags) {
     return S3RE_CALL(0x005ba010, s3re::game::DirectX_CDirectInputDevice_DISetCooperativeLevel)(this, nullptr, window, flags);
 }
 __forceinline std::int32_t CDirectInputDevice::DISetEventNotification(HANDLE event) {

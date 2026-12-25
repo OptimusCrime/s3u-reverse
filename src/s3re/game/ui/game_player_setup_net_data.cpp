@@ -43,8 +43,9 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
-#include <windows.h>
+#ifndef _WIN64
 #include <intrin.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

@@ -368,9 +368,9 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CCriticalSection": "s3re::game::framework::CCriticalSection",
          "CScreenElement": "s3re::game::ui::CScreenElement", "U": "std::uint32_t", "D": "std::uint32_t", "Dword": "std::uint32_t",
          "Group": "s3re::game::lobby::Group", "ChatMessageVector": "s3re::game::lobby::ChatMessageVector",
-         "GroupVector": "s3re::game::lobby::GroupVector", "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "CListView": "s3re::game::ui::CListView", "PlayerVector": "s3re::game::lobby::PlayerVector", "PrivateChatVector": "s3re::game::lobby::PrivateChatVector", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "RECT": "RECT",
+         "GroupVector": "s3re::game::lobby::GroupVector", "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "CListView": "s3re::game::ui::CListView", "PlayerVector": "s3re::game::lobby::PlayerVector", "PrivateChatVector": "s3re::game::lobby::PrivateChatVector", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "PixelRect": "s3re::PixelRect",
          # DirectInput 3 (game/framework/direct_input.h, included by the class's header).
-         "GUID": "GUID", "REFGUID": "REFGUID", "HWND": "HWND", "HKEY": "HKEY", "HANDLE": "HANDLE", "DWORD": "DWORD",
+         "GUID": "GUID", "REFGUID": "REFGUID", "WindowHandle": "s3re::WindowHandle", "HKEY": "HKEY", "HANDLE": "HANDLE", "DWORD": "DWORD",
          "DIDEVICEOBJECTDATA": "DIDEVICEOBJECTDATA", "DIDATAFORMAT": "DIDATAFORMAT", "DIPROPHEADER": "DIPROPHEADER",
          "CDialog": "s3re::game::ui::CDialog", "Message": "s3re::game::ui::Message",
          "MessageQueue": "s3re::game::MessageQueue",
@@ -458,7 +458,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CMainWindow": "s3re::game::framework::CMainWindow",
          "CDirectXMainWindow": "s3re::game::framework::CDirectXMainWindow",
          "CGameMainWindow": "s3re::game::framework::CGameMainWindow",
-         "HWND__": "HWND__", "WNDCLASSA": "WNDCLASSA",
+         "SystemWindow": "s3re::SystemWindow", "WNDCLASSA": "WNDCLASSA",
          "PtrSListIter": "s3re::game::framework::PtrSListIter",
          "CDrawThread": "s3re::game::gfx::CDrawThread",
          "HelperThread": "s3re::game::lobby::HelperThread",
@@ -541,7 +541,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "AiGridCell": "s3re::game::ai::AiGridCell",
          "Building": "s3re::game::layout::Building"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ddraw::DeviceContext", "s3re::game::framework::Win32Handle", "REFGUID", "HWND", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::gfx::GfxDword", "s3re::game::ui::Message", "Message"}
+BY_VALUE = {"std::uint32_t", "s3re::PixelRect", "s3re::game::ddraw::DeviceContext", "s3re::game::framework::Win32Handle", "REFGUID", "s3re::WindowHandle", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::gfx::GfxDword", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
@@ -599,9 +599,9 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
 # screen_element_layout.h).
 AT_ELEMENT = set()
 for _control, _names in {
-    "CScreenGroup": "SetFlag1F OnMoved Draw DispatchMessage OnMouseMove OnShow FillBackground SetFocus KillFocus "
+    "CScreenGroup": "SetFlag1F OnMoved Draw RouteMessage OnMouseMove OnShow FillBackground SetFocus KillFocus "
                     "WantsMessage Destroy",
-    "CScreen": "DispatchMessage PostMessage Destroy OnMessage",
+    "CScreen": "RouteMessage QueueMessage Destroy OnMessage",
     "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
     "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
     "CVScrollBar": "Destroy Draw OnLButtonDown OnMoved OnResized",
@@ -609,7 +609,7 @@ for _control, _names in {
     "CUpDown": "Destroy OnResized",
     "CAnimatedButton": "OnTimer Draw",
     "CGroupControl": "OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow SetFocus WantsMessage "
-                     "OnParentChanged DispatchMessage SetFlag1F Draw FillBackground OnMoved Destroy",
+                     "OnParentChanged RouteMessage SetFlag1F Draw FillBackground OnMoved Destroy",
     "CTextButton": "Destroy Draw",
     "CDropdown": "OnFocusChanged Draw SetFlag1F OnResized Destroy",
     "CDialog": "Destroy OnKeyDown SetParent FillBackground",
@@ -644,9 +644,9 @@ for _control, _names in {
 # The virtual functions of CScreenElement, CScreenGroup and CControl: the methods
 # with these names in the classes below override them and return what they do.
 ELEMENT_VIRTUALS = """
-    SetParent OnMessage SetFocus KillFocus AcceptsFocus SetFlag1F Invalidate WantsMessage DispatchMessage Draw
+    SetParent OnMessage SetFocus KillFocus AcceptsFocus SetFlag1F Invalidate WantsMessage RouteMessage Draw
     FillBackground OnLButtonDown OnLButtonUp OnMessage13 OnMessage15 OnMouseMove OnKeyDown OnKeyUp OnChar OnMessage20
-    OnTimer OnCommand OnMouseEnter OnMouseLeave OnFocusChanged OnParentChanged OnShow OnMoved OnResized PostMessage
+    OnTimer OnCommand OnMouseEnter OnMouseLeave OnFocusChanged OnParentChanged OnShow OnMoved OnResized QueueMessage
     AddChild RemoveChild SetEnabled """
 # Methods with another name than their function's (windows.h has macros CompareString, PostThreadMessage).
 RENAMED = {"CompareString": "Compare", "PostThreadMessage": "Post"}

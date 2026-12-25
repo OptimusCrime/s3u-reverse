@@ -40,7 +40,7 @@
 //   ret 0Ch: PostThreadMessageA(thread id, ...); when it fails and
 //   GetLastError() is not 0: ThrowWin32Error("Success", line 410) with a
 //   second GetLastError(). EAX: result != 0.
-// CWindowBase::PostMessage 0x60f9b0 (message, wParam, lParam) ret 0Ch:
+// CWindowBase::QueueMessage 0x60f9b0 (message, wParam, lParam) ret 0Ch:
 //   VERIFY(PostMessageA(hwnd, ...)) as "res", line 504. EAX: the result.
 // CWindowBase::Destroy 0x60fbf0 (): VERIFY(DestroyWindow(hwnd)), line 526;
 //   then +4 = 0. EAX: the result.
@@ -167,7 +167,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* se
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
                                                                  std::uintptr_t wParam, std::uintptr_t lParam);
-std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
+std::uint32_t __fastcall Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
                                                        std::uintptr_t wParam, std::uintptr_t lParam);
 void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 
@@ -296,11 +296,11 @@ std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::fra
     return result != 0 ? 1 : 0;
 }
 
-S3RE_HOOK(0x0060f9b0, Win32_CWindowBase_PostMessage, decltype(&Win32_CWindowBase_PostMessage), Original_Win32_CWindowBase_PostMessage,
-          Win32_CWindowBase_PostMessage);
+S3RE_HOOK(0x0060f9b0, Win32_CWindowBase_QueueMessage, decltype(&Win32_CWindowBase_QueueMessage), Original_Win32_CWindowBase_QueueMessage,
+          Win32_CWindowBase_QueueMessage);
 
 // Purpose: posts a message to a framework window.
-std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* /*edx*/, std::uint32_t message,
+std::uint32_t __fastcall Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* /*edx*/, std::uint32_t message,
                                                        std::uintptr_t wParam, std::uintptr_t lParam) {
     const auto result = static_cast<std::uint32_t>(g_importPostMessageA.get()(WindowOf(self), message, wParam, lParam));
     return Verify(result, texts::kVerifyRes.c_str(), texts::kClassesFile.c_str(), kLinePostMessage);

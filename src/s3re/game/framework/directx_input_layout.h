@@ -67,7 +67,7 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     std::uint32_t Create(const GUID* guid);
     std::int32_t DIAcquire();
     std::int32_t DIGetDeviceData(DWORD size, DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags);
-    std::int32_t DISetCooperativeLevel(HWND window, DWORD flags);
+    std::int32_t DISetCooperativeLevel(s3re::WindowHandle window, DWORD flags);
     std::int32_t DISetEventNotification(HANDLE event);
     std::int32_t DISetProperty(REFGUID property, const DIPROPHEADER* header);
     std::int32_t DIUnacquire();

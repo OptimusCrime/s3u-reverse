@@ -78,8 +78,6 @@
 #include "msvc6/try_finally.h"
 #include "watcom/vector_lifetime.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -278,13 +276,13 @@ int CatchLobbyError(msvc6::Thrown info, Caught* caught, msvc6::SavedException* s
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info, type_descriptor::kCLobbyClientErrorPointer,
                                                              kCLobbyClientErrorPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     caught->error = match.object;
     if (saved != nullptr && !msvc6::SaveForRethrow(info, saved)) {
-        return EXCEPTION_CONTINUE_SEARCH;  // never: a pointer is thrown
+        return msvc6::kNotCaught;  // never: a pointer is thrown
     }
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 bool IsLogonCode(std::uint32_t code) {

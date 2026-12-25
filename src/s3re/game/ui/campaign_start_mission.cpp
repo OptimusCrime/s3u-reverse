@@ -59,8 +59,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

@@ -293,7 +293,7 @@ int CatchDSException(msvc6::Thrown info, DSCatch* clause) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         info, type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@");
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     bool handled = match.object == nullptr || clause->codes == nullptr;
     if (!handled) {
@@ -303,10 +303,10 @@ int CatchDSException(msvc6::Thrown info, DSCatch* clause) {
         }
     }
     if (!handled) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     clause->caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // The handler's start: the code is read (a null pointer faults here, as in
@@ -336,7 +336,7 @@ bool TryConnect(CSoundData* sound) {
     return false;
 }
 
-void SetCooperativeLevel(CSoundData* sound, HWND window, std::uint32_t level) {
+void SetCooperativeLevel(CSoundData* sound, WindowHandle window, std::uint32_t level) {
     const std::int32_t hr = sound->sound->SetCooperativeLevel(window, level);
     S3RE_CALL(kCheckDSResult, DirectX_CheckDSResult)(&sound->sound, nullptr, hr,
                                                                  texts::kDSSetCooperativeLevel);
@@ -344,7 +344,7 @@ void SetCooperativeLevel(CSoundData* sound, HWND window, std::uint32_t level) {
 
 // try { priority level } catch DSERR_ALLOCATED: the normal level; returns
 // whether the primary buffer's format may be set.
-bool TryPriorityLevel(CSoundData* sound, HWND window) {
+bool TryPriorityLevel(CSoundData* sound, WindowHandle window) {
     static const std::int32_t kHandled[] = {kDSErrAllocated};
     DSCatch clause{kHandled, 1, nullptr};
     S3RE_TRY_CATCH {
@@ -386,7 +386,7 @@ void TrySetPrimaryFormat(CSoundData* sound) {
     GameDebugLog(texts::kDSFormatNotCapable);
 }
 
-void OpenDirectSound(CSoundData* sound, HWND window) {
+void OpenDirectSound(CSoundData* sound, WindowHandle window) {
     if (!TryConnect(sound)) {
         return;
     }
@@ -468,7 +468,7 @@ std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* edx)
 void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* edx, std::uint32_t otherwise);
 String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, StringVector* folders,
                                                          const String* file);
-void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, HWND window, const String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, WindowHandle window, const String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 
 using SndDeletingFn = decltype(&CSoundData_DeletingDestroy);
@@ -755,7 +755,7 @@ S3RE_HOOK(0x005fe760, CSoundData_Open, SndOpenFn, Original_CSoundData_Open, CSou
 // Purpose: starts the sound: creates the DirectSound object and the
 // primary buffer (looping, so the card keeps running) and maps the SND
 // files into memory.
-void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, HWND window, const String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, WindowHandle window, const String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format) {
     CSoundData* const sound = self;
     std::uint8_t allocator = 0;

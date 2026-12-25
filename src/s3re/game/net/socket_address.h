@@ -75,7 +75,7 @@ struct SocketAddress : CAddress, CWinsockLoader {
     s3re::msvc6::String* GetText(s3re::msvc6::String* result, std::uint32_t withPort);
     std::uint32_t Less(const s3re::game::lobby::SocketAddress* other);
     void Resolve();
-    void SetPort(std::uint32_t port);
+    void SetPortNumber(std::uint32_t port);
     // </generated methods>
 };
 // The 16 bytes of the sockaddr_in are sent in lobby messages.

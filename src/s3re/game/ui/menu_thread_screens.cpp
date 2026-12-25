@@ -51,8 +51,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "msvc6/format.h"
 
-#include <windows.h>
-
 #include <array>
 #include <bit>
 #include <cstddef>

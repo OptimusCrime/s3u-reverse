@@ -14,37 +14,37 @@ namespace s3re::watcom {
 
 // HWND__*, game::framework::CCDAudio*
 template <>
-inline void StoreOriginalVtable(WCSkipListBase<HWND__*, game::framework::CCDAudio*>* self) {
+inline void StoreOriginalVtable(WCSkipListBase<SystemWindow*, game::framework::CCDAudio*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_HWNDCDAudio);
 }
 template <>
-inline void StoreOriginalVtable(WCValSkipListDict<HWND__*, game::framework::CCDAudio*>* self) {
+inline void StoreOriginalVtable(WCValSkipListDict<SystemWindow*, game::framework::CCDAudio*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_HWNDCDAudio);
 }
 
 // int, HFONT__*
 template <>
-inline void StoreOriginalVtable(WCSkipListBase<int, HFONT__*>* self) {
+inline void StoreOriginalVtable(WCSkipListBase<int, SystemFont*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_IntHFONT);
 }
 template <>
-inline void StoreOriginalVtable(WCValSkipListDict<int, HFONT__*>* self) {
+inline void StoreOriginalVtable(WCValSkipListDict<int, SystemFont*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_IntHFONT);
 }
 template <>
-inline void StoreOriginalVtable(WCSkipListIterBase<int, HFONT__*>*) {}
+inline void StoreOriginalVtable(WCSkipListIterBase<int, SystemFont*>*) {}
 template <>
-inline void StoreOriginalVtable(WCValSkipListDictIter<int, HFONT__*>* self) {
+inline void StoreOriginalVtable(WCValSkipListDictIter<int, SystemFont*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDictIter_IntHFONT);
 }
 
 // int, HICON__*
 template <>
-inline void StoreOriginalVtable(WCSkipListBase<int, HICON__*>* self) {
+inline void StoreOriginalVtable(WCSkipListBase<int, SystemIcon*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_IntHICON);
 }
 template <>
-inline void StoreOriginalVtable(WCValSkipListDict<int, HICON__*>* self) {
+inline void StoreOriginalVtable(WCValSkipListDict<int, SystemIcon*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_IntHICON);
 }
 

@@ -64,8 +64,6 @@
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 

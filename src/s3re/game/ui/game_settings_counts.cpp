@@ -51,7 +51,9 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

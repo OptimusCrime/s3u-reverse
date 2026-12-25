@@ -24,8 +24,6 @@
 #include "hooks.h"
 #include "game/graphics/gfx_layout.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -43,7 +41,7 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::Graphic
 }  // namespace
 
 // Shows the first sequence's last frame.
-ui::CAnimatedButton::CAnimatedButton(const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
+ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
                                      std::uint32_t c, std::uint32_t d)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCAnimatedButton)), CButton(*place, isToggle) {
     S3RE_PART_FUNCTION(CAnimatedButton_ConstructPart, 36);
@@ -64,12 +62,12 @@ ui::CAnimatedButton::CAnimatedButton(const RECT* place, std::uint32_t isToggle, 
     frame = graphics->SequenceFrameCount(sequence) - 1;
 }
 
-S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const RECT* place, std::uint32_t isToggle,
+S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const PixelRect* place, std::uint32_t isToggle,
                     std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
 
 // Purpose: Builds an animated button (GFX sequences for its states),
 // showing the first sequence's last frame.
-s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const RECT* rect,
+s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const PixelRect* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
     return CAnimatedButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, a, b, c, d, mostDerived);

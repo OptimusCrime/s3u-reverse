@@ -20,7 +20,7 @@ s3re::game::framework::CSoundEffect* __fastcall CSoundData_GetEffect(s3re::game:
 std::uint32_t __fastcall CSoundData_GetSetNumber(s3re::game::sound::CSoundData* self, void* edx);
 std::int32_t __fastcall CSoundData_GetVolume(s3re::game::sound::CSoundData* self, void* edx);
 std::uint8_t __fastcall CSoundData_IsEnabled(s3re::game::sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_Open(s3re::game::sound::CSoundData* self, void* edx, HWND window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
+void __fastcall CSoundData_Open(s3re::game::sound::CSoundData* self, void* edx, s3re::WindowHandle window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
 void __fastcall CSoundData_PurgeEffects(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
 void __fastcall CSoundData_ReleaseBuffers(s3re::game::sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_Restore(s3re::game::sound::CSoundData* self, void* edx);
@@ -60,7 +60,7 @@ __forceinline std::int32_t CSoundData::GetVolume() {
 __forceinline std::uint8_t CSoundData::IsEnabled() {
     return S3RE_CALL(0x005ff4d0, s3re::game::CSoundData_IsEnabled)(this, nullptr);
 }
-__forceinline void CSoundData::Open(HWND window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format) {
+__forceinline void CSoundData::Open(s3re::WindowHandle window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format) {
     return S3RE_CALL(0x005fe760, s3re::game::CSoundData_Open)(this, nullptr, window, basePath, detachMode, format);
 }
 __forceinline void CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep) {
