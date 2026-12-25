@@ -11,6 +11,7 @@
 
 #include "game/framework/direct_play.h"
 #include "game/framework/guid.h"
+#include "game/framework/win32_api_idioms.h"
 #include "system/handles.h"
 
 #include <cstdint>
@@ -71,7 +72,7 @@ constexpr std::uint32_t kPeekEvents = 1;             // DIGDD_PEEK
 using PropertyId = const Guid&;
 
 // DIPROP_BUFFERSIZE: the properties' "GUIDs" are small numbers in place of an address.
-__forceinline PropertyId BufferSizeProperty() { return *reinterpret_cast<const Guid*>(std::uintptr_t{1}); }
+__forceinline PropertyId BufferSizeProperty() { return *NumberInPlaceOf<const Guid>(1); }
 
 // IDirectInputDeviceA.
 struct DirectInputDevice : IUnknownVirtuals {

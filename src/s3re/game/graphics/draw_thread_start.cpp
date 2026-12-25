@@ -46,6 +46,7 @@
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
 #include "msvc6/throw.h"
+#include "test/thrown_record.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -375,15 +376,15 @@ void __fastcall WrongOnStart(gfx::CDrawThread* self, void*) {
 // filter, before the throwing frame unwinds; the other clauses as ours.
 int LogWin32First(const EXCEPTION_POINTERS* info, Catch* caught, msvc6::SavedException* saved) {
     const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCWin32ExceptionPointer, kWin32ExceptionName);
+        msvc6::MatchPointerCatch(test::ThrownOf(info->ExceptionRecord), type_descriptor::kCWin32ExceptionPointer, kWin32ExceptionName);
     if (match.matched &&
-        !msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCDirectDrawExceptionPointer,
+        !msvc6::MatchPointerCatch(test::ThrownOf(info->ExceptionRecord), type_descriptor::kCDirectDrawExceptionPointer,
                                   kDirectDrawExceptionName)
              .matched) {
         LogDescription(match.object);
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    return StartFilter(info->ExceptionRecord, caught, saved);
+    return StartFilter(test::ThrownOf(info->ExceptionRecord), caught, saved);
 }
 
 void __fastcall WrongOnStartLogFirst(gfx::CDrawThread* self, void*) {

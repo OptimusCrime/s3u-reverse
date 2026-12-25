@@ -148,7 +148,10 @@ EXCEPTION_HELPERS = {
     "AddressBits": "src/s3re/msvc6/leftover_register.h",  # an address as the 32-bit number the original has
     "IsPositiveAddress": "src/s3re/msvc6/leftover_register.h",  # `(int)module > 0`
     "ThrowPointer": "src/s3re/game/framework/exception_strings.h",  # throw of a pointer to an object of any type
-    "Erased": "src/s3re/game/net/lobby_frames.h",  # a destructor kept with its object as void*
+    "SameContainer": "src/s3re/watcom/same_container.h",  # a Watcom container as its plain struct or the library's class
+    "NumberInPlaceOf": "src/s3re/game/framework/win32_api_idioms.h",  # a small number an API takes in place of a pointer
+    "SystemTranslator": "src/s3re/msvc6/crt_api_idioms.h",  # the SE translator as _set_se_translator's type
+    "TypeInfoOf": "src/s3re/msvc6/rtti.h",  # a class record as std::type_info (64-bit)
     "DestructorOf": "src/s3re/game/framework/virtuals.h",  # an object of any class with a virtual destructor
     "ReturnThis": "src/s3re/game/framework/directx_drawer.cpp",  # one `return this` the linker kept for several classes
     "RawAt": "src/s3re/game/raw.h",  # memory of unknown or unstructured layout

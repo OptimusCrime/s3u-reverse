@@ -79,7 +79,7 @@ struct CDrawer : framework::CGameDrawer {
     CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag);  // 0x42c820
     virtual ~CDrawer() noexcept(false);                                   // 0x42ca00; slot 0: 0x42c9b0
     std::uint32_t RestoreSurfaces() override;                             // slot 4: 0x42cb30
-    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) override;   // slot 5: 0x42caa0
+    void ReleaseSurfaces(std::uint32_t keepGraphics) override;   // slot 5: 0x42caa0
     std::uint32_t SetConfiguredDisplayMode() override;                    // slot 10: 0x42ca70
     std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;    // slot 11: 0x42ca90
     virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics);       // slot 12: 0x42e430

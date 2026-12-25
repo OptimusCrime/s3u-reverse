@@ -33,6 +33,7 @@
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
+#include "watcom/same_container.h"
 #include "watcom/vector_base.h"
 #include "watcom/vector_elements.h"
 
@@ -92,7 +93,7 @@ struct WCVectorBase : WCBareVectorBase<T> {
 
     // The same object as the plain struct.
     using PlainVector = typename PlainVectorOf<T>::Type;
-    PlainVector* Plain() { return reinterpret_cast<PlainVector*>(this); }  // raw-ok: the same bytes (static_assert below)
+    PlainVector* Plain() { return SameContainer<PlainVector>(this); }
     const PlainVector* Plain() const { return const_cast<WCVectorBase*>(this)->Plain(); }
 
     std::uint32_t length;  // +0x14
@@ -232,7 +233,7 @@ struct WCPtrSortedVector : WCPtrVectorBase<T, WCSortedVectorBase<void*>> {
 // A plain vector struct (a hooked function's `this`) as its class.
 template <typename Vector>
 Vector* VectorOf(VectorBase* plain) {
-    return reinterpret_cast<Vector*>(plain);  // raw-ok: the same bytes (static_assert below)
+    return SameContainer<Vector>(plain);
 }
 
 template <typename T>

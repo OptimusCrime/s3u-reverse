@@ -97,8 +97,7 @@ void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
     SizedWindowClass windowClass;
     windowClass.bytes = sizeof(SizedWindowClass);
     windowClass.style = 0;
-    windowClass.procedure =
-        reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00615bd0, Win32_CCDAudio_CallbackWindowProc));
+    windowClass.procedure = S3RE_CALL(0x00615bd0, Win32_CCDAudio_CallbackWindowProc);
     windowClass.class_extra_bytes = 0;
     windowClass.window_extra_bytes = 0;
     windowClass.program = self->instance;

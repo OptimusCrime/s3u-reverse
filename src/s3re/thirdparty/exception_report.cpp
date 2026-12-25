@@ -134,20 +134,20 @@ std::uint32_t DosMinute(std::uint32_t time) { return (time >> 5) & 63; }
 std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
 
 #if S3RE_64BIT()
-std::uintptr_t CodeAddress(const CONTEXT* context) { return context->Rip; }
-std::uintptr_t StackAddress(const CONTEXT* context) { return context->Rsp; }
+std::uintptr_t CodeAddress(const ProcessorState* context) { return context->rip; }
+std::uintptr_t StackAddress(const ProcessorState* context) { return context->rsp; }
 std::uintptr_t StackBase() {
     return __readgsqword(FIELD_OFFSET(NT_TIB, StackBase));
 }
 #else
-std::uintptr_t CodeAddress(const CONTEXT* context) { return context->Eip; }
-std::uintptr_t StackAddress(const CONTEXT* context) { return context->Esp; }
+std::uintptr_t CodeAddress(const ProcessorState* context) { return context->eip; }
+std::uintptr_t StackAddress(const ProcessorState* context) { return context->esp; }
 std::uintptr_t StackBase() { return __readfsdword(4); }  // NT_TIB::StackBase
 #endif
 
 // The module file names of the exception line: "Unknown" unless EIP lies in
 // a region whose allocation base has a file name.
-const char* CrashModuleName(const CONTEXT* context, char* path) {
+const char* CrashModuleName(const ProcessorState* context, char* path) {
     MEMORY_BASIC_INFORMATION info;
     if (DescribeMemory(msvc6::ContextPointer(CodeAddress(context)), &info, kMemoryInfoSize) != 0 &&
         FileOfLibrary(info.AllocationBase, path, kPathSize) > 0) {
@@ -159,20 +159,20 @@ const char* CrashModuleName(const CONTEXT* context, char* path) {
 #if S3RE_64BIT()
 // (The report's format has eight digits: the low half of each register.
 // s3re.log has them whole, crash_log.cpp.)
-void PrintRegisters(void* file, const CONTEXT* c) {
+void PrintRegisters(void* file, const ProcessorState* c) {
     Win32_hprintf(file, t::kCrashRegisters.c_str());
-    Win32_hprintf(file, t::kCrashRegistersEax.c_str(), c->Rax, c->SegCs, c->Rip, c->EFlags);
-    Win32_hprintf(file, t::kCrashRegistersEbx.c_str(), c->Rbx, c->SegSs, c->Rsp, c->Rbp);
-    Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->Rcx, c->SegDs, c->Rsi, c->SegFs);
-    Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->Rdx, c->SegEs, c->Rdi, c->SegGs);
+    Win32_hprintf(file, t::kCrashRegistersEax.c_str(), c->rax, c->cs, c->rip, c->flags);
+    Win32_hprintf(file, t::kCrashRegistersEbx.c_str(), c->rbx, c->ss, c->rsp, c->rbp);
+    Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->rcx, c->ds, c->rsi, c->fs);
+    Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->rdx, c->es, c->rdi, c->gs);
 }
 #else
-void PrintRegisters(void* file, const CONTEXT* c) {
+void PrintRegisters(void* file, const ProcessorState* c) {
     Win32_hprintf(file, t::kCrashRegisters.c_str());
-    Win32_hprintf(file, t::kCrashRegistersEax.c_str(), c->Eax, c->SegCs, c->Eip, c->EFlags);
-    Win32_hprintf(file, t::kCrashRegistersEbx.c_str(), c->Ebx, c->SegSs, c->Esp, c->Ebp);
-    Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->Ecx, c->SegDs, c->Esi, c->SegFs);
-    Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->Edx, c->SegEs, c->Edi, c->SegGs);
+    Win32_hprintf(file, t::kCrashRegistersEax.c_str(), c->eax, c->cs, c->eip, c->flags);
+    Win32_hprintf(file, t::kCrashRegistersEbx.c_str(), c->ebx, c->ss, c->esp, c->ebp);
+    Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->ecx, c->ds, c->esi, c->fs);
+    Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->edx, c->es, c->edi, c->gs);
 }
 #endif
 
@@ -419,20 +419,20 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
     MoveInFile(file, 0, nullptr, FILE_END);
     Win32_hprintf(file, t::kCrashSeparator.c_str());
 
-    const auto* const exception = reinterpret_cast<const EXCEPTION_RECORD*>(data->record);
-    const auto* const context = reinterpret_cast<const CONTEXT*>(data->state);
+    const ExceptionRecord* const exception = data->record;
+    const ProcessorState* const context = data->state;
     char crashModulePath[kPathSize];
     const char* const crashModule = CrashModuleName(context, crashModulePath);
     Win32_hprintf(file, t::kCrashCaused.c_str(), fileName,
-                  Win32_GetExceptionDescription(exception->ExceptionCode, nullptr), crashModule, context->SegCs,
+                  Win32_GetExceptionDescription(exception->code, nullptr), crashModule, context->cs,
                   CodeAddress(context));
     Win32_hprintf(file, t::kCrashHandlerCalledIn.c_str(), message);
     Win32_RecordSystemInformation(file);
-    if (exception->ExceptionCode == kAccessViolation && exception->NumberParameters >= 2) {
+    if (exception->code == kAccessViolation && exception->details_used >= 2) {
         char text[kAccessViolationTextSize];
         const char* const access =
-            exception->ExceptionInformation[0] != 0 ? t::kCrashWriteTo.c_str() : t::kCrashReadFrom.c_str();
-        g_importWsprintfA.get()(text, t::kCrashAccessViolation.c_str(), access, exception->ExceptionInformation[1]);
+            exception->details[0] != 0 ? t::kCrashWriteTo.c_str() : t::kCrashReadFrom.c_str();
+        g_importWsprintfA.get()(text, t::kCrashAccessViolation.c_str(), access, exception->details[1]);
         Win32_hprintf(file, t::kPercentS.c_str(), text);
     }
     Win32_hprintf(file, t::kCrashNewLine.c_str());
@@ -658,9 +658,9 @@ void PrepareModules(test::Rng& rng) {
 }
 
 struct Exception {
-    EXCEPTION_RECORD record;
-    CONTEXT context;
-    EXCEPTION_POINTERS pointers;
+    ExceptionRecord record;
+    ProcessorState context;
+    ExceptionPointers pointers;
     bool dumped;  // the dump reads `stack` (copied below ESP before the call)
     std::uint8_t stack[kDumpBytes];
 };
@@ -676,25 +676,25 @@ void MakeException(test::Rng& rng, Exception* e) {
     rng.Fill(&e->record, sizeof(e->record));
     rng.Fill(&e->context, sizeof(e->context));
     const std::uint32_t codes[] = {0xC0000005, 0xC0000005, 0xC0000094, 0xE06D7363, 0x80000003, rng.Next32()};
-    e->record.ExceptionCode = codes[rng.Below(6)];
-    e->record.NumberParameters = rng.Below(4);
-    e->record.ExceptionInformation[0] = rng.Below(2);
+    e->record.code = codes[rng.Below(6)];
+    e->record.details_used = rng.Below(4);
+    e->record.details[0] = rng.Below(2);
     const std::uintptr_t module = reinterpret_cast<std::uintptr_t>(g_modules[rng.Below(kFakeModules)]);
     const std::uintptr_t eips[] = {module + rng.Below(0x400), 0x10, module + kFakeModuleSize - 1 - rng.Below(16),
                                    reinterpret_cast<std::uintptr_t>(g_reserved)};
-    e->context.Eip = static_cast<DWORD>(eips[rng.Below(4)]);
+    e->context.eip = static_cast<std::uint32_t>(eips[rng.Below(4)]);
     CommitStack();
     const NT_TIB* const tib = reinterpret_cast<const NT_TIB*>(NtCurrentTeb());
     const std::uintptr_t here = reinterpret_cast<std::uintptr_t>(&e);
     e->dumped = rng.Chance(4, 5);
     if (e->dumped) {
         rng.Fill(e->stack, sizeof(e->stack));
-        e->context.Esp = static_cast<DWORD>(here - kDumpDepth + 4 * rng.Below(0x400));
+        e->context.esp = static_cast<std::uint32_t>(here - kDumpDepth + 4 * rng.Below(0x400));
     } else {
-        e->context.Esp = static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(tib->StackLimit) - 0x10000);
+        e->context.esp = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(tib->StackLimit) - 0x10000);
     }
-    e->pointers.ExceptionRecord = &e->record;
-    e->pointers.ContextRecord = &e->context;
+    e->pointers.record = &e->record;
+    e->pointers.state = &e->context;
 }
 
 struct ReportOps {
@@ -747,9 +747,9 @@ ReportOutcome RunReport(const ReportOps& ops, int op, std::uint64_t seed, std::u
     default: {
         g_crashReportWritten.get() = written;
         if (exception->dumped) {
-            std::memcpy(reinterpret_cast<void*>(exception->context.Esp), exception->stack, sizeof(exception->stack));
+            std::memcpy(reinterpret_cast<void*>(exception->context.esp), exception->stack, sizeof(exception->stack));
         }
-        out.eax = static_cast<std::uint32_t>(ops.exceptionInfo(reinterpret_cast<const ExceptionPointers*>(&exception->pointers), a % 2 ? "CLogicThread" : ""));
+        out.eax = static_cast<std::uint32_t>(ops.exceptionInfo(&exception->pointers, a % 2 ? "CLogicThread" : ""));
         out.written = g_crashReportWritten.get();
         break;
     }

@@ -3,8 +3,12 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/exception_record.h"
+#include "msvc6/rtti.h"
 
+#include <algorithm>
 #include <cstring>
+#include <iterator>
+#include <type_traits>
 
 #if S3RE_64BIT()
 #include "game/framework/directx_input_layout.h"
@@ -16,8 +20,6 @@
 #include "game/vtables.h"
 #include "thirdparty/paintlib_layout.h"
 
-#include <type_traits>
-#include <typeinfo>
 #else
 
 #if !S3RE_64BIT()
@@ -33,12 +35,6 @@ namespace s3re::msvc6 {
 namespace {
 
 using game::framework::CException;
-
-// Rethrown as what every catch here takes: the pointer to the base class.
-[[noreturn]] void RaisePointer(void* object) {
-    throw static_cast<CException*>(*static_cast<void**>(object));
-}
-constexpr ThrowInfo kRaisePointer{&RaisePointer};
 
 // A catch clause's class: is the object one, and its base of that class.
 struct CaughtClass {
@@ -87,7 +83,7 @@ ThrownException CurrentException() {
 }
 
 CatchMatch MatchPointerCatch(Thrown thrown, const rtti::TypeDescriptor* descriptor, const char* /*decoratedName*/) {
-    const std::type_info& type = *reinterpret_cast<const std::type_info*>(descriptor);
+    const std::type_info& type = rtti::TypeInfoOf(descriptor);
     if (type == typeid(thirdparty::CTextException)) {
         CatchMatch match;
         match.matched = thrown->text != nullptr;
@@ -96,7 +92,7 @@ CatchMatch MatchPointerCatch(Thrown thrown, const rtti::TypeDescriptor* descript
     for (const CaughtClass& caught : kCaughtClasses) {
         if (type == *caught.pointerType) {
             CException* const object = thrown->pointer != nullptr ? caught.match(thrown->pointer) : nullptr;
-            return {object != nullptr, object, thrown->pointer, &kRaisePointer};
+            return {object != nullptr, object, thrown->pointer, game::throw_info::kCExceptionPointer};
         }
     }
     // A clause for a class that isn't in the table: a mistake here.
@@ -121,20 +117,15 @@ void Rethrow(SavedException* saved) {
 
 namespace {
 
-constexpr DWORD kCxxExceptionCode = 0xe06d7363;
-constexpr ULONG_PTR kCxxMagic = 0x19930520;
-
-static_assert(sizeof(EXCEPTION_RECORD) == kExceptionRecordBytes);
-EXCEPTION_RECORD& RecordOf(SavedException* saved) {
-    return *static_cast<EXCEPTION_RECORD*>(static_cast<void*>(saved->record));
-}
+constexpr std::uint32_t kCxxcode = 0xe06d7363;
+constexpr std::uint32_t kCxxMagic = 0x19930520;
 
 // A game C++ exception's parameters: the thrown object and its throw info.
-void* ThrownObject(const EXCEPTION_RECORD* record) {
-    return ExceptionPointer<void>(record->ExceptionInformation[1]);
+void* ThrownObject(Thrown record) {
+    return ExceptionPointer<void>(record->details[1]);
 }
-const ThrowInfo* ThrowInfoOf(const EXCEPTION_RECORD* record) {
-    return ExceptionPointer<const ThrowInfo>(record->ExceptionInformation[2]);
+const ThrowInfo* ThrowInfoOf(Thrown record) {
+    return ExceptionPointer<const ThrowInfo>(record->details[2]);
 }
 
 bool IsType(const rtti::TypeDescriptor* type, const rtti::TypeDescriptor* descriptor, const char* name) {
@@ -160,12 +151,12 @@ game::framework::CException* AdjustedPointer(void* thrown, const CatchableType* 
 }  // namespace
 
 CatchMatch MatchPointerCatch(Thrown record, const rtti::TypeDescriptor* descriptor, const char* decoratedName) {
-    if (record->ExceptionCode != kCxxExceptionCode || record->NumberParameters < kCxxParameterCount ||
-        record->ExceptionInformation[0] != kCxxMagic || record->ExceptionInformation[2] == 0) {
+    if (record->code != kCxxcode || record->details_used < kCxxParameterCount ||
+        record->details[0] != kCxxMagic || record->details[2] == 0) {
         return {};
     }
     const ThrowInfo* const info = ThrowInfoOf(record);
-    const std::uintptr_t imageBase = ThrowImageBase(record->ExceptionInformation);
+    const std::uintptr_t imageBase = ThrowImageBase(record->details);
     const CatchableTypeArray* types = info->catchable.At(imageBase);
     for (std::int32_t i = 0; i < types->count; ++i) {
         const CatchableType* const type = types->types[i].At(imageBase);
@@ -182,11 +173,11 @@ void DeleteCaughtException(game::framework::CException* object) {
 }
 
 bool SaveForRethrow(Thrown record, SavedException* out) {
-    RecordOf(out) = *record;
+    out->record = *record;
     out->saved = false;
-    if (record->ExceptionCode == kCxxExceptionCode && record->NumberParameters >= kCxxParameterCount &&
-        record->ExceptionInformation[0] == kCxxMagic && record->ExceptionInformation[2] != 0) {
-        const std::uintptr_t imageBase = ThrowImageBase(record->ExceptionInformation);
+    if (record->code == kCxxcode && record->details_used >= kCxxParameterCount &&
+        record->details[0] == kCxxMagic && record->details[2] != 0) {
+        const std::uintptr_t imageBase = ThrowImageBase(record->details);
         const CatchableTypeArray* types = ThrowInfoOf(record)->catchable.At(imageBase);
         if (types == nullptr || types->count < 1) {
             return false;
@@ -197,21 +188,23 @@ bool SaveForRethrow(Thrown record, SavedException* out) {
         }
         std::memcpy(out->object, ThrownObject(record),
                     static_cast<std::size_t>(size));
-        RecordOf(out).ExceptionInformation[1] = ExceptionParameterOf(out->object);
+        out->record.details[1] = ExceptionParameterOf(out->object);
     }
     out->saved = true;
     return true;
 }
 
 void Rethrow(SavedException* saved) {
-    const EXCEPTION_RECORD& r = RecordOf(saved);
-    RaiseException(r.ExceptionCode, r.ExceptionFlags & EXCEPTION_NONCONTINUABLE, r.NumberParameters,
-                   r.NumberParameters != 0 ? r.ExceptionInformation : nullptr);
+    const ExceptionRecord& record = saved->record;
+    ULONG_PTR parameters[std::extent_v<decltype(ExceptionRecord::details)>];
+    std::copy(std::begin(record.details), std::end(record.details), parameters);
+    RaiseException(record.code, record.flags & EXCEPTION_NONCONTINUABLE, record.details_used,
+                   record.details_used != 0 ? parameters : nullptr);
     // A continuable exception whose handler continued: nothing to go back
     // to (the original's rethrow never returns either).
     for (;;) {
-        RaiseException(r.ExceptionCode, EXCEPTION_NONCONTINUABLE, r.NumberParameters,
-                       r.NumberParameters != 0 ? r.ExceptionInformation : nullptr);
+        RaiseException(record.code, EXCEPTION_NONCONTINUABLE, record.details_used,
+                       record.details_used != 0 ? parameters : nullptr);
     }
 }
 

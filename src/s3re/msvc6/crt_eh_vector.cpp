@@ -71,7 +71,7 @@ constexpr std::uint32_t kCppException = 0xE06D7363;
 
 int UnwindFilter([[maybe_unused]] Thrown thrown) {
 #if !S3RE_64BIT()  // (there only C++ exceptions come here)
-    if (thrown->ExceptionCode == kCppException)
+    if (thrown->code == kCppException)
 #endif
     {
         CrtTerminate();

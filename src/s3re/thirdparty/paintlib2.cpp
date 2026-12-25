@@ -64,6 +64,7 @@
 #include "thirdparty/png_calls.h"
 #include "thirdparty/paintlib_layout.h"
 #include "msvc6/throw.h"
+#include "test/thrown_record.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -669,9 +670,9 @@ struct ThrownText {
 // an `__except`.
 int CatchText(const EXCEPTION_POINTERS* pointers, ThrownText* out) {
     const EXCEPTION_RECORD* const record = pointers->ExceptionRecord;
-    out->compilerMatch = msvc6::MatchPointerCatch(record, reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(&typeid(CTextException)),
+    out->compilerMatch = msvc6::MatchPointerCatch(test::ThrownOf(record), reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(&typeid(CTextException)),
                                                   ".?AVCTextException@@").matched;
-    out->originalMatch = msvc6::MatchPointerCatch(record, game::type_descriptor::kCTextException, ".?AVCTextException@@").matched;
+    out->originalMatch = msvc6::MatchPointerCatch(test::ThrownOf(record), game::type_descriptor::kCTextException, ".?AVCTextException@@").matched;
     out->object = reinterpret_cast<void*>(record->ExceptionInformation[1]);
     const auto* const info = reinterpret_cast<const msvc6::ThrowInfo*>(record->ExceptionInformation[2]);
     reinterpret_cast<CopyConstructFn>(info->catchable.pointer->types[0].pointer->copy.pointer)(out->copy.get(), nullptr,

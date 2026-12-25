@@ -42,7 +42,8 @@
 //   Release (slot 1) of every listed surface except the primary's CSurface
 //   part, then of the primary's; +0x78 and the rect cleared; every link
 //   taken off (get(0)), destroyed (list slot 1) and its surface deleted
-//   (slot 0 with 1); clearAndDestroy; +0x7c = 0. EAX = 0.
+//   (slot 0 with 1); clearAndDestroy; +0x7c = 0. EAX (0): not a result,
+//   see CDrawer::ReleaseSurfaces (graphics/drawer_surfaces.cpp).
 // WCListIterBase::WCListIterBase (0x005b72b0): (list) ret 4: +4 = 0, +8 =
 //   list, +0xc = 0, +0x10 = 1, vtable 0x65cb44. EAX = this.
 // CGameDrawer::RestoreSurfaces (0x005b72e0) (slot 4): slot 2 (RestoreIfLost)
@@ -352,11 +353,11 @@ S3RE_HOOK(0x005b7170, DirectX_CGameDrawer_ReleaseSurfaces, decltype(&DirectX_CGa
 
 // Purpose: Releases and deletes every surface of the drawer (before a
 // display mode change or at the end), the primary surface last.
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t unused) {
-    return self->CGameDrawer::ReleaseSurfaces(unused);
+void __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t unused) {
+    self->CGameDrawer::ReleaseSurfaces(unused);
 }
 
-std::uint32_t framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
+void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
     watcom::WCPtrConstSListIter<CSurface> iterator(&surfaces);
     while (iterator.Advance(1) != nullptr) {
         if (iterator.Current() != PrimaryPartOrNull(this)) {
@@ -369,9 +370,8 @@ std::uint32_t framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphi
     primary = nullptr;
     ClearPrimaryRect();
     DeleteAllSurfaces(&surfaces);
-    const std::uint32_t result = surfaces.ClearAndDestroy();
+    surfaces.ClearAndDestroy();
     surfacesMade = 0;
-    return result;
 }
 
 S3RE_HOOK(0x005b72b0, WCListIterBase_Construct, decltype(&WCListIterBase_Construct), Original_WCListIterBase_Construct,

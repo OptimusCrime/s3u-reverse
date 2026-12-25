@@ -26,7 +26,7 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     std::int32_t position;             // +0x7c the read position
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Close();
+    void Close();
     s3re::game::net::CEventFile* Construct();
     void Destroy();
     std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);

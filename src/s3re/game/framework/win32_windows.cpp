@@ -95,7 +95,7 @@ s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();          
 namespace {
 
 constexpr std::uintptr_t kCreateEx = 0x0060ff00;
-S3RE_CODE_CONSTANT std::uintptr_t kStaticWindowProc = S3RE_CODE(0x00610040, Win32_CWindow_StaticWindowProc);
+constexpr std::uintptr_t kStaticWindowProc = 0x00610040;
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;  // DirectX::GetApplication
 
 // Window vtable slots.
@@ -153,8 +153,8 @@ SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* 
 WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, void* edx, WindowClass* out);
 std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, void* edx, SystemWindow* hwnd, std::uint32_t message,
                                                   std::uintptr_t wParam, std::uintptr_t lParam);
-std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
-                                                       std::uintptr_t lParam);
+std::intptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                      std::intptr_t lParam);
 std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, void* edx, SystemWindow* hwnd);
 std::uintptr_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, SystemWindow* hwnd, std::uint32_t message,
                                                       std::uintptr_t wParam, std::uintptr_t lParam);
@@ -221,7 +221,7 @@ SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* 
     WindowClass windowClass;
     std::memcpy(&windowClass, self->GetWindowClass(&result), sizeof(windowClass));
     g_windowObjectOffset = windowClass.window_extra_bytes;
-    windowClass.procedure = kStaticWindowProc;
+    windowClass.procedure = S3RE_CALL(kStaticWindowProc, Win32_CWindow_StaticWindowProc);
     windowClass.window_extra_bytes += kObjectPointerBytes;
     AddWindowClass(&windowClass);
     g_windowBeingCreated = self;
@@ -235,11 +235,11 @@ SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* 
 // standard icon and arrow cursor, the window colour as background).
 WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, WindowClass* out) {
     WindowClass windowClass{};
-    windowClass.procedure = kStaticWindowProc;
+    windowClass.procedure = S3RE_CALL(kStaticWindowProc, Win32_CWindow_StaticWindowProc);
     windowClass.program = g_app.get()->instance;
     windowClass.icon = LoadIconPicture(nullptr, kStandardResource);
     windowClass.cursor = LoadPointerPicture(nullptr, ResourceName(kStandardResource));
-    windowClass.background = reinterpret_cast<void*>(kWindowBackground);
+    windowClass.background = framework::NumberInPlaceOf<void>(kWindowBackground);
     windowClass.name = texts::kCWindowClassName.c_str();
     std::memcpy(out, &windowClass, sizeof(windowClass));
     return out;
@@ -254,8 +254,8 @@ std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindo
 // Purpose: the window procedure of every framework window: finds the C++
 // object of the window (attaching the one being created on the first
 // message) and passes the message to its WindowProc.
-std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
-                                                       std::uintptr_t lParam) {
+std::intptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                      std::intptr_t lParam) {
     auto* object = framework::WindowLongObject<framework::CWindow>(
         WindowValue(hwnd, g_windowObjectOffset));
     if (object == nullptr) {
@@ -264,7 +264,7 @@ std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std:
         object->window = hwnd;
         g_windowBeingCreated = nullptr;
     }
-    return object->WindowProc(hwnd, message, wParam, lParam);
+    return static_cast<std::intptr_t>(object->WindowProc(hwnd, message, wParam, static_cast<std::uintptr_t>(lParam)));
 }
 
 // Purpose: WM_DESTROY of the main window: ends the message loop.
@@ -470,7 +470,7 @@ std::uint32_t __stdcall FakeDefWindowProc(void* w, std::uint32_t m, std::uint32_
 }
 std::uint16_t __stdcall FakeRegisterClass(const WindowClass* wc) {
     const auto* c = wc;
-    Log(kLogImport + 2, {c->style, static_cast<std::uint32_t>(c->procedure), static_cast<std::uint32_t>(c->class_extra_bytes),
+    Log(kLogImport + 2, {c->style, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(c->procedure)), static_cast<std::uint32_t>(c->class_extra_bytes),
                          static_cast<std::uint32_t>(c->window_extra_bytes), Pointer(c->program), Pointer(c->icon),
                          Pointer(c->cursor), Pointer(c->background), Pointer(c->menu_name),
                          TextHash(c->name)});

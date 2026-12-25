@@ -45,6 +45,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <new>
 #include <type_traits>
 
 // The throwers (framework/win32_exceptions.cpp; fastcall (condition, file),
@@ -112,14 +113,15 @@ public:
     template <class R, class T>
     void PushIf(R(__fastcall* destructor)(T*, void*), std::type_identity_t<T>* object,
                 const volatile std::uint32_t* flag, std::uint32_t mask = 1) {
-        entries_[count_] = Entry{Erased(destructor), object, flag, mask};
+        entries_[count_].Set(destructor, object, flag, mask);
         count_ = count_ + 1;
     }
     void Pop() { count_ = count_ - 1; }
     // The newest object's destructor changes (a state change in place).
     template <class R, class T>
     void Retarget(R(__fastcall* destructor)(T*, void*)) {
-        entries_[count_ - 1].destructor = Erased(destructor);
+        Entry& entry = entries_[count_ - 1];
+        entry.Set(destructor, static_cast<T*>(entry.object), entry.flag, entry.mask);
     }
     int Depth() const { return count_; }
     void PopTo(int depth) { count_ = depth; }
@@ -133,23 +135,38 @@ public:
             count_ = count_ - 1;
             const Entry& entry = entries_[count_];
             if (entry.flag == nullptr || (*entry.flag & entry.mask) != 0) {
-                entry.destructor(entry.object, nullptr);
+                entry.Destroy();
             }
         }
     }
 
 private:
-    // The stack keeps every entry's object as a void*: its type was checked
-    // against the destructor's when it was pushed (the same thiscall, EAX
-    // ignored).
-    using Destructor = void(__fastcall*)(void* object, void* edx);
+    // Destroys an object of the class the destructor takes (EAX ignored).
+    struct Destroyer {
+        virtual void Destroy(void* object) const = 0;
+    };
     template <class R, class T>
-    static Destructor Erased(R(__fastcall* destructor)(T*, void*)) {
-        return reinterpret_cast<Destructor>(destructor);
-    }
+    struct DestroyerOf final : Destroyer {
+        using Destructor = R(__fastcall*)(T*, void*);
+        explicit DestroyerOf(Destructor function) : destructor(function) {}
+        void Destroy(void* object) const override { destructor(static_cast<T*>(object), nullptr); }
+        Destructor destructor;
+    };
 
     struct Entry {
-        Destructor destructor;
+        template <class R, class T>
+        void Set(R(__fastcall* destructor)(T*, void*), T* destroyed, const volatile std::uint32_t* when,
+                 std::uint32_t bits) {
+            static_assert(sizeof(DestroyerOf<R, T>) <= sizeof(storage) && std::is_trivially_destructible_v<DestroyerOf<R, T>>);
+            destroyer = ::new (static_cast<void*>(storage)) DestroyerOf<R, T>(destructor);
+            object = destroyed;
+            flag = when;
+            mask = bits;
+        }
+        void Destroy() const { destroyer->Destroy(object); }
+
+        alignas(void*) unsigned char storage[2 * sizeof(void*)];  // the Destroyer: its vtable and the function
+        const Destroyer* destroyer;                               // in `storage`
         void* object;
         const volatile std::uint32_t* flag;
         std::uint32_t mask;

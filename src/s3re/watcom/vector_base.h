@@ -22,6 +22,7 @@
 #include "game/call.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/same_container.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -158,7 +159,7 @@ template <typename Vector>
 VectorVirtuals& VectorAt(const Vector& vector) {
     static_assert(!std::is_pointer_v<Vector>, "pass the vector, not a pointer to it");
     static_assert(std::is_base_of_v<PtrVector, Vector>, "a Watcom vector struct, not an address");
-    return *reinterpret_cast<VectorVirtuals*>(const_cast<Vector*>(&vector));
+    return *SameContainer<VectorVirtuals>(const_cast<Vector*>(&vector));
 }
 
 // The copy constructors (WCValOrderedVector(const&) and the like): every

@@ -47,7 +47,7 @@ template <typename Description>
 std::uint16_t AddClass(const void* description) {
     const auto& wanted = *static_cast<const Description*>(description);
     const std::lock_guard lock(Lock());
-    Classes()[wanted.name] = {wanted.style, reinterpret_cast<WindowProcedure>(wanted.procedure),
+    Classes()[wanted.name] = {wanted.style, wanted.procedure,
                               wanted.window_extra_bytes};
     return static_cast<std::uint16_t>(0xc000 + Classes().size());
 }

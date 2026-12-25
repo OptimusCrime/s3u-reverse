@@ -141,7 +141,7 @@ int CopyTextException(msvc6::Thrown record, CaughtText* out) {
         const auto* const text = record->text;
 #else
         const auto* const text =
-            msvc6::ExceptionPointer<const thirdparty::CTextException>(record->ExceptionInformation[1]);
+            msvc6::ExceptionPointer<const thirdparty::CTextException>(record->details[1]);
 #endif
         S3RE_CALL(fn::kTextExceptionCopy, thirdparty::CTextException_CopyConstruct)(out->copy.get(), nullptr, text);
     }

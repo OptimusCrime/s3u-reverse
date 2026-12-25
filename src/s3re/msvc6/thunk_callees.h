@@ -20,6 +20,7 @@ struct CButton;
 struct CCampaignDialog;
 struct CCampaignEndDialog;
 struct CConnectionDialog;
+struct CConsoleThread;
 struct CCreateGroupDialog;
 struct CCreatePlayerDialog;
 struct CCreditsDialog;
@@ -38,7 +39,6 @@ struct CMessageBox;
 struct CNationSelectDialog;
 struct CUpDown;
 struct CVScrollBar;
-struct CConsoleThread;
 }  // namespace s3re::game
 
 namespace s3re::game::framework {

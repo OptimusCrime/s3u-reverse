@@ -9,8 +9,10 @@
 //   = value.
 // CEventFile::Close (0x0049dda0): write mode (+0x68 == 1): seekp(0) on the
 //   stream (+0x10), the 8-byte header (+0x6c) written again, the file
-//   (+4) closed; EAX: close's. Read mode: the read buffer (+0x74) freed and
-//   cleared; EAX: operator delete's.
+//   (+4) closed. Read mode: the read buffer (+0x74) freed and cleared. EAX
+//   is a leftover (close's, operator delete's), no result: the callers, the
+//   ends of two OnExit (0x46ab2a, 0x46ab41, 0x46f6d1, 0x46f6e2), leave it to
+//   CThread::Execute (0x60e322), which doesn't read it.
 // CEventFile::WriteEvent (0x0049ddf0): (packet) ret 4: ostream::write(
 //   packet, its size byte +2). EAX: write's.
 // CEventFile::ReadEvent (0x0049de10): the next packet of the read buffer
@@ -142,18 +144,17 @@ void __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, voi
 
 // Purpose: Closes the event file: a recording gets its final header, a
 // replay's buffer is freed.
-std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void*) {
+void __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void*) {
     CEventFile* const file = self;
     if (file->mode == kWriteMode) {
         msvc6::old_ios::Fstream* const stream = file->stream.get();
         S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(stream, nullptr, 0);
         msvc6::old_ios::WriteBlock(stream, file->header, kHeaderBytes);
-        using CloseFn = std::uint32_t(__fastcall*)(msvc6::old_ios::Fstream*, void*);  // the result: its EAX
-        return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, CloseFn)(stream, nullptr);
+        S3RE_CALL(kFileClose, msvc6::old_ios::Host_Fstream_Close)(stream, nullptr);
+        return;
     }
-    const std::uint32_t result = msvc6::GameOperatorDelete(file->buffer);
+    msvc6::GameOperatorDelete(file->buffer);
     file->buffer = nullptr;
-    return result;
 }
 
 // Purpose: Appends one packet to the recording.
@@ -462,7 +463,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              This1Fn{test::AnyFunction(&CEventFile_SetHeaderValue)}, m1);
         Pair(ctx, "Close", cases,
              [](test::Rng& r, std::uint8_t* b) { kit::Put(b, kThis + 0x68, r.Chance(1, 2) ? 1 : r.Below(3)); },
-             static_cast<Member0>(test::AnyFunction(Original_CEventFile_Close)), f.close, m0);
+             static_cast<Member0>(test::AnyFunction(Original_CEventFile_Close)), f.close, m0, 0);  // (no caller reads EAX)
         Pair(ctx, "WriteEvent", cases, NoSetup, static_cast<This1Fn>(test::AnyFunction(Original_CEventFile_WriteEvent)), This1Fn{test::AnyFunction(&CEventFile_WriteEvent)},
              [](This1Fn fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, base + 0x2000); });
     }
@@ -586,11 +587,10 @@ std::uint32_t __fastcall WrongRequestParty(std::uintptr_t self, void* edx, std::
     return result;
 }
 // Wrong: the read buffer not cleared.
-std::uint32_t __fastcall WrongClose(s3re::game::net::CEventFile* self, void* edx) {
+void __fastcall WrongClose(s3re::game::net::CEventFile* self, void* edx) {
     std::uint8_t* const buffer = self->buffer;
-    const std::uint32_t result = CEventFile_Close(self, edx);
+    CEventFile_Close(self, edx);
     self->buffer = buffer;
-    return result;
 }
 
 }  // namespace

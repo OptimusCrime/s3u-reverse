@@ -9,10 +9,14 @@
 
 namespace s3re {
 
+// The function that gets a window's messages.
+using WindowProcedure = std::intptr_t(__stdcall*)(SystemWindow* window, std::uint32_t message, std::uintptr_t w,
+                                                  std::intptr_t l);
+
 // What the windows of a class have in common.
 struct WindowClass {
     std::uint32_t style;
-    std::uintptr_t procedure;  // a code address (S3RE_CODE)
+    WindowProcedure procedure;
     std::int32_t class_extra_bytes;
     std::int32_t window_extra_bytes;
     void* program;
@@ -27,7 +31,7 @@ struct WindowClass {
 struct SizedWindowClass {
     std::uint32_t bytes;
     std::uint32_t style;
-    std::uintptr_t procedure;  // a code address (S3RE_CODE)
+    WindowProcedure procedure;
     std::int32_t class_extra_bytes;
     std::int32_t window_extra_bytes;
     void* program;

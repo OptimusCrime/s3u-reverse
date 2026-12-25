@@ -31,6 +31,7 @@
 #include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/thrown_record.h"
 
 #include <windows.h>
 
@@ -281,7 +282,7 @@ int WatchFilter(const EXCEPTION_POINTERS* info) {
         Put(type.size);
         if (descriptor->name[1] == 'P') {
             const msvc6::CatchMatch match =
-                msvc6::MatchPointerCatch(record, descriptor, descriptor->name);
+                msvc6::MatchPointerCatch(test::ThrownOf(record), descriptor, descriptor->name);
             Put(match.matched ? 1 : 0);
             Put(static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(match.object) -
                                            *reinterpret_cast<std::uint8_t**>(thrown)));

@@ -23,6 +23,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/crt_api_idioms.h"
 #include "msvc6/rtti.h"
 #include "msvc6/crt_thread_data.h"
 #include "test/difftest.h"
@@ -161,7 +162,7 @@ SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
     // compiled with /EHa, translates; in 32 bits host_crt_eh.cpp hands
     // the translator over.)
 #pragma warning(suppress : 4535)
-    _set_se_translator(reinterpret_cast<_se_translator_function>(translator));  // (the same record, by our name)
+    _set_se_translator(SystemTranslator(translator));  // (the same record, by our name)
 #endif
     const SeTranslatorFn previous = CrtGetPtd()->translator;
     CrtGetPtd()->translator = translator;
