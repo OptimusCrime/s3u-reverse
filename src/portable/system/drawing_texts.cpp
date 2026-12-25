@@ -36,8 +36,10 @@ int DrawnWidth(const Font& font, std::string_view text) {
 }
 
 // One line at its top left corner; `limit`: nothing outside of it (DrawTextInside).
+// `coversLetters`: the background also reaches under letters that stick out at an end (not
+// where DrawTextInside looks for '&').
 void DrawLine(Context* context, std::int32_t x, std::int32_t y, std::string_view text, const PixelRect* limit, int underlined = -1,
-              bool pairs = false) {
+              bool pairs = false, bool coversLetters = true) {
     if (context->bitmap == nullptr) {
         return;
     }
@@ -50,10 +52,25 @@ void DrawLine(Context* context, std::int32_t x, std::int32_t y, std::string_view
     }
     const PixelRect bounds = Bounds(limited);
     const std::int32_t width = WidthOf(font, text, pairs);
-    if (context->backMode == kPaperDrawn && !text.empty()) {
-        FillArea(&limited, {x, y, x + width + metrics.overhang, y + metrics.height}, context->back);
-    }
     const bool smooth = font.smooth && context->bitmap->bits != 1;
+    if (context->backMode == kPaperDrawn && !text.empty()) {
+        std::int32_t left = x;
+        std::int32_t right = x + width + metrics.overhang;
+        std::int32_t pen = x;
+        for (std::size_t k = 0; k < text.size(); ++k) {
+            const auto letter = static_cast<unsigned char>(text[k]);
+            const platform::Glyph& glyph = font.shapes->Shape(letter, smooth);
+            if (coversLetters && glyph.width > 0) {
+                left = (std::min)(left, pen + glyph.left);
+                right = (std::max)(right, pen + glyph.left + glyph.width);
+            }
+            pen += glyph.advance;
+            if (pairs && k + 1 < text.size()) {
+                pen += font.shapes->PairSpace(letter, static_cast<unsigned char>(text[k + 1]));
+            }
+        }
+        FillArea(&limited, {left, y, right, y + metrics.height}, context->back);
+    }
     const auto line = [&](std::int32_t from, std::int32_t to) {
         FillArea(&limited, {from, y + metrics.underlineTop, to, y + metrics.underlineTop + metrics.underlineHeight}, context->text);
     };
@@ -95,15 +112,18 @@ enum class Across { kLeft, kCentre, kRight };
 // DrawTextInside's lines: at line breaks, and with `width` >= 0 between words. Spaces stay with
 // the line as far as they fit; the first that doesn't is dropped and ends the line (not
 // with lines to the right); one more is dropped there when they aren't to the left. A word
-// wider than a line stays whole; `widens` (measuring): the next lines are as wide as it. A line break at the end starts no line here.
-std::vector<Line> LinesOf(const Font& font, std::string_view text, int width, bool single, bool prefixes, Across across,
-                          bool widens) {
+// wider than a line stays whole. A line break at the end starts no line here.
+std::vector<Line> LinesOf(const Font& font, std::string_view text, int width, bool single, bool prefixes, Across across) {
     std::vector<Line> lines;
     const int overhang = font.shapes->Metrics().overhang;
     for (std::size_t at = 0; at < text.size();) {
         Line& line = lines.emplace_back();
         while (at < text.size()) {
             if (!single && IsBreak(text[at])) {
+                // (After a word wider than the line the line break is a line of its own.)
+                if (width >= 0 && !line.text.empty() && WidthOf(font, line.text, true) + overhang > width) {
+                    break;
+                }
                 const bool pair = at + 1 < text.size() && IsBreak(text[at + 1]) && text[at + 1] != text[at];
                 at += pair ? 2 : 1;
                 line.broken = true;
@@ -145,9 +165,6 @@ std::vector<Line> LinesOf(const Font& font, std::string_view text, int width, bo
             }
             line.text += piece;
             at = end;
-            if (widens && width >= 0) {
-                width = (std::max)(width, WidthOf(font, line.text, true) + overhang);
-            }
         }
     }
     return lines;
@@ -176,12 +193,25 @@ std::int32_t DrawTextInside(void* dc, const char* text, std::int32_t length, voi
     }
     const bool single = (format & kSingleLine) != 0;
     const bool calculates = (format & kCalcRect) != 0;
-    const std::vector<Line> lines =
-        LinesOf(*context->font, whole, (format & kWordBreak) != 0 && !single ? rect->right - rect->left : -1, single,
-                (format & kNoPrefix) == 0, (format & kCenter) != 0  ? Across::kCentre
-                                              : (format & kRight) != 0 ? Across::kRight
-                                                                       : Across::kLeft,
-                calculates);
+    const Across across = (format & kCenter) != 0  ? Across::kCentre
+                          : (format & kRight) != 0 ? Across::kRight
+                                                   : Across::kLeft;
+    const auto linesWithin = [&](std::int32_t width) {
+        return LinesOf(*context->font, whole, width, single, (format & kNoPrefix) == 0, across);
+    };
+    const std::int32_t room = rect->right - rect->left;
+    const bool breaksWords = (format & kWordBreak) != 0 && !single;
+    std::vector<Line> lines = linesWithin(breaksWords ? room : -1);
+    if (calculates && breaksWords) {
+        // A word wider than the rectangle widens it for all lines, also those before it.
+        std::int32_t needed = room;
+        for (const Line& line : lines) {
+            needed = (std::max)(needed, DrawnWidth(*context->font, line.text));
+        }
+        if (needed > room) {
+            lines = linesWithin(needed);
+        }
+    }
     const platform::FontMetrics& metrics = context->font->shapes->Metrics();
     const std::int32_t lineHeight = metrics.height + ((format & kExternalLeading) != 0 ? metrics.externalLeading : 0);
     std::int32_t y = rect->top;
@@ -203,7 +233,8 @@ std::int32_t DrawTextInside(void* dc, const char* text, std::int32_t length, voi
             } else if ((format & kRight) != 0) {
                 x = rect->right - width;
             }
-            DrawLine(context, x, y, line.text, (format & kNoClip) != 0 ? nullptr : rect, line.underlined, true);
+            DrawLine(context, x, y, line.text, (format & kNoClip) != 0 ? nullptr : rect, line.underlined, true,
+                     (format & kNoPrefix) != 0);
         }
         y += lineHeight;
         ++done;
