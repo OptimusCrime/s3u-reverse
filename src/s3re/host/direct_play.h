@@ -1,6 +1,8 @@
 // Our own DirectPlay (host/direct_play.cpp): sessions over TCP/IP.
 #pragma once
 
+#include <string>
+
 namespace s3re::game::framework {
 struct DirectPlay4;
 struct DirectPlayLobby3;
@@ -11,9 +13,14 @@ namespace s3re::host {
 // A new DirectPlay or lobby object in *object if that is what `classId` (16 bytes) names.
 bool NewOwnNetwork(const void* classId, void** object);
 
+struct NetworkOptions {
+    bool loopback_only = false;  // listen and search on this computer only
+    std::string relay = {};      // "HOST[:PORT]"; empty: direct connections
+    std::string relay_key = {};
+};
+
 // The same, with one reference each.
-// `loopbackOnly`: listen and search on this computer only.
-game::framework::DirectPlay4* CreateOwnDirectPlay(bool loopbackOnly);
+game::framework::DirectPlay4* CreateOwnDirectPlay(const NetworkOptions& options);
 game::framework::DirectPlayLobby3* CreateOwnDirectPlayLobby();
 
 }  // namespace s3re::host

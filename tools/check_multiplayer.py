@@ -61,7 +61,11 @@ Usage: python tools/check_multiplayer.py [--against-original | --original] [--lo
        [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
        [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build Debug|Release|x86-direct/Release|x64/Release]
-       [--standalone] [--own-network]
+       [--standalone] [--own-network] [--relay] [--s3lobby]
+
+--relay: our network layer through a relay (docs/network_layer.md): needs --own-network or the 64-bit
+build. --s3lobby (with --lobby): the server for real players instead of the test equipment. Both run
+tools/lobby_server/cmd/s3lobby on this computer (tools/s3lobby.py).
 """
 
 import argparse
@@ -82,6 +86,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import check_lobby  # noqa: E402
 import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
+import s3lobby  # noqa: E402
 import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe", "s3re.exe")  # the host for --standalone
@@ -167,7 +172,17 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         if args.own_network:
             environment["S3RE_OWN_NETWORK"] = "1"
     server = None
-    if args.lobby:
+    real_server = None
+    if (args.relay and mode == "ours") or args.s3lobby:
+        real_server = s3lobby.Server(os.path.join(out_dir, f"{mode}-s3lobby"), lobby=args.s3lobby,
+                                     players=["Host"] + ["Guest" if k == 1 else f"Guest{k}" for k in range(1, args.players)])
+        if args.relay and mode == "ours":
+            environment["S3RE_NETWORK_RELAY"] = real_server.relay
+    if args.lobby and args.s3lobby:
+        common += ["--lobby-server", real_server.index, "--lobby-password", s3lobby.PASSWORD]
+        host_role = ["--lobby-logon", "Host", "--lobby-host"]
+        guest_role = lambda name: ["--lobby-logon", name, "--lobby-join"]  # noqa: E731
+    elif args.lobby:
         # Both log on to our lobby server; the host creates the game in the
         # first channel, the guest joins it from the channel's game list.
         server_log = os.path.join(out_dir, f"{mode}-server.log")
@@ -261,6 +276,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     if server is not None:
         server.terminate()
         server.wait(timeout=10)
+    if real_server is not None:
+        print(f"check_multiplayer: {mode}: s3lobby: {real_server.stop()}")
     result = {}
     for role, folder in folders.items():
         log = os.path.join(out_dir, f"{mode}-{role}.log")
@@ -404,6 +421,8 @@ def main():
     parser.add_argument("--standalone", action="store_true",
                         help="our instances in s3re_host.exe (s3re_launcher --host: none of S3.EXE's code; "
                              "docs/standalone_plan.md); no call counts are merged")
+    parser.add_argument("--relay", action="store_true", help="our network layer through a relay on this computer")
+    parser.add_argument("--s3lobby", action="store_true", help="with --lobby: the server for real players")
     parser.add_argument("--own-network", action="store_true",
                         help="our instances use our own DirectPlay (host/direct_play.cpp) in a 32-bit direct build "
                              "too (the 64-bit build has no other)")

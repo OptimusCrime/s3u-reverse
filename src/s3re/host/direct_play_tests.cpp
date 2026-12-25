@@ -26,6 +26,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "log.h"
+#include "system/environment_variables.h"
 #include "test/difftest.h"
 
 #if S3RE_WITH_TESTS
@@ -78,7 +79,7 @@ const Implementation kWindows = {
         return CreateFromWindows<DirectPlayLobby3>(game::g_clsidDirectPlayLobby.get(),
                                                    game::g_iidDirectPlayLobby3A.get());
     }};
-const Implementation kOurs = {"ours", [] { return CreateOwnDirectPlay(true); },
+const Implementation kOurs = {"ours", [] { return CreateOwnDirectPlay({.loopback_only = true}); },
                               [] { return CreateOwnDirectPlayLobby(); }};
 
 // One computer of the script: its object, its player and the message event.
@@ -549,6 +550,30 @@ S3RE_TEST(OwnDirectPlay_MatchesWindows) {
     for (const std::string& line : ours) S3RE_LOG("own DirectPlay: ours: %s", line.c_str());
     S3RE_EXPECT_EQ(ours.size(), windows.size());
     S3RE_EXPECT(ours == windows);
+}
+
+// The same script through a relay (S3RE_NETWORK_RELAY=HOST:PORT, a running
+// s3lobby; tools/check_relay.py starts one): the same lines as directly.
+S3RE_TEST(OwnDirectPlay_ThroughRelay) {
+    static std::string relay;
+    char address[256] = {};
+    const std::uint32_t length = LauncherOption("S3RE_NETWORK_RELAY", address, sizeof(address));
+    if (length == 0 || length >= sizeof(address)) {
+        S3RE_LOG("own DirectPlay: no relay (S3RE_NETWORK_RELAY), nothing compared");
+        return;
+    }
+    relay = address;
+    const Implementation throughRelay = {"relay", [] { return CreateOwnDirectPlay({.relay = relay}); },
+                                         [] { return CreateOwnDirectPlayLobby(); }};
+    std::vector<std::string> direct;
+    std::thread other([&direct] { direct = Script(kOurs).Run(); });
+    const std::vector<std::string> relayed = Script(throughRelay).Run();
+    other.join();
+    for (const std::string& line : direct) S3RE_LOG("own DirectPlay: direct: %s", line.c_str());
+    for (const std::string& line : relayed) S3RE_LOG("own DirectPlay: relay: %s", line.c_str());
+    S3RE_EXPECT(!direct.empty());
+    S3RE_EXPECT_EQ(relayed.size(), direct.size());
+    S3RE_EXPECT(relayed == direct);
 }
 
 }  // namespace s3re::host
