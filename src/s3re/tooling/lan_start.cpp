@@ -164,7 +164,7 @@ constexpr const char* kRandomMapSeed = "4321";
 constexpr std::uint32_t kLaunchRows = 20;            // rows searched for the local player (at most 20 players)
 constexpr std::int32_t kNoPlayer = -1;
 
-constexpr int kSettleFrames = 20;
+constexpr int kSettleFrames = 4;  // (the menus draw about twice a second)
 
 enum class Role { Off, Host, Join };
 enum class Step { MainMenu, Provider, HostNewGame, HostSetupOk, JoinSearch, JoinSelect, JoinClick, Waiting, Launch, Done };
