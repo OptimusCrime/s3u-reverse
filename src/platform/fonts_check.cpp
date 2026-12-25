@@ -65,14 +65,15 @@ int main(int count, char** arguments) {
     long sharpLetters = 0;
     long sharpSame = 0;
     static constexpr const char* kFaces[] = {"MS Sans Serif", "Arial", "Times New Roman", "Microsoft Sans Serif", "Tahoma",
-                                             "Courier New", "Verdana", "", "No Such Font", nullptr};
+                                             "Courier New", "Verdana", "", "No Such Font", "Small Fonts", nullptr};
     int number = 0;
     for (const char* const face : kFaces) {
         if (part >= 0 && number++ % 3 != part) {
             continue;
         }
         for (int height = -24; height <= 40; ++height) {
-            if ((height > -8 && height < 8) || (std::abs(height) > 20 && height % 4 != 0)) {
+            // (25: the texts at 1024 x 768)
+            if ((height > -8 && height < 8) || (std::abs(height) > 20 && height % 4 != 0 && height != 25)) {
                 continue;
             }
             for (int style = 0; style < 4; ++style) {
@@ -110,8 +111,12 @@ int main(int count, char** arguments) {
                         }
                     }
                 }
+                constexpr int kDelete = 127;  // (a control character, no letter)
                 for (int k = 32; k < 256 && style == 0; ++k) {
                     for (int n = 32; n < 256; ++n) {
+                        if (k == kDelete || n == kDelete) {
+                            continue;
+                        }
                         pairs += ours->PairSpace(static_cast<unsigned char>(k), static_cast<unsigned char>(n)) !=
                                          theirs->PairSpace(static_cast<unsigned char>(k), static_cast<unsigned char>(n))
                                      ? 1

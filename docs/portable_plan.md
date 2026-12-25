@@ -85,8 +85,8 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
      cursors; "the screen" the game sees is the picture in the window;
    - `system/drawing.cpp`, `drawing_texts.cpp`: memory bitmaps, fonts, `DrawTextInside` with Windows' rules for lines and
      spaces. `portable_drawing_check.exe` (built with the program) compares it with the real GDI:
-     random texts, fonts and formats, every pixel; 9 of 12,000 differ (words wider than their
-     rectangle). The letters' shapes come from this computer's fonts, so another system without these
+     random texts, fonts and formats, every pixel. `portable_drawing_check_windows.exe`, the same with
+     Windows' letters, shows the layout alone: 0 of 12,000 differ, 3 of 60,000. The letters' shapes come from this computer's fonts, so another system without these
      fonts will look different in the texts, and only there;
    - `direct_input.cpp` (mouse), `system/libraries.cpp` (DirectX looked up by name), DirectDraw
      (`host/display.cpp`) with its way to the screen in `display_screen.cpp`; DirectSound is
@@ -176,15 +176,30 @@ Two checks compare the two implementations on Windows:
 
 **Letters.** FreeType fits a letter's outline to the pixels with the font's own program, as Windows does. Two things make
 the result Windows':
-- FreeType's roundings are changed when it is downloaded (`cmake/freetype_rounding.cmake`): halves up, also
-  below zero, and the two products of a distance along a direction rounded one by one;
+- FreeType's arithmetic is changed when it is downloaded and at every CMake run (`cmake/freetype_rounding.cmake`):
+  roundings, the order of the divisions, two tests, and where the letter's origin is rounded. Compared point by
+  point with Windows' fitted outlines (`GetGlyphOutline`), 40 of 54,432 letters differ, before 4,259;
 - the last step, from the outline to its pixels, is our own (`sharp_letters.cpp`): half-way points rounded up to a
   64th; a pixel is set when its centre is inside or on the edge; where the shape is thinner than a pixel, rows before
-  columns, and only when neither of the two pixels is set.
+  columns, only when neither of the two pixels is set, and never outside the letter's own box.
 
-The game's texts have no soft edges. What still differs: in Arial and Times New Roman from 10 pixels on next to
-nothing (the micro sign); more in sizes the game does not use (lines of 8 to 11 pixels); Tahoma's choice of
-size; letters with soft edges; made-up italics.
+GDI cuts letters off above and below their line (accents on capitals in small sizes); the background reaches under letters
+that stick out at an end, but not where `DrawText` looks for `&`; a word wider than the
+rectangle widens it for all lines when measuring.
+
+Results (2026-12-25): of 12,000 random texts 1,062 differed, now 16. The fonts of the game's
+panels (Times New Roman 15, 20, 25; Arial 12, 16, 20; Small Fonts 8) and its MS Sans Serif 15, 18 and 24 have
+every letter as on Windows, except character 127, which is none. In all fonts of the check, without soft edges,
+277,130 of 325,248 letters are the same (more sizes and one more font than before: 225,246 of 286,720).
+What still differs: a pixel in single letters of Arial and Times New Roman, where an edge passes a pixel's centre within a
+fraction of a 64th or a stroke is thinner than a pixel (`a` in bold Times New Roman 13 and 14, `*` in its italic),
+more in lines of 8 to 10 pixels; Small Fonts in sizes the game does not use; made-up italics of
+the fonts of pictures; letters with soft edges. The game uses none of the last three.
+
+**Fonts on other systems** (read, not tried): a font that is missing is replaced by the first there is of Arial, Microsoft
+Sans Serif, Helvetica, Liberation Sans, DejaVu Sans (`kNext` in `fonts_freetype.cpp`). Where only MS Sans Serif and Small Fonts
+are missing, those texts are in Arial; without Arial and Times New Roman, all texts are in one sans-serif font, also those
+in Times New Roman.
 
 **Accepted differences** (`check_platform.py` leaves them out): Alt Gr is only Alt with SDL (Windows adds
 Ctrl); the punctuation keys have the codes of an American keyboard, while Windows' depend on the user's (the game

@@ -211,15 +211,28 @@ PixelShape SharpLetter(const std::vector<OutlineContour>& contours, ThinParts th
     if (!thin.filled) {
         return shape;
     }
+    // The letter's own pixels: those with their centre between its outermost points, at least
+    // one. Nothing is set outside of them, and what is as thin as that has no ends.
+    int low[2];
+    int high[2];
+    bool isThin[2];
+    for (int axis = 0; axis < 2; ++axis) {
+        low[axis] = ((least[axis] + kHalf - 1) >> 6) - first[axis];
+        high[axis] = ((most[axis] - kHalf) >> 6) - first[axis];
+        isThin[axis] = high[axis] < low[axis];
+        high[axis] = (std::max)(high[axis], low[axis]);
+    }
     for (const Gap& gap : gaps) {
+        const int across = 1 - gap.axis;
         const int x = gap.axis == 1 ? gap.pixel : gap.line;
         const int y = gap.axis == 1 ? gap.line : gap.pixel;
         const int nextX = gap.axis == 1 ? x + 1 : x;
         const int nextY = gap.axis == 1 ? y : y + 1;
-        if (shape.At(x, y) || shape.At(nextX, nextY) || (!thin.ends && isEnd(gap.axis, gap.line, gap.pixel))) {
+        if (shape.At(x, y) || shape.At(nextX, nextY) || (!thin.ends && !isThin[across] && isEnd(gap.axis, gap.line, gap.pixel))) {
             continue;
         }
-        if (thin.nearer && gap.middle > gap.pixel * kPixel + kHalf) {
+        const bool isNextNearer = thin.nearer && gap.middle > gap.pixel * kPixel + kHalf;
+        if (gap.pixel < high[across] && (isNextNearer || gap.pixel < low[across])) {
             shape.Set(nextX, nextY);
         } else {
             shape.Set(x, y);

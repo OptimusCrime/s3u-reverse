@@ -18,3 +18,7 @@ FetchContent_Declare(freetype
     EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(freetype)
+# Also in sources that were downloaded before the last change of that file.
+execute_process(COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/freetype_rounding.cmake
+    WORKING_DIRECTORY ${freetype_SOURCE_DIR} COMMAND_ERROR_IS_FATAL ANY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/freetype_rounding.cmake)
