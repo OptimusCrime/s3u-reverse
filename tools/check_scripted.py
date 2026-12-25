@@ -185,7 +185,8 @@ def main():
                 ok = False
         if not r["calls"]:
             print(f"  {mode}: no call counts in the log")
-            if mode == "ours":
+            # (The 64-bit program registers no hooks, so it has none to count.)
+            if mode == "ours" and "x64" not in args.build:
                 ok = False
         for line in log_lines(r["log"], args.compare)[:40]:
             print(f"    {mode}| {line}")

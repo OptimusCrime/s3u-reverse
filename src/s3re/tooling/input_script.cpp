@@ -483,6 +483,10 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             constexpr std::int32_t kCameraNotDrawn = 10000000;  // the game's own value for it
             world->camera_drawn_x = kCameraNotDrawn;
             world->camera_drawn_y = kCameraNotDrawn;
+            // The side panel's numbers are those of the frame that last drew it, one of
+            // the first two after a multiple of 32 ticks (CopyTeamsAndPanelRedraw): of
+            // which tick depends on the drawing speed too. So it is drawn again as well.
+            world->refresh_ui = 1;
             SyncDrawThread(thread);
         }
         // The frame's picture is finished a little after its hit areas; the
