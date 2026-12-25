@@ -43,7 +43,8 @@ STRESS = [("768,2", "egyptian", 7, 101), ("640,1", "amazon", 5, 102), ("576,3", 
 def setup(name, computers):
     """The launcher options of a game, from the map's name."""
     number = zlib.crc32(name.encode("utf-8"))
-    options = ["--seed", str(number % 100000 + 1), "--race", RACES[number // 7 % 4],
+    seed = number % 100000 + 1
+    options = ["--seed", str(seed if seed < 0x10000 else seed - 50000), "--race", RACES[number // 7 % 4],
                "--goods", GOODS[number // 31 % 3]]
     if computers:
         options += ["--computers", str(computers)]
@@ -82,13 +83,15 @@ def run_original(launcher, bin_dir, arguments, ticks):
     """(trace, log) of the original's run; the trace is None if it failed."""
     before = set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv")))
     command = [launcher, "--windowed", "--exit-after-ticks", str(ticks), "--timeout", str(90 + ticks // 60), *arguments]
-    code = subprocess.run(command, capture_output=True, text=True).returncode
+    done = subprocess.run(command, capture_output=True, text=True)
+    code = done.returncode
     time.sleep(1.1)  # trace file names have one-second resolution
     new = sorted(set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv"))) - before)
     with open(os.path.join(bin_dir, "s3re.log"), encoding="utf-8", errors="replace") as f:
         log = f.read()
     if code != 0 or len(new) != 1:
-        print(f"  failed: exit code {code}, {len(new)} traces; {log.splitlines()[-1:]}", flush=True)
+        print(f"  failed: exit code {code}, {len(new)} traces; {log.splitlines()[-1:]}\n"
+              f"  {(done.stdout + done.stderr).strip()[-300:]}", flush=True)
         return None, log
     return new[0], log
 

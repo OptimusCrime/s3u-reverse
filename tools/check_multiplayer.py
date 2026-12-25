@@ -177,7 +177,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         lobby_port = check_lobby.free_udp_port()
         server = subprocess.Popen([check_lobby.SERVER_EXE, "-index", f"127.0.0.1:{index_port}",
                                    "-lobby", f"127.0.0.1:{lobby_port}", "-diff", "-quiet",
-                                   "-seed", "1", "-log", server_log])
+                                   "-seed", "1", "-log", server_log,
+                                   *(["-features"] if args.server_features else [])])
         common += ["--lobby-server", f"127.0.0.1:{index_port}"]
         host_role = ["--lobby-logon", "Host", "--lobby-host"]
         guest_role = lambda name: ["--lobby-logon", name, "--lobby-join"]  # noqa: E731
@@ -203,7 +204,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     if args.kick:
         host += ["--lan-kick"]
     if args.clan:
-        host += ["--lan-clan", "--lan-open-slot"]
+        # In a lobby game with --server-features each player has a clan of its own.
+        host += ["--lan-clan"] + ([] if args.lobby else ["--lan-open-slot"])
     if args.host_input_script:
         host += ["--input-script", os.path.abspath(args.host_input_script)]
     if args.players > 2:
@@ -405,8 +407,11 @@ def main():
     parser.add_argument("--warp", action="store_true",
                         help="with --lobby: the host clicks the waiting room's warp button once "
                              "(launcher --lan-warp; CLobbyManager::StartGame)")
+    parser.add_argument("--server-features", action="store_true",
+                        help="with --lobby: the lobby server's -features (every player in a clan of its own, a line "
+                             "from the server during the game)")
     parser.add_argument("--clan", action="store_true",
-                        help="with --kick: the host's setup gives out teams by clan (launcher --lan-clan, "
+                        help="with --kick, or --lobby --server-features: the host's setup gives out teams by clan (launcher --lan-clan, "
                              "--lan-open-slot)")
     parser.add_argument("--kick", action="store_true",
                         help="the host kicks the first guest and closes the waiting room with Cancel (launcher "

@@ -452,7 +452,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     level, no mode switch (the window is resized, WM_DISPLAYCHANGE sent),
     the primary surface an RGB 565 system-memory surface shown with GDI
     on Flip / Blt / Unlock, WM_ACTIVATEAPP 0 swallowed, ClipCursor off.
-    `--window-pos X,Y`, `--window-title T`.
+    While another
+    window is in front DirectInput refuses the mouse (DIERR_OTHERAPPHASPRIO:
+    an error box before the game starts); it answers DI_OK then (tooling
+    version 44). `--window-pos X,Y`, `--window-title T`.
   - **`--trace-skip-local-view`**: each instance keeps its own player's
     view in the world: the local player +0x2d2d4, command_attempts
     +0x2d2d8 (counts the waits for the network), tile bytes +0x09 (fog

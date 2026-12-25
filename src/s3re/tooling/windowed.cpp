@@ -39,9 +39,12 @@
 //     (DirectX::CApplication's active flag, the draw threads' pause); if
 //     the window is not in front when DirectDraw is set up, one
 //     WM_ACTIVATEAPP "active" is posted. ClipCursor does nothing.
-//     DirectInput is left alone: in the background the mouse is not
-//     acquired, which the console thread's loop handles (DIERR_NOTACQUIRED,
-//     console_main_loop.cpp).
+//     DirectInput: in the background the mouse is not acquired, which the
+//     console thread's loop handles (DIERR_NOTACQUIRED,
+//     console_main_loop.cpp). While another program's window is in front
+//     Acquire answers DIERR_OTHERAPPHASPRIO, which the game shows in an
+//     error box before the game starts; the answer is DI_OK then
+//     (WindowedAcquire), and the loop finds the mouse not acquired.
 // Not covered: overlay surfaces (pass through; DirectDraw has no overlays
 // in a window), palettes (the game uses 16 bits), video playback's window.
 // Activation changes and the patched vtables are logged ("windowed:").
@@ -964,11 +967,66 @@ CoCreateInstanceFn g_trueCoCreateInstance = nullptr;
 using ClipCursorFn = BOOL(WINAPI*)(const RECT* rect);
 ClipCursorFn g_trueClipCursor = nullptr;
 
+// IDirectInputDevice::Acquire of the system's DirectInput. Detoured rather
+// than patched in a vtable: the device is only made after DirectDraw.
+using AcquireFn = HRESULT(STDMETHODCALLTYPE*)(void* device);
+AcquireFn g_trueAcquire = nullptr;
+std::atomic<long> g_refusedAcquires{0};
+
+HRESULT STDMETHODCALLTYPE WindowedAcquire(void* device) {
+    constexpr HRESULT kOtherApplicationHasPriority = E_ACCESSDENIED;  // DIERR_OTHERAPPHASPRIO
+    const HRESULT hr = g_trueAcquire(device);
+    if (hr != kOtherApplicationHasPriority) {
+        return hr;
+    }
+    if (g_refusedAcquires++ == 0) {
+        S3RE_LOG("windowed: another window is in front: the mouse is not acquired");
+    }
+    return S_OK;
+}
+
+// Finds Acquire through a mouse device of our own and detours it, once.
+void DetourAcquire() {
+    static bool done = false;
+    if (done) {
+        return;
+    }
+    done = true;
+    constexpr GUID kSystemMouse = {0x6f1d2b60, 0xd5a0, 0x11cf, {0xbf, 0xc7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
+    constexpr DWORD kDirectInputVersion = 0x300;  // as the game asks for
+    constexpr int kRelease = 2, kCreateDevice = 3, kAcquire = 7;
+    using CreateFn = HRESULT(WINAPI*)(HINSTANCE instance, DWORD version, void** out, IUnknown* outer);
+    using CreateDeviceFn = HRESULT(STDMETHODCALLTYPE*)(void* self, const GUID& device, void** out, IUnknown* outer);
+    using ReleaseFn = ULONG(STDMETHODCALLTYPE*)(void* self);
+    const auto slot = [](void* object, int index) { return (*static_cast<void***>(object))[index]; };
+    HMODULE library = LoadLibraryA("dinput.dll");
+    const auto create =
+        library != nullptr ? reinterpret_cast<CreateFn>(GetProcAddress(library, "DirectInputCreateA")) : nullptr;
+    void* input = nullptr;
+    void* mouse = nullptr;
+    if (create == nullptr || FAILED(create(GetModuleHandleA(nullptr), kDirectInputVersion, &input, nullptr))) {
+        S3RE_LOG("windowed: no DirectInput; Acquire is left alone");
+        return;
+    }
+    LONG error = -1;
+    if (SUCCEEDED(reinterpret_cast<CreateDeviceFn>(slot(input, kCreateDevice))(input, kSystemMouse, &mouse, nullptr))) {
+        g_trueAcquire = reinterpret_cast<AcquireFn>(slot(mouse, kAcquire));
+        DetourTransactionBegin();
+        DetourUpdateThread(GetCurrentThread());
+        DetourAttach(reinterpret_cast<void**>(&g_trueAcquire), reinterpret_cast<void*>(&WindowedAcquire));
+        error = DetourTransactionCommit();
+        reinterpret_cast<ReleaseFn>(slot(mouse, kRelease))(mouse);
+    }
+    reinterpret_cast<ReleaseFn>(slot(input, kRelease))(input);
+    S3RE_LOG("windowed: IDirectInputDevice::Acquire detoured (%ld)", error);
+}
+
 HRESULT STDAPICALLTYPE WindowedCoCreateInstance(REFCLSID clsid, LPUNKNOWN outer, DWORD context, REFIID iid,
                                                 LPVOID* out) {
     const HRESULT hr = g_trueCoCreateInstance(clsid, outer, context, iid, out);
     if (SUCCEEDED(hr) && IsEqualGUID(clsid, kClsidDirectDraw) && out != nullptr && *out != nullptr) {
         EnsurePatched(*out, Kind::DirectDraw, GUID{});
+        DetourAcquire();
     }
     return hr;
 }

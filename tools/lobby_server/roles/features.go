@@ -325,12 +325,18 @@ const (
 	GroupThemesGerman  uint32 = 4002 // "MessageThemesGerman"
 	GroupFirstTopic    uint32 = 4101 // the English themes' topics: 4101, 4102; the German one 4201
 	FirstThemeText     uint32 = 7001
+	FirstServerText    uint32 = 0x91
 )
 
 // MessageBoardGroups adds the test themes below the message board of
 // groups (the default tree) and returns the new groups.
 func MessageBoardGroups(groups []*Group) []*Group {
 	for _, g := range groups {
+		if g.ID == GroupServerPage {
+			// The server page's own texts (CLobbyManager::Update 0x4532f0, state 1:
+			// text 0x91 or 0x92 is shown first, by language).
+			g.IDs = []uint32{FirstServerText, FirstServerText + 1}
+		}
 		if g.ID == GroupMessageBoard {
 			g.Children = append(g.Children, GroupThemesEnglish, GroupThemesGerman)
 		}
