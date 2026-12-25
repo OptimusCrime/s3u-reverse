@@ -21,6 +21,7 @@ identical.
 
 import argparse
 import concurrent.futures
+import contextlib
 import glob
 import json
 import os
@@ -102,8 +103,12 @@ def check(args, run):
     with open(os.path.join(folder, "s3re_settings.txt"), "w", encoding="ascii") as f:
         f.write(SETTINGS)
     command = [launcher, "--host", "--exit-after-ticks", str(ticks), "--timeout", str(args.timeout), *arguments]
+    environment = dict(os.environ, S3RE_SIMULATE="1")
+    if args.window:
+        command.insert(2, "--windowed")
+        environment = dict(os.environ)
     started = time.time()
-    code = subprocess.run(command, env=dict(os.environ, S3RE_SIMULATE="1"), capture_output=True, text=True).returncode
+    code = subprocess.run(command, env=environment, capture_output=True, text=True).returncode
     seconds = time.time() - started
     traces = glob.glob(os.path.join(folder, "determinism-*.tsv"))
     log = os.path.join(folder, "s3re.log")
@@ -114,7 +119,7 @@ def check(args, run):
         ok, report = trace_cache.compare(reference, traces[0], ticks, folder)
     text = (f"{label}: {'identical' if ok else 'DIFFERENT'}, {ticks} ticks, {seconds:.1f} s"
             f" (the original's trace: tooling version {reference['key']['tooling_version']})")
-    if ok:
+    if ok and not args.keep:
         shutil.rmtree(folder)
     else:
         text += f"\n  exit code {code}\n{report}\n  kept: {folder}"
@@ -128,6 +133,9 @@ def main():
     parser.add_argument("--program", default=os.path.join(ROOT, "build", "x64", "bin", "Release", "s3re.exe"))
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--window", action="store_true",
+                        help="the whole game instead (window, threads, drawing, sound), one run at a time")
+    parser.add_argument("--keep", action="store_true", help="keep the runs' folders (log and trace)")
     parser.add_argument("--list", action="store_true", help="only list the runs")
     args = parser.parse_args()
     runs = [r for r in cached_runs() if not args.filter or any(f in r[0] for f in args.filter)]
@@ -141,7 +149,8 @@ def main():
     runs.sort(key=lambda r: -r[2]["ticks"])  # the longest first
     started = time.time()
     good = 0
-    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+    lock = game_lock.held("simulate --window") if args.window else contextlib.nullcontext()
+    with lock, concurrent.futures.ThreadPoolExecutor(1 if args.window else args.jobs) as pool:
         for ok, text in pool.map(lambda r: check(args, r), runs):
             print(text, flush=True)
             good += ok

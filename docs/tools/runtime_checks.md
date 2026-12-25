@@ -1188,6 +1188,8 @@ simulation. It starts at `CLogicThread::OnStart` (complete, the CD check include
 nothing about menus, drawing, sound, the network or threads, and records no call counts.
 `--program build/x64-clang/bin/s3re.exe` checks the clang build, `--program
 build/portable/bin/s3re.exe` the one without Windows' functions (`docs/portable_plan.md`).
+`--window` runs the whole game instead (window, threads, drawing, sound; takes the game lock), one run
+after the other: all twelve at 3,000 ticks in 40 s. `--keep` keeps the logs and traces.
 
 ## Whole-game evidence
 

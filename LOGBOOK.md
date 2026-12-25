@@ -184,6 +184,8 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - **261 of 261 in-game pictures identical to the original's** (`check_screens.py --portable`: buildings
   of slots 1 to 3, `screens`, `panels`, `resolutions`), main menu and savegame dialog too, and a
   savegame loaded through the menus simulates identically.
+- `tools/simulate.py --window` (new): every cached trace of the original against the whole running
+  game: 12 of 12 identical at 3,000 ticks, the recorded whole game (138,402 ticks) too, in 40 s.
 - `DrawTextA` is written anew from measurements: `portable_drawing_check.exe` compares it with GDI
   (9 of 12,000 random cases differ). Learned: it spaces letter pairs in the font's own units,
   scaled to the hinted letter size, and drops one space at a line's end.
