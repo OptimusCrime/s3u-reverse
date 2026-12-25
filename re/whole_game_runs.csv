@@ -57,7 +57,7 @@ save-during-run:slot 2.sav,300,155f0e9,2026-12-11,"--save-at 100: slot 3 saved, 
 "save-load-back:random 384,0 seed 1234",300,155f0e9,2026-12-11,"the 'slot 3.sav' each code saved during the run, loaded back (--load-save) with the same code; original = ours"
 save-load-back:slot 1.sav,300,155f0e9,2026-12-11,"the 'slot 3.sav' each code saved during the run, loaded back (--load-save) with the same code; original = ours"
 save-load-back:slot 2.sav,300,155f0e9,2026-12-11,"the 'slot 3.sav' each code saved during the run, loaded back (--load-save) with the same code; original = ours"
-save:slot 1.sav,1000,0b808e6,2026-12-25,
+save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
 scripted:asian-ai-448,20000,f286287,2026-12-11,"random 448,0 seed 777, you Roman vs 3 Asian computers, 20,000 ticks; traces identical to the original"
