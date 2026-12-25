@@ -100,6 +100,10 @@ compares the two.
 | B | `drawing`, `windowing`, the mouse and scripts | `windows_drawing.cpp`, `windows_window.cpp`, `direct_input.cpp`, `input_inject.cpp` |
 | C | `registry`, `languages`, `media`; `host/`'s stand-ins for DirectX, CD music, the import table | `windows_registry.cpp`, `windows_text.cpp`, `src/host/cd_audio.*`, `host/direct_play.cpp`, `host/display.cpp`, `host/game_imports.cpp` |
 
+Part B is done: `src/portable/system/` answers `drawing` and `windowing`. CMake leaves out each `system/<subject>.cpp`
+that has a file of the same name there; `tools/game_variables.py` (`ANSWERED_IN_PORTABLE`) does the same for the import table.
+`src/portable/windows_shims.cpp` lists the functions others still call by Windows' names.
+
 Rules: behaviour stays exactly as it is (these files were compared with Windows, `docs/portable_plan.md`); the error
 numbers of `LastSystemError` stay, because the game reads and logs them. Shared pieces are in
 `src/portable/system/objects.h` (objects behind handles) and `texts.h`. The check programs of `src/platform/*_check*` compare our

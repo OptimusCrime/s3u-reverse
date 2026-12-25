@@ -20,7 +20,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   object or a `catch` in 64-bit. A throw is a `throw` of the object's own type
   (`msvc6/class_data.cpp`). New code uses these, never `__try` itself.
 
-- **`src/portable/`: our own `windows.h`**, `mmsystem.h`, `dinput.h`, `shellapi.h` (and stubs
+- **`src/portable/`: our own `windows.h`**, `mmsystem.h`, `shellapi.h` (and stubs
   that include the first), only what the game uses. On the include path only where the real
   ones don't exist. `python tools/x64_survey.py --no-windows` compiles with them: 806 of 826
   files; all game code but four files, the rest is host, tooling and C runtime.
@@ -78,9 +78,9 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
      compare the two: "SDL and FreeType against Windows" below.
 
    Above it, in `src/portable/`:
-   - `windows_window.cpp`: window classes, a message queue per thread, events to messages,
+   - `system/windowing.cpp`, `messages.cpp`, `pointer.cpp`: window classes, a message queue per thread, events to messages,
      cursors; "the screen" the game sees is the picture in the window;
-   - `windows_drawing.cpp`: memory bitmaps, fonts, `DrawTextA` with Windows' rules for lines and
+   - `system/drawing.cpp`, `drawing_texts.cpp`: memory bitmaps, fonts, `DrawTextInside` with Windows' rules for lines and
      spaces. `portable_drawing_check.exe` (built with the program) compares it with the real GDI:
      random texts, fonts and formats, every pixel; 9 of 12,000 differ (words wider than their
      rectangle). The letters' shapes come from this computer's fonts, so another system without these

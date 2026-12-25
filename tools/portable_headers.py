@@ -51,8 +51,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--keep", action="store_true", help="keep build/portable_headers.cpp")
     args = parser.parse_args()
-    lines = ["#define DIRECTINPUT_VERSION 0x0300", "#include <winsock2.h>", "#include <windows.h>",
-             "#include <mmsystem.h>", "#include <dinput.h>", "#include <shellapi.h>", "#include <cstddef>", "#include <cstdint>"]
+    lines = ["#include <winsock2.h>", "#include <windows.h>",
+             "#include <mmsystem.h>", "#include <shellapi.h>", "#include <cstddef>", "#include <cstdint>"]
     for header in HEADERS:
         lines += assertions(open(os.path.join(PORTABLE, header), encoding="utf-8").read())
     source = os.path.join(ROOT, "build", "portable_headers.cpp")
