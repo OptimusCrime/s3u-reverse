@@ -55,19 +55,18 @@ too, and its macros would replace them. For the same reason our own classes have
   a test section does so under `#if S3RE_WITH_TESTS`. The direct builds, which have no tests, prove
   that the rest doesn't need it.
 
-**Functions (level 2).** The same headers get functions named after what they do, and `system/*.cpp` defines
-them with one line each: `std::uint32_t MillisecondsNow() { return g_importGetTickCount.get()(); }`. (`threads.cpp` and
-`environment.cpp` call Windows directly: those places did so before, past the import table.)
-No interface classes, no function tables: the import table is that already.
+**Functions (level 2, done 2026-12-25).** The same headers declare every function the game takes from the
+system, named after what it does (`Milliseconds`, `NewSignal`, `DrawTextInside`), with the parameters the original
+passes. `system/*.cpp` defines each with one line, a call through the original's import table (`game/globals.h`):
+in the injected build the emulator and the tests see the same call as the original's, in the direct builds the table
+holds Windows' functions (`host/game_imports.cpp`). `system/c_library.*` and `system/languages.*` are what our C runtime
+needs beyond that. No interface classes, no function tables.
 
-| Build | what the import holds |
-|---|---|
-| injected (32-bit, with S3.EXE) | S3.EXE's import slot: tests and emulator see the same call as the original's |
-| direct (`s3re.exe`, 32 and 64 bits) | the Windows function (`host/game_imports.cpp`) |
-| portable | `src/portable`'s function |
-
-Later, when nothing is compared by import any more, a definition in `system/*.cpp` can call the C++ library
-or `src/platform` directly, and `src/portable/windows.h` shrinks function by function until it is gone.
+**Our own system (level 3).** The portable program answers these functions itself: `src/portable/system/<subject>.cpp`
+defines the functions of `src/s3re/system/<subject>.h` with the C++ library and `src/platform/platform.h`, in place of
+`src/s3re/system/<subject>.cpp` and the import table. When every subject has moved, `src/portable/windows.h`, the
+other stand-ins for Windows' headers and `windows_*.cpp` are gone, and nothing in that program has a Windows name.
+The Windows program (`x64-release`) stays as it is, to compare with.
 
 Where a value is only arithmetic (`Intersect`), the direct builds compute it; the injected build
 calls the original's import, because the emulator compares the calls. `SystemGeometry_MatchesWindows`
@@ -93,12 +92,15 @@ compares the two.
 6. `msvc6/host_crt_*.cpp`: the C runtime behind the original's functions. It calls Windows directly (texts and
    languages, heap, thread data), so its types go together with its functions in level 2.
 
-## Batches, level 2 (functions; uses in brackets)
+## Level 3: subjects
 
-7. Small and simple first: time (`GetTickCount`, `timeGetTime`: 45), waiting and events (30), errors and debug output (64).
-8. Files and folders (60), modules and libraries (25), registry (10), text formatting (18).
-9. Drawing texts (70), windows, messages, cursor (70), then `host/`'s stand-ins and `msvc6/host_crt_*`.
+| Part | Subjects | Comes from |
+|---|---|---|
+| A | `threads`, `clock`, `files`, `memory`, `program`, `environment`, `c_library` | `windows_objects.cpp`, `windows_files.cpp`, `windows_system.cpp`, `windows_not_provided.cpp`, `system_c.cpp`, `libraries.cpp` |
+| B | `drawing`, `windowing`, the mouse and scripts | `windows_drawing.cpp`, `windows_window.cpp`, `direct_input.cpp`, `input_inject.cpp` |
+| C | `registry`, `languages`, `media`; `host/`'s stand-ins for DirectX, CD music, the import table | `windows_registry.cpp`, `windows_text.cpp`, `src/host/cd_audio.*`, `host/direct_play.cpp`, `host/display.cpp`, `host/game_imports.cpp` |
 
-One commit per batch. Checks: the four builds and the portable one, `compare_builds.py` against the build before (a
-change of types leaves the machine code alone), emulator specs and in-process tests of what changed,
-`simulate.py` on the 64-bit and the portable program. After batches 1, 2 and 4 also the menu and picture checks.
+Rules: behaviour stays exactly as it is (these files were compared with Windows, `docs/portable_plan.md`); the error
+numbers of `LastSystemError` stay, because the game reads and logs them. Shared pieces are in
+`src/portable/system/objects.h` (objects behind handles) and `texts.h`. The check programs of `src/platform/*_check*` compare our
+functions with Windows': they follow the new names.
