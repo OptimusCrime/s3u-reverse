@@ -116,10 +116,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, Runnin
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 
 constexpr std::uint32_t kFindFlags = 2;
-constexpr std::uint32_t kPrivateFlag = 0x20;                                   // DPSESSION_PRIVATE
-constexpr std::int32_t kSessionNotFound = static_cast<std::int32_t>(0x887700f0u);
-constexpr std::int32_t kSessionPrivate = static_cast<std::int32_t>(0x8877014au);
-constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);  // DPERR_...: no room
+constexpr std::uint32_t kJoinDisabledFlag = 0x20;  // DPSESSION_JOINDISABLED
+constexpr std::int32_t kSessionNotFound = static_cast<std::int32_t>(0x887700f0u);  // DPERR_TIMEOUT
+constexpr std::int32_t kNoNewPlayers = static_cast<std::int32_t>(0x8877014au);     // DPERR_NONEWPLAYERS
+constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);  // DPERR_CANTCREATEPLAYER
 constexpr std::uint32_t kStatusJoined = 0x90012;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kLobbyStateJoined = 5;
@@ -201,8 +201,8 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
     }
     std::int32_t hr = 0;
     if (!Superseded(thread)) {
-        if ((desc.flags & kPrivateFlag) != 0) {
-            hr = kSessionPrivate;
+        if ((desc.flags & kJoinDisabledFlag) != 0) {
+            hr = kNoNewPlayers;
         }
         if (desc.current_players == desc.max_players) {
             hr = kSessionFull;

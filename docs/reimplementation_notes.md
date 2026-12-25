@@ -197,6 +197,39 @@ on 2026-11-24.
     (`directx_draw.cpp`) is the same for the surface classes, whose deleting
     destructors get their virtual CSurface base. (The ui's ElementPlace /
     ObjectFromElement are the same idiom for CScreenElement.)
+  - Eleven small ones (2026-12-25), each a single conversion:
+    `msvc6::MultibyteText` and `msvc6::WindowsWideText`
+    (`msvc6/crt_api_idioms.h`: the C runtime's multibyte functions take
+    `unsigned char*`, Windows and wcstombs/mbstowcs take `wchar_t*`, our
+    wide strings are 16-bit characters on every system);
+    `MessageAs<Message>` (`game/net/message_bytes.h`: a received network
+    packet or DirectPlay system message is a buffer whose first number says
+    which struct it is); `ui::MemberCode` / `ui::MemberFunction`
+    (`game/ui/functors.h`: a dialog's functor keeps its member function as
+    a code address, the original's 12-byte layout); `ui::VtordispOf`
+    (`game/ui/screen_element_layout.h`: the displacement in front of a
+    virtual base, injected build only); `UnboundedEnd`
+    (`msvc6/host_crt_streambuf.cpp`: `(char*)-1`, the old iostream
+    library's end of a buffer of unknown size); `PageAddress`
+    (`thirdparty/exception_report.cpp`: the exception report walks the
+    address space by page number); `DestructorOf`
+    (`framework/virtuals.h`), `ReturnThis` (0x5b6c20, which the linker
+    folded for several classes), `ThrowObject` / `ThrowPointer` /
+    `Crt_CxxThrowException` and `DynamicCast` take an object of any class,
+    as `delete`, `throw` and `dynamic_cast` do. `RawAt` (`game/raw.h`) is
+    counted here too, as are `AddressBits` and `IsPositiveAddress`
+    (`msvc6/leftover_register.h`). `MessageParameterOf` also gives a control's
+    address where a handler gets its sender as a number (the race
+    buttons, `game_launch_race_button.cpp`).
+  - The mechanism itself (`MECHANISM` in `tools/idiomatic.py`): what
+    `S3RE_CALL`, `S3RE_GLOBAL` and `S3RE_VTABLE` expand to
+    (`game/call.h`, `global_access.h`, `vtables.h`, `debug_log.h`), storage
+    for an object that is built later (`msvc6/virtual_class.h`,
+    `virtual_base.h`), the compiler's exception tables
+    (`msvc6/exception_data.h`) and the functions the generated
+    static-initializer tables run (`msvc6/static_stub*.cpp`: the entries
+    are addresses). It goes away with the injected build, or is not game
+    code.
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never

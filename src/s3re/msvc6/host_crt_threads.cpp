@@ -74,14 +74,12 @@ void FreeThreadData(ThreadData* data) {
     host_crt::Release(data);
 }
 
-using ThreadStartFn = std::uint32_t(__stdcall*)(void* argument);
-
 // _threadstartex 0x622805's guarded call: _XcptFilter with the default
 // signal actions leaves the decision to UnhandledExceptionFilter; an
 // executed handler ends the process with the exception code.
 std::uint32_t RunThreadBody(ThreadData* data) {
     __try {
-        return reinterpret_cast<ThreadStartFn>(data->startAddress)(data->startArgument);
+        return data->startAddress(data->startArgument);
     } __except (UnhandledExceptionFilter(GetExceptionInformation())) {
         host_crt::QuickExit(static_cast<std::int32_t>(GetExceptionCode()));
     }
@@ -133,9 +131,10 @@ ThreadData* __cdecl HostCrt_GetPtd() {
 
 // Purpose: Starts a thread with its own C runtime data (Win32::CThread's
 // threads: logic, drawing, network).
-std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, void* start, void* argument,
+std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, ThreadFunction start, void* argument,
                                              std::uint32_t flags, std::uint32_t* threadId) {
     DWORD error = kNoThreadError;
+    DWORD newThreadId = 0;
     auto* data = static_cast<ThreadData*>(host_crt::AllocateZeroed(1, sizeof(ThreadData)));
     if (data != nullptr) {
         InitThreadData(data);
@@ -143,8 +142,11 @@ std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stack
         data->startAddress = start;
         data->startArgument = argument;
         HANDLE thread = CreateThread(static_cast<SECURITY_ATTRIBUTES*>(security), stackSize, &ThreadStart, data,
-                                     flags, reinterpret_cast<DWORD*>(threadId));
+                                     flags, &newThreadId);
         if (thread != nullptr) {
+            if (threadId != nullptr) {
+                *threadId = newThreadId;  // (a started thread may run before: the game's start suspended)
+            }
             return static_cast<std::uintptr_t>(CrtHandleNumber(thread));
         }
         error = GetLastError();
@@ -228,7 +230,7 @@ void MapOsError(std::uint32_t osError) {
 namespace {
 
 using GetPtdFn = ThreadData*(__cdecl*)();
-using BeginThreadExFn = std::uintptr_t(__cdecl*)(void* security, std::uint32_t stackSize, void* start, void* argument,
+using BeginThreadExFn = std::uintptr_t(__cdecl*)(void* security, std::uint32_t stackSize, ThreadFunction start, void* argument,
                                                  std::uint32_t flags, std::uint32_t* threadId);
 using LockitFn = void*(__fastcall*)(void* self, void* edx);
 using DosMapErrFn = void(__cdecl*)(std::uint32_t osError);
@@ -292,8 +294,8 @@ struct StartReport {
     std::uint32_t result;
 };
 
-std::uint32_t __stdcall ReportStart(StartReport* parameter) {
-    auto* report = parameter;
+std::uint32_t __stdcall ReportStart(void* parameter) {
+    auto* report = static_cast<StartReport*>(parameter);
     report->threadId = GetCurrentThreadId();
     std::memcpy(&report->copy, report->getPtd(), sizeof(ThreadData));
     return report->result;
@@ -316,7 +318,7 @@ StartOutcome StartAndWait(BeginThreadExFn begin, GetPtdFn getPtd, std::uint32_t 
     std::uint32_t id = 0;
     getPtd()->errnoValue = 0;
     getPtd()->osErrno = 0;
-    const std::uintptr_t handle = begin(nullptr, stackSize, reinterpret_cast<void*>(&ReportStart), &outcome.report,
+    const std::uintptr_t handle = begin(nullptr, stackSize, &ReportStart, &outcome.report,
                                         flags, &id);
     outcome.started = handle != 0;
     outcome.errnoValue = getPtd()->errnoValue;

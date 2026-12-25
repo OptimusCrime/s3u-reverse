@@ -56,6 +56,10 @@ namespace s3re::game::credits {
 struct Scroller;
 }  // namespace s3re::game::credits
 
+namespace s3re::game::ddraw {
+struct SurfaceDesc;
+}  // namespace s3re::game::ddraw
+
 namespace s3re::game::fileformats {
 struct CMapFile;
 }  // namespace s3re::game::fileformats
@@ -131,6 +135,7 @@ struct CWindow;
 struct CWindowBase;
 struct CWindowedApp;
 struct CreatePlayerMessage;
+struct DirectDrawDevice;
 struct DirectPlayName;
 struct LobbyIdObject;
 struct SessionPlayerIndex;
@@ -326,7 +331,7 @@ void __cdecl CThread_IsMessagedThread();  // 0x610310 game/framework/framework_c
 void __fastcall CDrawThread_OnStart(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c390 game/graphics/draw_thread_start.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Main(s3re::game::framework::CGameThread* self, void*);  // 0x5b63d0 game/framework/directx_gamebase.cpp
 void __fastcall CDrawThread_OnExit(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c670 game/graphics/draw_thread_steps.cpp
-std::uint32_t __fastcall Win32_CThread_Execute(s3re::game::framework::CThread*, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
+std::uint32_t __fastcall Win32_CThread_Execute(s3re::game::framework::CThread* self, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
 void __fastcall Win32_CThread_HandleUnhandledException(s3re::game::framework::CThread* self, void*, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_Step(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(s3re::game::framework::CGameDrawThread* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
@@ -389,7 +394,7 @@ std::uint32_t __stdcall Menu_SameWaitable(s3re::game::framework::CWin32Waitable*
 std::uint32_t __fastcall Menu_VectorGrowZeroed(s3re::watcom::PtrVector* vector, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
 void __cdecl CFTPThread_DeletingDestructorThunk();  // 0x466230 game/framework/forwarding_thunks.cpp
-void __cdecl Hooked_DebugLog(const char*, ...);  // 0x428720 debug_log.cpp
+void __cdecl Hooked_DebugLog(const char* format, ...);  // 0x428720 debug_log.cpp
 std::uint32_t __fastcall DirectX_CSurface_Release(s3re::game::framework::CSurface* self, void*);  // 0x5bf2c0 game/graphics/directx_surface.cpp
 std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(s3re::game::framework::CSurface* self, void*);  // 0x5bf390 game/framework/directx_draw.cpp
 s3re::game::net::NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x46a020 game/net/net_thread_base.cpp
@@ -1491,7 +1496,7 @@ s3re::msvc6::LengthError* __fastcall LengthError_DeletingDestructor(s3re::msvc6:
 void __fastcall LengthError_Doraise(s3re::msvc6::LengthError* self, void*);  // 0x61e5f5 msvc6/exception_classes.cpp
 s3re::msvc6::TypeInfo* __fastcall HostTypeInfoDeletingDestructor(s3re::msvc6::TypeInfo* self, void*, std::uint32_t flags);  // 0x61eff0 msvc6/host_crt_eh.cpp
 s3re::msvc6::Exception* __fastcall HostRttiErrorDeletingDestructor(s3re::msvc6::Exception* self, void*, std::uint32_t flags);  // 0x61fb1f msvc6/host_crt_eh.cpp
-const char* __fastcall HostExceptionWhat(const s3re::msvc6::Exception*, void*);  // 0x621660 msvc6/host_crt_eh.cpp
+const char* __fastcall HostExceptionWhat(const s3re::msvc6::Exception* self, void*);  // 0x621660 msvc6/host_crt_eh.cpp
 s3re::msvc6::Exception* __fastcall HostExceptionDeletingDestructor(s3re::msvc6::Exception* self, void*, std::uint32_t flags);  // 0x6215a7 msvc6/host_crt_eh.cpp
 }  // namespace s3re::msvc6
 
@@ -1634,10 +1639,10 @@ std::uint32_t __fastcall SortedFind_541790(s3re::watcom::VectorBase* self, void*
 std::uint32_t __stdcall VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b);  // 0x541670 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_5b7930(s3re::game::framework::CThread* const* a, s3re::game::framework::CThread* const* b);  // 0x5b7930 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_5b82f0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5b82f0 watcom/vector_init.cpp
-std::uint32_t __stdcall VectorCallback_5b7bf0(const void* a, const void* b);  // 0x5b7bf0 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall VectorCallback_5b7bf0(const s3re::game::ddraw::SurfaceDesc* a, const s3re::game::ddraw::SurfaceDesc* b);  // 0x5b7bf0 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall OrderedFind_5b83e0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5b83e0 watcom/sorted_find.cpp
 void __fastcall InitUpTo_5b8040(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5b8040 watcom/vector_init.cpp
-std::uint32_t __stdcall VectorCallback_5b7aa0(const void* a, const void* b);  // 0x5b7aa0 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall VectorCallback_5b7aa0(const s3re::game::framework::DirectDrawDevice* a, const s3re::game::framework::DirectDrawDevice* b);  // 0x5b7aa0 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall OrderedFind_5b8290(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5b8290 watcom/sorted_find.cpp
 void __fastcall InitUpTo_5bdc70(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5bdc70 watcom/vector_init.cpp
 std::uint32_t __fastcall SortedFind_5bdd60(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5bdd60 watcom/sorted_find.cpp

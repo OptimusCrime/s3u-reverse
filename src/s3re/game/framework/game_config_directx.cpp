@@ -11,7 +11,7 @@
 //   2. DirectDraw: Connect(0) 0x5bec00, Disconnect 0x5bec50, +0x30 = 1
 //      (catch CDirectDrawException*);
 //   3. DirectPlay: 0x5c0770, then the dword its getter 0x601270 returns
-//      (Folded: the object's +4; probably the DirectPlay version), 0x5c07d0,
+//      (folded: the object's +0xc, the DirectPlay version), 0x5c07d0,
 //      +0x34 = that dword (catch CDirectPlayException*);
 //   4. DirectSound: Connect(0) 0x5c1d20, Disconnect 0x5c1da0, +0x31 = 1
 //      (catch CDirectSoundException*).
@@ -68,7 +68,6 @@ constexpr std::uintptr_t kInputRelease = 0x005b9f70;     // CDirectInputDevice::
 constexpr std::uintptr_t kDrawConnect = 0x005bec00;      // CDirectDraw::Connect (verified)
 constexpr std::uintptr_t kDrawDisconnect = 0x005bec50;   // CDirectDraw::Disconnect (verified)
 constexpr std::uintptr_t kPlayOpen = 0x005c0770;         // Render_sub_5c0770 (a CDirectPlay member)
-constexpr std::uintptr_t kPlayVersion = 0x00601270;      // the folded +4 getter (Lobby::CMemoryBlock::Size)
 constexpr std::uintptr_t kPlayClose = 0x005c07d0;        // Render_sub_5c07d0 (a CDirectPlay member)
 constexpr std::uintptr_t kSoundConnect = 0x005c1d20;     // CDirectSound::Connect (verified)
 constexpr std::uintptr_t kSoundDisconnect = 0x005c1da0;  // CDirectSound::Disconnect (verified)
@@ -122,7 +121,7 @@ void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
     framework::CException* caught = nullptr;
     __try {
         play->Connect();
-        const std::uint32_t version = reinterpret_cast<game::framework::CMemoryBlock*>(play)->Size();
+        const std::uint32_t version = play->version;
         play->Disconnect();
         self->directplay = version;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kPlayCatch, &caught)) {
@@ -261,7 +260,11 @@ void InstallRecorder(test::CalleeStubs& stubs) {
         if (g_throwAt == Address) {
             ThrowGameException(g_throwInfo);
         }
-        return Address == kPlayVersion ? 0x0600u + static_cast<std::uint32_t>(g_detectCalls->size()) : 0u;
+        if (Address == kPlayOpen) {  // Connect sets the version, read directly after it
+            reinterpret_cast<framework::CDirectPlay*>(object)->version =
+                0x0600u + static_cast<std::uint32_t>(g_detectCalls->size());
+        }
+        return 0u;
     });
 }
 
@@ -281,7 +284,6 @@ DetectRun RunDetect(DetectFn fn, const std::vector<std::uint8_t>& start) {
         InstallRecorder<kDrawConnect, 1>(stubs);
         InstallRecorder<kDrawDisconnect, 0>(stubs);
         InstallRecorder<kPlayOpen, 0>(stubs);
-        InstallRecorder<kPlayVersion, 0>(stubs);
         InstallRecorder<kPlayClose, 0>(stubs);
         InstallRecorder<kSoundConnect, 1>(stubs);
         InstallRecorder<kSoundDisconnect, 0>(stubs);
@@ -297,13 +299,11 @@ DetectRun RunDetect(DetectFn fn, const std::vector<std::uint8_t>& start) {
 
 int CompareDetect(test::Context& ctx, DetectFn candidate, int cases) {
     constexpr std::uintptr_t kThrowers[] = {kInputCreate, kInputRelease, kDrawConnect, kDrawDisconnect,
-                                            kPlayOpen,    kPlayVersion,  kPlayClose,   kSoundConnect,
-                                            kSoundDisconnect};
+                                            kPlayOpen,    kPlayClose,    kSoundConnect, kSoundDisconnect};
     const msvc6::ThrowInfo* const kInfos[] = {throw_info::kDirectInputException, throw_info::kDirectInputException,
                                          throw_info::kDirectDrawException,  throw_info::kDirectDrawException,
                                          throw_info::kDirectPlayException,  throw_info::kDirectPlayException,
-                                         throw_info::kDirectPlayException,  throw_info::kDirectSoundException,
-                                         throw_info::kDirectSoundException};
+                                         throw_info::kDirectSoundException, throw_info::kDirectSoundException};
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
         std::vector<std::uint8_t> start(sizeof(GameConfig));
@@ -311,10 +311,10 @@ int CompareDetect(test::Context& ctx, DetectFn candidate, int cases) {
         g_throwAt = 0;
         g_throwInfo = nullptr;
         if (ctx.rng().Chance(3, 4)) {
-            const std::uint32_t k = ctx.rng().Below(9);
+            const std::uint32_t k = ctx.rng().Below(8);
             g_throwAt = kThrowers[k];
             // Mostly the block's own type, sometimes another block's (not caught there).
-            g_throwInfo = ctx.rng().Chance(7, 8) ? kInfos[k] : kInfos[(k + 3) % 9];
+            g_throwInfo = ctx.rng().Chance(7, 8) ? kInfos[k] : kInfos[(k + 3) % 8];
         }
         const DetectRun expected = RunDetect(Original_GameConfig_DetectDirectX, start);
         const DetectRun actual = RunDetect(candidate, start);

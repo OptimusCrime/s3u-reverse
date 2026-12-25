@@ -390,6 +390,7 @@ inline Ostream* WriteBlock(Ostream* stream, const void* data, std::int32_t count
     return S3RE_CALL(addr::kOstreamWrite, Host_Ostream_Write)(stream, nullptr, static_cast<const char*>(data), count);
 }
 
+#if S3RE_WITH_TESTS
 // The host versions of this family, for the tests (which patch the
 // originals to them, the way the host's jumps do).
 struct HostEntry {
@@ -404,11 +405,16 @@ struct HostEntryRegistrar {
         HostEntries().push_back({address, function, name});
     }
 };
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6::old_ios
 
-// S3RE_HOST_CRT plus the family's own list.
+// S3RE_HOST_CRT plus the family's own list (for the tests).
+#if S3RE_WITH_TESTS
 #define S3RE_HOST_IOS(address, name, function)                                                       \
     S3RE_HOST_CRT(address, name, function);                                                         \
     static ::s3re::msvc6::old_ios::HostEntryRegistrar s3re_host_ios_##name{                         \
         address, reinterpret_cast<const void*>(&function), #name}
+#else
+#define S3RE_HOST_IOS(address, name, function) S3RE_HOST_CRT(address, name, function)
+#endif

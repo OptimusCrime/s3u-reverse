@@ -20,7 +20,7 @@
 //   - state 3: the selected session (+0xcc) looked up in the shared list
 //     (its slot 3 (key, 0, &index)); found: `selected` (and with hr < 0 the
 //     reset below); not found (or the list empty): hr = 0x88770136
-//     (DPERR_NOSESSIONS) and the reset: the selected session = a fresh
+//     (DPERR_SESSIONLOST) and the reset: the selected session = a fresh
 //     description (Init_5bb040 0x5bb040; its words 1.. are stack leftovers,
 //     see below), its name (+0x11c) = "" , net state 2, last error
 //     0x88770136, status text 0x90012.
@@ -118,9 +118,9 @@ constexpr std::uintptr_t kPtrResize437fe0 = 0x00437fe0;   // watcom::PtrVector::
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;  // DwordVector_Assign(other)
 constexpr std::uintptr_t kPtrResize = 0x00429a00;         // watcom::PtrVector::resize(n)
 
-constexpr std::uint32_t kEnumFlags = 0x11;               // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_PASSWORDREQUIRED
+constexpr std::uint32_t kEnumFlags = 0x11;               // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_ASYNC
 constexpr std::uint32_t kSessionDescBytes = 0x50;        // DPSESSIONDESC2
-constexpr std::int32_t kNoSessions = static_cast<std::int32_t>(0x88770136u);  // DPERR_NOSESSIONS
+constexpr std::int32_t kSessionLost = static_cast<std::int32_t>(0x88770136u);  // DPERR_SESSIONLOST
 constexpr std::uint32_t kStatusSessionsListed = 0x90013;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionLost = 0x90012;     // raw-ok: text id
 constexpr std::uint32_t kSlotFind = 3;                    // the sorted list's find(key, start, &index)
@@ -214,7 +214,7 @@ void ResetSelectedSession(MenuSharedData* shared, CRunningSession* fresh) {
     msvc6::String_Erase(&fresh->name, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&fresh->name, nullptr, 1);
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-    shared->last_error = kNoSessions;
+    shared->last_error = kSessionLost;
     shared->status_text = kStatusSessionLost;
 }
 
@@ -356,7 +356,7 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
                         ResetSelectedSession(shared, first);
                     }
                 } else {
-                    hr = kNoSessions;
+                    hr = kSessionLost;
                     ResetSelectedSession(shared, first);
                 }
             } else {

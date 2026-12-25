@@ -60,6 +60,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/throw.h"
+#include "msvc6/crt_api_idioms.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -213,7 +214,7 @@ void SetGameFolder() {
     char path[kPathBytes];
     path[0] = 0;  // the original's buffer is uninitialized (only read if the call fails)
     g_importGetModuleFileNameA.get()(nullptr, path, kPathBytes);
-    const auto* const text = reinterpret_cast<const std::uint8_t*>(path);  // (the CRT's multibyte type)
+    const std::uint8_t* const text = msvc6::MultibyteText(path);
     const std::uint8_t* const lastBackslash = S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr)(text, '\\');
     String program;
     MakeEmpty(&program);

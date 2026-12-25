@@ -84,7 +84,7 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
                                   // (+0xd4 the virtual bases follow)
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct(std::uintptr_t instance, std::uintptr_t cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
+    void* Construct(void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
     std::uint32_t CountStartupStep(std::uint32_t value);
     void DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key);
     void EnterGame();

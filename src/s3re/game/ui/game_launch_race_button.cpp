@@ -26,6 +26,7 @@
 
 #include "game/enums/races.h"
 #include "game/call.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -95,7 +96,7 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uintptr_t sender) {
         return static_cast<std::uint32_t>(sender);
     }
     for (const RaceButton& button : RaceButtons(self)) {
-        if (sender == reinterpret_cast<std::uintptr_t>(button.button->Element())) {
+        if (sender == static_cast<std::uintptr_t>(framework::MessageParameterOf(button.button->Element()))) {
             return button.race;
         }
     }

@@ -291,14 +291,14 @@ struct DPCloseFailed {};
 enum class DPCloseThrows { No, DirectPlayException, Other };
 DPCloseThrows g_dpCloseThrows = DPCloseThrows::No;
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;  // DirectX::ThrowIfDPFailed(hr, where) stdcall
-constexpr std::uint32_t kConnectionLost = 0x887700a0;   // an HRESULT < 0 (DPERR_CONNECTIONLOST)
+constexpr std::uint32_t kNoCaps = 0x887700a0;   // an HRESULT < 0 (DPERR_NOCAPS)
 
 // DPClose throwing a game CDirectPlayException* (caught by CloseSession)
 // or another exception (goes on; ~CLock on the unwind).
 std::uint32_t ThrowInDPClose(const kit::Call& call, const std::uint32_t*) {
     if (call.callee == kDPClose) {
         if (g_dpCloseThrows == DPCloseThrows::DirectPlayException) {
-            S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(static_cast<std::int32_t>(kConnectionLost),
+            S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(static_cast<std::int32_t>(kNoCaps),
                                                                  texts::kNetCloseSession.c_str());
         }
         throw DPCloseFailed{};

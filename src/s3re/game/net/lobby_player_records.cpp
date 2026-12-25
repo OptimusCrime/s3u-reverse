@@ -68,6 +68,7 @@
 #include "test/difftest.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
+#include "game/raw.h"
 
 #include <windows.h>
 #include <intrin.h>
@@ -353,8 +354,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::ga
     // The by-value address is used in its argument slot (the original copies
     // from it and destroys its host name there; an optimized build may work
     // on a copy of a by-value parameter): the fifth stack argument.
-    auto* const address = reinterpret_cast<SocketAddress*>(
-        reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) + kAddressArgumentAboveReturn);
+    auto* const address = &RawAt<SocketAddress>(_AddressOfReturnAddress(), kAddressArgumentAboveReturn);
 #endif
     msvc6::ConstructKeepingVtableWordOnThrow(
         self, [&] { ::new (self) Player(id, unk08, name, text, address, unk50); });

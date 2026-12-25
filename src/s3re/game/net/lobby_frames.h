@@ -38,6 +38,8 @@
 #include "game/framework/memory_block_methods.h"
 #include "game/net/lobby_generic_message_methods.h"
 #include "msvc6/string.h"
+#include "game/net/message_bytes.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -295,8 +297,13 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
 template <std::size_t kFrameBytes = 0, class R, class Self, class Frame, class Args>
 R RunInFrame(R(__fastcall* body)(Self*, Frame*, const Args*), Self* self, std::type_identity_t<Args> args) {
     static_assert(sizeof(Frame) > 1 || kFrameBytes > 1, "a frame of bytes: say how many");
-    alignas(16) std::uint8_t bytes[kFrameBytes != 0 ? kFrameBytes : sizeof(Frame)] = {};
-    return body(self, reinterpret_cast<Frame*>(bytes), &args);
+    if constexpr (kFrameBytes != 0) {
+        alignas(16) std::uint8_t bytes[kFrameBytes] = {};
+        return body(self, bytes, &args);
+    } else {
+        alignas(16) msvc6::ObjectBytes<Frame> frame{};
+        return body(self, frame.get(), &args);
+    }
 }
 #else
 #define S3RE_FRAME_THUNK(body, below, argBytes)                                                    \
@@ -318,7 +325,7 @@ inline std::uint8_t* MessageAt(framework::CLMGeneric* message, std::uint32_t off
 }
 // The zero-terminated text there.
 inline const char* MessageText(framework::CLMGeneric* message, std::uint32_t offset) {
-    return reinterpret_cast<const char*>(MessageAt(message, offset));
+    return MessageAs<char>(MessageAt(message, offset));
 }
 // The dword there (unaligned).
 inline std::uint32_t MessageDword(framework::CLMGeneric* message, std::uint32_t offset) {

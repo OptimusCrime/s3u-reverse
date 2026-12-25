@@ -304,7 +304,7 @@ constinit const GameVariable<std::int32_t> g_windowObjectOffset{0x7e9170};  // r
 constinit const GameVariable<framework::CWindow*> g_windowBeingCreated{0x7e9174};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_emptyTextWord{0x7e9178};  // raw-ok
 constinit const GameVariable<msvc6::ObjectBytes<watcom::SkipNonTempBase>> g_cdAudioWindows{0x7e9180};  // raw-ok
-constinit const GameVariable<std::uintptr_t> g_cdAudioWindowKey{0x7e91f8};  // raw-ok
+constinit const GameVariable<void*> g_cdAudioWindowKey{0x7e91f8};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_cdAudioWindowsDestroyed{0x7e9200};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetSetStatusCallback{0x7e9208};  // raw-ok

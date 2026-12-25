@@ -61,11 +61,7 @@ namespace {
 
 using ServerTexts = watcom::WCValOrderedVector<String>;
 
-struct ClientArgs {
-    msvc6::ObjectBytes<ServerTexts> servers;  // by value: the callee destroys it
-    const framework::Guid* application;
-};
-static_assert(sizeof(void*) != 4 || sizeof(ClientArgs) == 0x20);
+using lobby::LobbyClientArgs;
 
 constexpr std::uintptr_t kAddressInsertAt = 0x005def20;    // WCValOrderedVector<CSocketAddress>::insertAt
 constexpr std::uintptr_t kTextIndexCheck = 0x00428c80;     // WCValOrderedVector<String>::operator[]'s index
@@ -78,7 +74,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 
 }  // namespace
 
-lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args);
+lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, LobbyClientArgs args);
 using LobbyClientConstructFn = decltype(&LobbyClient_CLobbyClient_Construct);
 S3RE_HOOK(0x005dc870, LobbyClient_CLobbyClient_Construct, LobbyClientConstructFn,
           Original_LobbyClient_CLobbyClient_Construct, LobbyClient_CLobbyClient_Construct);
@@ -114,7 +110,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
 
 // Purpose: builds the lobby client: its address and server lists, the game's
 // GUID, and the lobby server addresses from "host:port" texts.
-lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, ClientArgs args) {
+lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, LobbyClientArgs args) {
     // The inserted copies' allocator byte: the original local's address.
     const char* const entry = static_cast<const char*>(_AddressOfReturnAddress());
     ::new (self) lobby::LobbyClient(*args.servers, args.application, msvc6::AllocatorByteFrom(entry - kLocalFromEntry));
@@ -147,7 +143,7 @@ void PutText(std::uint32_t offset, std::uint32_t bufferOffset, const char* text,
     s->res = length;
 }
 
-ClientArgs g_args;
+LobbyClientArgs g_args;
 constexpr std::uint32_t kPaddingAt = 0x0c;
 constexpr std::uint32_t kPaddingBytes = 8;
 
@@ -195,7 +191,7 @@ int CompareConstruct(test::Context& ctx, LobbyClientConstructFn fn, int cases) {
 }
 
 // Wrong: the inserted copies keep our local's allocator byte.
-lobby::LobbyClient* __fastcall WrongConstruct(s3re::game::lobby::LobbyClient* self, void* edx, ClientArgs args) {
+lobby::LobbyClient* __fastcall WrongConstruct(s3re::game::lobby::LobbyClient* self, void* edx, LobbyClientArgs args) {
     lobby::LobbyClient* const eax = LobbyClient_CLobbyClient_Construct(self, edx, args);
     if (self->indexServerAddresses.data != nullptr && self->indexServerAddresses.length > 0) {
         self->indexServerAddresses[0].host.allocator ^= 0x5a;

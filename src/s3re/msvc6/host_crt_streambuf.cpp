@@ -49,10 +49,12 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace s3re::msvc6::old_ios {
 
+#if S3RE_WITH_TESTS
 std::vector<HostEntry>& HostEntries() {
     static std::vector<HostEntry> entries;
     return entries;
 }
+#endif  // S3RE_WITH_TESTS
 
 namespace {
 
@@ -802,6 +804,10 @@ void Strstreambuf::FreeBuffer(char* block) {
     }
 }
 
+// The end of a text buffer without a known size: the last address, as the
+// original's library has it.
+static char* UnboundedEnd() noexcept { return reinterpret_cast<char*>(-1); }
+
 Strstreambuf::Strstreambuf(char* text, std::int32_t size, char* putStart) {
     dynamic = 0;
     S3RE_ORIGINAL_VTABLE(this, kOldStrstreambuf);
@@ -810,7 +816,7 @@ Strstreambuf::Strstreambuf(char* text, std::int32_t size, char* putStart) {
     if (size == 0) {
         end = text + S3RE_CALL(addr::kStrlen, Crt_strlen)(text);
     } else if (size < 0) {
-        end = reinterpret_cast<char*>(-1);  // unbounded
+        end = UnboundedEnd();
     } else {
         end = text + size;
     }

@@ -17,6 +17,9 @@ namespace s3re::msvc6 { struct Msvc6Tm; }
 namespace s3re::msvc6 {
 
 // Turns a Windows exception into a C++ one (_set_se_translator).
+// A thread's function, as _beginthreadex takes it.
+using ThreadFunction = std::uint32_t(__stdcall*)(void* argument);
+
 using SeTranslatorFn = void(__cdecl*)(std::uint32_t code, _EXCEPTION_POINTERS* pointers);
 
 struct ThreadData {
@@ -38,7 +41,7 @@ struct ThreadData {
     void* wideAsctimeBuffer;         // +0x3c
     Msvc6Tm* gmtimeBuffer;              // +0x40 gmtime / localtime's struct tm
     char* convertBuffer;             // +0x44 ecvt / fcvt
-    void* startAddress;              // +0x48 _beginthreadex's function
+    ThreadFunction startAddress;     // +0x48 _beginthreadex's function
     void* startArgument;             // +0x4c and its argument
     const void* exceptionActions;    // +0x50 _XcptActTab or a thread's copy
     void* exceptionPointers;         // +0x54

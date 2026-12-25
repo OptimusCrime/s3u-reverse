@@ -440,6 +440,11 @@ template <typename Object>
 const std::int32_t* Vbtable(const Object* object) {
     return RawAt<const std::int32_t*>(object, kVbptrOffset);
 }
+
+// The displacement the compiler stores in front of the element (a virtual
+// base) while its object is being constructed: the vtordisp.
+inline std::int32_t* VtordispOf(CScreenElement* element) { return reinterpret_cast<std::int32_t*>(element) - 1; }
+
 #if S3RE_WITH_TESTS
 // The objects the tests build by hand: the vbtable pointer stored.
 template <typename Object>

@@ -67,6 +67,7 @@
 #include "test/scene.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "game/net/message_bytes.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -165,7 +166,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
                      const std::uint8_t* message) {
     GameDebugLog(texts::kNetReceivedGameSetup);
     self->RememberRemotePlayer(from);
-    const auto* const setup = reinterpret_cast<const GameSetupView*>(message);
+    const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
     String name{};
     msvc6::String_Tidy(&name, nullptr, 0);

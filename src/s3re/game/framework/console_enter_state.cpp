@@ -90,6 +90,7 @@
 #include "watcom/ptr_vector.h"
 #include "msvc6/throw.h"
 #include "watcom/error_hook.h"
+#include "game/net/lobby_client_layout.h"
 
 #include <windows.h>
 
@@ -401,12 +402,18 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
     list->length = list->data != 0 ? source->length : 0;
 }
 
+}  // namespace
+
+lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(lobby::LobbyClient* self, void* edx,
+                                                                  lobby::LobbyClientArgs args);  // net/lobby_client_construct.cpp
+
+namespace {
+
 lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
-    VectorBase copy;
-    S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(&copy, nullptr, list);
-    // The callee owns (and destroys) its by-value argument.
-    using Fn = lobby::LobbyClient*(__fastcall*)(lobby::LobbyClient*, void*, VectorBase, const framework::Guid*);
-    return reinterpret_cast<Fn>(kLobbyClient)(block, nullptr, copy, &g_applicationGuid.get());
+    lobby::LobbyClientArgs args;  // (the callee destroys the list)
+    S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(args.servers->Plain(), nullptr, list);
+    args.application = &g_applicationGuid.get();
+    return S3RE_CALL(0x005dc870, LobbyClient_CLobbyClient_Construct)(block, nullptr, args);
 }
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.

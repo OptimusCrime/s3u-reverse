@@ -172,6 +172,9 @@ def find_definition(name, path):
         found = macro_definitions(name, path, lines, stacks)
     if not found:
         raise NotDeclarable(f"{name}: no definition in {os.path.relpath(path, ROOT)}")
+    plain = [f for f in found if "__declspec(naked)" not in f[0]]
+    if len(plain) == 1:  # the 64-bit build's twin of a naked function: the same parameters
+        found = plain
     if len({re.sub(r"\s+", "", f[0].split("{")[0]) for f in found}) > 1:
         raise NotDeclarable(f"{name}: {len(found)} definitions (overloads?) in {os.path.relpath(path, ROOT)}")
     sig, stack = found[0]

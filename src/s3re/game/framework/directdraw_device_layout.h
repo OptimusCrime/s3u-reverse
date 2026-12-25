@@ -21,7 +21,7 @@ struct DirectDrawDevice {
     s3re::game::framework::DirectDrawDevice* CopyConstruct(const s3re::game::framework::DirectDrawDevice* x);
     s3re::game::framework::DirectDrawDevice* DefaultConstruct();
     void Destroy();
-    std::uint32_t IsEqual(const void* other) const;
+    std::uint32_t IsEqual(const s3re::game::framework::DirectDrawDevice* other) const;
     // </generated methods>
 };
 static_assert(offsetof(DirectDrawDevice, description) == 0x10);

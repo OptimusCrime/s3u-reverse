@@ -66,12 +66,14 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, void* start, void* argument,
+std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, std::uint32_t(__stdcall* start)(void* argument), void* argument,
                                              std::uint32_t flags,
                                              std::uint32_t* threadId);  // ../msvc6/host_crt_threads.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+
+std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* parameter);  // framework/win32_app_start.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -339,7 +341,6 @@ void __fastcall Win32_CWindowBase_Destroy(framework::CWindowBase* self, void* /*
 namespace {
 
 constexpr std::uintptr_t kBeginThreadEx = 0x0062279a;  // the CRT's _beginthreadex
-S3RE_CODE_CONSTANT std::uintptr_t kThreadProcedure = S3RE_CODE(0x0060ec20, Win32_CThread_ThreadProcedure);  // Win32::CThread's thread procedure
 constexpr std::uint32_t kThreadStackSize = 0x1000;
 constexpr std::uint32_t kCreateSuspended = 4;   // CREATE_SUSPENDED
 constexpr std::int32_t kShowWindow = 5;          // SW_SHOW
@@ -371,7 +372,7 @@ std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*e
     thread->unk24 = parameter;
     // (_beginthreadex returns the thread's handle as a number)
     void* const handle = msvc6::HandleOfCrtNumber(S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(
-        nullptr, kThreadStackSize, reinterpret_cast<void*>(kThreadProcedure), self, kCreateSuspended,
+        nullptr, kThreadStackSize, S3RE_CALL(0x0060ec20, Win32_CThread_ThreadProcedure), self, kCreateSuspended,
         &thread->threadId));
     if (handle == nullptr) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);

@@ -3983,7 +3983,9 @@ NCS_CALLEES = {
     0x00437450: ncs_settings(), 0x00435660: ncs_settings(), 0x00435ca0: ncs_settings(),
     0x00435ac0: ncs_settings(), 0x00436b90: ncs_settings(),
     0x00436a60: (1, "thiscall", "probe", ncs_empty_result, ncs_args),         # MapName(result*)
-    0x00454780: (9, "thiscall", "probe", None, ncs_args),                     # CLobbyManager::HostGame
+    # CLobbyManager::HostGame: only the last argument's low byte counts (the original passes all
+    # of RandomRaceAmazons' EAX).
+    0x00454780: (9, "thiscall", "probe", None, lambda m, ecx, a: ncs_args(m, ecx, a[:8]) + (a[8] & 0xff,)),
     0x005c0430: (0, "thiscall", "probe", ncs_empty_ecx),                      # ErrorCodeToString (fastcall)
 }
 

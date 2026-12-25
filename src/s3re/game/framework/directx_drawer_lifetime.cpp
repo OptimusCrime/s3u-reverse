@@ -83,7 +83,7 @@ static_assert(sizeof(BareGameDrawer) == sizeof(CGameDrawer));
 
 }  // namespace
 
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void* edx, const void* other);
+std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, void* edx, const framework::DirectDrawDevice* other);
 void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* directDraw);
 std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);
 
@@ -99,8 +99,8 @@ S3RE_HOOK(0x005b6f00, DirectX_CGameDrawer_Shutdown, ShutdownFn, Original_DirectX
           DirectX_CGameDrawer_Shutdown);
 
 // Purpose: whether two DirectDraw devices are the same (by their GUID).
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void* /*edx*/, const void* other) {
-    return std::memcmp(self, other, 16) == 0 ? 1 : 0;
+std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, void* /*edx*/, const framework::DirectDrawDevice* other) {
+    return std::memcmp(self, other, sizeof(framework::Guid)) == 0 ? 1 : 0;
 }
 
 // Purpose: constructor of the framework drawer: its surface and palette
@@ -341,8 +341,10 @@ S3RE_TEST(DirectX_CDirectDrawDevice_IsEqual_MatchesOriginal) {
         } else if (mode == 2) {
             ctx.rng().Fill(b, sizeof(b));
         }
-        if (!S3RE_EXPECT_EQ(Original_DirectX_CDirectDrawDevice_IsEqual(a, nullptr, b),
-                            DirectX_CDirectDrawDevice_IsEqual(a, nullptr, b))) {
+        const auto* const deviceA = reinterpret_cast<const framework::DirectDrawDevice*>(a);
+        const auto* const deviceB = reinterpret_cast<const framework::DirectDrawDevice*>(b);
+        if (!S3RE_EXPECT_EQ(Original_DirectX_CDirectDrawDevice_IsEqual(deviceA, nullptr, deviceB),
+                            DirectX_CDirectDrawDevice_IsEqual(deviceA, nullptr, deviceB))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             break;
         }

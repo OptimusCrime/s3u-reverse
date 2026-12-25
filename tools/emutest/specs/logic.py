@@ -3137,7 +3137,8 @@ OS_CALLEES = {
     0x004fc990: (0, "thiscall", lambda h: WORLD_BASE),              # CGameData::CGameData
     0x00508fa0: (1, "thiscall", "probe", _os_disable_updates),      # LoadSaveGame
     0x005166d0: (3, "thiscall", "probe"),                           # GenerateRandomMap
-    0x004feb40: (1, "thiscall", "probe"),                           # SeedRandom
+    # SeedRandom uses the low 16 bits; the upper ones are a register leftover in the original.
+    0x004feb40: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0] & 0xffff,)),
     0x004feb70: (0, "thiscall", lambda h: h & 0xffffffff),          # Random
     0x004fd540: (2, "thiscall", "probe", _os_disable_updates, _os_load_map),  # LoadMap
     0x004fd020: (0, "thiscall", "probe"),                           # InitAfterMapLoad

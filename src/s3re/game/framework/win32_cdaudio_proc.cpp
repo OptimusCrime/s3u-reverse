@@ -66,7 +66,7 @@ constexpr std::uint32_t kTrackCountMessage = 0x602;
 
 // The player of a window: the dictionary's operator[], inlined (an entry is
 // made for an unknown window).
-framework::CCDAudio* AudioOf(std::uint32_t hwnd) {
+framework::CCDAudio* AudioOf(HWND hwnd) {
     g_cdAudioWindowKey = hwnd;
     return *watcom::ValueOfNode<framework::CCDAudio*>(
         watcom::SkipListOf(&g_cdAudioWindows.get())->FindOrInsert(&g_cdAudioWindowKey));
@@ -77,12 +77,11 @@ framework::CCDAudio* AudioOf(std::uint32_t hwnd) {
 // Purpose: Handles the messages of the hidden CD-audio window: the play /
 // stop requests that CCDAudio::Play and Stop post from other threads, and
 // the MCI's "finished" notification, which it passes on to the game window.
-std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, std::uint32_t message,
-                                                          std::uintptr_t wParam, std::uintptr_t lParam) {
+LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     switch (message) {
     case WM_CREATE: {
-        void* const key = reinterpret_cast<void*>(static_cast<std::uintptr_t>(hwnd));
-        void* const audio = *framework::MessagePointer<void* const>(lParam);
+        void* const key = hwnd;
+        void* const audio = *framework::MessagePointer<void* const>(static_cast<std::uintptr_t>(lParam));
         S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
         return 0;
     }
@@ -106,8 +105,7 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
     case kTrackCountMessage:
         return AudioOf(hwnd)->GetTrackCount();
     default:
-        return static_cast<std::uint32_t>(g_importDefWindowProcA.get()(
-            reinterpret_cast<HWND>(static_cast<std::uintptr_t>(hwnd)), message, wParam, lParam));
+        return g_importDefWindowProcA.get()(hwnd, message, wParam, lParam);
     }
 }
 
@@ -197,7 +195,7 @@ CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const AudioBytes* audio
     for (int i = 0; i < 2; ++i) {
         g_cdNodes[i][0] = reinterpret_cast<std::uintptr_t>(&g_cdAudio[i]);
     }
-    g_cdAudioWindowKey = 0;
+    g_cdAudioWindowKey = nullptr;
     const void* fakePost = reinterpret_cast<const void*>(&FakePostMessage);
     const void* fakeDef = reinterpret_cast<const void*>(&FakeDefWindowProc);
     test::PatchBytes(g_importPostMessageA.address(), &fakePost, sizeof(fakePost));
@@ -233,14 +231,14 @@ CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const AudioBytes* audio
         stubs.Install<0, kGetTrackCount>([](CGameData*, std::uint32_t self, A) -> std::uint32_t {
             return CdLog("GetTrackCount " + AudioName(self));
         });
-        run.eax = fn(hwnd, message, wParam, lParam);
+        run.eax = static_cast<std::uint32_t>(fn(reinterpret_cast<HWND>(hwnd), message, wParam, static_cast<LPARAM>(lParam)));
     }
     test::UnpatchBytes(g_importDefWindowProcA.address());
     test::UnpatchBytes(g_importPostMessageA.address());
     g_cdLog = nullptr;
     run.audio[0] = g_cdAudio[0];
     run.audio[1] = g_cdAudio[1];
-    run.key = g_cdAudioWindowKey;
+    run.key = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_cdAudioWindowKey.get()));
     return run;
 }
 
@@ -284,10 +282,9 @@ int CompareWindowProc(test::Context& ctx, WindowProcFn candidate, int cases) {
 }
 
 // Wrong: posts the notification with wParam and lParam in their usual order.
-std::uint32_t __stdcall WrongCallbackWindowProc(std::uint32_t hwnd, std::uint32_t message, std::uintptr_t wParam,
-                                                std::uintptr_t lParam) {
+LRESULT __stdcall WrongCallbackWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == kMciNotify) {
-        return Win32_CCDAudio_CallbackWindowProc(hwnd, message, lParam, wParam);
+        return Win32_CCDAudio_CallbackWindowProc(hwnd, message, static_cast<WPARAM>(lParam), static_cast<LPARAM>(wParam));
     }
     return Win32_CCDAudio_CallbackWindowProc(hwnd, message, wParam, lParam);
 }

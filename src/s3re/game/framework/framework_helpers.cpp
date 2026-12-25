@@ -81,11 +81,12 @@ using framework::CThread;
 using framework::CWin32Handle;
 using framework::CRunningSession;
 
+#if S3RE_WITH_TESTS
 template <typename T>
 T* As(void* self) {
     return static_cast<T*>(self);
 }
-
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
@@ -95,7 +96,7 @@ using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 ::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void* edx);
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, s3re::game::lobby::SocketAddress* a);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
-std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void* edx);
+std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers, void* edx);
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
 s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void* edx);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
@@ -165,11 +166,11 @@ S3RE_HOOK(0x005ec1e0, Lobby_CGamePlayerStatus_Construct, decltype(&Lobby_CGamePl
 
 // Purpose: Constructor of an empty Lobby::CGamePlayerStatus (six numbers;
 // also a server's statistics).
-std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void* /*edx*/) {
+std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers, void* /*edx*/) {
     for (std::size_t k = 0; k < 6; ++k) {
-        self[k] = 0;
+        numbers[k] = 0;
     }
-    return self;
+    return numbers;
 }
 
 S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, decltype(&Credits_TextStyle_Construct), Original_Credits_TextStyle_Construct, Credits_TextStyle_Construct);

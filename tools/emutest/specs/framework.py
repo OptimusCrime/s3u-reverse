@@ -2809,8 +2809,17 @@ SPECS += [
 # exception reaches them; the in-process test throws one in every block.
 DDX_CALLEES = {address: (count, "stdcall", "probe") for address, count in (
     (0x005bead0, 1), (0x005c0700, 0), (0x005c1cc0, 0), (0x005b9d80, 0), (0x005b9ec0, 1), (0x005b9f70, 0),
-    (0x005bec00, 1), (0x005bec50, 0), (0x005c0770, 0), (0x00601270, 0), (0x005c07d0, 0), (0x005c1d20, 1),
+    (0x005bec00, 1), (0x005bec50, 0), (0x005c0770, 0), (0x005c07d0, 0), (0x005c1d20, 1),
     (0x005c1da0, 0), (0x005b9e40, 0), (0x005c1d00, 0), (0x005c0740, 0), (0x005beb30, 0))}
+
+
+def ddx_play_version(m, ecx, args, h):
+    """CDirectPlay::Connect sets the object's version (+0xc), which is read directly after it."""
+    from unicorn.x86_const import UC_X86_REG_ECX
+    m.guest_write(m.uc.reg_read(UC_X86_REG_ECX) + 0xc, struct.pack("<I", (0, 3, 4, 5, h & 0xffffffff)[h % 5]))
+
+
+DDX_CALLEES[0x005c0770] = (0, "stdcall", "probe", ddx_play_version)
 
 SPECS += [
     Spec("GameConfig_DetectDirectX", 0x00411540, "thiscall", [], eax_mask=0, callees=DDX_CALLEES,

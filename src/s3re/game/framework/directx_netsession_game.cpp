@@ -244,6 +244,7 @@
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
 #include "msvc6/leftover_register.h"
+#include "game/net/message_bytes.h"
 
 #include <windows.h>
 
@@ -1930,7 +1931,7 @@ void __fastcall DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSessi
         if (!player()) {
             self->OnCreateGroup(message);
         } else if (!Contains(index, message[2])) {
-            self->OnCreatePlayer(reinterpret_cast<const framework::CreatePlayerMessage*>(message));
+            self->OnCreatePlayer(MessageAs<framework::CreatePlayerMessage>(message));
         }
         return;
     case kDPSysHost:

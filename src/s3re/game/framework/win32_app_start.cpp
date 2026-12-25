@@ -137,7 +137,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOver
                                                             std::uintptr_t lParam);
 std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* edx, const void* other);
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* edx);
-std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread);
+std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* parameter);
 
 S3RE_HOOK(0x00610370, Win32_CThread_OnStart, decltype(&Win32_CThread_OnStart), Original_Win32_CThread_OnStart, Win32_CThread_OnStart);
 S3RE_HOOK(0x0060f430, Win32_CMessagedThread_OnStart, decltype(&Win32_CMessagedThread_OnStart), Original_Win32_CMessagedThread_OnStart,
@@ -262,7 +262,8 @@ std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* /*e
 
 // Purpose: the entry point of every framework thread: runs the thread's
 // Execute (start-up, body, end) and returns its exit code.
-std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread) {
+std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* parameter) {
+    auto* const thread = static_cast<framework::CThread*>(parameter);  // (what CThread::Start passes)
     GameDebugLog(texts::kThreadStarted);
     const std::uint32_t result = thread->Execute();
     GameDebugLog(texts::kThreadEnded);

@@ -135,7 +135,7 @@ Object* ConstructKeepingGroupWords([[maybe_unused]] Object* object, [[maybe_unus
 #else
     auto* const group = static_cast<ui::CScreenGroup*>(object);
     ui::CScreenElement* const element = mostDerived != 0 ? &ui::CompleteElement(*object) : object->Element();
-    std::int32_t* const vtordisp = reinterpret_cast<std::int32_t*>(element) - 1;
+    std::int32_t* const vtordisp = ui::VtordispOf(element);
     const std::uint32_t groupWord = msvc6::VtableWord(group);
     const std::uint32_t elementWord = msvc6::VtableWord(element);
     const std::int32_t vtordispWord = *vtordisp;

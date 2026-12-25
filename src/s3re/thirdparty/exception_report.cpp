@@ -117,6 +117,11 @@ std::uint32_t ReadDword(const void* address) {
 std::uint32_t DosMonth(std::uint32_t date) { return (date >> 5) & 15; }
 std::uint32_t DosDay(std::uint32_t date) { return date & 31; }
 std::uint32_t DosYear(std::uint32_t date) { return (date >> 9) + kDosYearBase; }
+// The report walks the address space page by page.
+const void* PageAddress(std::uint32_t page, std::uint32_t pageSize) {
+    return reinterpret_cast<const void*>(static_cast<std::uintptr_t>(page * pageSize));
+}
+
 std::uint32_t DosHour(std::uint32_t time) { return time >> 11; }
 std::uint32_t DosMinute(std::uint32_t time) { return (time >> 5) & 63; }
 std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
@@ -125,7 +130,7 @@ std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
 std::uintptr_t CodeAddress(const CONTEXT* context) { return context->Rip; }
 std::uintptr_t StackAddress(const CONTEXT* context) { return context->Rsp; }
 std::uintptr_t StackBase() {
-    return msvc6::ExceptionParameterOf(reinterpret_cast<const NT_TIB*>(NtCurrentTeb())->StackBase);
+    return __readgsqword(FIELD_OFFSET(NT_TIB, StackBase));
 }
 #else
 std::uintptr_t CodeAddress(const CONTEXT* context) { return context->Eip; }
@@ -333,7 +338,7 @@ void __fastcall Win32_RecordModuleList(void* file) {
     std::uint32_t page = 0;
     while (page < pageLimit) {
         MEMORY_BASIC_INFORMATION info;
-        if (g_importVirtualQuery.get()(reinterpret_cast<const void*>(page * pageSize), &info, kMemoryInfoSize) != 0 &&
+        if (g_importVirtualQuery.get()(PageAddress(page, pageSize), &info, kMemoryInfoSize) != 0 &&
             info.RegionSize > 0) {
             page += static_cast<std::uint32_t>(info.RegionSize) / pageSize;
             if (info.State == MEM_COMMIT && info.AllocationBase > lastAllocationBase) {

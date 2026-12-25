@@ -40,6 +40,7 @@
 #include "test/fake_win32.h"
 #include "game/call.h"
 #include "msvc6/leftover_register.h"
+#include "game/raw.h"
 
 #include <windows.h>
 
@@ -161,7 +162,7 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
         if (size <= kMinimumCodeSize) {
             continue;
         }
-        const auto* code = reinterpret_cast<const std::uint32_t*>(base + Read<std::uint32_t>(section, kSectionAddress));
+        const auto* code = &RawAt<std::uint32_t>(module, Read<std::uint32_t>(section, kSectionAddress));
         checksum = S3RE_CALL(kChecksumBlock, Win32_ChecksumBlockOfPristineCode)(code, static_cast<std::uint32_t>(size), static_cast<std::uint32_t>(checksum),
                                                                                   static_cast<std::uint32_t>(checksum >> 32));
     }

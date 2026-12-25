@@ -188,7 +188,7 @@ S3RE_HOOK(0x005b6c60, DirectX_CDisplayMode_IsEqual, decltype(&DirectX_CDisplayMo
           Original_DirectX_CDisplayMode_IsEqual, DirectX_CDisplayMode_IsEqual);
 
 // Purpose: Compares two display modes (their whole descriptions).
-std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void* /*edx*/, const void* other) {
+std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const ddraw::SurfaceDesc* self, void* /*edx*/, const ddraw::SurfaceDesc* other) {
     return std::memcmp(self, other, kDisplayModeBytes) == 0 ? 1 : 0;
 }
 

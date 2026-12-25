@@ -151,8 +151,8 @@ constexpr std::uint32_t kLineCreateBelow = 275;      // (request kCreate below t
 constexpr std::uint32_t kLinePulseEvent = 289;       // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kAllChars = 0xffffffffu;     // the -1 the inlined copies pass as the count
 constexpr std::uint32_t kStatusConnected = 0x900aa;  // raw-ok: text id
-constexpr std::uint32_t kNoSessions = 0x88770136;    // DPERR_NOSESSIONS (setup message 2)
-constexpr std::uint32_t kSessionFull = 0x8877003c;   // DPERR_... (setup message 7)
+constexpr std::uint32_t kSessionLost = 0x88770136;    // DPERR_SESSIONLOST (setup message 2)
+constexpr std::uint32_t kSessionFull = 0x8877003c;   // DPERR_CANTCREATEPLAYER (setup message 7)
 
 // ReceiveSetupMessage's results.
 enum SetupMessage : std::uint32_t {
@@ -215,7 +215,7 @@ void ReceiveSetupMessages(menus::CNetThread& thread) {
             lock.Unlock();
             continue;
         }
-        case kSetupNoSessions: error = kNoSessions; break;
+        case kSetupNoSessions: error = kSessionLost; break;
         case kSetupSessionFull: error = kSessionFull; break;
         case kSetupError3:
         case kSetupError4:

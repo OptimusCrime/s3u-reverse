@@ -208,11 +208,9 @@ msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, m
 namespace {
 
 // A dword of one of the serial tables at `index` (any index: the original
-// reads past the tables; address arithmetic that wraps as in the original).
+// reads past the tables).
 std::int32_t SerialTable(const std::int32_t& table, std::int32_t index) {
-    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(&table) +
-                                   static_cast<std::uintptr_t>(static_cast<std::intptr_t>(index)) * 4u;
-    return *reinterpret_cast<const std::int32_t*>(address);  // raw-ok: table read past its end
+    return (&table)[index];
 }
 
 constexpr std::int32_t kSerialPositions = 12;

@@ -77,6 +77,7 @@
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "game/net/message_bytes.h"
 
 #include <windows.h>
 
@@ -204,12 +205,6 @@ union LogicMessageBuffer {
     net::NetMessageHead toPlayers;
     net::TickMessage step;
 };
-
-// A received message as its type (the packet is a byte buffer).
-template <typename Message>
-const Message* MessageAs(const std::uint8_t* message) {
-    return reinterpret_cast<const Message*>(message);
-}
 
 std::uint32_t LocalStep(const NetThread* thread) {
     return thread->player_steps[thread->local_index];

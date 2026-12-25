@@ -58,6 +58,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstring>
@@ -80,7 +81,6 @@ namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-struct KeyedStringVector;
 struct VectorBase;
 s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
 std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
@@ -137,14 +137,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kChatLogInsertAt = S3RE_CODE(0x00458ad0, ChatM
 
 // WCValOrderedVector<String>.
 using StringVector = watcom::VectorBase;
-
-// An entry of `text_lists` as it is inserted: the key and its value.
-struct KeyedLines {
-    Dword key;
-    StringVector lines;
-};
-static_assert(sizeof(KeyedLines) == sizeof(watcom::KeyValue<StringVector>) &&
-              offsetof(KeyedLines, lines) == offsetof(watcom::KeyValue<StringVector>, value));
 
 void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
     self->RefreshGroupFromVector(&groups, group);
@@ -226,10 +218,10 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
     S3RE_CALL(up::kKeyedText, LobbyKeyedText_Construct)(&keyedText, nullptr, &key, text);
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     EraseAndTidy(&keyedText.text);
-    KeyedLines keyedLines;
-    S3RE_CALL(up::kKeyedLines, watcom::KeyedStringVector_Construct)(reinterpret_cast<s3re::watcom::KeyedStringVector*>(&keyedLines), nullptr, &key, &lines);
+    watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
+    S3RE_CALL(up::kKeyedLines, watcom::KeyedStringVector_Construct)(&keyedLines, nullptr, &key, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&keyedLines.lines);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&keyedLines.value);
     self->selection_changed = 1;
 }
 
@@ -302,11 +294,11 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     keyedText.text.FromSubstrDefault(text, 0, kAllChars);
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     Destroy(&keyedText.text);
-    KeyedLines keyedLines;
+    watcom::KeyedStringVector keyedLines;  // an entry of `text_lists`
     keyedLines.key = key;
-    S3RE_CALL(up::kLinesCopy, watcom::StringVector_CopyConstruct)(&keyedLines.lines, nullptr, &lines);
+    S3RE_CALL(up::kLinesCopy, watcom::StringVector_CopyConstruct)(&keyedLines.value, nullptr, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    S3RE_CALL(up::kLinesDestroy, watcom::StringVectorDestructor_409d50)(&keyedLines.lines, nullptr);
+    S3RE_CALL(up::kLinesDestroy, watcom::StringVectorDestructor_409d50)(&keyedLines.value, nullptr);
     if (self->selected_key != -1) {
         self->selected_index = FindId(self, &self->selected_key);  // the field itself, as the original
         self->selected_key = -1;

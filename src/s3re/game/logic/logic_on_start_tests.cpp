@@ -460,7 +460,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
             }
             return c.option2a;
         });
-        stubs.Install<0, 0x00437050>(value(c.randomSeed));
+        stubs.Install<0, 0x00437050>(value(c.randomSeed & 0xffff));  // GetRandomSeed: AX
         stubs.Install<0, 0x004373c0>(value(c.savegame));
         stubs.Install<0, 0x004373d0>();
         stubs.Install<0, 0x00437450>(value(c.amazons));

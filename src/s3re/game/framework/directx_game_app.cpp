@@ -285,8 +285,8 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(framework::CGameApp* self, v
 // application's list, so that activation and shutdown reach it.
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(framework::CGameApp* self, void* /*edx*/, s3re::game::framework::CGameThread* thread) {
     watcom::IsvSList* const list = &self->threads;
-    Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(
-        list, nullptr, reinterpret_cast<void* const*>(&thread));  // (the argument's own slot, as a void*)
+    void* const element = thread;
+    Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(list, nullptr, &element);
     if (link != nullptr) {
         list->Insert(link);
         list->last = link;  // (insert puts it first; the new last link makes it an append)
@@ -543,7 +543,9 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
         stubs.Install<0, kWindowDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x7803u; });
         stubs.Install<0, kErrorHook>();
         const bool fails = in.newLinkFails;
-        stubs.Install<1, kListNewLink>([fails](CGameData* world, std::uint32_t, const std::uint32_t* args) {
+        std::vector<std::uint32_t> newElements;
+        stubs.Install<1, kListNewLink>([fails, &newElements](CGameData* world, std::uint32_t, const std::uint32_t* args) {
+            newElements.push_back(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(args[0])));
             if (fails) {
                 return 0u;
             }
@@ -565,6 +567,13 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
             default: out.eax = f.addThread(app, nullptr, base + kThreadsAt + (in.arg & 0x30)); break;
         }
         out.calls = stubs.Take();
+        // The new link's element is passed by its address, on the caller's stack: the element compared.
+        std::size_t next = 0;
+        for (test::StubCall& call : out.calls) {
+            if (call.callee == kListNewLink) {
+                call.args[0] = newElements.at(next++);
+            }
+        }
     }
     g_log = nullptr;
     std::memcpy(out.arena, arena, kArenaBytes);

@@ -138,7 +138,6 @@ using msvc6::WString;
 // --- callees -------------------------------------------------------------
 constexpr std::uintptr_t kSettingsRandomSeed = 0x00437050;    // GameSettings::GetRandomSeed
 // As SeedRandom's argument the whole EAX is passed on (the seed is AX).
-using RandomSeedFn = std::uint32_t(__fastcall*)(GameSettings* settings, void* edx);
 constexpr std::uintptr_t kWaitTime = 0x0040d0e0;              // App::WaitTime (fastcall kind)
 constexpr std::uintptr_t kSeedRandom = 0x004feb40;            // CGameData::SeedRandom
 constexpr std::uintptr_t kAiLoadGlobals = 0x00551210;         // AI::LoadGlobals(map file)
@@ -530,7 +529,7 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
     }
     S3RE_CALL(kSeedRandom, CGameData_SeedRandom)(
         self->world, nullptr,
-        S3RE_CALL_AS(kSettingsRandomSeed, GameSettings_GetRandomSeed, RandomSeedFn)(Settings(), nullptr));
+        S3RE_CALL(kSettingsRandomSeed, GameSettings_GetRandomSeed)(Settings(), nullptr));  // (only 16 bits are used)
     GameDebugLog(texts::kGameLogicSeed, static_cast<std::uint32_t>(Settings()->GetRandomSeed()));
     ReadMapPlayers(self, setup, slotToPlayer);
     self->world->LoadMap(mapFile, slotToPlayer);

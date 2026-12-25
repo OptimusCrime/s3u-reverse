@@ -100,10 +100,10 @@ std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const D
 bool __fastcall DirectX_CConnectionShortcut_SameConnection(
     game::framework::CConnectionShortcut* self, void*,
     const CConnectionShortcut* other);  // framework/directx_netsession.cpp
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void*,
-                                                           const void* other);  // framework/directx_drawer_lifetime.cpp
-std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void*,
-                                                      const void* other);  // framework/directx_drawer.cpp
+std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const game::framework::DirectDrawDevice* self, void*,
+                                                           const game::framework::DirectDrawDevice* other);  // framework/directx_drawer_lifetime.cpp
+std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const ddraw::SurfaceDesc* self, void*,
+                                                      const ddraw::SurfaceDesc* other);  // framework/directx_drawer.cpp
 bool __fastcall DirectX_CRunningSession_Equals(s3re::game::framework::CRunningSession* self, void*,
                                                const CRunningSession* other);  // framework/directx_netsession.cpp
 bool __fastcall DirectX_CRunningSession_Less(s3re::game::framework::CRunningSession* self, void*,
@@ -197,10 +197,10 @@ std::uint32_t __stdcall VectorCallback_541650(const s3re::game::lobby::GamePlaye
 std::uint32_t __stdcall VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b) {
     return LowByte(S3RE_CALL(0x005ec250, game::Lobby_CGamePlayerStatus_Less)(a, nullptr, b));
 }
-std::uint32_t __stdcall VectorCallback_5b7aa0(const void* a, const void* b) {
+std::uint32_t __stdcall VectorCallback_5b7aa0(const game::framework::DirectDrawDevice* a, const game::framework::DirectDrawDevice* b) {
     return LowByte(S3RE_CALL(0x005b69c0, game::DirectX_CDirectDrawDevice_IsEqual)(a, nullptr, b));
 }
-std::uint32_t __stdcall VectorCallback_5b7bf0(const void* a, const void* b) {
+std::uint32_t __stdcall VectorCallback_5b7bf0(const game::ddraw::SurfaceDesc* a, const game::ddraw::SurfaceDesc* b) {
     return LowByte(S3RE_CALL(0x005b6c60, game::DirectX_CDisplayMode_IsEqual)(a, nullptr, b));
 }
 std::uint32_t __stdcall VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a, const s3re::game::framework::SessionPlayerIndex* b) {

@@ -210,6 +210,13 @@ using LobbyServerVector = watcom::WCValSortedVector<framework::CLobbyServer>;  /
 using SocketAddressVector = watcom::WCValOrderedVector<SocketAddress>;
 using TextVector = watcom::WCValOrderedVector<msvc6::String>;
 
+// The stack arguments of the lobby client's constructor (0x5dc870).
+struct LobbyClientArgs {
+    msvc6::ObjectBytes<TextVector> servers;  // by value: the callee destroys it
+    const framework::Guid* application;
+};
+static_assert(sizeof(void*) != 4 || sizeof(LobbyClientArgs) == 0x20);
+
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
 // class (docs/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
 // Code that builds and destroys one explicitly through the hooked functions

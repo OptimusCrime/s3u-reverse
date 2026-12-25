@@ -80,8 +80,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count,
-                                void(__fastcall* dtor)(void*, void*));      // ../msvc6/crt_eh_vector.cpp
+void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -103,8 +102,7 @@ constexpr std::uintptr_t kDIUnacquire = 0x005b9fb0;            // DirectX::CDire
 constexpr std::uintptr_t kWindowHandle = 0x00618250;           // Folded_GetMember4 (the window's +4: its HWND)
 constexpr std::uintptr_t kRestoreDisplayMode = 0x005bed50;     // CDirectDraw::DDRestoreDisplayMode (verified)
 constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;        // DirectX::ThrowIfDDFailed (verified)
-constexpr std::uintptr_t kVectorDestructorIterator = 0x0061f18a;  // CRT `eh vector destructor iterator` (stdcall)
-S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);     // a message line's destructor (its std::wstring)
+S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, msvc6::WString_Destroy);     // a message line's destructor (its std::wstring)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (verified)
 
 constexpr std::uint32_t kStateMenus = 0;
@@ -166,9 +164,13 @@ void FreeWideText(msvc6::WString* text) {
     text->res = 0;
 }
 
-void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
-    using Fn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uintptr_t);
-    S3RE_CALL_AS(kVectorDestructorIterator, msvc6::EhVector_Destroy, Fn)(first, size, count, destructor);
+// Destroys an array's elements, the last first (the original's `eh vector
+// destructor iterator' 0x61f18a; these destructors don't throw).
+template <typename T, std::size_t count, typename Destructor>
+void DestroyArray(T (&elements)[count], Destructor destructor) {
+    for (std::size_t i = count; i-- > 0;) {
+        destructor(&elements[i]);
+    }
 }
 
 }  // namespace
@@ -265,10 +267,15 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self
 // Purpose: Destroys the draw data's texts (the message lines, the line
 // above them and the panel captions) when a game's draw data is freed.
 void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
-    DestroyArray(self->messages, sizeof(MessageLine), kDrawMessageLines, kMessageLineDestroy);
+    DestroyArray(self->messages, [](MessageLine* line) {
+        S3RE_CALL(kMessageLineDestroy, msvc6::WString_Destroy)(&line->text, nullptr);
+    });
     FreeWideText(&self->message_header.text);
-    DestroyArray(self->panel_captions, sizeof(msvc6::String), sizeof(self->panel_captions) / sizeof(msvc6::String),
-                 kStringDestroy);
+    DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
+        DestroyArray(*pair, [](msvc6::String* caption) {
+            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(caption, nullptr);
+        });
+    });
 }
 
 using MemberFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
@@ -587,9 +594,15 @@ int CompareDrawDataDestroy(test::Context& ctx, DrawDataDestroyFn candidate, int 
 
 // Wrong: leaves the last message line alone.
 void __fastcall WrongDrawDataDestroy(DrawDataView* self, void*) {
-    DestroyArray(self->messages, sizeof(MessageLine), kDrawMessageLines - 1, kMessageLineDestroy);
+    for (std::size_t i = kDrawMessageLines - 1; i-- > 0;) {
+        S3RE_CALL(kMessageLineDestroy, msvc6::WString_Destroy)(&self->messages[i].text, nullptr);
+    }
     FreeWideText(&self->message_header.text);
-    DestroyArray(self->panel_captions, sizeof(msvc6::String), 16, kStringDestroy);
+    DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
+        DestroyArray(*pair, [](msvc6::String* caption) {
+            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(caption, nullptr);
+        });
+    });
 }
 
 }  // namespace

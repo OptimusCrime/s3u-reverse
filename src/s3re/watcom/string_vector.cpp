@@ -62,6 +62,7 @@
 #include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/vector_base.h"
 
 #include "game/call.h"
@@ -281,10 +282,6 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3r
 using StringVectorBaseCopyFn = decltype(&StringVector_BaseCopy);
 S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_StringVector_BaseCopy,
           StringVector_BaseCopy);
-
-// WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>
-struct KeyedStringVector : KeyValue<VectorBase> {};
-static_assert(sizeof(void*) != 4 || sizeof(KeyedStringVector) == 0x20);
 
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
 // of strings (copies both; the vector as the copy constructor above, whose

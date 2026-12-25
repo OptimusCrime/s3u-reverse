@@ -34,6 +34,19 @@ namespace s3re::game::ui {
 // Where a control's or group's vbtable pointer is: after its own vtable.
 inline constexpr std::size_t kVbptrOffset = sizeof(void*);
 
+// A member function as the code address a MemberPointer keeps (documented
+// exception, docs/reimplementation_notes.md), and back: whatever the
+// member's owner and arguments are, it is called with the object in ECX and
+// its result read from EAX.
+template <typename Result, typename... Parameters>
+std::uintptr_t MemberCode(Result(__fastcall* function)(Parameters...)) noexcept {
+    return reinterpret_cast<std::uintptr_t>(function);
+}
+template <typename... Args>
+auto MemberFunction(std::uintptr_t code) noexcept {
+    return reinterpret_cast<std::uint32_t(__fastcall*)(void* self, void* edx, Args...)>(code);
+}
+
 // A pointer to a member function of Owner, in the form the original's
 // compiler gave it for a class with a virtual base (every dialog and control:
 // CScreenElement). It is `void (Owner::*)(Args...)` once our dialogs have
@@ -47,7 +60,7 @@ public:
     // still take the sender or an index as a number of another type.
     template <typename Result, typename... Parameters>
     MemberPointer(Result(__fastcall* function)(Owner* self, void* edx, Parameters...))
-        : code(reinterpret_cast<std::uintptr_t>(function)), this_delta(0), vbtable_offset(0) {
+        : code(MemberCode(function)), this_delta(0), vbtable_offset(0) {
         static_assert(sizeof...(Parameters) == sizeof...(Args));
         static_assert(((std::is_convertible_v<Args, Parameters> ||
                         (std::is_integral_v<Parameters> && sizeof(Parameters) == sizeof(Args))) && ...));
@@ -60,7 +73,7 @@ public:
         const std::int32_t displacement = RawAt<std::int32_t>(vbtable, static_cast<std::size_t>(vbtable_offset));
         std::uint8_t* const self =
             &RawAt<std::uint8_t>(object, kVbptrOffset + static_cast<std::ptrdiff_t>(displacement + this_delta));
-        return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, Args...)>(code)(self, nullptr, args...);
+        return MemberFunction<Args...>(code)(self, nullptr, args...);
     }
 
 private:

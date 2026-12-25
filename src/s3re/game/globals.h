@@ -1314,7 +1314,7 @@ S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, msvc6::String);
 S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, msvc6::String);  // "siedler3svr.bluebyte.de:3344"
 // The key the CD callback window's procedure looks its CCDAudio up with
 // (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
-S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, std::uintptr_t);
+S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, void*);
 // The CD audio players by their window: a WCValSkipListDict<HWND, CCDAudio*>
 // (watcom/skiplist_base.cpp; CCDAudio::CallbackWindowProc 0x615bd0).
 S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBase>);

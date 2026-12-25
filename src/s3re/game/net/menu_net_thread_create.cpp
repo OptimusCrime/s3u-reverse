@@ -281,10 +281,7 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid
     if (IsSet(g_gameSettings->Option2A())) {
         mode = IsSet(g_gameSettings->ByClan()) ? 2 : 1;
     }
-    // The original passes the whole EAX of the flag's getter on.
-    using WholeFlagFn = std::uint32_t(__fastcall*)(const GameSettings* self, void* edx);
-    const std::uint32_t amazons =
-        S3RE_CALL_AS(0x00437450, GameSettings_RandomRaceAmazons, WholeFlagFn)(&g_gameSettings.get(), nullptr);
+    const std::uint32_t amazons = g_gameSettings->RandomRaceAmazons();
     const std::uint32_t teams = g_gameSettings->TeamCount();
     const std::uint32_t computers = g_gameSettings->ComputerPlayerCount();
     const std::uint32_t humans = g_gameSettings->HumanPlayerCount();
@@ -500,7 +497,8 @@ std::uint32_t __fastcall HostGameStub(std::uint32_t self, void*, std::uint32_t l
                                       std::uint32_t computers, std::uint32_t teams, std::uint32_t mode,
                                       std::uint32_t amazons) {
     const auto* const g = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(guid));
-    const std::uint32_t args[8] = {layout, name, Mix(Mix(Mix(Mix(g[0], g[1]), g[2]), g[3]), amazons),
+    // (HostGame uses the low byte of `amazons`; the original passes all of EAX.)
+    const std::uint32_t args[8] = {layout, name, Mix(Mix(Mix(Mix(g[0], g[1]), g[2]), g[3]), amazons & 0xff),
                                    StringHash(map), humans, computers, teams, mode};
     return kit::Record(static_cast<std::uint32_t>(kHostGame), self, args, 8, false);
 }

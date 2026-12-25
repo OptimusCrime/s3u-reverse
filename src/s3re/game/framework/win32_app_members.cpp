@@ -69,9 +69,9 @@ using CtorFn = void*(__fastcall*)(void* self, void* edx);
 #endif  // S3RE_WITH_TESTS
 
 // The timeout tables: kind k's {normal, debug} pair at table + 8k.
-std::uint32_t Timeout(std::uintptr_t table, std::uint32_t kind) {
+std::uint32_t Timeout(const std::uint32_t (&table)[2][2], std::uint32_t kind) {
     const std::uint32_t column = g_debugSwitch != 0 ? 1 : 0;
-    return reinterpret_cast<const std::uint32_t*>(table + kind * 8)[column];  // raw-ok: reads past for kinds > 1
+    return table[kind][column];  // (the original reads past the table for kinds > 1)
 }
 
 void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
@@ -184,12 +184,12 @@ std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWin32Waitable* 
 
 // Purpose: The framework's wait times (ms) for its thread waits.
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind) {
-    return Timeout(g_win32Timeouts.address(), kind);
+    return Timeout(g_win32Timeouts.get(), kind);
 }
 
 // Purpose: The DirectX layer's wait times (ms) for its thread waits.
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind) {
-    return Timeout(g_directXTimeouts.address(), kind);
+    return Timeout(g_directXTimeouts.get(), kind);
 }
 
 // ~CApplication under its second name (S3RE_PART_FUNCTION): it gets the
@@ -380,7 +380,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 std::uint32_t __fastcall WrongTimeout(std::uint32_t kind) {
-    return Timeout(g_win32Timeouts.address(), kind ^ 1);  // wrong: the other kind
+    return Timeout(g_win32Timeouts.get(), kind ^ 1);  // wrong: the other kind
 }
 
 }  // namespace

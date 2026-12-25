@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void* __fastcall CConsoleThread_Construct(s3re::game::ConsoleThreadFields* self, void* edx, std::uintptr_t instance, std::uintptr_t cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
+void* __fastcall CConsoleThread_Construct(s3re::game::ConsoleThreadFields* self, void* edx, void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
 std::uint32_t __fastcall CConsoleThread_CountStartupStep(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t value);
 void __fastcall CConsoleThread_DeleteDonePatchKeys(void* self, void* edx, s3re::game::framework::CRegistryKey* key);
 void __fastcall CConsoleThread_EnterGame(s3re::game::ConsoleThreadFields* self, void* edx);
@@ -33,7 +33,7 @@ s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const s3r
 
 namespace s3re::game {
 
-__forceinline void* ConsoleThreadFields::Construct(std::uintptr_t instance, std::uintptr_t cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived) {
+__forceinline void* ConsoleThreadFields::Construct(void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived) {
     return S3RE_CALL(0x004043d0, CConsoleThread_Construct)(this, nullptr, instance, cmdLine, showCmd, mostDerived);
 }
 __forceinline std::uint32_t ConsoleThreadFields::CountStartupStep(std::uint32_t value) {

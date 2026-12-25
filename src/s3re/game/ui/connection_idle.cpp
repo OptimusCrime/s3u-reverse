@@ -123,7 +123,7 @@ constexpr std::uintptr_t kReturnThis = 0x005b6c20;      // ReturnThis (the sessi
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
-constexpr std::uint32_t kIgnoredError = 0x88770136u;
+constexpr std::uint32_t kSessionLost = 0x88770136u;    // DPERR_SESSIONLOST
 constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
@@ -216,7 +216,7 @@ void EraseAndFree(String* s) {
 
 // 0x47e2fc: the connection error, then the flag cleared and the event pulsed.
 void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t code) {
-    if (code != kUserCancelled && code != kIgnoredError) {
+    if (code != kUserCancelled && code != kSessionLost) {
         const String* text =
             S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&f.err, code);
         state = 2;
@@ -727,7 +727,7 @@ void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
         }
         // The shared data.
         s[kShared + kSharedErrorFlag] = fill.Chance(1, 2) ? 1 : 0;
-        const std::uint32_t codes[] = {kUserCancelled, kIgnoredError, 0x88770000u + fill.Below(0x200)};
+        const std::uint32_t codes[] = {kUserCancelled, kSessionLost, 0x88770000u + fill.Below(0x200)};
         scene::Put32(kShared + kSharedErrorCode, codes[fill.Below(3)]);
         scene::Put32(kShared + kSharedEvent, scene::SceneAt(kEventObject));
         scene::Put32(kShared + kSharedRequestedState, fill.Below(4) - 1);
