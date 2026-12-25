@@ -56,6 +56,7 @@
 #include "test/difftest.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_base.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -218,7 +219,7 @@ void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, 
     void* error = msvc6::GameOperatorNew(kSocketErrorBytes);
     void* thrown = error != nullptr ? Lobby_CSocketError_Construct(static_cast<s3re::game::lobby::CSocketError*>(error), nullptr, &message, code, 1) : nullptr;
     msvc6::ThrowObject(&thrown, throw_info::kCSocketError);
-    __assume(0);  // _CxxThrowException never returns
+    S3RE_UNREACHABLE();  // _CxxThrowException never returns
 }
 
 // Purpose: Resolves the host name of a lobby network address (a name given

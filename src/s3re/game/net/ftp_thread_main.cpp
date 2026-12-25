@@ -90,6 +90,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -330,7 +331,7 @@ void UnwindBody(Frame& f) {
     const std::uint32_t error = LastSystemError();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression.c_str(), texts::kMenuPrivToolsFile.c_str(), line,
                                                        error, &f.location);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // 0x4656a6..0x465746: folder = g_gameFolder + name, through a temporary
@@ -734,7 +735,7 @@ std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
     scene::Put32(kException + 0x18, code);
     void* thrown = scene::ScenePtr(kException);
     msvc6::ThrowObject(&thrown, info);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 std::uint32_t Step(std::initializer_list<std::uint32_t> words, bool mayThrow = false) {

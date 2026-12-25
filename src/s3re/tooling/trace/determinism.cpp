@@ -136,7 +136,9 @@ std::size_t ReadableLength(const std::uint8_t* start, std::size_t wanted) {
 // 64-bit FNV-1a over 32-bit words (plus trailing bytes). Only needs to detect
 // differences, not resist attacks. Optimized even in debug builds because it
 // runs over megabytes.
+#ifndef S3RE_PORTABLE
 #pragma optimize("gt", on)
+#endif
 std::uint64_t Hash(std::uint64_t hash, const std::uint8_t* data, std::size_t size) {
     std::size_t i = 0;
     for (; i + 4 <= size; i += 4) {
@@ -149,7 +151,9 @@ std::uint64_t Hash(std::uint64_t hash, const std::uint8_t* data, std::size_t siz
     }
     return hash;
 }
+#ifndef S3RE_PORTABLE
 #pragma optimize("", on)
+#endif
 
 // S3RE_DUMP_TICK: comma-separated ticks (up to 16) at which the hashed world
 // memory (header, map tiles and the rest region, as far as readable) is also

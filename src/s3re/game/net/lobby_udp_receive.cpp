@@ -146,7 +146,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSessio
     // stores it as the address string's allocator byte).
     alignas(4) std::uint8_t space[256 + kSockAddrBytes + 4];
     const auto wanted =
-        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kFromBelowReturnSlot);
+        msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kFromBelowReturnSlot);
     std::uint8_t* from = space;
     while (msvc6::AllocatorByteFrom(from) != wanted) {
         ++from;

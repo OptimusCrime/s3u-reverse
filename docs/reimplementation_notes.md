@@ -40,7 +40,7 @@ on 2026-11-24.
     (`LeftoverByte::Low`, the default), or the top byte of `this` that a
     `push ecx` left at [slot+3] (`LeftoverByte::High`), or the low byte of
     a local of the original's frame at a fixed distance below the return
-    address (`static_cast<const char*>(_AddressOfReturnAddress()) - k`,
+    address (`static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - k`,
     lobby_read_text_list, lobby_server_names, lobby_udp_receive). Taking
     one byte of a pointer's value needs a pointer-to-integer cast; that is
     the whole helper (`reinterpret_cast<std::uintptr_t>` and a shift).
@@ -55,7 +55,7 @@ on 2026-11-24.
     address of a local of the original's frame (directx_devices,
     game_config_cd, win32_registry, lobby_client_construct,
     lobby_message_fields, lobby_message_readers) now use the same form,
-    `AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - k)`,
+    `AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - k)`,
     the return slot passed on as a `const char*`, never as a number.
   - `msvc6::ByteOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
     2026-12-21): **a byte result in the low byte of a register that still

@@ -111,7 +111,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
 // GUID, and the lobby server addresses from "host:port" texts.
 lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, LobbyClientArgs args) {
     // The inserted copies' allocator byte: the original local's address.
-    const char* const entry = static_cast<const char*>(_AddressOfReturnAddress());
+    const char* const entry = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     ::new (self) lobby::LobbyClient(*args.servers, args.application, msvc6::AllocatorByteFrom(entry - kLocalFromEntry));
     watcom::DestroyInPlace(args.servers.get());
     return self;

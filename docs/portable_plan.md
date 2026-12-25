@@ -21,7 +21,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   (`msvc6/class_data.cpp`). New code uses these, never `__try` itself.
 
 - **`src/portable/`: no Windows headers.** Its `windows.h` and companions only hold an `#error`; the
-  Microsoft C library's own headers (`io.h`, `process.h`, `share.h`, `intrin.h`) have stand-ins there.
+  Microsoft C library's own headers (`io.h`, `process.h`, `share.h`) have stand-ins there.
   `python tools/portable_imports.py` reads from the compiled objects that no function of Windows is called.
 - **The portable program** (`python tools/build_clang.py --portable`, `build/portable/bin/s3re.exe`):
   the game compiled and linked without any Windows header or library function; what is left of
@@ -41,7 +41,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 | `__try` around accesses that may fault | 8 files (debug log, crash report, surface copy, C runtime) | leave out, or check before |
 | `<windows.h>` | none in the portable program (2026-12-25) | done |
 | exception records, return addresses | 56 files | mostly the original's crash report: leave out |
-| `wchar_t` of 2 bytes, `L""` | 60 files | `-fshort-wchar` or `char16_t` |
+| `wchar_t` of 2 bytes, `L""` | none (2026-12-25) | done: the game's wide texts are `char16_t`, `u""` |
 | Microsoft's RTTI structures | `msvc6/class_data.cpp` | only names are used there: `typeid` |
 | `long` of 4 bytes | 22 files | `std::int32_t` |
 
@@ -62,7 +62,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    file formats) as a library without `<windows.h>`: a console program loads a recording and
    writes the determinism trace. The trace must equal the original's; that check runs on any system.
    Done 2026-12-25 with the portable program: 12 of 12 runs identical at full length, the whole game of
-   138,402 ticks in 48 s. Left for another system: `-fshort-wchar`, a `_WIN64` define,
+   138,402 ticks in 48 s. Left for another system: a `_WIN64` define,
    Microsoft's own C library names (`fopen_s`, `sscanf_s`, `_spawnv`, `<io.h>`, `<process.h>`), and
    paths with backslashes given to `fopen` directly.
 3. **Window, input, sound, texts, network** (2026-12-25: runs on Windows, compared below).
@@ -100,22 +100,28 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    every call's result with Windows' DirectSound.
 4. **No ties to Microsoft's C library, compiler or C++ ABI** (2026-12-25, done as far as it can be
    checked here). Two tools, both need nothing but Visual Studio:
-   - `python tools/portable_names.py`: every use of a name only Microsoft's C library or
-     compiler has (`src/portable/only_standard.h` lists them). None left outside `src/platform`
+   - `python tools/portable_names.py --all`: every use of a name or word only Microsoft's C library or
+     compiler has (`src/portable/only_standard.h` lists them; `wchar_t` and its functions are among them), and
+     every `#pragma` other compilers don't know. None left outside `src/platform`
      and `#ifdef _WIN32` branches in `src/portable`.
    - `python tools/portable_abi.py`: compiles everything for the C++ ABI macOS and Linux use
      (virtual bases, vtables, names, exceptions; three minutes). 828 of 828 files compile, and the only names
-     missing are those of `src/platform` and the C/C++ libraries.
+     missing are those of `src/platform` and the C/C++ libraries. With `--extensions` it only checks:
+     every place that uses one of Microsoft's additions to the language (clang's `-Wmicrosoft`). None left.
 
    How: the file functions behind the game's own C runtime (text mode, append, paths with
    backslashes) are in `msvc6/system_c.h`, with Microsoft's library in the ordinary program and
    `portable/system_c.cpp` here; `portable_files_check.exe` compares the two with random calls
    (24,000 cases, no difference). `dynamic_cast` and `typeid` are the compiler's own in 64 bits.
-   `portable/intrin.h` has the few compiler functions other systems lack.
+   What the code needs of a compiler beyond the standard (the return address, "never reached", upwards
+   copying, `noinline`) is in `src/s3re/system/compiler.h` under our own names: Microsoft's words in the
+   Windows builds, GCC's (which clang has too) in the portable program.
 
-   **Compiler options another system needs:** clang with `-fms-extensions` (`__declspec`, `__assume`,
-   `_ReturnAddress`, calling conventions), `-fshort-wchar` (the wide texts in S3.EXE's data
-   have 16 bits a letter), `-D_WIN64` (the code's word for "64-bit").
+   **Compiler options another system needs:** `-include src/portable/compiler_words.h`, which defines the calling
+   conventions and `__forceinline` away (CMake does it where the system isn't Windows; `--extensions` compiles
+   that way), and `-D_WIN64` (the code's word for "64-bit"). No `-fms-extensions` and no `-fshort-wchar`: both are
+   shown by the two tools, not tried, because Microsoft's own headers need the first.
+   Kept: structs without a name in unions (6 places), which GCC, clang and Microsoft all take.
    Argument lists of the formatting functions are `msvc6/argument_list.h`: a pointer in S3.EXE's code,
    a struct in the portable program (compiled for Linux and macOS, both processors, as a trial).
 

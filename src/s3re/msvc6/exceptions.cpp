@@ -26,6 +26,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -48,7 +49,7 @@ void CopyMessage(String* message, const String* source) {
 
 [[noreturn]] void ThrowByValue(LogicError* object, const ThrowInfo* throwInfo) {
     msvc6::ThrowObject(object, throwInfo);
-    __assume(false);  // _CxxThrowException never returns
+    S3RE_UNREACHABLE();  // _CxxThrowException never returns
 }
 
 // The text string of bitset::_Xran, destroyed (0x401d20) when the throw

@@ -32,6 +32,7 @@
 #include "host/host_mode.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/system_c.h"
+#include "system/compiler.h"
 
 #include <cstdio>
 #include <cstring>
@@ -158,7 +159,7 @@ namespace {
 
 // Stands for the derived class of a streambuf that is built alone (streambuf
 // is abstract).
-struct __declspec(novtable) StreambufPart : Streambuf {
+struct S3RE_NO_VTABLE StreambufPart : Streambuf {
     std::int32_t Overflow(std::int32_t) override { return kEof; }
     std::int32_t Underflow() override { return kEof; }
 };

@@ -44,6 +44,7 @@
 #include "test/difftest.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -110,7 +111,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         S3RE_CALL(kOverflowConstruct, CEventQueueOverflow_Construct)(static_cast<CEventQueueOverflow*>(object), nullptr, &text, kOverflowFlag);
     }
     msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).

@@ -43,8 +43,8 @@
 #include "log.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
+#include "system/compiler.h"
 
-#include <intrin.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -113,7 +113,7 @@ void* FastLogicWait(CWin32WaitableBag* self, void* edx) {
 void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
                                                   int throwOnTimeout) {
     if (!FastMode() ||
-        reinterpret_cast<std::uintptr_t>(_ReturnAddress()) != kStepWaitReturn) {
+        reinterpret_cast<std::uintptr_t>(S3RE_RETURN_ADDRESS()) != kStepWaitReturn) {
         return Wait(self, edx, timeoutMs, throwOnTimeout);
     }
     return FastLogicWait(self, edx);

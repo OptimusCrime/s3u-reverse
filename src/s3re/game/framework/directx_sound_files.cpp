@@ -74,6 +74,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
+#include "system/compiler.h"
 
 #include <cstdint>
 #include <cstring>
@@ -171,7 +172,7 @@ private:
 
 // CSoundFile as its hooked constructor builds it: with the class's own vtable
 // (slots 1..4 are pure), so this class's isn't stored.
-struct __declspec(novtable) SoundFilePart : CSoundFile {
+struct S3RE_NO_VTABLE SoundFilePart : CSoundFile {
     using CSoundFile::CSoundFile;
     void Open() override {}
     void Close() override {}

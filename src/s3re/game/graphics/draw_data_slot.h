@@ -2,8 +2,8 @@
 
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
-#include "system/compiler.h"
 
+#include <atomic>
 #include <cstdint>
 
 namespace s3re::game {
@@ -17,8 +17,7 @@ namespace s3re::game {
 // data that was there.
 __forceinline DrawDataView* ExchangeDrawData(DrawDataView** slot, DrawDataView* next) noexcept {
 #ifdef _WIN64
-    return static_cast<DrawDataView*>(
-        _InterlockedExchangePointer(reinterpret_cast<void* volatile*>(slot), next));
+    return std::atomic_ref<DrawDataView*>(*slot).exchange(next);
 #else
     return reinterpret_cast<DrawDataView*>(g_importInterlockedExchange.get()(
         reinterpret_cast<volatile std::int32_t*>(slot), reinterpret_cast<std::int32_t>(next)));

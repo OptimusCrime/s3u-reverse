@@ -32,7 +32,7 @@ STAYS = ("host", "test", "tooling")
 LAYOUT_CHECKS = "game/framework/windows_layouts.cpp"  # compares ours with Windows' own
 # The only files that may still use them; --check keeps all others free (docs/windows_free_plan.md).
 LEFT = re.compile(r"msvc6/host_crt_eh\.cpp|msvc6/system_c\.cpp|thirdparty/exception_report\.cpp"
-                  r"|system/(compiler\.h|environment_variables\.cpp|c_library\.cpp|languages\.cpp)")
+                  r"|system/(environment_variables\.cpp|c_library\.cpp|languages\.cpp)")
 
 GROUPS = (
     ("geometry", r"RECT|LPRECT|LPCRECT|tagRECT|POINT|SIZE|SetRect|PtInRect|IsRectEmpty|IntersectRect"),

@@ -522,10 +522,10 @@ std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* 
                                 static_cast<std::uint32_t>(message.x) << 16;
         auto& cursor = edit->cursor;
         auto* text = &edit->text;
-        const auto iswctype = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
+        const auto hasKind = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
         const auto iswascii = S3RE_CALL(kIswascii, msvc6::HostCrt_Iswascii);
-        std::int32_t last = iswctype(c, kPrintable);
-        const bool printable = last != 0 && (last = iswctype(c, kControlClass)) == 0;
+        std::int32_t last = hasKind(c, kPrintable);
+        const bool printable = last != 0 && (last = hasKind(c, kControlClass)) == 0;
         if (printable) {
             bool accepted = true;
             if (edit->ascii_only != 0) {

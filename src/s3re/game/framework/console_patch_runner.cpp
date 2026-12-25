@@ -85,6 +85,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -181,7 +182,7 @@ void Assign(String* target, const String* source) {
 
 [[noreturn]] void Exit(int code) {
     S3RE_CALL(kExit, host::HostExit)(code);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 const String* ValueName(const String& name) { return &name; }
@@ -376,7 +377,7 @@ void FindPendingPatch(Runner* r) {
     } S3RE_FINALLY {
         Destroy(&location);
     } S3RE_END;
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // A handle of this process that the started program inherits, as text.
@@ -647,7 +648,7 @@ std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
     scene::Put32(kExceptionOffset + 0x18, code);
     void* thrown = scene::ScenePtr(kExceptionOffset);
     msvc6::ThrowObject(&thrown, info);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 std::uint32_t PatchStep(std::initializer_list<std::uint32_t> words, bool mayThrow = false) {

@@ -14,8 +14,6 @@
 // with MCI_NOTIFY to its window, MCI_STOP, MCI_CLOSE) and passes every
 // other device to winmm.
 
-#include "system/compiler.h"
-
 #include <cstdint>
 #include <filesystem>
 

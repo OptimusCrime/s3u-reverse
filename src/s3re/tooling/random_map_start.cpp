@@ -83,8 +83,8 @@
 #include "game/ui/menu_thread_update.h"
 #include "hooks.h"
 #include "log.h"
+#include "system/compiler.h"
 
-#include <intrin.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -306,7 +306,7 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
     bool applied = false;
     recording::GameSetup params;
     if (!g_handled &&
-        (reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == kStartupMapCallReturn ||
+        (reinterpret_cast<std::uintptr_t>(S3RE_RETURN_ADDRESS()) == kStartupMapCallReturn ||
          game::IsStartupMapNewGameCall())) {
         g_handled = true;
         params = ReadParams();

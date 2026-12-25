@@ -44,6 +44,7 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -143,7 +144,7 @@ framework::CEvent* NewSignalEvent() {
 
 // CGameThread as its hooked constructor builds it: with the class's own
 // vtable (Step is pure), so this class's isn't stored.
-struct __declspec(novtable) GameThreadPart : framework::CGameThread {
+struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
     std::uint32_t Step() override { return 0; }
 };
 

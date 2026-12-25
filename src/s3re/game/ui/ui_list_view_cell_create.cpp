@@ -64,6 +64,7 @@
 #include "test/difftest.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -129,7 +130,7 @@ constexpr std::uint32_t kWhole = 0xffffffffu;     // -1 as a string length
 
 [[noreturn]] void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(expression, texts::kDialogFile.c_str(), line);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // The constructor call on the block; if it throws, the caption (if any) is

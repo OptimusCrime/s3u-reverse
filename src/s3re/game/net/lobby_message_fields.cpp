@@ -274,7 +274,7 @@ using AddressGetterFn = void*(__fastcall*)(framework::CLMGeneric* self, void* ed
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                                         \
     lobby::SocketAddress* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, lobby::SocketAddress* result) {  \
         return AddressField(self, result, check, offset,                                                \
-                            static_cast<const char*>(_AddressOfReturnAddress()));               \
+                            static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()));               \
     }
 // Purpose (each): Reads a zero-terminated text of a message received from
 // the lobby server (the first one at a fixed place, the next ones after
@@ -563,7 +563,7 @@ TextGetters<3> Message38Texts() {
 #define S3RE_LOBBY_GROUP(name, getters, record, flag)                                          \
     lobby::GroupRecord* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, lobby::GroupRecord* result) { \
         return GroupRecordField(self, result, getters, record, flag,                         \
-                                static_cast<const char*>(_AddressOfReturnAddress())); \
+                                static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT())); \
     }
 
 // Purpose (each): Reads the group record (address, GUID, values) of a lobby
@@ -907,7 +907,7 @@ std::uint32_t __fastcall WrongDword(framework::CLMGeneric* self, void*) {
 // Wrong: CLMAddGroupToGroup's record read without looking at the flags.
 lobby::GroupRecord* __fastcall WrongGroup(framework::CLMGeneric* self, void*, lobby::GroupRecord* result) {
     return GroupRecordField(self, result, AddGroupTexts(), Record::kInfo, AddressFlag::kAlways,
-                            static_cast<const char*>(_AddressOfReturnAddress()));
+                            static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()));
 }
 
 }  // namespace

@@ -27,6 +27,7 @@
 #include "game/call.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 #include "watcom/dictionary_values.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
@@ -111,11 +112,11 @@ struct WCSkipListBase : WCSkipNonTempBase {
         // The node whose links these are (not null: told to the compiler, which
         // otherwise tests every cast to a derived class at another offset).
         static const Node* Of(const SkipLinks* links) {
-            __assume(links != nullptr);
+            S3RE_ASSUME(links != nullptr);
             return static_cast<const Node*>(links);
         }
         static Node* Of(SkipLinks* links) {
-            __assume(links != nullptr);
+            S3RE_ASSUME(links != nullptr);
             return static_cast<Node*>(links);
         }
         SkipLinks* Links() { return this; }

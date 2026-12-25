@@ -74,6 +74,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -146,7 +147,7 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 [[noreturn]] void Exit(int code) {
     S3RE_CALL(kExit, host::HostExit)(code);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // VERIFY(expression) failed: loc = string(""), then ThrowWin32Error; the
@@ -163,7 +164,7 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
     } S3RE_FINALLY {
         Destroy(&location);
     } S3RE_END;
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // 0x4092ab..0x4093a9: true when the file exists.

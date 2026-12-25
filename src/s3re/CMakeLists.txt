@@ -1047,6 +1047,8 @@ if(S3RE_PORTABLE)
     target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 S3RE_PORTABLE=1 NOMINMAX)
     if(NOT WIN32)
+        # The calling conventions and __forceinline in the game's declarations.
+        target_compile_options(s3re PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h)
         return()
     endif()
     target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
@@ -1165,6 +1167,9 @@ target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 # The test sections of the source files (`#if S3RE_WITH_TESTS`).
 target_compile_definitions(s3re PRIVATE S3RE_WITH_TESTS=$<NOT:$<BOOL:${S3RE_DIRECT_CALLS}>>)
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>
+    # As meant (and as every compiler takes it): nameless structs in unions, a part's functions
+    # inherited "by dominance", libpng's setjmp in a function of C++.
+    $<$<COMPILE_LANGUAGE:CXX>:/wd4201> $<$<COMPILE_LANGUAGE:CXX>:/wd4250> $<$<COMPILE_LANGUAGE:CXX>:/wd4611>
     # A function that always calls itself: what an overload turns into when a
     # cleanup gives it the type of the function it forwards to.
     $<$<COMPILE_LANGUAGE:CXX>:/we4717>

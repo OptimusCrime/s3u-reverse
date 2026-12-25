@@ -37,6 +37,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 #include "system/drawing.h"
 
 #include <cstddef>
@@ -93,7 +94,7 @@ constexpr std::int32_t kObjFont = 6;          // GetCurrentObject
                                                                          line);
     volatile std::uint8_t exception;
     msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // The CRT's _ftol 0x61fe98: truncation through a 64-bit integer, the low

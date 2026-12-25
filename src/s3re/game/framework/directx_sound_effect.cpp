@@ -108,6 +108,7 @@
 #include "watcom/except.h"
 #include "watcom/value_vector.h"
 #include "msvc6/leftover_register.h"
+#include "system/compiler.h"
 
 #include <cstdint>
 #include <cstring>
@@ -329,7 +330,7 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
         object = S3RE_CALL(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct)(static_cast<framework::CAppNotActiveException*>(object), nullptr, &message, 1);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 namespace {

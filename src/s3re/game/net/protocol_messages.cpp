@@ -120,6 +120,7 @@
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -249,7 +250,7 @@ void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::in
     } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
     } S3RE_END;
-    __assume(0);  // the thrower never returns
+    S3RE_UNREACHABLE();  // the thrower never returns
 }
 
 void CheckFailed(const GameText& text, std::int32_t line) {
@@ -266,7 +267,7 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
     } S3RE_END;
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a,
@@ -280,7 +281,7 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     } S3RE_FINALLY {
         FreeCheckStrings(&message, &file);
     } S3RE_END;
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 }  // namespace protocol

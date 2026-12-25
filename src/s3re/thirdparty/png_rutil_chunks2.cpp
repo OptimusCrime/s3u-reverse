@@ -168,9 +168,9 @@ bool FarFromSrgb(float value, int k) {
 
 // memcpy as MSVC 6 inlines it: rep movsd, then rep movsb.
 void CopyBytes(void* dst, const void* src, std::uint32_t count) {
-    __movsd(static_cast<unsigned long*>(dst), static_cast<const unsigned long*>(src), count / 4);
-    __movsb(static_cast<unsigned char*>(dst) + (count & ~3u),
-            static_cast<const unsigned char*>(src) + (count & ~3u), count % 4);
+    CopyDwordsUpwards(dst, src, count / 4);
+    CopyBytesUpwards(static_cast<std::uint8_t*>(dst) + (count & ~3u), static_cast<const std::uint8_t*>(src) + (count & ~3u),
+                     count % 4);
 }
 
 // A copy of a C string in a png_malloc block (strlen + 1 bytes), stored

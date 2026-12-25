@@ -65,6 +65,7 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -124,7 +125,7 @@ CGameDrawThread* AsThread(framework::CGameDrawThread* self) { return self; }
 
 // CGameDrawThread as its hooked constructor builds it: with the class's own
 // vtable (CreateDrawer and Draw are pure), so this class's isn't stored.
-struct __declspec(novtable) GameDrawThreadPart : CGameDrawThread {
+struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
     framework::CGameDrawer* CreateDrawer() override { return nullptr; }
     std::uint32_t Draw(std::uint32_t) override { return 0; }
 };

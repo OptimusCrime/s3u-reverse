@@ -570,7 +570,7 @@ s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValu
     constexpr std::ptrdiff_t kTemporaryBelowEntry = 0x64;
     ::new (result) framework::CRegistryValueInfo(
         local->name, local->value,
-        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kTemporaryBelowEntry));
+        msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kTemporaryBelowEntry));
     S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(local.get(), nullptr);
     framework::EraseAndFree(&text);
     return result;

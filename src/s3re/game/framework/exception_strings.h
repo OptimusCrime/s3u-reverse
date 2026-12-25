@@ -12,6 +12,7 @@
 #include "game/call.h"
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #include <cstdint>
 
@@ -172,7 +173,7 @@ void UndoOnUnwind(Body body, Undo undo) {
 // The game's throw (_CxxThrowException 0x61f027) of a pointer.
 [[noreturn]] inline void ThrowPointer(void* object, const msvc6::ThrowInfo* info) {
     msvc6::ThrowObject(&object, info);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // The end of ThrowOutOfMemory, ThrowWin32Error, ThrowHResult, ThrowTimeout,
@@ -187,7 +188,7 @@ template <typename Construct>
     } S3RE_FINALLY {
         msvc6::String_Destroy(message, nullptr);
     } S3RE_END;
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 }  // namespace s3re::game::framework

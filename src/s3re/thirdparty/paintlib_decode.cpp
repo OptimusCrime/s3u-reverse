@@ -82,6 +82,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -371,7 +372,7 @@ CFileSource* NewFileSource() {
     msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
     S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(exception.get(), nullptr, code, text);
     msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // The try block of MakeBmpFromFile (0x5a4a81..0x5a4b5d); `source` is the

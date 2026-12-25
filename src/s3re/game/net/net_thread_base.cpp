@@ -36,6 +36,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "game/framework/thread_test_parts.h"
+#include "system/compiler.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -74,7 +75,7 @@ std::uintptr_t Address(net::NetThreadBase* p) {
 
 // CNetThreadBase as its hooked constructor builds it: with the class's own
 // vtable (Step is pure), so this class's isn't stored.
-struct __declspec(novtable) NetThreadBasePart : NetThreadBase {
+struct S3RE_NO_VTABLE NetThreadBasePart : NetThreadBase {
     std::uint32_t Step() override { return 0; }
 };
 

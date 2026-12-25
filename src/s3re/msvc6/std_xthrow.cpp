@@ -20,6 +20,7 @@
 #include "msvc6/exception.h"
 #include "msvc6/string.h"
 #include "msvc6/throw.h"
+#include "system/compiler.h"
 #include "test/difftest.h"
 
 #if S3RE_WITH_TESTS
@@ -57,7 +58,7 @@ template <typename Error>
     ObjectBytes<Error> error;  // destroyed through the throw info, not by this frame
     ::new (error.get()) Error(message.s);
     ThrowObject(error.get(), info);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 }  // namespace

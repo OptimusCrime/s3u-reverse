@@ -54,6 +54,7 @@
 #endif
 #include "msvc6/rtti.h"
 #include "msvc6/throw.h"
+#include "system/compiler.h"
 #include "test/difftest.h"
 
 #ifndef _WIN64
@@ -178,7 +179,7 @@ bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* l
     ObjectBytes<NonRttiObject> error;  // destroyed through the throw info, not by this frame
     NonRttiObjectConstruct(error.get(), nullptr, what);
     ThrowObject(error.get(), game::throw_info::kNonRttiObject);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 [[noreturn]] void ThrowBadCast() {
@@ -186,14 +187,14 @@ bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* l
     const char* what = game::texts::kBadDynamicCast.c_str();
     BadCastConstruct(error.get(), nullptr, &what);
     ThrowObject(error.get(), game::throw_info::kBadCast);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 [[noreturn]] void ThrowBadTypeid() {
     ObjectBytes<BadTypeid> error;  // destroyed through the throw info, not by this frame
     BadTypeidConstruct(error.get(), nullptr, game::texts::kTypeidOfNull.c_str());
     ThrowObject(error.get(), game::throw_info::kBadTypeid);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 #ifndef _WIN64

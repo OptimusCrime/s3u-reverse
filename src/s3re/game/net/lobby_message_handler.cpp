@@ -27,6 +27,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/compiler.h"
 #include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -86,7 +87,7 @@ void AssignThroughTemporaries(String* target, const char* text) {
     msvc6::String_Tidy(&text, nullptr, 0);
     AssignThroughTemporaries(&text, condition.c_str());
     Lobby_ThrowDataError(&text, &file, line);
-    __assume(0);  // ThrowDataError never returns
+    S3RE_UNREACHABLE();  // ThrowDataError never returns
 }
 
 // ASSERT(false) at Dirk\Lobby.cpp `line`: throws the lobby's data error.

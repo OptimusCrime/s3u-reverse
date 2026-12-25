@@ -72,6 +72,7 @@
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 #include "system/program.h"
 #include "system/windowing.h"
 #include "test/callee_stub.h"
@@ -279,7 +280,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
                                                            &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // 0x4981cf..0x4984f6, the outer try: the mouse surface set up and placed.

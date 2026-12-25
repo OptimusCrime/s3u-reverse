@@ -153,8 +153,8 @@ constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (
 // Purpose: Adds a typed character to the chat input (printable characters
 // only, up to 80).
 std::uint32_t __fastcall CLogicThread_ChatInputChar(CLogicThread* self, void*, std::uint32_t character) {
-    const auto iswctype = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
-    if (iswctype(character, kPrintable) == 0 || iswctype(character, kControl) != 0) {
+    const auto hasKind = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
+    if (hasKind(character, kPrintable) == 0 || hasKind(character, kControl) != 0) {
         return 0;
     }
     if (self->chat_text.len >= kChatCharacters) {

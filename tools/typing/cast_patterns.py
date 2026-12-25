@@ -319,7 +319,7 @@ FAMILIES = [
     ("virtual base table (vbtable) read", lambda i: re.search(r"vbtable|vbptr|vbase", i["text"], re.I)),
     ("view cast to a ...Virtuals struct", lambda i: re.search(r"Virtuals?[&*]*\s*>|Virtual\(\)", i["text"])),
     ("vtable word stored or read as a number", lambda i: re.search(r"vtables::k|vtable", i["text"])),
-    ("return address / stack slot (_AddressOfReturnAddress)", lambda i: re.search(r"_AddressOf|ReturnAddress|stack slot", i["text"])),
+    ("return address / stack slot (_AddressOfReturnAddress)", lambda i: re.search(r"_AddressOf|S3RE_RETURN_ADDRESS|ReturnAddress|stack slot", i["text"])),
     ("Win32 / COM / CRT API argument", lambda i: re.search(r"g_import|IID_|QueryInterface|lParam|wParam|LPARAM|WPARAM|HANDLE|HWND|HKEY|FormatMessage|SetWindowLong|GetProcAddress", i["text"])),
     ("hand-written function type (S3RE_CALL_AS)", lambda i: i["metric"] == "called"),
     ("vector element as bytes + index * size", lambda i: re.search(r"Bytes\(\)\s*\+|\.data\b|->data\b", i["text"])),
