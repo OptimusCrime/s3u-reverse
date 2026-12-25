@@ -33,8 +33,6 @@
 #include "game/world.h"
 #include "log.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstdlib>
 
@@ -50,7 +48,7 @@ constexpr std::uint32_t kSignal = 1;
 
 std::uint32_t TickFromEnvironment(const char* name) {
     char text[32] = {};
-    const DWORD length = LauncherOption(name, text, sizeof(text));
+    const std::uint32_t length = LauncherOption(name, text, sizeof(text));
     return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
 }
 

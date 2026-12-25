@@ -3,7 +3,8 @@
 
 #include "host/cd_audio_tracks.h"
 
-#include "objects.h"
+#include "system/objects.h"
+#include "system/texts.h"
 #include "platform/platform.h"
 #include "system/cd_audio.h"
 #include "system/windowing.h"

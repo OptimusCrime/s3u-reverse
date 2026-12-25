@@ -119,6 +119,7 @@
 #include "game/vtables.h"
 #include "crash_log.h"
 #include "log.h"
+#include "tooling/tool_time.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "tooling/dialog_class.h"
@@ -126,8 +127,6 @@
 #include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
 #include "watcom/vector_base.h"
-
-#include <windows.h>
 
 #include <atomic>
 #include <cstdint>
@@ -202,14 +201,14 @@ struct LanState {
     bool ready = false;
     int launchRounds = 0;
     int modalFrames = 0;
-    DWORD lastHeartbeat = 0;
+    std::uint32_t lastHeartbeat = 0;
 };
 
 LanState g_lan;  // only touched by the menu thread
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
-    const DWORD length = LauncherOption(name, value, sizeof(value));
+    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
@@ -619,7 +618,7 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
 // Steps 2 and 3 on the connection dialog.
 // Every kHeartbeatMilliseconds a "lan: heartbeat" line with the tooling's
 // step and what it waits on, so a run that stalls says where.
-constexpr DWORD kHeartbeatMilliseconds = 10000;
+constexpr std::uint32_t kHeartbeatMilliseconds = 10000;
 
 bool Busy(const game::MenuSharedData* shared) {
     return shared->busy != 0;
@@ -733,7 +732,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
 
 template <typename Control>
 void ClickControlMiddle(const char* what, const Control& control) {
-    const RECT r = ControlRect(reinterpret_cast<std::uintptr_t>(&control));
+    const PixelRect r = ControlRect(reinterpret_cast<std::uintptr_t>(&control));
     const int x = (r.left + r.right) / 2;
     const int y = (r.top + r.bottom) / 2;
     S3RE_LOG("lan: host: setup teams: %s at %d,%d", what, x, y);
@@ -833,8 +832,8 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         s.lastScreen = screen;
         s.frames = 0;
     }
-    if (GetTickCount() - s.lastHeartbeat >= kHeartbeatMilliseconds) {
-        s.lastHeartbeat = GetTickCount();
+    if (TickClock() - s.lastHeartbeat >= kHeartbeatMilliseconds) {
+        s.lastHeartbeat = TickClock();
         LogHeartbeat(s, thread);
     }
     if (s.step == Step::Done) {
@@ -942,28 +941,27 @@ namespace {
 // on every call; a thread of ours logs every thread's stack (crash_log.cpp,
 // "menu-hang:") when no call came for kMenuHangSeconds, up to three times,
 // so a time-out of a LAN run says where the menus wait.
-constexpr DWORD kMenuHangSeconds = 20;
-std::atomic<DWORD> g_lastMenuStep{0};
+constexpr std::uint32_t kMenuHangSeconds = 20;
+std::atomic<std::uint32_t> g_lastMenuStep{0};
 
-DWORD WINAPI MenuHangWatchdog(void*) {
+void MenuHangWatchdog() {
     int dumps = 0;
-    DWORD lastDumpedStep = 0;
+    std::uint32_t lastDumpedStep = 0;
     while (dumps < 3) {
-        Sleep(1000);
+        PauseThisThread(1000);
         // Once a game runs, the menus' Update stops on purpose.
         if (game::g_gameTick != 0) {
-            return 0;
+            return;
         }
-        const DWORD last = g_lastMenuStep.load();
-        if (last != lastDumpedStep && GetTickCount() - last > kMenuHangSeconds * 1000) {
+        const std::uint32_t last = g_lastMenuStep.load();
+        if (last != lastDumpedStep && TickClock() - last > kMenuHangSeconds * 1000) {
             S3RE_LOG("menu-hang: the menus' Update was not called for %lu s; the threads' stacks:",
-                     static_cast<unsigned long>((GetTickCount() - last) / 1000));
+                     static_cast<unsigned long>((TickClock() - last) / 1000));
             crash::LogAllThreadStacks("menu-hang");
             lastDumpedStep = last;
             ++dumps;
         }
     }
-    return 0;
 }
 
 }  // namespace
@@ -974,11 +972,8 @@ void KeepMenusStepping(game::menus::CDrawThread* thread) {
     if (!enabled) {
         return;
     }
-    if (g_lastMenuStep.exchange(GetTickCount()) == 0) {
-        HANDLE watchdog = CreateThread(nullptr, 0, &MenuHangWatchdog, nullptr, 0, nullptr);
-        if (watchdog != nullptr) {
-            CloseHandle(watchdog);
-        }
+    if (g_lastMenuStep.exchange(TickClock()) == 0) {
+        RunAside(&MenuHangWatchdog);
     }
     if (thread->wait_inactive != 0) {
         S3RE_LOG("stay-active: the menus' draw thread keeps stepping while the game is inactive");

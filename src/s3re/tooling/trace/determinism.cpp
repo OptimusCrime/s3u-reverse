@@ -4,12 +4,16 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "log.h"
+#include "system/c_library.h"
+#include "system/memory.h"
 #include "msvc6/system_c.h"
 #include "msvc6/vtable_tables.h"
 #include "system/environment.h"
 #include "tooling/shutdown.h"
 
+#ifndef S3RE_PORTABLE
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstdlib>
@@ -45,7 +49,7 @@ std::uint32_t g_lastTick = 0;
 std::uint16_t g_lastRandom[3] = {};
 bool g_haveLast = false;
 unsigned long g_stepsSeen = 0;
-char g_path[MAX_PATH] = {};  // the trace file, for naming dumps next to it
+char g_path[260] = {};  // the trace file, for naming dumps next to it
 unsigned long g_stepsWithWorld = 0;
 
 bool LocalViewSkipped();  // --trace-skip-local-view (below)
@@ -53,7 +57,7 @@ bool LocalViewSkipped();  // --trace-skip-local-view (below)
 int EnabledState() {
     static const int state = [] {
         char value[64] = {};
-        const DWORD length = LauncherOption("S3RE_TRACE", value, sizeof(value));
+        const std::uint32_t length = LauncherOption("S3RE_TRACE", value, sizeof(value));
         return (length > 0 && length < sizeof(value) && std::strstr(value, "determinism"))
                    ? 1
                    : 0;
@@ -68,24 +72,26 @@ bool OpenFile() {
     if (g_failed) {
         return false;
     }
-    char path[MAX_PATH] = {};
-    HMODULE self = nullptr;
-#ifndef S3RE_PORTABLE  // (one program: null is its own module)
+    char path[260] = {};
+#ifdef S3RE_PORTABLE
+    const bool found = ProgramPath(path, sizeof(path));
+#else
+    HMODULE self = nullptr;  // our DLL, or the program
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                        reinterpret_cast<LPCSTR>(&OpenFile), &self);
+    const bool found = GetModuleFileNameA(self, path, sizeof(path)) != 0;
 #endif
-    const DWORD length = GetModuleFileNameA(self, path, MAX_PATH);
-    char* slash = length > 0 ? std::strrchr(path, '\\') : nullptr;
+    char* slash = found ? std::strrchr(path, '\\') : nullptr;
     if (slash == nullptr) {
         g_failed = true;
         return false;
     }
-    SYSTEMTIME now;
-    GetLocalTime(&now);
-    std::snprintf(slash + 1, MAX_PATH - (slash + 1 - path),
-                  "determinism-%04u%02u%02u-%02u%02u%02u.tsv", now.wYear, now.wMonth, now.wDay,
-                  now.wHour, now.wMinute, now.wSecond);
+    const std::time_t seconds = std::time(nullptr);
+    const std::tm now = *std::localtime(&seconds);
+    std::snprintf(slash + 1, 260 - (slash + 1 - path),
+                  "determinism-%04d%02d%02d-%02d%02d%02d.tsv", now.tm_year + 1900, now.tm_mon + 1, now.tm_mday,
+                  now.tm_hour, now.tm_min, now.tm_sec);
     g_file = system_c::OpenFile(path, "w");
     if (g_file == nullptr) {
         g_failed = true;
@@ -111,18 +117,17 @@ bool OpenFile() {
 std::size_t ReadableLength(const std::uint8_t* start, std::size_t wanted) {
     std::size_t covered = 0;
     while (covered < wanted) {
-        MEMORY_BASIC_INFORMATION info;
-        if (VirtualQuery(start + covered, &info, sizeof(info)) == 0) {
+        MemoryRegion info;
+        if (DescribeMemory(start + covered, &info, sizeof(info)) == 0) {
             break;
         }
-        const DWORD protect = info.Protect & 0xff;
-        const bool readable = info.State == MEM_COMMIT && (info.Protect & PAGE_GUARD) == 0 &&
-                              protect != PAGE_NOACCESS && protect != PAGE_EXECUTE;
+        const std::uint32_t protect = info.protection & 0xff;
+        const bool readable = info.state == kPagesInUse && (info.protection & kPageGuard) == 0 &&
+                              protect != kPageNoAccess && protect != kPageCodeOnly;
         if (!readable) {
             break;
         }
-        const auto* regionEnd = static_cast<const std::uint8_t*>(info.BaseAddress) +
-                                info.RegionSize;
+        const auto* regionEnd = static_cast<const std::uint8_t*>(info.start) + info.bytes;
         covered = static_cast<std::size_t>(regionEnd - start);
     }
     return covered < wanted ? covered : wanted;
@@ -158,7 +163,7 @@ bool IsDumpTick(std::uint32_t tick) {
     static const Ticks ticks = [] {
         Ticks result;
         char text[256] = {};
-        const DWORD length = LauncherOption("S3RE_DUMP_TICK", text, sizeof(text));
+        const std::uint32_t length = LauncherOption("S3RE_DUMP_TICK", text, sizeof(text));
         if (length == 0 || length >= sizeof(text)) {
             return result;
         }
@@ -228,7 +233,7 @@ void WriteWorldBytes(const std::uint8_t* world, std::size_t size, FILE* file) {
 
 void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
         if (g_headerFile == nullptr) {
-        char path[MAX_PATH + 32];
+        char path[260 + 32];
         std::snprintf(path, sizeof(path), "%.*s-headers.bin",
                       static_cast<int>(std::strlen(g_path) - 4), g_path);
         g_headerFile = system_c::OpenFile(path, "wb");
@@ -246,7 +251,7 @@ void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
 }
 
 void DumpWorld(const std::uint8_t* world, std::uint32_t tick) {
-    char path[MAX_PATH + 32];
+    char path[260 + 32];
     std::snprintf(path, sizeof(path), "%.*s-world-%u.bin",
                   static_cast<int>(std::strlen(g_path) - 4), g_path, tick);
     std::FILE* const file = system_c::OpenFile(path, "wb");
@@ -391,7 +396,7 @@ constexpr std::uint8_t kTileRedrawBit = 0x80;
 bool LocalViewSkipped() {
     static const bool skipped = [] {
         char value[16] = {};
-        const DWORD length = LauncherOption("S3RE_TRACE_LOCAL_VIEW", value, sizeof(value));
+        const std::uint32_t length = LauncherOption("S3RE_TRACE_LOCAL_VIEW", value, sizeof(value));
         return length > 0 && length < sizeof(value) && std::strcmp(value, "skip") == 0;
     }();
     return skipped;

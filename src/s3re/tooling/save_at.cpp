@@ -39,14 +39,13 @@
 
 #include "game/call.h"
 #include "system/environment.h"
+#include "system/files.h"
 #include "tooling/save_at.h"
 
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "log.h"
 #include "msvc6/string.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <cstdlib>
@@ -76,7 +75,7 @@ constexpr U kSlots = 8;
 U SaveAtTick() {
     static const U value = [] {
         char text[32] = {};
-        const DWORD length = LauncherOption("S3RE_SAVE_AT", text, sizeof(text));
+        const std::uint32_t length = LauncherOption("S3RE_SAVE_AT", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;
@@ -84,8 +83,8 @@ U SaveAtTick() {
 
 // S3RE_SAVE_DIR with a trailing backslash, or "" if unset.
 std::string SaveFolder() {
-    char text[MAX_PATH] = {};
-    const DWORD length = LauncherOption("S3RE_SAVE_DIR", text, sizeof(text));
+    char text[260] = {};
+    const std::uint32_t length = LauncherOption("S3RE_SAVE_DIR", text, sizeof(text));
     if (length == 0 || length >= sizeof(text)) {
         return {};
     }
@@ -184,7 +183,7 @@ void SaveIfDue(game::CLogicThread* self) {
         S3RE_LOG("save-at: no S3RE_SAVE_DIR; not saving (the game's Save folder is never used)");
         return;
     }
-    CreateDirectoryA(folder.c_str(), nullptr);
+    CreateFolder(folder.c_str(), nullptr);
     S3RE_LOG("save-at: tick %lu (%lu after %lu): saving into %s", static_cast<unsigned long>(game::g_gameTick),
              static_cast<unsigned long>(game::g_gameTick - base), static_cast<unsigned long>(base), folder.c_str());
     RedirectedGameFolder redirect(folder);

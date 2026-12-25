@@ -3,6 +3,7 @@
 
 #include "system/program.h"
 
+#include "direct_input.h"
 #include "host/components.h"
 #include "host/our_data.h"
 #include "host/sound_mixer.h"
@@ -18,8 +19,6 @@
 
 namespace s3re {
 namespace portable {
-
-void* MouseLibraryStart();  // DirectInputCreateA (portable/mouse_library.cpp)
 
 namespace {
 
@@ -84,7 +83,7 @@ void* FunctionInLibrary(void*, const char* name) {
         return reinterpret_cast<void*>(&EnumerateDisplays);
     }
     if (std::strcmp(name, "DirectInputCreateA") == 0) {
-        return MouseLibraryStart();
+        return reinterpret_cast<void*>(&CreateMouseInput);
     }
     if (std::strcmp(name, "DirectSoundCreate") == 0) {
         return reinterpret_cast<void*>(&CreateDirectSound);

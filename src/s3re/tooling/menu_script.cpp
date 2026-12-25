@@ -93,19 +93,23 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "log.h"
+#include "tooling/tool_time.h"
 #include "msvc6/string.h"
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "tooling/dialog_class.h"
+#include "tooling/input_codes.h"
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
 #include "watcom/vector_base.h"
 
+#ifndef S3RE_PORTABLE
 #include <windows.h>
 #include <shellapi.h>
 #include <detours.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -182,8 +186,8 @@ constexpr std::uint32_t kStateBriefing = 21;
 // kSettleMs milliseconds (the menus update about twice a second when idle,
 // much faster while something moves).
 constexpr int kSettleFrames = 3;
-constexpr DWORD kSettleMs = 1500;
-constexpr DWORD kHeartbeatMs = 10000;
+constexpr std::uint32_t kSettleMs = 1500;
+constexpr std::uint32_t kHeartbeatMs = 10000;
 
 enum class Op {
     Screen,      // log the screen hash (the step's label)
@@ -445,18 +449,18 @@ struct ScriptState {
     std::string name;
     std::size_t next = 0;
     int frames = 0;
-    DWORD readySince = 0;
+    std::uint32_t readySince = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::string lastScreen;
     bool lastBox = false;
-    DWORD lastHeartbeat = 0;
+    std::uint32_t lastHeartbeat = 0;
 };
 
 ScriptState g_script;  // only touched by the menu thread
 
 std::string EnvironmentText(const char* name) {
     char value[512] = {};
-    const DWORD length = LauncherOption(name, value, sizeof(value));
+    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
@@ -488,7 +492,7 @@ void InterceptShellExecute() {
     DetourTransactionBegin();
     DetourUpdateThread(GetCurrentThread());
     DetourAttach(reinterpret_cast<void**>(&g_trueShellExecuteEx), reinterpret_cast<void*>(&ScriptShellExecuteEx));
-    const LONG error = DetourTransactionCommit();
+    const std::int32_t error = DetourTransactionCommit();
     S3RE_LOG("menu-script: ShellExecuteExA intercepted (detours: %ld)", error);
 }
 #endif
@@ -581,7 +585,7 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
 // --- real input ------------------------------------------------------------
 
 void MouseClickControl(std::uintptr_t control, bool right) {
-    const RECT r = ControlRect(control);
+    const PixelRect r = ControlRect(control);
     const int x = (r.left + r.right) / 2;
     const int y = (r.top + r.bottom) / 2;
     S3RE_LOG("menu-script: %s click at %d,%d (rect %ld,%ld,%ld,%ld)", right ? "right" : "left", x, y, r.left, r.top,
@@ -603,7 +607,7 @@ void ClickListViewLine(std::uintptr_t view, std::uint32_t line) {
     int x = 0;
     int y = 0;
     if (!ListViewCellCenter(view, line, 0, &x, &y)) {
-        const RECT r = ControlRect(view);
+        const PixelRect r = ControlRect(view);
         x = (r.left + r.right) / 2;
         y = (r.top + r.bottom) / 2;
         S3RE_LOG("menu-script: list view has no line %u; its middle %d,%d", line, x, y);
@@ -628,19 +632,19 @@ void PressKeys(const char* text) {
         unsigned modifier = 0;
         std::string name = word;
         if (name.rfind("shift+", 0) == 0) {
-            modifier = VK_SHIFT;
+            modifier = kShiftKey;
             name = name.substr(6);
         } else if (name.rfind("ctrl+", 0) == 0) {
-            modifier = VK_CONTROL;
+            modifier = kControlKey;
             name = name.substr(5);
         }
         struct Named {
             const char* name;
             unsigned vk;
         };
-        static const Named kNames[] = {{"end", VK_END},     {"home", VK_HOME},   {"left", VK_LEFT},
-                                       {"right", VK_RIGHT}, {"back", VK_BACK},   {"delete", VK_DELETE},
-                                       {"tab", VK_TAB},     {"up", VK_UP},       {"down", VK_DOWN}};
+        static const Named kNames[] = {{"end", kEndKey},     {"home", kHomeKey},   {"left", kLeftKey},
+                                       {"right", kRightKey}, {"back", kBackspaceKey},   {"delete", kDeleteKey},
+                                       {"tab", kTabKey},     {"up", kUpKey},       {"down", kDownKey}};
         unsigned vk = 0;
         for (const Named& n : kNames) {
             if (name == n.name) vk = n.vk;
@@ -755,7 +759,7 @@ void Initialize(ScriptState& s) {
     SetCursorPos(right, bottom);
     S3RE_LOG("menu-script: mouse cursor put at %d,%d", right, bottom);
 #endif
-    s.lastHeartbeat = GetTickCount();
+    s.lastHeartbeat = TickClock();
 }
 
 }  // namespace
@@ -782,7 +786,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         s.frames = 0;
     }
     const Step& step = (*s.steps)[s.next];
-    const DWORD now = GetTickCount();
+    const std::uint32_t now = TickClock();
     if (now - s.lastHeartbeat >= kHeartbeatMs) {
         s.lastHeartbeat = now;
         S3RE_LOG("menu-script: heartbeat: step %u '%s' waits (menu state %u, screen %s%s, modal %d)",

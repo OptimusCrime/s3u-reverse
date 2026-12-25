@@ -116,11 +116,10 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/static_surface_methods.h"
 #include "log.h"
+#include "tooling/tool_time.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
-
-#include <windows.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -171,8 +170,8 @@ constexpr ButtonName kButtons[] = {
 
 constexpr std::uint32_t kOptionBoxCount = 9;
 
-constexpr DWORD kStepMillis = 1500;
-constexpr DWORD kOptionalBoxMillis = 4000;
+constexpr std::uint32_t kStepMillis = 1500;
+constexpr std::uint32_t kOptionalBoxMillis = 4000;
 constexpr int kSettleFrames = 3;  // the lobby's menu frames come about twice a second
 
 // Record sizes.
@@ -255,7 +254,7 @@ struct Script {
     bool loaded = false;
     std::vector<std::string> steps;
     std::size_t next = 0;
-    DWORD lastStep = 0;
+    std::uint32_t lastStep = 0;
     int frames = 0;
     std::uint32_t chatDumped = 0;     // chat lines already dumped
     std::uint32_t backlogDumped = 0;  // backlog lines already dumped
@@ -389,8 +388,8 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
 }
 
 bool LoadScript(Script& s) {
-    char path[MAX_PATH] = {};
-    const DWORD length = LauncherOption("S3RE_LOBBY_SCRIPT", path, sizeof(path));
+    char path[260] = {};
+    const std::uint32_t length = LauncherOption("S3RE_LOBBY_SCRIPT", path, sizeof(path));
     if (length == 0 || length >= sizeof(path)) {
         return false;
     }
@@ -469,10 +468,10 @@ void LogBanner(game::CLobbyDialog* dialog, const std::string& label) {
     }
     const game::framework::CSurface* const surface = dialog->banner.GetSurface();
     void* const direct = surface != nullptr ? surface->surface : nullptr;
-    char dir[MAX_PATH] = {};
-    char path[MAX_PATH * 2] = {};
+    char dir[260] = {};
+    char path[260 * 2] = {};
     const char* dump = nullptr;
-    const DWORD length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
+    const std::uint32_t length = LauncherOption("S3RE_SCREEN_DUMP", dir, sizeof(dir));
     if (length > 0 && length < sizeof(dir)) {
         std::snprintf(path, sizeof(path), "%s\\banner-%s.bmp", dir, label.empty() ? "shown" : label.c_str());
         dump = path;
@@ -637,7 +636,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     // box or dialog (a box that may not come; a dialog S3.EXE may refuse
     // with a box instead), then are skipped.
     const bool optional = (wantsBox && s.steps[s.next].rfind("box?", 0) == 0) || wantsModal;
-    if (optional && !messageBox && (idle || (wantsBox && modal)) && GetTickCount() - s.lastStep >= kOptionalBoxMillis) {
+    if (optional && !messageBox && (idle || (wantsBox && modal)) && TickClock() - s.lastStep >= kOptionalBoxMillis) {
         S3RE_LOG("lobby-script: step %u: %s: skipped (nothing shown)", static_cast<unsigned>(s.next + 1),
                  s.steps[s.next].c_str());
         ++s.next;
@@ -647,7 +646,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
         if (messageBox) {
             // A box on the way out (the lost connection's): logged and
             // confirmed with its first button, as a person would.
-            if (++s.frames < kSettleFrames || GetTickCount() - s.lastStep < kStepMillis) {
+            if (++s.frames < kSettleFrames || TickClock() - s.lastStep < kStepMillis) {
                 return true;
             }
             s.frames = 0;
@@ -657,7 +656,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
             S3RE_LOG("lobby-script: leaving: a message box in menu state %u: %s; clicking its first button",
                      thread->menuState,
                      text != nullptr ? Quote(text->text).c_str() : "(no text)");
-            s.lastStep = GetTickCount();
+            s.lastStep = TickClock();
             Click(first != nullptr ? first : second);
             return true;
         }
@@ -666,7 +665,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
             return true;
         }
         // The last step left the lobby (the exit button, a lost connection).
-        if (++s.frames < kSettleFrames || GetTickCount() - s.lastStep < kStepMillis) {
+        if (++s.frames < kSettleFrames || TickClock() - s.lastStep < kStepMillis) {
             return true;
         }
         S3RE_LOG("lobby-script: done (left the lobby; menu state %u)", thread->menuState);
@@ -681,9 +680,9 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     // dump in between (the state while an answer is on its way depends on
     // the timing; the dump before the following step is after it).
     const bool pause = !lastDone && s.steps[s.next].rfind("pause", 0) == 0;
-    const DWORD wanted = pause ? std::max<DWORD>(kStepMillis, static_cast<DWORD>(std::atoi(s.steps[s.next].c_str() + 5)))
+    const std::uint32_t wanted = pause ? std::max<std::uint32_t>(kStepMillis, static_cast<std::uint32_t>(std::atoi(s.steps[s.next].c_str() + 5)))
                                : kStepMillis;
-    if (++s.frames < kSettleFrames || GetTickCount() - s.lastStep < wanted) {
+    if (++s.frames < kSettleFrames || TickClock() - s.lastStep < wanted) {
         return true;
     }
     s.frames = 0;
@@ -705,18 +704,18 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     const std::string step = s.steps[index];
     if (pause) {
         S3RE_LOG("lobby-script: step %u: %s", static_cast<unsigned>(index + 1), step.c_str());
-        s.lastStep = GetTickCount() - kStepMillis;  // the next step may follow right away
+        s.lastStep = TickClock() - kStepMillis;  // the next step may follow right away
         return true;
     }
     char when[64];
     std::snprintf(when, sizeof(when), "before step %u", static_cast<unsigned>(index + 1));
     Dump(dialog, when);
     S3RE_LOG("lobby-script: step %u: %s", static_cast<unsigned>(index + 1), step.c_str());
-    s.lastStep = GetTickCount();
+    s.lastStep = TickClock();
     s.leaving = s.leaving || step == "click exit" || step == "say /s3re vanish";
     RunStep(thread, dialog, step);  // may run a message box (this function runs again inside)
     S3RE_LOG("lobby-script: step %u returned", static_cast<unsigned>(index + 1));
-    s.lastStep = GetTickCount();
+    s.lastStep = TickClock();
     return true;
 }
 

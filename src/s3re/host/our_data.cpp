@@ -206,9 +206,11 @@ std::uintptr_t ImageBase() {
 
 bool CopyOurData() {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+#ifndef S3RE_PORTABLE  // (it answers the system's functions itself: src/portable/system)
     FillGameImports();
 #ifdef _WIN64
     host::InstallRegistryView();
+#endif
 #endif
     host::InstallOwnObjects();
     // The variables get their initial values.

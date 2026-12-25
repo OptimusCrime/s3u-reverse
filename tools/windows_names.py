@@ -23,9 +23,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src", "s3re")
-PORTABLE = os.path.join(ROOT, "src", "portable")
 NAMES = os.path.join(ROOT, "tools", "windows_names.txt")
-HEADERS = ("windows.h", "windows_not_provided.h", "mmsystem.h", "dinput.h", "shellapi.h")
 WINDOWS_INCLUDE = re.compile(
     r"^\s*#\s*include\s*<(windows|windowsx|mmsystem|excpt|eh|intrin|objbase|unknwn|rpc|shellapi|winsock2|ws2tcpip"
     r"|ddraw|dsound|dinput|detours|commctrl|uxtheme|dwmapi|tlhelp32|process|io|share)\.h>", re.M)
@@ -63,19 +61,9 @@ GROUPS = (
 
 
 def declared() -> set[str]:
-    """The names src/portable's headers declare at the top level, and those they declared before the portable
-    program answered them under our own names (windows_names.txt)."""
-    names = {"_SECURITY_ATTRIBUTES", "tagMSG"} | set(open(NAMES, encoding="ascii").read().split())
-    for header in HEADERS:
-        text = re.sub(r"//.*", "", open(os.path.join(PORTABLE, header), encoding="utf-8").read())
-        names |= set(re.findall(r"^using (\w+) =", text, re.M))
-        names |= set(re.findall(r"^(?:inline )?const(?:expr)? \w+ (\w+)\b", text, re.M))
-        names |= set(re.findall(r"^#define (\w+)", text, re.M))
-        names |= set(re.findall(r"^struct (\w+)", text, re.M))
-        for handle in re.findall(r"^S3RE_DECLARE_HANDLE\((\w+)\)", text, re.M):
-            names |= {handle, handle + "__"}
-        names |= set(re.findall(r"^(?:\[\[noreturn\]\] )?(?:inline )?[\w]+\*? (\w+)\(", text, re.M))
-    return {n for n in names if not n.startswith(("S3RE", "__"))}
+    """Windows' names: those the game code used once (windows_names.txt)."""
+    with open(NAMES, encoding="ascii") as f:
+        return {"_SECURITY_ATTRIBUTES", "tagMSG"} | set(f.read().split())
 
 
 def without_comments(text: str) -> str:

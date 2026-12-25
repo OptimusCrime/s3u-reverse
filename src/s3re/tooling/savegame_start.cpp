@@ -53,8 +53,6 @@
 #include "tooling/lobby_start.h"
 #include "tooling/menu_script.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -87,8 +85,8 @@ constexpr std::uint32_t kMenuStartupMap = 0x14;
 constexpr std::uint32_t kMenuStartGame = 4;
 
 std::string SaveToLoad() {
-    char value[MAX_PATH * 2] = {};
-    const DWORD length = LauncherOption("S3RE_LOAD_SAVE", value, sizeof(value));
+    char value[260 * 2] = {};
+    const std::uint32_t length = LauncherOption("S3RE_LOAD_SAVE", value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 

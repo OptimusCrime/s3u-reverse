@@ -9,7 +9,6 @@
 // library compared with itself: 1 case in 15,000). The game does not do that either.
 
 #include "msvc6/system_c.h"
-#include "windows.h"
 
 #include <cerrno>
 #include <cstdio>

@@ -71,8 +71,6 @@
 #include "log.h"
 #include "system/environment.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstdlib>
 
@@ -119,7 +117,7 @@ constexpr std::uint8_t kLastBurningTree = 0x51;
 U SpellTestTick() {
     static const U value = [] {
         char text[32] = {};
-        const DWORD length = LauncherOption("S3RE_SPELL_TEST", text, sizeof(text));
+        const std::uint32_t length = LauncherOption("S3RE_SPELL_TEST", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;

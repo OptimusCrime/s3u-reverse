@@ -222,6 +222,7 @@ set(S3RE_SOURCES
     tooling/give_up.h
     tooling/input_inject.cpp
     tooling/input_points.cpp
+    tooling/input_codes.h
     tooling/input_inject.h
     tooling/input_script.cpp
     tooling/input_script.h
@@ -1019,14 +1020,19 @@ if(S3RE_PORTABLE)
     # Only for Windows, the injected build or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code|msvc6/system_c)\\.cpp$")
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(game_imports|host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(thirdparty/exception_report|game/framework/windows_layouts)\\.cpp$")
-    # What the program answers itself (docs/windows_free_plan.md, level 3).
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX
-        "^system/(c_library|clock|environment|files|languages|memory|program|registry|threads)\\.cpp$")
-    file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp ../portable/system/*.cpp)
+    file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp)
+    # The system's functions it answers itself: portable/system/<subject>.cpp instead of
+    # system/<subject>.cpp and the import table (docs/windows_free_plan.md, level 3).
+    file(GLOB portable_system CONFIGURE_DEPENDS ../portable/system/*.cpp)
+    foreach(file ${portable_system})
+        get_filename_component(subject ${file} NAME)
+        list(REMOVE_ITEM S3RE_SOURCES "system/${subject}")
+    endforeach()
+    list(APPEND portable_sources ${portable_system})
     # The system itself (platform/platform.h), the same for every one.
     add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_sdl.cpp
         ../platform/fonts_freetype.cpp ../platform/sharp_letters.cpp ../platform/sharp_letters.h
@@ -1073,8 +1079,9 @@ if(S3RE_PORTABLE)
     endforeach()
     # Our text drawing against Windows' (platform/drawing_check.cpp).
     add_library(drawing_check_windows OBJECT ../platform/drawing_check_windows.cpp)
-    add_executable(portable_drawing_check ../platform/drawing_check.cpp ../portable/windows_drawing.cpp
-        ../portable/system/languages.cpp ../platform/check_program.cpp $<TARGET_OBJECTS:drawing_check_windows>)
+    add_executable(portable_drawing_check ../platform/drawing_check.cpp ../portable/system/drawing.cpp
+        ../portable/system/drawing_texts.cpp ../portable/system/languages.cpp ../platform/check_program.cpp
+        $<TARGET_OBJECTS:drawing_check_windows>)
     target_include_directories(portable_drawing_check BEFORE PRIVATE ../portable)
     target_include_directories(portable_drawing_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(portable_drawing_check PRIVATE NOMINMAX)

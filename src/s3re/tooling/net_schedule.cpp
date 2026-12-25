@@ -39,8 +39,6 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -72,7 +70,7 @@ constexpr int kLoggedSchedules = 20;
 int Delay() {
     static const int delay = [] {
         char text[16] = {};
-        const DWORD n = LauncherOption("S3RE_NET_FIXED_DELAY", text, sizeof(text));
+        const std::uint32_t n = LauncherOption("S3RE_NET_FIXED_DELAY", text, sizeof(text));
         return n > 0 && n < sizeof(text) ? std::atoi(text) : 0;
     }();
     return delay;

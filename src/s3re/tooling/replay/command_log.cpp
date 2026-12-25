@@ -14,9 +14,8 @@
 #include "test/difftest.h"
 #include "tooling/random_map_start.h"
 
-#include <windows.h>
-
 #include <atomic>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -88,8 +87,8 @@ FILE* OpenFile(const char* path, const char* mode) {
 }
 
 std::string Env(const char* name) {
-    char value[MAX_PATH] = {};
-    const DWORD length = LauncherOption(name, value, sizeof(value));
+    char value[260] = {};
+    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value) : std::string();
 }
 

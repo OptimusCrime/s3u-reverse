@@ -45,7 +45,10 @@ constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
 
 // The slot to jump through: S3.EXE's import slot; in the direct build our
 // variable of that name (game/global_access.h; its storage comes first).
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+// (In 64 bits nothing calls these: no jumps, no slots.)
+#ifdef _WIN64
+#define S3RE_CHECK_SLOT(slot, name) static_assert(true)
+#elif defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 using game::g_importCoUninitialize;
 using game::g_importGetCurrentThreadId;
 using game::g_importGetTickCount;

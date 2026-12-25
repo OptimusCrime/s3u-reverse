@@ -84,7 +84,6 @@
 #include "hooks.h"
 #include "log.h"
 
-#include <windows.h>
 #include <intrin.h>
 
 #include <cstddef>
@@ -158,7 +157,7 @@ constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer pla
 // A number from the environment variable `name`, or `fallback` if unset.
 std::uint32_t EnvironmentNumber(const char* name, std::uint32_t fallback) {
     char text[32] = {};
-    const DWORD length = LauncherOption(name, text, sizeof(text));
+    const std::uint32_t length = LauncherOption(name, text, sizeof(text));
     return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10))
                                                  : fallback;
 }
@@ -192,7 +191,7 @@ static_assert(sizeof(MapInfoChunk) == 0x20);
 recording::GameSetup ReadParams() {
     recording::GameSetup params;
     char text[160] = {};
-    const DWORD length = LauncherOption("S3RE_RANDOM_MAP", text, sizeof(text));
+    const std::uint32_t length = LauncherOption("S3RE_RANDOM_MAP", text, sizeof(text));
     if (length == 0 || length >= sizeof(text)) {
         return params;
     }

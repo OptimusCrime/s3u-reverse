@@ -2,8 +2,8 @@
 
 #include "host/display_screen.h"
 
-#include "objects.h"
 #include "platform/platform.h"
+#include "system/window_events.h"
 
 namespace s3re::host::screen {
 namespace {
@@ -30,8 +30,8 @@ Size GameSize() {
     if (!g_hasMode) {
         return DesktopSize();
     }
-    const SIZE size = portable::GameScreen();
-    return {static_cast<std::uint32_t>(size.cx), static_cast<std::uint32_t>(size.cy)};
+    const PixelSize size = portable::GameScreen();
+    return {static_cast<std::uint32_t>(size.width), static_cast<std::uint32_t>(size.height)};
 }
 
 bool HasMode() { return g_hasMode; }

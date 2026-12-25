@@ -74,9 +74,11 @@
 #include "msvc6/rtti.h"
 #include "system/exceptions.h"
 
+#ifndef S3RE_PORTABLE  // (only for frames with the original's tables)
 #include <windows.h>
 
 #include <eh.h>
+#endif
 
 #include <cstdint>
 #include <mutex>

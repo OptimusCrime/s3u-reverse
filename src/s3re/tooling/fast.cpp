@@ -44,10 +44,9 @@
 #include "game/framework/thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
 
-#include <windows.h>
-
 #include <intrin.h>
 
+#include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
@@ -96,7 +95,8 @@ bool g_logged = false;  // only touched by the logic thread
 // The wait of the logic step in fast mode: poll, and report the timer when
 // nothing was signalled.
 void* FastLogicWait(CWin32WaitableBag* self, void* edx) {
-    auto* const logic = CONTAINING_RECORD(self, game::CLogicThread, wait_set);
+    auto* const logic = reinterpret_cast<game::CLogicThread*>(reinterpret_cast<std::uint8_t*>(self) -
+                                                            offsetof(game::CLogicThread, wait_set));
     if (!g_logged) {
         g_logged = true;
         S3RE_LOG("fast: logic thread %p ticks without waiting for its 64 ms timer",

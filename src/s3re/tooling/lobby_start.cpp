@@ -163,11 +163,10 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "log.h"
+#include "tooling/tool_time.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <cstdlib>
@@ -201,11 +200,11 @@ constexpr std::uint32_t kManagerStateChat = 3;
 constexpr int kSettleFrames = 20;
 
 constexpr unsigned char kRejectedChar = 0xe4;         // a non-ASCII letter: the logon edits refuse it
-constexpr DWORD kStatusCancelMillis = 3000;
+constexpr std::uint32_t kStatusCancelMillis = 3000;
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
-    const DWORD length = LauncherOption(name, value, sizeof(value));
+    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
@@ -259,7 +258,7 @@ struct LogonState {
     std::vector<std::string> plan;
     std::size_t planNext = 0;
     std::string action;   // the plan step under way (empty: none)
-    DWORD actionStart = 0;
+    std::uint32_t actionStart = 0;
     bool statusCancelled = false;
     int createStage = 0;  // the create-player dialog's OK clicks so far
     int planFrames = 0;
@@ -454,7 +453,7 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
     }
     if (s.action == "status-cancel" && !s.statusCancelled) {
         auto* const status = ModalDialog<game::CLogonStatusDialog>(thread->current_screen, "CLogonStatusDialog");
-        if (status != nullptr && GetTickCount() - s.actionStart >= kStatusCancelMillis) {
+        if (status != nullptr && TickClock() - s.actionStart >= kStatusCancelMillis) {
             s.statusCancelled = true;
             S3RE_LOG("lobby-plan: status-cancel: clicking the logon status dialog's Cancel");
             Click(&status->cancel_button);
@@ -485,7 +484,7 @@ bool StartPlanStep(LogonState& s, game::menus::CDrawThread* thread) {
     auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen);
     const std::string step = s.plan[s.planNext++];
     s.action = step;
-    s.actionStart = GetTickCount();
+    s.actionStart = TickClock();
     s.statusCancelled = false;
     s.createStage = 0;
     s.planFrames = 0;

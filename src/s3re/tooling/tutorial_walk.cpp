@@ -33,8 +33,6 @@
 #include "game/world.h"
 #include "log.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstdlib>
 
@@ -52,7 +50,7 @@ constexpr U kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 U WalkTicks() {
     static const U value = [] {
         char text[32] = {};
-        const DWORD length = LauncherOption("S3RE_TUTORIAL_WALK", text, sizeof(text));
+        const std::uint32_t length = LauncherOption("S3RE_TUTORIAL_WALK", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? static_cast<U>(std::strtoul(text, nullptr, 10)) : 0U;
     }();
     return value;

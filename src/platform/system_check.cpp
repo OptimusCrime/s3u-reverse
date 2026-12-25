@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,11 @@ int Compare(const char* what, const Lines& ours, const Lines& windows) {
 int main(int count, char** arguments) {
     const int cases = count > 1 ? std::atoi(arguments[1]) : 1;
     int different = 0;
+    // (Ours start from this file and write it: neither a program's own settings nor an earlier run's.)
+    if (std::ifstream("s3re_settings.txt")) {
+        std::printf("start it in an empty folder: here is a s3re_settings.txt\n");
+        return 2;
+    }
     void* const ours = OpenOurSettings();
     void* const windows = OpenWindowsSettings("portable_system_check.hive");
     if (windows == nullptr) {

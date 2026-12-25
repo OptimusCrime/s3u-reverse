@@ -12,6 +12,7 @@ constexpr std::uint32_t kPagesInUse = 0x1000;
 constexpr std::uint32_t kPageNoAccess = 0x01;
 constexpr std::uint32_t kPageReadOnly = 0x02;
 constexpr std::uint32_t kPagePrivateCopy = 0x08;         // copied when written
+constexpr std::uint32_t kPageCodeOnly = 0x10;            // run, not read
 constexpr std::uint32_t kPageCodeReadWrite = 0x40;
 constexpr std::uint32_t kPageCodePrivateCopy = 0x80;
 constexpr std::uint32_t kPageGuard = 0x100;              // added to the others

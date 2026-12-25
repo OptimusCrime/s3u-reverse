@@ -73,6 +73,7 @@ DeleteDC
 DeleteFileA
 DeleteObject
 DestroyWindow
+DirectInputCreateA
 DispatchMessageA
 DrawTextA
 DuplicateHandle

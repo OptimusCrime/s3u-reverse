@@ -42,8 +42,6 @@
 #include "system/threads.h"
 #include "tooling/shutdown.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <new>
 #include <string>
@@ -101,8 +99,8 @@ msvc6::String* GameString(msvc6::String* s, const std::string& text) {
 }
 
 std::string ProgramSetting(const char* name) {
-    char value[MAX_PATH * 2] = {};
-    const DWORD length = LauncherOption(name, value, sizeof(value));
+    char value[260 * 2] = {};
+    const std::uint32_t length = LauncherOption(name, value, sizeof(value));
     return length > 0 && length < sizeof(value) ? std::string(value, length) : std::string();
 }
 
@@ -111,7 +109,7 @@ std::string ProgramSetting(const char* name) {
 void ReadSettings() {
     config_registry::GameConfig_ReadSettings(&g_config.get(), nullptr);
     g_config->bytes58[6] = 0;  // no CD music
-    char folder[MAX_PATH] = {};
+    char folder[260] = {};
     WorkingFolder(sizeof(folder), folder);
     GameString(&g_gameFolder.get(), std::string(folder) + "\\");
 }
