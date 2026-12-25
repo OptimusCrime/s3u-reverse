@@ -46,7 +46,8 @@
 //   keydown K, keyup K
 //   type TEXT       WM_CHAR for each character of the rest of the line
 //   note TEXT       a line in s3re.log
-//   screen LABEL    syncs with the draw thread as before a mouse action, then
+//   screen LABEL    syncs with the draw thread as before a mouse action, has the
+//                   whole terrain drawn again, then
 //                   logs the hash of the picture ("screen: LABEL ...") and with
 //                   --screen-dump writes it as LABEL.bmp (screen_hash.cpp)
 //   buildings       logs the local player's buildings: per type the count
@@ -474,6 +475,16 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return;
     }
     if (a == "screen") {
+        // All of the terrain drawn anew first. When only a part is, the original takes
+        // some transitions between three terrains from the triangle it drew before
+        // (landscape_render.cpp, PairChoice), so the picture depends on how many frames
+        // were drawn while the view moved.
+        if (world != nullptr) {
+            constexpr std::int32_t kCameraNotDrawn = 10000000;  // the game's own value for it
+            world->camera_drawn_x = kCameraNotDrawn;
+            world->camera_drawn_y = kCameraNotDrawn;
+            SyncDrawThread(thread);
+        }
         // The frame's picture is finished a little after its hit areas; the
         // draw thread then waits for new draw data, which only this (the
         // logic) thread makes.
