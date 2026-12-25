@@ -23,7 +23,6 @@
 #include "msvc6/leftover_register.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "msvc6/format.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -273,7 +272,7 @@ void DestroyBuilding(Run& run) {
     if (building.owner != player) {
         return;
     }
-    if (IsBigTemple(TypeOf(building)) && building.buildup == 0) {
+    if (IsBigTemple(building.art) && building.buildup == 0) {
         PlayerAt(world, player).flags |= kPlayerFlagNoTempleMana;
     }
     if (run.world()->CrushBuilding(number) == 0) {
@@ -473,7 +472,7 @@ void PlayerLost(Run& run) {
     for (std::uint32_t n = 1; n <= run.world()->building_high_water; ++n) {
         world = run.world();
         const Building& building = BuildingAt(world, n);
-        if (building.owner != run.Byte(0) || !IsMilitaryBuilding(TypeOf(building))) {
+        if (building.owner != run.Byte(0) || !IsMilitaryBuilding(building.art)) {
             continue;
         }
         world->CrushBuilding(n);
@@ -743,7 +742,7 @@ void SetUpNetWorld(test::Context& ctx, Bench& bench) {
         const auto buildup = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(200));
         bench.worlds.Both([&](CGameData* w) {
             w->buildings[n].owner = owner;
-            w->buildings[n].art = type;
+            w->buildings[n].art = static_cast<BuildingType>(type);
             w->buildings[n].buildup = buildup;
         });
     }

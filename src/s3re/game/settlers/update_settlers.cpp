@@ -85,7 +85,7 @@ std::uint32_t __fastcall CGameData_UpdateSettlers(CGameData* world, void*) {
             --settler.counter;
             continue;
         }
-        const std::uint32_t type = settler.art;
+        const std::uint32_t type = Value(settler.art);
         // The class table has 48 entries; larger types read past it, as in the original.
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[type];
         if (typeClass >= 1 && typeClass <= 9 && (settler.flags & kSettlerFlagWaits) != 0) {
@@ -263,8 +263,8 @@ void SanitizeWorld(test::Context& ctx, test::WorldPair& worlds) {
             r.door_y = c[3];
             r.work_x = c[4];
             r.work_y = c[5];
-            r.race = race;
-            r.art = art;
+            r.race = static_cast<Race>(race);
+            r.art = static_cast<BuildingType>(art);
         });
     }
     for (std::uint32_t p = 0; p <= kPiles; ++p) {
@@ -277,7 +277,7 @@ void SanitizeWorld(test::Context& ctx, test::WorldPair& worlds) {
     }
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         const auto race = static_cast<std::int32_t>(rng.Below(4));
-        worlds.Both([&](CGameData* w) { w->players[p].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[p].race = static_cast<Race>(race); });
     }
 }
 
@@ -304,9 +304,9 @@ void SetUpSettler(CaseSetup& setup, const FamilyTest& family, std::uint32_t n) {
     setup.Both([&](CGameData* w) {
         Settler& s = SettlerAt(w, n);
         s.job = job;
-        s.art = Value(type);
+        s.art = static_cast<SettlerType>(type);
         s.owner = owner;
-        s.race = race;
+        s.race = static_cast<Race>(race);
         s.counter = counter;
         s.flags = flags;
         s.x = x;

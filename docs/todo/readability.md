@@ -15,10 +15,6 @@ LOGBOOK session entry).
   the terrain values of the land spells' chains (0x14, 0x17, 0x23, 0x41,
   0x51, 0x81, 0x91; spells_land.cpp). Job 369 `BeekeeperEndRound` has no
   setter in S3.EXE (medium confidence).
-- **Typed fields:** `Settler::job` is a `SettlerJob` since session 51.
-  Left: `Settler::art`, `Building::art`, `Pile::good` and the race fields:
-  once every user is converted, give the field its enum type in
-  `layout.h` and drop its accessor from `game/typed_fields.h`.
 - **Map effect record fields** (layout.h `MapEffect`): +0x34 (`unk34`,
   -1 by default) and +0x38 (`unk38`, 0xff by default) are still unnamed;
   MakeDrawRecord 0x544100 passes them as the 9th and 7th values of the

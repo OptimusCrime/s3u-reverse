@@ -187,7 +187,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
             continue;
         }
         tile.object = s.sign;
-        const std::int32_t race = PlayerAt(world, ctx.settler.owner).race;
+        const std::int32_t race = Value(PlayerAt(world, ctx.settler.owner).race);
         if (s.raceA < 0 || race == s.raceA || race == s.raceB) {
             found = s.found;
         }
@@ -501,7 +501,7 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
     }
     ctx.settler.counter = s.counter;
     ctx.settler.next = 0;
-    if (world->CanSettlerEnterTile(x, y, ctx.settler.owner, ctx.settler.art) == 0) {
+    if (world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art)) == 0) {
         return JobResult::Next;
     }
     SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
@@ -769,7 +769,7 @@ JobResult CharcoalFirstBoard(SettlerContext& ctx) {
     Anim(ctx, 0x108);
     const std::uint32_t screenY = world->TileScreenY(bx, by);
     const std::uint32_t screenX = world->TileScreenX(bx, by);
-    world->map_effects.Spawn_5449f0(CurrentTick(), BuildingAt(world, number).race, 3, number, screenX, screenY, bx, by);
+    world->map_effects.Spawn_5449f0(CurrentTick(), Value(BuildingAt(world, number).race), 3, number, screenX, screenY, bx, by);
     return JobResult::Next;
 }
 

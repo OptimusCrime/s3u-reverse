@@ -119,7 +119,6 @@
 #include "game/framework/exception_strings.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
-#include "game/typed_fields.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/layout.h"
@@ -425,7 +424,7 @@ constexpr std::int32_t kNoWinner = -1;
 constexpr std::uint8_t kNoBuildingOwner = 0xff;  // Building::owner of a free record
 
 bool IsMilitary(const layout::Building& building) {
-    const BuildingType type = TypeOf(building);
+    const BuildingType type = building.art;
     return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
 }
 
@@ -456,7 +455,7 @@ bool CollectPlayers(CLogicThread* self, VectorBase* v, lobby::GamePlayerStatus* 
             invalid = true;
         }
         record->team = self->world->players[p].team;
-        record->race = self->world->players[p].race;
+        record->race = Value(self->world->players[p].race);
         record->unk10 = 0;
         record->flags = 0;
         if (SetupOf(p)->Race() == kSetupNone) {
@@ -1157,7 +1156,7 @@ void FillSendWorld(test::Rng& rng, CGameData* world) {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         layout::Player& player = world->players[p];
         player.active = rng.Chance(1, 2) ? 0 : static_cast<std::int32_t>(1 + rng.Below(3));
-        player.race = static_cast<std::int32_t>(rng.Below(5));
+        player.race = static_cast<Race>(rng.Below(5));
         player.team = static_cast<std::int32_t>(rng.Chance(1, 2) ? rng.Below(3) : rng.Below(kPlayers));
         world->per_player_1195d7c[p] = rng.Chance(1, 6) ? 0 : rng.Next32();
     }
@@ -1167,7 +1166,7 @@ void FillSendWorld(test::Rng& rng, CGameData* world) {
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(kPlayers));
         building.buildup = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 0 : 1 + rng.Below(200));
         const std::uint8_t kinds[] = {15, 16, 18, 15, 1, 17, static_cast<std::uint8_t>(rng.Below(256))};
-        building.art = kinds[rng.Below(7)];
+        building.art = static_cast<BuildingType>(kinds[rng.Below(7)]);
     }
 }
 

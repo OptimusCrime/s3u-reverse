@@ -662,7 +662,7 @@ void CompareMaps(test::Context& ctx, SaveGameFn candidate, std::uint32_t step) {
         for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
             layout::Player& player = world.world()->players[p];
             player.active = p < players ? (p == 0 ? 1 : 2) : 0;
-            player.race = static_cast<std::int32_t>(rng.Below(4));
+            player.race = static_cast<Race>(rng.Below(4));
             player.team = 0;
             player.start_x = p < players ? starts[p][0] : -1;
             player.start_y = p < players ? starts[p][1] : -1;
@@ -750,7 +750,7 @@ void CompareRandomWorlds(test::Context& ctx, SaveGameFn candidate, std::uint32_t
             // No castles: UnblockCastleTiles on random buildings would write
             // around random positions (the round trip is about the chunks).
             for (std::uint32_t b = 0; b <= w->building_high_water; ++b) {
-                w->buildings[b].art = 0;
+                w->buildings[b].art = static_cast<BuildingType>(0);
             }
             for (std::uint32_t y = 0; y < w->map_size; ++y) {
                 for (std::uint32_t x = 0; x < w->map_size; ++x) {

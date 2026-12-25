@@ -81,9 +81,9 @@ std::uint16_t DoorArea(const CGameData* world, const Building& building) {
     return tiles[building.door_x * kMapRowTiles + building.door_y].area;
 }
 
-bool IsMilitary(std::uint8_t type) {
-    return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
-           type == Value(BuildingType::Castle);
+bool IsMilitary(BuildingType type) {
+    return type == BuildingType::SmallTower || type == BuildingType::LargeTower ||
+           type == BuildingType::Castle;
 }
 
 // 0x58b410 / 0x58b380: the first finished building of the player in the
@@ -144,7 +144,7 @@ std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const s
         ++id;
         const Building* building = GetBuilding(id, &error);
         if (building == nullptr || building->owner != *player || building->buildup == 0 ||
-            building->art != *type) {
+            Value(building->art) != *type) {
             continue;
         }
         const std::uint16_t wanted = *area;  // re-read per site, as the original
@@ -233,7 +233,7 @@ void SetUpBuildings(test::Rng& rng, CGameData* world, std::uint32_t count) {
     for (std::uint32_t id = 1; id <= count + 2; ++id) {
         Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(3));
-        building.art = rng.Chance(3, 4) ? kTypes[rng.Below(sizeof(kTypes))] : static_cast<std::uint8_t>(rng.Next32());
+        building.art = Truncated<BuildingType>(rng.Chance(3, 4) ? kTypes[rng.Below(sizeof(kTypes))] : static_cast<std::uint8_t>(rng.Next32()));
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
         building.door_x = static_cast<std::uint16_t>(rng.Chance(1, 10) ? 500 : rng.Below(kMapSize));
         building.door_y = static_cast<std::uint16_t>(rng.Below(kMapSize));
@@ -306,7 +306,7 @@ std::uint32_t __fastcall WrongCountSites(const std::uint8_t* player, const std::
     do {
         ++id;
         const Building* building = GetBuilding(id, &error);
-        if (building != nullptr && building->owner == *player && building->buildup != 0 && building->art == *type) {
+        if (building != nullptr && building->owner == *player && building->buildup != 0 && Value(building->art) == *type) {
             const std::uint32_t number = id;
             count += *area == kAreaZero || *area == BuildingArea(&number);
         }
@@ -317,7 +317,7 @@ std::uint32_t __fastcall WrongCountSites(const std::uint8_t* player, const std::
 std::uint32_t __stdcall WrongFirstMilitary(std::uint32_t player, std::uint32_t area) {
     // Wrong: the castle doesn't count.
     const std::uint32_t id = AI_FirstMilitaryBuildingInArea(player, area);
-    if (id != kNotFound && g_aiMapWorld.get()->buildings[id].art == Value(BuildingType::Castle)) {
+    if (id != kNotFound && g_aiMapWorld.get()->buildings[id].art == BuildingType::Castle) {
         return kNotFound;
     }
     return id;

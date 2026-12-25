@@ -30,7 +30,12 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/enums/buildings.h"
+#include "game/enums/goods.h"
 #include "game/enums/job_ids.h"
+#include "game/enums/piles.h"
+#include "game/enums/races.h"
+#include "game/enums/settler_types.h"
 
 namespace s3re::game {
 
@@ -123,11 +128,11 @@ static_assert(offsetof(Area, counters_278) == 0x278);
 
 // ---------------------------------------------------------------- Pile
 struct Pile {
-    std::uint8_t good;      // 0x0 0 = free record, 0xff = building pile without goods
+    Good good;              // 0x0 Nothing = free record, Empty = building pile without goods
     std::uint8_t amount;    // 0x1
     std::uint8_t leaving;   // 0x2 (building piles: high nibble = units coming)
     std::uint8_t coming;    // 0x3
-    std::uint8_t art;       // 0x4 kind: 0xff free-standing, 0xfe/0xfd building piles
+    PileKind art;           // 0x4 what the pile belongs to
     std::uint8_t unused5;   // 0x5
     std::uint16_t x;        // 0x6
     std::uint16_t y;        // 0x8
@@ -141,8 +146,8 @@ static_assert(sizeof(Pile) == 0x0e);
 // name each use (re/structs.md "Settler").
 struct Settler {
     std::uint8_t owner;            // 0x00 0xff = free
-    std::uint8_t art;              // 0x01 settler type
-    std::uint8_t race;             // 0x02
+    SettlerType art;               // 0x01
+    RaceByte race;                 // 0x02
     std::uint8_t health;           // 0x03
     std::uint16_t x;               // 0x04
     std::uint16_t y;               // 0x06
@@ -172,7 +177,8 @@ struct Settler {
     };
     std::uint8_t step_time;        // 0x19 ticks per step (terrain + type speed, WalkSettler); 0 while waiting
     union {                        // 0x1a
-        std::uint8_t good;         //   goods type carried / fetched
+        Good good;                 //   goods type carried / fetched
+        std::uint8_t countdown;    //   shipyard worker (job 323): work steps left; healer: turns to rest between patients
         std::uint8_t walk_state;   //   jobs 0x35/0xb0 (WalkSettler): 1 board a ship, 2 shoot from the post, 3..5 type 0x17
     };
     std::uint8_t unk1b;            // 0x1b no access found
@@ -323,8 +329,8 @@ struct Building {
     std::uint8_t unk01;            // 0x01 no access found
     std::uint16_t x;               // 0x02 position (tile A)
     std::uint16_t y;               // 0x04
-    std::uint8_t art;              // 0x06 building type
-    std::uint8_t race;             // 0x07 the owner's race (layout tables, animations)
+    BuildingType art;              // 0x06
+    RaceByte race;                 // 0x07 the owner's race (layout tables, animations)
     union {                        // 0x08
         std::uint16_t worker;      //   the worker (0 = none; UpdateEconomy requests one)
         std::uint16_t garrison;    //   military: first soldier of the garrison chain (settlers linked by next)
@@ -379,7 +385,7 @@ static_assert(offsetof(Building, hit_points) == 0x38);
 // ---------------------------------------------------------------- Player
 struct Player {
     std::int32_t active;             // 0x000 0 = not playing
-    std::int32_t race;               // 0x004
+    Race race;                       // 0x004
     std::int32_t flags;              // 0x008 bit 0: a big temple was destroyed, no more temple mana (BuildingDone, ExecuteCommands; savegame version 0x89+; was unk008)
     std::int32_t team;               // 0x00c team / alliance: fog of war, enemies and the presence maps compare it
     std::int32_t start_x;            // 0x010
@@ -767,7 +773,7 @@ struct CGameDataFields : framework::CObject {
     std::uint8_t objectives_enabled;                        // 0x1195dcc new game objectives ("NGO") on
     std::uint8_t objectives[7];                             // 0x1195dcd the chosen objective ids (0x4ffbc0)
     PileClaim pile_claims[128];                             // 0x1195dd4 ring, cursor g_pileClaimsCursor
-    std::int32_t player_races[kPlayers];                    // 0x1195fd4
+    Race player_races[kPlayers];                            // 0x1195fd4
     PlayerSiteCache site_cache[kPlayers][30];               // 0x1196024 "diggertab" (chunk 10, with the next)
     std::uint8_t digger_footprints[2][31 * 31];             // 0x1222ed4 saved too (was footprint_scratch)
     std::uint16_t minimap[0xa900];                          // 0x1223656

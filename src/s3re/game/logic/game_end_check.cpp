@@ -34,7 +34,6 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "msvc6/virtual_class.h"
 #include "hooks.h"
@@ -111,8 +110,8 @@ void LoseWithoutMilitary(std::int32_t count) {
     }
 }
 
-bool IsSoldier(std::uint8_t type) {
-    switch (static_cast<SettlerType>(type)) {
+bool IsSoldier(SettlerType type) {
+    switch (type) {
     case SettlerType::Swordsman1:
     case SettlerType::Swordsman2:
     case SettlerType::Swordsman3:
@@ -128,13 +127,13 @@ bool IsSoldier(std::uint8_t type) {
     }
 }
 
-bool IsLevel3Soldier(std::uint8_t type) {
-    const auto t = static_cast<SettlerType>(type);
+bool IsLevel3Soldier(SettlerType type) {
+    const auto t = type;
     return t == SettlerType::Swordsman3 || t == SettlerType::Bowman3 || t == SettlerType::Pikeman3;
 }
 
-bool IsTower(std::uint8_t art) {
-    const auto t = static_cast<BuildingType>(art);
+bool IsTower(BuildingType art) {
+    const auto t = art;
     return t == BuildingType::SmallTower || t == BuildingType::LargeTower;
 }
 
@@ -204,7 +203,7 @@ void OpenAlliedMarketplace(CGameData* world, std::uint32_t x, std::uint32_t y, s
         return;
     }
     const std::uint32_t building = tile.object_number;
-    if (TypeOf(world->buildings[building]) != BuildingType::Marketplace) {
+    if (world->buildings[building].art != BuildingType::Marketplace) {
         return;
     }
     const std::uint32_t owner = tile.owner;
@@ -544,7 +543,7 @@ void Mission34(Check& m) {
         if (building.buildup != 0 || static_cast<std::int32_t>(building.owner) != world->local_player) {
             continue;
         }
-        switch (TypeOf(building)) {
+        switch (building.art) {
         case BuildingType::Pyramid:
             pyramid = true;
             break;
@@ -594,10 +593,10 @@ void Mission36(Check& m) {
     const std::uint32_t count = world->building_high_water;
     for (std::uint32_t b = 1; b <= count; ++b) {
         const Building& building = world->buildings[b];
-        if (TypeOf(building) == BuildingType::RiceFarm && building.owner == 1) {
+        if (building.art == BuildingType::RiceFarm && building.owner == 1) {
             ++riceFarms;
         }
-        if (TypeOf(building) == BuildingType::Distillery && building.owner == 1) {
+        if (building.art == BuildingType::Distillery && building.owner == 1) {
             ++distilleries;
         }
     }
@@ -633,7 +632,7 @@ void Mission38(Check& m) {
     const Tile& temple = world->tiles[118][541];
     const bool templeHarmless = static_cast<std::int32_t>(temple.owner) == world->local_player ||
                                 (temple.flags & layout::kTileHasBuilding) == 0 ||
-                                TypeOf(world->buildings[temple.object_number]) != BuildingType::LargeTemple;
+                                world->buildings[temple.object_number].art != BuildingType::LargeTemple;
     if (m.LocalBuildingNear(540, 47, 40, BuildingType::Fishery) && templeHarmless) {
         Win();
     }
@@ -714,7 +713,7 @@ void Mission43(Check& m) {
     bool goldMine = false;
     const std::uint32_t buildings = world->building_high_water;
     for (std::uint32_t b = 1; b <= buildings; ++b) {
-        if (world->buildings[b].owner == 1 && TypeOf(world->buildings[b]) == BuildingType::GoldMine) {
+        if (world->buildings[b].owner == 1 && world->buildings[b].art == BuildingType::GoldMine) {
             goldMine = true;
         }
     }
@@ -956,7 +955,7 @@ void Mission56(Check& m) {
                 }
                 const Building& building = world->buildings[tile.object_number];
                 if (building.buildup == 0 && static_cast<std::int32_t>(building.owner) == world->local_player &&
-                    TypeOf(building) == BuildingType::LargeResidence) {
+                    building.art == BuildingType::LargeResidence) {
                     ++residences;
                 }
             }
@@ -1461,7 +1460,7 @@ void SetUpGameEndCase(test::Context& ctx, test::WorldPair& worlds, CLogicThread&
         const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(4, 5) ? 0 : 1 + ctx.rng().Below(200));
         worlds.Both([&](CGameData* w) {
             w->buildings[n].owner = owner;
-            w->buildings[n].art = art;
+            w->buildings[n].art = static_cast<BuildingType>(art);
             w->buildings[n].buildup = buildup;
         });
     }
@@ -1473,7 +1472,7 @@ void SetUpGameEndCase(test::Context& ctx, test::WorldPair& worlds, CLogicThread&
         const std::uint8_t art = kTypes[ctx.rng().Below(12)];
         worlds.Both([&](CGameData* w) {
             w->settlers[n].owner = owner;
-            w->settlers[n].art = art;
+            w->settlers[n].art = static_cast<SettlerType>(art);
         });
     }
 

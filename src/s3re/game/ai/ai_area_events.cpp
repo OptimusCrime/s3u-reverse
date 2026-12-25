@@ -576,7 +576,7 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
     // argument's high word left in the register.
     const std::uint32_t owner = site.owner;
     const std::uint32_t player = (id & 0xffff0000u) | owner;
-    const std::uint32_t type = site.art;
+    const std::uint32_t type = Value(site.art);
     AiGridCell* cell = GridCellOfTile(CurrentLand(), site.x, site.y);
     BuildingTypeWord(cell, owner, type) |= 1u << (type % 32);
     const std::uint32_t area = BuildingAreaOf(&id);
@@ -672,7 +672,7 @@ void OnOwnerChanged(std::uint32_t id, std::uint32_t oldOwner) {
         return;
     }
     const layout::Building& building = g_aiWorld.get()->buildings[id & 0xffff];
-    const std::uint32_t type = building.art;
+    const std::uint32_t type = Value(building.art);
     const std::uint32_t owner = building.owner;
     AiGridCell* cell = GridCellOfTile(CurrentLand(), building.x, building.y);
     if (IsComputerPlayer(oldOwner)) {
@@ -701,7 +701,7 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
             tx = left + j;
             const layout::Tile& tile = TileAtOffset(world, TileOffset(tx & 0xffff, ty & 0xffff));
             if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0 &&
-                world->buildings[tile.object_number].art == type) {
+                Value(world->buildings[tile.object_number].art) == type) {
                 GameDebugLog(texts::kAiSameTypeStillThere);
                 another = true;
             }
@@ -735,12 +735,12 @@ void OnWorkerIdle(std::uint32_t id) {
     const std::uint16_t y = building->y;
     Reevaluate(x, y);
     switch (building->art) {
-    case Value(B::Woodcutter): SetWorkAreaWith(S3RE_CALL(kFindWoodcutterWorkArea, AI_FindWoodcutterWorkArea), building, id, owner, x, y); break;
+    case B::Woodcutter: SetWorkAreaWith(S3RE_CALL(kFindWoodcutterWorkArea, AI_FindWoodcutterWorkArea), building, id, owner, x, y); break;
     // The farm finder for a stonecutter (quirk kept; FindStonecutterWorkArea
     // is 0x59a8d0).
-    case Value(B::Stonecutter): SetWorkAreaWith(S3RE_CALL(kFindFarmWorkArea, AI_FindFarmWorkArea), building, id, owner, x, y); break;
-    case Value(B::CoalMine): case Value(B::GoldMine): case Value(B::IronMine): case Value(B::SulfurMine):
-    case Value(B::GemMine):
+    case B::Stonecutter: SetWorkAreaWith(S3RE_CALL(kFindFarmWorkArea, AI_FindFarmWorkArea), building, id, owner, x, y); break;
+    case B::CoalMine: case B::GoldMine: case B::IronMine: case B::SulfurMine:
+    case B::GemMine:
         DestroyBuilding(id & 0xffff, owner);
         break;
     default:
@@ -852,8 +852,7 @@ void SetUpEconomy(test::Rng& rng, CGameData* world) {
         b.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
         constexpr B kCommon[] = {B::CoalMine, B::IronMine,  B::GoldMine, B::SulfurMine, B::GemMine,
                                  B::Woodcutter, B::Sawmill, B::Stonecutter, B::Forester, B::SmallTower};
-        b.art = static_cast<std::uint8_t>(rng.Chance(1, 3) ? rng.Below(kBuildingTypeCount)
-                                                           : Value(kCommon[rng.Below(std::size(kCommon))]));
+        b.art = rng.Chance(1, 3) ? static_cast<B>(rng.Below(kBuildingTypeCount)) : kCommon[rng.Below(std::size(kCommon))];
         b.buildup = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 1 + rng.Below(4) : 0);
         b.x = b.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         b.y = b.door_y = static_cast<std::uint16_t>(rng.Below(kTestMap));
@@ -1089,7 +1088,7 @@ void CompareAddArea(test::Context& ctx, AddAreaFn ours, int cases) {
         }
         SetUpEconomy(rng, harness.world());
         for (layout::Player& p : harness.world()->players) {
-            p.race = static_cast<std::int32_t>(rng.Below(4));
+            p.race = static_cast<Race>(rng.Below(4));
         }
         TestLand a(harness.cells()), b(harness.cells());
         a.land.width = b.land.width = kGridSide;
@@ -1257,7 +1256,7 @@ void QueueEvents(test::Rng& rng, CGameData* world) {
             world->pending_events[write] = event;
             write = (write + 1) % 1000;
             event.type = 6;
-            event.a = rng.Chance(1, 2) ? b.art : static_cast<std::int32_t>(rng.Below(kBuildingTypeCount));
+            event.a = rng.Chance(1, 2) ? Value(b.art) : static_cast<std::int32_t>(rng.Below(kBuildingTypeCount));
             event.b = static_cast<std::int32_t>(rng.Below(3));
             break;
         }
@@ -1302,7 +1301,7 @@ void CompareEvents(test::Context& ctx, const EventFns& ours, int cases) {
         MarkBuildingTiles(rng, world);
         for (std::uint32_t p = 0; p < 4; ++p) {
             world->players[p].active = static_cast<std::int32_t>(rng.Chance(1, 4) ? rng.Below(3) : 2);
-            world->players[p].race = static_cast<std::int32_t>(rng.Below(4));
+            world->players[p].race = static_cast<Race>(rng.Below(4));
         }
         for (std::uint32_t a = 0; a < 5; ++a) {
             world->areas[a].player = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 0xff : rng.Below(3));
@@ -1364,7 +1363,7 @@ std::uint32_t __fastcall WrongProcessEvents(AiLandEvaluation* self, void* edx) {
         layout::PendingEvent& event = world->pending_events[k];
         if (event.type == 7) {
             const layout::Building* b = BuildingIfUsed(static_cast<std::uint32_t>(event.a));
-            if (b != nullptr && b->art == Value(B::Stonecutter) && IsComputerPlayer(b->owner)) {
+            if (b != nullptr && b->art == B::Stonecutter && IsComputerPlayer(b->owner)) {
                 const std::uint32_t result = AI_CEvaLand_ProcessPendingEvents(self, edx);
                 SetWorkAreaWith(S3RE_CALL(0x0059a8d0, AI_FindStonecutterWorkArea), b,
                                 static_cast<std::uint32_t>(event.a), b->owner, b->x, b->y);

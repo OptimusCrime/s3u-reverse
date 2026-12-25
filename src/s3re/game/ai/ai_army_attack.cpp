@@ -344,8 +344,8 @@ void SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t 
 }
 
 // The soldier types SendHunter takes from a group (0x593840..0x593862).
-bool IsHunterType(std::uint8_t type) {
-    switch (static_cast<SettlerType>(type)) {
+bool IsHunterType(SettlerType type) {
+    switch (type) {
     case SettlerType::Swordsman1:
     case SettlerType::Swordsman2:
     case SettlerType::Swordsman3:
@@ -523,7 +523,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
             const std::uint32_t end = world->building_high_water + 1;
             for (std::uint32_t id = 1; id < end; ++id) {
                 const layout::Building& building = BuildingAt(world, id);
-                if (building.owner == enemy && building.buildup == 0 && building.art == Value(BuildingType::Barracks)) {
+                if (building.owner == enemy && building.buildup == 0 && building.art == BuildingType::Barracks) {
                     target = id;
                     break;
                 }
@@ -584,7 +584,7 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
         if (owner == 0xff || building.buildup != 0) {
             continue;
         }
-        if (ai::SiteKindOf(building.art) != kMilitarySite) {
+        if (ai::SiteKindOf(Value(building.art)) != kMilitarySite) {
             continue;
         }
         world = g_aiMapWorld;
@@ -967,7 +967,7 @@ void SetUpAttack(test::Rng& rng, CGameData* world) {
         layout::Settler& settler = world->settlers[id];
         settler.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         settler.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        settler.art = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 5 + rng.Below(31) : rng.Below(48));
+        settler.art = Truncated<SettlerType>(rng.Chance(2, 3) ? 5 + rng.Below(31) : rng.Below(48));
         settler.next = static_cast<std::uint16_t>(rng.Chance(1, 4) || id + 10 >= kTestSettlers ? 0
                                                                                           : id + 1 + rng.Below(10));
     }
@@ -1112,7 +1112,7 @@ void SetUpStartAttack(test::Rng& rng, CGameData* world) {
     for (std::uint32_t id = 1; id < kTestBuildings; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(4));
-        building.art = kTypes[rng.Below(sizeof(kTypes))];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 + rng.Below(50) : 0);
         building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
@@ -1287,7 +1287,7 @@ void __fastcall WrongRecruit(ai::AiGroupOrders* ecx, void* edx) {
 void __fastcall WrongSendHunter(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey) {
     // Wrong: a group's last member of any type becomes the hunter.
     CGameData* world = g_aiMapWorld;
-    std::vector<std::pair<layout::Settler*, std::uint8_t>> changed;
+    std::vector<std::pair<layout::Settler*, SettlerType>> changed;
     for (std::uint32_t g = kFirstGroup; g <= kLastGroup; ++g) {
         const std::uint32_t index = player * kUnitGroups + g;
         const std::int32_t length = ListLength(world, index);
@@ -1295,12 +1295,12 @@ void __fastcall WrongSendHunter(AiGroupOrders* self, void* edx, std::uint32_t pl
             const std::uint16_t member = (&world->active_settlers[0][0][0])[index * kGroupSlots + length - 1];
             layout::Settler* last = &(&world->settlers[0])[member];
             changed.emplace_back(last, last->art);
-            last->art = Value(SettlerType::Swordsman1);
+            last->art = SettlerType::Swordsman1;
         }
     }
     AI_Army_SendHunter(self, edx, player, prey);
     for (auto it = changed.rbegin(); it != changed.rend(); ++it) {
-        it->first->art = it->second;
+        it->first->art = Truncated<SettlerType>(it->second);
     }
 }
 

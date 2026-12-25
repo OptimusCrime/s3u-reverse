@@ -133,7 +133,7 @@ void __fastcall CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std:
     CGameData* world = WorldOf(self);
     CGameData_NextSearchGeneration(world, nullptr);
     const layout::Building& record = world->buildings[building];
-    const std::uint32_t entry = WorkAreaEntry(record.art);
+    const std::uint32_t entry = WorkAreaEntry(Value(record.art));
     if (entry == 0) {
         return;
     }
@@ -184,7 +184,7 @@ void __fastcall CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std:
 void __fastcall CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*, std::uint32_t building) {
     CGameData* world = WorldOf(self);
     const layout::Building& record = world->buildings[building];
-    const std::uint8_t type = record.art;
+    const std::uint8_t type = Value(record.art);
     std::uint32_t x = building;
     std::uint32_t y = building;
     if (type == Value(BuildingType::Marketplace)) {
@@ -348,7 +348,7 @@ void CompareWorkArea(test::Context& ctx, WorkAreaFn candidate, int cases) {
         }
         worlds.Both([&](CGameData* w) {
             layout::Building& record = w->buildings[building];
-            record.art = type;
+            record.art = static_cast<BuildingType>(type);
             record.buildup = buildup;
             record.work_x = words[0];
             record.work_y = words[1];
@@ -394,7 +394,7 @@ void CompareRoute(test::Context& ctx, RouteFn candidate, int cases) {
         const std::uint32_t number = 1 + ctx.rng().Below(kTestExtras);
         worlds.Both([&](CGameData* w) {
             layout::Building& record = w->buildings[building];
-            record.art = type;
+            record.art = static_cast<BuildingType>(type);
             record.x = words[0];
             record.y = words[1];
             record.work_x = words[2];

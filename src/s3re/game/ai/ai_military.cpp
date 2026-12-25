@@ -354,7 +354,7 @@ void CallGarrison(std::uint32_t player, std::uint32_t building) {
         bool bowman = false;
         for (std::uint32_t k = 0; k < static_cast<std::uint32_t>(length); ++k) {
             const std::uint16_t member = Member(index, k);
-            const std::uint8_t type = SettlerAt(member).art;
+            const std::uint8_t type = Value(SettlerAt(member).art);
             switch (type) {
             case Value(SettlerType::Swordsman1):
             case Value(SettlerType::Swordsman2):
@@ -396,7 +396,7 @@ bool CheckGarrisons(std::uint32_t player) {
         if (building.owner != player || building.buildup != 0) {
             continue;
         }
-        if (ai::SiteKindOf(building.art) != kMilitarySite) {
+        if (ai::SiteKindOf(Value(building.art)) != kMilitarySite) {
             continue;
         }
         CheckGarrisonIndex(id);
@@ -847,9 +847,8 @@ void SetUpMilitary(test::Rng& rng, CGameData* world) {
     for (std::uint32_t id = 1; id < kTestSettlers; ++id) {
         layout::Settler& settler = world->settlers[id];
         settler.owner = static_cast<std::uint8_t>(rng.Below(4));
-        settler.art = static_cast<std::uint8_t>(rng.Chance(1, 20) ? Value(SettlerType::Catapult)
-                                                : rng.Chance(2, 3)  ? 5 + rng.Below(32)
-                                                                    : rng.Below(48));
+        settler.art = rng.Chance(1, 20) ? SettlerType::Catapult
+                                        : Truncated<SettlerType>(rng.Chance(2, 3) ? 5 + rng.Below(32) : rng.Below(48));
         settler.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         settler.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
         settler.next = static_cast<std::uint16_t>(rng.Chance(1, 3) || id + 10 >= kTestSettlers ? 0
@@ -860,7 +859,7 @@ void SetUpMilitary(test::Rng& rng, CGameData* world) {
     for (std::uint32_t id = 1; id < kTestBuildings; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Below(4));
-        building.art = kTypes[rng.Below(sizeof(kTypes))];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 + rng.Below(50) : 0);
         building.x = static_cast<std::uint16_t>(20 + rng.Below(80));
         building.y = static_cast<std::uint16_t>(20 + rng.Below(80));
@@ -902,7 +901,7 @@ void SetUpMilitary(test::Rng& rng, CGameData* world) {
         layout::Player& player = world->players[p];
         player.active = static_cast<std::int32_t>(p < 4 ? (rng.Chance(2, 3) ? 2 : 1) : 0);
         player.team = static_cast<std::int32_t>(rng.Below(3));
-        player.race = static_cast<std::int32_t>(rng.Below(4));
+        player.race = static_cast<Race>(rng.Below(4));
         player.start_x = static_cast<std::int32_t>(20 + rng.Below(80));
         player.start_y = static_cast<std::int32_t>(20 + rng.Below(80));
         player.soldier_strength = rng.Chance(1, 10) ? rng.Next32() : rng.Below(1000);

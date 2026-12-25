@@ -675,7 +675,7 @@ void PrepareSelection(test::Context& ctx, SelectionWorld& s) {
         const auto y = static_cast<std::uint16_t>(ctx.rng().Below(size));
         s.worlds.Both([&](CGameData* w) {
             w->settlers[n].owner = owner;
-            w->settlers[n].art = art;
+            w->settlers[n].art = static_cast<SettlerType>(art);
             w->settlers[n].x = x;
             w->settlers[n].y = y;
         });

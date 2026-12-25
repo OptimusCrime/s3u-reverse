@@ -387,7 +387,7 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
         PlayerOf(self->world, i).team = static_cast<std::int32_t>(setup->Party());
         PlayerOf(self->world, i).net_slot = static_cast<std::int32_t>(setup->PlayerId());
         const std::int32_t race = ChooseRace(self, setup);
-        PlayerOf(self->world, i).race = race;
+        PlayerOf(self->world, i).race = static_cast<Race>(race);
         CGameData* world = self->world;
         world->player_races[i] = world->players[i].race;
         std::uint32_t slot = 0, startX = 0, startY = 0;  // (written by SavedValues)
@@ -687,7 +687,7 @@ void CLogicThread::OnStart() {
                 StartMusic(kAllPlaylists);
             } else {
                 CGameData* world = this->world;
-                StartMusic(world->players[world->local_player].race);
+                StartMusic(Value(world->players[world->local_player].race));
             }
             if (g_worldUpdateDisabled != 0) {
                 RevealWholeMap(this);

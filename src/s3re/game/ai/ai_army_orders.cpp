@@ -116,7 +116,6 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "hooks.h"
 #include "system/program.h"
 #include "test/callee_stub.h"
@@ -310,7 +309,7 @@ std::uint32_t FindInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x
         if (building.owner != player || building.buildup != 0) {
             continue;
         }
-        switch (static_cast<BuildingType>(building.art)) {
+        switch (building.art) {
         case BuildingType::SmallTower:
         case BuildingType::LargeTower:
         case BuildingType::Castle:
@@ -363,8 +362,8 @@ std::uint32_t GarrisonWord(std::uint32_t building) {
 
 // The territory radius of the military building types the frontier search
 // knows (0x58a878..0x58a8a8), or false for other types.
-bool TerritoryRadius(const CGameData* world, std::uint8_t type, std::int32_t& radius) {
-    switch (static_cast<BuildingType>(type)) {
+bool TerritoryRadius(const CGameData* world, BuildingType type, std::int32_t& radius) {
+    switch (type) {
     case BuildingType::SmallTower: radius = world->offsets[kSmallTowerRadiusOffset].distance; return true;
     case BuildingType::LargeTower: radius = world->offsets[kLargeTowerRadiusOffset].distance; return true;
     case BuildingType::Castle: radius = world->offsets[kCastleRadiusOffset].distance; return true;
@@ -503,7 +502,7 @@ std::uint32_t __fastcall AI_FirstUnassignedMilitaryBuilding(void* /*self*/, void
         if (building.owner != player) {
             continue;
         }
-        switch (static_cast<BuildingType>(building.art)) {
+        switch (building.art) {
         case BuildingType::SmallTower:
         case BuildingType::LargeTower:
         case BuildingType::Castle:
@@ -692,7 +691,7 @@ void __fastcall AI_SendThieves(std::uint32_t player, void* /*edx*/) {
     std::uint32_t thief = cursor;
     if (thief != 0) {
         const layout::Settler& record = SettlerAt(g_aiMapWorld, thief);
-        if (record.art != Value(SettlerType::Thief) || record.owner != player) {
+        if (record.art != SettlerType::Thief || record.owner != player) {
             thief = 0;
         }
     }
@@ -890,7 +889,7 @@ void SetUpOrders(test::Rng& rng, CGameData* world) {
     for (std::uint32_t id = 1; id < kTestBuildings; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(3));
-        building.art = kTypes[rng.Below(sizeof(kTypes))];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 + rng.Below(100) : 0);
         building.x = static_cast<std::uint16_t>(20 + rng.Below(80));
         building.y = static_cast<std::uint16_t>(20 + rng.Below(80));
@@ -901,9 +900,9 @@ void SetUpOrders(test::Rng& rng, CGameData* world) {
     for (std::uint32_t id = 1; id < kTestSettlers; ++id) {
         layout::Settler& settler = world->settlers[id];
         settler.owner = static_cast<std::uint8_t>(rng.Below(3));
-        settler.art = static_cast<std::uint8_t>(rng.Chance(1, 2) ? Value(SettlerType::Thief)
-                                                                 : rng.Chance(1, 2) ? Value(SettlerType::Geologist)
-                                                                                    : rng.Below(48));
+        settler.art = rng.Chance(1, 2)   ? SettlerType::Thief
+                      : rng.Chance(1, 2) ? SettlerType::Geologist
+                                         : static_cast<SettlerType>(rng.Below(48));
         settler.x = SmallCoordinate(rng);
         settler.y = SmallCoordinate(rng);
         // chains: each settler's next is a later one or the end
@@ -1078,7 +1077,7 @@ std::uint32_t __fastcall WrongNearestFree(void* self, void* edx, std::uint32_t p
     std::uint32_t result = 0;
     for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
         const layout::Building& building = BuildingAt(g_aiMapWorld, id);
-        const auto type = static_cast<BuildingType>(building.art);
+        const auto type = building.art;
         if (building.owner != player || building.buildup != 0 || type == BuildingType::Mill ||
             type < BuildingType::SmallTower || type > BuildingType::Barracks || UsedByGroup(player, id)) {
             continue;
@@ -1118,8 +1117,8 @@ std::uint32_t __fastcall WrongWeakestFrontier(void* self, void* edx, std::uint32
     for (std::uint32_t id = first + 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
         const layout::Building& b = BuildingAt(g_aiMapWorld, id);
         if (b.owner == player && b.buildup == 0 && b.art == b.art && count(id) == fewest &&
-            (TypeOf(b) == BuildingType::SmallTower || TypeOf(b) == BuildingType::LargeTower ||
-             TypeOf(b) == BuildingType::Castle)) {
+            (b.art == BuildingType::SmallTower || b.art == BuildingType::LargeTower ||
+             b.art == BuildingType::Castle)) {
             chosen = id;  // (not checked for the frontier: also wrong)
         }
     }

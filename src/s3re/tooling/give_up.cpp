@@ -29,7 +29,6 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "log.h"
 
@@ -69,7 +68,7 @@ bool g_finished = false;  // only touched by the logic thread
 bool g_done = false;  // only touched by the logic thread
 
 bool IsMilitary(const game::layout::Building& building) {
-    const game::BuildingType type = game::TypeOf(building);
+    const game::BuildingType type = building.art;
     return type == game::BuildingType::SmallTower || type == game::BuildingType::LargeTower ||
            type == game::BuildingType::Castle;
 }

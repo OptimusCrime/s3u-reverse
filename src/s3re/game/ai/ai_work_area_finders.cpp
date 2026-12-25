@@ -525,7 +525,7 @@ void SetUpFinderWorld(test::Rng& rng, CGameData* world, std::vector<AiGridCell>&
     for (std::uint32_t id = 1; id <= kTestBuildings; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-        building.art = kTypes[rng.Below(sizeof(kTypes))];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 : 0);
         // (on the smallest test map: an area of 0xffff would read past the areas)
         building.x = building.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap - 40));

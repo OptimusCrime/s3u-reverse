@@ -272,14 +272,14 @@ void SetUpMap(test::Rng& rng, CGameData* world) {
         }
     }
     for (std::uint32_t p = 0; p < 3; ++p) {
-        world->players[p].race = static_cast<std::int32_t>(rng.Chance(1, 8) ? rng.Next32() : rng.Below(4));
+        world->players[p].race = static_cast<Race>(rng.Chance(1, 8) ? rng.Next32() : rng.Below(4));
     }
     const std::uint32_t count = rng.Below(30);
     world->building_high_water = count;
     for (std::uint32_t id = 1; id <= count; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-        building.art = static_cast<std::uint8_t>(rng.Chance(1, 2) ? Value(B::SmallTower) : kTypes[rng.Below(12)]);
+        building.art = Truncated<BuildingType>(rng.Chance(1, 2) ? Value(B::SmallTower) : kTypes[rng.Below(12)]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 1 : 0);
         building.x = building.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = building.door_y = static_cast<std::uint16_t>(rng.Below(kTestMap));

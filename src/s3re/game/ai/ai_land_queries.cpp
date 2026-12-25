@@ -272,7 +272,7 @@ void CompareLandQueries(test::Context& ctx, const LandQueries& candidate, int ca
             const auto player = static_cast<std::uint8_t>(rng.Below(kPlayers));
             const std::int32_t race = rng.Chance(9, 10) ? static_cast<std::int32_t>(rng.Below(5))
                                                          : static_cast<std::int32_t>(rng.Next32());
-            world->players[player].race = race;
+            world->players[player].race = static_cast<Race>(race);
             const auto x = static_cast<std::uint16_t>(rng.Below(kGridSide * 8 + 20));
             const auto y = static_cast<std::uint16_t>(rng.Below(kGridSide * 8 + 20));
             ra = original.farmLand(&player, &x, &y);

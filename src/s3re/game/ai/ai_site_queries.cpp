@@ -101,9 +101,9 @@ std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std
     return S3RE_CALL(kTileDistance, TileDistance)(x1, y1, x2, y2);
 }
 
-bool IsMilitary(std::uint8_t type) {
-    return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
-           type == Value(BuildingType::Castle);
+bool IsMilitary(BuildingType type) {
+    return type == BuildingType::SmallTower || type == BuildingType::LargeTower ||
+           type == BuildingType::Castle;
 }
 
 }  // namespace
@@ -169,7 +169,7 @@ std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x,
         ++id;
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && building->owner == static_cast<std::uint8_t>(player) &&
-            static_cast<std::uint16_t>(type) == building->art &&
+            static_cast<std::uint16_t>(type) == Value(building->art) &&
             Distance(x & 0xffff, y & 0xffff, building->x, building->y) <= (distance & 0xffff)) {
             return 1;
         }
@@ -191,7 +191,7 @@ std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && building->owner == static_cast<std::uint8_t>(player)) {
             const auto wanted = static_cast<std::uint16_t>(type);
-            if ((wanted == building->art || wanted == kAnyType) &&
+            if ((wanted == Value(building->art) || wanted == kAnyType) &&
                 Distance(x & 0xffff, y & 0xffff, building->x, building->y) <= (distance & 0xffff)) {
                 ++count;
             }
@@ -288,7 +288,7 @@ void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const s
         if (building != nullptr && *player == building->owner &&
             *area == static_cast<std::uint16_t>(
                          S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(id)))) {
-            ++(&node->value.building_counts[0])[building->art];  // not range-checked, as in the original
+            ++(&node->value.building_counts[0])[Value(building->art)];  // not range-checked, as in the original
         }
     } while (error == 0);
 }
@@ -413,7 +413,7 @@ void SetUpBuildings(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) {
             layout::Building& b = w->buildings[id];
             b.owner = owner;
-            b.art = art;
+            b.art = static_cast<BuildingType>(art);
             b.garrison = garrison;
             b.x = x;
             b.y = y;
@@ -498,7 +498,7 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
             const std::uint16_t p = static_cast<std::uint16_t>(ctx.rng().Below(kPlayers));
             const std::int32_t race = ctx.rng().Chance(1, 8) ? static_cast<std::int32_t>(ctx.rng().Next32())
                                                              : static_cast<std::int32_t>(ctx.rng().Below(5));
-            worlds.Both([&](CGameData* w) { w->players[p].race = race; });
+            worlds.Both([&](CGameData* w) { w->players[p].race = static_cast<Race>(race); });
             g_aiWorld = worlds.original();
             ra = original.basic(&p, nullptr, data);
             g_aiWorld = worlds.ours();
@@ -555,7 +555,7 @@ std::uint32_t __fastcall WrongCountNear(std::uint32_t type, std::uint32_t x, std
 std::uint32_t __fastcall WrongBasic(const std::uint16_t* player, void* edx, AiAreaNode* data) {
     // Wrong: Egyptians need a forester too.
     const std::uint32_t result = AI_CheckBasicEconomy(player, edx, data);
-    if (g_aiWorld.get()->players[*player].race == Value(Race::Egyptian) &&
+    if (g_aiWorld.get()->players[*player].race == Race::Egyptian &&
         data->value.building_counts[Value(BuildingType::Forester)] == 0) {
         data->value.basic_economy = 0;
         return 0;

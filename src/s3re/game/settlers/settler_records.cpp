@@ -80,10 +80,10 @@ CGameData* WorldAddress(CGameData* world) {
 // Purpose: The health a new settler starts with, by its type (soldiers of one race start a little weaker).
 std::uint32_t __fastcall CGameData_SettlerStartHealth(CGameData* world, void*, std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
-    const std::uint32_t type = record.art;
+    const std::uint32_t type = Value(record.art);
     // The upper half of EAX: what the original's register held before the word load.
     std::uint32_t upper = (settler << 6) & 0xffff0000u;
-    if (RaceOf(record) == Race::Amazon) {
+    if (record.race == Race::Amazon) {
         const std::int32_t typeClass = Value(ClassOf(record));
         if (typeClass >= kFirstSoldierClass && typeClass <= kLastSoldierClass) {
             return static_cast<std::uint32_t>(g_settlerTypeStartHealth[type] - kAmazonSoldierHealthMalus);
@@ -113,10 +113,10 @@ std::uint32_t __fastcall CGameData_CreateSettler(CGameData* world, void*, std::u
     }
     Settler& record = world->settlers[settler];
     // Low byte of the int32 player race.
-    record.race = static_cast<std::uint8_t>(world->players[player].race);
+    record.race = world->players[player].race;
     record.x = static_cast<std::uint16_t>(x);
     record.y = static_cast<std::uint16_t>(y);
-    record.art = static_cast<std::uint8_t>(type);
+    record.art = Truncated<SettlerType>(type);
     record.health = static_cast<std::uint8_t>(CGameData_SettlerStartHealth(world, nullptr, settler));
     record.owner = static_cast<std::uint8_t>(player);
     record.job = SettlerJob::New;
@@ -130,7 +130,7 @@ std::uint32_t __fastcall CGameData_CreateSettler(CGameData* world, void*, std::u
     record.second_unit = 0;
     record.tool_type = 0;
     record.step_time = 0;
-    record.good = 0;
+    record.good = static_cast<Good>(0);
     record.saved_animation = 0;
     record.saved_counter = 0;
     record.building = 0;
@@ -205,17 +205,17 @@ void CompareSettlerFn(test::Context& ctx, SettlerFn original, SettlerFn candidat
 
 void SetUpHealthCase(test::Context& ctx, test::WorldPair& worlds, std::uint32_t settler) {
     const auto race = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? Value(Race::Amazon) : ctx.rng().Below(256));
-    worlds.Both([&](CGameData* w) { w->settlers[settler].race = race; });
+    worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<Race>(race); });
     const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(3, 4) ? ctx.rng().Below(0x50) : ctx.rng().Below(256));
-    worlds.Both([&](CGameData* w) { w->settlers[settler].art = type; });
+    worlds.Both([&](CGameData* w) { w->settlers[settler].art = static_cast<SettlerType>(type); });
 }
 
 // Wrong: no health malus for Amazons.
 std::uint32_t __fastcall WrongSettlerStartHealth(CGameData* world, void* edx, std::uint32_t settler) {
-    const std::uint8_t race = world->settlers[settler].race;
-    world->settlers[settler].race = 0;
+    const std::uint8_t race = Value(world->settlers[settler].race);
+    world->settlers[settler].race = Race::Roman;
     const std::uint32_t result = CGameData_SettlerStartHealth(world, edx, settler);
-    world->settlers[settler].race = race;
+    world->settlers[settler].race = static_cast<Race>(race);
     return result;
 }
 
@@ -260,7 +260,7 @@ void CompareCreateSettler(test::Context& ctx, CreateSettlerFn candidate, int cas
         const auto race = static_cast<std::int32_t>(
             ctx.rng().Chance(1, 2) ? Value(Race::Amazon)
                                    : ctx.rng().Chance(1, 2) ? ctx.rng().Below(kRaces) : ctx.rng().Next32());
-        worlds.Both([&](CGameData* w) { w->players[player].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
         const std::uint32_t expected = Original_CGameData_CreateSettler(worlds.original(), nullptr, x, y, type, player);
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, x, y, type, player);
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx))) {

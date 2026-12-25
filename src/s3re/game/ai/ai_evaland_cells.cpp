@@ -90,7 +90,6 @@
 #include "game/enums/terrain.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -436,7 +435,7 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
                     static_cast<std::uint32_t>(y));
                 if (owner == player) {
                     // the type is read again from the record for every cell
-                    ShiftResourceSum(CellAt(x, y), TypeOf(building), kExploitedShift - ring);
+                    ShiftResourceSum(CellAt(x, y), building.art, kExploitedShift - ring);
                 }
                 x += kSideX[side];
                 y += kSideY[side];
@@ -466,7 +465,7 @@ void __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
         if (building == nullptr || building->owner != owner || building->buildup != 0) {
             continue;
         }
-        const BuildingType type = TypeOf(*building);
+        const BuildingType type = building->art;
         if (!IsResourceBuilding(type)) {
             continue;
         }
@@ -572,7 +571,7 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
         if (building == nullptr) {
             continue;
         }
-        const std::uint32_t type = building->art;
+        const std::uint32_t type = Value(building->art);
         auto* cell = g_aiLandEvaluation
                                                        ->GridCellOfTile(building->x, building->y);
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
@@ -814,8 +813,8 @@ void SetUpBuildings(test::Rng& rng, CGameData* world) {
         std::memset(&building, 0, sizeof(building));
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(4));
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 1 + rng.Below(255) : 0);
-        building.art = rng.Chance(1, 8) ? static_cast<std::uint8_t>(rng.Below(64))
-                                        : Value(kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))]);
+        building.art = rng.Chance(1, 8) ? static_cast<BuildingType>(rng.Below(64))
+                                        : kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))];
         building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
         const std::uint32_t roll = rng.Below(3);
@@ -943,7 +942,7 @@ void CompareCellQueryFunctions(test::Context& ctx, const CellQueryFunctions& can
             SetUpBuildings(rng, world);
             for (std::uint32_t id = 0; id <= world->building_high_water + 1; ++id) {
                 layout::Building& building = world->buildings[id];
-                building.art = static_cast<std::uint8_t>(building.art % kBuildingTypeBits);
+                building.art = Truncated<BuildingType>(Value(building.art) % kBuildingTypeBits);
                 building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(20));
             }
             a.object.width = b.object.width = kTestGrid;
@@ -993,12 +992,12 @@ std::uint32_t __cdecl WrongMarkTypes() {
     CGameData* world = g_aiWorld;
     std::vector<std::uint8_t> types;
     for (std::uint32_t id = 0; id <= world->building_high_water + 1; ++id) {
-        types.push_back(world->buildings[id].art);
-        world->buildings[id].art = static_cast<std::uint8_t>((world->buildings[id].art + 1) % kBuildingTypeBits);
+        types.push_back(Value(world->buildings[id].art));
+        world->buildings[id].art = Truncated<BuildingType>((Value(world->buildings[id].art) + 1) % kBuildingTypeBits);
     }
     const std::uint32_t result = AI_MarkBuildingTypesInLandGrid();
     for (std::uint32_t id = 0; id < types.size(); ++id) {
-        world->buildings[id].art = types[id];
+        world->buildings[id].art = Truncated<BuildingType>(types[id]);
     }
     return result;
 }

@@ -37,7 +37,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -138,7 +137,7 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
             scan([&](const Tile& tile) {
                 if (none && tile.settler != 0) {
                     if (settlers == 2 ||
-                        g_settlerTypeClass[world->settlers[tile.settler].art] != 0) {
+                        g_settlerTypeClass[Value(world->settlers[tile.settler].art)] != 0) {
                         esi = edi = ebx = 0;
                         none = false;
                     }
@@ -177,9 +176,9 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
                     return;
                 }
                 const Settler& s = world->settlers[tile.settler];
-                const bool hidden = TypeOf(s) == SettlerType::Thief && (s.flags & 0x10) == 0;
+                const bool hidden = s.art == SettlerType::Thief && (s.flags & 0x10) == 0;
                 if (settlers != 2) {
-                    if (g_settlerTypeClass[s.art] == 0) {
+                    if (g_settlerTypeClass[Value(s.art)] == 0) {
                         return;
                     }
                     if (hidden && Team(world, s.owner) != Team(world, local)) {
@@ -356,7 +355,7 @@ void SetUpTiles(test::Context& ctx, test::WorldPair& worlds, U size) {
     }
     for (Settler& s : w->settlers) {
         s.owner = static_cast<std::uint8_t>(rng.Below(20));
-        s.art = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0x17 : rng.Below(48));
+        s.art = Truncated<SettlerType>(rng.Chance(1, 3) ? 0x17 : rng.Below(48));
     }
     std::memcpy(worlds.oursBytes(), worlds.originalBytes(), kWorld);
 }

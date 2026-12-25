@@ -109,7 +109,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -382,11 +381,11 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
     float cutterSlope = g_aiDefaultSlope;
     float stockSlope = g_aiDefaultSlope;
     if (static_cast<std::uint32_t>(agent.race) <= 3) {
-        cutterSlope = curves.slopes[3 - agent.race][kStages - 1 - stage];
-        stockSlope = curves.slopes[7 - agent.race][kStages - 1 - stage];
+        cutterSlope = curves.slopes[3 - Value(agent.race)][kStages - 1 - stage];
+        stockSlope = curves.slopes[7 - Value(agent.race)][kStages - 1 - stage];
     }
     agent.stage = stage;
-    const std::int32_t index = agent.race * 5 + stage;  // (not range-checked)
+    const std::int32_t index = Value(agent.race) * 5 + stage;  // (not range-checked)
     const std::int32_t above = population - g_aiPopulationStages[stage];
     const auto wantedCutters = static_cast<std::uint16_t>(
         Ftol(static_cast<double>(above) * cutterSlope + static_cast<double>(curves.cutters[index])));
@@ -412,7 +411,7 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
     if (stockWord > cutterWord && cutters >= wantedCutters) {
         std::int32_t lower = 0;
         if (static_cast<std::uint32_t>(agent.race) <= 3) {
-            lower = static_cast<Race>(agent.race) == curves.surplusRace
+            lower = agent.race == curves.surplusRace
                         ? static_cast<std::int32_t>(65000u * static_cast<std::uint32_t>(cutters - wantedCutters))
                         : 65000;
         }
@@ -463,7 +462,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
     const std::int32_t woodcutters = agent->woodcutters;
     const std::int32_t foresters = agent->foresters;
     std::int32_t surplus;
-    switch (static_cast<Race>(agent->race)) {
+    switch (agent->race) {
     case Race::Roman: surplus = woodcutters * 100 - foresters * 250; break;
     case Race::Egyptian: surplus = (woodcutters - 3 * foresters) * 100; break;
     case Race::Asian:
@@ -646,7 +645,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* /*edx*
     constexpr std::uint32_t kPriorities[3] = {15000, 25000, 35000};
     const Crowd crowd = CrowdOf(agent->population);
     std::size_t level = 0;
-    switch (static_cast<Race>(agent->race)) {
+    switch (agent->race) {
     case Race::Roman:
         if (WantsMore(crowd, agent->vineyards, {6, 4, 2}, &level)) {
             Request(B::Vineyard, kPriorities[level]);
@@ -768,7 +767,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* /*edx*/) {
     if (agent->barracks == 0 || agent->coal_mines == 0 || agent->iron_mines == 0) {
         return;
     }
-    if (static_cast<Race>(agent->race) != Race::Amazon && agent->gem_mines != 0) {
+    if (agent->race != Race::Amazon && agent->gem_mines != 0) {
         return;
     }
     const auto wanted = static_cast<std::uint16_t>(
@@ -827,7 +826,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* /*edx*/) 
     const CGameData* world = g_aiWorld;
     std::uint16_t piles = 0;
     for (std::uint16_t pile = world->areas[agent->area].pile_list; pile != 0; pile = world->piles[pile].next) {
-        if (world->piles[pile].art == Value(PileKind::Storehouse)) {
+        if (world->piles[pile].art == PileKind::Storehouse) {
             ++piles;
         }
     }
@@ -854,7 +853,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* /*edx*/) {
 // Purpose: Asks for sulfur mines (Asian: two per cannon workshop; Amazon:
 // two per laboratory).
 void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* /*edx*/) {
-    switch (static_cast<Race>(agent->race)) {
+    switch (agent->race) {
     case Race::Asian:
         if (2 * agent->war_workshops - agent->sulfur_mines > 0) {
             Request(B::SulfurMine, 20000);
@@ -872,7 +871,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* /*edx*/) 
 // Purpose: Asks for powder makers (Asian; gunpowder for the cannons): one
 // per two cannon workshops, when sulfur and coal are there.
 void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* /*edx*/) {
-    if (static_cast<Race>(agent->race) != Race::Asian) {
+    if (agent->race != Race::Asian) {
         return;
     }
     const std::uint16_t workshops = agent->war_workshops;
@@ -903,7 +902,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* /*edx
 // drink is its offering).
 void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* /*edx*/) {
     const std::int32_t temples = agent->small_temples;
-    switch (static_cast<Race>(agent->race)) {
+    switch (agent->race) {
     case Race::Roman:
         if (agent->vineyards - temples > 0) {
             Request(B::SmallTemple, 35000);
@@ -932,7 +931,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/)
     if (agent->small_temples == 0 || agent->large_temples != 0) {
         return;
     }
-    switch (static_cast<Race>(agent->race)) {
+    switch (agent->race) {
     case Race::Roman: Request(B::LargeTemple, 35000);
     return;
     case Race::Egyptian: Request(B::Pyramid, 35000);
@@ -1050,7 +1049,7 @@ std::uint16_t BuildChain(test::Context& ctx, test::WorldPair& worlds, std::uint3
         worlds.Both([&](CGameData* w) {
             w->piles[pile].next = next;
             w->piles[pile].amount = amount;
-            w->piles[pile].art = art;
+            w->piles[pile].art = static_cast<PileKind>(art);
         });
         next = pile;
     }
@@ -1075,7 +1074,7 @@ void SetUpWorld(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) {
             layout::Building& record = w->buildings[id];
             record.owner = owner;
-            record.art = art;
+            record.art = static_cast<BuildingType>(art);
             record.buildup = buildup;
             record.door_x = x;
             record.door_y = y;
@@ -1101,8 +1100,7 @@ void SetUpWorld(test::Context& ctx, test::WorldPair& worlds) {
 void RandomAgent(test::Context& ctx, std::uint8_t* bytes, std::uint16_t area) {
     ctx.rng().Fill(bytes, kAgentBytes);
     auto* agent = reinterpret_cast<Agent*>(bytes);
-    agent->race = ctx.rng().Chance(1, 12) ? static_cast<std::int32_t>(ctx.rng().Next32())
-                                          : static_cast<std::int32_t>(ctx.rng().Below(4));
+    agent->race = static_cast<Race>(ctx.rng().Chance(1, 12) ? ctx.rng().Next32() : ctx.rng().Below(4));
     agent->area = area;
     // Counts and stocks: mostly small, often 0.
     for (std::size_t offset = offsetof(Agent, logs); offset < sizeof(Agent); offset += 2) {
@@ -1170,7 +1168,7 @@ void CompareConditions(test::Context& ctx, const Conditions& candidate, int case
         if (op >= 28) {  // woodcutter, stonecutter: race * 5 + stage indexes a table (not range-checked)
             auto* agent = reinterpret_cast<Agent*>(agentA.data());
             if (static_cast<std::uint32_t>(agent->race) > 7) {
-                agent->race = static_cast<std::int32_t>(ctx.rng().Below(8));
+                agent->race = static_cast<Race>(ctx.rng().Below(8));
             }
         }
         agentB = agentA;
@@ -1234,7 +1232,7 @@ void __fastcall WrongStorehouse(Agent* agent, void* /*edx*/) {
     const CGameData* world = g_aiWorld;
     std::uint16_t piles = 0;
     for (std::uint16_t pile = world->areas[agent->area].pile_list; pile != 0; pile = world->piles[pile].next) {
-        piles += KindOf(world->piles[pile]) == PileKind::Storehouse ? 1 : 0;
+        piles += world->piles[pile].art == PileKind::Storehouse ? 1 : 0;
     }
     if (piles <= 4) {
         Request(B::Storehouse, 40000);
@@ -1243,7 +1241,7 @@ void __fastcall WrongStorehouse(Agent* agent, void* /*edx*/) {
 
 void __fastcall WrongDrink(Agent* agent, void* /*edx*/) {
     // Wrong: the Egyptian breweries need only 6 farms at the top.
-    if (static_cast<Race>(agent->race) == Race::Egyptian && CrowdOf(agent->population) == Crowd::Huge &&
+    if (agent->race == Race::Egyptian && CrowdOf(agent->population) == Crowd::Huge &&
         agent->breweries < 4 && agent->farms == 6) {
         Request(B::Brewery, 15000);
         return;
@@ -1261,9 +1259,9 @@ void __fastcall WrongCoalMine(Agent* agent, void* /*edx*/) {
 
 void __fastcall WrongWoodcutter(Agent* agent, void* /*edx*/) {
     // Wrong: the Romans' surplus lowering per cutter too.
-    const std::int32_t race = agent->race;
+    const std::int32_t race = Value(agent->race);
     if (race == Value(Race::Roman)) {
-        agent->race = Value(Race::Asian);
+        agent->race = Race::Asian;
         const std::int32_t stage = PopulationStage(agent->population);
         float (*slopes)[kStages] = g_aiWoodcutterSlopes.get();
         const float cutter = slopes[3 - 2][3 - stage], stock = slopes[7 - 2][3 - stage];
@@ -1272,7 +1270,7 @@ void __fastcall WrongWoodcutter(Agent* agent, void* /*edx*/) {
         T_ECONOMY_AGENT_ConsiderWoodcutter(agent, nullptr);  // (the table row of race 2 differs too)
         slopes[3 - 2][3 - stage] = cutter;
         slopes[7 - 2][3 - stage] = stock;
-        agent->race = race;
+        agent->race = static_cast<Race>(race);
         return;
     }
     T_ECONOMY_AGENT_ConsiderWoodcutter(agent, nullptr);
@@ -1463,7 +1461,7 @@ void SetUpResidenceSites(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) {
             layout::Building& record = w->buildings[id];
             record.owner = owner;
-            record.art = art;
+            record.art = static_cast<BuildingType>(art);
             record.buildup = buildup;
             record.door_x = x;
             record.door_y = y;

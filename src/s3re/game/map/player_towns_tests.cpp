@@ -53,7 +53,7 @@ void PrepareGame(test::Context& ctx, test::WorldPair& worlds, const MapCase& map
         for (std::uint32_t p = 0; p < kPlayers; ++p) {
             layout::Player& player = w->players[p];
             player.active = p < active ? 1 + static_cast<std::int32_t>(p % 2) : 0;
-            player.race = static_cast<std::int32_t>(races[p]);
+            player.race = static_cast<Race>(races[p]);
             player.town_placed = 0;
             player.start_x = -1;
             player.start_y = -1;

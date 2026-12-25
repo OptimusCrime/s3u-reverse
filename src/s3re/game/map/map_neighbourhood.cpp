@@ -65,7 +65,7 @@ constexpr std::uint8_t kTerrainF0 = 0xf0;
 constexpr int kNearbyOffsetFirst = 1;
 constexpr int kNearbyOffsetCount = 18;
 
-constexpr std::uint8_t kCatapult = Value(SettlerType::Catapult);
+constexpr SettlerType kCatapult = SettlerType::Catapult;
 
 // Tile (x, y), with the original's 32-bit arithmetic (neighbours of edge
 // tiles lie outside the map).
@@ -260,9 +260,8 @@ void RandomizeAround(test::Context& ctx, test::WorldPair& worlds, std::uint32_t 
                 ctx.rng().Chance(1, 2) ? 0 : static_cast<std::uint16_t>(ctx.rng().Next32());
             SetTileField(worlds, tx, ty, &Tile::settler, occupant);
             if (occupant != 0) {
-                const std::uint8_t art = ctx.rng().Chance(1, 3)
-                                             ? kCatapult
-                                             : static_cast<std::uint8_t>(ctx.rng().Below(64));
+                const SettlerType art =
+                    ctx.rng().Chance(1, 3) ? kCatapult : Truncated<SettlerType>(ctx.rng().Below(64));
                 worlds.Both([&](CGameData* w) { w->settlers[occupant].art = art; });
             }
         }

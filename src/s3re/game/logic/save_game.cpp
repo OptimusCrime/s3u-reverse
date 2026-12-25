@@ -187,7 +187,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->build_info[0] = g_buildInfo[0];
     header->build_info[1] = g_buildInfo[1];
     header->mission_minus_one = g_campaignMission - 1;
-    header->local_race = world->players[world->local_player].race;
+    header->local_race = Value(world->players[world->local_player].race);
     header->save_time = S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr);
     msvc6::String mapName;
     g_gameSettings->MapName(&mapName);

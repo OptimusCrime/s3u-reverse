@@ -54,7 +54,6 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/globals.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -181,7 +180,7 @@ void __fastcall CGameData_MarkBuildingSight(CGameData* world, void*, std::uint32
         }
         const bool garrisoned = building.garrison != 0;
         std::uint32_t radius = kBuildingSight;
-        switch (TypeOf(building)) {
+        switch (building.art) {
         case B::LookoutTower: radius = kLookoutTowerSight; break;
         case B::SmallTower: if (garrisoned) radius = kSmallTowerSight; break;
         case B::LargeTower: if (garrisoned) radius = kLargeTowerSight; break;
@@ -204,7 +203,7 @@ void __fastcall CGameData_MarkSettlerSight(CGameData* world, void*, std::uint32_
             continue;
         }
         std::uint32_t radius = kSettlerSight;
-        switch (TypeOf(settler)) {
+        switch (settler.art) {
         case S::Thief:
             // Allies don't see through another player's thief.
             if (settler.owner != static_cast<std::uint32_t>(world->local_player)) {
@@ -234,7 +233,7 @@ std::uint32_t __fastcall CGameData_SeenObjectAt(CGameData* world, void*, std::ui
     std::uint16_t result = 0;
     if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0) {
         const Building& b = world->buildings[tile.object_number];
-        result = static_cast<std::uint16_t>(((b.race + 0x20) << 6) + b.art);
+        result = static_cast<std::uint16_t>(((Value(b.race) + 0x20) << 6) + Value(b.art));
         if (b.buildup != 0) {
             const std::int32_t progress = (b.buildup + 50 * b.site.materials_used) * 249;
             const std::int32_t total = b.site.materials_total * 50 + 4;
@@ -253,7 +252,7 @@ std::uint32_t __fastcall CGameData_SeenObjectAt(CGameData* world, void*, std::ui
     } else if (tile.object_number != 0) {
         const Pile& pile = world->piles[tile.object_number];
         if (pile.amount != 0) {
-            result = static_cast<std::uint16_t>(pile.good + ((pile.amount + 0x40) << 6));
+            result = static_cast<std::uint16_t>(Value(pile.good) + ((pile.amount + 0x40) << 6));
         }
     } else if (tile.object != 0) {
         result = static_cast<std::uint16_t>(tile.object + 0x1800);
@@ -427,7 +426,7 @@ std::uint32_t SetUpBuildings(test::Context& ctx, test::WorldPair& worlds, std::u
             b.owner = owner;
             b.x = x;
             b.y = y;
-            b.art = art;
+            b.art = static_cast<BuildingType>(art);
             b.buildup = buildup;
             b.garrison = garrison;
         });
@@ -452,7 +451,7 @@ std::uint32_t SetUpSettlers(test::Context& ctx, test::WorldPair& worlds, std::ui
             s.owner = owner;
             s.x = x;
             s.y = y;
-            s.art = art;
+            s.art = static_cast<SettlerType>(art);
         });
     }
     return ctx.rng().Chance(1, 10) ? ctx.rng().Below(high + 20) : ctx.rng().Below(16);
@@ -502,10 +501,10 @@ void SetUpProgress(test::Context& ctx, test::WorldPair& worlds) {
 void __fastcall WrongMarkBuildingSight(CGameData* world, void*, std::uint32_t first) {
     // Wrong: large towers see as far as small towers.
     for (std::uint32_t i = first; i <= world->building_high_water; i += 16) {
-        if (world->buildings[i].art == Value(B::LargeTower)) {
-            world->buildings[i].art = Value(B::SmallTower);
+        if (world->buildings[i].art == B::LargeTower) {
+            world->buildings[i].art = B::SmallTower;
             CGameData_MarkBuildingSight(world, nullptr, i);
-            world->buildings[i].art = Value(B::LargeTower);
+            world->buildings[i].art = B::LargeTower;
         }
     }
     CGameData_MarkBuildingSight(world, nullptr, first);

@@ -32,7 +32,6 @@
 #include "game/enums/terrain.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/settlers/jobs/settler_jobs_test.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "system/threads.h"
 #include "test/callee_stub.h"
@@ -311,7 +310,7 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
     if (kind >= 1 && kind <= 3) {
         const std::int32_t level = player.soldier_levels[kind - 1];  // +0xb8 / +0xbc / +0xc0
         if (level >= 0 && level <= 2) {
-            settler.art = Value(kSoldiers[kind - 1][level]);
+            settler.art = kSoldiers[kind - 1][level];
         }
     }
     settler.health = static_cast<std::uint8_t>(world->SettlerStartHealth(ctx.number));
@@ -319,7 +318,7 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
     Building& building = BuildingAt(world, b);
     // Take the weapon from the input pile of the soldier's class.
     for (std::int32_t typeClass = 1; typeClass <= 3; ++typeClass) {
-        if ((&g_settlerTypeClass[0])[settler.art] != typeClass) {
+        if ((&g_settlerTypeClass[0])[Value(settler.art)] != typeClass) {
             continue;
         }
         const std::uint32_t input = static_cast<std::uint32_t>(typeClass - 1);
@@ -371,11 +370,11 @@ JobResult CarrierTakeTool(SettlerContext& ctx) {
     const Building& building = BuildingAt(world, settler.building);
     world->SetSettlerTarget(ctx.number, building.door_x, building.door_y);
     settler.job = J::WalkToWork;
-    settler.art = settler.tool_type;
+    settler.art = static_cast<SettlerType>(settler.tool_type);
     settler.counter = 0;
     const std::uint32_t taken = OwnTile(ctx).object_number;
     ctx.frame.slot30 = taken;
-    world->SubtractPlayerCounter(settler.owner, PileAt(world, taken).good, 1);
+    world->SubtractPlayerCounter(settler.owner, Value(PileAt(world, taken).good), 1);
     world->TakeGoodFromPile(taken);
     return JobResult::Next;
 }
@@ -396,7 +395,7 @@ JobResult CarrierBend(SettlerContext& ctx, J next) {
 JobResult CarrierPickUp(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     ctx.world->RestoreSettlerAnimation(ctx.number);
-    settler.slot = settler.good;  // +0x15: the good carried
+    settler.slot = Value(settler.good);  // +0x15: the good carried
     const std::uint32_t pile = OwnTile(ctx).object_number;
     ctx.frame.slot30 = pile;
     ctx.world->TakeGoodFromPile(pile);
@@ -413,13 +412,13 @@ JobResult CarrierLeavePile(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const Building& building = BuildingAt(world, settler.building);
     if (building.buildup != 0) {
-        if (settler.good == Value(Good::Board) || settler.good == Value(Good::Stone)) {
+        if (settler.good == Good::Board || settler.good == Good::Stone) {
             world->SetSettlerTarget(ctx.number, building.door_x, building.door_y);
         }
     } else {
-        const std::uint32_t art = building.art;
-        const std::uint32_t race = building.race;
-        const std::uint32_t good = settler.good;
+        const std::uint32_t art = Value(building.art);
+        const std::uint32_t race = Value(building.race);
+        const std::uint32_t good = Value(settler.good);
         for (std::uint32_t input = 0; input < 3; ++input) {
             if (static_cast<std::uint32_t>(g_buildingInputGoods[art][input]) != good) {
                 continue;
@@ -447,7 +446,7 @@ JobResult CarrierAtSourcePile(SettlerContext& ctx) {
     ctx.world->SetSettlerTarget(ctx.number, target.x, target.y);
     settler.job = J::CarrierWalkToTargetPile;
     settler.counter = 0;
-    settler.slot = settler.good;
+    settler.slot = Value(settler.good);
     const std::uint32_t pile = OwnTile(ctx).object_number;
     ctx.frame.slot30 = pile;
     ctx.world->TakeGoodFromPile(pile);
@@ -491,7 +490,7 @@ JobResult CarrierDeliver(SettlerContext& ctx) {
         // 0x4ec381: the input pile whose good it carries.
         for (std::uint32_t input = 0; input < 3; ++input) {
             const std::uint32_t pile = building.piles[input];
-            if (settler.slot == PileAt(world, pile).good) {
+            if (settler.slot == Value(PileAt(world, pile).good)) {
                 world->AddGoodsToPile(pile);
                 break;
             }
@@ -513,7 +512,7 @@ JobResult CarrierAtTargetPile(SettlerContext& ctx) {
     const std::uint32_t pileNumber = OwnTile(ctx).object_number;
     ctx.frame.slot30 = pileNumber;
     Pile& pile = PileAt(world, pileNumber);
-    if (KindOf(pile) != PileKind::TradeRing) {
+    if (pile.art != PileKind::TradeRing) {
         world->AddGoodsToPile(pileNumber);  // 0x4ec571
         settler.slot = 0;
         world->ClearSettlerJob(ctx.number);
@@ -556,7 +555,7 @@ bool FreeForBuilder(SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
     if (x >= world->map_size || y >= world->map_size) {
         return false;
     }
-    return world->CanSettlerEnterTile(x, y, ctx.settler.owner, ctx.settler.art) != 0 &&
+    return world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art)) != 0 &&
            (TileAt(world, x, y).flags & 0x0f) == 0;
 }
 
@@ -577,7 +576,7 @@ JobResult BuilderStart(SettlerContext& ctx) {
     if (goBuild) {
         // 0x4ec891: the first spot after the layout's start marker that no
         // other builder has taken.
-        const std::uint32_t* list = &g_buildingLayouts[0][0] + (building.race * 57 + building.art) * 600;
+        const std::uint32_t* list = &g_buildingLayouts[0][0] + (Value(building.race) * 57 + Value(building.art)) * 600;
         std::uint32_t k = 0;
         while (list[k] != kLayoutStart) {
             ++k;
@@ -805,7 +804,7 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
             const std::uint8_t object = TileAtOffset(world, offsetHere).object;
             if (spot.area == TileAt(world, now.door_x, now.door_y).area && object >= kind.firstObject &&
                 object <= kind.lastObject &&
-                world->CanSettlerEnterTile(tx + kind.step, ty + kind.step, settler.owner, settler.art) != 0) {
+                world->CanSettlerEnterTile(tx + kind.step, ty + kind.step, settler.owner, Value(settler.art)) != 0) {
                 found = true;
             }
         }
@@ -1035,7 +1034,7 @@ JobResult ForesterSearch(SettlerContext& ctx) {
     if (!found) {
         return WaitTen(settler);
     }
-    if (world->CanSettlerEnterTile(tx, ty - 1, settler.owner, settler.art) == 0) {
+    if (world->CanSettlerEnterTile(tx, ty - 1, settler.owner, Value(settler.art)) == 0) {
         return JobResult::Next;
     }
     OwnTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
@@ -1406,7 +1405,7 @@ void CustomizeBuilding(CaseSetup& setup, std::uint32_t n) {
             b.site.stones_missing = 0;
         }
         if (slotIsGood && b.buildup == 0) {
-            s.slot = PileAt(w, b.piles[goodPick % 3]).good;
+            s.slot = Value(PileAt(w, b.piles[goodPick % 3]).good);
         }
         if (noGarrison) {
             b.garrison = 0;
@@ -1426,17 +1425,17 @@ void CustomizeBuilding(CaseSetup& setup, std::uint32_t n) {
         }
         w->tiles[s.x - 2][s.y - 2].object = stone;
         if (tradePile) {
-            PileAt(w, w->tiles[s.x][s.y].object_number).art = 0xfc;
+            PileAt(w, w->tiles[s.x][s.y].object_number).art = PileKind::TradeRing;
         }
         // A carried good the building wants.
         if (goodPick < 3) {
-            s.good = static_cast<std::uint8_t>(g_buildingInputGoods[b.art][goodPick]);
+            s.good = Truncated<Good>(g_buildingInputGoods[Value(b.art)][goodPick]);
         } else if (b.buildup != 0) {
-            s.good = static_cast<std::uint8_t>(1 + (s.good & 1));
+            s.good = Truncated<Good>(1 + (Value(s.good) & 1));
         }
         // Builders in the building stage need a layout with spots; the
         // first two spots are free.
-        const std::uint32_t* list = &g_buildingLayouts[0][0] + (b.race * 57 + b.art) * 600;
+        const std::uint32_t* list = &g_buildingLayouts[0][0] + (Value(b.race) * 57 + Value(b.art)) * 600;
         std::uint32_t marker = 0;
         while (marker < 597 && list[marker] != 0x80000005) {
             ++marker;

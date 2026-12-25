@@ -110,7 +110,7 @@ struct Game {
         for (std::uint32_t p = 0; p < kPlayers; ++p) {
             layout::Player& player = world->players[p];
             player.active = p < players ? 1 + static_cast<std::int32_t>(p % 2) : 0;
-            player.race = races[p];
+            player.race = static_cast<Race>(races[p]);
             player.team = 0;
             player.start_x = p < players ? slotStart[order[p]][0] : -1;
             player.start_y = p < players ? slotStart[order[p]][1] : -1;

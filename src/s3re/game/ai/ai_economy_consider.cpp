@@ -287,7 +287,7 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
                 d->value.type_blocked[t] = static_cast<std::uint8_t>(rng.Below(8) < busy ? rng.Next32() : 0);
             }
         }
-        agent->race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
+        agent->race = static_cast<Race>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
         const std::uint32_t effect = rng.Next32();
         std::vector<std::uintptr_t> considered[2];
         const ConsiderBuildingsFn fns[2] = {Original_T_ECONOMY_AGENT_ConsiderBuildings, ours};
@@ -315,7 +315,7 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
 
 void __fastcall WrongConsider(EconomyAgent* self, void* edx) {
     // Wrong: the Asians' second temple slot is the small pagoda's.
-    if (self->race == Value(Race::Asian) && TypeFree(B::SmallPagoda) && !TypeFree(B::Pyramid)) {
+    if (self->race == Race::Asian && TypeFree(B::SmallPagoda) && !TypeFree(B::Pyramid)) {
         S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple)(self, nullptr);
     }
     T_ECONOMY_AGENT_ConsiderBuildings(self, edx);

@@ -44,7 +44,6 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "log.h"
 #include "system/environment_variables.h"
@@ -417,7 +416,7 @@ void Update(game::CLogicThread* self, U p, Trader& trader, U tick) {
         return;
     }
     const U building = SiteBuilding(world, trader);
-    const bool ours = building != 0 && game::TypeOf(world->buildings[building]) == trader.type &&
+    const bool ours = building != 0 && world->buildings[building].art == trader.type &&
                       world->buildings[building].owner == p;
     if (!ours) {
         if (tick - trader.placedTick < kSiteWait) {

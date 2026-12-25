@@ -43,7 +43,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
@@ -159,18 +158,15 @@ bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
 }
 
-bool IsOneOf(std::uint8_t value, std::initializer_list<BuildingType> types) {
+bool IsOneOf(BuildingType value, std::initializer_list<BuildingType> types) {
     for (BuildingType type : types) {
-        if (value == static_cast<std::uint8_t>(type)) {
+        if (value == type) {
             return true;
         }
     }
     return false;
 }
 
-bool Is(std::uint8_t art, BuildingType type) {
-    return art == static_cast<std::uint8_t>(type);
-}
 
 Building& BuildingAt(CGameData* world, std::int32_t number) {
     return *(world->buildings + number);
@@ -265,9 +261,9 @@ void DestroyConfirmPage(Run& run) {
     if (In(column, 23, 36) && In(row, 87, 91) && run.Acting()) {  // 0x52ff83: no
         Feedback(run);
         const Building& building = BuildingAt(world, Selected());
-        if (Is(building.art, BuildingType::Marketplace) && building.buildup != kBuildupOne) {
+        if (building.art == BuildingType::Marketplace && building.buildup != kBuildupOne) {
             SetPage(run, kPageTrade);
-        } else if (Is(building.art, BuildingType::Storehouse) && building.buildup != kBuildupOne) {
+        } else if (building.art == BuildingType::Storehouse && building.buildup != kBuildupOne) {
             SetPage(run, kPageGoodsChoice);
         } else {
             SetPage(run, kPageBuilding);
@@ -328,7 +324,7 @@ void WorkshopPage(Run& run) {
             Feedback(run);
             SendProduction(run, static_cast<std::uint8_t>(LocalRaceByte(world) + kProductionFirst));
         } else {
-            switch (RaceOf(LocalPlayer(world))) {
+            switch (LocalPlayer(world).race) {
             case Race::Roman: run.thread->tooltip = Tooltip(0xa2); break;
             case Race::Egyptian: run.thread->tooltip = Tooltip(0xa3); break;
             case Race::Asian: run.thread->tooltip = Tooltip(0xa4); break;
@@ -338,7 +334,7 @@ void WorkshopPage(Run& run) {
         }
     }
     // 0x53029b: the second machine (none for the Amazons).
-    if (In(row, 56, 67) && RaceOf(LocalPlayer(world)) != Race::Amazon && Press(run, Tooltip(0xa5))) {
+    if (In(row, 56, 67) && LocalPlayer(world).race != Race::Amazon && Press(run, Tooltip(0xa5))) {
         SendProduction(run, static_cast<std::uint8_t>(LocalRaceByte(world) + kProductionSecond));
     }
 }
@@ -351,7 +347,7 @@ void ShipyardPage(Run& run) {
         return;
     }
     const Building& building = BuildingAt(world, number);
-    if (!Is(building.art, BuildingType::Shipyard) || building.buildup != 0) {
+    if (building.art != BuildingType::Shipyard || building.buildup != 0) {
         return;
     }
     StopAndDestroyButtons(run);
@@ -575,13 +571,13 @@ void TradePage(Run& run) {
         {24, 31, kPageRoute1 + 5, Tooltip(0x98)},
         {32, 39, kPageRoute1 + 7, Tooltip(0x99)},
     };
-    const std::uint8_t art = BuildingAt(world, number).art;
+    const BuildingType art = BuildingAt(world, number).art;
     const RouteButton* buttons = nullptr;
     std::int32_t buttonCount = 0;
-    if (Is(art, BuildingType::Marketplace)) {
+    if (art == BuildingType::Marketplace) {
         buttons = kMarketplaceButtons;
         buttonCount = 4;
-    } else if (Is(art, BuildingType::Harbour)) {
+    } else if (art == BuildingType::Harbour) {
         buttons = kHarbourButtons;
         buttonCount = 5;
     }
@@ -704,7 +700,7 @@ void GarrisonButtons(Run& run) {
 }
 
 // The types with a working toggle (0x531c72).
-bool HasWorkingToggle(std::uint8_t art) {
+bool HasWorkingToggle(BuildingType art) {
     using T = BuildingType;
     return IsOneOf(art, {T::Woodcutter, T::Stonecutter, T::Sawmill, T::Forester, T::CoalMine, T::GoldMine,
                          T::IronMine, T::GoldSmelter, T::IronSmelter, T::Toolsmith, T::Weaponsmith, T::Vineyard,
@@ -716,7 +712,7 @@ bool HasWorkingToggle(std::uint8_t art) {
 }
 
 // The types with a work area (0x5320ac).
-bool HasWorkArea(std::uint8_t art) {
+bool HasWorkArea(BuildingType art) {
     using T = BuildingType;
     return IsOneOf(art, {T::Woodcutter, T::Waterworks, T::Vineyard, T::Fishery, T::RiceFarm, T::Farm,
                          T::Forester, T::Stonecutter, T::Apiary});
@@ -807,16 +803,16 @@ void SpecialButtons(Run& run) {
         SetPage(run, kPageWorkArea);
     }
     const Building& building = BuildingAt(world, Selected());
-    const std::uint8_t art = building.art;
+    const BuildingType art = building.art;
     using T = BuildingType;
     if (building.buildup != 0) {
-        if (Is(art, T::Storehouse) && Press(run, Tooltip(0x175))) {  // 0x53223c
+        if (art == T::Storehouse && Press(run, Tooltip(0x175))) {  // 0x53223c
             world->ui_selection_mode = kMenuBuildingInfo;
             SetPage(run, kPageGoodsChoice);
         }
         return;
     }
-    if (Is(art, T::Barracks)) {  // 0x53214c: the soldiers' page
+    if (art == T::Barracks) {  // 0x53214c: the soldiers' page
         if (Press(run, Tooltip(0x5c))) {
             world->ui_selection_mode = kMenuSettlers;
             world->ui_2d2a0 = kSettlerPageSoldiers;
@@ -866,7 +862,7 @@ void OpenGoodsStatistics(Run& run, const GoodsStatistics& statistics) {
     world->ui_2d290[0] = kStatisticsPageGoods;
     world->ui_2d2a4[kStatisticsNumberField] = statistics.number;
     Feedback(run);
-    const std::int32_t race = LocalPlayer(world).race;
+    const std::int32_t race = Value(LocalPlayer(world).race);
     if (race >= 0 && race < kRaces) {
         for (std::int32_t i = 0; i < kStatisticsEntries; ++i) {
             world->ui_2d2a4[kStatisticsEntriesField + i] = statistics.entries[race][i];
@@ -897,7 +893,7 @@ void InputGoods(Run& run) {
     if (clicked == 0) {
         return;
     }
-    const std::int32_t race = LocalPlayer(world).race;
+    const std::int32_t race = Value(LocalPlayer(world).race);
     if (clicked == static_cast<std::int32_t>(Good::Coal)) {
         OpenGoodsStatistics(run, kCoalStatistics);
     } else if (clicked == static_cast<std::int32_t>(Good::Iron)) {

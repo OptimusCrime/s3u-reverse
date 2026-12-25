@@ -66,7 +66,6 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "log.h"
 #include "system/environment_variables.h"
@@ -236,7 +235,7 @@ bool FindPlayerHome(const game::CGameData* world, std::uint32_t player, std::uin
         if (building.owner != player || building.owner == kNoOwner) {
             continue;
         }
-        const game::BuildingType type = game::TypeOf(building);
+        const game::BuildingType type = building.art;
         if (type == game::BuildingType::Castle) {
             x = building.x;
             y = building.y;
@@ -367,7 +366,7 @@ bool SendCatapults(game::CLogicThread* self) {
         }
         g_ordered[p] = true;
         const Caster& enemy = g_casters[g_casters[p].enemy];
-        const bool amazon = world->players[p].race == Value(game::Race::Amazon);
+        const bool amazon = world->players[p].race == game::Race::Amazon;
         const U tx = amazon ? enemy.castleX : enemy.defenderX;
         const U ty = amazon ? enemy.castleY : enemy.defenderY;
         PushCommand(self, game::CommandId::SetSettlerGroup, p, kSelectionGroup, 1, attacker);

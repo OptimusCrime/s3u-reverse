@@ -44,7 +44,6 @@
 
 #include "game/globals.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/enums/directions.h"
@@ -257,7 +256,7 @@ void SetTradeRoute(Run& run) {
     const std::uint32_t kind = run.Byte(1);
     const std::uint32_t number = run.Word(2);
     const Building& building = BuildingAt(run.world(), number);
-    const BuildingType type = TypeOf(building);
+    const BuildingType type = building.art;
     if ((type != BuildingType::Marketplace && type != BuildingType::Harbour) || building.buildup != 0) {
         return;
     }
@@ -314,7 +313,7 @@ void SetWorkshopProduction(Run& run) {
     const std::uint32_t number = run.Word(2);
     CGameData* world = run.world();
     Building& building = BuildingAt(world, number);
-    const BuildingType type = TypeOf(building);
+    const BuildingType type = building.art;
     const bool playerRace =
         (value & kRaceMask) == static_cast<std::uint32_t>((world->players + player)->race);  // dword compare
     if (IsWarMachineWorkshop(type) && building.buildup == 0 && building.owner == player) {
@@ -403,7 +402,7 @@ void SetUpTradeWorld(test::Context& ctx, Bench& bench) {
         Building b;
         rng.Fill(&b, sizeof(b));
         b.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(4));
-        b.art = types[rng.Below(static_cast<std::uint32_t>(sizeof(types)))];
+        b.art = Truncated<BuildingType>(types[rng.Below(static_cast<std::uint32_t>(sizeof(types)))]);
         b.x = static_cast<std::uint16_t>(rng.Range(10, kTradeMap - 11));
         b.y = static_cast<std::uint16_t>(rng.Range(10, kTradeMap - 11));
         b.door_x = static_cast<std::uint16_t>(rng.Range(10, kTradeMap - 11));
@@ -422,7 +421,7 @@ void SetUpTradeWorld(test::Context& ctx, Bench& bench) {
     }
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         const auto race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(20) : rng.Below(4));
-        worlds.Both([&](CGameData* w) { w->players[p].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[p].race = static_cast<Race>(race); });
     }
     for (std::uint32_t i = 0; i < 120; ++i) {
         const layout::MapOffset offset{rng.Range(-6, 6), rng.Range(-6, 6), static_cast<std::int32_t>(i / 5), 0};

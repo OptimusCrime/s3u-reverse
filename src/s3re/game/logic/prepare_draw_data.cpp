@@ -70,7 +70,6 @@
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -285,7 +284,7 @@ void CopyScalars(const Frame& f) {
     draw->unk07c = world->ui_2d2a0;
     draw->unk080 = world->ui_2d2a4[0];
     draw->unk084 = world->ui_2d2a4[1];
-    draw->unk094 = LocalPlayer(world).race;
+    draw->unk094 = Value(LocalPlayer(world).race);
     draw->local_mission_state = LocalPlayer(world).mission_state;
     draw->local_player = world->local_player;
     draw->cursor = static_cast<std::int32_t>(self->group_selection_changed);
@@ -459,7 +458,7 @@ void GroupMenuValues(const Frame& f) {
         const std::int32_t group = g_currentSettlerGroup;
         if (groups.counts[group] == 1) {
             const Settler& settler = world->settlers[groups.lists[group][0]];
-            if (settler.owner == static_cast<std::uint32_t>(world->local_player) && TypeOf(settler) == S::Mage) {
+            if (settler.owner == static_cast<std::uint32_t>(world->local_player) && settler.art == S::Mage) {
                 oneMage = true;
             }
         }
@@ -478,7 +477,7 @@ void GroupMenuValues(const Frame& f) {
     const std::uint32_t members = groups.counts[group];
     for (std::uint32_t k = 0; k < members; ++k) {
         const Settler& settler = world->settlers[groups.lists[group][k]];
-        switch (TypeOf(settler)) {
+        switch (settler.art) {
         case S::Swordsman1: ++counts[0]; break;
         case S::Swordsman2: ++counts[1]; break;
         case S::Swordsman3: ++counts[2]; break;
@@ -604,7 +603,7 @@ void BuildMenuValues(const Frame& f) {
             continue;
         }
         for (std::int32_t j = 0; j < 12; ++j) {
-            if (types[j] != 0 && building.art == static_cast<std::uint32_t>(types[j])) {
+            if (types[j] != 0 && Value(building.art) == static_cast<std::uint32_t>(types[j])) {
                 if (building.buildup != 0) {
                     ++v[12 + j];
                 } else {
@@ -629,9 +628,9 @@ void WorkshopValues(const Frame& f) {
     std::int32_t* v = f.values();
     f.thread->panel_value_count = 8;
     const Building& b = world->buildings[g_selectedBuilding];
-    v[0] = b.art;
+    v[0] = Value(b.art);
     v[1] = b.owner;
-    v[2] = b.race;
+    v[2] = Value(b.race);
     v[3] = b.buildup;
     for (std::int32_t i = 0; i < 3; ++i) {
         v[4 + i] = Missing(world, b.piles[i], b.workshop.wanted[i]);
@@ -645,7 +644,7 @@ void TradeValues(const Frame& f) {
     CGameData* world = f.world;
     std::int32_t* v = f.values();
     const Building& b = world->buildings[g_selectedBuilding];
-    v[0] = b.art;
+    v[0] = Value(b.art);
     const layout::Trade& trade = world->trades[b.trade];
     v[2] = trade.mode;
     for (std::uint32_t i = 0; i < layout::kGoodsTypes; ++i) {
@@ -666,7 +665,7 @@ void StorehouseValues(const Frame& f) {
     }
     v[0] = 1;
     const Building& b = world->buildings[g_selectedBuilding];
-    v[1] = b.race;
+    v[1] = Value(b.race);
     const std::uint32_t chosen = b.pile_ring;
     v[2] = static_cast<std::int32_t>(chosen);
     if (chosen != 0xff) {
@@ -802,7 +801,7 @@ void MilitaryValues(const Frame& f, std::int32_t selected) {
     std::uint32_t others = 0;
     std::uint32_t bowmen = 0;
     for (std::uint16_t s = b.garrison; s != 0; s = world->settlers[s].next) {
-        const S type = TypeOf(world->settlers[s]);
+        const S type = world->settlers[s].art;
         if (IsBowman(type)) {
             v[19 + bowmen++] = Value(type);
         } else {
@@ -856,9 +855,9 @@ void BuildingMenuValues(const Frame& f) {
     }
     f.thread->panel_value_count = 10;
     const Building& b = world->buildings[selected];
-    v[0] = b.art;
+    v[0] = Value(b.art);
     v[1] = b.owner;
-    v[2] = b.race;
+    v[2] = Value(b.race);
     v[3] = b.buildup;
     v[8] = b.request_flags;
     if (b.buildup != 0) {
@@ -870,7 +869,7 @@ void BuildingMenuValues(const Frame& f) {
     v[5] = PileAmount(world, b.piles[1]);
     v[6] = PileAmount(world, b.piles[2]);
     v[7] = PileAmount(world, b.pile_ring);
-    switch (TypeOf(b)) {
+    switch (b.art) {
     case B::SmallTower:
     case B::LargeTower:
     case B::Castle: MilitaryValues(f, selected); break;
@@ -993,7 +992,7 @@ void SettlerCensus(const Frame& f) {
         if (settler.owner != static_cast<std::uint32_t>(world->local_player)) {
             continue;
         }
-        const S type = TypeOf(settler);
+        const S type = settler.art;
         switch (type) {
         case S::Carrier: ++carriers; break;
         case S::Digger: ++diggers; break;
@@ -1075,7 +1074,7 @@ void SoldierValues(const Frame& f, std::uint32_t area) {
     const std::uint32_t high = world->building_high_water;
     for (std::uint32_t m = 0, n = 1; m < high; ++m, ++n) {
         const Building& b = world->buildings[n];
-        if (TypeOf(b) != B::Barracks || b.buildup != 0 || TileAt(world, b.door_x, b.door_y).area != area) {
+        if (b.art != B::Barracks || b.buildup != 0 || TileAt(world, b.door_x, b.door_y).area != area) {
             continue;
         }
         for (std::int32_t k = 0; k < 3; ++k) {
@@ -1400,12 +1399,12 @@ void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, s
 void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     CGameData* world = f.world;
     const Settler& settler = world->settlers[number];
-    const S type = TypeOf(settler);
+    const S type = settler.art;
     cell.settler_animation = settler.animation;
     cell.settler_counter = settler.counter;
     cell.settler_step_time = settler.step_time;
     cell.settler_owner = settler.owner;
-    cell.settler_type = settler.art;
+    cell.settler_type = Value(settler.art);
     cell.settler_slot = settler.slot;
     cell.settler_frame = settler.frame;
     cell.settler_health = settler.health;
@@ -1423,7 +1422,7 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
         std::uint16_t next = settler.next;
         std::uint8_t* const types = &cell.cargo[1];
         for (std::uint32_t i = 0; i < passengers; ++i) {
-            types[i] = world->settlers[next].art;
+            types[i] = Value(world->settlers[next].art);
             next = world->settlers[next].next;
         }
         return;
@@ -1456,13 +1455,13 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
         do {
             const Settler& soldier = world->settlers[s];
             if (soldier.job != SettlerJob::GuardBuilding) {
-                const S type = TypeOf(soldier);
+                const S type = soldier.art;
                 if (IsBowman(type)) {
-                    archers[bowmen - kBowmanSlotsFirst] = soldier.art;
+                    archers[bowmen - kBowmanSlotsFirst] = Value(soldier.art);
                     ++bowmen;
                 } else {
                     ++others;
-                    soldiers[others - kSoldierSlotsFirst - 1] = soldier.art;
+                    soldiers[others - kSoldierSlotsFirst - 1] = Value(soldier.art);
                 }
             }
             s = world->settlers[s].next;
@@ -1495,12 +1494,12 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
     CGameData* world = f.world;
     const Building& b = world->buildings[number];
     cell.pile_or_building = number;
-    cell.race_or_resources = b.race;
+    cell.race_or_resources = Value(b.race);
     cell.building_flags = b.request_flags;
-    cell.building_type = b.art;
+    cell.building_type = Value(b.art);
     cell.pile_amounts[0] = PileAmount(world, b.piles[0]);
     cell.pile_amounts[1] = PileAmount(world, b.piles[1]);
-    const B type = TypeOf(b);
+    const B type = b.art;
     if (type == B::PigFarm || type == B::DonkeyFarm) {
         cell.sequences = b.kind_bytes[4];
     }
@@ -1544,7 +1543,7 @@ void DescribePile(CGameData* world, DrawCell& cell, const Tile& tile, std::uint1
         cell.pile_or_building = 0;
         return;
     }
-    cell.pile_or_building = static_cast<std::uint16_t>(((world->piles[pile].good + 256) << 7) + amount);
+    cell.pile_or_building = static_cast<std::uint16_t>(((Value(world->piles[pile].good) + 256) << 7) + amount);
 }
 
 // 0x522219..0x523020: one cell on the map.

@@ -43,7 +43,6 @@
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "msvc6/virtual_class.h"
 #include "hooks.h"
@@ -98,7 +97,7 @@ void __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self, void*, s
         if (player == kNoPlayer || record.buildup != 0) {
             continue;
         }
-        const BuildingType type = TypeOf(record);
+        const BuildingType type = record.art;
         if (type != BuildingType::SmallTower && type != BuildingType::LargeTower && type != BuildingType::Castle) {
             continue;
         }
@@ -172,7 +171,7 @@ bool __fastcall CLogicThread_IsBuildingNear(CLogicThread* self, void*, std::uint
             const Tile& tile = TileAtOffset(world, TileOffset(tx, ty));
             if ((tile.flags & kTileHasBuilding) != 0) {
                 const Building& building = world->buildings[tile.object_number];
-                if (building.art == type && building.buildup == 0 &&
+                if (Value(building.art) == type && building.buildup == 0 &&
                     (player < 0 || building.owner == static_cast<std::uint32_t>(player))) {
                     found = true;
                 }
@@ -201,7 +200,7 @@ std::uint32_t __fastcall CLogicThread_SumGoodsNear(CLogicThread* self, void*, st
         if (tx < world->map_size && ty < world->map_size) {
             const Tile& tile = TileAtOffset(world, TileOffset(tx, ty));
             const std::uint32_t pile = tile.object_number;
-            if (pile != 0 && (tile.flags & kTileHasBuilding) == 0 && world->piles[pile].good == good &&
+            if (pile != 0 && (tile.flags & kTileHasBuilding) == 0 && Value(world->piles[pile].good) == good &&
                 (player < 0 || tile.owner == static_cast<std::uint32_t>(player))) {
                 sum += world->piles[pile].amount;
             }
@@ -290,7 +289,7 @@ std::uint32_t __fastcall WrongCountMilitaryBuildings(CLogicThread* self, void* e
     for (std::uint32_t building = 1; building <= world->building_high_water; ++building) {
         const Building& record = world->buildings[building];
         const std::uint32_t player = record.owner;
-        if (player != kNoPlayer && record.buildup == 0 && TypeOf(record) == BuildingType::Mill && world->players[player].active != 0) {
+        if (player != kNoPlayer && record.buildup == 0 && record.art == BuildingType::Mill && world->players[player].active != 0) {
             out[player] += 1;
         }
     }
@@ -311,7 +310,7 @@ void CompareBuildingCounts(test::Context& ctx, CountPerPlayerFn candidate, int c
                 Building& record = w->buildings[building];
                 record.owner = owner;
                 record.buildup = buildup;
-                record.art = type;
+                record.art = static_cast<BuildingType>(type);
             });
         }
         f.FillOutputs(ctx);
@@ -467,10 +466,10 @@ void SetUpNeighbourhood(test::Context& ctx, test::WorldPair& worlds, std::uint32
             tile.flags = flags;
             tile.owner = owner;
             Building& record = w->buildings[object];
-            record.art = art;
+            record.art = static_cast<BuildingType>(art);
             record.buildup = buildup;
             record.owner = buildingOwner;
-            w->piles[object].good = good;
+            w->piles[object].good = static_cast<Good>(good);
             w->piles[object].amount = amount;
         });
     }

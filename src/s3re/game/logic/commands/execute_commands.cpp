@@ -165,7 +165,7 @@ void PlaceBuilding(Run& run) {
         std::int32_t garrisoned = 0;
         for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
             const Building& building = BuildingAt(world, n);
-            if (building.owner == player && building.buildup == 0 && IsMilitaryBuilding(TypeOf(building)) &&
+            if (building.owner == player && building.buildup == 0 && IsMilitaryBuilding(building.art) &&
                 building.garrison != 0) {
                 ++garrisoned;
             }
@@ -277,7 +277,7 @@ void SetWorkArea(Run& run) {
     world = run.world();
     Building& building = BuildingAt(world, number);
     if (TileAt(world, building.door_x, building.door_y).area != TileAt(world, x, y).area ||
-        !HasWorkArea(TypeOf(building))) {
+        !HasWorkArea(building.art)) {
         return;
     }
     if (building.buildup == 0) {
@@ -364,7 +364,7 @@ void SetDock(Run& run, BuildingType type) {
     const std::uint32_t number = run.Word(4);
     const std::uint32_t player = run.Byte(6);
     const Building& building = BuildingAt(run.world(), number);
-    if (TypeOf(building) != type || building.buildup != 0 || building.workshop.state != 0 ||
+    if (building.art != type || building.buildup != 0 || building.workshop.state != 0 ||
         building.owner != player) {
         return;
     }
@@ -393,7 +393,7 @@ void CastSpell(Run& run) {
     const std::uint32_t priest = run.Word(6);
     CGameData* world = run.world();
     const Settler& mage = SettlerAt(world, priest);
-    if (mage.owner != player || TypeOf(mage) != SettlerType::Mage) {
+    if (mage.owner != player || mage.art != SettlerType::Mage) {
         return;
     }
     const Player& owner = PlayerAt(world, player);
@@ -426,7 +426,7 @@ void UnloadShip(Run& run) {
     const std::uint32_t number = run.Word(1);
     CGameData* world = run.world();
     Settler& ship = SettlerAt(world, number);
-    if (ship.owner != player || TypeOf(ship) != SettlerType::Ferry) {
+    if (ship.owner != player || ship.art != SettlerType::Ferry) {
         return;
     }
     const std::uint32_t shipX = ship.x;
@@ -552,7 +552,7 @@ void LoadShip(Run& run) {
             continue;
         }
         Building& building = BuildingAt(world, buildingNumber);
-        if (building.owner != SettlerAt(world, number).owner || !IsWarMachineWorkshop(TypeOf(building))) {
+        if (building.owner != SettlerAt(world, number).owner || !IsWarMachineWorkshop(building.art)) {
             continue;
         }
         // 0x538b86: one unit at a time until the ship is full or the workshop empty.
@@ -604,7 +604,7 @@ void SetStorehouseGoods(Run& run) {
     const std::uint32_t player = run.Byte(2);
     const std::uint8_t good = run.Byte(3);
     Building& building = BuildingAt(run.world(), number);
-    if (building.owner != player || TypeOf(building) != BuildingType::Storehouse) {
+    if (building.owner != player || building.art != BuildingType::Storehouse) {
         return;
     }
     building.pile_ring = good;
@@ -970,7 +970,7 @@ void SetUpWorld(test::Context& ctx, Bench& bench) {
         Building b;
         rng.Fill(&b, sizeof(b));
         b.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(4));
-        b.art = types[rng.Below(static_cast<std::uint32_t>(sizeof(types)))];
+        b.art = Truncated<BuildingType>(types[rng.Below(static_cast<std::uint32_t>(sizeof(types)))]);
         b.x = static_cast<std::uint16_t>(rng.Range(2, kTestMapSize - 3));
         b.y = static_cast<std::uint16_t>(rng.Range(2, kTestMapSize - 3));
         b.door_x = static_cast<std::uint16_t>(rng.Below(kTestMapSize));
@@ -986,7 +986,7 @@ void SetUpWorld(test::Context& ctx, Bench& bench) {
         rng.Fill(&s, sizeof(s));
         s.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(4));
         const std::uint8_t arts[] = {0, 1, 5, 8, 15, 32, 13, 36, 44, 44, 43, 22, 40};
-        s.art = arts[rng.Below(static_cast<std::uint32_t>(sizeof(arts)))];
+        s.art = Truncated<SettlerType>(arts[rng.Below(static_cast<std::uint32_t>(sizeof(arts)))]);
         s.x = static_cast<std::uint16_t>(rng.Range(10, kTestMapSize - 11));
         s.y = static_cast<std::uint16_t>(rng.Range(10, kTestMapSize - 11));
         const std::uint16_t jobs[] = {0x37, 0x35, 0xb0, 0, 1, 0x36};
@@ -1003,7 +1003,7 @@ void SetUpWorld(test::Context& ctx, Bench& bench) {
             m = static_cast<std::int32_t>(rng.Below(220));
         }
         worlds.Both([&](CGameData* w) {
-            w->players[p].race = race;
+            w->players[p].race = static_cast<Race>(race);
             w->players[p].mana = mana;
             std::memcpy(w->players[p].spell_mana, spellMana, sizeof(spellMana));
         });

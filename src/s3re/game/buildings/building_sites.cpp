@@ -110,7 +110,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "log.h"
@@ -411,8 +410,8 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     b.x = static_cast<std::uint16_t>(x);
     b.y = static_cast<std::uint16_t>(y);
     b.owner = static_cast<std::uint8_t>(player);
-    b.race = static_cast<std::uint8_t>(race);  // the owner's race
-    b.art = static_cast<std::uint8_t>(type);
+    b.race = static_cast<Race>(race);  // the owner's race
+    b.art = Truncated<BuildingType>(type);
     b.buildup = 1;  // a construction site
     // Words +0x0e..+0x14.
     b.pile_ring = 0;
@@ -460,7 +459,7 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     tile.flags |= kFlagBuilding;
 
     // The door, then the tiles listed after it (the door included).
-    const std::uint32_t* p = After(Layout(b.race, type), kMarkDoor);
+    const std::uint32_t* p = After(Layout(Value(b.race), type), kMarkDoor);
     const std::uint16_t doorX = static_cast<std::uint16_t>(p[0] + x);
     const std::uint16_t doorY = static_cast<std::uint16_t>(p[1] + y);
     b.door_x = doorX;

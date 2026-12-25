@@ -486,11 +486,11 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
     if (pile.next != 0) {
         PileAt(world, pile.next).prev = pile.prev;
     }
-    pile.good = good;
+    pile.good = static_cast<Good>(good);
     pile.amount = amount;
-    pile.art = 0;
+    pile.art = static_cast<PileKind>(0);
     // The goods index is not bounds-checked (a byte), as in the original.
-    std::uint16_t& head = (&AreaAt(world, area).piles_by_goods[0])[pile.good];
+    std::uint16_t& head = (&AreaAt(world, area).piles_by_goods[0])[Value(pile.good)];
     pile.next = head;
     if (pile.next != 0) {
         PileAt(world, pile.next).prev = pileNumber;
@@ -685,8 +685,8 @@ void MakeTowersAmazon(CGameData* world) {
             continue;
         }
         Building& building = BuildingAt(world, tile.object_number);
-        if (building.art == type) {
-            building.race = static_cast<std::uint8_t>(Race::Amazon);
+        if (Value(building.art) == type) {
+            building.race = Race::Amazon;
             GameDebugLog(texts::kRaceChanged, k, type);
         }
     }

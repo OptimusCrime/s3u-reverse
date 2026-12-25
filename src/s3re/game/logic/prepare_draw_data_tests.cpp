@@ -216,7 +216,7 @@ void SetUpCase(test::Rng& rng, std::uint8_t* buffer, CaseGlobals& g, bool withDr
         player.chat_recipient = Pick<std::int32_t>(rng, {0, 0, 1, 1, 5});
     }
     layout::Player& me = world->players[local];
-    me.race = static_cast<std::int32_t>(rng.Below(5));
+    me.race = static_cast<Race>(rng.Below(5));
     me.promotion_cost = Pick<std::int32_t>(rng, {-1, 1, 100, static_cast<std::int32_t>(rng.Range(1, 1000))});
     me.mana_total = static_cast<std::int32_t>(rng.Below(2000));
     for (std::int32_t& level : me.soldier_levels) {
@@ -226,8 +226,8 @@ void SetUpCase(test::Rng& rng, std::uint8_t* buffer, CaseGlobals& g, bool withDr
     for (std::uint32_t s = 0; s < kSettlers; ++s) {
         layout::Settler& settler = world->settlers[s];
         settler.owner = static_cast<std::uint8_t>(rng.Chance(1, 2) ? local : rng.Below(21) == 20 ? 0xff : rng.Below(20));
-        settler.art = Pick<std::uint8_t>(rng, {0, 1, 2, 3, 5, 8, 15, 22, 23, 30, 32, 35, 36, 39, 40, 41, 43, 44,
-                                               static_cast<std::uint8_t>(rng.Below(48))});
+        settler.art = static_cast<SettlerType>(Pick<std::uint8_t>(
+            rng, {0, 1, 2, 3, 5, 8, 15, 22, 23, 30, 32, 35, 36, 39, 40, 41, 43, 44, static_cast<std::uint8_t>(rng.Below(48))}));
         const std::uint16_t job = Pick<std::uint16_t>(rng, {0x145, 0xae, static_cast<std::uint16_t>(rng.Next32())});
         settler.job = static_cast<SettlerJob>(job);
         settler.next = static_cast<std::uint16_t>(s == 0 || rng.Chance(1, 6) ? 0 : rng.Chance(1, 2) ? s - 1 : rng.Below(s));
@@ -242,7 +242,7 @@ void SetUpCase(test::Rng& rng, std::uint8_t* buffer, CaseGlobals& g, bool withDr
         building.y = static_cast<std::uint16_t>(rng.Below(static_cast<std::uint32_t>(ms)));
         building.door_x = static_cast<std::uint16_t>(rng.Below(static_cast<std::uint32_t>(ms)));
         building.door_y = static_cast<std::uint16_t>(rng.Below(static_cast<std::uint32_t>(ms)));
-        building.art = Pick<std::uint8_t>(rng, {15, 16, 18, 7, 8, 9, 29, 37, 56, 19, 23, 49, 31, 47, 48, 2});
+        building.art = Truncated<BuildingType>(Pick<std::uint8_t>(rng, {15, 16, 18, 7, 8, 9, 29, 37, 56, 19, 23, 49, 31, 47, 48, 2}));
         building.garrison = static_cast<std::uint16_t>(rng.Chance(1, 4) ? 0 : rng.Range(1, kSettlers - 1));
         building.buildup = rng.Chance(3, 5) ? 0 : static_cast<std::uint8_t>(rng.Below(256));
         building.levelling_slot = static_cast<std::uint16_t>(rng.Below(40));

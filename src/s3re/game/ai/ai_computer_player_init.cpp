@@ -101,7 +101,7 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
     self.land_evaluation->AddArea(area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
     SendToolSetting(player, &area, 1);
-    const std::int32_t race = g_aiWorld.get()->players[self.player].race;
+    const std::int32_t race = Value(g_aiWorld.get()->players[self.player].race);
     switch (race) {
     case Value(Race::Roman):
     case Value(Race::Amazon):
@@ -352,7 +352,7 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
             world->areas[a].player = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0xff : rng.Below(3));
         }
         for (layout::Player& p : world->players) {
-            p.race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(8) : rng.Below(4));
+            p.race = static_cast<Race>(rng.Chance(1, 10) ? rng.Below(8) : rng.Below(4));
         }
         const bool construct = rng.Chance(1, 2);
         const std::uint32_t player = rng.Chance(1, 10) ? rng.Below(3) | 0x10000u : rng.Below(3);

@@ -240,7 +240,7 @@ constexpr std::uint32_t kCategory4Tooltips[kRaces] = {0x86, 0x87, 0x88, 0x16f};
 
 std::int32_t LocalRace(Run& run) {
     CGameData* world = run.world();
-    return world->players[world->local_player].race;
+    return Value(world->players[world->local_player].race);
 }
 
 bool KnownRace(std::int32_t race) {

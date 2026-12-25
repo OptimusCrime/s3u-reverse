@@ -131,7 +131,7 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*
 
     // 0x567bac..0x567dd5 (jump table 0x567de4): the race's own buildings;
     // the fields of the other races' buildings become 0.
-    switch (static_cast<Race>(agent->race)) {
+    switch (agent->race) {
     case Race::Roman:
         agent->war_workshops = NodeCount(B::CatapultWorkshop);
         agent->small_temples = NodeCount(B::SmallTemple);
@@ -238,7 +238,7 @@ void SetUpWorld(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) {
             layout::Settler& s = w->settlers[id];
             s.owner = owner;
-            s.art = art;
+            s.art = static_cast<SettlerType>(art);
             s.x = x;
             s.y = y;
             if (onTile) {
@@ -292,8 +292,7 @@ void CompareSnapshot(test::Context& ctx, SnapshotFn candidate, AreaPopulationFn 
         }
         ctx.rng().Fill(agentA.data(), agentA.size());
         auto* agent = reinterpret_cast<Agent*>(agentA.data());
-        agent->race = ctx.rng().Chance(1, 10) ? static_cast<std::int32_t>(ctx.rng().Next32())
-                                              : static_cast<std::int32_t>(ctx.rng().Below(4));
+        agent->race = static_cast<Race>(ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : ctx.rng().Below(4));
         agent->area = static_cast<std::uint16_t>(ctx.rng().Below(kAreas));
         agentB = agentA;
         ctx.rng().Fill(dataA.data(), dataA.size());
@@ -331,7 +330,7 @@ std::uint32_t __fastcall WrongSnapshot(Agent* agent, void* edx) {
     // Wrong: the Asian powder makers are left as they were.
     const std::uint16_t kept = agent->powder_makers;
     const std::uint32_t result = T_ECONOMY_AGENT_TakeAreaSnapshot(agent, edx);
-    if (static_cast<Race>(agent->race) == Race::Asian) {
+    if (agent->race == Race::Asian) {
         agent->powder_makers = kept;
     }
     return result;

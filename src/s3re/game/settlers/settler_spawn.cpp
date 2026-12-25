@@ -62,7 +62,6 @@
 #include "game/raw.h"
 #include "game/replacements.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -229,10 +228,10 @@ void __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32
         ++x;
     }
     const auto position = static_cast<std::uint8_t>(x - building.x - 1);
-    std::uint8_t slot = static_cast<std::uint8_t>((building.race << kSlotRaceShift) + position);
-    if (TypeOf(building) == B::LargeTower) {
+    std::uint8_t slot = static_cast<std::uint8_t>((Value(building.race) << kSlotRaceShift) + position);
+    if (building.art == B::LargeTower) {
         slot = static_cast<std::uint8_t>(slot + kLargeTowerSlotBase);
-    } else if (TypeOf(building) == B::Castle) {
+    } else if (building.art == B::Castle) {
         slot = static_cast<std::uint8_t>(slot + kCastleSlotBase);
     }
     worker.slot = slot;
@@ -268,22 +267,22 @@ void __fastcall CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*,
     const Settler& soldier = world->settlers[settler];
     std::uint32_t kind = kSoldierInBuildingAnimation;
     for (std::uint32_t k = 0; k < std::size(kSoldierAnimationOrder); ++k) {
-        if (TypeOf(soldier) == kSoldierAnimationOrder[k]) {
+        if (soldier.art == kSoldierAnimationOrder[k]) {
             kind = kSoldierInBuildingAnimation + 1 + k;
         }
     }
     const Building& building = world->buildings[soldier.building];
-    if (TypeOf(building) == B::LargeTower) {
+    if (building.art == B::LargeTower) {
         kind += kLargeTowerAnimationOffset;
     }
-    if (TypeOf(building) == B::Castle) {
+    if (building.art == B::Castle) {
         kind += kCastleAnimationOffset;
     }
     // The byte compares of the original: values above 3 add nothing.
-    if (building.race == Value(Race::Egyptian)) {
+    if (building.race == Race::Egyptian) {
         kind += kAnimationsPerRace;
     }
-    if (building.race == Value(Race::Asian)) {
+    if (building.race == Race::Asian) {
         kind += 2 * kAnimationsPerRace;
     }
     CGameData_SetSettlerAnimation(world, nullptr, settler, kind);
@@ -295,9 +294,9 @@ void __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std:
                                                             std::uint32_t kind) {
     Settler& record = world->settlers[settler];
     // The original reads the table twice.
-    record.saved_animation = g_settlerAnimations[record.race + kind * kAnimationRaces];
+    record.saved_animation = g_settlerAnimations[Value(record.race) + kind * kAnimationRaces];
     record.saved_counter = static_cast<std::uint16_t>(
-        CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1);
+        CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[Value(record.race) + kind * kAnimationRaces]) - 1);
 }
 
 S3RE_HOOK(0x0050cb20, CGameData_SpawnSettlersAround, decltype(&CGameData_SpawnSettlersAround), Original_CGameData_SpawnSettlersAround,
@@ -523,8 +522,8 @@ void CompareEnterSlot(test::Context& ctx, SettlerFn candidate, int cases) {
             Building& b = w->buildings[building];
             b.x = static_cast<std::uint16_t>(bx);
             b.y = static_cast<std::uint16_t>(by);
-            b.art = art;
-            b.race = race;
+            b.art = static_cast<BuildingType>(art);
+            b.race = static_cast<Race>(race);
             for (std::uint32_t k = 1; k <= 7; ++k) {
                 w->tiles[bx + k][by].settler = static_cast<std::uint16_t>(k <= taken ? 1 + k : 0);
             }
@@ -537,12 +536,12 @@ void CompareEnterSlot(test::Context& ctx, SettlerFn candidate, int cases) {
 // Wrong: adds 8 for the small tower too.
 std::uint32_t __fastcall WrongEnterBuildingSlot(CGameData* world, void* edx, std::uint32_t settler) {
     Building& b = world->buildings[world->settlers[settler].building];
-    const std::uint8_t art = b.art;
+    const std::uint8_t art = Value(b.art);
     if (art == Value(B::SmallTower)) {
-        b.art = Value(B::LargeTower);
+        b.art = B::LargeTower;
     }
     CGameData_EnterBuildingSlot(world, edx, settler);
-    b.art = art;
+    b.art = static_cast<BuildingType>(art);
     return 0;
 }
 
@@ -574,7 +573,7 @@ void CompareSavedAnimation(test::Context& ctx, SettlerKindFn candidate, int case
         if (!gfx.PrepareSprite(ctx, g_settlerAnimations[kind * 4 + race])) {
             return;
         }
-        worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<std::uint8_t>(race); });
+        worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<Race>(race); });
         expected = (Original_CGameData_SetSettlerSavedAnimation(worlds.original(), nullptr, settler, kind), 0u);
         actual = candidate(worlds.ours(), nullptr, settler, kind);
     });
@@ -606,11 +605,11 @@ void CompareSoldierAnimation(test::Context& ctx, SettlerFn candidate, int cases)
         const std::uint8_t settlerRace = static_cast<std::uint8_t>(ctx.rng().Below(4));
         worlds.Both([&](CGameData* w) {
             Settler& s = w->settlers[settler];
-            s.art = type;
-            s.race = settlerRace;
+            s.art = static_cast<SettlerType>(type);
+            s.race = static_cast<Race>(settlerRace);
             s.building = static_cast<std::uint16_t>(building);
-            w->buildings[building].art = art;
-            w->buildings[building].race = race;
+            w->buildings[building].art = static_cast<BuildingType>(art);
+            w->buildings[building].race = static_cast<Race>(race);
         });
         // The kind the original will use, to prepare the graphics data.
         std::uint32_t kind = kSoldierInBuildingAnimation;
@@ -638,8 +637,8 @@ std::uint32_t __fastcall WrongSetSoldierAnimationInBuilding(CGameData* world, vo
     CGameData_SetSoldierAnimationInBuilding(world, edx, settler);
     const std::uint32_t result = 0;
     Settler& s = world->settlers[settler];
-    if (RaceOf(world->buildings[s.building]) == Race::Asian) {
-        s.animation = g_settlerAnimations[s.race + (s.direction == 0 ? 0 : 0)];  // some other id
+    if (world->buildings[s.building].race == Race::Asian) {
+        s.animation = g_settlerAnimations[Value(s.race) + (s.direction == 0 ? 0 : 0)];  // some other id
     }
     return result;
 }

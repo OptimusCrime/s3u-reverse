@@ -74,7 +74,7 @@ using AgentStepFn = void(__fastcall*)(EconomyAgent* self, void* edx);
 using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 
 // Player::race of a player of g_aiWorld (the number is not range-checked).
-std::int32_t PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
+Race PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
 
 #if S3RE_WITH_TESTS
 void CallStep(std::uintptr_t address, EconomyAgent* self) { reinterpret_cast<AgentStepFn>(address)(self, nullptr); }
@@ -86,7 +86,7 @@ bool HasBasicEconomy() {
 
 // The stage-1 entry of a per-race stock table (not range-checked: the
 // original's address arithmetic, wrapping).
-std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], std::int32_t race) {
+std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], Race race) {
     return (&table[0][0])[static_cast<std::uint32_t>(race) * kStageColumns + kShortageStage];
 }
 
@@ -225,7 +225,7 @@ void CompareRun(test::Context& ctx, AgentStepFn run, AgentStepFn shortages, int 
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Chance(1, 10) ? rng.Below(256) : rng.Below(20));
         g_aiPlayer.get()->area = rng.Next32();
         (&world->players[0])[g_aiPlayerNumber].race =
-            static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));  // (the tables' neighbours too)
+            static_cast<Race>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));  // (the tables' neighbours too)
         g_basicEconomy = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
         rng.Fill(dataA.data(), dataA.size());
         auto* data = reinterpret_cast<AiAreaNode*>(dataA.data());
@@ -234,7 +234,7 @@ void CompareRun(test::Context& ctx, AgentStepFn run, AgentStepFn shortages, int 
         dataB = dataA;
         msvc6::ObjectBytes<EconomyAgent> agentA{};
         rng.Fill(agentA.get(), sizeof(agentA));
-        agentA->race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));
+        agentA->race = static_cast<Race>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));
         agentA->run_count =
             static_cast<std::uint16_t>(rng.Chance(3, 4) ? g_aiPlayerNumber + 13 + rng.Below(4) : rng.Next32());
         agentA->boards = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());

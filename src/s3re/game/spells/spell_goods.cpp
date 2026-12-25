@@ -197,7 +197,7 @@ U PileOn(CGameData* world, U x, U y) {
 // Takes one unit from the pile (StealGoodFromPile); true if that worked,
 // with the unit's good (read before the call) in `good`.
 bool StealUnit(CGameData* world, U pile, U& good) {
-    good = world->piles[pile].good;
+    good = Value(world->piles[pile].good);
     return (world->StealGoodFromPile(pile) & 0xff) != 0;
 }
 
@@ -218,7 +218,7 @@ using Spell4Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y,
 void __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
                                      Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
-    const std::int32_t race = world->players[player].race;
+    const std::int32_t race = Value(world->players[player].race);
     U spell = 0;
     if (!SpellOfRace(race, kSpells, kConvertAssertLine, spell)) {
         return;
@@ -243,7 +243,7 @@ void __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U
             continue;
         }
         const U pile = PileOn(world, tx, ty);
-        const U kind = pile != 0 ? world->piles[pile].good : 0;
+        const U kind = pile != 0 ? Value(world->piles[pile].good) : 0;
         const bool convertible =
             pile != 0 && (kind == static_cast<U>(g_convertGoodsFrom[race]) ||
                           (static_cast<Race>(race) == Race::Amazon && kind == Value(Good::Gems)));
@@ -279,7 +279,7 @@ void __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U
 void __fastcall CGameData_SpellGodlyGoods(CGameData* world, void*, U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
                                      Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
-    const std::int32_t race = world->players[player].race;
+    const std::int32_t race = Value(world->players[player].race);
     U spell = 0;
     if (!SpellOfRace(race, kSpells, kGodlyAssertLine, spell)) {
         return;
@@ -461,7 +461,7 @@ void SetUpGoodsWorld(test::Context& ctx, test::WorldPair& worlds) {
     }
     for (U n = 0; n <= kTestPiles; ++n) {
         Pile& p = w->piles[n];
-        p.good = kTestGoods[rng.Below(sizeof(kTestGoods))];
+        p.good = static_cast<Good>(kTestGoods[rng.Below(sizeof(kTestGoods))]);
         p.amount = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0 : 1 + rng.Below(8));
         p.x = static_cast<std::uint16_t>(rng.Below(size));
         p.y = static_cast<std::uint16_t>(rng.Below(size));
@@ -472,7 +472,7 @@ void SetUpGoodsWorld(test::Context& ctx, test::WorldPair& worlds) {
     }
     for (U p = 0; p < layout::kPlayers; ++p) {
         layout::Player& player = w->players[p];
-        player.race = static_cast<std::int32_t>(rng.Below(4));
+        player.race = static_cast<Race>(rng.Below(4));
         player.mana = static_cast<std::int32_t>(rng.Below(100));
         for (std::int32_t& m : player.spell_mana) {
             m = static_cast<std::int32_t>(rng.Below(60));
@@ -559,13 +559,13 @@ void CompareSpell4(test::Context& ctx, Spell4Fn originalFn, Spell4Fn candidate, 
 
 // Wrong: Egyptian GodlyGoods drops one unit less.
 U __fastcall WrongSpellGodlyGoods(CGameData* world, void*, U player, U x, U y) {
-    const bool egyptian = world->players[player].race == Value(Race::Egyptian);
+    const bool egyptian = world->players[player].race == Race::Egyptian;
     if (egyptian) {
-        world->players[player].race = Value(Race::Roman);
+        world->players[player].race = Race::Roman;
     }
     CGameData_SpellGodlyGoods(world, nullptr, player, x, y);
     if (egyptian) {
-        world->players[player].race = Value(Race::Egyptian);
+        world->players[player].race = Race::Egyptian;
     }
     return 0;
 }

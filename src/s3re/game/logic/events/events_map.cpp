@@ -43,7 +43,6 @@
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
@@ -107,8 +106,6 @@ constexpr std::uint8_t kCommandSize = 12;
 constexpr std::int32_t kRightClickSteps = 15;
 constexpr std::int32_t kRightClickStepsEdgeScroll = 50;
 constexpr std::int32_t kScrollAtEdges = 1;
-constexpr std::uint8_t kSettlerType23 = 0x17;  // a unit that can't attack allies (the message 0x80174)
-constexpr std::uint8_t kSettlerPriest = 0x24;  // casts the spells
 constexpr std::uint32_t kTextAlliedTile = Tooltip(0x174);  // text 0x80174 (group 8)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
@@ -224,7 +221,7 @@ void SetWorkArea(Run& run) {
         return;
     }
     // 0x5332b9: the buildings with a work area.
-    switch (TypeOf(building)) {
+    switch (building.art) {
     case BuildingType::Woodcutter:
     case BuildingType::Waterworks:
     case BuildingType::Vineyard:
@@ -256,7 +253,7 @@ void SetTradeRoutePoint(Run& run) {
     run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
-    if (building.owner != static_cast<std::uint32_t>(world->local_player) || (TypeOf(building) != BuildingType::Marketplace && TypeOf(building) != BuildingType::Harbour)) {
+    if (building.owner != static_cast<std::uint32_t>(world->local_player) || (building.art != BuildingType::Marketplace && building.art != BuildingType::Harbour)) {
         return;
     }
     Feedback(run, kFeedbackOrder);
@@ -278,7 +275,7 @@ void SetDock(Run& run, std::uint8_t type, std::uint32_t page, CommandId id) {
     CLogicThread* thread = run.thread;
     run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     if (!OwnSelectedBuilding(run) || DistanceToSelectedBuilding(run) >= kDockRange ||
-        BuildingAt(run.world(), g_selectedBuilding).art != type) {
+        Value(BuildingAt(run.world(), g_selectedBuilding).art) != type) {
         return;
     }
     Feedback(run, kFeedbackOrder);
@@ -302,12 +299,12 @@ void CastSpell(Run& run) {
     const std::uint16_t priest = GroupEntry(g_currentSettlerGroup, 0);
     CGameData* world = run.world();
     const Settler& settler = SettlerAt(world, priest);
-    if (settler.owner != static_cast<std::uint32_t>(world->local_player) || settler.art != kSettlerPriest) {
+    if (settler.owner != static_cast<std::uint32_t>(world->local_player) || settler.art != SettlerType::Mage) {
         return;
     }
     const std::uint32_t spell = static_cast<std::uint32_t>(world->ui_2d29c) - 1;
     const layout::Player& player = world->players[world->local_player];
-    const std::uint32_t number = g_raceSpells[player.race][spell];
+    const std::uint32_t number = g_raceSpells[Value(player.race)][spell];
     if (static_cast<std::uint32_t>(player.mana) < static_cast<std::uint32_t>(player.spell_mana[spell])) {
         return;
     }
@@ -498,7 +495,7 @@ void SelectBoxed(Run& run, Selection& selection, const Box& box) {
 void SelectSameClass(Run& run, Selection& selection, bool alt) {
     CGameData* world = run.world();
     const Settler& first = SettlerAt(world, GroupEntry(selection.group, 0));
-    const std::int32_t firstClass = g_settlerTypeClass[first.art];
+    const std::int32_t firstClass = g_settlerTypeClass[Value(first.art)];
     std::uint32_t low;
     std::uint32_t high;
     if (alt && firstClass <= 9) {
@@ -526,7 +523,7 @@ void SelectSameClass(Run& run, Selection& selection, bool alt) {
         if (settler.owner != static_cast<std::uint32_t>(world->local_player)) {
             continue;
         }
-        const auto cls = static_cast<std::uint32_t>(g_settlerTypeClass[settler.art]);
+        const auto cls = static_cast<std::uint32_t>(g_settlerTypeClass[Value(settler.art)]);
         if (cls < low || cls > high) {
             continue;
         }
@@ -556,7 +553,7 @@ void SelectBuildingOrNothing(Run& run) {
     const bool own = building.buildup == 0 &&
                      building.owner == static_cast<std::uint32_t>(world->local_player);
     using B = BuildingType;
-    const BuildingType type = TypeOf(building);
+    const BuildingType type = building.art;
     if (type == B::Marketplace && own) {
         world->ui_special_menu = static_cast<std::int32_t>(kPageMarketplace);
         thread->DrawBuildingRouteOverlay(g_selectedBuilding.get());
@@ -712,7 +709,7 @@ void ShowAlliedMessage(Run& run) {
 }
 
 // 0x534613: Ctrl: the attack, unless the target tile belongs to an ally
-// and the group has a unit of type 0x17.
+// and the group has a thief.
 void SendAttack(Run& run, std::int32_t group) {
     CGameData* world = run.world();
     const std::uint8_t owner =
@@ -722,7 +719,7 @@ void SendAttack(Run& run, std::int32_t group) {
         bool restricted = false;
         const std::int32_t count = GroupCount(group);
         for (std::int32_t i = 0; i < count && !restricted; ++i) {
-            if (SettlerAt(world, GroupEntry(group, i)).art == kSettlerType23) {
+            if (SettlerAt(world, GroupEntry(group, i)).art == SettlerType::Thief) {
                 restricted = true;
             }
         }

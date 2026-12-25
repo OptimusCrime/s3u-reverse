@@ -115,7 +115,6 @@
 #include "game/raw.h"
 #include "game/replacements.h"
 #include "game/settlers/settler_groups.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -140,7 +139,7 @@ using layout::Tile;
 
 using Job = SettlerJob;
 
-constexpr std::uint8_t kCatapult = Value(SettlerType::Catapult);
+constexpr SettlerType kCatapult = SettlerType::Catapult;
 // FindNearbyOwnCatapult looks at the offset table entries 1..36 (the
 // rings around the tile); PlaceSettlerNear at entries 0..999.
 constexpr std::uint32_t kRingEntriesFirst = 1;
@@ -222,7 +221,7 @@ std::uint32_t __fastcall CGameData_FindNearbyOwnCatapult(CGameData* world, void*
             continue;
         }
         last = TileAt(world, tx, ty).settler;
-        if (last != 0 && TypeOf(world->settlers[last]) == SettlerType::Catapult &&
+        if (last != 0 && world->settlers[last].art == SettlerType::Catapult &&
             world->settlers[last].owner == world->settlers[settler].owner) {
             break;
         }
@@ -404,7 +403,7 @@ using RemoveSettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, 
 // event. Probably used when a settler dies or changes job.
 void __fastcall CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
-    CGameData_QueueEvent(world, nullptr, kEventSettlerRemoved, settler, record.art, record.owner);
+    CGameData_QueueEvent(world, nullptr, kEventSettlerRemoved, settler, Value(record.art), record.owner);
     const std::uint32_t player = record.owner;
     SettlerGroups& groups = GlobalSettlerGroups();
     for (std::uint32_t list = 0; list < kListCount; ++list) {
@@ -468,7 +467,7 @@ std::uint32_t __fastcall CGameData_SendNearestWorkerToBuilding(CGameData* world,
 namespace {
 
 constexpr std::uint32_t kBuildingPiles = 6;
-constexpr std::uint8_t kFreePile = Value(Good::Empty);  // a ring pile without a goods type yet
+constexpr Good kFreePile = Good::Empty;  // a ring pile without a goods type yet
 // A building's output pile (PileKind::Output) is scored by distance only.
 // Score of other piles: 5 per unit more than (leaving + 1), plus the distance.
 constexpr std::uint32_t kScorePerUnit = 5;
@@ -491,7 +490,7 @@ void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std
             continue;
         }
         std::uint32_t score = TileDistance(record.x, record.y, p.x, p.y);
-        if (KindOf(p) != PileKind::Output) {
+        if (p.art != PileKind::Output) {
             // The original's 32-bit arithmetic: 0x7ffffffb * 2 = -10 (mod 2^32), so this is
             // 2 * (distance + 5 * (amount - leaving - 1)), compared unsigned.
             score = (amount * kScorePerUnit + score + (leaving + 1) * 0x7ffffffbu) * 2;
@@ -522,7 +521,7 @@ void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std
     // The last ring pile of these goods with room (units there plus units coming)...
     for (std::uint32_t k = 0; k < kBuildingPiles; ++k) {
         const Pile& p = world->piles[pile];
-        if (p.good == goods && static_cast<std::int32_t>((p.leaving >> 4) + p.amount) < kPileCapacity) {
+        if (Value(p.good) == goods && static_cast<std::int32_t>((p.leaving >> 4) + p.amount) < kPileCapacity) {
             target = pile;
         }
         pile = p.next;
@@ -539,7 +538,7 @@ void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std
         if (target == 0) {
             return;
         }
-        world->piles[target].good = static_cast<std::uint8_t>(goods);
+        world->piles[target].good = Truncated<Good>(goods);
     }
     world->piles[target].leaving += kOneUnitComing;
     CGameData_SetSettlerTarget(world, nullptr, carrier, from.x, from.y);
@@ -547,7 +546,7 @@ void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std
     s.job = Job::CarrierWalkToSourcePile;
     s.counter = 0;
     s.building = static_cast<std::uint16_t>(target);  // here: the destination pile
-    s.good = static_cast<std::uint8_t>(goods);
+    s.good = Truncated<Good>(goods);
 }
 
 using FetchGoodsFn = decltype(&CGameData_FetchGoodsToTradeBuilding);
@@ -661,7 +660,7 @@ void CompareFindNearby(test::Context& ctx, FindNearbyFn candidate, int cases) {
                 SetField(worlds, o->tiles[tx][ty].settler, other);
                 if (other != 0) {
                     SetField(worlds, o->settlers[other].art,
-                             ctx.rng().Chance(1, 6) ? kCatapult : static_cast<std::uint8_t>(ctx.rng().Below(0x40)));
+                             ctx.rng().Chance(1, 6) ? kCatapult : Truncated<SettlerType>(ctx.rng().Below(0x40)));
                     SetField(worlds, o->settlers[other].owner, ctx.rng().Below(3));
                 }
             }
@@ -1033,11 +1032,11 @@ namespace {
 // Wrong: ignores the kind (scores every pile by distance only).
 void __fastcall WrongFetchGoodsToTradeBuilding(CGameData* world, void* edx, std::uint32_t area, std::uint32_t building,
                                                std::uint32_t goods) {
-    std::vector<std::pair<std::uint32_t, std::uint8_t>> kinds;
+    std::vector<std::pair<std::uint32_t, PileKind>> kinds;
     for (std::uint32_t pile = world->areas[area].piles_by_goods[goods]; pile != 0 && kinds.size() < 64;
          pile = world->piles[pile].next) {
         kinds.emplace_back(pile, world->piles[pile].art);
-        world->piles[pile].art = 0xff;
+        world->piles[pile].art = PileKind::Output;
     }
     CGameData_FetchGoodsToTradeBuilding(world, edx, area, building, goods);
     for (auto it = kinds.rbegin(); it != kinds.rend(); ++it) {

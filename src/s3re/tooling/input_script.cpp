@@ -360,7 +360,7 @@ void LogBuildings(const game::CGameData* world) {
     for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
         if (!OwnBuilding(world, n)) continue;
         const game::layout::Building& b = world->buildings[n];
-        (b.buildup == 0 ? finished : sites)[b.art]++;
+        (b.buildup == 0 ? finished : sites)[game::Value(b.art)]++;
     }
     std::string text;
     for (int type = 0; type < 256; ++type) {
@@ -389,7 +389,7 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
         for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
             if (!OwnBuilding(world, n)) continue;
             const game::layout::Building& b = world->buildings[n];
-            if (b.art != type || (b.buildup != 0) != site || seen++ != wanted) continue;
+            if (game::Value(b.art) != type || (b.buildup != 0) != site || seen++ != wanted) continue;
             using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
             reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, b.x, b.y);
             g_script.target = n;

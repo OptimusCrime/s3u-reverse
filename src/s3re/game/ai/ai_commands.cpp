@@ -419,7 +419,7 @@ void __fastcall AI_SendChangeTransportOrder(const void* player, const void* area
 void __fastcall AI_SendCastSpell(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                           std::uint32_t priest, std::uint32_t slot, std::uint32_t x,
                                           std::uint32_t y) {
-    const std::uint32_t race = g_aiMapWorld.get()->settlers[priest].race;  // (not range-checked)
+    const std::uint32_t race = Value(g_aiMapWorld.get()->settlers[priest].race);  // (not range-checked)
     std::uint8_t* message = self->message;
     Header(message, CommandId::CastSpell, kLongCommand);
     message[4] = Low(player);
@@ -686,7 +686,7 @@ void SetUpWorld(test::Rng& rng, CGameData* world, const Inputs& in) {
     const std::uint16_t building = in.words[0];
     world->buildings[building].door_x = static_cast<std::uint16_t>(rng.Below(80));
     world->buildings[building].door_y = static_cast<std::uint16_t>(rng.Below(80));
-    world->settlers[in.values[1] % 32000].race = static_cast<std::uint8_t>(rng.Below(4));
+    world->settlers[in.values[1] % 32000].race = static_cast<Race>(rng.Below(4));
     for (std::uint32_t group = 0; group < kUnitGroups; ++group) {
         const std::uint32_t player = in.values[0] % 20;
         world->active_settler_counts[player][group] = rng.Chance(1, 4) ? 0 : static_cast<std::int32_t>(rng.Below(5));

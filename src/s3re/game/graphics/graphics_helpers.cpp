@@ -350,8 +350,8 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
             rb = candidate.putPixel(drawerB, nullptr, x, y, colour);
         } else {
             std::memcpy(b, a, sizeof(a));
-            drawerA->race_table = reinterpret_cast<const std::int32_t*>(a + 0x400);
-            drawerB->race_table = reinterpret_cast<const std::int32_t*>(b + 0x400);
+            drawerA->race_table = reinterpret_cast<const Race*>(a + 0x400);
+            drawerB->race_table = reinterpret_cast<const Race*>(b + 0x400);
             const std::uint32_t index = ctx.rng().Below(0x100);
             ra = original.entry204(drawerA, nullptr, index);
             rb = candidate.entry204(drawerB, nullptr, index);

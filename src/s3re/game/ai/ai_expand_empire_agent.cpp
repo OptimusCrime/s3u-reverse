@@ -399,7 +399,7 @@ void ExpandEmpireAgent::Run() {
     }
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
     const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
-    const std::uint16_t type = building->art;
+    const std::uint16_t type = Value(building->art);
     const std::uint32_t radius = S3RE_CALL(kTerritoryRadius, AI_TerritoryRadius)(&type);
     S3RE_CALL(kMakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders)(this, nullptr, building->x, building->y,
                                                                             radius);
@@ -533,7 +533,7 @@ struct ExpandScene {
     void RandomizeMap(test::Rng& rng) {
         const auto me = static_cast<std::uint8_t>(rng.Below(3));
         g_aiPlayerNumber = me;
-        world()->players[me].race = static_cast<std::int32_t>(rng.Below(4));
+        world()->players[me].race = static_cast<Race>(rng.Below(4));
         for (std::uint32_t bx = 0; bx < kTestGrid; ++bx) {
             for (std::uint32_t by = 0; by < kTestGrid; ++by) {
                 const auto area = static_cast<std::uint16_t>(rng.Chance(1, 8) ? 0 : 1 + rng.Below(4));
@@ -713,7 +713,7 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
         dataB = dataA;
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(20));
         rng.Fill(&building, sizeof(building));
-        building.art = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 15 + rng.Below(4) : rng.Below(60));
+        building.art = Truncated<BuildingType>(rng.Chance(3, 4) ? 15 + rng.Below(4) : rng.Below(60));
         msvc6::ObjectBytes<ExpandEmpireAgent> agentA{}, agentB{};
         rng.Fill(agentA.get(), sizeof(agentA));
         agentB = agentA;

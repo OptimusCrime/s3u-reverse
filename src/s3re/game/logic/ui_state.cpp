@@ -625,7 +625,7 @@ void CompareGroupMenu(test::Context& ctx, GroupMenuFn candidate, int cases) {
             const auto settlerOwner =
                 static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? localPlayer : ctx.rng().Below(4));
             worlds.Both([&](CGameData* w) {
-                w->settlers[settler].art = settlerType;
+                w->settlers[settler].art = static_cast<SettlerType>(settlerType);
                 w->settlers[settler].owner = settlerOwner;
             });
         }

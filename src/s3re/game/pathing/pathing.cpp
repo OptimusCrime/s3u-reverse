@@ -1452,7 +1452,7 @@ std::uint32_t __fastcall Pathing_FindPath(CGameData* world, void*, std::uint32_t
     s.sector_type = sector;
     constexpr std::int32_t kNoDirection = 1000;
     s.turn = settler.direction < kDirectionCount ? static_cast<std::int32_t>(settler.direction) : kNoDirection;
-    s.art_cost = g_settlerTypeTurnCost[settler.art];  // 1, or 2 for a few types
+    s.art_cost = g_settlerTypeTurnCost[Value(settler.art)];  // 1, or 2 for a few types
     if (!SameRegion(sector, TileAt(world, settler.x, settler.y), TileAt(world, settler.target_x, settler.target_y))) {
         return kPathNoWay;
     }
@@ -2144,7 +2144,7 @@ PathCase PreparePathCase(test::Context& ctx, test::WorldPair& worlds) {
         s.path_steps = steps;
         s.path_direction = direction;
         s.direction = facing;
-        s.art = art;
+        s.art = static_cast<SettlerType>(art);
         s.job = static_cast<SettlerJob>(job);
         Tile& here = w->tiles[x][y];
         here.walk_region = 0;
@@ -2176,7 +2176,7 @@ PathState BuildLineState(CGameData* world, std::uint32_t number, std::uint8_t ta
     s.wide_region = here.wide_region;
     s.sector_type = CGameData_SettlerGroup(world, nullptr, number);
     s.turn = settler.direction < 6 ? static_cast<std::int32_t>(settler.direction) : 1000;
-    s.art_cost = g_settlerTypeTurnCost[settler.art];
+    s.art_cost = g_settlerTypeTurnCost[Value(settler.art)];
     s.target_x = settler.target_x;
     s.target_y = settler.target_y;
     s.target_free = targetFree;

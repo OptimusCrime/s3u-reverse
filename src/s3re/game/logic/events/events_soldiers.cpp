@@ -34,7 +34,6 @@
 #include "game/globals.h"
 #include "game/settlers/settler_groups.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 
 namespace s3re::game::events {
 
@@ -165,7 +164,7 @@ void SpellButtons(Run& run) {
             RefreshUi(run);
             S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kSpellChosenLog, run.world()->ui_2d29c);
         } else {
-            const std::int32_t race = player.race;
+            const std::int32_t race = Value(player.race);
             if (race >= 0 && race < kRaces) {
                 run.thread->tooltip = Tooltip(kSpellTooltips[race][spell]);
             }
@@ -183,7 +182,7 @@ void MagePage(Run& run) {
     bool mage = false;
     if (GroupCount(g_currentSettlerGroup) == 1) {
         const auto& settler = world->settlers[GroupEntry(g_currentSettlerGroup, 0)];
-        if (settler.owner == world->local_player && TypeOf(settler) == SettlerType::Mage) {
+        if (settler.owner == world->local_player && settler.art == SettlerType::Mage) {
             mage = true;
         }
     }
@@ -211,7 +210,7 @@ void ShipPage(Run& run, SettlerType type, std::uint8_t command) {
     }
     for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         const std::uint16_t number = GroupEntry(g_currentSettlerGroup, i);
-        if (TypeOf(run.world()->settlers[number]) != type) {
+        if (run.world()->settlers[number].art != type) {
             continue;
         }
         Feedback(run, kFeedbackGroup);
@@ -242,7 +241,7 @@ void LoadShipPage(Run& run) {
     for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         Feedback(run, kFeedbackGroup);
         const std::uint16_t number = GroupEntry(g_currentSettlerGroup, i);
-        if (TypeOf(run.world()->settlers[number]) != SettlerType::Catapult) {
+        if (run.world()->settlers[number].art != SettlerType::Catapult) {
             continue;
         }
         CommandHeader(run, CommandId::LoadShip, 8);

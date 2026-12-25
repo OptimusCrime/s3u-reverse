@@ -262,8 +262,8 @@ void DisbandGroup(std::uint32_t player, std::uint32_t group) {
 
 // A swordsman or pikeman of any level: a group without one is disbanded
 // (jump table 0x592e34 / 0x592e3c over the types 5..35).
-bool IsMeleeSoldier(std::uint8_t type) {
-    switch (static_cast<SettlerType>(type)) {
+bool IsMeleeSoldier(SettlerType type) {
+    switch (type) {
     case SettlerType::Swordsman1:
     case SettlerType::Swordsman2:
     case SettlerType::Swordsman3:
@@ -649,7 +649,7 @@ void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx
             for (std::uint32_t k = 0; k < static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index)); ++k) {
                 const std::uint32_t member = ListMembers(g_aiMapWorld, index)[k];
                 OrderWord(self->settlers_with_orders, member) |= OrderMask(member);
-                if (g_aiMapWorld.get()->settlers[ListMembers(g_aiMapWorld, index)[k]].art ==
+                if (Value(g_aiMapWorld.get()->settlers[ListMembers(g_aiMapWorld, index)[k]].art) ==
                     Value(SettlerType::Mage)) {
                     ++mages;
                 }
@@ -842,7 +842,7 @@ void SetUpArmy(test::Rng& rng, CGameData* world) {
     }
     for (std::uint32_t settler = 1; settler < kTestSettlers; ++settler) {
         layout::Settler& record = world->settlers[settler];
-        record.art = static_cast<std::uint8_t>(rng.Chance(1, 2) ? rng.Below(48) : 5 + rng.Below(32));
+        record.art = Truncated<SettlerType>(rng.Chance(1, 2) ? rng.Below(48) : 5 + rng.Below(32));
         record.x = static_cast<std::uint16_t>(rng.Below(64));
         record.y = static_cast<std::uint16_t>(rng.Below(64));
         // chains of the settler lists: a later settler or the end
@@ -858,7 +858,7 @@ void SetUpArmy(test::Rng& rng, CGameData* world) {
     if (rng.Chance(2, 3)) {  // sparse groups make "no melee soldier" likely
         for (std::uint32_t settler = 1; settler < kTestSettlers; ++settler) {
             if (rng.Chance(9, 10)) {
-                world->settlers[settler].art = Value(SettlerType::Bowman1);
+                world->settlers[settler].art = SettlerType::Bowman1;
             }
         }
     }
@@ -877,7 +877,7 @@ void SetUpArmy(test::Rng& rng, CGameData* world) {
     for (std::uint32_t building = 1; building < kTestBuildings; ++building) {
         layout::Building& record = world->buildings[building];
         record.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-        record.art = kTypes[rng.Below(sizeof(kTypes))];
+        record.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         record.buildup = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 1 + rng.Below(200) : 0);
         record.x = static_cast<std::uint16_t>(rng.Below(64));
         record.y = static_cast<std::uint16_t>(rng.Below(64));
@@ -1028,8 +1028,8 @@ std::uint32_t __fastcall WrongDisbandWeakGroups(AiGroupOrders* self, void* /*edx
             const auto members = static_cast<std::uint32_t>(ListLength(world, index));
             bool melee = false;
             for (std::uint32_t k = 0; k < members && !melee; ++k) {
-                const std::uint8_t type = world->settlers[ListMembers(world, index)[k]].art;
-                melee = IsMeleeSoldier(type) || type == Value(SettlerType::Bowman1);
+                const SettlerType type = world->settlers[ListMembers(world, index)[k]].art;
+                melee = IsMeleeSoldier(type) || type == SettlerType::Bowman1;
             }
             if (members != 0 && !melee) {
                 DisbandGroup(player, group);

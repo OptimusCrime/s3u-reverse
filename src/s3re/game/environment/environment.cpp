@@ -55,7 +55,6 @@
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -238,7 +237,7 @@ void BuildingHit(CGameData* world, const Timer& e) {
 // Event type 6: a catapult (the seven-tile unit, settler type 41) hit.
 void CatapultHit(CGameData* world, const Timer& e) {
     Settler& s = world->settlers[e.params[0]];
-    if (TypeOf(s) == S::Catapult) {
+    if (s.art == S::Catapult) {
         const U damage = e.params[1];
         if (s.health >= damage) {
             s.health = static_cast<std::uint8_t>(s.health - damage);
@@ -269,7 +268,7 @@ void CatapultHit(CGameData* world, const Timer& e) {
 void ShipHit(CGameData* world, const Timer& e) {
     const U number = e.params[0];
     Settler& s = world->settlers[number];
-    if ((TypeOf(s) == S::TradeShip || TypeOf(s) == S::Ferry) && s.owner != kNobody) {
+    if ((s.art == S::TradeShip || s.art == S::Ferry) && s.owner != kNobody) {
         const U damage = e.params[1];
         if (s.health >= damage) {
             s.health = static_cast<std::uint8_t>(s.health - damage);
@@ -277,10 +276,10 @@ void ShipHit(CGameData* world, const Timer& e) {
         } else {
             DebugLog(texts::kShipSinks);
             // A ferry is not unlinked: its next link chains its passengers.
-            if (TypeOf(s) != S::Ferry) {
-                UnlinkSettler(world, s, s.art);
+            if (s.art != S::Ferry) {
+                UnlinkSettler(world, s, Value(s.art));
             }
-            if (TypeOf(s) == S::Ferry) {
+            if (s.art == S::Ferry) {
                 // The passengers' chain (next links) goes down with the ship.
                 U current = s.next;
                 while (current != 0) {
@@ -293,7 +292,7 @@ void ShipHit(CGameData* world, const Timer& e) {
                 }
                 s.passengers = 0;
             }
-            if (TypeOf(s) == S::TradeShip) {
+            if (s.art == S::TradeShip) {
                 // Cargo: up to four (good, count) pairs, counts in nibbles
                 // of +0x17 / +0x18, goods in the low bytes of +0x1c / +0x20.
                 const auto subtract = S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter);
@@ -399,7 +398,7 @@ void UpdateSoldierStrength(CGameData* world) {
     for (U p = 0; p < layout::kPlayers; ++p) {
         Player& player = world->players[p];
         const U base = kStrengthBase / (g_activePlayerCount + kStrengthDivisorOffset);
-        U value = RaceOf(player) == Race::Egyptian ? base + (sums[p] + extra[p] * 4) * 2 : base + sums[p] * 4;
+        U value = player.race == Race::Egyptian ? base + (sums[p] + extra[p] * 4) * 2 : base + sums[p] * 4;
         for (const U limit : kStrengthDampingSteps) {
             if (value > limit) {
                 value = ((value - limit) >> 1) + limit;
@@ -581,11 +580,11 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
     // carried away get a carrier.
     for (U n = Tick() & (kPileStride - 1); n <= world->pile_high_water; n += kPileStride) {
         const Pile& pile = world->piles[n];
-        if (KindOf(pile) != PileKind::Dropped) {
+        if (pile.art != PileKind::Dropped) {
             continue;
         }
         const Area& area = world->areas[TileAt(world, pile.x, pile.y).area];
-        if ((&area.settings5[0])[pile.good] == 1 && pile.amount > pile.leaving) {
+        if ((&area.settings5[0])[Value(pile.good)] == 1 && pile.amount > pile.leaving) {
             world->DispatchPileCarrier(n);
         }
     }
@@ -797,8 +796,8 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
     w->pile_high_water = rng.Below(1500);
     for (U p = 0; p <= w->pile_high_water; ++p) {
         Pile& pile = w->piles[p];
-        pile.art = rng.Chance(1, 2) ? 0xfe : static_cast<std::uint8_t>(rng.Next32());
-        pile.good = static_cast<std::uint8_t>(rng.Below(36));
+        pile.art = Truncated<PileKind>(rng.Chance(1, 2) ? 0xfe : static_cast<std::uint8_t>(rng.Next32()));
+        pile.good = static_cast<Good>(rng.Below(36));
         pile.x = static_cast<std::uint16_t>(rng.Below(span));
         pile.y = static_cast<std::uint16_t>(rng.Below(span));
         pile.next = 0;
@@ -823,7 +822,7 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
         }
     }
     for (U p = 0; p < layout::kPlayers; ++p) {
-        w->players[p].race = static_cast<std::int32_t>(rng.Below(5));
+        w->players[p].race = static_cast<Race>(rng.Below(5));
     }
     w->objectives_enabled = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 1 : 0);
     // Settler links stay inside the record array (the hit events follow them).
@@ -850,7 +849,7 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
             Settler& s = w->settlers[effect.params[0]];
             static constexpr std::uint8_t kArts[] = {Value(S::Catapult), Value(S::TradeShip), Value(S::Ferry),
                                                      Value(S::Digger)};
-            s.art = kArts[rng.Below(4)];
+            s.art = static_cast<SettlerType>(kArts[rng.Below(4)]);
             s.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(20));
             s.x = static_cast<std::uint16_t>(1 + rng.Below(span > 3 ? span - 2 : 1));
             s.y = static_cast<std::uint16_t>(1 + rng.Below(span > 3 ? span - 2 : 1));
@@ -864,7 +863,7 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
                 w->settlers[p].next = static_cast<std::uint16_t>(chain);
                 chain = p;
             }
-            s.next = static_cast<std::uint16_t>(s.art == Value(S::Ferry) ? chain : rng.Below(32000));
+            s.next = static_cast<std::uint16_t>(s.art == S::Ferry ? chain : rng.Below(32000));
         }
     }
     // Reveal points.
@@ -916,14 +915,14 @@ void CompareEnvironment(test::Context& ctx, UpdateFn candidate, int cases) {
 void __fastcall WrongUpdateEnvironment(CGameData* world, void*) {
     std::int32_t races[layout::kPlayers];
     for (U p = 0; p < layout::kPlayers; ++p) {
-        races[p] = world->players[p].race;
+        races[p] = Value(world->players[p].race);
         if (races[p] == Value(Race::Egyptian)) {
-            world->players[p].race = Value(Race::Roman);
+            world->players[p].race = Race::Roman;
         }
     }
     CGameData_UpdateEnvironment(world, nullptr);
     for (U p = 0; p < layout::kPlayers; ++p) {
-        world->players[p].race = races[p];
+        world->players[p].race = static_cast<Race>(races[p]);
     }
 }
 

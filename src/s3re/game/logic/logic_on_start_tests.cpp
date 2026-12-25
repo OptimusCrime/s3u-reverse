@@ -341,7 +341,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
     std::memset(world->player_races, 0, sizeof(world->player_races));
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         world->players[i].map_revealed = c.revealed[i];
-        world->players[i].race = static_cast<std::int32_t>(i % 4);
+        world->players[i].race = static_cast<Race>(i % 4);
         thread->computer_players[i] = test::AnyPointer(kFakeComputer + i);
     }
     world->local_player = c.localPlayer;

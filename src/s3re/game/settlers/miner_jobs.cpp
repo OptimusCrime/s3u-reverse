@@ -58,7 +58,6 @@
 #include "game/enums/resources.h"
 #include "game/globals.h"
 #include "game/replacements.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -174,7 +173,7 @@ void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t se
     // The input slots in the order the miner tries them, and the dig job.
     std::uint8_t slots[3] = {0, 0, 0};
     Job digJob = Job::New;
-    switch (TypeOf(world->buildings[miner.building])) {
+    switch (world->buildings[miner.building].art) {
     case B::CoalMine: slots[0] = 3; slots[1] = 2; slots[2] = 1; digJob = Job::MinerDigCoalMine; break;
     case B::GoldMine: slots[0] = 1; slots[1] = 3; slots[2] = 2; digJob = Job::MinerDigGoldMine; break;
     case B::IronMine: slots[0] = 2; slots[1] = 1; slots[2] = 3; digJob = Job::MinerDigIronMine; break;
@@ -189,7 +188,7 @@ void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t se
     const std::uint32_t building = miner.building;
     if (miner.food == 0) {
         for (std::uint32_t k = 0; k < 3; ++k) {
-            if (k == 2 && IsSulfurMine(TypeOf(world->buildings[miner.building]))) {
+            if (k == 2 && IsSulfurMine(world->buildings[miner.building].art)) {
                 break;  // these mines have only two kinds of food
             }
             auto current = [&] { return k == 0 ? building : std::uint32_t{miner.building}; };
@@ -202,7 +201,7 @@ void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t se
             CGameData_PileIncAmountLeaving(world, nullptr, pile);
             CGameData_TakeGoodFromPile(world, nullptr, SlotPile(world->buildings[current()], slots[k]));
             const std::uint32_t taken = SlotPile(world->buildings[current()], slots[k]);
-            CGameData_SubtractPlayerCounter(world, nullptr, miner.owner, world->piles[taken].good, 1);
+            CGameData_SubtractPlayerCounter(world, nullptr, miner.owner, Value(world->piles[taken].good), 1);
             miner.food = static_cast<std::uint8_t>(miner.food + (k == 0 ? kFirstChoiceFood : kOtherFood));
             if (world->players[miner.owner].active == kComputerPlayer) {
                 miner.food = static_cast<std::uint8_t>(miner.food + kComputerExtraFood);
@@ -230,7 +229,7 @@ void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t set
     // a failed / successful dig. Other building types leave all but the kind
     // as the original's uninitialized stack (not reproduced; only mines call it).
     std::uint32_t kind = 0, failJob = 0, failAnimation = 0, foundJob = 0, foundAnimation = 0;
-    switch (TypeOf(world->buildings[miner.building])) {
+    switch (world->buildings[miner.building].art) {
     case B::CoalMine:
         kind = kResourceCoal;
         failJob = Value(Job::MinerFoundNothingCoalMine), failAnimation = 94;
@@ -309,7 +308,7 @@ void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t set
     }
     ++world->buildings[miner.building].work_x;
     ++Tally(miner.owner).ore_found;
-    if (kind == kResourceGems && world->players[miner.owner].race == Value(Race::Egyptian)) {
+    if (kind == kResourceGems && world->players[miner.owner].race == Race::Egyptian) {
         Tally(miner.owner).points += kGemPointsForEgyptians;
     }
     TileAtOffset(world, TileOffset(miner.x, miner.y)).settler = static_cast<std::uint16_t>(settler);
@@ -324,7 +323,7 @@ S3RE_HOOK(0x004fa220, CGameData_MinerJobDig, decltype(&CGameData_MinerJobDig), O
 // gold, stone, sulphur...); he disappears from the map while inside.
 void __fastcall CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t settler) {
     layout::Settler& miner = world->settlers[settler];
-    switch (TypeOf(world->buildings[miner.building])) {
+    switch (world->buildings[miner.building].art) {
     case B::CoalMine: miner.job = Job::MinerEatCoalMine; break;
     case B::GoldMine: miner.job = Job::MinerEatGoldMine; break;
     case B::IronMine: miner.job = Job::MinerEatIronMine; break;
@@ -402,7 +401,7 @@ std::uint32_t __fastcall WrongMinerJobEnter(CGameData* world, void* edx, std::ui
     CGameData_MinerJobEnter(world, edx, settler);
     const std::uint32_t result = 0;
     layout::Settler& s = world->settlers[settler];
-    if (TypeOf(world->buildings[s.building]) == B::AmazonSulfurMine) {
+    if (world->buildings[s.building].art == B::AmazonSulfurMine) {
         s.job = Job::MinerEatGemMine;
     }
     return result;
@@ -425,7 +424,7 @@ void CompareMinerJobEnter(test::Context& ctx, SettlerFn candidate, int cases) {
             w->settlers[settler].building = static_cast<std::uint16_t>(building);
             w->settlers[settler].x = x;
             w->settlers[settler].y = y;
-            w->buildings[building].art = art;
+            w->buildings[building].art = static_cast<BuildingType>(art);
         });
         Original_CGameData_MinerJobEnter(worlds.original(), nullptr, settler);
         candidate(worlds.ours(), nullptr, settler);
@@ -498,11 +497,11 @@ void CompareMinerJob(test::Context& ctx, SettlerFn original, SettlerFn candidate
             s.y = static_cast<std::uint16_t>(by + 1);
             s.food = food;
             layout::Building& b = w->buildings[building];
-            b.art = art;
+            b.art = static_cast<BuildingType>(art);
             b.x = static_cast<std::uint16_t>(bx);
             b.y = static_cast<std::uint16_t>(by);
             w->players[owner].active = static_cast<std::int32_t>(1 + (owner & 1));
-            w->players[owner].race = static_cast<std::int32_t>(owner >> 1);
+            w->players[owner].race = static_cast<Race>(owner >> 1);
         });
         if (dig) {
             // Resources around the mine: mostly the mine's kind.
@@ -528,8 +527,8 @@ void CompareMinerJob(test::Context& ctx, SettlerFn original, SettlerFn candidate
                 worlds.Both([&](CGameData* w) {
                     w->buildings[building].piles[k] = pile;
                     w->piles[pile].amount = amount;
-                    w->piles[pile].art = kind;
-                    w->piles[pile].good = static_cast<std::uint8_t>(1 + k);
+                    w->piles[pile].art = static_cast<PileKind>(kind);
+                    w->piles[pile].good = Truncated<Good>(1 + k);
                 });
             }
             const auto out = static_cast<std::uint16_t>(1 + ctx.rng().Below(0x3ff));

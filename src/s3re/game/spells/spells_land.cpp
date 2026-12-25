@@ -928,7 +928,7 @@ void SetUpLandWorld(test::Context& ctx, test::WorldPair& worlds) {
     }
     for (U p = 0; p < layout::kPlayers; ++p) {
         layout::Player& player = w->players[p];
-        player.race = static_cast<std::int32_t>(rng.Below(4));
+        player.race = static_cast<Race>(rng.Below(4));
         player.mana = static_cast<std::int32_t>(rng.Below(100));
         for (auto& needed : player.spell_mana) {
             needed = static_cast<std::int32_t>(rng.Below(60));

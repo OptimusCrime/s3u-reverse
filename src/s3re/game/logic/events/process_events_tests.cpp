@@ -202,7 +202,7 @@ void PrepareWorld(test::Rng& rng, CGameData* w, std::uint32_t seed) {
     }
     for (auto& player : w->players) {
         player.active = static_cast<std::int32_t>(r.Below(2));
-        player.race = static_cast<std::int32_t>(r.Below(4));
+        player.race = static_cast<Race>(r.Below(4));
         player.team = static_cast<std::int32_t>(r.Below(3));
         player.mana = static_cast<std::int32_t>(r.Below(80));
         for (auto& cost : player.spell_mana) {
@@ -212,7 +212,7 @@ void PrepareWorld(test::Rng& rng, CGameData* w, std::uint32_t seed) {
     for (std::uint32_t n = 0; n <= kSettlers; ++n) {
         layout::Settler& s = w->settlers[n];
         s.owner = static_cast<std::uint8_t>(r.Chance(4, 5) ? w->local_player : r.Below(4));
-        s.art = static_cast<std::uint8_t>(Pick(r, {0x24, 0x17, 1, 2, 5, 10, 11, 20, r.Below(0x30)}));
+        s.art = Truncated<SettlerType>(Pick(r, {0x24, 0x17, 1, 2, 5, 10, 11, 20, r.Below(0x30)}));
         s.health = static_cast<std::uint8_t>(r.Below(3));
         s.x = static_cast<std::uint16_t>(20 + r.Below(80));
         s.y = static_cast<std::uint16_t>(20 + r.Below(80));
@@ -224,7 +224,7 @@ void PrepareWorld(test::Rng& rng, CGameData* w, std::uint32_t seed) {
         b.y = static_cast<std::uint16_t>(20 + r.Below(80));
         b.door_x = static_cast<std::uint16_t>(20 + r.Below(80));
         b.door_y = static_cast<std::uint16_t>(20 + r.Below(80));
-        b.art = static_cast<std::uint8_t>(Pick(r, {1, 2, 3, 5, 0x0e, 0x1f, 0x20, 0x21, 0x22, 0x24, 0x33, r.Below(60)}));
+        b.art = Truncated<BuildingType>(Pick(r, {1, 2, 3, 5, 0x0e, 0x1f, 0x20, 0x21, 0x22, 0x24, 0x33, r.Below(60)}));
         b.buildup = static_cast<std::uint8_t>(r.Chance(1, 5));
     }
     for (std::uint32_t x = 0; x < kMapSize; ++x) {

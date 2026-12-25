@@ -153,7 +153,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -439,16 +438,16 @@ void __fastcall CGameData_InitArea(CGameData* world, void*, std::uint32_t area, 
     StoreAll(r, kAreaDefaults);
     // The race (player record +0x4) is read again for each check.
     const layout::Player& owner = world->players[player];
-    if (RaceOf(owner) == Race::Roman) {
+    if (owner.race == Race::Roman) {
         StoreAll(r, kRace0Defaults);
     }
-    if (RaceOf(owner) == Race::Egyptian) {
+    if (owner.race == Race::Egyptian) {
         StoreAll(r, kRace1Defaults);
     }
-    if (RaceOf(owner) == Race::Asian) {
+    if (owner.race == Race::Asian) {
         StoreAll(r, kRace2Defaults);
     }
-    if (RaceOf(owner) == Race::Amazon) {
+    if (owner.race == Race::Amazon) {
         StoreAll(r, kRace3Defaults);
     }
 }
@@ -756,8 +755,8 @@ using B = BuildingType;
 
 // Building::workshop.extra_tiles (+0x20) once the extra tiles are taken.
 constexpr std::uint8_t kExtraDone = 0xfe;
-constexpr std::uint8_t kShipyard = Value(B::Shipyard);
-constexpr std::uint8_t kCastle = Value(B::Castle);
+constexpr BuildingType kShipyard = B::Shipyard;
+constexpr BuildingType kCastle = B::Castle;
 
 // Building::workshop.state: the high nibble is the state.
 constexpr std::uint8_t kStateMask = 0xf0;
@@ -772,12 +771,12 @@ constexpr std::uint8_t kGone = 0xff;                 // Settler::owner of a remo
 // the centre of its seven extra tiles, for the four building types that
 // have them (the war machine workshops and the large gong: the seven tiles
 // where the machine they make stands); nullptr for other types.
-const std::int32_t* ExtraTilesOffset(std::uint8_t type) {
+const std::int32_t* ExtraTilesOffset(BuildingType type) {
     switch (type) {
-        case Value(B::CatapultWorkshop): return g_extraTilesCentre[0];
-        case Value(B::BallistaWorkshop): return g_extraTilesCentre[1];
-        case Value(B::CannonWorkshop): return g_extraTilesCentre[2];
-        case Value(B::LargeGong): return g_extraTilesCentre[3];
+        case B::CatapultWorkshop: return g_extraTilesCentre[0];
+        case B::BallistaWorkshop: return g_extraTilesCentre[1];
+        case B::CannonWorkshop: return g_extraTilesCentre[2];
+        case B::LargeGong: return g_extraTilesCentre[3];
         default: return nullptr;
     }
 }
@@ -803,7 +802,7 @@ void __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::u
     if (record.workshop.extra_tiles == kExtraDone) {
         return;
     }
-    const std::uint8_t type = record.art;
+    const BuildingType type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
         if ((record.workshop.state & kStateMask) == kStateMachineWaiting) {
             if (record.unk36 <= kMaxUnk36ForDone) {
@@ -813,7 +812,7 @@ void __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::u
         }
         const std::uint32_t cx = record.x + static_cast<std::uint32_t>(offset[0]);
         const std::uint32_t cy = record.y + static_cast<std::uint32_t>(offset[1]);
-        if (type == Value(B::LargeGong)) {
+        if (type == B::LargeGong) {
             GameDebugLog(texts::kCentreXY, cx, cy);
         }
         for (const auto& step : kExtraTiles) {
@@ -864,7 +863,7 @@ void __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::u
 // seven extra tiles again, or for a shipyard removes the ship standing on its ship tile.
 void __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
     const Building& record = world->buildings[building];
-    const std::uint8_t type = record.art;
+    const BuildingType type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
         // (The original also compares the state's high nibble with 0x14, which never matches.)
         const std::uint32_t cx = record.x + static_cast<std::uint32_t>(offset[0]);
@@ -895,7 +894,7 @@ void __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*) {
         const Building& record = world->buildings[building];
         if (record.art == kCastle) {
             const std::uint32_t player = record.owner;
-            const Race race = RaceOf(world->players[player]);
+            const Race race = world->players[player].race;
             const std::uint32_t x = record.x;
             const std::uint32_t y = record.y;
             if (race == Race::Roman) {
@@ -1072,7 +1071,7 @@ void SetUpAreaMap(test::Context& ctx, test::WorldPair& worlds, std::uint32_t siz
     for (std::uint32_t player = 0; player < 20; ++player) {
         const std::int32_t race = ctx.rng().Chance(1, 10) ? static_cast<std::int32_t>(ctx.rng().Next32())
                                                           : static_cast<std::int32_t>(ctx.rng().Below(4));
-        worlds.Both([&](CGameData* w) { w->players[player].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
     }
     const std::uint32_t highWater = ctx.rng().Below(kTestAreas + 2);
     worlds.Both([&](CGameData* w) { w->area_high_water = highWater; });
@@ -1145,7 +1144,7 @@ void SetUpWord16Regions(test::Context& ctx, test::WorldPair& worlds, std::uint32
 // Wrong: Egyptians get the Romans' defaults.
 void __fastcall WrongInitArea(CGameData* world, void* edx, std::uint32_t area, std::uint32_t player) {
     CGameData_InitArea(world, edx, area, player);
-    if (RaceOf(world->players[player]) == Race::Egyptian) {
+    if (world->players[player].race == Race::Egyptian) {
         StoreAll(world->areas[area], kRace0Defaults);
     }
 }
@@ -1158,7 +1157,7 @@ void CompareInitArea(test::Context& ctx, InitAreaFn candidate, int cases) {
         const std::uint32_t player = ctx.rng().Chance(1, 10) ? ctx.rng().Below(256) : ctx.rng().Below(20);
         const std::int32_t race = ctx.rng().Chance(1, 8) ? static_cast<std::int32_t>(ctx.rng().Next32())
                                                          : static_cast<std::int32_t>(ctx.rng().Below(5));
-        worlds.Both([&](CGameData* w) { w->players[player].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
         Original_CGameData_InitArea(worlds.original(), nullptr, area, player);
         candidate(worlds.ours(), nullptr, area, player);
         if ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx)) {
@@ -1198,7 +1197,7 @@ void CompareAllocArea(test::Context& ctx, AllocAreaFn candidate, int cases) {
         worlds.Both([&](CGameData* w) { w->area_high_water = highWater; });
         const std::uint32_t player = ctx.rng().Below(20);
         const auto race = static_cast<std::int32_t>(ctx.rng().Below(4));
-        worlds.Both([&](CGameData* w) { w->players[player].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
         const std::uint32_t expected = Original_CGameData_AllocArea(worlds.original(), nullptr, player);
         const std::uint32_t actual = candidate(worlds.ours(), nullptr, player);
         if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 16 == 15 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
@@ -1390,7 +1389,7 @@ void CompareSetOwnerOfFreeTile(test::Context& ctx, SetOwnerFn candidate, int cas
             const auto good = static_cast<std::uint8_t>(ctx.rng().Below(36));
             const auto amount = static_cast<std::uint8_t>(ctx.rng().Below(9));
             worlds.Both([&](CGameData* w) {
-                w->piles[pile].good = good;
+                w->piles[pile].good = static_cast<Good>(good);
                 w->piles[pile].amount = amount;
             });
         }
@@ -1615,7 +1614,7 @@ std::uint32_t SetUpExtraTilesMap(test::Context& ctx, test::WorldPair& worlds, st
             if (occupant != 0) {
                 const auto art = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? Value(SettlerType::Catapult)
                                                                                  : ctx.rng().Below(0x50));
-                worlds.Both([&](CGameData* w) { w->settlers[occupant].art = art; });
+                worlds.Both([&](CGameData* w) { w->settlers[occupant].art = Truncated<SettlerType>(art); });
             }
         }
     }
@@ -1630,12 +1629,10 @@ std::uint32_t SetUpExtraTilesMap(test::Context& ctx, test::WorldPair& worlds, st
 std::uint32_t SetUpExtraTilesBuilding(test::Context& ctx, test::WorldPair& worlds, std::uint32_t size, bool unset) {
     const std::uint32_t building = 1 + ctx.rng().Below(kTestBuildings);
     auto record = [&](CGameData* w) -> Building& { return w->buildings[building]; };
-    static constexpr std::uint8_t kTypes[] = {Value(B::CatapultWorkshop), Value(B::BallistaWorkshop),
-                                              Value(B::CannonWorkshop),   Value(B::LargeGong),
-                                              kShipyard,                  kShipyard,
-                                              kShipyard,                  kCastle};
-    const std::uint8_t type =
-        ctx.rng().Chance(1, 10) ? static_cast<std::uint8_t>(ctx.rng().Below(256)) : kTypes[ctx.rng().Below(sizeof(kTypes))];
+    static constexpr B kTypes[] = {B::CatapultWorkshop, B::BallistaWorkshop, B::CannonWorkshop, B::LargeGong,
+                                   kShipyard,           kShipyard,           kShipyard,         kCastle};
+    const B type =
+        ctx.rng().Chance(1, 10) ? Truncated<B>(ctx.rng().Below(256)) : kTypes[ctx.rng().Below(sizeof(kTypes))];
     const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(20));
     const auto extraTiles = static_cast<std::uint8_t>(ctx.rng().Chance(1, 8) ? kExtraDone : ctx.rng().Below(0xfe));
     static constexpr std::uint8_t kStates[] = {0x20, 0x30, 0x40, 0x00, 0x30, 0x40, 0x50};
@@ -1705,10 +1702,10 @@ std::uint32_t __fastcall WrongTakeBuildingExtraTiles(CGameData* world, void* edx
 
 // Wrong: the ballista workshop has no extra tiles.
 std::uint32_t __fastcall WrongReleaseBuildingExtraTiles(CGameData* world, void* edx, std::uint32_t building) {
-    std::uint8_t& type = world->buildings[building].art;
-    const std::uint8_t saved = type;
-    if (type == Value(B::BallistaWorkshop)) {
-        type = Value(B::SmallPagoda);
+    B& type = world->buildings[building].art;
+    const B saved = type;
+    if (type == B::BallistaWorkshop) {
+        type = B::SmallPagoda;
     }
     CGameData_ReleaseBuildingExtraTiles(world, edx, building);
     const std::uint32_t result = 0;
@@ -1739,7 +1736,7 @@ void CompareExtraTiles(test::Context& ctx, Fn original, Fn candidate, int cases,
         if (!S3RE_EXPECT_EQ(expected, actual) || !S3RE_EXPECT(expectedLogs == actualLogs) ||
             ((i % 4 == 3 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 3 before it): building %u type 0x%x map %u", i,
-                     building, worlds.original()->buildings[building].art, size);
+                     building, Value(worlds.original()->buildings[building].art), size);
             return;
         }
     }
@@ -1751,7 +1748,7 @@ std::uint32_t __fastcall WrongUnblockCastleTiles(CGameData* world, void* edx) {
     for (std::uint32_t building = 1; building <= world->building_high_water; ++building) {
         const Building& record = world->buildings[building];
         if (record.art == kCastle) {
-            const Race race = RaceOf(world->players[record.owner]);
+            const Race race = world->players[record.owner].race;
             if (race == Race::Roman || race == Race::Egyptian) {
                 CGameData_UnblockTile(world, edx, record.x - 2u, record.y + 3u);
             }
@@ -1770,7 +1767,7 @@ void CompareUnblockCastleTiles(test::Context& ctx, WorldFn candidate, int cases)
         const std::uint32_t count = ctx.rng().Chance(1, 10) ? 0 : 1 + ctx.rng().Below(5);
         worlds.Both([&](CGameData* w) { w->building_high_water = count; });
         for (std::uint32_t building = 1; building <= count; ++building) {
-            const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(2, 3) ? kCastle : ctx.rng().Below(0x40));
+            const B type = ctx.rng().Chance(2, 3) ? kCastle : Truncated<B>(ctx.rng().Below(0x40));
             const std::uint32_t player = ctx.rng().Below(20);
             const auto race =
                 static_cast<std::int32_t>(ctx.rng().Chance(1, 6) ? ctx.rng().Below(4) : ctx.rng().Below(2));
@@ -1780,7 +1777,7 @@ void CompareUnblockCastleTiles(test::Context& ctx, WorldFn candidate, int cases)
                 Building& record = w->buildings[building];
                 record.art = type;
                 record.owner = static_cast<std::uint8_t>(player);
-                w->players[player].race = race;
+                w->players[player].race = static_cast<Race>(race);
                 record.x = static_cast<std::uint16_t>(x);
                 record.y = static_cast<std::uint16_t>(y);
             });

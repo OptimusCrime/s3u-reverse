@@ -649,7 +649,7 @@ void CompareSiteLists(test::Context& ctx, const SiteListFns& ours, int cases, in
             SetUpMap(rng, world, cells);
         }
         for (layout::Player& p : world->players) {
-            p.race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
+            p.race = static_cast<Race>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
         }
         TestLand a(cells), b(cells);
         a.land.width = b.land.width = rng.Chance(1, 10) ? rng.Below(kGridSide + 1) : kGridSide;

@@ -109,7 +109,7 @@ std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* s
     for (std::uint32_t id = 1; id < world->building_high_water + 1; ++id) {
         const layout::Building& building = world->buildings[id];
         if (building.owner < kPlayers && building.buildup == 0) {
-            ++counts[building.owner * kBuildingTypeCount + building.art];
+            ++counts[building.owner * kBuildingTypeCount + Value(building.art)];
             world = g_aiMapWorld;
         }
     }
@@ -273,7 +273,7 @@ void FillWorld(test::Rng& rng, test::WorldPair& worlds, std::uint32_t mapSize) {
         const auto buildup = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Below(256) : 0);
         worlds.Both([&](CGameData* w) {
             w->buildings[id].owner = owner;
-            w->buildings[id].art = art;
+            w->buildings[id].art = static_cast<BuildingType>(art);
             w->buildings[id].buildup = buildup;
         });
     }
@@ -429,7 +429,7 @@ std::uint32_t __fastcall WrongCountBuildings(s3re::game::ai::AiAgentData* self, 
     for (std::uint32_t id = 1; id <= world->building_high_water; ++id) {
         const layout::Building& building = world->buildings[id];
         if (building.owner < kPlayers) {
-            ++counts[building.owner * kBuildingTypeCount + building.art];
+            ++counts[building.owner * kBuildingTypeCount + Value(building.art)];
         }
     }
     census->unk002 = 1;

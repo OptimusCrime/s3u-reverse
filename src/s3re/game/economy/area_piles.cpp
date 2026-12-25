@@ -78,7 +78,6 @@
 #include "game/enums/piles.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -114,7 +113,7 @@ Tile& TileOf(CGameData* world, const Pile& pile) {
 // Output and dropped piles are the ones that leave their goods list while
 // every unit on them is spoken for.
 bool LeavesListWhenReserved(const Pile& pile) {
-    return KindOf(pile) == PileKind::Output || KindOf(pile) == PileKind::Dropped;
+    return pile.art == PileKind::Output || pile.art == PileKind::Dropped;
 }
 
 // Puts `pile` at the head of the list whose head word is `head`, in the
@@ -144,10 +143,10 @@ void __fastcall CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32
     const std::uint32_t area = tile.area;
     GameDebugLog(texts::kPileTaken, pile, area);
     const Pile& p = world->piles[pile];
-    CGameData_AddPlayerCounter(world, nullptr, tile.owner, p.good, p.amount);
+    CGameData_AddPlayerCounter(world, nullptr, tile.owner, Value(p.good), p.amount);
     // The original reads the goods byte again for the head's second access;
     // nothing in between can change it, so one reference serves both.
-    PushFront(world, pile, world->areas[area].piles_by_goods[p.good]);
+    PushFront(world, pile, world->areas[area].piles_by_goods[Value(p.good)]);
 }
 
 S3RE_HOOK(0x005051b0, CGameData_AddTilePileToArea, decltype(&CGameData_AddTilePileToArea), Original_CGameData_AddTilePileToArea,
@@ -161,24 +160,24 @@ void __fastcall CGameData_AddGoodsToPile(CGameData* world, void*, std::uint32_t 
         GameDebugLog(texts::kPileDetails, pile, kind, static_cast<std::uint32_t>(p.good), static_cast<std::uint32_t>(p.x),
                      static_cast<std::uint32_t>(p.y));
     };
-    if (KindOf(p) == PileKind::Storehouse && p.coming == 0) {
+    if (p.art == PileKind::Storehouse && p.coming == 0) {
         log(Value(PileKind::Storehouse));
     }
-    if (KindOf(p) == PileKind::Dropped) {
+    if (p.art == PileKind::Dropped) {
         log(Value(PileKind::Dropped));
     }
-    if (KindOf(p) == PileKind::Output) {
+    if (p.art == PileKind::Output) {
         if (p.amount == p.leaving) {
             // Everything was spoken for, so the pile was out of its list:
             // with the new unit it is listed again.
             const std::uint32_t area = TileOf(world, p).area;
-            PushFront(world, pile, world->areas[area].piles_by_goods[p.good]);
+            PushFront(world, pile, world->areas[area].piles_by_goods[Value(p.good)]);
         }
     }
     p.coming = static_cast<std::uint8_t>(p.coming - 1);
     p.amount = static_cast<std::uint8_t>(p.amount + 1);
     if (p.amount > kPileCapacity) {
-        log(p.art);
+        log(Value(p.art));
     }
 }
 
@@ -242,7 +241,7 @@ void __fastcall CGameData_PileIncAmountLeaving(CGameData* world, void*, std::uin
     if (previous != 0) {
         world->piles[previous].next = static_cast<std::uint16_t>(next);
     } else {
-        world->areas[area].piles_by_goods[p.good] = static_cast<std::uint16_t>(next);
+        world->areas[area].piles_by_goods[Value(p.good)] = static_cast<std::uint16_t>(next);
     }
     if (next != 0) {
         world->piles[next].prev = static_cast<std::uint16_t>(previous);
@@ -268,7 +267,7 @@ void __fastcall CGameData_PileDecAmountComing(CGameData* world, void*, std::uint
 // cleared (probably freeing the record).
 void __fastcall CGameData_RemovePileFromTile(CGameData* world, void*, std::uint32_t pile) {
     TileOf(world, world->piles[pile]).object_number = 0;
-    world->piles[pile].good = Value(Good::Nothing);  // a free pile record
+    world->piles[pile].good = Good::Nothing;  // a free pile record
 }
 
 S3RE_HOOK(0x00505bc0, CGameData_PileIncAmountComing, decltype(&CGameData_PileIncAmountComing), Original_CGameData_PileIncAmountComing,
@@ -286,7 +285,7 @@ void __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void*, std::uin
 
     if (p.amount == p.leaving && LeavesListWhenReserved(p)) {
         const std::uint32_t area = TileOf(world, p).area;
-        PushFront(world, pile, world->areas[area].piles_by_goods[p.good]);
+        PushFront(world, pile, world->areas[area].piles_by_goods[Value(p.good)]);
     }
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
 }
@@ -302,7 +301,7 @@ void __fastcall CGameData_MakePileEmpty(CGameData* world, void*, std::uint32_t p
     if (previous != 0) {
         world->piles[previous].next = p.next;
     } else {
-        world->areas[area].piles_by_goods[p.good] = p.next;
+        world->areas[area].piles_by_goods[Value(p.good)] = p.next;
     }
     const std::uint32_t next = p.next;
     if (next != 0) {
@@ -316,7 +315,7 @@ void __fastcall CGameData_MakePileEmpty(CGameData* world, void*, std::uint32_t p
         world->piles[head].prev = static_cast<std::uint16_t>(pile);
     }
     p.prev = 0;
-    p.good = Value(Good::Empty);
+    p.good = Good::Empty;
     head = static_cast<std::uint16_t>(pile);
 }
 
@@ -359,7 +358,7 @@ bool IsStorageKind(std::uint32_t kind) {
 std::uint32_t __fastcall CGameData_CreatePile(CGameData* world, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                               std::uint32_t goods, std::uint32_t amount, std::uint32_t kind) {
     std::uint32_t pile = 1;
-    while (world->piles[pile].good != Value(Good::Nothing) && pile != kPileLimit) {
+    while (world->piles[pile].good != Good::Nothing && pile != kPileLimit) {
         ++pile;
     }
     if (pile == kPileLimit) {
@@ -369,11 +368,11 @@ std::uint32_t __fastcall CGameData_CreatePile(CGameData* world, void* /*edx*/, s
         world->pile_high_water = pile;
     }
     Pile& record = world->piles[pile];
-    record.good = static_cast<std::uint8_t>(goods);
+    record.good = Truncated<Good>(goods);
     record.amount = static_cast<std::uint8_t>(amount);
     record.leaving = 0;
     record.coming = 0;
-    record.art = static_cast<std::uint8_t>(kind);
+    record.art = Truncated<PileKind>(kind);
     record.x = static_cast<std::uint16_t>(x);
     record.y = static_cast<std::uint16_t>(y);
     // x, y are full dwords: the tile offset is computed in 32 bits as in the original.
@@ -454,7 +453,7 @@ S3RE_TEST(CGameData_AddTilePileToArea_MatchesOriginal) {
             // The current head: often empty, else another pile.
             const auto head = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 0 : 1 + ctx.rng().Below(kTestPiles));
             worlds.Both([&](CGameData* w) {
-                w->piles[pile].good = goods;
+                w->piles[pile].good = static_cast<Good>(goods);
                 w->areas[area].piles_by_goods[goods] = head;
             });
         }
@@ -484,11 +483,11 @@ S3RE_TEST(CGameData_AddGoodsToPile_MatchesOriginal) {
         const auto head = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 0 : 1 + ctx.rng().Below(kTestPiles));
         worlds.Both([&](CGameData* w) {
             Pile& p = w->piles[pile];
-            p.art = kind;
+            p.art = static_cast<PileKind>(kind);
             p.amount = amount;
             p.leaving = leaving;
             p.coming = coming;
-            p.good = goods;
+            p.good = static_cast<Good>(goods);
             p.x = static_cast<std::uint16_t>(x);
             p.y = static_cast<std::uint16_t>(y);
             w->tiles[x][y].area = static_cast<std::uint16_t>(area);
@@ -515,11 +514,11 @@ using PileTestFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::
 
 // Wrong: unlinks piles of every kind.
 std::uint32_t __fastcall WrongPileIncAmountLeaving(CGameData* world, void* edx, std::uint32_t pile) {
-    const std::uint8_t kind = world->piles[pile].art;
-    world->piles[pile].art = 0xff;
+    const std::uint8_t kind = Value(world->piles[pile].art);
+    world->piles[pile].art = PileKind::Output;
     CGameData_PileIncAmountLeaving(world, edx, pile);
     const std::uint32_t result = 0;
-    world->piles[pile].art = kind;
+    world->piles[pile].art = static_cast<PileKind>(kind);
     return result;
 }
 
@@ -541,10 +540,10 @@ void ComparePileLeaving(test::Context& ctx, PileTestFn candidate, int cases) {
         const auto next = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 0 : 1 + ctx.rng().Below(kTestPiles));
         worlds.Both([&](CGameData* w) {
             Pile& p = w->piles[pile];
-            p.art = kind;
+            p.art = static_cast<PileKind>(kind);
             p.leaving = leaving;
             p.amount = amount;
-            p.good = goods;
+            p.good = static_cast<Good>(goods);
             p.x = static_cast<std::uint16_t>(x);
             p.y = static_cast<std::uint16_t>(y);
             w->tiles[x][y].area = static_cast<std::uint16_t>(area);
@@ -667,10 +666,10 @@ void SetUpLinkedPile(test::Context& ctx, test::WorldPair& worlds, std::uint32_t 
     const std::uint16_t emptyHead = link();
     worlds.Both([&](CGameData* w) {
         Pile& p = w->piles[pile];
-        p.art = kind;
+        p.art = static_cast<PileKind>(kind);
         p.leaving = leaving;
         p.amount = amount;
-        p.good = goods;
+        p.good = static_cast<Good>(goods);
         p.x = static_cast<std::uint16_t>(x);
         p.y = static_cast<std::uint16_t>(y);
         w->tiles[x][y].area = static_cast<std::uint16_t>(area);
@@ -701,9 +700,9 @@ void CompareLinkedPileFn(test::Context& ctx, PileTestFn original, PileTestFn can
 
 // Wrong: relinks piles of every kind.
 std::uint32_t __fastcall WrongPileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile) {
-    std::uint8_t& kind = world->piles[pile].art;
-    const std::uint8_t saved = kind;
-    kind = 0xff;
+    PileKind& kind = world->piles[pile].art;
+    const PileKind saved = kind;
+    kind = PileKind::Output;
     CGameData_PileDecAmountLeaving(world, edx, pile);
     const std::uint32_t result = 0;
     kind = saved;
@@ -752,14 +751,14 @@ void CompareCreatePile(test::Context& ctx, CreatePileFn candidate, int cases) {
     test::WorldPair worlds(ctx, kCreateWorld);
     for (std::uint32_t pile = 1; pile <= kPileLimit; ++pile) {
         const auto goods = static_cast<std::uint8_t>(1 + ctx.rng().Below(255));
-        worlds.Both([&](CGameData* w) { w->piles[pile].good = goods; });
+        worlds.Both([&](CGameData* w) { w->piles[pile].good = static_cast<Good>(goods); });
     }
     static constexpr std::uint32_t kKinds[] = {0, 1, 0x32, 0x33, 0xfd, 0xfe, 0xff, 0x100, 7};
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t free = ctx.rng().Chance(1, 20) ? 0 : ctx.rng().Chance(1, 20) ? kPileLimit
                                                                                          : 1 + ctx.rng().Below(kPileLimit);
         if (free != 0) {
-            worlds.Both([&](CGameData* w) { w->piles[free].good = 0; });
+            worlds.Both([&](CGameData* w) { w->piles[free].good = Good::Nothing; });
         }
         const std::uint32_t highWater = ctx.rng().Below(0x8000);
         worlds.Both([&](CGameData* w) { w->pile_high_water = highWater; });
@@ -793,7 +792,7 @@ void CompareCreatePile(test::Context& ctx, CreatePileFn candidate, int cases) {
         }
         // Keep every record in use again.
         if (free != 0) {
-            worlds.Both([&](CGameData* w) { w->piles[free].good = 1; });
+            worlds.Both([&](CGameData* w) { w->piles[free].good = Good::Board; });
         }
     }
 }

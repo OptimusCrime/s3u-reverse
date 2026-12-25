@@ -89,8 +89,8 @@ std::uint32_t RecountPlayerGoods(CGameData* world, std::uint8_t lastCountedKind)
     std::uint32_t count = world->pile_high_water;
     for (std::uint32_t number = 1; number <= count; ++number) {
         const Pile& pile = world->piles[number];
-        const std::uint8_t kind = pile.art;
-        const std::uint8_t good = pile.good;
+        const std::uint8_t kind = Value(pile.art);
+        const std::uint8_t good = Value(pile.good);
         const bool counted = kind <= lastCountedKind || kind == Value(PileKind::Dropped);
         if (counted && good != Value(Good::Empty)) {
             const std::uint8_t owner = world->tiles[pile.x][pile.y].owner;
@@ -174,11 +174,11 @@ void PlacePile(test::Context& ctx, test::WorldPair& worlds, std::uint32_t pile) 
         static constexpr std::uint8_t kKinds[] = {Value(PileKind::Storehouse), 8, 9, Value(PileKind::Dropped),
                                                   Value(PileKind::Order), Value(PileKind::Output)};
         const std::uint8_t kind = kKinds[ctx.rng().Below(6)];
-        worlds.Both([&](CGameData* w) { w->piles[pile].art = kind; });
+        worlds.Both([&](CGameData* w) { w->piles[pile].art = static_cast<PileKind>(kind); });
     }
     if (ctx.rng().Chance(1, 2)) {  // a real goods type (else random, often > 36)
         const auto goods = static_cast<std::uint8_t>(ctx.rng().Below(kGoodCount));
-        worlds.Both([&](CGameData* w) { w->piles[pile].good = goods; });
+        worlds.Both([&](CGameData* w) { w->piles[pile].good = static_cast<Good>(goods); });
     }
 }
 

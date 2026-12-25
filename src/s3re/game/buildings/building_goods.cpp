@@ -49,7 +49,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -84,7 +83,7 @@ int InputSlot(const Building& record, std::uint32_t goods) {
     if (record.buildup != 0) {
         return goods == kBoards ? 0 : goods == kStones ? 1 : kNoSlot;
     }
-    const std::int32_t* inputs = g_buildingInputGoods[record.art];
+    const std::int32_t* inputs = g_buildingInputGoods[Value(record.art)];
     for (int slot = 0; slot < kInputSlots; ++slot) {
         if (goods == static_cast<std::uint32_t>(inputs[slot])) {
             return slot;
@@ -199,7 +198,7 @@ void __fastcall CGameData_AddBuildingGoodsRequest(CGameData* world, void*, std::
 void __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void*, std::uint32_t building) {
     const std::uint32_t area = BuildingArea(world, building);
     const Building& record = world->buildings[building];
-    const BuildingType type = TypeOf(record);
+    const BuildingType type = record.art;
     if ((type == BuildingType::Marketplace || type == BuildingType::Harbour) && record.buildup == 0) {
         Area& areaRecord = world->areas[area];
         for (std::uint32_t k = 0; k < kGoodsTypes; ++k) {
@@ -253,7 +252,7 @@ std::uint32_t SetUpBuilding(test::Context& ctx, test::WorldPair& worlds, std::ui
     const std::uint8_t type = static_cast<std::uint8_t>(ctx.rng().Chance(1, 16) ? ctx.rng().Below(256) : ctx.rng().Below(0x50));
     const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3) ? 1 + ctx.rng().Below(255) : 0);
     worlds.Both([&](CGameData* w) {
-        w->buildings[building].art = type;
+        w->buildings[building].art = static_cast<BuildingType>(type);
         w->buildings[building].buildup = buildup;
     });
     switch (ctx.rng().Below(4)) {
@@ -358,7 +357,7 @@ void SetUpRequests(test::Context& ctx, test::WorldPair& worlds) {
             record.door_x = static_cast<std::uint16_t>(x);
             record.door_y = static_cast<std::uint16_t>(y);
             w->tiles[x][y].area = area;
-            record.art = type;
+            record.art = static_cast<BuildingType>(type);
             record.buildup = buildup;
         });
     }
@@ -390,7 +389,7 @@ void SetUpRequests(test::Context& ctx, test::WorldPair& worlds) {
 // Wrong: stops at the first match instead of walking the whole list.
 void __fastcall WrongRemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building) {
     const Building& record = world->buildings[building];
-    if ((TypeOf(record) == BuildingType::Marketplace || TypeOf(record) == BuildingType::Harbour) &&
+    if ((record.art == BuildingType::Marketplace || record.art == BuildingType::Harbour) &&
         record.buildup == 0) {
         CGameData_RemoveBuildingFromAreaRequests(world, edx, building);
         return;
