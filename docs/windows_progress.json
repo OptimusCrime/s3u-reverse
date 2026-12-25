@@ -15,7 +15,7 @@
     },
     {
       "date": "2026-12-25",
-      "files": 1193,
+      "files": 1194,
       "filesLeft": 1,
       "through": 0,
       "functions": 159,
@@ -395,7 +395,7 @@
     },
     {
       "name": "watcom",
-      "files": 62,
+      "files": 63,
       "left": 0
     }
   ],
@@ -464,7 +464,7 @@
   "apart": [
     {
       "name": "tests",
-      "files": 93,
+      "files": 95,
       "left": 45
     },
     {
@@ -474,7 +474,7 @@
     },
     {
       "name": "tooling",
-      "files": 54,
+      "files": 62,
       "left": 6
     },
     {
