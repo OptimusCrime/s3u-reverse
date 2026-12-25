@@ -177,6 +177,22 @@
   .ordinary .bigbar { display: flex; height: 22px; border-radius: 3px; overflow: hidden; margin: 14px 0 6px;
                       max-width: 820px; background: #e8a39b; box-shadow: inset 0 0 0 1px var(--rule); }
   .ordinary .bigbar b { display: block; height: 100%; background: #3d9a50; min-width: 2px; }
+  /* Windows code: on a narrow screen each row of the parts becomes a block */
+  #windowsParts td, #windowsParts th { text-align: left; vertical-align: top; white-space: normal; }
+  #windowsParts .what, #windowsParts .proof { color: var(--muted); font-size: 13px; }
+  #windowsParts .what { display: block; }
+  #windowsParts td:nth-child(4), #windowsParts .date { white-space: nowrap; }
+  .pill { font-size: 13px; font-weight: 600; border-radius: 3px; padding: 1px 8px; white-space: nowrap; }
+  .pill.replaced { background: #3f8f5a; color: #fff; }
+  .pill.progress { background: #2f6fb0; color: #fff; }
+  .pill.todo { color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule); }
+  @media (max-width: 760px) {
+    #windowsParts tr:first-child { display: none; }
+    #windowsParts tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    #windowsParts td { display: block; border: 0; padding: 2px 0; }
+    #windowsParts td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+    #windowsParts td.none { display: none; }
+  }
   /* roadmap: the milestones from docs/roadmap.json, one row each */
   .roadmap { max-width: 980px; }
   .roadmap h3 { font: 600 17px/1.3 var(--serif); margin: 22px 0 6px; }
@@ -211,6 +227,7 @@
     <a href="#reversing" data-tab="reversing">Reverse engineering</a>
     <a href="#ordinary" data-tab="ordinary">Ordinary C++</a>
     <a href="#x64" data-tab="x64">64-bit</a>
+    <a href="#windows" data-tab="windows">Windows code</a>
     <a href="#history" data-tab="history">History</a>
   </nav>
 
@@ -293,6 +310,32 @@
     <section class="summary"><table id="x64Checks"></table></section>
     <h2>Files that compile, over time</h2>
     <div class="chart" id="x64Chart"></div>
+  </div>
+
+  <div class="panel" id="panel-windows" data-tab="windows" hidden>
+    <h2>Windows code</h2>
+    <p class="intro">The original only runs on Windows. Before the game can be built for macOS and Linux,
+      everything that belongs to Windows is replaced by code that works on every system. The program keeps
+      building on Windows meanwhile, so that each replacement can be compared with what it replaces.</p>
+    <section class="summary ordinary" id="windowsBody"></section>
+    <h2>What is being replaced</h2>
+    <p class="intro">The jobs Windows does for the game, and what does them instead in the version of the
+      program that is meant for every system. "Checked" says how the replacement was compared; empty means no
+      comparison of its own is written down.</p>
+    <section class="summary ordinary"><table id="windowsParts"></table></section>
+    <h2>Files left, by folder</h2>
+    <p class="intro">Source files of the game that still use Windows' own definitions (they include a Windows
+      or Microsoft-only header). Green: free of them.</p>
+    <section class="summary ordinary"><div class="scroll"><table id="windowsFolders"></table></div>
+      <p class="facts" id="windowsApart"></p></section>
+    <h2>Windows functions, by topic</h2>
+    <p class="intro">The functions of Windows the original game calls. One is done when the game's code no longer
+      calls it by its Windows name, but a function that exists on every system.</p>
+    <section class="summary ordinary"><div class="scroll"><table id="windowsTopics"></table></div></section>
+    <h2>Over time</h2>
+    <p class="intro"><span class="key" style="background:#4f8fc0"></span>files without Windows headers
+      <span class="key" style="background:#d9a53a"></span>Windows functions no longer called</p>
+    <div class="chart" id="windowsChart"></div>
   </div>
 
   <div class="panel" id="panel-history" data-tab="history" hidden>
@@ -931,6 +974,77 @@ function x64() {
     `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Files that compile as 64-bit over time">${out}</svg>`;
 }
 
+// ------------------------------------------------------------ Windows code (docs/windows_progress.json)
+function windowsCounts() {
+  const w = data.windows;
+  if (!w || !w.points.length) return null;
+  const now = w.points[w.points.length - 1];
+  return { now, filesDone: now.files - now.filesLeft, functionsDone: now.functions - now.functionsLeft,
+           parts: w.parts.length, partsDone: w.parts.filter((p) => p.status === "replaced").length };
+}
+function windowsCode() {
+  const c = windowsCounts(), el = document.getElementById("windowsBody"), w = data.windows;
+  if (!c) { el.innerHTML = '<p class="muted">Not in progress-data.js.</p>'; return; }
+  const bar = (n, of, text) => `<p class="headline"><b>${pct(n, of, 1)}</b><span>${text} (${fmt(n)} of ${fmt(of)})</span></p>` +
+    `<div class="bigbar" role="img" aria-label="${fmt(n)} of ${fmt(of)}"><b style="width:${100 * n / of}%"></b></div>`;
+  el.innerHTML =
+    bar(c.partsDone, c.parts, "of the jobs Windows did for the game are done by something else") +
+    bar(c.filesDone, c.now.files, "of the game's source files use no Windows header") +
+    bar(c.functionsDone, c.now.functions, "of the Windows functions are no longer called by the game's code") +
+    `<p class="facts">The other ${fmt(c.now.functionsLeft)} functions are called at ${fmt(c.now.uses)} places. ` +
+    `${fmt(c.now.direct)} more places, in ${fmt(c.now.directFiles)} files, call Windows directly instead of through the ` +
+    `game's table of functions, most of them in our version of Microsoft's C library. ${fmt(c.now.through)} files ` +
+    `include no Windows header themselves but get one through a shared header of ours. Measured ${esc(c.now.date)} ` +
+    `(<code>tools/windows_code.py</code>).</p>`;
+
+  const pill = { "replaced": "replaced", "in progress": "progress", "todo": "todo" };
+  const order = ["in progress", "todo", "replaced"];
+  const parts = order.flatMap((s) => w.parts.filter((p) => p.status === s));
+  document.getElementById("windowsParts").innerHTML =
+    "<tr><th>Job</th><th>Was</th><th>Replacement</th><th>Status</th><th>Checked</th></tr>" +
+    parts.map((p) => `<tr><td><b>${esc(p.name)}</b><span class="what">${esc(p.what)}</span></td>` +
+      `<td data-label="Was">${esc(p.was)}</td><td data-label="Replacement">${esc(p.now)}</td>` +
+      `<td><span class="pill ${pill[p.status]}">${esc(p.status)}</span></td>` +
+      (p.checked ? `<td data-label="Checked"><span class="date">${esc(p.checked.date)}</span> ` +
+                   `<span class="proof">${esc(p.checked.evidence)}</span></td>`
+                 : '<td class="none">–</td>') + "</tr>").join("");
+
+  const meter = (done, of) => `<td class="share"><div class="meter"><i><b style="width:${100 * done / of}%"></b></i>` +
+    `<span>${pct(done, of, 0)}</span></div></td>`;
+  const cell = (n) => `<td class="${n ? "" : "zero"}">${fmt(n)}</td>`;
+  const open = w.folders.filter((f) => f.left), clean = w.folders.filter((f) => !f.left);
+  document.getElementById("windowsFolders").innerHTML =
+    '<tr><th>Folder</th><th>Files left</th><th>Files</th><th>Done</th></tr>' +
+    open.map((f) => `<tr><td><code>${esc(f.name)}</code></td>${cell(f.left)}${cell(f.files)}${meter(f.files - f.left, f.files)}</tr>`).join("");
+  document.getElementById("windowsApart").innerHTML =
+    (clean.length ? "Nothing left in: " + clean.map((f) => `<code>${esc(f.name)}</code>`).join(", ") + ". " : "") +
+    "Not counted, because they are only for Windows or for comparing with the original: " +
+    w.apart.map((f) => `${esc(f.name)} (${fmt(f.files)} files)`).join(", ") + ".";
+  document.getElementById("windowsTopics").innerHTML =
+    '<tr><th>Topic</th><th>Still called</th><th>Functions</th><th>Places</th><th>Done</th></tr>' +
+    w.topics.map((t) => `<tr><td>${esc(t.name)}</td>${cell(t.left)}${cell(t.functions)}${cell(t.uses)}` +
+      `${meter(t.functions - t.left, t.functions)}</tr>`).join("");
+
+  const points = w.points, W = 760, H = 200, L = 50, R = 10, T = 10, B = 30;
+  const px = (i) => L + (W - L - R) * i / Math.max(1, points.length - 1), py = (n) => T + (H - T - B) * (1 - n / 100);
+  let out = "";
+  for (let n = 0; n <= 100; n += 25) {
+    out += `<line class="grid" x1="${L}" x2="${W - R}" y1="${py(n)}" y2="${py(n)}"/>` +
+           `<text class="axis" x="${L - 6}" y="${py(n) + 4}" text-anchor="end">${n}%</text>`;
+  }
+  for (const [color, text, of, left] of [["#4f8fc0", "files", "files", "filesLeft"],
+                                         ["#d9a53a", "functions", "functions", "functionsLeft"]]) {
+    const y = (p) => py(100 * (p[of] - p[left]) / p[of]);
+    out += `<polyline fill="none" stroke="${color}" stroke-width="2" points="${points.map((p, i) => px(i) + "," + y(p)).join(" ")}"/>` +
+      points.map((p, i) => `<circle cx="${px(i)}" cy="${y(p)}" r="3" fill="${color}"><title>${esc(p.date)}` +
+        `${p.start ? " (start)" : ""}: ${fmt(p[of] - p[left])} of ${fmt(p[of])} ${text}</title></circle>`).join("");
+  }
+  out += `<text class="axis" x="${L}" y="${H - 8}">${esc(points[0].date)}${points[0].start ? " (start)" : ""}</text>`;
+  if (points.length > 1) out += `<text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(c.now.date)}</text>`;
+  document.getElementById("windowsChart").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Windows code replaced over time">${out}</svg>`;
+}
+
 // ------------------------------------------------------------ overview
 // One line per part of the project, with its headline figure and a link to its tab.
 function standing() {
@@ -965,6 +1079,13 @@ function standing() {
                 `of the source files compile as 64-bit; ${fmt(x.low)} of ${fmt(x.checks)} whole-game checks match the ` +
                 "original", "x64"]);
   }
+  const w = windowsCounts();
+  if (w) {
+    lines.push([`${fmt(w.partsDone)} of ${fmt(w.parts)}`, "word", "Windows code",
+                `jobs of Windows are done by something else; ${pct(w.filesDone, w.now.files, 1)} of the game's source files ` +
+                `use no Windows header, ${fmt(w.now.functionsLeft)} of ${fmt(w.now.functions)} Windows functions are still ` +
+                "called", "windows"]);
+  }
   document.getElementById("standing").innerHTML = lines.map(([figure, cls, part, text, tab]) =>
     `<li><b class="${cls}">${figure}</b><span><span class="part">${part}:</span> ${text}` +
     (tab ? ` · <a href="#${tab}">details</a>` : "") + "</span></li>").join("");
@@ -972,10 +1093,10 @@ function standing() {
 
 // ------------------------------------------------------------ tabs
 // The URL hash names the shown tab (#overview, #reversing, #ordinary,
-// #x64, #history); without one, the tab of the last current milestone in
+// #x64, #windows, #history); without one, the tab of the last current milestone in
 // docs/roadmap.json (its "tab"), else DEFAULT_TAB.
-const TABS = ["overview", "reversing", "ordinary", "x64", "history"];
-const DEFAULT_TAB = "x64";
+const TABS = ["overview", "reversing", "ordinary", "x64", "windows", "history"];
+const DEFAULT_TAB = "windows";
 function defaultTab() {
   const rm = data && data.roadmap;
   let tab = DEFAULT_TAB;
@@ -1007,6 +1128,7 @@ if (!data) {
   virtualClasses();
   virtualChart();
   x64();
+  windowsCode();
   roadmap();
   standing();
   evidenceList();

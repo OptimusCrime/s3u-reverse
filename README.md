@@ -133,7 +133,7 @@ Where the project stands and what comes next (updated 2026-12-25).
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 12 | Cross-platform layer | **in progress** | The Windows functions the game calls, all in one table, replaced by a portable layer (for example SDL). The whole game already runs on Windows that way, with all of the system behind one small interface; 261 in-game pictures and every simulation are identical to the original. Not yet built for another system (docs/portable_plan.md). |
+| 12 | Cross-platform layer | **in progress** | All Windows-specific code replaced by code for every system, still building on Windows to compare the two: first SDL and FreeType for window, input, sound and letters, then the Windows names in the game's own code. Building for macOS and Linux follows once all of it is gone (docs/portable_plan.md). |
 | 13 | macOS port | planned | The game builds and runs natively on macOS. |
 
 <!-- roadmap:end -->

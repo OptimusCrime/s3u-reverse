@@ -7,7 +7,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 ## What is there already
 
 - **One place where the game meets Windows.** Game code calls Windows only through the
-  import table (`S3RE_IMPORT`, `host/game_imports.cpp`): 158 functions. A portable
+  import table (`S3RE_IMPORT`, `host/game_imports.cpp`): 157 functions. A portable
   layer replaces entries of that table; the game code stays.
 - **Half of DirectX is ours in 64-bit:** DirectDraw (`host/display.cpp`), DirectPlay
   (`host/direct_play.cpp`, `docs/network_layer.md`; sockets, nearly the same on macOS) and
@@ -47,6 +47,15 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 | `wchar_t` of 2 bytes, `L""` | 60 files | `-fshort-wchar` or `char16_t` |
 | Microsoft's RTTI structures | `msvc6/class_data.cpp` | only names are used there: `typeid` |
 | `long` of 4 bytes | 22 files | `std::int32_t` |
+
+## What is left of Windows, measured
+
+`python tools/windows_code.py` counts it from the sources in a few seconds: game code files with a Windows
+header, and the functions of the import table (157 at the start) the game still calls. It reads the code as a
+build for another system would (tests, 32-bit and `_WIN32` branches don't count). `--list [folder, topic, function
+or file]` shows the places left. After a batch: `--record`, then `tools/progress.py` ("Windows code" tab
+of `docs/progress.html`). The parts of the system layer and their state are edited by hand in
+`docs/windows_progress.json` ("parts"), with evidence once a part was compared with the Windows one.
 
 ## Order
 
