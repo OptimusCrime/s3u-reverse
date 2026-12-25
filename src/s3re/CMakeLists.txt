@@ -233,6 +233,8 @@ set(S3RE_SOURCES
     tooling/simulate.h
     tooling/spell_test.cpp
     tooling/spell_test.h
+    tooling/desync_test.cpp
+    tooling/desync_test.h
     tooling/test_commands.cpp
     tooling/test_commands.h
     tooling/trade_test.cpp

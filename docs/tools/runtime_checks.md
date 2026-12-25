@@ -1133,6 +1133,10 @@ so that the original and our code can be compared on it.
   and a shipyard; each product is ordered, stopped or finished, the
   building is destroyed at work, and the ships are shot at until they
   sink. "workshop-test:" lines.
+- **`--desync-test TICK`** (`src/s3re/tooling/desync_test.cpp`, needs
+  `--ftp-dir DIR`): two SyncCheck commands with different checksums; the
+  game's dumps d:\*.dmp go to DIR, their hashes to the log
+  ("desync-test:" lines).
 - **`tools/input_scripts/priest.txt`** with `--spell-test 100`: one priest
   selected (`view-settler` / `click-settler`), the spell page with its bars.
 - **Many maps, original against ours: `python tools/check_maps.py`** runs

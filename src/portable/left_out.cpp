@@ -16,6 +16,7 @@
 #include "log.h"
 #include "msvc6/catch_match.h"
 #include "pristine_code.h"
+#include "tooling/ftp_redirect.h"
 #include "tooling/lan_start.h"
 #include "tooling/windowed.h"
 
@@ -74,6 +75,12 @@ void __fastcall EmptyDestructor(const void*, void*) {}
 void __cdecl EmptyCleanup(const void*, const void*) {}
 S3RE_EXPORT_CODE(0x00428720, &Hooked_DebugLog);
 }  // namespace s3re::game
+
+// The redirection of the world's debug dumps (tooling/ftp_redirect.cpp): none.
+namespace s3re::tooling {
+bool RedirectsDumps() { return false; }
+std::string RedirectedDump(const std::string& name) { return name; }
+}  // namespace s3re::tooling
 
 // The report of a crash (thirdparty/exception_report.cpp): none is written.
 namespace s3re::thirdparty {

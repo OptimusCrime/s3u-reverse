@@ -34,9 +34,9 @@ void SetHeader(std::uint8_t (&message)[kTestCommandBytes], game::CommandId id) {
 
 }  // namespace
 
-void PushCommand(game::CLogicThread* self, const std::uint8_t (&message)[kTestCommandBytes]) {
+void PushCommand(game::CLogicThread* self, const std::uint8_t* message, U bytes) {
     using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, kTestCommandBytes / 4, kSignal);
+    reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, bytes / 4, kSignal);
 }
 
 void PushPlaceBuilding(game::CLogicThread* self, U player, U x, U y, game::BuildingType type) {

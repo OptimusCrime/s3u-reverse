@@ -20,7 +20,7 @@ namespace s3re::tooling {
 constexpr std::uint8_t kTestCommandBytes = 12;
 
 // A finished message (its type, id and size are in bytes 0..2).
-void PushCommand(game::CLogicThread* self, const std::uint8_t (&message)[kTestCommandBytes]);
+void PushCommand(game::CLogicThread* self, const std::uint8_t* message, std::uint32_t bytes = kTestCommandBytes);
 // As the build menu sends it.
 void PushPlaceBuilding(game::CLogicThread* self, std::uint32_t player, std::uint32_t x, std::uint32_t y,
                        game::BuildingType type);

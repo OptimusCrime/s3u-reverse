@@ -67,6 +67,8 @@
 // --trade-test <tick> makes every player place a marketplace at that tick
 // and, once it is built, set its trade route and orders with the commands
 // of the trade pages (src/s3re/tooling/trade_test.cpp).
+// --desync-test <tick> (needs --ftp-dir) lets two players' checksums disagree:
+// the game's DESYNC messages and dumps (src/s3re/tooling/desync_test.cpp).
 // --workshop-test <tick> makes every player build a war machine workshop and
 // a shipyard and order, stop and finish their products; the ships are shot at
 // until they sink (src/s3re/tooling/workshop_test.cpp).
@@ -621,6 +623,7 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring spellTest;
     std::wstring tutorialWalk;  // --tutorial-walk
     std::wstring tradeTest;     // --trade-test
+    std::wstring desyncTest;    // --desync-test
     std::wstring workshopTest;  // --workshop-test
     std::wstring ngo;           // --ngo
     std::wstring computerRace;  // --computer-race
@@ -791,6 +794,11 @@ int wmain(int argc, wchar_t** argv) {
             if (wcstoul(tradeTest.c_str(), nullptr, 10) == 0) {
                 return Fail(L"--trade-test expects a positive tick, got '%s'", tradeTest);
             }
+        } else if (arg == L"--desync-test" && i + 1 < argc) {
+            desyncTest = argv[++i];
+            if (wcstoul(desyncTest.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--desync-test expects a positive tick, got '%s'", desyncTest);
+            }
         } else if (arg == L"--workshop-test" && i + 1 < argc) {
             workshopTest = argv[++i];
             if (wcstoul(workshopTest.c_str(), nullptr, 10) == 0) {
@@ -919,7 +927,7 @@ int wmain(int argc, wchar_t** argv) {
         } else if (arg == L"--help" || arg == L"-h") {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
-                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--trade-test <tick>] [--workshop-test <tick>] [--tutorial-walk <ticks>] [--ngo <minutes>] [--computer-race <race>] [--save-at <tick> --save-dir <folder>] "
+                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--trade-test <tick>] [--workshop-test <tick>] [--desync-test <tick>] [--tutorial-walk <ticks>] [--ngo <minutes>] [--computer-race <race>] [--save-at <tick> --save-dir <folder>] "
                     L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] [--lan-kick] [--lan-clan] [--lan-open-slot] | --lan-join <name> [--lan-address <ip>] [--lan-cells] [--lan-team-switch]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|leftovers|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--host] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
@@ -1123,6 +1131,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     SetEnvironmentVariableW(L"S3RE_SPELL_TEST", spellTest.empty() ? nullptr : spellTest.c_str());
     SetEnvironmentVariableW(L"S3RE_TRADE_TEST", tradeTest.empty() ? nullptr : tradeTest.c_str());
+    SetEnvironmentVariableW(L"S3RE_DESYNC_TEST", desyncTest.empty() ? nullptr : desyncTest.c_str());
     SetEnvironmentVariableW(L"S3RE_WORKSHOP_TEST", workshopTest.empty() ? nullptr : workshopTest.c_str());
     SetEnvironmentVariableW(L"S3RE_TUTORIAL_WALK", tutorialWalk.empty() ? nullptr : tutorialWalk.c_str());
     SetEnvironmentVariableW(L"S3RE_NGO", ngo.empty() ? nullptr : ngo.c_str());
