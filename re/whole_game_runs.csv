@@ -4,6 +4,8 @@ lan:cells-guest,1500,05b92f1,2026-12-11,"LAN guest clicking its own team cell an
 lan:cells-host,1500,05b92f1,2026-12-11,"host side of the LAN cells run with real input on the guest; host, guest and original identical"
 lan:chat,400,f286287,2026-12-11,"LAN game with in-game chat typed by input script on the host (after the ChatEnter fix); host = guest, ours = original"
 lan:host-leaves-540,540,1f985ac,2026-12-14,"coverage round 2026-12-14 (cov-net, round 2); guest compared exactly over 540 ticks (--compare-guests), host log merged too; the host's leave is timing-dependent, a rerun could fail"
+lan:kick-clan-guest,0,2fa3ce9,2026-12-25,the host kicks the guest in the waiting room; no game is played
+lan:kick-clan-host,0,2fa3ce9,2026-12-25,the host kicks the guest in the waiting room; no game is played
 lan:setup-teams,0,9b8e9dc,2026-12-11,"LAN host setup dialog team controls clicked with real input (team count 2-3-4-3, team setup); 8 screen hashes identical to the original"
 lan:tcpip-2p,1500,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-2p-2c,3000,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"

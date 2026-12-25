@@ -1147,6 +1147,10 @@ so that the original and our code can be compared on it.
   only the original on the game folder's maps and some random maps (setup
   from the map's name) into the trace cache; then `python
   tools/simulate.py` plays them in our 64-bit program and compares.
+  `--computers N` with `-map` gives at most one computer player per party of
+  the map's own team setup (tooling version 45): for more, NewGame reads
+  behind the map's start positions, in the original and ours alike, and the
+  race is whatever lies in memory (2026-12-25: 3 of 29 maps differed so).
 - **`--ngo MINUTES`** and **`--computer-race R`** (random_map_start.cpp,
   S3RE_NGO / S3RE_COMPUTER_RACE, tooling version 30; also `--original`; at
   the -map start's NewGame call, also on a plain -map game): `--ngo` passes
