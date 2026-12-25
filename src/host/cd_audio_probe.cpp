@@ -15,6 +15,10 @@
 
 #include "host/cd_audio.h"
 
+#include <windows.h>
+
+#include <mmsystem.h>
+
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -22,7 +26,7 @@
 
 namespace {
 
-using SendFn = MCIERROR(WINAPI*)(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR);
+using SendFn = s3re::host_exe::SendCommandFn;
 SendFn g_send = nullptr;
 HWND g_window = nullptr;
 DWORD g_start = 0;

@@ -3,7 +3,7 @@
 
 #include "system/program.h"
 
-#include "game/globals.h"
+#include "host/components.h"
 #include "host/our_data.h"
 #include "host/sound_mixer.h"
 #include "platform/platform.h"
@@ -108,10 +108,14 @@ std::uint32_t FileOfLibrary(const void*, char* buffer, std::uint32_t size) { ret
 std::int32_t StartComponents(void*) { return 0; }
 void StopComponents() {}
 
-// Through the import table until host/components.h: our DirectDraw and DirectPlay
-// (host/display.cpp, host/direct_play.cpp) put themselves there.
-std::int32_t NewComponent(const void* clsid, void* outer, std::uint32_t context, const void* iid, void** out) {
-    return game::g_importCoCreateInstance.get()(clsid, outer, context, iid, out);
+// Our DirectDraw and DirectPlay (host/components.h) are all there is.
+std::int32_t NewComponent(const void* clsid, void*, std::uint32_t, const void*, void** out) {
+    constexpr std::int32_t kNoSuchClass = static_cast<std::int32_t>(0x80040154);  // REGDB_E_CLASSNOTREG
+    if (host::NewOwnObject(clsid, out)) {
+        return 0;
+    }
+    *out = nullptr;
+    return kNoSuchClass;
 }
 
 }  // namespace s3re

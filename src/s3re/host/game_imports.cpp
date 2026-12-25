@@ -205,7 +205,9 @@ void FillGameImports() {
 #ifndef S3RE_PORTABLE
     s3re::game::g_importCoCreateGuid = ImportAs<s3re::game::CoCreateGuidImport>(&::CoCreateGuid);
 #endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importCoCreateInstance = ImportAs<s3re::game::CoCreateInstanceImport>(&::CoCreateInstance);
+#endif
 #ifndef S3RE_PORTABLE
     s3re::game::g_importCoInitialize = ImportAs<s3re::game::CoInitializeImport>(&::CoInitialize);
 #endif

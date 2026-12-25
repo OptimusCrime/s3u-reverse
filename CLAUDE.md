@@ -257,10 +257,12 @@ C++ code.
     no S3.EXE address: call originals with `S3RE_CALL`, take a function's address
     with `S3RE_CODE` (`game/call.h`), never a bare literal, and put tests
     in `#if S3RE_WITH_TESTS` or a `*_tests.cpp`.
-  - `src/portable/`: our own small `windows.h` and its functions, for systems
-    without Windows (`docs/portable_plan.md`, `tools/build_clang.py
-    --portable`); a new Windows name the game uses goes in there too
-    (`tools/portable_headers.py` checks it). Microsoft-only C functions go
+  - `src/s3re/system/`: every function, type and number the game takes from the system, under names of
+    our own (`Milliseconds`, `NewSignal`, `PixelRect`; `docs/windows_free_plan.md`). Game code includes no
+    Windows header and names no Windows type (`tools/windows_names.py --check`); a new system function goes in here.
+  - `src/portable/`: the same functions answered by ourselves, for systems without Windows
+    (`docs/portable_plan.md`, `tools/build_clang.py --portable`): `src/portable/system/`, and what is left of our
+    small `windows.h` (`tools/portable_headers.py`). Microsoft-only C functions go
     through `msvc6/system_c.h` (`tools/portable_names.py`, `portable_abi.py`).
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them

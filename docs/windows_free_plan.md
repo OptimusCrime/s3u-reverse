@@ -104,8 +104,7 @@ compares the two.
 (the other half of `program.h`: DirectX by name, S3.EXE as the game's own module), `text_format.cpp`, and the shared
 headers `objects.h`, `texts.h`, `times.h`, `numbers.h` (error numbers), `start.h` (what `main` tells them). Which imports
 the portable program answers itself: `ANSWERED_THERE` in `tools/game_variables.py`. Shims, to go with their users:
-`windows_shims.h`, `portable/objects.h`, `mouse_library.cpp`, `system/wait_for_input.cpp`, and `NewComponent`'s way
-through the import table. `tools/windows_names.txt` keeps the Windows names our headers no longer declare, for the check.
+`windows_shims.h`, `portable/objects.h`, `mouse_library.cpp`, `system/wait_for_input.cpp`. `tools/windows_names.txt` keeps the Windows names our headers no longer declare, for the check.
 
 Rules: behaviour stays exactly as it is (these files were compared with Windows, `docs/portable_plan.md`); the error
 numbers of `LastSystemError` stay, because the game reads and logs them. Shared pieces are in

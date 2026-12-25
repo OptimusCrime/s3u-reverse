@@ -15,14 +15,14 @@
     },
     {
       "date": "2026-12-25",
-      "files": 1182,
-      "filesLeft": 277,
-      "through": 793,
-      "functions": 157,
-      "functionsLeft": 146,
-      "uses": 440,
-      "direct": 147,
-      "directFiles": 23
+      "files": 1215,
+      "filesLeft": 6,
+      "through": 59,
+      "functions": 159,
+      "functionsLeft": 137,
+      "uses": 140,
+      "direct": 20,
+      "directFiles": 3
     }
   ],
   "parts": [
@@ -268,88 +268,28 @@
   ],
   "folders": [
     {
-      "name": "game/ui",
-      "files": 288,
-      "left": 90
+      "name": "system",
+      "files": 29,
+      "left": 3
     },
     {
-      "name": "game/net",
-      "files": 191,
-      "left": 58
-    },
-    {
-      "name": "game/framework",
-      "files": 177,
-      "left": 53
+      "name": "host",
+      "files": 38,
+      "left": 2
     },
     {
       "name": "msvc6",
       "files": 96,
-      "left": 22
-    },
-    {
-      "name": "game/graphics",
-      "files": 60,
-      "left": 17
-    },
-    {
-      "name": "game/logic",
-      "files": 57,
-      "left": 8
-    },
-    {
-      "name": "host",
-      "files": 34,
-      "left": 8
-    },
-    {
-      "name": "thirdparty",
-      "files": 28,
-      "left": 7
-    },
-    {
-      "name": "watcom",
-      "files": 62,
-      "left": 4
-    },
-    {
-      "name": "game/fileformats",
-      "files": 8,
-      "left": 3
-    },
-    {
-      "name": "game/sound",
-      "files": 4,
-      "left": 2
-    },
-    {
-      "name": "game/ai",
-      "files": 68,
-      "left": 1
-    },
-    {
-      "name": "game/mapgen",
-      "files": 2,
-      "left": 1
-    },
-    {
-      "name": "game/settlers",
-      "files": 17,
-      "left": 1
-    },
-    {
-      "name": "game/spells",
-      "files": 6,
-      "left": 1
-    },
-    {
-      "name": "game/world",
-      "files": 17,
       "left": 1
     },
     {
       "name": "game",
       "files": 17,
+      "left": 0
+    },
+    {
+      "name": "game/ai",
+      "files": 68,
       "left": 0
     },
     {
@@ -373,13 +313,78 @@
       "left": 0
     },
     {
+      "name": "game/fileformats",
+      "files": 8,
+      "left": 0
+    },
+    {
+      "name": "game/framework",
+      "files": 177,
+      "left": 0
+    },
+    {
+      "name": "game/graphics",
+      "files": 60,
+      "left": 0
+    },
+    {
+      "name": "game/logic",
+      "files": 57,
+      "left": 0
+    },
+    {
       "name": "game/map",
       "files": 15,
       "left": 0
     },
     {
+      "name": "game/mapgen",
+      "files": 2,
+      "left": 0
+    },
+    {
+      "name": "game/net",
+      "files": 191,
+      "left": 0
+    },
+    {
       "name": "game/pathing",
       "files": 3,
+      "left": 0
+    },
+    {
+      "name": "game/settlers",
+      "files": 17,
+      "left": 0
+    },
+    {
+      "name": "game/sound",
+      "files": 4,
+      "left": 0
+    },
+    {
+      "name": "game/spells",
+      "files": 6,
+      "left": 0
+    },
+    {
+      "name": "game/ui",
+      "files": 288,
+      "left": 0
+    },
+    {
+      "name": "game/world",
+      "files": 17,
+      "left": 0
+    },
+    {
+      "name": "thirdparty",
+      "files": 28,
+      "left": 0
+    },
+    {
+      "name": "watcom",
+      "files": 62,
       "left": 0
     }
   ],
@@ -388,68 +393,68 @@
       "name": "Files and folders",
       "functions": 24,
       "left": 21,
-      "uses": 53
+      "uses": 21
     },
     {
       "name": "Threads, locks and signals",
       "functions": 22,
       "left": 21,
-      "uses": 47
+      "uses": 22
     },
     {
       "name": "Time",
       "functions": 10,
       "left": 9,
-      "uses": 41
+      "uses": 10
     },
     {
       "name": "Settings (the registry)",
       "functions": 9,
-      "left": 9,
-      "uses": 10
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Text and drawing",
       "functions": 28,
       "left": 28,
-      "uses": 76
+      "uses": 28
     },
     {
       "name": "Windows and messages",
       "functions": 26,
       "left": 26,
-      "uses": 64
+      "uses": 26
     },
     {
       "name": "Mouse",
       "functions": 6,
       "left": 6,
-      "uses": 22
+      "uses": 6
     },
     {
       "name": "Music, films, DirectX",
       "functions": 10,
       "left": 10,
-      "uses": 33
+      "uses": 11
     },
     {
       "name": "Memory",
       "functions": 5,
       "left": 3,
-      "uses": 6
+      "uses": 3
     },
     {
       "name": "Other",
-      "functions": 17,
+      "functions": 19,
       "left": 13,
-      "uses": 88
+      "uses": 13
     }
   ],
   "apart": [
     {
       "name": "tests",
       "files": 93,
-      "left": 50
+      "left": 45
     },
     {
       "name": "tooling",
@@ -458,13 +463,13 @@
     },
     {
       "name": "left out of the portable program",
-      "files": 20,
-      "left": 14
+      "files": 24,
+      "left": 15
     },
     {
       "name": "host of the 32-bit build",
       "files": 3,
-      "left": 1
+      "left": 3
     },
     {
       "name": "launcher",

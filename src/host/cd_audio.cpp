@@ -33,8 +33,10 @@
 
 #include "host/cd_audio_tracks.h"
 #include "msvc6/system_c.h"
+#include "system/cd_audio.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -42,6 +44,8 @@
 #include <thread>
 
 namespace s3re::host_exe {
+
+using namespace s3re::cd_audio;
 
 namespace {
 
@@ -67,9 +71,9 @@ namespace {
 // 2026-12-12). It matters: CCDAudio's window procedure forwards
 // MM_MCINOTIFY with wParam and lParam swapped (win32_cdaudio_proc.cpp), so
 // CSiedlerMainWindow::OnMciNotify takes the device id's low byte as the
-// notify flags, and only 1 (MCI_NOTIFY_SUCCESSFUL) starts the next track.
+// notify flags, and only 1 (kNotifySuccessful) starts the next track.
 // With id 0xcda the game never played a second track.
-constexpr MCIDEVICEID kDeviceId = 257;
+constexpr std::uint32_t kDeviceId = 257;
 constexpr int kMaxTracks = 99;
 
 SendCommandFn g_loggedTarget = nullptr;
@@ -78,9 +82,9 @@ struct Device {
     std::mutex mutex;
     int openCount = 0;
     int trackCount = 0;
-    DWORD timeFormat = MCI_FORMAT_MSF;
+    std::uint32_t timeFormat = kMinutes;
     // The pending notification of the running play (or none).
-    HWND notifyWindow = nullptr;
+    void* notifyWindow = nullptr;
     bool notifyPending = false;
     // The player.
     std::thread player;
@@ -94,20 +98,20 @@ Device& TheDevice() {
     return device;
 }
 
-void PostNotify(HWND window, WPARAM flags) {
+void PostNotify(void* window, std::uintptr_t flags) {
     if (window != nullptr) {
-        PostMessageA(window, MM_MCINOTIFY, flags, kDeviceId);
+        TellWindow(window, kNotifyMessage, flags, kDeviceId);
     }
     CdAudioLog("cdaudio: notify %s to %p",
-         flags == MCI_NOTIFY_SUCCESSFUL   ? "successful"
-         : flags == MCI_NOTIFY_SUPERSEDED ? "superseded"
-         : flags == MCI_NOTIFY_ABORTED    ? "aborted"
+         flags == kNotifySuccessful   ? "successful"
+         : flags == kNotifySuperseded ? "superseded"
+         : flags == kNotifyAborted    ? "aborted"
                                           : "failure",
-         static_cast<void*>(window));
+         window);
 }
 
 // Ends a pending notification with `flags` (device mutex held).
-void EndPendingNotify(Device& d, WPARAM flags) {
+void EndPendingNotify(Device& d, std::uintptr_t flags) {
     if (d.notifyPending) {
         d.notifyPending = false;
         PostNotify(d.notifyWindow, flags);
@@ -141,7 +145,7 @@ void PlayerThread(int from, int to) {
         std::lock_guard<std::mutex> lock(d.mutex);
         if (!d.stop) {
             d.playing = false;
-            EndPendingNotify(d, MCI_NOTIFY_SUCCESSFUL);
+            EndPendingNotify(d, kNotifySuccessful);
         }
     }
 }
@@ -156,49 +160,49 @@ int CountTracks() {
     return count;
 }
 
-int TrackOf(DWORD position, DWORD timeFormat) {
-    return timeFormat == MCI_FORMAT_TMSF ? static_cast<int>(MCI_TMSF_TRACK(position)) : 1;
+int TrackOf(std::uint32_t position, std::uint32_t timeFormat) {
+    return timeFormat == kTracks ? static_cast<int>(TrackOfPosition(position)) : 1;
 }
 
-// After a command with MCI_NOTIFY that completed at once.
-void NotifyDone(DWORD_PTR flags, DWORD_PTR parameters) {
-    if ((flags & MCI_NOTIFY) != 0 && parameters != 0) {
-        PostNotify(reinterpret_cast<HWND>(reinterpret_cast<MCI_GENERIC_PARMS*>(parameters)->dwCallback),
-                   MCI_NOTIFY_SUCCESSFUL);
+// After a command with kNotify that completed at once.
+void NotifyDone(std::uintptr_t flags, std::uintptr_t parameters) {
+    if ((flags & kNotify) != 0 && parameters != 0) {
+        PostNotify(*reinterpret_cast<void**>(parameters),
+                   kNotifySuccessful);
     }
 }
 
-MCIERROR Open(DWORD_PTR flags, MCI_OPEN_PARMSA* p) {
+std::uint32_t Open(std::uintptr_t flags, OpenParameters* p) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
     if (d.openCount == 0) {
         d.trackCount = CountTracks();
-        d.timeFormat = MCI_FORMAT_MSF;
+        d.timeFormat = kMinutes;
         d.currentTrack = 1;
     }
     if (d.trackCount == 0) {
         CdAudioLog("cdaudio: open: no tracks");
-        return MCIERR_DEVICE_NOT_READY;
+        return kDeviceNotReady;
     }
     ++d.openCount;
-    p->wDeviceID = kDeviceId;
-    NotifyDone(flags, reinterpret_cast<DWORD_PTR>(p));
+    p->device = kDeviceId;
+    NotifyDone(flags, reinterpret_cast<std::uintptr_t>(p));
     return 0;
 }
 
-MCIERROR Play(DWORD_PTR flags, MCI_PLAY_PARMS* p) {
+std::uint32_t Play(std::uintptr_t flags, PlayParameters* p) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
     const int first = d.trackCount >= 2 ? 2 : 1;
-    int from = (flags & MCI_FROM) != 0 && p != nullptr ? TrackOf(p->dwFrom, d.timeFormat) : first;
-    int to = (flags & MCI_TO) != 0 && p != nullptr ? TrackOf(p->dwTo, d.timeFormat) : d.trackCount + 1;
+    int from = (flags & kFrom) != 0 && p != nullptr ? TrackOf(p->from, d.timeFormat) : first;
+    int to = (flags & kTo) != 0 && p != nullptr ? TrackOf(p->to, d.timeFormat) : d.trackCount + 1;
     if (from < 1 || from > d.trackCount || to > d.trackCount + 1) {
-        return MCIERR_OUTOFRANGE;
+        return kOutOfRange;
     }
     d.notifyPending = false;  // dropped without a message (GOG's DLL)
     StopPlayer(d);
-    if ((flags & MCI_NOTIFY) != 0 && p != nullptr) {
-        d.notifyWindow = reinterpret_cast<HWND>(p->dwCallback);
+    if ((flags & kNotify) != 0 && p != nullptr) {
+        d.notifyWindow = p->callback;
         d.notifyPending = true;
     }
     d.playing = true;
@@ -206,16 +210,16 @@ MCIERROR Play(DWORD_PTR flags, MCI_PLAY_PARMS* p) {
     return 0;
 }
 
-MCIERROR Stop(DWORD_PTR flags, DWORD_PTR parameters) {
+std::uint32_t Stop(std::uintptr_t flags, std::uintptr_t parameters) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
     StopPlayer(d);
-    EndPendingNotify(d, MCI_NOTIFY_SUCCESSFUL);  // GOG's DLL; the real driver: aborted
+    EndPendingNotify(d, kNotifySuccessful);  // GOG's DLL; the real driver: aborted
     NotifyDone(flags, parameters);
     return 0;
 }
 
-MCIERROR Close(DWORD_PTR flags, DWORD_PTR parameters) {
+std::uint32_t Close(std::uintptr_t flags, std::uintptr_t parameters) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
     if (d.openCount > 0 && --d.openCount == 0) {
@@ -226,44 +230,44 @@ MCIERROR Close(DWORD_PTR flags, DWORD_PTR parameters) {
     return 0;
 }
 
-MCIERROR Set(DWORD_PTR flags, MCI_SET_PARMS* p) {
+std::uint32_t Set(std::uintptr_t flags, SetParameters* p) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
-    if ((flags & MCI_SET_TIME_FORMAT) != 0 && p != nullptr) {
-        if (p->dwTimeFormat != MCI_FORMAT_TMSF && p->dwTimeFormat != MCI_FORMAT_MSF &&
-            p->dwTimeFormat != MCI_FORMAT_MILLISECONDS) {
-            return MCIERR_BAD_TIME_FORMAT;
+    if ((flags & kTimeFormat) != 0 && p != nullptr) {
+        if (p->timeFormat != kTracks && p->timeFormat != kMinutes &&
+            p->timeFormat != kMilliseconds) {
+            return kBadTimeFormat;
         }
-        d.timeFormat = p->dwTimeFormat;
+        d.timeFormat = p->timeFormat;
     }
-    NotifyDone(flags, reinterpret_cast<DWORD_PTR>(p));
+    NotifyDone(flags, reinterpret_cast<std::uintptr_t>(p));
     return 0;
 }
 
-MCIERROR Status(DWORD_PTR flags, MCI_STATUS_PARMS* p) {
+std::uint32_t Status(std::uintptr_t flags, StatusParameters* p) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
-    if ((flags & MCI_STATUS_ITEM) == 0 || p == nullptr) {
-        return MCIERR_MISSING_PARAMETER;
+    if ((flags & kStatusItem) == 0 || p == nullptr) {
+        return kMissingParameter;
     }
-    switch (p->dwItem) {
-    case MCI_STATUS_NUMBER_OF_TRACKS:
-        p->dwReturn = static_cast<DWORD_PTR>(d.trackCount);
+    switch (p->item) {
+    case kNumberOfTracks:
+        p->result = static_cast<std::uintptr_t>(d.trackCount);
         break;
-    case MCI_STATUS_MODE:
-        p->dwReturn = d.playing ? MCI_MODE_PLAY : MCI_MODE_STOP;
+    case kMode:
+        p->result = d.playing ? kModePlaying : kModeStopped;
         break;
-    case MCI_STATUS_MEDIA_PRESENT:
-    case MCI_STATUS_READY:
-        p->dwReturn = TRUE;
+    case kMediaPresent:
+    case kReady:
+        p->result = 1;
         break;
-    case MCI_STATUS_CURRENT_TRACK:
-        p->dwReturn = static_cast<DWORD_PTR>(d.currentTrack.load());
+    case kCurrentTrack:
+        p->result = static_cast<std::uintptr_t>(d.currentTrack.load());
         break;
     default:
-        return MCIERR_UNSUPPORTED_FUNCTION;
+        return kUnsupportedFunction;
     }
-    NotifyDone(flags, reinterpret_cast<DWORD_PTR>(p));
+    NotifyDone(flags, reinterpret_cast<std::uintptr_t>(p));
     return 0;
 }
 
@@ -274,11 +278,11 @@ void CdAudioSetup(const std::wstring& gameDir, LogFn log) {
     g_log = log;
 }
 
-MCIERROR WINAPI CdAudioSendCommand(MCIDEVICEID device, UINT message, DWORD_PTR flags, DWORD_PTR parameters) {
-    if (message == MCI_OPEN) {
-        auto* p = reinterpret_cast<MCI_OPEN_PARMSA*>(parameters);
-        const bool byName = (flags & MCI_OPEN_TYPE) != 0 && (flags & MCI_OPEN_TYPE_ID) == 0;
-        if (p != nullptr && byName && p->lpstrDeviceType != nullptr && s3re::system_c::CompareIgnoringCase(p->lpstrDeviceType, "cdaudio") == 0) {
+std::uint32_t __stdcall CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters) {
+    if (message == kOpen) {
+        auto* p = reinterpret_cast<OpenParameters*>(parameters);
+        const bool byName = (flags & kDeviceType) != 0 && (flags & kDeviceTypeIsNumber) == 0;
+        if (p != nullptr && byName && p->deviceType != nullptr && s3re::system_c::CompareIgnoringCase(p->deviceType, "cdaudio") == 0) {
             return Open(flags, p);
         }
         return OtherDevice(device, message, flags, parameters);
@@ -287,63 +291,64 @@ MCIERROR WINAPI CdAudioSendCommand(MCIDEVICEID device, UINT message, DWORD_PTR f
         return OtherDevice(device, message, flags, parameters);
     }
     switch (message) {
-    case MCI_PLAY:
-        return Play(flags, reinterpret_cast<MCI_PLAY_PARMS*>(parameters));
-    case MCI_STOP:
-    case MCI_PAUSE:
+    case kPlay:
+        return Play(flags, reinterpret_cast<PlayParameters*>(parameters));
+    case kStop:
+    case kPause:
         return Stop(flags, parameters);
-    case MCI_CLOSE:
+    case kClose:
         return Close(flags, parameters);
-    case MCI_SET:
-        return Set(flags, reinterpret_cast<MCI_SET_PARMS*>(parameters));
-    case MCI_STATUS:
-        return Status(flags, reinterpret_cast<MCI_STATUS_PARMS*>(parameters));
+    case kSet:
+        return Set(flags, reinterpret_cast<SetParameters*>(parameters));
+    case kStatus:
+        return Status(flags, reinterpret_cast<StatusParameters*>(parameters));
     default:
-        return MCIERR_UNSUPPORTED_FUNCTION;
+        return kUnsupportedFunction;
     }
 }
 
 void CdAudioSetLoggedTarget(SendCommandFn target) { g_loggedTarget = target; }
 
-MCIERROR WINAPI CdAudioLoggedSendCommand(MCIDEVICEID device, UINT message, DWORD_PTR flags, DWORD_PTR parameters) {
-    const DWORD start = GetTickCount();
-    // The parameter block's fields as the game fills them (MCI_OPEN: the
-    // type text; MCI_PLAY: from/to; MCI_SET: the time format; MCI_STATUS:
+std::uint32_t __stdcall CdAudioLoggedSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters) {
+    const auto start = std::chrono::steady_clock::now();
+    // The parameter block's fields as the game fills them (kOpen: the
+    // type text; kPlay: from/to; kSet: the time format; kStatus:
     // the item).
     char details[160] = "";
     if (parameters != 0) {
-        if (message == MCI_OPEN) {
-            const auto* p = reinterpret_cast<const MCI_OPEN_PARMSA*>(parameters);
+        if (message == kOpen) {
+            const auto* p = reinterpret_cast<const OpenParameters*>(parameters);
             std::snprintf(details, sizeof(details), " type '%s'",
-                          (flags & MCI_OPEN_TYPE) != 0 && (flags & MCI_OPEN_TYPE_ID) == 0 && p->lpstrDeviceType
-                              ? p->lpstrDeviceType
+                          (flags & kDeviceType) != 0 && (flags & kDeviceTypeIsNumber) == 0 && p->deviceType
+                              ? p->deviceType
                               : "?");
-        } else if (message == MCI_PLAY) {
-            const auto* p = reinterpret_cast<const MCI_PLAY_PARMS*>(parameters);
-            std::snprintf(details, sizeof(details), " from %08lx to %08lx", static_cast<unsigned long>(p->dwFrom),
-                          static_cast<unsigned long>(p->dwTo));
-        } else if (message == MCI_SET) {
+        } else if (message == kPlay) {
+            const auto* p = reinterpret_cast<const PlayParameters*>(parameters);
+            std::snprintf(details, sizeof(details), " from %08lx to %08lx", static_cast<unsigned long>(p->from),
+                          static_cast<unsigned long>(p->to));
+        } else if (message == kSet) {
             std::snprintf(details, sizeof(details), " format %lu",
-                          static_cast<unsigned long>(reinterpret_cast<const MCI_SET_PARMS*>(parameters)->dwTimeFormat));
-        } else if (message == MCI_STATUS) {
+                          static_cast<unsigned long>(reinterpret_cast<const SetParameters*>(parameters)->timeFormat));
+        } else if (message == kStatus) {
             std::snprintf(details, sizeof(details), " item %lu",
-                          static_cast<unsigned long>(reinterpret_cast<const MCI_STATUS_PARMS*>(parameters)->dwItem));
+                          static_cast<unsigned long>(reinterpret_cast<const StatusParameters*>(parameters)->item));
         }
     }
-    const MCIERROR result = g_loggedTarget(device, message, flags, parameters);
+    const std::uint32_t result = g_loggedTarget(device, message, flags, parameters);
     char returned[64] = "";
     if (result == 0 && parameters != 0) {
-        if (message == MCI_OPEN) {
+        if (message == kOpen) {
             std::snprintf(returned, sizeof(returned), " -> device %u",
-                          reinterpret_cast<const MCI_OPEN_PARMSA*>(parameters)->wDeviceID);
-        } else if (message == MCI_STATUS) {
+                          reinterpret_cast<const OpenParameters*>(parameters)->device);
+        } else if (message == kStatus) {
             std::snprintf(returned, sizeof(returned), " -> %lu",
-                          static_cast<unsigned long>(reinterpret_cast<const MCI_STATUS_PARMS*>(parameters)->dwReturn));
+                          static_cast<unsigned long>(reinterpret_cast<const StatusParameters*>(parameters)->result));
         }
     }
     CdAudioLog("mci: device %u message 0x%x flags 0x%lx%s: result 0x%lx%s (%lu ms)", device, message,
          static_cast<unsigned long>(flags), details, static_cast<unsigned long>(result), returned,
-         static_cast<unsigned long>(GetTickCount() - start));
+         static_cast<unsigned long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now() - start).count()));
     return result;
 }
 

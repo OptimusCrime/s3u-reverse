@@ -6,14 +6,12 @@
 // injected build, where the named functions go through S3.EXE's import table and these don't.
 
 #include "system/c_library.h"
-#include "system/environment.h"
 #include "system/memory.h"
 #include "system/times.h"
 
 #include <cstring>
 
 inline void SetLastError(DWORD error) { s3re::SetLastSystemError(error); }
-inline DWORD GetEnvironmentVariableA(LPCSTR name, LPSTR value, DWORD size) { return s3re::LauncherOption(name, value, size); }
 inline DWORD GetCurrentProcessId() { return 1; }
 inline DWORD GetCurrentThreadId() { return s3re::ThisThreadNumber(); }
 inline DWORD GetModuleFileNameA(HMODULE, LPSTR buffer, DWORD size) {  // (null: this program's, not S3.EXE's)
@@ -39,10 +37,4 @@ inline DWORD WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all
 inline HANDLE CreateThread(SECURITY_ATTRIBUTES*, SIZE_T stack, LPTHREAD_START_ROUTINE start, void* parameter,
                            DWORD flags, DWORD* id) {
     return s3re::StartThread(nullptr, static_cast<std::uint32_t>(stack), start, parameter, flags, id);
-}
-inline HRESULT CoCreateGuid(GUID* guid) { return s3re::NewUniqueNumber(guid); }
-// (DirectDraw's and DirectPlay's answers come before this one: host/display.cpp, host/direct_play.cpp.)
-inline HRESULT CoCreateInstance(REFGUID, IUnknown*, DWORD, REFIID, void** object) {
-    *object = nullptr;
-    return static_cast<HRESULT>(0x80040154);  // REGDB_E_CLASSNOTREG
 }

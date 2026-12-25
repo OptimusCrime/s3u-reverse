@@ -218,13 +218,13 @@ def windows_name(name):
 # What the portable program answers itself (src/portable/system), not through the import table.
 ANSWERED_THERE = re.compile(
     r"^(Reg(?!isterClass)\w+"
-    # threads, clock, files, memory, program, text_format (CoCreateInstance: until host/components.h)
+    # threads, clock, files, memory, program, text_format
     r"|\w*(Event|EventA|Mutex\w*|Semaphore\w*|CriticalSection|Handle)|(?!Post)\w*Thread\w*|WaitFor\w+|Sleep|GetCurrentProcess"
     r"|Time\w+|FileTime\w+|GetSystemTime\w*|GetTickCount|QueryPerformance\w+"
     r"|\w*File(A|NameA|Size|Time|Pointer|MappingA|AttributesA)?|MapViewOfFile|FindClose|\w*DirectoryA|GetDriveTypeA|GetTempPathA"
     r"|Virtual\w+|HeapAlloc|GetSystemInfo|GlobalMemoryStatus"
     r"|[GS]etLastError|SetErrorMode|FormatMessageA|LocalFree|OutputDebugStringA|RaiseException|GetVersionExA|GetUserNameA"
-    r"|\w*Library(A)?|GetProcAddress|GetModule\w+|ShellExecuteExA|Co(CreateGuid|Initialize|Uninitialize)|Rpc\w+|Uuid\w+"
+    r"|\w*Library(A)?|GetProcAddress|GetModule\w+|ShellExecuteExA|Co(Create\w+|Initialize|Uninitialize)|Rpc\w+|Uuid\w+"
     r"|Lstr\w+|Wsprintf\w|Wvsprintf\w)$")
 
 

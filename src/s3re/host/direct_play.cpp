@@ -26,10 +26,6 @@
 
 #include "host/direct_play.h"
 
-#include <windows.h>
-
-#include <objbase.h>
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -47,10 +43,12 @@
 #include "game/framework/direct_play.h"
 #include "game/framework/guid.h"
 #include "game/framework/running_session.h"
-#include "game/globals.h"
 #include "game/tables.h"
 #include "log.h"
 #include "platform/sockets.h"
+#include "system/environment.h"
+#include "system/program.h"
+#include "system/threads.h"
 
 namespace s3re::host {
 
@@ -402,7 +400,7 @@ struct Message {
 
 struct LocalPlayer {
     std::uint32_t id = 0;
-    HANDLE event = nullptr;
+    void* event = nullptr;
     std::vector<std::uint8_t> local_data;
     std::deque<Message> queue;
 };
@@ -727,7 +725,7 @@ private:
     }
     static void Queue(LocalPlayer* local, const Message& message) {
         local->queue.push_back(message);
-        if (local->event != nullptr) SetEvent(local->event);
+        if (local->event != nullptr) RaiseSignal(local->event);
     }
     void AddPlayer(const Player& player, bool announce);
     void RemovePlayer(std::uint32_t id);
@@ -1064,7 +1062,7 @@ std::int32_t __stdcall OwnDirectPlay::Open(SessionDescription* description, std:
     if ((flags & kOpenCreate) == 0) return kInvalidParams;
     if (!ListenForComputers()) return kNoConnection;
     session_ = wanted;
-    if (CoCreateGuid(reinterpret_cast<GUID*>(&session_.desc.instance)) < 0) return kNoConnection;
+    if (NewUniqueNumber(&session_.desc.instance) < 0) return kNoConnection;
     own_number_ = host_number_ = last_number_ = 1;
     open_ = true;
     searching_ = false;
@@ -1805,36 +1803,22 @@ namespace {
 
 bool IsSet(const char* variable) {
     char value[4] = {};
-    return GetEnvironmentVariableA(variable, value, sizeof(value)) == 1 && value[0] == '1';
-}
-
-game::CoCreateInstanceImport g_nextCoCreateInstance = nullptr;
-
-std::int32_t __stdcall CreateInstance(const void* clsid, void* outer, std::uint32_t context, const void* iid,
-                                      void** out) {
-    if (std::memcmp(clsid, game::g_clsidDirectPlay.get(), sizeof(Guid)) == 0) {
-        *out = CreateOwnDirectPlay(IsSet("S3RE_NETWORK_LOOPBACK"));
-        return kOk;
-    }
-    if (std::memcmp(clsid, game::g_clsidDirectPlayLobby.get(), sizeof(Guid)) == 0) {
-        *out = CreateOwnDirectPlayLobby();
-        return kOk;
-    }
-    return g_nextCoCreateInstance(clsid, outer, context, iid, out);
+    return LauncherOption(variable, value, sizeof(value)) == 1 && value[0] == '1';
 }
 
 }  // namespace
 
-void InstallOwnDirectPlay() {
-    if (sizeof(void*) == 4 && !IsSet("S3RE_OWN_NETWORK")) return;
-    g_nextCoCreateInstance = game::g_importCoCreateInstance.get();
-    game::g_importCoCreateInstance = &CreateInstance;
-    S3RE_LOG("host: our own DirectPlay");
+bool NewOwnNetwork(const void* classId, void** object) {
+    if (std::memcmp(classId, game::g_clsidDirectPlay.get(), sizeof(Guid)) == 0) {
+        *object = CreateOwnDirectPlay(IsSet("S3RE_NETWORK_LOOPBACK"));
+        return true;
+    }
+    if (std::memcmp(classId, game::g_clsidDirectPlayLobby.get(), sizeof(Guid)) == 0) {
+        *object = CreateOwnDirectPlayLobby();
+        return true;
+    }
+    return false;
 }
-
-#else
-
-void InstallOwnDirectPlay() {}
 
 #endif
 
