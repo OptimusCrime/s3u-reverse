@@ -71,14 +71,19 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
 3. **Window, input, sound, texts, network** (2026-12-25: runs on Windows, compared below).
    The system itself is behind one small interface, `src/platform/platform.h` (a window with a
    picture in it, its events, the pointer, one sound output, the shapes of a font's letters, a message
-   box) and `src/platform/sockets.h`. `platform_windows.cpp` is its only implementation so far;
-   another system gets its own file there, with SDL or without. Above it, in `src/portable/`:
+   box) and `src/platform/sockets.h`. Two implementations, both built (`build_clang.py --portable`):
+   - `s3re.exe`: for every system, with SDL 3 (`platform_sdl.cpp`), FreeType (`fonts_freetype.cpp`,
+     `sharp_letters.cpp`) and the C++ library (`locale_standard.cpp`);
+   - `s3re_windows.exe`: Windows' own functions (`platform_windows.cpp`, `fonts_windows.cpp`), kept to
+     compare the two: "SDL and FreeType against Windows" below.
+
+   Above it, in `src/portable/`:
    - `windows_window.cpp`: window classes, a message queue per thread, events to messages,
      cursors; "the screen" the game sees is the picture in the window;
    - `windows_drawing.cpp`: memory bitmaps, fonts, `DrawTextA` with Windows' rules for lines and
      spaces. `portable_drawing_check.exe` (built with the program) compares it with the real GDI:
      random texts, fonts and formats, every pixel; 9 of 12,000 differ (words wider than their
-     rectangle). The letters' shapes come from the system's font, so another system without these
+     rectangle). The letters' shapes come from this computer's fonts, so another system without these
      fonts will look different in the texts, and only there;
    - `direct_input.cpp` (mouse), `libraries.cpp` (DirectX looked up by name), DirectDraw
      (`host/display.cpp`) with its way to the screen in `display_screen.cpp`; DirectSound is
@@ -143,3 +148,31 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    itself takes a Mac.
 
 Steps 1 to 4 were done and checked on the Windows machine.
+
+## SDL and FreeType against Windows (2026-12-25)
+
+Two checks compare the two implementations on Windows:
+
+- `python tools/check_platform.py`: real key presses and mouse movements, pictures on the whole screen, the
+  pointer, dates, numbers, the time zone and the pace of the sound; a program linked once with each prints
+  what it got, and the lines must be the same.
+- `platform_fonts_check.exe [part 0|1|2]`: every letter of the fonts the game uses and some more, pixel by
+  pixel; `FACE HEIGHT LETTER [bold] [italic] [smooth]` shows one letter twice.
+
+**Letters.** FreeType fits a letter's outline to the pixels with the font's own program, as Windows does. Two things make
+the result Windows':
+- FreeType's roundings are changed when it is downloaded (`cmake/freetype_rounding.cmake`): halves up, also
+  below zero, and the two products of a distance along a direction rounded one by one;
+- the last step, from the outline to its pixels, is our own (`sharp_letters.cpp`): half-way points rounded up to a
+  64th; a pixel is set when its centre is inside or on the edge; where the shape is thinner than a pixel, rows before
+  columns, and only when neither of the two pixels is set.
+
+The game's texts have no soft edges. What still differs: in Arial and Times New Roman from 10 pixels on next to
+nothing (the micro sign); more in sizes the game does not use (lines of 8 to 11 pixels); Tahoma's choice of
+size; letters with soft edges; made-up italics.
+
+**Accepted differences** (`check_platform.py` leaves them out): Alt Gr is only Alt with SDL (Windows adds
+Ctrl); the punctuation keys have the codes of an American keyboard, while Windows' depend on the user's (the game
+knows none of these keys; the letters typed with them are right); an accent followed by Enter or Backspace
+arrives after it; Ctrl with `[` is no character; the mouse's own movement is only told while the
+pointer is held, the only time the game asks for it.

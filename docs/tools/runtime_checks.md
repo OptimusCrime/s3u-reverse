@@ -682,6 +682,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `--against-original --host-ticks 500 --ticks 540 --compare-guests
   --coverage-log lan:host-leaves-540` PASS (our guest = the original's
   over 540 ticks, with the leave and OnNetNewHost on the guest).
+- **The system layer** (2026-12-25): `python tools/check_platform.py [formats|sound|window]` compares SDL and the C++
+  library with Windows' functions (real keys, mouse, screen: about 40 seconds under the game lock);
+  `platform_fonts_check.exe`, `portable_drawing_check.exe` (letters, texts), `portable_files_check.exe` (files) and
+  `portable_system_check.exe` (text conversion, sorting, the registry) in `build/portable/bin/`.
 - **Pictures of a running game** (2026-12-24): `python tools/check_screens.py [--host]
   [--build x64/Release] [--map M | --save "slot 1.sav"] [--script FILE] [--ticks N]
   [--runs N]` runs an input script with the

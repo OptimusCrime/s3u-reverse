@@ -12,6 +12,17 @@
       "direct": 147,
       "directFiles": 23,
       "start": true
+    },
+    {
+      "date": "2026-12-25",
+      "files": 1182,
+      "filesLeft": 277,
+      "through": 793,
+      "functions": 157,
+      "functionsLeft": 146,
+      "uses": 440,
+      "direct": 147,
+      "directFiles": 23
     }
   ],
   "parts": [
@@ -20,80 +31,110 @@
       "what": "opens the game's window, scales it to the screen, tells when it loses the focus",
       "was": "Windows' window and message functions (user32)",
       "now": "SDL 3.4",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "compared: size, scaling, becoming active and closing are as with Windows' functions"
+      }
     },
     {
       "name": "Keyboard",
       "what": "key presses and typed letters",
       "was": "Windows' keyboard messages (user32)",
       "now": "SDL 3.4",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "every key with and without Shift, Ctrl, Alt and Alt Gr: the same keys and letters, but for four small differences written down in docs/portable_plan.md"
+      }
     },
     {
       "name": "Mouse and pointer",
       "what": "mouse movement and buttons, the pointer's picture",
       "was": "Windows' mouse messages, raw input and cursors (user32)",
       "now": "SDL 3.4",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "the same places, buttons, held pointer and pointer pictures as with Windows' functions"
+      }
     },
     {
       "name": "Showing the picture",
       "what": "puts each finished picture of the game on the screen",
       "was": "Windows' drawing functions (gdi32, dwmapi)",
       "now": "SDL 3.4",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "a picture filling the screen at two resolutions: all 2,073,600 pixels the same"
+      }
     },
     {
       "name": "Sound output",
       "what": "sends the mixed sound to the speakers",
       "was": "Windows' wave output (winmm)",
       "now": "SDL 3.4",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "asks for the sound at the same pace (44,100 samples a second)"
+      }
     },
     {
       "name": "Letter shapes",
       "what": "turns the letters of a font into pixels",
       "was": "Windows' fonts (gdi32)",
-      "now": "FreeType 2.15",
-      "status": "in progress",
-      "checked": null
+      "now": "FreeType 2.15 and our own last step",
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "Arial and Times New Roman from 10 pixels on: pixel for pixel as Windows', but for the micro sign and a few bold letters"
+      }
     },
     {
       "name": "Message boxes, opening the manual",
       "what": "asks the user something, opens the manual in the browser",
       "was": "Windows' message box and shell (user32, shell32)",
       "now": "SDL 3.4",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "questions answered by Enter and Tab: the same answers; opening the manual is not compared"
+      }
     },
     {
       "name": "Date, time and number formats",
       "what": "how this user writes dates, times and decimals",
       "was": "Windows' regional settings",
       "now": "the C++ library",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "the same as Windows' on this computer"
+      }
     },
     {
       "name": "Time zone",
       "what": "local time and summer time",
       "was": "Windows' time zone functions",
       "now": "the C++ library",
-      "status": "in progress",
-      "checked": null
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "the local time of every half hour from 1970 to 2036: the same"
+      }
     },
     {
       "name": "Network sockets",
       "what": "sends and receives data in multiplayer games",
       "was": "Windows' sockets (Winsock)",
-      "now": "the same socket calls on every system; a small Windows part is left in sockets.cpp",
-      "status": "in progress",
-      "checked": null
+      "now": "the sockets every system has; a few lines of sockets.cpp per system",
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "LAN and lobby games over it are identical to the original's"
+      }
     },
     {
       "name": "Drawing surfaces",
@@ -178,7 +219,10 @@
       "was": "the Windows registry",
       "now": "a text file, s3re_settings.txt",
       "status": "replaced",
-      "checked": null
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "60,000 random calls: the same results as Windows' registry"
+      }
     },
     {
       "name": "Letters of code page 1252",
@@ -186,7 +230,10 @@
       "was": "Windows' text conversion",
       "now": "our own tables",
       "status": "replaced",
-      "checked": null
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "82,560 calls on texts (converting, capitals, sorting): the same as Windows"
+      }
     },
     {
       "name": "Text layout",
@@ -205,7 +252,10 @@
       "was": "DirectInput",
       "now": "our own code",
       "status": "replaced",
-      "checked": null
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "a held pointer's movement is exactly the mouse's"
+      }
     },
     {
       "name": "Crash report",

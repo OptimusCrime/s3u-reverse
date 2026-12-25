@@ -25,6 +25,26 @@ configure time and it is linked into the standalone host
 - Sean Barrett and contributors.
 - Public domain (Unlicense) or MIT License, at the user's choice.
 
+## SDL 3
+
+Not included in this repository: `cmake/Sdl.cmake` downloads release 3.4.22 at
+configure time and it is linked into the portable program (window, input,
+picture and sound).
+
+- <https://github.com/libsdl-org/SDL>
+- Copyright (C) Sam Lantinga and contributors.
+- zlib License.
+
+## FreeType
+
+Not included in this repository: `cmake/FreeType.cmake` downloads release
+2.15.0 at configure time and it is linked into the portable program (the
+letters of its texts), with two roundings changed (`cmake/freetype_rounding.cmake`). Portions of this software are copyright (C) The FreeType
+Project (<https://freetype.org>). All rights reserved.
+
+- <https://freetype.org>
+- FreeType License (FTL), one of the two licenses it is offered under.
+
 ## libpng 1.0.2, zlib 1.1.3 and PaintLib
 
 `S3.EXE` statically links these libraries. `src/s3re/thirdparty/`

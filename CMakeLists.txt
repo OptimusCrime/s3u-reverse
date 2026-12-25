@@ -30,6 +30,10 @@ set(S3RE_GAME_DIR "${CMAKE_SOURCE_DIR}/Settlers3Ultimate" CACHE PATH
 
 include(cmake/Detours.cmake)
 include(cmake/StbVorbis.cmake)
+if(S3RE_PORTABLE)
+    include(cmake/Sdl.cmake)
+    include(cmake/FreeType.cmake)
+endif()
 
 if(CMAKE_SIZEOF_VOID_P EQUAL 4)
     add_subdirectory(src/launcher)

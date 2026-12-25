@@ -13,11 +13,14 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**The program for another system (macOS in the end) is the main work**, on branch `x64/base`, merged into
-main per batch. Plan and tools: `docs/portable_plan.md`. Steps 1 to 4 are done on Windows: the portable
-program (`tools/build_clang.py --portable`) runs the whole game with its own window, sound, files and
-films, without Windows' functions but for `src/platform/`. **Next: step 5, another system**, which
-needs something installed or another computer (the user's decision, "Open questions" below).
+**All Windows code is replaced by code for every system, while the program still builds for Windows** (the
+user's order, 2026-12-25; building for macOS and Linux comes after that). Followed on the progress page's tab
+"Windows code" (`tools/windows_code.py`; "parts" in `docs/windows_progress.json` by hand). Three pieces:
+1. **The system layer** (`src/platform/`): SDL 3, FreeType and the C++ library instead of Windows' functions, compared
+   with them (`docs/portable_plan.md`, "SDL and FreeType against Windows").
+2. **The game code's headers and types** (`docs/windows_free_plan.md`, level 1).
+3. **The 157 Windows functions the game code calls by Windows' names** (level 2), after that `src/portable/windows.h`
+   and `host/` themselves.
 
 **Done before it:** the 64-bit build (`docs/64bit_plan.md`; only the direct build, `s3re.exe`, is 64-bit; the
 injected build, emulator specs and in-process tests stay 32-bit), multiplayer over our own network layer
@@ -40,7 +43,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 - **For the user (2026-12-25):** (1) the portable program's settings (serial) for checks of what
   comes after "single player"; (2) whether our network layer must talk to the original's
-  DirectPlay (assumed: no); (3) installing something to build for another system (WSL, or a Mac).
+  DirectPlay (assumed: no).
 
 - `check_menus.py`'s `input-single-player` failed once in our build (2026-12-24, entry
   92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
@@ -100,6 +103,25 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-25 (100): SDL and FreeType instead of Windows' functions
+
+- **The user's order:** all Windows code goes first, with the Windows build kept to compare; macOS and Linux builds after
+  that. New tab "Windows code" on the progress page (`tools/windows_code.py`).
+- **The portable program (`s3re.exe`) now runs on SDL 3 and FreeType**; `s3re_windows.exe` is the same program on
+  Windows' functions. Compared (`docs/portable_plan.md`, "SDL and FreeType against Windows"):
+  - `tools/check_platform.py` (new): real keys, mouse, messages, whole-screen pictures, sound pace, dates and time zone.
+    It found, all fixed: the held pointer moved to the middle, its place after a change of size was
+    not told, our own messages counted as a loss of focus.
+  - letters: Windows' last step from outline to pixels rebuilt (`sharp_letters.cpp`), and two roundings
+    in FreeType changed while downloading (`cmake/freetype_rounding.cmake`; found by trying: Windows rounds halves up,
+    and the two products of a projection one by one). Arial and Times New Roman are the same from 10 pixels on.
+  - in-game pictures: 332 of 335 identical to the original's (buildings, panels, units, resolutions, statistics); the other three, at
+    1024x768, differ in 2 to 4 pixels of one letter.
+  - `simulate.py`: 12 of 12 identical.
+- **Our text and registry functions against Windows'** (`portable_system_check.exe`, new; Windows' registry in a file of
+  its own): fixed the order of keys, the longest sizes, the kinds of some signs and the sorting of accented letters
+  and hyphens; now 10 rounds without a difference.
 
 ### 2026-12-25 (99): clang's checks for undefined behaviour and memory errors
 

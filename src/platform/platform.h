@@ -3,7 +3,9 @@
 // The system under the portable program (docs/portable_plan.md, step 3): one
 // window, its events, the picture in it, sound and the shapes of letters. All
 // that differs between Windows, macOS and Linux is behind this header; nothing
-// of any system is in it. platform_windows.cpp is the one there is so far.
+// of any system is in it. platform_sdl.cpp is for all of them;
+// platform_windows.cpp uses Windows' own functions, to compare the two
+// (tools/check_platform.py).
 //
 // Open, Poll and SetSize belong to the thread main() runs on (macOS wants that);
 // Show and the sound may come from any thread.
@@ -24,7 +26,7 @@ struct Size {
 
 enum class EventKind {
     MouseMove,    // x, y: in the picture's pixels
-    MouseDelta,   // x, y: the movement itself, also at the screen's edge
+    MouseDelta,   // x, y: the movement itself; told while the pointer is held (HoldPointer)
     MouseButton,  // code: 0 left, 1 right, 2 middle; down; x, y
     Key,          // code: Windows' virtual key; down; repeated
     Character,    // code: Unicode

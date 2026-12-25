@@ -1005,19 +1005,50 @@ if(S3RE_PORTABLE)
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(thirdparty/exception_report|game/framework/windows_layouts)\\.cpp$")
     file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp)
-    # The system itself: the one file with its real headers (platform/platform.h).
-    if(NOT WIN32)
-        message(FATAL_ERROR "src/platform has only Windows so far")
-    endif()
-    add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_windows.cpp
-        ../platform/sockets.h ../platform/sockets.cpp)
+    # The system itself (platform/platform.h), the same for every one.
+    add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_sdl.cpp
+        ../platform/fonts_freetype.cpp ../platform/sharp_letters.cpp ../platform/sharp_letters.h
+        ../platform/locale_standard.cpp ../platform/sockets.h ../platform/sockets.cpp)
     target_include_directories(s3re_platform PRIVATE ..)
     target_compile_definitions(s3re_platform PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(s3re_platform PUBLIC user32 gdi32 winmm dwmapi shell32)
+    target_link_libraries(s3re_platform PUBLIC SDL3::SDL3-static freetype)
     add_executable(s3re ${S3RE_SOURCES} ${portable_sources} ../host/cd_audio.cpp ../host/cd_audio.h
         ../host/cd_audio_tracks.h)
     target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis)
     target_include_directories(s3re BEFORE PRIVATE ../portable)
+    target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 S3RE_PORTABLE=1 NOMINMAX)
+    if(NOT WIN32)
+        return()
+    endif()
+    target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
+    target_link_options(s3re PRIVATE /MAP /OPT:REF /OPT:NOICF)
+
+    # On Windows also the same program with Windows' own functions, s3re_windows.exe, and checks
+    # that compare the two (docs/portable_plan.md, "SDL and FreeType against Windows").
+    add_library(s3re_platform_windows STATIC ../platform/platform.h ../platform/platform_windows.cpp
+        ../platform/fonts_windows.cpp ../platform/sockets.h ../platform/sockets.cpp)
+    target_include_directories(s3re_platform_windows PRIVATE ..)
+    target_compile_definitions(s3re_platform_windows PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(s3re_platform_windows PUBLIC user32 gdi32 winmm dwmapi shell32)
+    add_executable(s3re_windows $<TARGET_OBJECTS:s3re>)
+    target_link_libraries(s3re_windows PRIVATE s3re_platform_windows stb_vorbis)
+    target_link_options(s3re_windows PRIVATE /MAP /OPT:REF /OPT:NOICF)
+    # The letters of the two compared (platform/fonts_check.cpp).
+    add_library(fonts_check_windows OBJECT ../platform/fonts_windows.cpp)
+    target_include_directories(fonts_check_windows PRIVATE ..)
+    target_compile_definitions(fonts_check_windows PRIVATE NOMINMAX OpenFont=OpenWindowsFont)
+    add_executable(platform_fonts_check ../platform/fonts_check.cpp $<TARGET_OBJECTS:fonts_check_windows>)
+    target_include_directories(platform_fonts_check PRIVATE ..)
+    target_link_libraries(platform_fonts_check PRIVATE s3re_platform)
+    # Events, screen and formats of the two compared (tools/check_platform.py).
+    foreach(kind "" _windows)
+        add_executable(platform_check${kind} ../platform/platform_check.cpp ../platform/platform_check.h
+            ../platform/platform_check_input.cpp)
+        target_include_directories(platform_check${kind} PRIVATE ..)
+        target_compile_definitions(platform_check${kind} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+        target_link_libraries(platform_check${kind} PRIVATE s3re_platform${kind})
+    endforeach()
     # Our text drawing against Windows' (platform/drawing_check.cpp).
     add_library(drawing_check_windows OBJECT ../platform/drawing_check_windows.cpp)
     add_executable(portable_drawing_check ../platform/drawing_check.cpp ../portable/windows_drawing.cpp
@@ -1026,6 +1057,9 @@ if(S3RE_PORTABLE)
     target_include_directories(portable_drawing_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(portable_drawing_check PRIVATE NOMINMAX)
     target_link_libraries(portable_drawing_check PRIVATE s3re_platform)
+    add_executable(portable_drawing_check_windows $<TARGET_OBJECTS:portable_drawing_check>
+        $<TARGET_OBJECTS:drawing_check_windows>)
+    target_link_libraries(portable_drawing_check_windows PRIVATE s3re_platform_windows)
     # Our files against Microsoft's C library's (platform/files_check.cpp).
     add_library(files_check_microsoft OBJECT ../platform/files_check_microsoft.cpp)
     target_include_directories(files_check_microsoft PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -1036,12 +1070,17 @@ if(S3RE_PORTABLE)
     target_include_directories(portable_files_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(portable_files_check PRIVATE NOMINMAX)
     target_link_libraries(portable_files_check PRIVATE s3re_platform)
-    target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
-    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 S3RE_PORTABLE=1 NOMINMAX)
-    if(WIN32)
-        target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
-        target_link_options(s3re PRIVATE /MAP /OPT:REF /OPT:NOICF)
-    endif()
+    # Our text and registry functions against Windows' (platform/system_check.cpp).
+    add_library(system_check_windows OBJECT ../platform/system_check_run.cpp)
+    target_compile_definitions(system_check_windows PRIVATE NOMINMAX S3RE_CHECK_WINDOWS=1)
+    add_executable(portable_system_check ../platform/system_check.cpp ../platform/system_check_run.cpp
+        ../portable/windows_text.cpp ../portable/windows_registry.cpp ../portable/windows_files.cpp
+        ../portable/windows_objects.cpp ../portable/windows_system.cpp ../portable/log.cpp
+        $<TARGET_OBJECTS:system_check_windows>)
+    target_include_directories(portable_system_check BEFORE PRIVATE ../portable)
+    target_include_directories(portable_system_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_compile_definitions(portable_system_check PRIVATE NOMINMAX)
+    target_link_libraries(portable_system_check PRIVATE s3re_platform advapi32)
     return()
 endif()
 list(APPEND S3RE_SOURCES ../platform/sockets.h ../platform/sockets.cpp)

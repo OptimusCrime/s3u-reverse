@@ -34,7 +34,8 @@ it.
 | `docs/source_layout_plan.md` | history and plan of the source tree layout |
 | `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking), measured by `tools/standalone_deps.py`; stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
 | `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
-| `docs/portable_plan.md` | towards macOS: survey (2026-12-25) and proposed order |
+| `docs/portable_plan.md` | towards macOS: the portable program, its system layer (SDL, FreeType) and checks |
+| `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
 | `docs/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 
@@ -261,8 +262,9 @@ C++ code.
     --portable`); a new Windows name the game uses goes in there too
     (`tools/portable_headers.py` checks it). Microsoft-only C functions go
     through `msvc6/system_c.h` (`tools/portable_names.py`, `portable_abi.py`).
-  - `src/platform/`: the one place with the system's own headers for that program (window,
-    events, sound, fonts, sockets), a small C++ interface; one `.cpp` per system.
+  - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
+    C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
+    (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).
   - `src/s3re/test/`: the differential test harness (`difftest.h`).
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and
