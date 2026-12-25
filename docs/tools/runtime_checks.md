@@ -1261,6 +1261,9 @@ the 22 films. Rules and findings: `re/film_format.md`. In a run, the log says "f
   Note: an `__except` in our DLL that catches a game C++ exception runs the
   thrown object's destructor (`__except_handler4` ->
   `__DestructExceptionObject`); don't free its members again.
+- **All in-process tests:** `python tools/all_tests.py Release` (6 runs side by side, about 6 minutes
+  instead of 23). Run it for Release too, at milestones: on 2026-12-25 it found a mistake of ours that
+  Debug doesn't have (PngGamma).
 - **Long `--test` filters:** inside S3.EXE `GetEnvironmentVariableA`
   returns nothing for values over ~256 characters (probably the
   compatibility layer); the DLL reads `S3RE_TEST_FILTER` and

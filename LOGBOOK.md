@@ -115,6 +115,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   not yet run, they need WSL's Ubuntu.
 - `port/last-casts` merged: last casts; `test/same_stack.h` for the in-process tests that failed only in Release.
 
+- `port/letters`: random texts that differ from Windows 1062 -> 16 of 12,000 (no size the game uses).
+- `work/readable`: category fields typed themselves, `LoadAmmunition` (was `LoadShip`), names for unnamed fields.
+- All in-process tests pass in Release for the first time (`tools/all_tests.py`); one of the failures was ours: the
+  32-bit Release build's PNG gamma tables (the game uses none).
+
 ### 2026-12-25 (102): nothing depends on Windows' compiler
 
 - **Wide texts are `char16_t`**, Microsoft's compiler words are in `system/compiler.h`, the calling conventions can be
