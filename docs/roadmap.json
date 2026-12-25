@@ -74,8 +74,8 @@
       "milestones": [
         {
           "title": "Cross-platform layer",
-          "status": "planned",
-          "summary": "The Windows functions the game calls, all in one table, replaced by a portable layer (for example SDL); DirectPlay already is. Survey and order: docs/portable_plan.md."
+          "status": "current",
+          "summary": "The Windows functions the game calls, all in one table, replaced by a portable layer (for example SDL). Already there: our own DirectPlay and DirectDraw, a second compiler (clang), and the simulation running alone without a window, identical to the original (docs/portable_plan.md)."
         },
         {
           "title": "macOS port",

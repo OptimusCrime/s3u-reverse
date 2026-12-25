@@ -3,6 +3,91 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-24 (93): the 64-bit game runs and simulates like the original
+
+- **All 815 files compile in 64-bit**, no known cut address, no literal allocation size.
+- **Low addresses (stage 2):** nine whole-game checks identical to the original: the
+  recording with computer players (6000 ticks), savegame, saving during a run, random
+  map, Roman spells, all menu scripts, focus loss, CD and sound faults. The two lobby
+  checks and the timer fault need DirectPlay, which 64-bit Windows does not have
+  (without it the game starts no network thread in the menus).
+- **High addresses (stage 3):** linked at 0x140000000 with everything above 4 GB
+  (`cmake --preset x64 -DS3RE_HIGH_ADDRESSES=ON`), one cut address was left; the same
+  nine checks are identical.
+- **A crash found by it:** a tooltip drawn with a text number nobody set overruns a stack
+  buffer with picture data. First taken for a bug of the original; entry 94 found that our
+  input script lost the frame with the number (`docs/todo/known-differences.md`). The
+  check had passed all the same: now every whole-game check fails on an access violation
+  in our log (`tools/crash_lines.py`).
+- `tools/run_all_tests.py`: the whole in-process suite in parallel parts (one process
+  takes over 50 minutes). All 2294 tests passed on the merged tree.
+- New for it: our own DirectDraw objects (`host/display.cpp`; 64-bit Windows has no
+  16-bit screen modes), the registry as 32-bit programs see it
+  (`host/registry_view.cpp`), widened data tables, a guarded heap
+  (`S3RE_GUARD_HEAP=1`), `tools/x64_try.py`, `x64_offsets.py`, `x64_sizes.py`,
+  `x64_cuts.py`, `x64_survey.py`, `runtime_check.py`.
+- Bugs found on the way were all of a few kinds, listed as rules in
+  `docs/64bit_plan.md`: a second description of the same object, literal element sizes,
+  unsigned offsets or indexes that stand for negative numbers, packed Windows structs.
+  In 32-bit too: the lobby's group status local was 4 bytes too small (fixed).
+- **An early 64-bit run changed the user's registry:** it could not open the serial's
+  seed key, took the serial for invalid as the original would, and stored an *empty*
+  value in the user's own copy of the key. The machine's value was never touched; the
+  empty one was removed and the cause fixed. New 64-bit code that has not finished a run
+  yet is started with `--registry-guard`.
+
+**Next:** look at the 64-bit game's picture and compare it with the 32-bit one (also
+`S3RE_OWN_DISPLAY=1`), the other races' spells and recordings in 64-bit, then stage 4
+(no packed pointers); our own network layer instead of DirectPlay.
+
+### 2026-12-24 (92): round 8, the last of the ordinary C++
+
+| Merge | Content | Tests of the merged tree |
+|---|---|---|
+| 75fb4b12 | s10/game, s10/net, four constructors named | 2166 in-process, 8 specs re-run |
+| cb3708b0 | s10/tail: leftover registers, reused stack slots, address tests | 476 in-process, 48 specs in full |
+
+Hand-written code (10,771 functions): 95.6% ordinary C++, 408 documented exceptions,
+66 unfinished (81 casts, 14 untyped, 11 called; about 20 of them the shared headers
+that turn addresses into variables and calls).
+- Full emulator suite on cb3708b0's code: 16,636 specs, 0 mismatches; without full
+  coverage only RenderTerrain, ProcessEvents, DrawPanel. Self-test 61/61.
+- Results no longer compared (`eax_mask`): every direct call in S3.EXE followed until
+  the register is read or overwritten, also through functions that return it: nobody
+  reads one. Calls through vtables judged by class.
+- Whole-game checks on cb3708b0: 13 of 14 passed at once. **`menus` failed on
+  `input-single-player`** (10 of 11 scripts passed): screens same, trace different
+  from the first hash (tick 32) in our run; the original's was the usual one. Not
+  reproduced: the script passed twice right after, and its in-game part on a `-map`
+  game (150 ticks) was identical in 13 of 13 runs of the original, this build and the
+  build of 2026-12-23. Cause unproven, see "Open questions".
+- `tools/compare_builds.py` also compares functions whose signature changed.
+  `check_menus.py` keeps the logs and traces of a failed script.
+
+**Next:** the user looks at the list of documented exceptions; then the 64-bit build.
+
+### 2026-12-24 (91): the ordinary C++ tail, round 7
+
+User: go on until done, but keep the parallel work down: six agents took the CPU to
+nearly 100%. At most three heavy jobs at once, over all worktrees together.
+
+| Merge | Content | Tests of the merged tree |
+|---|---|---|
+| 6f108f17 | s9/net, s9/watcom, s9/ui, s9/graphics | 1349 in-process, 16 specs re-run |
+| b63f0242 | s9/framework, s9/msvc6 | 1583 in-process, 1 spec re-run |
+
+0 mismatches, vtable_order 0 FAIL, direct_objects 0 failed. Hand-written code:
+93.2% -> 94.3% ordinary C++, documented exceptions 130 -> 356, unfinished about 600
+-> 260. Most new exceptions are one idiom: MSVC passes overrides and destructors of
+classes with a virtual base the place of that base instead of the object
+(`docs/reimplementation_notes.md`). Whole-game checks and the full emulator suite
+have not run on these merges yet.
+
+Tools: `tools/compare_builds.py <dirA> <dirB>` compares every function of two direct
+builds by instructions in about 6 s (2026-12-23's checked build against b63f0242: 212
+functions with other instructions). Deleting an incomplete class (C4150) is an
+error now.
+
 ### 2026-12-23 (90): the last classes, 472 of 472
 
 User: six agents allowed until stage 4 is done; the virtual classes come before

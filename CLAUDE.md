@@ -256,6 +256,9 @@ C++ code.
     no S3.EXE address: call originals with `S3RE_CALL`, take a function's address
     with `S3RE_CODE` (`game/call.h`), never a bare literal, and put tests
     in `#if S3RE_WITH_TESTS` or a `*_tests.cpp`.
+  - `src/portable/`: our own small `windows.h` for systems without Windows
+    (`docs/portable_plan.md`); a new Windows name the game uses goes in
+    there too (`tools/portable_headers.py` checks it).
   - `src/s3re/test/`: the differential test harness (`difftest.h`).
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and
@@ -350,7 +353,8 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   unattended (`--fast`, `--seed`, `--exit-after-ticks`, `--load-save`,
   `--random-map`, `--record-commands`/`--replay-commands`,
   `--trace-determinism`, `--skip-hooks`, `--unverified`, `--original`),
-  and `tools/check_replay.py`, `check_save.py`, `check_random_map.py`,
+  `tools/simulate.py` compares the simulation alone with every cached
+  trace in half a minute, without the screen, and `tools/check_replay.py`, `check_save.py`, `check_random_map.py`,
   `check_determinism.py` and `play_game.py` build on it:
   `docs/tools/runtime_checks.md`. **Take the game lock before any run
   that opens the game window** (`docs/tools/game_lock.md`; the check

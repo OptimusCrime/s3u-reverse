@@ -696,7 +696,9 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   water and plants move with the clock and only parts of the picture are redrawn, so it
   matters which frames were drawn. `--runs N` therefore compares with up to N runs of the
   original (a pixel must be as in one of them) and repeats ours for the pictures that
-  still differ; a real difference shows in every run. Move the mouse off the panel
+  still differ; a real difference shows in every run. The action `screen` first has the whole
+  terrain and the side panel drawn anew: otherwise the picture depends on what was drawn
+  when (terrain transitions, the panel's numbers). Move the mouse off the panel
   in the tick of a click: when a tooltip appears depends on the real time.
 - **Menu script `cancels`** (`check_menus.py --scripts cancels --seconds
   120`; coverage round 2026-12-14): the single-player dialogs' Cancel
@@ -1170,6 +1172,18 @@ function. Keep
 recordings worth keeping in `recordings/` (committed, with a line in
 its README; make one with `check_replay.py --synthetic-input SEED`, the
 recording is `replay-check/recording.s3rec` next to the DLL).
+
+## The simulation without a window
+
+`python tools/simulate.py [FILTER ...] [--max-ticks N] [--program FILE]` (2026-12-25) runs
+the logic thread alone in the 64-bit program (`S3RE_SIMULATE=1`,
+`src/s3re/tooling/simulate.cpp`) and compares its trace with the original's for every run in
+the trace cache (this checkout's and the main one's): savegames, recordings, random maps.
+All of them take about half a minute at the default of at most 20,000 ticks, in parallel,
+without the screen and the game lock, so it belongs in every batch that touches the
+simulation. It starts at `CLogicThread::OnStart` (complete, the CD check included). It says
+nothing about menus, drawing, sound, the network or threads, and records no call counts.
+`--program build/x64-clang/bin/s3re.exe` checks the clang build.
 
 ## Whole-game evidence
 

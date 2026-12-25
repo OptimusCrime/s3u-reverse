@@ -2,7 +2,7 @@
 
 Phase 2 of the project. Starts from the 64-bit direct build (`docs/64bit_plan.md`), the only
 one that can leave Windows: it uses none of S3.EXE's addresses or code.
-**Survey and proposed order: 2026-12-25. Step 1 is being done.**
+**Survey and order: 2026-12-25. Step 1 is done, step 2 half.**
 
 ## What is there already
 
@@ -20,6 +20,14 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   object or a `catch` in 64-bit. A throw is a `throw` of the object's own type
   (`msvc6/class_data.cpp`). New code uses these, never `__try` itself.
 
+- **`src/portable/`: our own `windows.h`**, `mmsystem.h`, `dinput.h`, `shellapi.h` (and stubs
+  that include the first), only what the game uses. On the include path only where the real
+  ones don't exist. `python tools/x64_survey.py --no-windows` compiles with them: 778 of 822
+  files; all game code but four files, the rest is host, tooling and C runtime.
+  `python tools/portable_headers.py` compares every value and structure with the real ones.
+- **The simulation runs alone**, without window, threads, drawing or sound
+  (`src/s3re/tooling/simulate.cpp`; `python tools/simulate.py`, `docs/tools/runtime_checks.md`).
+
 ## What macOS does not have (counted without tests and tooling)
 
 | What | Where | Idea |
@@ -33,11 +41,13 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 
 ## Order
 
-1. **clang builds the Windows program too**, with the same whole-game checks. Finds what only
-   the Microsoft compiler accepts, one compiler at a time.
+1. **clang builds the Windows program too** (done 2026-12-25; `tools/simulate.py` identical, the
+   checks with a window not run with it yet).
 2. **The simulation alone** (world, map, economy, buildings, settlers, pathing, spells, ai, logic,
    file formats) as a library without `<windows.h>`: a console program loads a recording and
    writes the determinism trace. The trace must equal the original's; that check runs on any system.
+   Done: the program runs like this, all traces identical. Left: it still links the whole game
+   and calls Windows for files, events and the heap.
 3. **The platform table on SDL** (window, input, sound, timers, files, threads), first
    on Windows next to the real one, compared with `check_screens.py` and the menu checks.
 4. **macOS:** compiler and packaging; needs a Mac.
