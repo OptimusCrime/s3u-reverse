@@ -118,6 +118,8 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   texts, languages, settings, drawing, windows, films), under the same names. Its `windows.h` is gone (now an `#error`), and so
   are its import table and the stand-ins of DirectX's headers. Compared again: 12 of 12 simulations, files, texts, settings 0
   differences, drawing as before (510 of 6,000 with FreeType, 9 of 12,000 with Windows' letters).
+- **Whole-game checks afterwards:** all 12 of the 64-bit Windows program and 5 multiplayer games (menus, saving during a run,
+  lobby and LAN again after the last merge), 180 of 183 pictures of the SDL program (3 with known letter differences).
 - The checks' tooling uses `tooling/tool_time.h` (C++ library) for clock, pauses and threads in all builds.
 - `tools/portable_headers.py` is gone with the headers it compared; `tools/portable_imports.py` is new.
 - Two files named `environment.cpp` hid a function from `portable_abi.py`; the system one is `environment_variables.cpp` now.
