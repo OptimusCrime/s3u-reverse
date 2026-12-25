@@ -118,7 +118,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
             &list);
         result->grow = list.grow;
         result->length = result->data != 0 ? list.length : 0;
-        const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) -
+        const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) -
                                                          kListBelowReturnSlot);
         for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
             (*watcom::VectorOf<watcom::WCValOrderedVector<msvc6::String>>(result))[i].allocator = allocator;

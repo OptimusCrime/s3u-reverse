@@ -35,7 +35,7 @@ constexpr std::uint32_t kMaxSize = 0x7ffffffd;
 constexpr std::uint32_t kMinSize = 31;  // _MIN_SIZE: a capacity above it is trimmed
 constexpr std::uint8_t kFrozen = 0xff;
 
-std::uint8_t& Count(std::uint16_t* ptr) { return WStringBlockOf(ptr).references; }
+std::uint8_t& Count(char16_t* ptr) { return WStringBlockOf(ptr).references; }
 
 void Tidy(WString* self) {
     self->Tidy(1);
@@ -47,11 +47,11 @@ void Copy(WString* self, std::uint32_t n) {
 }  // namespace
 
 // Purpose: Sets a wide string to n characters from a buffer.
-WString* __fastcall WString_AssignChars(WString* self, void*, const std::uint16_t* s, std::uint32_t n) {
+WString* __fastcall WString_AssignChars(WString* self, void*, const char16_t* s, std::uint32_t n) {
     if (n > kMaxSize) {
         S3RE_CALL(kXlen, Std_Xlen)();
     }
-    std::uint16_t* ptr = self->ptr;
+    char16_t* ptr = self->ptr;
     const bool shared = ptr != nullptr && Count(ptr) != 0 && Count(ptr) != kFrozen;
     if (shared) {
         if (n == 0) {
@@ -72,7 +72,7 @@ WString* __fastcall WString_AssignChars(WString* self, void*, const std::uint16_
             Copy(self, n);
         }
     }
-    std::uint16_t* to = self->ptr;
+    char16_t* to = self->ptr;
     for (std::uint32_t i = 0; i < n; ++i) {
         to[i] = s[i];
     }
@@ -120,7 +120,7 @@ void __fastcall TidyStub(WString* self, void*, std::uint32_t built) {
 
 void __fastcall CopyStub(WString* self, void*, std::uint32_t n) {
     Log(0xc0b70000u | n);
-    self->ptr = reinterpret_cast<std::uint16_t*>(g_buffer + kNew + 2);
+    self->ptr = reinterpret_cast<char16_t*>(g_buffer + kNew + 2);
     self->res = n | 31;
 }
 
@@ -138,7 +138,7 @@ Outcome Run(WStringAssignCharsFn fn, std::uint64_t seed) {
     if (r.Chance(1, 4)) {
         self->ptr = nullptr;
     } else {
-        self->ptr = reinterpret_cast<std::uint16_t*>(g_buffer + kOld + 2);
+        self->ptr = reinterpret_cast<char16_t*>(g_buffer + kOld + 2);
         static const std::uint8_t kCounts[] = {0, 0, 1, 2, 0xfe, 0xff};
         g_buffer[kOld + 1] = kCounts[r.Below(6)];
     }
@@ -152,7 +152,7 @@ Outcome Run(WStringAssignCharsFn fn, std::uint64_t seed) {
     g_callCount = 0;
     Outcome out{};
     out.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        fn(self, nullptr, reinterpret_cast<const std::uint16_t*>(g_buffer + kSource), n)));
+        fn(self, nullptr, reinterpret_cast<const char16_t*>(g_buffer + kSource), n)));
     out.calls = g_callCount;
     std::memcpy(out.log, g_calls, sizeof(out.log));
     std::memcpy(out.bytes, g_buffer, kBytes);
@@ -176,7 +176,7 @@ void Compare(test::Context& ctx, WStringAssignCharsFn ours, int cases) {
 }
 
 // Keeps a large capacity instead of trimming it.
-WString* __fastcall WrongAssign(WString* self, void* edx, const std::uint16_t* s, std::uint32_t n) {
+WString* __fastcall WrongAssign(WString* self, void* edx, const char16_t* s, std::uint32_t n) {
     if (self->res > kMinSize && self->res >= n && n != 0) {
         self->res = kMinSize;
     }

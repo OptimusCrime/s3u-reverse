@@ -126,8 +126,7 @@ PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, P
     if (png == nullptr) {
         return nullptr;
     }
-    // (C4611: no frame between here and png_error's longjmp has a destructor.)
-#pragma warning(suppress : 4611)
+    // (No frame between here and png_error's longjmp has a destructor.)
     if (setjmp(png->jmpbuf) != 0) {  // png_error came back here
         FreeAfterError(png);
         return nullptr;

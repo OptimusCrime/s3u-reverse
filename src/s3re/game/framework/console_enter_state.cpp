@@ -93,6 +93,7 @@
 #include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -254,7 +255,7 @@ T* NewObject(std::uint32_t size, Construct construct) {
     GameDebugLog(texts::kNoDirectX3);
     AskUser(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
     S3RE_CALL(kExit, host::HostExit)(-1);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 void CheckDevices(ConsoleThreadFields* self) {
@@ -554,7 +555,7 @@ std::uint32_t StateHash(std::uint32_t k) {
     scene::Put32(kExceptionOffset + 0x18, code);
     void* thrown = scene::ScenePtr(kExceptionOffset);
     msvc6::ThrowObject(&thrown, info);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 std::uint32_t StateStep(std::initializer_list<std::uint32_t> words, bool mayThrow = false) {

@@ -60,6 +60,7 @@
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "system/clock.h"
+#include "system/compiler.h"
 #include "system/drawing.h"
 #include "system/exceptions.h"
 
@@ -191,7 +192,7 @@ constexpr std::uint32_t kCppException = 0xE06D7363;  // MSVC's C++ exception cod
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
     volatile std::uint8_t exception;
     msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 void Fclose(Msvc6File* file) { S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file); }

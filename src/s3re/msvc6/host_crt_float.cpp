@@ -1303,7 +1303,7 @@ std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t f
     if (sizeA == 0) {
         return 0;
     }
-    std::vector<wchar_t> wideA(static_cast<std::size_t>(sizeA));
+    std::vector<char16_t> wideA(static_cast<std::size_t>(sizeA));
     if (BytesToWide(codePage, false, a, lengthA, wideA.data(), sizeA) == 0) {
         return 0;
     }
@@ -1311,7 +1311,7 @@ std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t f
     if (sizeB == 0) {
         return 0;
     }
-    std::vector<wchar_t> wideB(static_cast<std::size_t>(sizeB));
+    std::vector<char16_t> wideB(static_cast<std::size_t>(sizeB));
     if (BytesToWide(codePage, false, b, lengthB, wideB.data(), sizeB) == 0) {
         return 0;
     }

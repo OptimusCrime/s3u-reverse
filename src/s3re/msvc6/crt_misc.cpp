@@ -9,7 +9,7 @@
 //   decimal digits (isdigit) into a 32-bit value that wraps; '-' negates.
 // atoi (0x0061f39d): atol.
 // wcslen (0x0061fe1b): the length of a wide (16-bit) text (MSVC 6's wchar_t
-//   is unsigned short, the game's wide strings' std::uint16_t).
+//   is unsigned short, the game's wide strings' char16_t).
 // wcscpy (0x00621582): copies a wide text with its terminator; EAX = dst.
 // strcpy (0x00627330): copies a text with its terminator; EAX = dst.
 // type_info::operator== (0x0061f00c), thiscall (other), ret 4: 1 if the
@@ -44,8 +44,8 @@ std::int32_t __cdecl Crt_isdigit(std::int32_t c);
 std::int32_t __cdecl Crt_isspace(std::int32_t c);
 std::int32_t __cdecl Crt_atol(const char* text);
 std::int32_t __cdecl Crt_atoi(const char* text);
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);
-std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from);
+std::size_t __cdecl Crt_wcslen(const char16_t* text);
+char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from);
 char* __cdecl Crt_strcpy(char* to, const char* from);
 std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
 SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator);
@@ -120,7 +120,7 @@ std::int32_t __cdecl Crt_atoi(const char* text) {
 }
 
 // Purpose: The length of a wide text (C runtime wcslen).
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text) {
+std::size_t __cdecl Crt_wcslen(const char16_t* text) {
     std::size_t n = 0;
     while (text[n] != 0) {
         ++n;
@@ -129,7 +129,7 @@ std::size_t __cdecl Crt_wcslen(const std::uint16_t* text) {
 }
 
 // Purpose: Copies a wide text (C runtime wcscpy).
-std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from) {
+char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from) {
     std::size_t i = 0;
     do {
         to[i] = from[i];
@@ -212,12 +212,12 @@ void CompareMisc(test::Context& ctx, const MiscOps& candidate, int cases) {
         mbCurMax = rng.Chance(1, 4) ? 2 : 1;
         constexpr std::size_t kSize = 80;
         alignas(8) char text[2][kSize + 8];
-        alignas(8) std::uint16_t wide[2][kSize + 8];
+        alignas(8) char16_t wide[2][kSize + 8];
         char from[kSize];
-        std::uint16_t wideFrom[kSize];
+        char16_t wideFrom[kSize];
         FillNumberText(rng, from, kSize);
         for (std::size_t k = 0; k < kSize; ++k) {
-            wideFrom[k] = rng.Chance(1, 20) ? 0 : static_cast<std::uint16_t>(rng.Next32());
+            wideFrom[k] = rng.Chance(1, 20) ? 0 : static_cast<char16_t>(rng.Next32());
         }
         wideFrom[kSize - 1] = 0;
         rng.Fill(text[0], sizeof(text[0]));

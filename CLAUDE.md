@@ -262,8 +262,9 @@ C++ code.
     Windows header and names no Windows type (`tools/windows_names.py --check`); a new system function goes in here.
   - `src/portable/`: the same functions answered by ourselves (`src/portable/system/`), for systems without
     Windows (`docs/portable_plan.md`, `tools/build_clang.py --portable`); a Windows header there is an error.
-    Microsoft-only C functions go through `msvc6/system_c.h` (`tools/portable_names.py`, `portable_abi.py`).
-    A 64-bit build is `#if S3RE_64BIT()` (`src/common/word_size.h`), never `_WIN64`; no `long` in records.
+    Microsoft-only C functions go through `msvc6/system_c.h`, its compiler's words through `system/compiler.h`; wide
+    texts are `char16_t`, never `wchar_t`; a 64-bit build is `#if S3RE_64BIT()` (`src/common/word_size.h`), never
+    `_WIN64`; no `long` in records (`tools/portable_names.py`; `portable_abi.py`, also `--long` and `--extensions`).
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
     (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).

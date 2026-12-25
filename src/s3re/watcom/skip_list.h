@@ -4,6 +4,7 @@
 // skiplist_ops.cpp).
 
 #include "game/call.h"
+#include "system/compiler.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,11 +43,11 @@ struct SkipNode : SkipNodePair<Pair>, SkipLinks {
     // The node whose links these are (not null: told to the compiler, which
     // otherwise tests every cast to a derived class at another offset).
     static const SkipNode* Of(const SkipLinks* links) {
-        __assume(links != nullptr);
+        S3RE_ASSUME(links != nullptr);
         return static_cast<const SkipNode*>(links);
     }
     static SkipNode* Of(SkipLinks* links) {
-        __assume(links != nullptr);
+        S3RE_ASSUME(links != nullptr);
         return static_cast<SkipNode*>(links);
     }
     SkipLinks* Links() { return this; }

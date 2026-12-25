@@ -356,7 +356,7 @@ public:
 // declared in game/texts.h:
 //
 //   S3RE_TEXT(kName, address, "the text");
-//   S3RE_WIDE_TEXT(kWideName, address, L"the text");
+//   S3RE_WIDE_TEXT(kWideName, address, u"the text");
 //   S3RE_TEXT_FROM_GAME(kName, address, bytes);
 //
 // In the injected build only the address matters: the game passes these
@@ -382,8 +382,6 @@ public:
     constexpr std::uintptr_t address() const { return address_; }
 #endif
     operator const Char*() const { return c_str(); }
-    // A wide text as the characters the game's std::wstring holds.
-    const std::uint16_t* chars() const { return reinterpret_cast<const std::uint16_t*>(c_str()); }
     // Its address in S3.EXE.
     constexpr std::uintptr_t original() const { return address_; }
 
@@ -394,7 +392,7 @@ private:
 #endif
 };
 using GameText = BasicGameText<char>;
-using GameWideText = BasicGameText<wchar_t>;
+using GameWideText = BasicGameText<char16_t>;
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_TEXT(name, address, text) inline constexpr GameText name{address, text}

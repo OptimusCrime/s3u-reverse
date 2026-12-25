@@ -356,7 +356,7 @@ String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*,
     // original's folder lies 0xc0 bytes below its return address slot, so
     // that byte is reproduced from ours (deterministic: the same caller
     // gives the same stack).
-    const auto copyAllocator = msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kFolderBelowReturnAddress);
+    const auto copyAllocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kFolderBelowReturnAddress);
     msvc6::String_FromSubstr(result, nullptr, &folder, 0, kStringNposLiteral, &copyAllocator);
     msvc6::String_Destroy(&folder, nullptr);
     return result;

@@ -317,9 +317,9 @@ void SetUpEdit(test::Rng& rng, std::uint8_t* buffer) {
     buffer[kit::kThis - 0x2c] = rng.Chance(2, 3) ? 1 : 0;
     buffer[kit::kThis - 0x28] = rng.Chance(1, 4) ? 1 : 0;
     const std::uint32_t length = rng.Chance(1, 6) ? 0 : rng.Range(1, 40);
-    auto* chars = reinterpret_cast<std::uint16_t*>(buffer + kWideText);
+    auto* chars = reinterpret_cast<char16_t*>(buffer + kWideText);
     for (std::uint32_t i = 0; i < length; ++i) {
-        chars[i] = static_cast<std::uint16_t>(rng.Range(0x20, 0x7e));
+        chars[i] = static_cast<char16_t>(rng.Range(0x20, 0x7e));
     }
     chars[length] = 0;
     buffer[kWideText - 1] = static_cast<std::uint8_t>(rng.Range(1, 0xfd));
@@ -344,7 +344,7 @@ void CanonicalWideText(std::uintptr_t base) {
         std::memcpy(out + 2, text->ptr, 2 * (text->len + 1));
     }
     if (text->ptr != nullptr) {
-        text->ptr = reinterpret_cast<std::uint16_t*>(static_cast<std::uintptr_t>(0x7e7e0000u));
+        text->ptr = reinterpret_cast<char16_t*>(static_cast<std::uintptr_t>(0x7e7e0000u));
     }
 }
 
@@ -364,12 +364,12 @@ void SetUpEditChar(test::Rng& rng, std::uint8_t* buffer) {
 
 // A character message: the backspace byte (+4) and the character (+6).
 ui::Message RandomChar(test::Rng& args) {
-    static const std::uint16_t kChars[] = {0x41, 0x7a, 0x35, 0x20, 0x2e, 0x08, 0x0d, 0x7f, 0xe4, 0xdf, 0xa0,
+    static const char16_t kChars[] = {0x41, 0x7a, 0x35, 0x20, 0x2e, 0x08, 0x0d, 0x7f, 0xe4, 0xdf, 0xa0,
                                            0xffff, 0x3042, 0x20ac};
     ui::Message message{};
     args.Fill(&message, sizeof(message));
     message.key = static_cast<std::int8_t>(args.Chance(1, 2) ? 8 : args.Next32());
-    const std::uint16_t c = args.Chance(1, 4) ? static_cast<std::uint16_t>(args.Below(0x100)) : kChars[args.Below(14)];
+    const char16_t c = args.Chance(1, 4) ? static_cast<char16_t>(args.Below(0x100)) : kChars[args.Below(14)];
     std::memcpy(reinterpret_cast<std::uint8_t*>(&message) + 6, &c, sizeof(c));
     return message;
 }
@@ -382,9 +382,9 @@ void SetUpScroll(test::Rng& rng, std::uint8_t* buffer) {
     const std::size_t element = kit::VbPtr(buffer, kit::kThis + 4, 0x300, 4);
     RandomRect(rng, buffer, element + 8);
     const std::uint32_t length = rng.Chance(1, 6) ? 0 : rng.Range(1, 60);
-    auto* chars = reinterpret_cast<std::uint16_t*>(buffer + kWideText);
+    auto* chars = reinterpret_cast<char16_t*>(buffer + kWideText);
     for (std::uint32_t i = 0; i < length; ++i) {
-        chars[i] = static_cast<std::uint16_t>(rng.Range(0x20, 0x7e));
+        chars[i] = static_cast<char16_t>(rng.Range(0x20, 0x7e));
     }
     chars[length] = 0;
     buffer[kWideText - 1] = static_cast<std::uint8_t>(rng.Range(1, 0xfd));
@@ -409,9 +409,9 @@ void SetUpEditDraw(test::Rng& rng, std::uint8_t* buffer) {
     buffer[element + 0x1c] = rng.Chance(3, 4) ? 1 : 0;
     buffer[kit::kThis - 0x29] = rng.Chance(1, 3) ? 1 : 0;
     const std::uint32_t length = rng.Chance(1, 6) ? 0 : rng.Range(1, 40);
-    auto* chars = reinterpret_cast<std::uint16_t*>(buffer + kWideText);
+    auto* chars = reinterpret_cast<char16_t*>(buffer + kWideText);
     for (std::uint32_t i = 0; i < length; ++i) {
-        chars[i] = static_cast<std::uint16_t>(rng.Chance(1, 10) ? rng.Range(0x80, 0xff) : rng.Range(0x20, 0x7e));
+        chars[i] = static_cast<char16_t>(rng.Chance(1, 10) ? rng.Range(0x80, 0xff) : rng.Range(0x20, 0x7e));
     }
     chars[length] = 0;
     buffer[kWideText - 1] = static_cast<std::uint8_t>(rng.Range(1, 0xfd));

@@ -14,10 +14,9 @@ namespace s3re::msvc6 {
 
 // Purpose: ends the 64-bit build when a function without a 64-bit version is
 // called after all.
-[[noreturn]] __declspec(noinline) inline void NotIn64Bit(const char* function) {
-    S3RE_LOG("64-bit: %s was called, which has no 64-bit version (from %p)", function, _ReturnAddress());
-    constexpr unsigned kFatalAppExit = 7;  // FAST_FAIL_FATAL_APP_EXIT
-    __fastfail(kFatalAppExit);
+[[noreturn]] S3RE_NOINLINE inline void NotIn64Bit(const char* function) {
+    S3RE_LOG("64-bit: %s was called, which has no 64-bit version (from %p)", function, S3RE_RETURN_ADDRESS());
+    S3RE_STOP_AT_ONCE();
 }
 
 }  // namespace s3re::msvc6

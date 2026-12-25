@@ -68,8 +68,6 @@ constexpr std::uint8_t kModCtrl = 2;
 constexpr std::uint8_t kModAlt = 4;
 
 // One event as popped (5 dwords, [esp+0x12c] in the original's frame).
-#pragma warning(push)
-#pragma warning(disable : 4201)  // nameless structs in a union
 #pragma pack(push, 1)
 union UiEvent {
     struct {
@@ -91,7 +89,6 @@ union UiEvent {
     std::uint32_t dwords[5];  // as the input event queue carries it
 };
 #pragma pack(pop)
-#pragma warning(pop)
 static_assert(sizeof(UiEvent) == 20);
 static_assert(offsetof(UiEvent, x) == 8);
 static_assert(offsetof(UiEvent, character) == 6);
@@ -106,7 +103,7 @@ struct ChatLine {
     std::uint8_t length;          // +0x05 characters
     std::uint8_t unk06[2];        // never written
     std::uint32_t recipients;     // +0x08 a bit per network id
-    std::uint16_t text[0x1fa];    // +0x0c
+    char16_t text[0x1fa];         // +0x0c
 };
 static_assert(sizeof(ChatLine) == 0x400);
 static_assert(offsetof(ChatLine, recipients) == 8);

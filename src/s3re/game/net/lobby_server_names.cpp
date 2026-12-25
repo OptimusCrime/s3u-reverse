@@ -163,7 +163,7 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
         },
         [&] { watcom::DestroyInPlace(list.get()); });
     const auto allocator =
-        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
+        msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kListBelowReturnSlot);
     for (std::int32_t k = 0; names->data != nullptr && k < names->filled; ++k) {
         (*names)[k].allocator = allocator;
     }

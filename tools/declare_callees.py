@@ -50,7 +50,7 @@ ROOT = call_lint.ROOT
 SRC = os.path.join(ROOT, "src", "s3re")
 
 BUILTIN = {"void", "char", "bool", "short", "int", "long", "float", "double", "unsigned", "signed",
-           "const", "volatile", "struct", "class", "wchar_t", "__int64"}
+           "const", "volatile", "struct", "class", "char16_t", "__int64"}
 STD_OK = re.compile(r"^std::(u?int(8|16|32|64)_t|uintptr_t|intptr_t|size_t|ptrdiff_t)$")
 WIN_OK = {"HWND", "HANDLE", "HINSTANCE", "HRESULT", "DWORD", "WORD", "BYTE", "BOOL", "UINT", "LPARAM", "WPARAM",
           "LRESULT", "LONG", "ULONG", "HDC", "HFONT", "HBITMAP", "RECT", "POINT", "LPCSTR", "LPSTR", "GUID",

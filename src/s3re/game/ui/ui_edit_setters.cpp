@@ -51,7 +51,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
+char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 // ui/ui_edit_text.cpp
 
 namespace {
@@ -69,7 +69,7 @@ constexpr std::uintptr_t kScrollToCursor = 0x00419630;  // CEditControl::ScrollT
 constexpr std::uint8_t kFrozen = 0xff;
 constexpr std::uint8_t kMaxShared = 0xfe;  // a buffer with this count or more is copied, not shared
 
-std::uint16_t* CharsOf(const WString& s) {
+char16_t* CharsOf(const WString& s) {
     return s.ptr != nullptr ? s.ptr : g_wstringNullBuffer.get();
 }
 
@@ -209,7 +209,7 @@ std::uint32_t PutWide(test::Rng& r, std::uint8_t* b, std::size_t at, std::size_t
     }
     b[block + 1] = kCounts[r.Below(6)];
     for (std::uint32_t i = 0; i < length; ++i) {
-        const auto c = static_cast<std::uint16_t>(r.Chance(1, 2) ? 'a' + r.Below(3) : r.Next32());
+        const auto c = static_cast<char16_t>(r.Chance(1, 2) ? 'a' + r.Below(3) : r.Next32());
         std::memcpy(b + block + 2 + 2 * i, &c, 2);
     }
     std::memset(b + block + 2 + 2 * length, 0, 2);

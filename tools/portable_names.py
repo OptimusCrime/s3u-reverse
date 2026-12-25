@@ -7,8 +7,9 @@ Without a filter: the files changed since the last commit; --all takes five minu
 
 Compiles every file of build/portable (configured by tools/build_clang.py --portable) once more,
 only checking, with src/portable/only_standard.h in front: that makes every name it lists an
-error. Prints name, file and line. Exit code 0 if nothing is left. src/platform and
-src/portable are not asked: they are the places for such names.
+error. Also lists the lines with a #pragma that is not every compiler's (all files, read as
+text: only once and pack are). Prints name, file and line. Exit code 0 if nothing is left.
+src/platform and src/portable are not asked: they are the places for such names.
 """
 import argparse
 import collections
@@ -23,6 +24,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
+import windows_code  # noqa: E402
 import x64_survey  # noqa: E402
 from build_clang import CMAKE  # noqa: E402
 
@@ -32,6 +34,23 @@ POISONED = re.compile(r"^(.*?)\((\d+),\d+\): error: attempt to use a poisoned id
 # (The name of an original function, not a call.)
 REGISTERED = re.compile(r"^\s*S3RE_(HOST_\w+|HOOK\w*|EXPORT\w*|CODE\w*|TEXT)\(")
 OTHER = re.compile(r"^.*?\(\d+,\d+\): (?:fatal )?error: .*")
+PRAGMA = re.compile(r"^\s*#\s*pragma\s+(?!(?:once|pack)\b)|^\s*_*[Pp]ragma\(")
+
+
+def pragmas():
+    """[(path, line number, text)] of the pragmas other compilers don't know, in what the portable program compiles."""
+    excluded, found = windows_code.left_out(), []
+    for folder, _, names in os.walk(os.path.join(ROOT, "src", "s3re")):
+        for name in sorted(n for n in names if n.endswith((".cpp", ".h"))):
+            path = os.path.join(folder, name)
+            shown = os.path.relpath(path, windows_code.SOURCE).replace("\\", "/")
+            group = windows_code.group_of(shown, excluded)[1]
+            if group in ("tests", "left out of the portable program"):
+                continue
+            with open(path, encoding="utf-8") as source:
+                found += [(os.path.relpath(path, ROOT), number, line.strip())
+                          for number, line, _ in windows_code.active_lines(source.read()) if PRAGMA.match(line)]
+    return found
 
 
 def main():
@@ -44,8 +63,11 @@ def main():
         listed = subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=ROOT, capture_output=True, text=True).stdout
         args.filter = [os.path.basename(line[3:].strip()) for line in listed.splitlines() if line.strip().endswith(".cpp")]
         if not args.filter:
+            left = pragmas()
+            for path, number, text in left:
+                print(f"{path}:{number}: {text[:110]}")
             print("no changed .cpp file (--all: every file)")
-            return 0
+            return 1 if left else 0
     ninja = os.path.join(CMAKE, "Ninja", "ninja.exe")
     env = x64_survey.environment()
     commands = json.loads(subprocess.run([ninja, "-C", BUILD, "-t", "compdb"], capture_output=True, text=True,
@@ -61,6 +83,8 @@ def main():
 
     started = time.time()
     uses, others = collections.defaultdict(set), set()
+    for path, number, text in pragmas():
+        uses[path].add((number, text))
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         for lines in pool.map(check, jobs):
             for line in lines:

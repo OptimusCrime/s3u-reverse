@@ -772,7 +772,7 @@ def full_type(text):
     if not match:
         return None
     base = match[2]
-    if not base.startswith("std::") and base not in ("void", "char", "bool", "float", "double", "int"):
+    if not base.startswith("std::") and base not in ("void", "char", "char16_t", "bool", "float", "double", "int"):
         base = TYPES.get("::".join(base.split("::")[-2:]), TYPES.get(base.split("::")[-1]))
         if base is None or (not match[3] and base not in BY_VALUE):
             return None

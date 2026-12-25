@@ -43,10 +43,10 @@ Lines RUN_TEXTS(unsigned seed) {
     constexpr std::uint32_t locale = 0x809;  // English (United Kingdom)
     for (int c = 0; c < 256; ++c) {
         const char narrow = static_cast<char>(c);
-        wchar_t wide = 0;
+        char16_t wide = 0;
         BytesToWide(kPage, false, &narrow, 1, &wide, 1);
-        wchar_t upper = 0;
-        wchar_t lower = 0;
+        char16_t upper = 0;
+        char16_t lower = 0;
         ChangeCase(locale, LetterCase::Upper, &wide, 1, &upper, 1);
         ChangeCase(locale, LetterCase::Lower, &wide, 1, &lower, 1);
         std::uint16_t kind = 0;
@@ -71,13 +71,13 @@ Lines RUN_TEXTS(unsigned seed) {
             b += "AaBbZz019\xc4\xe4\xdf\xe9"[upto(12)];
         }
         const std::uint32_t flags = upto(1) != 0 ? 1 : 0;  // 1: capitals are as small letters
-        wchar_t wideA[16];
-        wchar_t wideB[16];
+        char16_t wideA[16];
+        char16_t wideB[16];
         BytesToWide(kPage, false, a.c_str(), -1, wideA, 16);
         BytesToWide(kPage, false, b.c_str(), -1, wideB, 16);
         lines.push_back("compare " + Hex(a.data(), a.size()) + " " + Hex(b.data(), b.size()) + " " +
                         std::to_string(flags) + ": " + std::to_string(CompareTexts(locale, flags, wideA, -1, wideB, -1)));
-        wchar_t wide[16] = {};
+        char16_t wide[16] = {};
         const int room = upto(8);
         const int whole = upto(1) != 0 ? -1 : static_cast<int>(a.size());
         const int count = BytesToWide(kPage, false, a.c_str(), whole, wide, room);

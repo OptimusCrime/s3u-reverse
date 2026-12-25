@@ -106,7 +106,7 @@ DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* /*edx*/) {
 // leaves the text pointer of the string at +0xc66c0 alone, next to the
 // allocator byte the comparisons leave out.
 DrawDataView* __fastcall WrongDrawDataConstruct(DrawDataView* self, void* edx) {
-    std::uint16_t* const ptr = self->message_header.text.ptr;
+    char16_t* const ptr = self->message_header.text.ptr;
     DrawData_Construct(self, edx);
     self->message_header.text.ptr = ptr;
     return self;

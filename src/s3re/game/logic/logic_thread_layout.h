@@ -69,8 +69,6 @@ struct CLogicThread : framework::CGameThread {
     std::int32_t hover_x;              // +0x07c the mouse position when the hover started
     std::int32_t hover_y;              // +0x080
     std::uint32_t pending_ui_refresh;  // +0x084 turned into the world's refresh_ui (ui_state.cpp)
-#pragma warning(push)
-#pragma warning(disable : 4201)  // nameless struct in a union
     union {
         // +0x088: the side panel's values for the menu shown (PrepareDrawData 0x51fb8a..0x521fe1 computes them
         // per menu and copies the first panel_value_count to the draw data +0xa4); what each holds depends on
@@ -83,7 +81,6 @@ struct CLogicThread : framework::CGameThread {
             std::int32_t area_low;      // +0x090 that area's number & 0xff
         };
     };
-#pragma warning(pop)
     std::uint32_t panel_value_count;   // +0x218 the values PrepareDrawData computed this time (0: none, the last ones are copied again); OnStart sets 0
     std::uint32_t published_panel_values;  // +0x21c the count of the last time (PrepareDrawData); OnStart sets 0
     std::uint32_t pause_state;         // +0x220 Step: 0 runs ticks, 1 paused (no tick; set while g_worldUpdateDisabled), 2 one tick then 1;

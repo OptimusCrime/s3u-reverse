@@ -61,6 +61,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/throw.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -123,7 +124,7 @@ std::uint32_t CreateMessageQueue() {
 template <typename Value>
 [[noreturn]] void Throw(Value* thrown, const msvc6::ThrowInfo* info) {
     msvc6::ThrowObject(thrown, info);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 }  // namespace

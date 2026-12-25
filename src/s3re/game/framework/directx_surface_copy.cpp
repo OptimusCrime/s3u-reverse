@@ -174,20 +174,20 @@ void LockWhole(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc, std
     surface->Lock(nullptr, desc, flags);
 }
 
-// rep movsd + rep movsb (forward, as the original; the intrinsics are the
-// same instructions, so overlapping buffers behave alike).
+// rep movsd + rep movsb (forward, as the original; the same
+// instructions, so overlapping buffers behave alike).
 void CopyBytes(std::uint8_t*& dst, const std::uint8_t*& src, std::uint32_t bytes) {
-    MoveDwords(dst, src, bytes >> 2);
+    CopyDwordsUpwards(dst, src, bytes >> 2);
     dst += bytes & ~3u;
     src += bytes & ~3u;
-    __movsb(dst, src, bytes & 3);
+    CopyBytesUpwards(dst, src, bytes & 3);
     dst += bytes & 3;
     src += bytes & 3;
 }
 
 // rep movsb.
 void CopyByteRun(std::uint8_t*& dst, const std::uint8_t*& src, std::uint32_t bytes) {
-    __movsb(dst, src, bytes);
+    CopyBytesUpwards(dst, src, bytes);
     dst += bytes;
     src += bytes;
 }

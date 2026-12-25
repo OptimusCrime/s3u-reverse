@@ -204,7 +204,7 @@ void OnKey(void* window, const platform::Event& event) {
 }
 
 void OnCharacter(void* window, const platform::Event& event) {
-    const auto wide = static_cast<wchar_t>(event.code);
+    const auto wide = static_cast<char16_t>(event.code);
     char narrow = 0;
     if (WideToBytes(0, false, &wide, 1, &narrow, 1, nullptr) == 1) {  // (0: the program's code page)
         Post(ThisThreadNumber(), MessageAt(window, kCharacterTyped, static_cast<unsigned char>(narrow), 1));

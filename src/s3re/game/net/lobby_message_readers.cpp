@@ -141,7 +141,7 @@ S3RE_HOOK(0x005ea0f0, Lobby_CLMTextList_GetTextList, decltype(&Lobby_CLMTextList
 // a name, probably the images the lobby can show) out of its reply message.
 VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     ImageVector* const images = watcom::VectorOf<ImageVector>(result);
-    const char* const returnSlot = static_cast<const char*>(_AddressOfReturnAddress());
+    const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     ImageVector list;
     ImageDescription image;
     String temp;
@@ -184,7 +184,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
 // first text, which is skipped).
 VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     TextVector* const texts = watcom::VectorOf<TextVector>(result);
-    const char* const returnSlot = static_cast<const char*>(_AddressOfReturnAddress());
+    const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     TextVector list;
     String temp;
     bool tempLive = false;

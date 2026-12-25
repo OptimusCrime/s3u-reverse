@@ -294,7 +294,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CControl) == 0x5c);
 // part's 0x655e58 (+0x38) and the element's 0x655dd4 (+0xb8). Both parts
 // override some of the element's functions, so it overrides them all, by the
 // part named or by both.
-#pragma warning(suppress : 4250)  // the parts' other functions are inherited by dominance, as meant
 struct CGroupControl : CControl, CScreenGroup {
     explicit CGroupControl(PixelRect place);              // 0x41a5a0
     virtual ~CGroupControl() noexcept(false);        // 0x41e210

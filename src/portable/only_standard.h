@@ -5,48 +5,7 @@
 // from Microsoft's C library or compiler is known exactly (docs/portable_plan.md). Not for
 // a build: only for that list.
 
-#include <algorithm>
-#include <array>
-#include <atomic>
-#include <bit>
-#include <cctype>
-#include <cerrno>
-#include <chrono>
-#include <clocale>
-#include <cmath>
-#include <condition_variable>
-#include <csetjmp>
-#include <cstdarg>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
-#include <cwchar>
-#include <deque>
-#include <exception>
-#include <filesystem>
-#include <fstream>
-#include <functional>
-#include <limits>
-#include <map>
-#include <memory>
-#include <mutex>
-#include <optional>
-#include <random>
-#include <set>
-#include <string>
-#include <string_view>
-#include <thread>
-#include <typeinfo>
-#include <unordered_set>
-#include <vector>
-
-#include <eh.h>
-#include <excpt.h>
-#include <fcntl.h>
-#include <intrin.h>
-#include <sys/stat.h>
+#include "standard_headers.h"
 
 // clang-format off
 #pragma GCC poison fopen_s freopen_s _fsopen _wfopen _wfopen_s sscanf_s strcpy_s strcat_s strncpy_s strncat_s sprintf_s
@@ -65,4 +24,13 @@
 #pragma GCC poison __try __except __finally __leave _exception_code _exception_info GetExceptionCode GetExceptionInformation
 #pragma GCC poison __RTDynamicCast __RTtypeid _CxxThrowException __CxxFrameHandler _create_locale _strtod_l _snprintf_l _isctype _pctype __crt_locale_pointers
 #pragma GCC poison _get_errno _set_errno _doserrno __doserrno _sys_errlist _strerror _mbsinc _mbslen _ismbblead _countof
+// (Words only Microsoft's compiler knows; ours for them are in system/compiler.h.)
+#pragma GCC poison __assume __noop __pragma __declspec __debugbreak __fastfail __uuidof __super __asm _asm __if_exists __if_not_exists
+#pragma GCC poison __int8 __int16 __int32 __int64 __unaligned __w64 __ptr32 __ptr64 __interface __FUNCSIG__ __FUNCDNAME__ __identifier _alloca
+#pragma GCC poison _ReturnAddress _AddressOfReturnAddress _ReadWriteBarrier _InterlockedExchangePointer _InterlockedCompareExchangePointer
+#pragma GCC poison __movsb __movsw __movsd __stosb __stosw __stosd __emul __emulu __ull_rshift _umul128 _mul128 _BitScanForward64 _BitScanReverse64
+// (wchar_t has 2 bytes in Windows, 4 elsewhere: the game's wide texts are char16_t.)
+#pragma GCC poison wchar_t wstring wstring_view wstringstream wcslen wcscpy wcsncpy wcscat wcsncat wcscmp wcsncmp wcschr wcsrchr wcsstr wcstol
+#pragma GCC poison wcstombs mbstowcs mbtowc wctomb mbrtowc wcrtomb wmemcpy wmemset swprintf vswprintf swscanf iswalpha iswdigit iswspace iswctype iswprint
+#pragma GCC poison towlower towupper _wcslwr _wcsupr _wtoi _wfsopen WCHAR
 // clang-format on

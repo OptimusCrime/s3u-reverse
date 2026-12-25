@@ -82,6 +82,7 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 #include "system/drawing.h"
 
 #include <cstddef>
@@ -164,7 +165,7 @@ void Free(char* block) { S3RE_CALL(kFree, msvc6::HostCrt_Free)(block); }
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
     volatile std::uint8_t exception;
     msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // A piece that is not kept: its chain (none) and text go, then the piece.

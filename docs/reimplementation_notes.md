@@ -40,7 +40,7 @@ on 2026-11-24.
     (`LeftoverByte::Low`, the default), or the top byte of `this` that a
     `push ecx` left at [slot+3] (`LeftoverByte::High`), or the low byte of
     a local of the original's frame at a fixed distance below the return
-    address (`static_cast<const char*>(_AddressOfReturnAddress()) - k`,
+    address (`static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - k`,
     lobby_read_text_list, lobby_server_names, lobby_udp_receive). Taking
     one byte of a pointer's value needs a pointer-to-integer cast; that is
     the whole helper (`reinterpret_cast<std::uintptr_t>` and a shift).
@@ -55,7 +55,7 @@ on 2026-11-24.
     address of a local of the original's frame (directx_devices,
     game_config_cd, win32_registry, lobby_client_construct,
     lobby_message_fields, lobby_message_readers) now use the same form,
-    `AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - k)`,
+    `AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - k)`,
     the return slot passed on as a `const char*`, never as a number.
   - `msvc6::ByteOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
     2026-12-21): **a byte result in the low byte of a register that still
@@ -197,11 +197,9 @@ on 2026-11-24.
     (`directx_draw.cpp`) is the same for the surface classes, whose deleting
     destructors get their virtual CSurface base. (The ui's ElementPlace /
     ObjectFromElement are the same idiom for CScreenElement.)
-  - Eleven small ones (2026-12-25), each a single conversion:
-    `msvc6::MultibyteText` and `msvc6::WindowsWideText`
-    (`msvc6/crt_api_idioms.h`: the C runtime's multibyte functions take
-    `unsigned char*`, Windows and wcstombs/mbstowcs take `wchar_t*`, our
-    wide strings are 16-bit characters on every system);
+  - Ten small ones (2026-12-25), each a single conversion:
+    `msvc6::MultibyteText` (`msvc6/crt_api_idioms.h`: the C runtime's
+    multibyte functions take `unsigned char*`);
     `MessageAs<Message>` (`game/net/message_bytes.h`: a received network
     packet or DirectPlay system message is a buffer whose first number says
     which struct it is); `ui::MemberCode` / `ui::MemberFunction`

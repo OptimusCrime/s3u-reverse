@@ -39,8 +39,6 @@ struct DrawCell {
     std::uint8_t building_type;   // +0x0d a building's type 1..0x38 (re/structs.md; the frame drawer 0x4b26c0
                                   //       sets it from a building seen under the fog); a ship under
                                   //       construction: its progress + 1 (0: finished)
-#pragma warning(push)
-#pragma warning(disable : 4201)  // nameless struct in a union
     union {
         struct {  // a building's cell
             std::uint8_t pile_amounts[2];  // +0x0e the amounts of its piles 0 and 1 (the first is also the frame of
@@ -57,7 +55,6 @@ struct DrawCell {
         std::uint8_t cargo[14];  // +0x0e a ship's cell: a ferry's passenger count, then their types; a trade
                                  //       ship: 4 x (good, units) (PrepareDrawData 0x522b23 / 0x522875)
     };
-#pragma warning(pop)
     std::uint8_t health_level;    // +0x1c military: hit points * 255 / the full hit points (PrepareDrawData 0x522cbf);
                                   //       the smoke is 255 - this
     std::uint8_t building_flags;  // +0x1d building flags (bit 1 cleared for a fog-seen building; it hides the
@@ -167,8 +164,6 @@ struct DrawDataView {
     std::int32_t unk07c;          // +0x07c in menu 3: its page 1..4 (DrawPanel)
     std::int32_t unk080;          // +0x080 in menu 2 page 4: the marked slot (DrawPanel)
     std::int32_t unk084;          // +0x084 in menu 4 pages 4/5: the marked slot (DrawPanel)
-#pragma warning(push)
-#pragma warning(disable : 4201)  // nameless struct in a union
     union {
         // The side panel's values from +0x088 (DrawPanel), indexed by
         // (offset - 0x88) / 4; what each holds depends on the menu.
@@ -193,7 +188,6 @@ struct DrawDataView {
             DrawPlayerRow player_rows[20];  // +0x0a4 in the players' menu (DrawPanel)
         };
     };
-#pragma warning(pop)
     std::int32_t selected_column; // +0x264 the cell (column, row) the selection sprites are drawn at
     std::int32_t selected_row;    // +0x268
     std::int32_t cursor;          // +0x26c the mouse cursor (CDrawer::SetMouseCursor on a change)

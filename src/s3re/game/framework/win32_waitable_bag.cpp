@@ -75,6 +75,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #include <cstdint>
 
@@ -166,7 +167,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
             msvc6::String_Destroy(&message, nullptr);
         }
     } S3RE_END;
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // 0x60dc13..0x60dc79: a failed wait (r beyond the handles) throws the last

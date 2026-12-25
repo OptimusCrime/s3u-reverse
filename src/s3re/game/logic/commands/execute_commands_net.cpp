@@ -183,7 +183,7 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
 }
 
 // Shows a wide text of S3.EXE (0x53ba60 builds the string).
-void ShowWideText(Run& run, const std::uint16_t* text, std::uint32_t colourPlayer) {
+void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
     const std::uint8_t allocator = 0;  // the original passes an unrelated frame byte; not kept by 0x51e440
     WString wide;
@@ -322,7 +322,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     if (part.wide == nullptr) {
         return;  // kind 3: no check behind it (jump table 0x53ba34)
     }
-    ShowWideText(run, part.wide->chars(), LocalPlayer(run));
+    ShowWideText(run, part.wide->c_str(), LocalPlayer(run));
     GameDebugLog(*part.log);
     // The records of that part, from the first to one past the high water mark.
     CGameData* world = run.world();
@@ -402,7 +402,7 @@ void SaveDone(Run& run) {
     Format(buffer, GfxText(kTextSaveAllPlayersDone));
     GameDebugLog(texts::kMultiplayerSaveOk);
     if (static_cast<std::uint8_t>(run.thread->CommitMultiplayerSave()) == 0) {
-        ShowWideText(run, texts::kWideSaveError.chars(), LocalPlayer(run));
+        ShowWideText(run, texts::kWideSaveError.c_str(), LocalPlayer(run));
         return;
     }
     ShowBuffer(run, buffer, LocalPlayer(run));
@@ -424,7 +424,7 @@ void SaveFailed(Run& run) {
     run.thread->save_request_tick = 0;
     GameDebugLog(texts::kMultiplayerSaveFailed);
     if (static_cast<std::uint8_t>(run.thread->DiscardMultiplayerTempSave()) == 0) {
-        ShowWideText(run, texts::kWideCannotDeleteTemp.chars(), LocalPlayer(run));
+        ShowWideText(run, texts::kWideCannotDeleteTemp.c_str(), LocalPlayer(run));
     }
 }
 

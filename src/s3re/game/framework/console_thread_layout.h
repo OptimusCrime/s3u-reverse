@@ -31,8 +31,6 @@ namespace s3re::game {
 
 // CConsoleThread, the game's application: a DirectX::CGameAppDraw (+0x08 the
 // instance, +0x14 the command line, +0x3c its main window).
-#pragma warning(push)
-#pragma warning(disable : 4250)  // (a part's functions inherited "by dominance", as meant)
 struct ConsoleThreadFields : framework::CGameAppDraw {
     ConsoleThreadFields(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
     virtual ~ConsoleThreadFields() noexcept(false);     // 0x40a860; slot 0: 0x40a820
@@ -104,7 +102,6 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     s3re::game::framework::CGameDrawThread* vf07() const;
     // </generated methods>
 };
-#pragma warning(pop)
 static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, game_state) == 0x44);
 static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, console_queue) == 0x48);
 static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, object4c) == 0x4c);

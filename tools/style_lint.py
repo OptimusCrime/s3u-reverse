@@ -70,7 +70,7 @@ ENFORCED = ("narrowing", "hex-compare", "magic-category")
 TYPE_BITS = {
     "bool": 8, "char": 8, "signed char": 8, "unsigned char": 8, "BYTE": 8,
     "uint8_t": 8, "int8_t": 8, "std::uint8_t": 8, "std::int8_t": 8,
-    "short": 16, "unsigned short": 16, "WORD": 16, "wchar_t": 16,
+    "short": 16, "unsigned short": 16, "WORD": 16, "char16_t": 16,
     "uint16_t": 16, "int16_t": 16, "std::uint16_t": 16, "std::int16_t": 16,
     "int": 32, "unsigned": 32, "unsigned int": 32, "long": 32, "unsigned long": 32, "DWORD": 32,
     "uint32_t": 32, "int32_t": 32, "std::uint32_t": 32, "std::int32_t": 32, "LONG": 32, "UINT": 32,

@@ -350,8 +350,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CApplication) == 0x38);
 // Win32::CWindowedApp: a CApplication that is also a CMessagedThread (both
 // share the one CThread). It overrides what both parts override; the rest
 // comes from the part that has it.
-#pragma warning(push)
-#pragma warning(disable : 4250)  // (a part's functions inherited "by dominance", as meant)
 struct CWindowedApp : CApplication, CMessagedThread {
     CWindowedApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x60f6b0
     virtual ~CWindowedApp() noexcept(false);  // 0x60f7c0; slot 0: 0x6102b0
@@ -415,7 +413,6 @@ struct CGameAppDraw : CGameApp {
                                    //       Shutdown destroys it)
     std::uint8_t unk41[3];
 };
-#pragma warning(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CGameAppDraw, mainWindow) == 0x3c);
 static_assert(sizeof(void*) != 4 || offsetof(CGameAppDraw, ownsWindow) == 0x40);
 static_assert(sizeof(void*) != 4 || sizeof(CGameAppDraw) == 0x7c);

@@ -124,7 +124,7 @@ void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* e
 
 namespace s3re::msvc6 {
 std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
-std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text,
+std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text,
                                     std::uint32_t count);                   // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
@@ -373,7 +373,7 @@ void __fastcall CSiedlerMainWindow_OnChar(CSiedlerMainWindowFields* self, void*,
     }
     InputMessage message{};
     message.type = input::kChar;
-    wchar_t wide = 0;
+    char16_t wide = 0;
     if (self->lead_byte_waits == 0) {
         const char byte = static_cast<char>(ch);
         if (g_mbCurMax.get() != 1 && S3RE_CALL(kMbLen, msvc6::HostCrt_Mblen)(&byte, 1) != 1) {

@@ -151,11 +151,11 @@ void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t 
     const std::int32_t forced = SeedOverride();
     if (forced >= 0) {
         S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %d",
-                 static_cast<void*>(world), seed & 0xFFFF, _ReturnAddress(), forced);
+                 static_cast<void*>(world), seed & 0xFFFF, S3RE_RETURN_ADDRESS(), forced);
         seed = static_cast<std::uint32_t>(forced);
     } else {
         S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p",
-                 static_cast<void*>(world), seed & 0xFFFF, _ReturnAddress());
+                 static_cast<void*>(world), seed & 0xFFFF, S3RE_RETURN_ADDRESS());
     }
     // Settings that change the start of a game besides the seed. Byte +0xCC
     // of g_gameSettings (0x7a7a18) chooses how CLogicThread::OnStart draws a

@@ -128,11 +128,11 @@ using NarrowKit = Kit<msvc6::String, char>;
 struct WideKit {
     // A fresh buffer: assigned from a stack temporary whose count 0xfe
     // forbids sharing, so the text is copied.
-    static void Assign(msvc6::WString* s, const std::uint16_t* text, std::uint32_t n) {
+    static void Assign(msvc6::WString* s, const char16_t* text, std::uint32_t n) {
         msvc6::WString temp{};
         temp.len = n;
         temp.res = n;
-        std::uint16_t block[48];
+        char16_t block[48];
         block[0] = 0xfe00;  // byte 1 = count 0xfe
         std::memcpy(block + 1, text, n * 2);
         block[1 + n] = 0;
@@ -238,10 +238,10 @@ void CompareGetTextW(test::Context& ctx, GetTextWFn candidate, int cases) {
             member->ptr = nullptr;
             member->len = 0;
             member->res = 0;
-            std::uint16_t text[40];
+            char16_t text[40];
             const std::uint32_t length = rng.Chance(1, 6) ? 0 : rng.Below(40);
             for (std::uint32_t k = 0; k < length; ++k) {
-                text[k] = static_cast<std::uint16_t>(1 + rng.Below(0xffff));
+                text[k] = static_cast<char16_t>(1 + rng.Below(0xffff));
             }
             const int kind = static_cast<int>(rng.Below(5));  // 0 none, 1 own, 2 count 1, 3 frozen, 4 count 0xfe
             if (kind != 0) {
@@ -294,7 +294,7 @@ namespace {
 void CompareEditGetText(test::Context& ctx, GetTextFn candidate, int cases) {
     alignas(16) static std::uint8_t objects[2][0x60];
     alignas(16) static std::uint8_t results[2][64];
-    static std::uint16_t blocks[2][48];
+    static char16_t blocks[2][48];
     for (int i = 0; i < cases; ++i) {
         const std::uint64_t seed = ctx.rng().Next64();
         const std::size_t resultAt = 4 * ctx.rng().Below(8);
@@ -309,7 +309,7 @@ void CompareEditGetText(test::Context& ctx, GetTextFn candidate, int cases) {
             const std::uint32_t length = rng.Chance(1, 6) ? 0 : rng.Below(40);
             blocks[side][0] = 0;
             for (std::uint32_t k = 0; k < length; ++k) {
-                blocks[side][1 + k] = static_cast<std::uint16_t>(0x20 + rng.Below(0xe0));
+                blocks[side][1 + k] = static_cast<char16_t>(0x20 + rng.Below(0xe0));
             }
             blocks[side][1 + length] = 0;
             member->ptr = length == 0 && rng.Chance(1, 2) ? nullptr : blocks[side] + 1;

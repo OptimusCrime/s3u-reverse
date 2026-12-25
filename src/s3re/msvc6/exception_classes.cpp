@@ -38,6 +38,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -120,7 +121,7 @@ void LengthError::Doraise() const {
     ObjectBytes<LengthError> copy;  // destroyed through the throw info, not by this frame
     ::new (copy.get()) LengthError(*this);
     msvc6::ThrowObject(copy.get(), game::throw_info::kStdLengthError);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 NonRttiObject::NonRttiObject(const char* text) : BadTypeid(text) {

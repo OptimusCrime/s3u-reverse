@@ -107,7 +107,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
+char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void*, std::uint32_t n);
 // framework/wide_strings.cpp
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
@@ -160,7 +160,7 @@ void DestroyInline(WString* s) {
 
 // 0x419065..0x419099: the text = L"" (assign(s, wcslen(s)) inlined).
 void ClearText(WString* text) {
-    const std::uint16_t* empty = g_setupWideText.get();
+    const char16_t* empty = g_setupWideText.get();
     std::uint32_t n = 0;
     while (empty[n] != 0) {  // (wcslen 0x61fe1b)
         ++n;
@@ -522,10 +522,10 @@ std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* 
                                 static_cast<std::uint32_t>(message.x) << 16;
         auto& cursor = edit->cursor;
         auto* text = &edit->text;
-        const auto iswctype = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
+        const auto hasKind = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
         const auto iswascii = S3RE_CALL(kIswascii, msvc6::HostCrt_Iswascii);
-        std::int32_t last = iswctype(c, kPrintable);
-        const bool printable = last != 0 && (last = iswctype(c, kControlClass)) == 0;
+        std::int32_t last = hasKind(c, kPrintable);
+        const bool printable = last != 0 && (last = hasKind(c, kControlClass)) == 0;
         if (printable) {
             bool accepted = true;
             if (edit->ascii_only != 0) {

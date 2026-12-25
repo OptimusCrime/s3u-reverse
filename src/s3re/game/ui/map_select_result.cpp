@@ -71,8 +71,6 @@ constexpr std::uint32_t kAreaShift = 14;
 constexpr std::uint32_t kMaxSlots = 20;
 
 
-#pragma pack(pop)
-
 std::int32_t Selection(CDropdown* combo) {
     return static_cast<std::int32_t>(S3RE_CALL(kGetSelection, CDropdown_GetSelection)(combo, nullptr));
 }

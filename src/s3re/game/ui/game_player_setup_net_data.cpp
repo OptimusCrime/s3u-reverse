@@ -323,9 +323,9 @@ void PutRandomWide(test::Rng& rng, std::size_t offset, std::size_t bufferOffset)
     const std::uint32_t length = rng.Below(20);
     std::uint8_t* const buffer = test::scene::ScenePtr(bufferOffset);
     buffer[0] = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 0 : rng.Chance(1, 2) ? 0xFF : 1 + rng.Below(4));
-    auto* const chars = reinterpret_cast<std::uint16_t*>(buffer + 1);
+    auto* const chars = reinterpret_cast<char16_t*>(buffer + 1);
     for (std::uint32_t i = 0; i < length; ++i) {
-        chars[i] = static_cast<std::uint16_t>('A' + rng.Below(26));
+        chars[i] = static_cast<char16_t>('A' + rng.Below(26));
     }
     chars[length] = 0;
     w->ptr = chars;

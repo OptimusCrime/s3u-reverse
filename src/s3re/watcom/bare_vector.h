@@ -5,6 +5,7 @@
 // them. The class is abstract, so C++ builds it only as a part of a derived
 // one: BareVectorPart<T> adds nothing and leaves the base's vtable.
 
+#include "system/compiler.h"
 #include "watcom/value_vector.h"
 
 #include <cstddef>
@@ -14,7 +15,7 @@
 namespace s3re::watcom {
 
 template <typename T>
-struct __declspec(novtable) BareVectorPart : WCBareVectorBase<T> {
+struct S3RE_NO_VTABLE BareVectorPart : WCBareVectorBase<T> {
     using WCBareVectorBase<T>::WCBareVectorBase;
     ~BareVectorPart() noexcept(false) override {}
 };

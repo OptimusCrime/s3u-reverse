@@ -140,9 +140,9 @@
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);  // framework/framework_small.cpp
-std::uint16_t* __fastcall UI_MoveWords(std::uint16_t* to, const std::uint16_t* from,
+char16_t* __fastcall UI_MoveWords(char16_t* to, const char16_t* from,
                                        std::uint32_t count);  // ui/ui_control_members.cpp
-std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from,
+char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from,
                                              std::uint32_t count);  // framework/framework_small.cpp
 }  // namespace s3re::game
 
@@ -151,7 +151,7 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __cdecl Std_Xlen();                                                      // msvc6/std_xthrow.cpp
 void __cdecl Std_Xran();                                                      // msvc6/std_xthrow.cpp
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);                          // msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const char16_t* text);                          // msvc6/crt_misc.cpp
 void __fastcall WString_Tidy(WString* self, void* edx, std::uint32_t built);  // below
 
 namespace {
@@ -161,7 +161,7 @@ constexpr std::uint8_t kMaxShared = 0xFE;        // a buffer with this count or 
 constexpr std::uint32_t kMaxSize = 0x7FFFFFFDu;  // max_size() (0x004289d0)
 constexpr std::uint32_t kMinSize = 31;
 
-std::uint8_t& RefCount(std::uint16_t* ptr) {
+std::uint8_t& RefCount(char16_t* ptr) {
     return WStringBlockOf(ptr).references;
 }
 
@@ -173,7 +173,7 @@ void GameXlen() {
     S3RE_CALL(0x0061e4fa, Std_Xlen)();
 }
 
-bool IsShared(std::uint16_t* ptr) {
+bool IsShared(char16_t* ptr) {
     if (ptr == nullptr) {
         return false;
     }
@@ -182,15 +182,15 @@ bool IsShared(std::uint16_t* ptr) {
 }
 
 // c_str(): the static empty string for a string without buffer.
-std::uint16_t* CStr(const WString* s) {
+char16_t* CStr(const WString* s) {
     return s->ptr != nullptr ? s->ptr : game::g_wstringNullBuffer.get();
 }
 
-void* BlockOf(std::uint16_t* ptr) {
+void* BlockOf(char16_t* ptr) {
     return ptr - 1;  // the block starts 2 bytes before the characters
 }
 
-void CopyWords(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
+void CopyWords(char16_t* to, const char16_t* from, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         to[i] = from[i];
     }
@@ -229,7 +229,7 @@ void CallEos(WString* s, std::uint32_t n) {
     S3RE_CALL(0x00428880, game::std_wstring_Eos)(s, nullptr, n);
 }
 // UI_MoveWords 0x418cf0 (fastcall: to, from; count on the stack).
-void CallMoveWords(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
+void CallMoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
     S3RE_CALL(0x00418cf0, game::UI_MoveWords)(to, from, count);
 }
 
@@ -276,7 +276,7 @@ void __fastcall WString_Tidy(WString* self, void* /*edx*/, std::uint32_t built) 
 // Purpose: Compares part of a wide string with wide characters (the edit
 // field and the game launch dialog's chat).
 std::int32_t __fastcall WString_CompareChars(const WString* self, void* /*edx*/, std::uint32_t pos, std::uint32_t n0,
-                                             const std::uint16_t* s, std::uint32_t count) {
+                                             const char16_t* s, std::uint32_t count) {
     if (self->len < pos) {
         GameXran();
     }
@@ -285,7 +285,7 @@ std::int32_t __fastcall WString_CompareChars(const WString* self, void* /*edx*/,
         n = n0;
     }
     const std::uint32_t common = n < count ? n : count;
-    const std::uint16_t* chars = self->ptr != nullptr ? self->ptr + pos : nullptr;
+    const char16_t* chars = self->ptr != nullptr ? self->ptr + pos : nullptr;
     for (std::uint32_t i = 0; i < common; ++i) {
         if (chars[i] != s[i]) {
             return chars[i] < s[i] ? -1 : 1;
@@ -357,7 +357,7 @@ std::uint32_t CopyBytes(std::uint32_t capacity) {
 }
 
 // 0x428a62..: the text moved into `block`, the old buffer released.
-void MoveInto(WString* self, std::uint16_t* block, std::uint32_t capacity) {
+void MoveInto(WString* self, char16_t* block, std::uint32_t capacity) {
     const std::uint32_t oldLength = self->len;
     if (oldLength > 0) {
         CopyWords(block + 1, self->ptr, oldLength > capacity ? capacity : oldLength);
@@ -374,7 +374,7 @@ void MoveInto(WString* self, std::uint16_t* block, std::uint32_t capacity) {
 constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
 
 // The try block's part after the allocation; false: the catch (...) ran.
-bool MoveIntoCatching(WString* self, std::uint16_t* block, std::uint32_t capacity) {
+bool MoveIntoCatching(WString* self, char16_t* block, std::uint32_t capacity) {
     S3RE_TRY_CATCH {
         MoveInto(self, block, capacity);
     } S3RE_CATCH(kCatchAll) {
@@ -392,13 +392,13 @@ void __fastcall WString_Copy(WString* self, void* /*edx*/, std::uint32_t n) {
     if (capacity > kMaxSize) {
         capacity = n;
     }
-    auto* block = static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity)));
+    auto* block = static_cast<char16_t*>(GameOperatorNew(CopyBytes(capacity)));
     if (!MoveIntoCatching(self, block, capacity)) {
         // The catch (...): the failed block's address (0) is the new
         // capacity (header comment). Then the code after the try block,
         // outside it: a second fault goes on to the caller.
         capacity = PointerLeftover(block);
-        block = static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity)));
+        block = static_cast<char16_t*>(GameOperatorNew(CopyBytes(capacity)));
         MoveInto(self, block, capacity);
     }
 }
@@ -452,7 +452,7 @@ void __fastcall WString_Split(WString* self, void* /*edx*/) {
     if (!IsShared(self->ptr)) {
         return;
     }
-    const std::uint16_t* shared = self->ptr;
+    const char16_t* shared = self->ptr;
     --RefCount(self->ptr);
     self->ptr = nullptr;
     self->len = 0;
@@ -493,7 +493,7 @@ S3RE_HOOK(0x005418a0, WString_ConcatWcsLeft, WStringConcatWcsLeftFn, Original_WS
 
 // Purpose: Standard wide string: text + string as a new string (the chat
 // prompt in front of the input).
-WString* __cdecl WString_ConcatWcsLeft(WString* result, const std::uint16_t* text, const WString* right) {
+WString* __cdecl WString_ConcatWcsLeft(WString* result, const char16_t* text, const WString* right) {
     const auto copyWords = S3RE_CALL(0x00418fb0, game::UI_CopyWords_418fb0);
     WString local{};
     local.allocator = msvc6::AllocatorByteFrom(text);
@@ -556,7 +556,7 @@ WString* __fastcall WString_Erase(WString* self, void* /*edx*/, std::uint32_t po
     if (self->len < pos) {
         GameXran();
     }
-    std::uint16_t* const shared = self->ptr;
+    char16_t* const shared = self->ptr;
     if (IsShared(shared)) {
         --RefCount(shared);
         self->ptr = nullptr;
@@ -577,8 +577,8 @@ WString* __fastcall WString_Erase(WString* self, void* /*edx*/, std::uint32_t po
         return self;
     }
     std::uint32_t tail = rest - n;
-    const std::uint16_t* from = self->ptr + pos + n;
-    std::uint16_t* to = self->ptr + pos;
+    const char16_t* from = self->ptr + pos + n;
+    char16_t* to = self->ptr + pos;
     if (from < to && to < from + tail) {
         // (backwards; the source lies above the target, so never taken)
         from += tail;
@@ -671,7 +671,7 @@ WString* __fastcall WString_AssignSubstr(WString* self, void* /*edx*/, const WSt
 namespace {
 
 // wcslen through the CRT's 0x61fe1b, as the original calls it.
-std::uint32_t GameWcslen(const std::uint16_t* text) {
+std::uint32_t GameWcslen(const char16_t* text) {
     return static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(text));
 }
 
@@ -681,7 +681,7 @@ S3RE_HOOK(0x0053ba60, WString_FromWcs, WStringFromWcsFn, Original_WString_FromWc
 
 // Purpose: Standard wide string: constructs a string from a zero-terminated
 // wide text (the logic thread's chat and tutorial texts).
-WString* __fastcall WString_FromWcs(WString* self, void* /*edx*/, const std::uint16_t* text,
+WString* __fastcall WString_FromWcs(WString* self, void* /*edx*/, const char16_t* text,
                                     const std::uint8_t* allocator) {
     self->allocator = *allocator;
     self->ptr = nullptr;
@@ -708,7 +708,7 @@ WString* __fastcall WString_FromWcs(WString* self, void* /*edx*/, const std::uin
 S3RE_HOOK(0x00534e50, WString_ConcatWcs, WStringConcatWcsFn, Original_WString_ConcatWcs, WString_ConcatWcs);
 
 // Purpose: Standard wide string: string + text as a new string.
-WString* __cdecl WString_ConcatWcs(WString* result, const WString* left, const std::uint16_t* text) {
+WString* __cdecl WString_ConcatWcs(WString* result, const WString* left, const char16_t* text) {
     WString local{};
     local.allocator = left->allocator;
     local.AssignSubstr(left, 0, game::g_wstringNpos);
@@ -800,9 +800,9 @@ WString* __fastcall WString_AssignRepeat(WString* self, void* /*edx*/, std::uint
         CallTidy(self, 1);
         CallCopy(self, n);
     }
-    std::uint16_t* to = self->ptr;
+    char16_t* to = self->ptr;
     for (std::uint32_t i = 0; i < n; ++i) {
-        to[i] = static_cast<std::uint16_t>(ch);
+        to[i] = static_cast<char16_t>(ch);
     }
     self->len = n;
     self->ptr[n] = 0;
@@ -891,7 +891,7 @@ void CompareTidy(test::Context& ctx, WStringTidyFn candidate, int cases, WString
         auto run = [&](WStringTidyFn fn, std::uint8_t* buffer, std::vector<std::uint32_t>& deletes) {
             std::memcpy(buffer, initial, sizeof(initial));
             auto* str = reinterpret_cast<WString*>(buffer);
-            str->ptr = withBuffer ? reinterpret_cast<std::uint16_t*>(buffer + 18) : nullptr;
+            str->ptr = withBuffer ? reinterpret_cast<char16_t*>(buffer + 18) : nullptr;
             DeleteStub stub(deletes, buffer);
             fn(str, nullptr, built);
         };
@@ -906,10 +906,10 @@ void CompareTidy(test::Context& ctx, WStringTidyFn candidate, int cases, WString
 
 void CompareCompare(test::Context& ctx, WStringCompareCharsFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
-        std::uint16_t text[40], other[44];
+        char16_t text[40], other[44];
         for (auto* chars : {text, other}) {
             for (int k = 0; k < 40; ++k) {
-                chars[k] = static_cast<std::uint16_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : 'a' + ctx.rng().Below(3));
+                chars[k] = static_cast<char16_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : 'a' + ctx.rng().Below(3));
             }
         }
         if (ctx.rng().Chance(1, 2)) {
@@ -970,7 +970,7 @@ void __fastcall WrongTidy(WString* self, void* /*edx*/, std::uint32_t built) {
 
 // Wrong: compares the characters signed.
 std::int32_t __fastcall WrongCompare(const WString* self, void* edx, std::uint32_t pos, std::uint32_t n0,
-                                     const std::uint16_t* s, std::uint32_t count) {
+                                     const char16_t* s, std::uint32_t count) {
     std::uint32_t n = self->len - pos;
     n = n0 < n ? n0 : n;
     const std::uint32_t common = n < count ? n : count;
@@ -1040,7 +1040,7 @@ constexpr int kSources = 12;
 // freed): words [0] = block start with the count in its high byte, then
 // the characters and the zero.
 struct Source {
-    std::vector<std::uint16_t> words;
+    std::vector<char16_t> words;
     WString string{};
 };
 
@@ -1082,7 +1082,7 @@ void CompareWStringOperations(test::Context& ctx, const WStringOps& candidate, i
         source.words.assign(length + 2, 0);
         source.words[0] = 0xff00;  // count byte (frozen) right before the characters
         for (std::uint32_t c = 0; c < length; ++c) {
-            source.words[1 + c] = static_cast<std::uint16_t>(1 + ctx.rng().Below(0xfffe));
+            source.words[1 + c] = static_cast<char16_t>(1 + ctx.rng().Below(0xfffe));
         }
         source.string.ptr = length == 0 && ctx.rng().Chance(1, 2) ? nullptr : &source.words[1];
         source.string.len = source.string.ptr == nullptr ? 0 : length;
@@ -1162,7 +1162,7 @@ void CompareWStringOperations(test::Context& ctx, const WStringOps& candidate, i
                     // string + text constructed over slot i (its old buffer
                     // leaks; the left side another slot).
                     if (i != j) {
-                        const std::uint16_t* text = source.ptr != nullptr ? source.ptr : &sources[0].words[1];
+                        const char16_t* text = source.ptr != nullptr ? source.ptr : &sources[0].words[1];
                         resultA = original.concatWcs(&a[i], &a[j], text) == &a[i];
                         resultB = candidate.concatWcs(&b[i], &b[j], text) == &b[i];
                     }
@@ -1170,7 +1170,7 @@ void CompareWStringOperations(test::Context& ctx, const WStringOps& candidate, i
                 }
                 case 13: {
                     // A text constructed over slot i (its old buffer leaks).
-                    const std::uint16_t* text = source.ptr != nullptr ? source.ptr : &sources[0].words[1];
+                    const char16_t* text = source.ptr != nullptr ? source.ptr : &sources[0].words[1];
                     const std::uint8_t allocator = static_cast<std::uint8_t>(flag >> 8);
                     resultA = original.fromWcs(&a[i], nullptr, text, &allocator) == &a[i];
                     resultB = candidate.fromWcs(&b[i], nullptr, text, &allocator) == &b[i];
@@ -1191,7 +1191,7 @@ void CompareWStringOperations(test::Context& ctx, const WStringOps& candidate, i
                     // text + string constructed over slot i (its old buffer
                     // leaks; the right side another slot).
                     if (i != j) {
-                        const std::uint16_t* text = source.ptr != nullptr ? source.ptr : &sources[0].words[1];
+                        const char16_t* text = source.ptr != nullptr ? source.ptr : &sources[0].words[1];
                         resultA = original.concatLeft(&a[i], text, &a[j]) == &a[i];
                         resultB = candidate.concatLeft(&b[i], text, &b[j]) == &b[i];
                     }
@@ -1317,7 +1317,7 @@ WString* __fastcall WrongCopyConstruct(WString* self, void* edx, const WString* 
 namespace {
 
 // Wrong: the right side's last character is left out.
-WString* __cdecl WrongConcatWcsLeft(WString* result, const std::uint16_t* text, const WString* right) {
+WString* __cdecl WrongConcatWcsLeft(WString* result, const char16_t* text, const WString* right) {
     WString_ConcatWcsLeft(result, text, right);
     if (right->len > 0 && result->len > 0) {
         result->len = result->len - 1;
@@ -1393,13 +1393,13 @@ S3RE_TEST(WString_Members_ComparisonDetectsWrongImplementation) {
 namespace {
 
 // Wrong: the allocator byte is not taken from the argument.
-WString* __fastcall WrongFromWcs(WString* self, void* edx, const std::uint16_t* text, const std::uint8_t* allocator) {
+WString* __fastcall WrongFromWcs(WString* self, void* edx, const char16_t* text, const std::uint8_t* allocator) {
     const std::uint8_t mine = 0;
     return WString_FromWcs(self, edx, text, *allocator == 0 ? allocator : &mine);
 }
 
 // Wrong: the text's last character is left out.
-WString* __cdecl WrongConcatWcs(WString* result, const WString* left, const std::uint16_t* text) {
+WString* __cdecl WrongConcatWcs(WString* result, const WString* left, const char16_t* text) {
     WString_ConcatWcs(result, left, text);
     if (text[0] != 0 && result->len > 0) {
         result->len = result->len - 1;
@@ -1424,7 +1424,7 @@ WString* __fastcall WrongAssignCopy(WString* self, void* edx, const WString* x) 
 WString* __fastcall WrongAssignRepeat(WString* self, void* edx, std::uint32_t n, std::uint32_t ch) {
     WString_AssignRepeat(self, edx, n, ch);
     if (n != 0) {
-        self->ptr[n - 1] = static_cast<std::uint16_t>(ch + 1);
+        self->ptr[n - 1] = static_cast<char16_t>(ch + 1);
     }
     return self;
 }
@@ -1475,9 +1475,9 @@ void PutWString(test::Rng& rng, std::size_t offset, std::size_t bufferOffset, st
     std::uint8_t* bytes = scene::Current().scene;
     bytes[offset] = static_cast<std::uint8_t>(rng.Next32());
     bytes[bufferOffset + 1] = count;
-    auto* text = reinterpret_cast<std::uint16_t*>(bytes + bufferOffset + 2);
+    auto* text = reinterpret_cast<char16_t*>(bytes + bufferOffset + 2);
     for (std::uint32_t i = 0; i < length; ++i) {
-        text[i] = static_cast<std::uint16_t>(1 + rng.Below(0xfffe));
+        text[i] = static_cast<char16_t>(1 + rng.Below(0xfffe));
     }
     text[length] = 0;
     scene::Put32(offset + 4, scene::SceneAt(bufferOffset + 2));
@@ -1518,7 +1518,7 @@ void __fastcall CopyWithoutCatch(WString* self, void* /*edx*/, std::uint32_t n) 
     if (capacity > kMaxSize) {
         capacity = n;
     }
-    MoveInto(self, static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity))), capacity);
+    MoveInto(self, static_cast<char16_t*>(GameOperatorNew(CopyBytes(capacity))), capacity);
 }
 
 }  // namespace

@@ -68,8 +68,8 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from);  // msvc6/crt_misc.cpp
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);  // msvc6/crt_misc.cpp
+char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from);  // msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::events {
@@ -182,7 +182,7 @@ void ChatEnter(Run& run) {
         WString wide{};
         WString* widened = S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, lobbyName);
         WString prompt{};
-        WString* joined = S3RE_CALL(kConcatWcs, msvc6::WString_ConcatWcs)(&prompt, widened, texts::kChatPromptSuffix.chars());
+        WString* joined = S3RE_CALL(kConcatWcs, msvc6::WString_ConcatWcs)(&prompt, widened, texts::kChatPromptSuffix.c_str());
         chat->AssignSubstr(joined, 0, g_wstringNpos.get());
         prompt.Tidy(1);
         wide.Tidy(1);
@@ -211,7 +211,7 @@ void ChatEnter(Run& run) {
         }
         message.recipients = recipients;
         message.length = static_cast<std::uint8_t>(chat->len);
-        const std::uint16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
+        const char16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
         S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(message.text, text);
         S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, &message,
                                                                           message.size >> 2, 1);

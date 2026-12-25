@@ -92,7 +92,7 @@ constexpr std::uintptr_t kShowTutorialText = 0x00540400;
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kLineCharacters = 75;
 constexpr std::int32_t kShownLines = 4;
-constexpr std::uint16_t kSpace = 0x20;
+constexpr char16_t kSpace = 0x20;
 constexpr std::int32_t kKindTutorial = 253;   // a text that waits for the player (probably)
 constexpr std::int32_t kKindLastLine = 252;   // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
@@ -281,7 +281,7 @@ void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/,
         if (end >= length) {
             end = length;
         } else {
-            const std::uint16_t* at = text->ptr + end - 1;
+            const char16_t* at = text->ptr + end - 1;
             while (*(text->ptr != nullptr ? at : g_wstringNullBuffer.get()) != kSpace) {
                 --end;
                 --at;
@@ -371,7 +371,7 @@ void __fastcall FakeShowTutorialText(CLogicThread* self, void*, const WString* t
     }
 }
 
-std::uint16_t g_fakeWide[0x200];
+char16_t g_fakeWide[0x200];
 WString* __fastcall FakeWiden(WString* out, const String* narrow) {
     std::uint32_t n = 0;
     for (; narrow->ptr != nullptr && n < narrow->len && n + 1 < 512; ++n) {
@@ -388,14 +388,14 @@ WString* __fastcall FakeWiden(WString* out, const String* narrow) {
 
 // A wide text in `words` (a guard of spaces before it, a zero after),
 // frozen (count byte 0xff) so that the line strings copy it.
-WString MakeText(test::Rng& rng, std::vector<std::uint16_t>& words) {
+WString MakeText(test::Rng& rng, std::vector<char16_t>& words) {
     const std::uint32_t length =
         rng.Chance(1, 8) ? 0 : (rng.Chance(1, 2) ? rng.Below(80) : rng.Below(400));
     const bool spaces = !rng.Chance(1, 6);
     words.assign(length + 8, kSpace);
     words[6] = 0xff00;  // count byte 0xff in the high byte of the word before the text
     for (std::uint32_t i = 0; i < length; ++i) {
-        words[7 + i] = spaces && rng.Chance(1, 4) ? kSpace : static_cast<std::uint16_t>('a' + rng.Below(26));
+        words[7 + i] = spaces && rng.Chance(1, 4) ? kSpace : static_cast<char16_t>('a' + rng.Below(26));
     }
     words[7 + length] = 0;
     WString text{};
@@ -459,7 +459,7 @@ void CompareTutorial(test::Context& ctx, bool advance, ShowTutorialTextFn show, 
     std::vector<std::uint8_t> image(sizeof(CLogicThread));
     for (int i = 0; i < cases; ++i) {
         ctx.rng().Fill(image.data(), image.size());
-        std::vector<std::uint16_t> words;
+        std::vector<char16_t> words;
         const WString text = MakeText(ctx.rng(), words);
         static const std::int32_t kKinds[] = {253, 253, 254, 0, 255};
         const std::int32_t kind = kKinds[ctx.rng().Below(5)];

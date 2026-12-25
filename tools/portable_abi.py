@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does the portable program depend on Microsoft's C++ ABI? Needs nothing but Visual Studio.
 
-    python tools/portable_abi.py [filter ...] [--jobs 5] [--long]
+    python tools/portable_abi.py [filter ...] [--jobs 5] [--long | --extensions]
 
 macOS and Linux lay out classes with virtual bases differently, find their virtual functions
 differently and give everything other names. clang can compile for such a system here:
@@ -20,6 +20,12 @@ Windows of 4. Only reads the files (no objects), for a system with that `long` a
 static_asserts on the records' layouts fail where one contains a `long`, and a format like "%ld" for a
 std::int32_t is an error. Microsoft's headers are written for 4 bytes and have errors of their own then
 (functions declared differently from what the compiler knows), so only errors in src/ count.
+
+--extensions: only checks, compiles nothing: every place in our own files that uses one of
+Microsoft's additions to the language (loose casts, a missing `typename`, a pragma that does
+nothing, ...). The words for the calling conventions are defined away before
+(src/portable/compiler_words.h), as another system does it. Microsoft's own words (__try,
+__assume, wchar_t's functions) are the subject of tools/portable_names.py. Ten minutes.
 Exit code 0 when all is well.
 """
 import argparse
@@ -57,6 +63,13 @@ LONG_FLAGS = ["--target=x86_64-pc-cygwin", "-fsyntax-only", "-D__int64=long", "-
 # Their halves for other systems need headers Windows doesn't have (unistd.h): read with _WIN32.
 NEEDS_POSIX = ("src/portable/system/files.cpp", "src/portable/program.cpp")
 
+WORDS = os.path.join(ROOT, "src", "portable", "compiler_words.h")
+# (The standard headers come first: they need Microsoft's words.)
+EXTENSIONS = ["-fsyntax-only", "-include", os.path.join(ROOT, "src", "portable", "standard_headers.h"), "-include", WORDS,
+              "-Wno-everything", "-Wmicrosoft", "-Wlanguage-extension-token", "-Wunknown-pragmas", "-Wignored-pragmas",
+              "-fno-delayed-template-parsing"]
+FOUND = re.compile(r"^(.*?):(\d+):\d+: (warning|error|fatal error): (.*)$")
+
 
 def run(command, env, text=None):
     result = subprocess.run(command, capture_output=True, text=True, errors="replace", env=env, input=text)
@@ -83,6 +96,11 @@ def unresolved(env):
 OURS = re.compile(re.escape(os.path.join(ROOT, "src")).replace(re.escape(os.sep), r"[\\/]") + r"[\\/]", re.I)
 
 
+def line_of(path: str, number: int) -> str:
+    with open(path, encoding="utf-8", errors="replace") as source:
+        return source.read().splitlines()[number - 1]
+
+
 def object_name(source: str) -> str:
     """Of its whole path: src/portable/system has files named as others."""
     return re.sub(r"[\\/:]+", "_", os.path.relpath(source, ROOT))[:-4] + ".o"
@@ -93,13 +111,14 @@ def main():
     parser.add_argument("filter", nargs="*")
     parser.add_argument("--jobs", type=int, default=5)
     parser.add_argument("--long", action="store_true", help="with a `long` of 8 bytes")
+    parser.add_argument("--extensions", action="store_true", help="Microsoft's additions to the language in our files")
     args = parser.parse_args()
     env = x64_survey.environment()
     database = json.loads(subprocess.run([os.path.join(CMAKE, "Ninja", "ninja.exe"), "-C", BUILD, "-t", "compdb"],
                                          capture_output=True, text=True, env=env).stdout)
     entries = [c for c in database if re.search(r"[\\/]s3re\.dir[\\/]", c["output"]) and c["file"].endswith(".cpp")
                and (not args.filter or any(f in c["file"] for f in args.filter))]
-    if not args.filter and not args.long:
+    if not args.filter and not args.long and not args.extensions:
         shutil.rmtree(OBJECTS, ignore_errors=True)
     os.makedirs(OBJECTS, exist_ok=True)
     system = [i for i in env.get("INCLUDE", env.get("Include", "")).split(";") if i]
@@ -114,10 +133,27 @@ def main():
             if os.path.relpath(entry["file"], ROOT).replace("\\", "/") in NEEDS_POSIX:
                 options.append("-D_WIN32=1")
             return entry["file"], run([clang, *LONG_FLAGS, *options, entry["file"]], env)
+        if args.extensions:
+            flags = [f for f in FLAGS if f not in ("-w", "-c", "-fdelayed-template-parsing")]
+            return entry["file"], run([clang, *flags, *EXTENSIONS, *options, entry["file"]], env)
         target = os.path.join(OBJECTS, object_name(entry["file"]))
         return entry["file"], run([clang, *FLAGS, *options, entry["file"], "-o", target], env)
 
     started = time.time()
+    if args.extensions:
+        places = set()
+        with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+            for _, output in pool.map(compile_one, entries):
+                for match in filter(None, map(FOUND.match, output.splitlines())):
+                    path = os.path.normpath(match[1])
+                    if "extension used" in match[4] and "va_arg(" in line_of(path, int(match[2])):
+                        continue  # (Microsoft's macro for it, not our word)
+                    if path.lower().startswith(ROOT.lower() + os.sep) or match[3] != "warning":
+                        places.add((os.path.relpath(path, ROOT), int(match[2]), match[4]))
+        for path, line, text in sorted(places):
+            print(f"{path}:{line}: {text[:180]}")
+        print(f"{len(entries)} files, {len(places)} places in {len({p[0] for p in places})} files, {time.time() - started:.0f} s")
+        return 0 if not places else 1
     failed = 0
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         for path, output in pool.map(compile_one, entries):

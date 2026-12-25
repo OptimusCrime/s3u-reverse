@@ -23,7 +23,7 @@ TEXTS = os.path.join(ROOT, "src", "s3re", "game", "texts.h")
 OUT = os.path.join(ROOT, "src", "s3re", "host", "game_texts.cpp")
 EXE = os.path.join(ROOT, "Settlers3Ultimate", "S3.EXE")
 IMAGE_BASE = 0x400000
-TEXT = re.compile(r'^S3RE_(WIDE_)?TEXT\((\w+),\s*(0x[0-9a-fA-F]+),\s*L?"((?:[^"\\]|\\.)*)"\);', re.M)
+TEXT = re.compile(r'^S3RE_(WIDE_)?TEXT\((\w+),\s*(0x[0-9a-fA-F]+),\s*u?"((?:[^"\\]|\\.)*)"\);', re.M)
 FROM_GAME = re.compile(r"^S3RE_TEXT_FROM_GAME\((\w+),\s*(0x[0-9a-fA-F]+),\s*(\d+)\);", re.M)
 
 

@@ -77,6 +77,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -172,7 +173,7 @@ constexpr std::size_t kPacketStep = 6;  // unaligned dword
 
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what.c_str(), texts::kNetCppFile.c_str(), line);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // operator new(bytes) and `construct` (a constructor call on the block,

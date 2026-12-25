@@ -34,7 +34,7 @@
 //   0x0062079d mblen, 0x00620677 mbtowc, 0x0062b832 wctomb, 0x00622308
 //              wcstombs, 0x00622587 mbstowcs: through
 //              MultiByteToWideChar / WideCharToMultiByte with
-//              __lc_codepage (byte <-> wchar_t 0..255 in the C locale).
+//              __lc_codepage (byte <-> char16_t 0..255 in the C locale).
 //   0x00622543 _mbsnbcnt(text, characters): the bytes of the first
 //              `characters` characters (lead bytes from _mbctype); it is
 //              _mbsnbcnt (named _mbstrlen in the inventory until 2026-12-11).
@@ -65,7 +65,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <cwchar>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -137,7 +136,7 @@ bool CrtGetStringTypeA(const char* source, int count, std::uint16_t* types, std:
     if (wideCount == 0) {
         return false;
     }
-    std::vector<wchar_t> wide(static_cast<std::size_t>(wideCount));
+    std::vector<char16_t> wide(static_cast<std::size_t>(wideCount));
     const int converted = BytesToWide(codePage, false, source, count, wide.data(), wideCount);
     if (converted == 0) {
         return false;
@@ -168,7 +167,7 @@ int CrtLCMapStringA(std::uint32_t locale, LetterCase to, const char* source, int
     if (inCount == 0) {
         return 0;
     }
-    std::vector<wchar_t> in(static_cast<std::size_t>(inCount));
+    std::vector<char16_t> in(static_cast<std::size_t>(inCount));
     if (BytesToWide(codePage, false, source, count, in.data(), inCount) == 0) {
         return 0;
     }
@@ -176,7 +175,7 @@ int CrtLCMapStringA(std::uint32_t locale, LetterCase to, const char* source, int
     if (outCount == 0) {
         return 0;
     }
-    std::vector<wchar_t> out(static_cast<std::size_t>(outCount));
+    std::vector<char16_t> out(static_cast<std::size_t>(outCount));
     if (ChangeCase(locale, to, in.data(), inCount, out.data(), outCount) == 0) {
         return 0;
     }
@@ -186,11 +185,11 @@ int CrtLCMapStringA(std::uint32_t locale, LetterCase to, const char* source, int
 
 // __crtGetLocaleInfoA 0x62e08c.
 int CrtGetLocaleInfoA(std::uint32_t locale, LanguageItem type, char* buffer, int size) {
-    const int wideSize = LanguageText(locale, type, static_cast<wchar_t*>(nullptr), 0);
+    const int wideSize = LanguageText(locale, type, static_cast<char16_t*>(nullptr), 0);
     if (wideSize == 0) {
         return 0;
     }
-    std::vector<wchar_t> wide(static_cast<std::size_t>(wideSize));
+    std::vector<char16_t> wide(static_cast<std::size_t>(wideSize));
     if (LanguageText(locale, type, wide.data(), wideSize) == 0) {
         return 0;
     }
@@ -266,16 +265,16 @@ std::int32_t __cdecl HostCrt_InitCtype() {
     if (g_crtCodePage == 0) {
         // __getlocaleinfo(LC_INT_TYPE, ...): the digits of the default ANSI
         // code page, stored as a byte (as in the original).
-        wchar_t digits[4] = {};
+        char16_t digits[4] = {};
         if (LanguageText(g_crtLcId[kLcCtype].language, LanguageItem::WindowsCodePage, digits, 4) == 0) {
             return 1;
         }
         std::uint8_t value = 0;
-        for (wchar_t digit : digits) {
-            if (digit < L'0' || digit > L'9') {
+        for (char16_t digit : digits) {
+            if (digit < u'0' || digit > u'9') {
                 break;
             }
-            value = static_cast<std::uint8_t>(value * 10 + (digit - L'0'));
+            value = static_cast<std::uint8_t>(value * 10 + (digit - u'0'));
         }
         // The original stores the value into the code page's low byte.
         g_crtCodePage = (g_crtCodePage & ~0xFFu) | value;
@@ -304,9 +303,9 @@ std::int32_t __cdecl HostCrt_InitCtype() {
         return 1;
     }
     ctype[0] = 0;
-    wchar_t wide[kByteValues];
+    char16_t wide[kByteValues];
     for (std::uint32_t c = 0; c < kByteValues; ++c) {
-        wide[c] = static_cast<wchar_t>(c);
+        wide[c] = static_cast<char16_t>(c);
     }
     if (!CharacterKinds(wide, kByteValues, wideCtype + 1)) {
         ReleaseTables(ctype, wideCtype);
@@ -935,7 +934,7 @@ std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count) {
 
 // Purpose: mbtowc: one multi-byte character as a wide character (the
 // window's character input, sscanf's %C).
-std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text, std::uint32_t count) {
+std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count) {
     if (text == nullptr || count == 0) {
         return 0;
     }
@@ -977,7 +976,7 @@ std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide) {
     if (text == nullptr) {
         return 0;
     }
-    const auto character = static_cast<wchar_t>(wide);
+    const auto character = static_cast<char16_t>(wide);
     if (g_crtLcHandle[kLcCtype] == 0) {
         if (static_cast<std::uint16_t>(character) > kLargestByte) {
             host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
@@ -998,11 +997,11 @@ std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide) {
 namespace {
 
 // wcsncnt 0x622514.
-std::uint32_t WideNCount(const wchar_t* text, std::uint32_t count) {
+std::uint32_t WideNCount(const char16_t* text, std::uint32_t count) {
     if (count == 0) {
         return count;
     }
-    const wchar_t* p = text;
+    const char16_t* p = text;
     std::uint32_t left = count;
     while (*p != 0) {
         ++p;
@@ -1020,14 +1019,14 @@ std::uint32_t WideNCount(const wchar_t* text, std::uint32_t count) {
 
 // Purpose: wcstombs: a wide string as multi-byte text (the game's wide
 // strings, CWString).
-std::int32_t __cdecl HostCrt_Wcstombs(char* text, const wchar_t* wide, std::uint32_t count) {
+std::int32_t __cdecl HostCrt_Wcstombs(char* text, const char16_t* wide, std::uint32_t count) {
     const auto failed = [] {
         host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
         return -1;
     };
     if (text == nullptr) {
         if (g_crtLcHandle[kLcCtype] == 0) {
-            return static_cast<std::int32_t>(std::wcslen(wide));
+            return static_cast<std::int32_t>(std::char_traits<char16_t>::length(wide));
         }
         bool defaultUsed = false;
         const int size = WideToBytes(g_crtCodePage, true, wide, -1, nullptr, 0, &defaultUsed);
@@ -1097,7 +1096,7 @@ std::int32_t __cdecl HostCrt_Wcstombs(char* text, const wchar_t* wide, std::uint
 }
 
 // Purpose: mbstowcs: multi-byte text as a wide string (CWString).
-std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text, std::uint32_t count) {
+std::int32_t __cdecl HostCrt_Mbstowcs(char16_t* wide, const char* text, std::uint32_t count) {
     const auto failed = [] {
         host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
         return -1;
@@ -1238,7 +1237,7 @@ std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask) {
     if (character < kByteValues) {
         type = g_crtPwctype[character];
     } else {
-        const wchar_t text = static_cast<wchar_t>(character);
+        const char16_t text = static_cast<char16_t>(character);
         if (!CharacterKinds(&text, 1, &type)) {
             return 0;
         }
@@ -1300,10 +1299,10 @@ namespace {
 using SetlocaleFn = const char*(__cdecl*)(std::int32_t category, const char* locale);
 using SetMbcpFn = std::int32_t(__cdecl*)(std::int32_t codePage);
 using MblenFn = std::int32_t(__cdecl*)(const char* text, std::uint32_t count);
-using MbtowcFn = std::int32_t(__cdecl*)(wchar_t* wide, const char* text, std::uint32_t count);
+using MbtowcFn = std::int32_t(__cdecl*)(char16_t* wide, const char* text, std::uint32_t count);
 using WctombFn = std::int32_t(__cdecl*)(char* text, std::uint32_t wide);
-using WcstombsFn = std::int32_t(__cdecl*)(char* text, const wchar_t* wide, std::uint32_t count);
-using MbstowcsFn = std::int32_t(__cdecl*)(wchar_t* wide, const char* text, std::uint32_t count);
+using WcstombsFn = std::int32_t(__cdecl*)(char* text, const char16_t* wide, std::uint32_t count);
+using MbstowcsFn = std::int32_t(__cdecl*)(char16_t* wide, const char* text, std::uint32_t count);
 using MbsnbcntFn = std::uint32_t(__cdecl*)(const unsigned char* text, std::uint32_t characters);
 using MbsrchrFn = const unsigned char*(__cdecl*)(const unsigned char* text, std::uint32_t character);
 using MbsuprFn = unsigned char*(__cdecl*)(unsigned char* text);
@@ -1619,15 +1618,15 @@ void RandomText(test::Rng& rng, unsigned char* text, std::size_t size) {
     }
 }
 
-wchar_t RandomWide(test::Rng& rng) {
-    static const wchar_t kInteresting[] = {0x3042, 0x65e5, 0x672c, 0x20ac, 0x00e4, 0x00df, 0x0152, 0x4e2d,
+char16_t RandomWide(test::Rng& rng) {
+    static const char16_t kInteresting[] = {0x3042, 0x65e5, 0x672c, 0x20ac, 0x00e4, 0x00df, 0x0152, 0x4e2d,
                                            0xac00, 0xff21, 0xfffe, 0xd800, 0x0391};
     switch (rng.Below(5)) {
-    case 0: return static_cast<wchar_t>(rng.Below(0x80));
-    case 1: return static_cast<wchar_t>(0x80 + rng.Below(0x80));
+    case 0: return static_cast<char16_t>(rng.Below(0x80));
+    case 1: return static_cast<char16_t>(0x80 + rng.Below(0x80));
     case 2: return kInteresting[rng.Below(sizeof(kInteresting) / sizeof(kInteresting[0]))];
-    case 3: return static_cast<wchar_t>(rng.Below(0x10000));
-    default: return static_cast<wchar_t>('a' + rng.Below(26));
+    case 3: return static_cast<char16_t>(rng.Below(0x10000));
+    default: return static_cast<char16_t>('a' + rng.Below(26));
     }
 }
 
@@ -1659,8 +1658,8 @@ void CompareMultiByte(test::Context& ctx, const MbFunctions& host, const char* l
             return;
         }
 
-        wchar_t wideA[2] = {0xcccc, 0xcccc};
-        wchar_t wideB[2] = {0xcccc, 0xcccc};
+        char16_t wideA[2] = {0xcccc, 0xcccc};
+        char16_t wideB[2] = {0xcccc, 0xcccc};
         const bool nullWide = rng.Chance(1, 5);
         const std::int32_t toA = kOriginalMb.mbtowc(nullWide ? nullptr : wideA, nullText ? nullptr : source, count);
         const std::int32_t toB = host.mbtowc(nullWide ? nullptr : wideB, nullText ? nullptr : source, count);
@@ -1682,12 +1681,12 @@ void CompareMultiByte(test::Context& ctx, const MbFunctions& host, const char* l
             return;
         }
 
-        wchar_t wideText[16];
+        char16_t wideText[16];
         const std::uint32_t wideLength = rng.Below(12);
         for (std::uint32_t k = 0; k < wideLength; ++k) {
             wideText[k] = RandomWide(rng);
             if (wideText[k] == 0) {
-                wideText[k] = L'x';
+                wideText[k] = u'x';
             }
         }
         wideText[wideLength] = 0;
@@ -1704,8 +1703,8 @@ void CompareMultiByte(test::Context& ctx, const MbFunctions& host, const char* l
             return;
         }
 
-        wchar_t wideOutA[32];
-        wchar_t wideOutB[32];
+        char16_t wideOutA[32];
+        char16_t wideOutB[32];
         std::memset(wideOutA, kGuard, sizeof(wideOutA));
         std::memset(wideOutB, kGuard, sizeof(wideOutB));
         const std::uint32_t wideLimit = rng.Below(28);
@@ -1788,7 +1787,7 @@ void CompareMultiByteLocales(test::Context& ctx, const MbFunctions& host) {
 }
 
 // Deliberately wrong: mbtowc that ignores the bytes after a lead byte.
-std::int32_t __cdecl WrongMbtowc(wchar_t* wide, const char* text, std::uint32_t count) {
+std::int32_t __cdecl WrongMbtowc(char16_t* wide, const char* text, std::uint32_t count) {
     if (text != nullptr && count != 0 && *text != '\0' && IsLeadByte(static_cast<std::uint8_t>(*text))) {
         if (wide != nullptr) {
             *wide = static_cast<std::uint8_t>(*text);

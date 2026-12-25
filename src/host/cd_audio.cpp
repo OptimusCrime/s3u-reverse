@@ -273,7 +273,7 @@ std::uint32_t Status(std::uintptr_t flags, StatusParameters* p) {
 
 }  // namespace
 
-void CdAudioSetup(const std::wstring& gameDir, LogFn log) {
+void CdAudioSetup(const std::filesystem::path& gameDir, LogFn log) {
     SetGameFolder(gameDir);
     g_log = log;
 }

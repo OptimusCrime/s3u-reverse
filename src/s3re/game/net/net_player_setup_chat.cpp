@@ -72,7 +72,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
 void __cdecl Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);                                     // msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const char16_t* text);                                     // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 std::uint32_t __fastcall UShortVector_CopyPart(
@@ -110,8 +110,8 @@ constexpr std::uintptr_t kGenericGetData = 0x00602580;       // Lobby::CLMGeneri
 constexpr std::uintptr_t kSetPlayerData = 0x005c0f50;        // DirectX::CPlayer::SetPlayerData
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;       // Lobby::CLMGeneric::~CLMGeneric
 
-constexpr std::uint16_t kKeyClear = 0;
-constexpr std::uint16_t kKeyBackspace = 8;
+constexpr char16_t kKeyClear = 0;
+constexpr char16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
 
 #if S3RE_WITH_TESTS
@@ -202,7 +202,7 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
     }
     const std::uint32_t length = local.len + 1;
     if (static_cast<std::uint32_t>((&local)->Grow(length, 0)) & 0xff) {
-        local.ptr[local.len] = static_cast<std::uint16_t>(ch);
+        local.ptr[local.len] = static_cast<char16_t>(ch);
         local.len = length;
         local.ptr[length] = 0;
     }
@@ -227,10 +227,10 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
     DirkPlayer* const setup = self;
     WString& line = setup->wtext28;
     VectorBase* const keys = Keys(setup);
-    const auto key = static_cast<std::uint16_t>(ch);
+    const auto key = static_cast<char16_t>(ch);
     const auto localAllocator = static_cast<std::uint8_t>(ch);  // the reused stack slot of the key
     if (key == kKeyClear) {
-        const std::uint16_t* const text = g_setupWideText.get();
+        const char16_t* const text = g_setupWideText.get();
         const std::uint32_t length = static_cast<std::uint32_t>(
             S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(text));
         (&line)->AssignChars(text, length);
@@ -351,7 +351,7 @@ void PutWString(test::Rng& rng, std::size_t offset, std::size_t block, std::uint
     static constexpr std::uint8_t kCounts[] = {0, 0, 0, 0, 1, 2, 0xfd, 0xfe, 0xff};
     scene[block + 1] = kCounts[rng.Below(sizeof(kCounts))];
     for (std::uint32_t i = 0; i < length; ++i) {
-        const auto c = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 'a' + rng.Below(26) : 1 + rng.Below(0xfffe));
+        const auto c = static_cast<char16_t>(rng.Chance(1, 2) ? 'a' + rng.Below(26) : 1 + rng.Below(0xfffe));
         std::memcpy(scene + block + 2 + 2 * i, &c, 2);
     }
     scene[block + 2 + 2 * length] = 0;

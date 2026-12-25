@@ -584,7 +584,7 @@ NetBuffers PrepareNet(std::uint8_t* object, std::uint32_t mode, const std::uint8
         auto* block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(16));
         block[1] = counts[2];
         buffers.wide = block + 2;
-        record->wtext28.ptr = reinterpret_cast<std::uint16_t*>(buffers.wide);
+        record->wtext28.ptr = reinterpret_cast<char16_t*>(buffers.wide);
     }
     return buffers;
 }

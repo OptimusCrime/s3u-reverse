@@ -63,6 +63,7 @@
 #include "game/framework/exceptions.h"
 #include "game/framework/main_window_layout.h"
 #include "msvc6/throw.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -143,7 +144,7 @@ int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
     using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     void* thrown = caught.thrown;
     msvc6::ThrowObject(&thrown, caught.info);
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // 0x40495b..0x404982 (and 0x404a9c..): the mouse acquired again; its own

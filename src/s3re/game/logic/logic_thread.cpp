@@ -37,6 +37,9 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdlib>
+#if defined(_M_X64) || defined(__x86_64__)
+#include <xmmintrin.h>  // _mm_getcsr
+#endif
 
 namespace s3re::game {
 
@@ -89,7 +92,11 @@ std::uint32_t ExitTickBase(std::uint32_t tick) {
 #define S3RE_CONTROL_WORD "SSE"
 std::uint16_t X87ControlWord() {
     constexpr unsigned kStatusFlags = 0x3f;  // (set by calculations)
+#if defined(_M_X64) || defined(__x86_64__)
     return static_cast<std::uint16_t>(_mm_getcsr() & ~kStatusFlags);
+#else  // (other processors have no such word: they round to nearest and raise nothing, too)
+    return 0x1f80 & ~kStatusFlags;
+#endif
 }
 #else
 #define S3RE_CONTROL_WORD "x87"

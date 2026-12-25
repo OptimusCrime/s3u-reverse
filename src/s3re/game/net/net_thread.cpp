@@ -86,7 +86,7 @@ std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, v
         const std::uint32_t step = header.executeStep;
         S3RE_LOG("announce tick=%u from=%p cmd=%02x size=%u b3=%u player=%u seq=%u step=%u payload=%s",
                  static_cast<std::uint32_t>(game::g_gameTick),
-                 _ReturnAddress(), header.command, size, header.unk03, header.player,
+                 S3RE_RETURN_ADDRESS(), header.command, size, header.unk03, header.player,
                  header.sequence, step, payload);
     }
     if (hooks::OriginalMode()) {

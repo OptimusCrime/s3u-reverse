@@ -14,17 +14,15 @@
 // with MCI_NOTIFY to its window, MCI_STOP, MCI_CLOSE) and passes every
 // other device to winmm.
 
-#include "system/compiler.h"
-
 #include <cstdint>
-#include <string>
+#include <filesystem>
 
 namespace s3re::host_exe {
 
 using LogFn = void (*)(const char* format, ...);
 
 // The game folder (its MUSIC folder holds the tracks) and the host's log.
-void CdAudioSetup(const std::wstring& gameDir, LogFn log);
+void CdAudioSetup(const std::filesystem::path& gameDir, LogFn log);
 
 // mciSendCommandA with the emulated cdaudio device.
 std::uint32_t __stdcall CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);

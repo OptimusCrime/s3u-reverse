@@ -62,6 +62,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_base.h"
+#include "system/compiler.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -278,7 +279,7 @@ template <class Exception>
             }
         }
     } S3RE_END;
-    __assume(0);  // _CxxThrowException never returns
+    S3RE_UNREACHABLE();  // _CxxThrowException never returns
 }
 
 }  // namespace

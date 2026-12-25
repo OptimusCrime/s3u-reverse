@@ -38,7 +38,7 @@ struct CloseTrack {
 
 }  // namespace
 
-void SetGameFolder(const std::wstring&) {}  // (the current folder)
+void SetGameFolder(const std::filesystem::path&) {}  // (the current folder)
 
 bool TrackExists(int track) {
     std::error_code error;

@@ -43,7 +43,7 @@ too, and its macros would replace them. For the same reason our own classes have
 | `files.h`, `memory.h`, `clock.h`, `windowing.h`, `registry.h`, `fonts.h`, `version.h`, `cd_audio.h` | the few structures and constants of each subject |
 | `exceptions.h` | the record and numbers of the system's exceptions |
 | `threads.h`, `environment.h` | `PauseThread`, `RaiseSemaphore`; `LauncherOption`: what the game code called by Windows' name directly |
-| `compiler.h` | the compiler's own functions (`_ReturnAddress`, ...): the one place with `<intrin.h>` |
+| `compiler.h` | what we need of the compiler beyond the standard (`S3RE_RETURN_ADDRESS`, `S3RE_UNREACHABLE`, `CopyBytesUpwards`, ...), for Microsoft's and for the others |
 
 - **Layouts are checked in one file**, `game/framework/windows_layouts.cpp`: `static_assert`s against
   the real headers, in 32 and in 64 bits. The portable program doesn't have that file.

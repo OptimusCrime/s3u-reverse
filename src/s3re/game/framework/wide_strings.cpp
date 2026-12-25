@@ -32,17 +32,16 @@
 
 #include <cstdint>
 #include <cstring>
-#include <cwchar>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Wcstombs(char* text, const wchar_t* wide,
+std::int32_t __cdecl HostCrt_Wcstombs(char* text, const char16_t* wide,
                                       std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
-std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text,
+std::int32_t __cdecl HostCrt_Mbstowcs(char16_t* wide, const char* text,
                                       std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text,
                                                 std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);                        // ../msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const char16_t* text);                              // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -66,8 +65,8 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
         do {
-            const std::uint16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
-            position += static_cast<std::uint32_t>(S3RE_CALL(kWcstombs, msvc6::HostCrt_Wcstombs)(buffer, msvc6::WindowsWideText(characters + position), source->len * 2 + 2));
+            const char16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
+            position += static_cast<std::uint32_t>(S3RE_CALL(kWcstombs, msvc6::HostCrt_Wcstombs)(buffer, characters + position, source->len * 2 + 2));
             msvc6::String piece{};
             msvc6::String_Tidy(&piece, nullptr, 0);
             msvc6::String_AssignChars(&piece, nullptr, buffer, msvc6::detail::Length(buffer));
@@ -103,11 +102,11 @@ namespace {
 
 void CompareConversion(test::Context& ctx, WideToNarrowFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
-        std::uint16_t words[48];
+        char16_t words[48];
         const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : 1 + ctx.rng().Below(40);
         for (std::uint32_t k = 0; k < length; ++k) {
             const std::uint32_t kind = ctx.rng().Below(10);
-            words[k] = static_cast<std::uint16_t>(kind < 7 ? 0x20 + ctx.rng().Below(0x5f) : 0x80 + ctx.rng().Below(0x80));
+            words[k] = static_cast<char16_t>(kind < 7 ? 0x20 + ctx.rng().Below(0x5f) : 0x80 + ctx.rng().Below(0x80));
         }
         words[length] = 0;
         const bool noBuffer = length == 0 && ctx.rng().Chance(1, 2);
@@ -115,7 +114,7 @@ void CompareConversion(test::Context& ctx, WideToNarrowFn candidate, int cases) 
         msvc6::String* eax[2] = {};
         for (int side = 0; side < 2; ++side) {
             // The source as a wide string with its own buffer (count byte 0).
-            static std::uint16_t block[2][52];
+            static char16_t block[2][52];
             block[side][0] = 0;
             std::memcpy(block[side] + 1, words, (length + 1) * 2);
             msvc6::WString source{};
@@ -224,12 +223,12 @@ S3RE_HOOK(0x0060b840, NarrowToWideString, NarrowToWideFn, Original_NarrowToWideS
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
     msvc6::WString text{};
     text.Tidy(0);
-    auto* buffer = static_cast<std::uint16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
+    auto* buffer = static_cast<char16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
         do {
             const char* characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            S3RE_CALL(kMbstowcs, msvc6::HostCrt_Mbstowcs)(msvc6::WindowsWideText(buffer), characters + position, source->len + 1);
+            S3RE_CALL(kMbstowcs, msvc6::HostCrt_Mbstowcs)(buffer, characters + position, source->len + 1);
             characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
             position += S3RE_CALL(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes)(msvc6::MultibyteText(characters + position), source->len + 1);
             const auto n = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(buffer));

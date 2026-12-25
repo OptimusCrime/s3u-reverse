@@ -649,10 +649,10 @@ msvc6::WString* WideOf(DirkPlayer* setup) {
 // (0xfe: copied instead of shared; 0xff frozen; 1: shared with nobody).
 void FillSetupForCopy(test::Rng& rng, DirkPlayer* setup) {
     FillSetup(rng, setup);
-    std::vector<std::uint16_t> words(2 + rng.Below(30), 0);
+    std::vector<char16_t> words(2 + rng.Below(30), 0);
     words[0] = 0xff00;  // a frozen source: copied, never shared
     for (std::size_t k = 1; k + 1 < words.size(); ++k) {
-        words[k] = static_cast<std::uint16_t>(1 + rng.Below(0xfffe));
+        words[k] = static_cast<char16_t>(1 + rng.Below(0xfffe));
     }
     msvc6::WString source{};
     source.ptr = &words[1];

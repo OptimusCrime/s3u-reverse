@@ -53,6 +53,7 @@
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
 #include "game/framework/win32_api_idioms.h"
+#include "system/compiler.h"
 #include "system/windowing.h"
 
 #include <cstdint>
@@ -113,7 +114,7 @@ const char* TextOf(const String* s) {
 [[noreturn]] void ExitProcessNow() {
     S3RE_CALL(kExit, host::HostExit)(kExitCode);
     // (exit never returns; tests replace it by a stub that raises)
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 void ShowErrorBox(const char* text) {

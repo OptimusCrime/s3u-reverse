@@ -54,7 +54,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 // msvc6/crt_misc.cpp
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);
+std::size_t __cdecl Crt_wcslen(const char16_t* text);
 // msvc6/wstring.cpp
 void __fastcall WString_Destroy(WString* self, void* edx);
 }  // namespace s3re::msvc6
@@ -130,7 +130,7 @@ void TypeKey(std::uint32_t key) {
     setup->TypeChatKey(key);
 }
 
-const std::uint16_t* TextOrEmpty(const WString& s) {
+const char16_t* TextOrEmpty(const WString& s) {
     return s.ptr != nullptr ? s.ptr : &g_wstringNullBuffer.get()[0];
 }
 
@@ -188,14 +188,14 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                     static_cast<msvc6::WString*>(&frame.line)
                         ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
                 // 0x48d7a0: the difference as keys.
-                const std::uint16_t* clearText = &g_setupWideText.get()[0];
+                const char16_t* clearText = &g_setupWideText.get()[0];
                 const auto clearLength = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(clearText));
                 if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
                                                    ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
                     TypeKey(kKeyClear);
                 } else if (frame.typed.len > frame.line.len) {
                     for (std::uint32_t i = frame.line.len; i < frame.typed.len; ++i) {
-                        const std::uint16_t* at = &g_wstringNullBuffer.get()[0];
+                        const char16_t* at = &g_wstringNullBuffer.get()[0];
                         if (frame.typed.ptr != nullptr) {
                             const std::uint8_t count = frame.typed.ReferenceCount();
                             if (count != 0 && count != kFrozen) {
@@ -277,10 +277,10 @@ constexpr std::size_t kShared = 0x1000;
 
 void MakeWide(msvc6::WString* at) {
     test::Rng& rng = scene::Current().rng;
-    std::uint16_t text[8] = {};
+    char16_t text[8] = {};
     const std::uint32_t length = rng.Below(6);
     for (std::uint32_t i = 0; i < length; ++i) {
-        text[i] = static_cast<std::uint16_t>('a' + rng.Below(2));
+        text[i] = static_cast<char16_t>('a' + rng.Below(2));
     }
     const std::uint8_t allocator = 0;
     msvc6::WString_FromWcs(at, nullptr, text, &allocator);

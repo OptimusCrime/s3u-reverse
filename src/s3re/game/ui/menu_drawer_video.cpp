@@ -45,6 +45,7 @@
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 #include "system/media.h"
 #include "system/program.h"
 #include "system/text_format.h"
@@ -142,7 +143,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
                                                            &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
-    __assume(0);
+    S3RE_UNREACHABLE();
 }
 
 // 0x498aa9..0x498c1c: the video window placed over the menu window.
