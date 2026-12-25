@@ -3,6 +3,7 @@
 // or place would show only as a failing call or as damaged memory. Nothing
 // here runs.
 
+#include "common/word_size.h"
 #include "game/framework/direct_sound.h"
 #include "game/framework/thread_layout.h"
 #include "game/graphics/direct_draw.h"

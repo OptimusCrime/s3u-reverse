@@ -162,7 +162,7 @@ SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
     // compiled with /EHa, translates; in 32 bits host_crt_eh.cpp hands
     // the translator over.)
 #pragma warning(suppress : 4535)
-    _set_se_translator(SystemTranslator(translator));  // (the same record, by our name)
+    _set_se_translator(SystemTranslator<_se_translator_function>(translator));  // (the same record, by our name)
 #endif
     const SeTranslatorFn previous = CrtGetPtd()->translator;
     CrtGetPtd()->translator = translator;

@@ -9,9 +9,6 @@
 #include "msvc6/crt_thread_data.h"
 
 #include <cstdint>
-#if !defined(S3RE_PORTABLE)
-#include <eh.h>
-#endif
 
 namespace s3re::msvc6 {
 
@@ -31,13 +28,13 @@ __forceinline const unsigned char* MultibyteText(const char* text) noexcept {
     return reinterpret_cast<const unsigned char*>(text);
 }
 
-#if !defined(S3RE_PORTABLE)
 // Purpose: the game's function that turns system exceptions into C++ ones as
 // _set_se_translator takes it: the same type, with Windows' own name for what
-// ExceptionPointers points at.
-__forceinline _se_translator_function SystemTranslator(SeTranslatorFn translator) noexcept {
-    return reinterpret_cast<_se_translator_function>(translator);
+// ExceptionPointers points at. (WindowsFn is _se_translator_function; the
+// caller names it, so that this header stays free of Windows' names.)
+template <typename WindowsFn>
+__forceinline WindowsFn SystemTranslator(SeTranslatorFn translator) noexcept {
+    return reinterpret_cast<WindowsFn>(translator);
 }
-#endif
 
 }  // namespace s3re::msvc6
