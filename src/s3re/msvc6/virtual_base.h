@@ -53,6 +53,7 @@
 //   A class with several vbptrs uses the comma operator:
 //       CIos((S3RE_ORIGINAL_VBTABLE(this, 0, kA), S3RE_ORIGINAL_VBTABLE(this, 0xc, kA_part)))
 
+#include "common/word_size.h"
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 
@@ -84,7 +85,7 @@ FromMostDerived StoreVbtableWord(Class* object, std::size_t vbptrOffset, std::ui
     ::s3re::msvc6::StoreVbtableWord(object, vbptrOffset, ::s3re::game::vbtables::constant)
 #endif
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // The 64-bit build runs none of the original's constructors, so every call
 // builds a whole object, which `new` does, and nothing destroys an own part
 // alone: OwnPartDestroyed ends the program, and is not in the linked one as

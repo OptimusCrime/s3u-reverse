@@ -37,9 +37,9 @@ struct PingInfoMessage;
 // The commands of one ExecuteStep, and all of them by step:
 // WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>.
 using ExecuteTypes = watcom::WCPtrSortedVector<CExecuteType>;
-using ExecuteTypesDict = watcom::WCValSkipListDict<unsigned long, ExecuteTypes>;
+using ExecuteTypesDict = watcom::WCValSkipListDict<watcom::UnsignedLong, ExecuteTypes>;
 using ExecuteTypesPair = ExecuteTypesDict::Pair;
-using ExecuteTypesIterator = watcom::WCValSkipListDictIter<unsigned long, ExecuteTypes>;
+using ExecuteTypesIterator = watcom::WCValSkipListDictIter<watcom::UnsignedLong, ExecuteTypes>;
 using RequestVector = watcom::WCPtrOrderedVector<CRequestType>;
 using AnnounceVector = watcom::WCPtrSortedVector<CAnnounceType>;
 using AcknowledgeVector = watcom::WCPtrOrderedVector<CAcknowledgeType>;

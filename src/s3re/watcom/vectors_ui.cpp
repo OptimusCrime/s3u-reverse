@@ -42,7 +42,7 @@ std::uint32_t __fastcall VectorDestructor_4990c0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<game::fileformats::SaveHeaderChunk>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_4992f0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<long>>(self);
+    return DestroyVectorOf<WCValOrderedVector<Long>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_49b7f0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<game::fileformats::SaveHeaderChunk>>(self);
@@ -65,7 +65,7 @@ std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*)
 // Purpose: Constructor of a vector of numbers with room for `capacity`
 // elements and a growth step (of the abstract base, whose vtable it leaves).
 VectorBase* __fastcall VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<long>>(self, capacity, grow);
+    ConstructVectorOf<WCValOrderedVector<Long>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_long);
     return self;
 }

@@ -114,6 +114,7 @@
 //   Detours uses). Its one caller is the wstring code at 0x42855a, which
 //   throws std::_Xlen above it.
 
+#include "common/word_size.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
@@ -310,7 +311,7 @@ using WStringMaxSizeFn = void (*)();
 // Purpose: Standard wide-string helper: the longest possible text length
 // (kMaxSize). The original's instructions, naked (fix wip/l3: a C++ body
 // may change ECX, EDX or the flags, which the `mov` leaves).
-#ifdef _WIN64
+#if S3RE_64BIT()
 [[noreturn]] void WString_MaxSize() { NotIn64Bit("WString_MaxSize"); }
 #else
 __declspec(naked) void WString_MaxSize() {

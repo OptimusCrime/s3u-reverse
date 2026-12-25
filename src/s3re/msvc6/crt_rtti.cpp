@@ -43,20 +43,21 @@
 // The errors are thrown by value (_CxxThrowException 0x61f027) from the
 // thrower's frame, as in the original.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/exception.h"
-#ifdef _WIN64
+#if S3RE_64BIT()
 #include "msvc6/not_in_64bit.h"
 #endif
 #include "msvc6/rtti.h"
 #include "msvc6/throw.h"
 #include "test/difftest.h"
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 #include <windows.h>
 #endif
 
@@ -66,14 +67,14 @@
 
 namespace s3re::msvc6 {
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 using rtti::BaseClassDescriptor;
 using rtti::CompleteObjectLocator;
 using rtti::Pmd;
 #endif
 using rtti::TypeDescriptor;
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 using FindTargetFn = const BaseClassDescriptor*(__cdecl*)(const std::uint8_t* complete, const CompleteObjectLocator* locator,
                                                            const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                            const TypeDescriptor* targetType);
@@ -99,7 +100,7 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDesc
 const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
 BadTypeid* __fastcall BadTypeid_Construct(BadTypeid* self, void* edx, const char* what);
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 using FindCompleteObjectFn = decltype(&Rtti_FindCompleteObject);
 S3RE_HOOK(0x0061fb53, Rtti_FindCompleteObject, FindCompleteObjectFn, Original_Rtti_FindCompleteObject,
           Rtti_FindCompleteObject);
@@ -128,7 +129,7 @@ void __fastcall Exception_Destroy(Exception* self, void* edx);                  
 
 namespace {
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 const auto CrtStrcmp = S3RE_CALL(0x00624ab0, Crt_strcmp);
 const auto FindCompleteObject = S3RE_CALL(0x0061fb53, Rtti_FindCompleteObject);
 const auto PmdToOffset = S3RE_CALL(0x0061fdf8, Rtti_PmdToOffset);
@@ -141,7 +142,7 @@ const auto NonRttiObjectConstruct = S3RE_CALL(0x0061f8ba, NonRttiObject_Construc
 const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
 const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // The same type: the same descriptor, or descriptors with equal names.
 bool SameType(const TypeDescriptor* a, const TypeDescriptor* b) {
     return a == b || CrtStrcmp(a->name, b->name) == 0;
@@ -196,7 +197,7 @@ bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* l
     __assume(0);
 }
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 int IsAccessViolation(unsigned long code) {
     return code == EXCEPTION_ACCESS_VIOLATION ? kCaught : kNotCaught;
 }
@@ -238,7 +239,7 @@ const TypeDescriptor* TypeidBody(const void* inptr) {
 
 }  // namespace
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // Purpose: Finds the complete object a pointer to a polymorphic subobject
 // belongs to (dynamic_cast's start).
 const std::uint8_t* __cdecl Rtti_FindCompleteObject(const void* inptr) {
@@ -329,7 +330,7 @@ const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(const std::uint
 
 // Purpose: dynamic_cast: the pointer to the target type's subobject of the
 // object, null (or bad_cast for a reference) if there is none.
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (In 64 bits the callers use the compiler's own dynamic_cast and typeid: msvc6/dynamic_cast.h.)
 void* __cdecl Rtti_DynamicCast(void*, std::int32_t, const TypeDescriptor*, const TypeDescriptor*, std::int32_t) {
     msvc6::NotIn64Bit("__RTDynamicCast");
@@ -351,7 +352,7 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDesc
 #endif
 
 // Purpose: typeid of a polymorphic object: its type descriptor.
-#ifdef _WIN64
+#if S3RE_64BIT()
 const TypeDescriptor* __cdecl Rtti_Typeid(const void*) {
     msvc6::NotIn64Bit("__RTtypeid");
 }

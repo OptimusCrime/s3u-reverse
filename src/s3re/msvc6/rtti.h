@@ -7,6 +7,7 @@
 // descriptors also name the types in the exception tables
 // (msvc6/exception_data.h).
 
+#include "common/word_size.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -42,7 +43,7 @@ struct Pmd {
     std::int32_t pdisp;  // +0x04 vbtable pointer's displacement (-1: no virtual base)
     std::int32_t vdisp;  // +0x08 displacement inside the vbtable
 };
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // (In 64 bits these hold offsets in the program instead of pointers, and only
 // the compiler's own dynamic_cast reads them: msvc6/crt_rtti.cpp.)
 struct BaseClassDescriptor {
@@ -83,7 +84,7 @@ inline constexpr std::uint32_t kBaseAmbiguous = 2;
 // known from that information. One helper per kind of place, each reads just
 // that.
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // Purpose: the record of an object's class: the slot before the vtable the
 // object points at.
 inline const CompleteObjectLocator* CompleteObjectLocatorOf(const void* object) {

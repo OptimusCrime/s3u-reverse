@@ -19,6 +19,7 @@
 // "stubs-s1") probes the imported call; the in-process test points the
 // import slot at a recorder.
 
+#include "common/word_size.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "hooks.h"
@@ -46,7 +47,7 @@ constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
 // The slot to jump through: S3.EXE's import slot; in the direct build our
 // variable of that name (game/global_access.h; its storage comes first).
 // (In 64 bits nothing calls these: no jumps, no slots.)
-#ifdef _WIN64
+#if S3RE_64BIT()
 #define S3RE_CHECK_SLOT(slot, name) static_assert(true)
 #elif defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 using game::g_importCoUninitialize;
@@ -72,7 +73,7 @@ static_assert(std::is_standard_layout_v<decltype(g_importGetTickCount)>);
 
 // Purpose: Shuts COM down for the thread (CoUninitialize), as the
 // application's OnExit when the framework thread ends.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void ImportThunk_5b8fb0() {
     msvc6::NotIn64Bit("ImportThunk_5b8fb0");
 }
@@ -86,7 +87,7 @@ S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b
 
 // Purpose: The id of the calling thread (GetCurrentThreadId), for the
 // application object's main thread.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void ImportThunk_622a41() {
     msvc6::NotIn64Bit("ImportThunk_622a41");
 }
@@ -99,7 +100,7 @@ S3RE_CHECK_SLOT(0x0065526c, g_importGetCurrentThreadId);  // raw-ok: the slot ab
 S3RE_HOOK_NAKED(0x00622a41, ImportThunk_622a41, NakedFn, Original_ImportThunk_622a41, ImportThunk_622a41);
 
 // Purpose: The computer player's clock in milliseconds (GetTickCount).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void Impuls_Now() {
     msvc6::NotIn64Bit("Impuls_Now");
 }

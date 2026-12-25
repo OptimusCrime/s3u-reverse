@@ -58,6 +58,7 @@
 // stay bit-identical), and the conversion is the game's _ftol 0x61fe98
 // (64-bit truncation, low dword kept).
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "hooks.h"
@@ -93,7 +94,7 @@ S3RE_HOOK(0x005a6220, png_init_read_transformations, decltype(&png_init_read_tra
 
 namespace {
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 S3RE_CODE_CONSTANT std::uintptr_t kPow = S3RE_CODE(0x00621da0, HostPow);  // the CRT's x87 pow (_CIpow: base in ST(1), exponent in ST(0))
 S3RE_CODE_CONSTANT std::uintptr_t kFtol = S3RE_CODE(0x0061fe98, Crt_ftol);  // __ftol
 #endif
@@ -122,7 +123,7 @@ constexpr double kInv255 = 1.0 / 255.0;      // 0x65c180
 constexpr double kInv256 = 1.0 / 256.0;      // 0x65c198
 constexpr double kInv65535 = 1.0 / 65535.0;  // 0x65c190
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // _ftol (64-bit truncation, low dword kept).
 std::int32_t Truncated(double value) {
     return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
@@ -132,7 +133,7 @@ std::int32_t Truncated(double value) {
 // _ftol(pow(base, exponent) * scale + 0.5) with the game's pow and _ftol,
 // in the original's x87 order (fld base; fld g; call pow; fmul; fadd; call
 // _ftol).
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::int32_t PowScaledRounded(double base, double exponent, double scale) {
     return Truncated(msvc6::HostPowDoubles(base, exponent) * scale + 0.5);
 }
@@ -158,7 +159,7 @@ std::int32_t PowScaledRounded(double base, double exponent, double scale) {
 #endif
 
 // _ftol(pow(base, exponent) * scale), the same without the rounding half.
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::int32_t PowScaled(double base, double exponent, double scale) {
     return Truncated(msvc6::HostPowDoubles(base, exponent) * scale);
 }

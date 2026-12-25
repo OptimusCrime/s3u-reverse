@@ -15,6 +15,7 @@
 //   0x5b87c6, 0x5b9096, 0x5e1646, 0x6101d3. HandleUnhandledException asks
 //   it before posting message 0x600 to a thread.
 
+#include "common/word_size.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/not_in_64bit.h"
@@ -32,7 +33,7 @@ namespace s3re::game {
 
 // Purpose: An empty virtual function of the message queue classes (three
 // arguments, nothing done).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CMessageQueue_vf02() {}
 #else
 __declspec(naked) void CMessageQueue_vf02() {
@@ -41,12 +42,12 @@ __declspec(naked) void CMessageQueue_vf02() {
 #endif
 
 // The address of g_app, for GetApp's `mov eax, [g_app]`.
-#ifndef _WIN64
+#if !S3RE_64BIT()
 extern "C" const std::uintptr_t s3re_GetApp_Slot = g_app.address();
 #endif
 
 // Purpose: Gives the application object (the console thread).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void GetApp() {
     msvc6::NotIn64Bit("GetApp");
 }
@@ -62,7 +63,7 @@ __declspec(naked) void GetApp() {
 
 // Purpose: The game window's answer to WM_ERASEBKGND: 1, the background is
 // never erased (the game draws the whole window itself).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CGameMainWindow_OnEraseBackground() {
     msvc6::NotIn64Bit("CGameMainWindow_OnEraseBackground");
 }
@@ -77,7 +78,7 @@ __declspec(naked) void CGameMainWindow_OnEraseBackground() {
 
 // Purpose: Whether a thread has a message queue that unhandled exceptions
 // can be reported to: plain threads don't.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CThread_IsMessagedThread() {
     msvc6::NotIn64Bit("CThread_IsMessagedThread");
 }
@@ -92,7 +93,7 @@ __declspec(naked) void CThread_IsMessagedThread() {
 
 // Purpose: Whether a thread has a message queue: the messaged threads (the
 // application and the game's own threads) do.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CMessagedThread_IsMessagedThread() {
     msvc6::NotIn64Bit("CMessagedThread_IsMessagedThread");
 }

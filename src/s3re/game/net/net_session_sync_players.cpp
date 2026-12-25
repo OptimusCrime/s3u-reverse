@@ -118,7 +118,7 @@ struct SyncInfo {
 };
 #endif  // S3RE_WITH_TESTS
 
-using IdVector = watcom::WCValSortedVector<unsigned long>;
+using IdVector = watcom::WCValSortedVector<watcom::UnsignedLong>;
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -128,7 +128,7 @@ std::uint32_t Find(VectorBase* vector, const void* value, std::uint32_t mode, st
 }
 
 // find (mode 3) on a non-empty vector, then insertAt.
-void InsertSorted(IdVector* vector, unsigned long value) {
+void InsertSorted(IdVector* vector, watcom::UnsignedLong value) {
     std::int32_t pos = 0;
     if (vector->length != 0) {
         vector->Find(&value, watcom::FindMode::AfterLast, &pos);
@@ -201,7 +201,7 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
             const bool known = self->playerIndex.length != 0 && Find(&self->playerIndex, &pair, kModeAny, &pos) != 0;
             if (known) {
                 std::int32_t goneAt = 0;
-                const unsigned long left = id;
+                const watcom::UnsignedLong left = id;
                 IdVector* const ids = &gone;
                 if (ids->length != 0 && ids->Find(&left, kModeExact, &goneAt) != 0) {
                     S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(gone.Plain(), nullptr,

@@ -4,6 +4,7 @@
 // S3.EXE's image data file into a block of memory; variables and tables are
 // filled from it (CopyOurData) before any of our code reads or writes them.
 
+#include "common/word_size.h"
 #include "host/components.h"
 #include "system/environment_variables.h"
 #include "host/registry_view.h"
@@ -90,7 +91,7 @@ const Place* FindPlace(const std::vector<Place>& places, std::uintptr_t address)
 
 std::uintptr_t VariableAddress(std::uintptr_t address) {
     const Place* const place = FindPlace<&Place::address>(OurPlaces().by_address, address);
-#ifdef _WIN64
+#if S3RE_64BIT()
     if (place != nullptr && place->widened && address != place->address) {
         S3RE_LOG("host: 0x%08x is inside a variable with pointers (0x%08x), which has another layout in 64 bits",
                  static_cast<unsigned>(address), static_cast<unsigned>(place->address));
@@ -208,7 +209,7 @@ bool CopyOurData() {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #ifndef S3RE_PORTABLE  // (it answers the system's functions itself: src/portable/system)
     FillGameImports();
-#ifdef _WIN64
+#if S3RE_64BIT()
     host::InstallRegistryView();
 #endif
 #endif

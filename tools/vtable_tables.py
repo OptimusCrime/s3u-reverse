@@ -87,6 +87,7 @@ def generate():
            "// and vtables.h's constants point here. The 64-bit build has none of them (every class",
            "// is a real C++ class there; vtables.h's constants are the original addresses).",
            "",
+           '#include "common/word_size.h"',
            '#include "game/call.h"',
            '#include "msvc6/class_data.h"',
            '#include "msvc6/vtable_callees.h"',
@@ -97,7 +98,7 @@ def generate():
            "",
            "namespace s3re::game::vtables {",
            "",
-           "#ifndef _WIN64",
+           "#if !S3RE_64BIT()",
            ""]
     index = []
     slots_total = 0
@@ -143,7 +144,7 @@ def generate():
         "std::uint32_t OriginalVtableOf(std::uint32_t vtable) {",
         "    return vtable;",
         "}", "",
-        "#endif  // !_WIN64", "",
+        "#endif  // !S3RE_64BIT()", "",
         "}  // namespace s3re::game::vtables", ""]
     return "\n".join(out), len(named), slots_total
 

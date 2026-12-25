@@ -37,6 +37,7 @@
 // Unwinding (EH map 0x6832e0): the members newest first, a new block freed
 // while its constructor runs.
 
+#include "common/word_size.h"
 #include "game/net/protocol_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -245,14 +246,14 @@ struct SessionConstructArgs {};
 
 LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* frame, const SessionConstructArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* self, void*) {
     return RunInFrame<0x34>(&SessionConstructBody, self, SessionConstructArgs{});
 }
 #else
 __declspec(naked) LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* /*self*/, void* /*edx*/)
     S3RE_FRAME_THUNK(SessionConstructBody, 0x34, 0)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using SessionConstructFn = decltype(&LobbyClient_CLobbySession_Construct);
 

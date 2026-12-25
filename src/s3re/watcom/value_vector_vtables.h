@@ -6,10 +6,12 @@
 // S3.EXE doesn't have (the original's compiler dropped the store: a
 // derived class's or a base's follows at once) stores nothing.
 
+#include "common/word_size.h"
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vector.h"
 
+#if !S3RE_64BIT()  // (nothing to store there: watcom/except.h)
 namespace s3re::watcom {
 
 // HFONT__*
@@ -496,17 +498,17 @@ inline void StoreOriginalVtable(WCValSortedVector<int>* self) {
 
 // long
 template <>
-inline void StoreOriginalVtable(WCBareVectorBase<long>* self) {
+inline void StoreOriginalVtable(WCBareVectorBase<Long>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCBareVectorBase_long);
 }
 template <>
-inline void StoreOriginalVtable(WCVectorBase<long>*) {}
+inline void StoreOriginalVtable(WCVectorBase<Long>*) {}
 template <>
-inline void StoreOriginalVtable(WCOrderedVectorBase<long>* self) {
+inline void StoreOriginalVtable(WCOrderedVectorBase<Long>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_long);
 }
 template <>
-inline void StoreOriginalVtable(WCValOrderedVector<long>* self) {
+inline void StoreOriginalVtable(WCValOrderedVector<Long>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValOrderedVector_long);
 }
 
@@ -564,19 +566,19 @@ inline void StoreOriginalVtable(WCValSortedVector<unsigned>* self) {
 
 // unsigned long
 template <>
-inline void StoreOriginalVtable(WCBareVectorBase<unsigned long>* self) {
+inline void StoreOriginalVtable(WCBareVectorBase<UnsignedLong>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCBareVectorBase_ulong);
 }
 template <>
-inline void StoreOriginalVtable(WCVectorBase<unsigned long>* self) {
+inline void StoreOriginalVtable(WCVectorBase<UnsignedLong>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_ulong);
 }
 template <>
-inline void StoreOriginalVtable(WCSortedVectorBase<unsigned long>* self) {
+inline void StoreOriginalVtable(WCSortedVectorBase<UnsignedLong>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_ulong);
 }
 template <>
-inline void StoreOriginalVtable(WCValSortedVector<unsigned long>* self) {
+inline void StoreOriginalVtable(WCValSortedVector<UnsignedLong>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSortedVector_ulong);
 }
 
@@ -617,3 +619,4 @@ inline void StoreOriginalVtable(WCValOrderedVector<void*>* self) {
 }
 
 }  // namespace s3re::watcom
+#endif

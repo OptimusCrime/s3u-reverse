@@ -27,6 +27,7 @@
 // and the 8- vs 16-byte rounding are the library's own (the original's
 // small-block heap for blocks up to 1016 bytes is not reproduced).
 
+#include "common/word_size.h"
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "host/guard_heap.h"
@@ -100,7 +101,7 @@ void __cdecl HostCrt_FreeBlock(void* block) {
 // Purpose: The C runtime's free: gives a block back to the heap; a null
 // block returns at once with EAX unchanged (operator delete hands that
 // EAX to its callers), so this is a naked thunk.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void __cdecl HostCrt_Free(void* block) {
     if (block != nullptr) {
         HostCrt_FreeBlock(block);

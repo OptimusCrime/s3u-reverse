@@ -77,7 +77,7 @@ def without_comments(text: str) -> str:
 
 
 def without_tests(text: str) -> str:
-    """Without the `#if S3RE_WITH_TESTS` branches and the 32-bit halves of `#ifdef _WIN64` (line numbers kept)."""
+    """Without the `#if S3RE_WITH_TESTS` branches and the 32-bit halves of `#if S3RE_64BIT()` (line numbers kept)."""
     out, stack = [], []  # an entry per open #if: None (another condition) or whether we are in such a branch
     for line in text.split("\n"):
         directive = re.match(r"\s*#\s*(if\w*|elif|else|endif)\b(.*)", line)
@@ -85,13 +85,13 @@ def without_tests(text: str) -> str:
             word, condition = directive[1], directive[2]
             if word.startswith("if"):
                 test = re.search(r"(!?)\s*S3RE_WITH_TESTS\b", condition)
-                wide = re.search(r"\b_WIN64\b", condition)
+                wide = re.search(r"(!?)\s*S3RE_64BIT\(\)", condition)
                 if "||" in condition or not (test or wide):
                     stack.append(None)
                 elif test:
                     stack.append(not test[1])
                 else:
-                    stack.append(word == "ifndef" or "!" in condition)
+                    stack.append(bool(wide[1]))
             elif word == "endif" and stack:
                 stack.pop()
             elif word == "else" and stack and stack[-1] is not None:
@@ -140,9 +140,40 @@ def group_of(name: str) -> str:
     return next(group for group, pattern in GROUPS if re.fullmatch(pattern, name))
 
 
+def word_size_mistakes() -> list[str]:
+    """Wrong ways to ask for the 64-bit build, which compile and mean something else (src/common/word_size.h)."""
+    bad = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "src", "**", "*"), recursive=True)):
+        name = os.path.relpath(path, ROOT).replace("\\", "/")
+        if not path.endswith((".cpp", ".h")) or name == "src/common/word_size.h":
+            continue
+        code = without_comments(open(path, encoding="utf-8").read())
+        if re.search(r"\b_WIN64\b", code):
+            bad.append(f"{name}: _WIN64 exists only on Windows: S3RE_64BIT() of common/word_size.h")
+        if re.search(r"\bS3RE_64BIT\b(?!\(\))|defined\s*\(?\s*S3RE_64BIT", code):
+            bad.append(f"{name}: S3RE_64BIT() is always defined and needs its brackets: `#if S3RE_64BIT()`")
+        if "S3RE_64BIT" in code and "common/word_size.h" not in open(path, encoding="utf-8").read():
+            bad.append(f'{name}: uses S3RE_64BIT() without including "common/word_size.h" itself')
+    return bad
+
+
+def long_in_headers(files) -> list[str]:
+    """`long` in the declarations of the game's headers: 4 bytes on Windows, 8 on macOS and Linux
+    (tools/portable_abi.py --long finds what a layout check sees)."""
+    bad = []
+    for file in files:
+        if not file.path.endswith(".h") or file.path == "watcom/except.h":  # (watcom::Long is defined there)
+            continue
+        code = without_tests(without_comments(open(os.path.join(SOURCE, file.path), encoding="utf-8").read()))
+        code = re.sub(r"\blong\s+(long|double)\b|\b\w+_cast<[^<>()]*>", "", code)
+        if re.search(r"\blong\b", code):
+            bad.append(f"{file.path}: `long` in a header: std::int32_t (or watcom::Long as a container's element)")
+    return bad
+
+
 def findings(files) -> list[str]:
-    """The Windows names and headers in files that had none (inventory.py check)."""
-    return [f"{f.path}: Windows names in a file that has to be free of them ({', '.join(f.headers + sorted(f.names))}): "
+    """The Windows names and headers in files that had none, wrong tests for 64 bits and `long` (inventory.py check)."""
+    return word_size_mistakes() + long_in_headers(files) + [f"{f.path}: Windows names in a file that has to be free of them ({', '.join(f.headers + sorted(f.names))}): "
             "use src/s3re/system (docs/windows_free_plan.md)"
             for f in files if (f.headers or f.names) and not LEFT.fullmatch(f.path)]
 

@@ -28,6 +28,7 @@
 //
 // The Windows functions are called through S3.EXE's import slots.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -132,7 +133,7 @@ std::uint32_t DosHour(std::uint32_t time) { return time >> 11; }
 std::uint32_t DosMinute(std::uint32_t time) { return (time >> 5) & 63; }
 std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uintptr_t CodeAddress(const CONTEXT* context) { return context->Rip; }
 std::uintptr_t StackAddress(const CONTEXT* context) { return context->Rsp; }
 std::uintptr_t StackBase() {
@@ -155,7 +156,7 @@ const char* CrashModuleName(const CONTEXT* context, char* path) {
     return t::kCrashUnknown.c_str();
 }
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (The report's format has eight digits: the low half of each register.
 // s3re.log has them whole, crash_log.cpp.)
 void PrintRegisters(void* file, const CONTEXT* c) {
@@ -311,7 +312,7 @@ void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
 
 // Purpose: The crash report's module list: every module found by walking
 // the address space.
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (In 64 bits up to the program's highest address, region by region.)
 void __fastcall Win32_RecordModuleList(void* file) {
     Win32_hprintf(file, t::kCrashModuleList.c_str());

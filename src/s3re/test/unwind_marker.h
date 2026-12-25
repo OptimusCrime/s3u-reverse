@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // A throwing frame with an unwind action, for tests of catch (...) {
 // cleanup; throw; } and of EH states: `thrower` (which throws a game C++
@@ -27,4 +29,4 @@ void ThrowUnwinding(Thrower thrower, Marker marker) {
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

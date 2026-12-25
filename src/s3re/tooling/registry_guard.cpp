@@ -24,6 +24,7 @@
 
 #include "tooling/registry_guard.h"
 
+#include "common/word_size.h"
 #include "game/globals.h"
 #include "log.h"
 #include "system/registry.h"
@@ -62,7 +63,7 @@ std::int32_t __stdcall GuardCreateKey(RegistryKeyHandle key, const char* subKey,
                                       const char* keyClass, std::uint32_t options, std::uint32_t sam,
                                       const void* security, RegistryKeyHandle* result, std::uint32_t* disposition) {
     HKEY existing = nullptr;
-#ifdef _WIN64
+#if S3RE_64BIT()
     // (the game's own imports see the registry as a 32-bit program: host/registry_view.cpp)
     const LONG opened = game::g_importRegOpenKeyExA.get()(key, subKey, 0, KEY_READ,
                                                                reinterpret_cast<RegistryKeyHandle*>(&existing));
@@ -74,7 +75,7 @@ std::int32_t __stdcall GuardCreateKey(RegistryKeyHandle key, const char* subKey,
         S3RE_LOG("registry-guard: RegCreateKeyExA of the missing key %s refused (refusal %ld)", Text(subKey), n);
         return ERROR_ACCESS_DENIED;
     }
-#ifdef _WIN64
+#if S3RE_64BIT()
     game::g_importRegCloseKey.get()(reinterpret_cast<RegistryKeyHandle>(existing));
 #else
     RegCloseKey(existing);

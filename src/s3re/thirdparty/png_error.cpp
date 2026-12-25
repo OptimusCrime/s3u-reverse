@@ -23,6 +23,7 @@
 //   82 bytes. Real chunk names are letters, so a valid PNG never gets there.
 // png_set_error_fn (0x005a9fe0): (png_ptr, error_ptr, error_fn, warning_fn).
 
+#include "common/word_size.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -60,7 +61,7 @@ void RaiseError(PngStruct* png, const char* message) {
     }
     S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&g_crtStderr, game::texts::kPngErrorFormat,
                                                                             message);
-#ifdef _WIN64
+#if S3RE_64BIT()
     longjmp(png->jmpbuf, 1);
 #else
     S3RE_CALL(calls::kLongjmp, msvc6::Crt_longjmp)(png->jmpbuf, 1);

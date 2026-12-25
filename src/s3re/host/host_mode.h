@@ -7,6 +7,7 @@
 // get host versions (S3RE_HOST_CRT), and HostRun starts the game the way
 // the C runtime's startup did.
 
+#include "common/word_size.h"
 #include "game/call.h"
 
 #include <cstdint>
@@ -61,7 +62,7 @@ struct CrtRegistrar {
 
 }  // namespace s3re::host
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 #define S3RE_HOST_CRT(address, name, function) S3RE_EXPORT_CODE(address, &function)
 #else
 #define S3RE_HOST_CRT(address, name, function) \

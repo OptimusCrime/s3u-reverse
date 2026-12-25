@@ -5,6 +5,7 @@
 // (docs/virtual_containers_plan.md). The original inlines their
 // constructors and destructors nearly everywhere.
 
+#include "common/word_size.h"
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 
@@ -12,6 +13,12 @@
 #include <cstdint>
 
 namespace s3re::watcom {
+
+// The original's `long` and `unsigned long` as elements: 4 bytes on every system. Its containers of
+// int and of long are different classes with vtables of their own, so they have to be different types
+// in a 32-bit build. Where the compiler's long has 8 bytes the two are one class: nothing asks there.
+using Long = std::conditional_t<sizeof(long) == 4, long, std::int32_t>;
+using UnsignedLong = std::conditional_t<sizeof(unsigned long) == 4, unsigned long, std::uint32_t>;
 
 // WCExcept (vtable 0x655438): the base of every container.
 struct WCExcept {
@@ -46,8 +53,13 @@ static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcep
 // destructors call it, and every instance in the original has a
 // specialization with its own vtable constant (the lists:
 // watcom/value_slist_vtables.h). An instance without one doesn't compile.
+// (In a 64-bit build the objects hold the compiler's vtables: nothing to store.)
 template <typename Container>
+#if S3RE_64BIT()
+void StoreOriginalVtable(Container*) {}
+#else
 void StoreOriginalVtable(Container* self) = delete;
+#endif
 
 // The destructor of an object whose memory belongs to something else (a
 // member that is msvc6::ObjectBytes, a hooked destructor): a direct call,

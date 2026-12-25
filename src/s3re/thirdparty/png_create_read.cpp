@@ -32,6 +32,7 @@
 // Calls go through the S3.EXE addresses (our replacements behind the hooks;
 // the tests stub some of them).
 
+#include "common/word_size.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -111,14 +112,14 @@ S3RE_HOOK(0x005a5030, png_create_read_struct, CreateReadStructFn, Original_png_c
           png_create_read_struct);
 
 static S3RE_CODE_CONSTANT std::uintptr_t kCreateStruct = S3RE_CODE(0x005aa000, png_create_struct);
-#ifndef _WIN64
+#if !S3RE_64BIT()
 static S3RE_CODE_CONSTANT std::uintptr_t kSetjmp3 = S3RE_CODE(0x00621d18, Crt_setjmp3);
 #endif
 
 // Purpose: Creates libpng's read state for one PNG decode (PaintLib's PNG
 // decoder, the lobby's banner), with the recovery point png_error jumps
 // back to.
-#ifdef _WIN64
+#if S3RE_64BIT()
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
                                           PngMessageFn warnFn) {
     auto* const png = static_cast<PngStruct*>(S3RE_CALL(kCreateStruct, png_create_struct)(kPngStructPng));

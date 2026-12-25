@@ -20,7 +20,8 @@ rewritten freely. What must stay exactly as the original has it:
 - **Integer widths, signedness and wrap-around.** If the original keeps a
   counter in a byte, ours does too (`std::uint8_t`, wrapping); a signed
   compare stays signed. Use the field's own type from `layout.h`; cast
-  explicitly where the original truncates.
+  explicitly where the original truncates. The original's `long` is `std::int32_t`
+  (8 bytes on macOS and Linux); "64-bit build" is `#if S3RE_64BIT()`, never `_WIN64`.
 - **Reproduced quirks**: reads past a table, uninitialized values that we
   replicate, the exact rounding of x87 code (`double`, original operation
   order, `_ftol` = truncation). Each gets a short comment saying it is

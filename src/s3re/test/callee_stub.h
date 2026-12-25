@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // Recording stubs for callees in differential tests.
 //
@@ -228,4 +230,4 @@ inline int RestoreLeftoverPatches() {
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

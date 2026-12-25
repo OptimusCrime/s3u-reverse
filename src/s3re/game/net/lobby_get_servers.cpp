@@ -29,6 +29,7 @@
 // difference (uninitialized stack data): the assertion strings and the
 // temporaries take 0 (only ThrowDataError's copies see the former).
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
@@ -136,7 +137,7 @@ struct GetServersArgs {
 VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
                                       const GetServersArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message, void*,
                                                            VectorBase* result) {
     return RunInFrame(&GetServersBody, message, GetServersArgs{result});
@@ -145,7 +146,7 @@ VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework
 __declspec(naked) VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* /*message*/,
                                                                            void* /*edx*/, VectorBase* /*result*/)
     S3RE_FRAME_THUNK(GetServersBody, 0xe4, 4)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using GetServersFn = decltype(&Lobby_CLMLobbyServerList_GetServers);
 S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,

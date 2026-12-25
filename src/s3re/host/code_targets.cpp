@@ -3,7 +3,9 @@
 // build (host::CodeTarget): the program registers no hooks, so the linker leaves out
 // every function nothing uses. The variables are the registrations' (game/call.h).
 
-#ifdef _WIN64
+#include "common/word_size.h"
+
+#if S3RE_64BIT()
 
 #include "host/host_mode.h"
 
@@ -7475,4 +7477,4 @@ const CodeAddress* CodeTargets(std::size_t* count) {
 
 }  // namespace s3re::host
 
-#endif  // _WIN64
+#endif  // S3RE_64BIT()

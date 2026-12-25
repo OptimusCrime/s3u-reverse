@@ -34,6 +34,7 @@
 // texts (operator+ and the CChatMessage copy keep them), so they are read
 // from the mirrored frame.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
@@ -286,7 +287,7 @@ static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 
 void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
                                                                 const lobby::Group* group, std::uint32_t ignore) {
     RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
@@ -298,7 +299,7 @@ __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlaye
                                                                                 const lobby::Group* /*group*/,
                                                                                 std::uint32_t /*ignore*/)
     S3RE_FRAME_THUNK(IgnorePlayerBody, 0xdc, 0xc)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using IgnorePlayerFn = decltype(&LobbyClient_CLobbySession_IgnorePlayer);
 S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerFn,

@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include "common/word_size.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstddef>
@@ -60,7 +61,7 @@ extern const ThunkTable kAdjustorThunks;  // thunks_adjustor.cpp (adjustors and 
 
 }  // namespace s3re::msvc6
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // 64-bit objects are the compiler's own: their vtables hold the compiler's
 // adjustments, and nothing reaches these thunks (msvc6/not_in_64bit.h).
 #define S3RE_DETAIL_THUNK_NOT_IN_64BIT(name) \
@@ -100,4 +101,4 @@ extern const ThunkTable kAdjustorThunks;  // thunks_adjustor.cpp (adjustors and 
     __declspec(naked) void __cdecl name() {                                          \
         __asm { __asm jmp dword ptr [name##_Target] }                                \
     }
-#endif  // _WIN64
+#endif  // S3RE_64BIT()

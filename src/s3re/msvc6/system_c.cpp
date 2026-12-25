@@ -38,7 +38,7 @@ int Write(int number, const void* buffer, unsigned size) {
     return _write(number, buffer, size);
 }
 
-long Seek(int number, long offset, int origin) {
+std::int32_t Seek(int number, std::int32_t offset, int origin) {
     return _lseek(number, offset, origin);
 }
 
@@ -93,14 +93,14 @@ std::size_t WriteItems(const void* buffer, std::size_t size, std::size_t count, 
     return std::fwrite(buffer, size, count, FileOf(stream));
 }
 
-int SeekStream(Stream* stream, long offset, int origin, int* error) {
+int SeekStream(Stream* stream, std::int32_t offset, int origin, int* error) {
     const int result = std::fseek(FileOf(stream), offset, origin);
     *error = errno;
     return result;
 }
 
-long PlaceOf(Stream* stream, int* error) {
-    const long place = std::ftell(FileOf(stream));
+std::int32_t PlaceOf(Stream* stream, int* error) {
+    const std::int32_t place = std::ftell(FileOf(stream));
     *error = errno;
     return place;
 }
@@ -138,10 +138,14 @@ const Zone& LocalZone() {
     static const Zone zone = [] {
         _tzset();
         Zone read{};
+        long secondsWest = 0;
+        long daylightBias = 0;
         int daylight = 0;
-        _get_timezone(&read.secondsWest);
+        _get_timezone(&secondsWest);
         _get_daylight(&daylight);
-        _get_dstbias(&read.daylightBias);
+        _get_dstbias(&daylightBias);
+        read.secondsWest = secondsWest;
+        read.daylightBias = daylightBias;
         read.hasDaylight = daylight != 0;
         for (int k = 0; k < 2; ++k) {
             constexpr std::size_t kLongestName = 64;

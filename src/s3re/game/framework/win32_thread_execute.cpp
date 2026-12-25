@@ -57,6 +57,7 @@
 // only then does the runtime hand a Windows exception to the thread's
 // translator and to catch (...) here. The allocator byte is 0.
 
+#include "common/word_size.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/structured_exception.h"
@@ -107,7 +108,7 @@ namespace {
 
 constexpr std::uintptr_t kAtExit = 0x0061e812;              // atexit (cdecl)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroyCaughtStatic = S3RE_CODE(0x0060e480, StaticDtor_7e8e30);  // the atexit stub: ~CStructuredException(0x7e8e30)
-#ifndef _WIN64
+#if !S3RE_64BIT()
 constexpr std::uintptr_t kUnwindCaughtStatic = 0x006527a0;  // unwind action: ~CObject(0x7e8e30) (code; raw-ok)
 #endif
 
@@ -127,7 +128,7 @@ enum ExceptionKind : std::uint32_t {
     kKindUnknown = 3,     // an STL exception or anything else
 };
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // EH states of the frame.
 constexpr std::int32_t kEhStateTry = 0;
 constexpr std::int32_t kEhStateCopyingMessage = 2;
@@ -135,7 +136,7 @@ constexpr std::int32_t kEhStateCopyingMessage = 2;
 
 constexpr std::uint8_t kGuardConstructed = 1;
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // MSVC 6.0's exception-handling tables (the compiler's layout; magic
 // 0x19930520).
 #pragma pack(push, 4)
@@ -166,7 +167,7 @@ struct FuncInfo {
 
 constexpr std::uint32_t kFuncInfoMagic = 0x19930520;
 constexpr std::uint32_t kByReference = 8;
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
     self->HandleUnhandledException(kind, exception);
@@ -236,7 +237,7 @@ std::uint32_t __cdecl ThreadExecute_AfterCatch(CThread* self) {
 // --- the parts the runtime calls ----------------------------------------------
 
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
-#ifndef _WIN64
+#if !S3RE_64BIT()
 extern "C" void Win32_CThread_Execute_FrameHandler();
 void ThreadExecute_Continuation();
 void ThreadExecute_CatchExceptionBlock();
@@ -269,7 +270,7 @@ constinit const TryBlockMapEntry kTryBlocks[] = {
 }  // namespace
 
 constinit const FuncInfo g_threadExecuteFuncInfo = {kFuncInfoMagic, 3, kUnwindMap, 1, kTryBlocks, 0, nullptr};
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
 std::uint32_t framework::CThread::Execute() { return S3RE_CALL(0x0060e2d0, Win32_CThread_Execute)(this, nullptr); }
@@ -281,7 +282,7 @@ S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CTh
 // (Main) and its end (OnExit), and reports an exception any of them lets
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* /*edx*/) {
     ThreadExecuteFrame frame{};
     frame.self = self;
@@ -383,6 +384,6 @@ __declspec(naked) void ThreadExecute_Continuation() {
         ret
     }
 }
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 }  // namespace s3re::game

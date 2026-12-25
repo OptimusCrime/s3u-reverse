@@ -40,6 +40,7 @@
 // EAX of Draw and FileData is not used by the callers; Load's AL neither
 // (CreditsView::Init).
 
+#include "common/word_size.h"
 #include "msvc6/catch_match.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
@@ -220,7 +221,7 @@ struct CaughtNote {
 };
 
 int NoteCmyException(msvc6::Thrown record, CaughtNote* note) {
-#ifdef _WIN64
+#if S3RE_64BIT()
     if (record->credits != nullptr) {
         note->cmy = true;
         note->object = record->credits;

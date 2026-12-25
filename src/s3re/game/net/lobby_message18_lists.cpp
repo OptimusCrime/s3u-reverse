@@ -56,6 +56,7 @@
 // (uninitialized frame bytes in the original; only ThrowDataError's copies
 // of the two assertion strings see them).
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
@@ -270,7 +271,7 @@ VectorBase* __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* mess
 VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIdsFrame* frame,
                                        const ReaderArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 VectorBase* __fastcall Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* message, void*,
                                                          VectorBase* result) {
     return RunInFrame(&GetSortedTextsBody, message, ReaderArgs{result});
@@ -293,7 +294,7 @@ __declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetEntryTexts(s3re::
 __declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* /*message*/,
                                                                       void* /*edx*/, VectorBase* /*result*/)
     S3RE_FRAME_THUNK(GetEntryIdsBody, 0xf0, 4)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using ReaderFn = decltype(&Lobby_CLMMessage18_GetSortedTexts);
 

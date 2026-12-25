@@ -100,8 +100,8 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     net::NetThread* const view = self;
     watcom::WCValSortedVector<int> ids(kCapacity, kGrow);
     bool allMeasured = true;
-    watcom::WCValSortedVector<unsigned long> sorted(kCapacity, kGrow);
-    watcom::WCSortedVectorBase<unsigned long>* const pings = &sorted;
+    watcom::WCValSortedVector<watcom::UnsignedLong> sorted(kCapacity, kGrow);
+    watcom::WCSortedVectorBase<watcom::UnsignedLong>* const pings = &sorted;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetPingTimeReceived, player, ping);
     }
@@ -120,7 +120,7 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     for (std::uint32_t k = 0; k < view->ping_count[player]; ++k) {
         slot = 0;
         if (sorted.length != 0) {
-            const unsigned long measured = view->ping_ring[player][k];
+            const watcom::UnsignedLong measured = view->ping_ring[player][k];
             pings->Find(&measured, watcom::FindMode::AfterLast, &slot);
         }
         watcom::IntVectorOf(sorted.Plain())->InsertAt(static_cast<std::uint32_t>(slot), &view->ping_ring[player][k]);

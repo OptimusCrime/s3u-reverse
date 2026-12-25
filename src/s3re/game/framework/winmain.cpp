@@ -35,6 +35,7 @@
 // instead (the number of failed tests becomes the exit code); in original
 // mode the original WinMain runs.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
@@ -61,7 +62,7 @@ namespace s3re::host {
 // Our replacement called here (S3RE_CALL, game/call.h).
 void __cdecl HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
-#ifdef _WIN64
+#if S3RE_64BIT()
 namespace s3re::msvc6 {
 const char* __cdecl HostCrt_Setlocale(std::int32_t category, const char* locale);  // msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
@@ -69,7 +70,7 @@ const char* __cdecl HostCrt_Setlocale(std::int32_t category, const char* locale)
 
 namespace s3re::game {
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 namespace {
 
 // The addresses the assembly calls through (read from memory, so that every
@@ -89,7 +90,7 @@ const std::uintptr_t kRefusalCaption = texts::kTheSettlers3.address();
 const std::uintptr_t kLocaleName = texts::kLocaleAnsiCodePage.address();
 
 }  // namespace
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 // Purpose: The program's main function: refuses to run from the year 2038
 // on, sets the C locale to the ANSI code page, then builds the application
@@ -99,7 +100,7 @@ const std::uintptr_t kLocaleName = texts::kLocaleAnsiCodePage.address();
 // In 64 bits (no leftover stack to keep in place) it is the C++ this was
 // compiled from; leaving the block destroys the application's parts in the
 // order given above.
-#ifdef _WIN64
+#if S3RE_64BIT()
 int __stdcall S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCommand) {
     constexpr std::uint16_t kLastYearPlusOne = 2038;
     CalendarTime now;
@@ -167,7 +168,7 @@ __declspec(naked) int __stdcall S3_WinMain(void* /*instance*/, void* /*previous*
         ret 16
     }
 }
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 namespace {
 
@@ -181,7 +182,7 @@ int __stdcall Hooked_WinMain(void* instance, void* previous, char* commandLine, 
     S3RE_LOG("WinMain(instance=%p, previous=%p, commandLine=\"%s\", showCommand=%d)", instance, previous,
              commandLine != nullptr ? commandLine : "(null)", showCommand);
 
-#ifndef _WIN64  // (the tests are 32-bit)
+#if !S3RE_64BIT()  // (the tests are 32-bit)
     if (s3re::test::IsTestMode()) {
         return s3re::test::RunAll();
     }

@@ -20,6 +20,8 @@
 // Inputs are generated from a seed derived from the test name, so a failure
 // reproduces on every run. Set S3RE_TEST_SEED to try other inputs.
 
+#include "common/word_size.h"
+
 #include <functional>
 #include <cstddef>
 #include <cstdint>
@@ -140,7 +142,7 @@ private:
 // function; they are never freed.
 std::uintptr_t ReturningZero(std::uintptr_t function, std::size_t stackBytes, bool callerCleans = false);
 
-#ifndef _WIN64  // (x64 has one calling convention)
+#if !S3RE_64BIT()  // (x64 has one calling convention)
 // A function as the function type of a test's table, where that differs from
 // its own only in how the object pointer is declared, or in returning
 // nothing (then the table's function returns 0).

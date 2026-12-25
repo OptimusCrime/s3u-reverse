@@ -26,6 +26,7 @@
 // frame offsets (S3RE_FRAME_THUNK); the copies' allocator bytes are its
 // uninitialized frame bytes (+0x09..+0x0b), read from the mirrored frame.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -211,7 +212,7 @@ struct SendChatMessageArgs {
 
 void __fastcall SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, void*, const lobby::Group* group,
                                                                    const String* text) {
     RunInFrame(&SendChatMessageBody, self, SendChatMessageArgs{group, text});
@@ -222,7 +223,7 @@ __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMes
                                                                                    const lobby::Group* /*group*/,
                                                                                    const String* /*text*/)
     S3RE_FRAME_THUNK(SendChatMessageBody, 0x19c, 8)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using SendChatMessageFn = decltype(&LobbyClient_CLobbySession_SendChatMessage);
 S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatMessageFn,

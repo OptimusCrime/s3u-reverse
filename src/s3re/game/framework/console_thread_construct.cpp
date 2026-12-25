@@ -36,6 +36,7 @@
 // The EH states only unwind on an exception (out of memory); ours has no
 // unwinding.
 
+#include "common/word_size.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -127,7 +128,7 @@ S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
 // folder text (see the header), then runs the constructor.
 // In 64 bits there is no such leftover: the text stays empty, what it is in
 // practice.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void*, void* instance, const char* cmdLine,
                                           std::uint32_t showCmd, std::uint32_t mostDerived) {
     return CConsoleThread_ConstructBody(self, nullptr, instance, cmdLine, showCmd, mostDerived);
@@ -150,7 +151,7 @@ __declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*
         jmp CConsoleThread_ConstructBody
     }
 }
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 // The game folder's text (0x404569): set, then cut to what the leftover
 // stack text gives.

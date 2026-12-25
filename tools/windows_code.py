@@ -58,7 +58,7 @@ WINDOWS_HEADERS = set("""
 OTHER_HEADERS = {"stb_vorbis.c", "cpuid.h", "emmintrin.h", "mmintrin.h", "xmmintrin.h"}  # on every system
 
 # What a build for another system defines. Names not here are undefined.
-DEFINED = {"S3RE_PORTABLE": 1, "S3RE_DIRECT_CALLS": 1, "S3RE_WITH_TESTS": 0, "_WIN64": 1, "__cplusplus": 202002,
+DEFINED = {"S3RE_PORTABLE": 1, "S3RE_DIRECT_CALLS": 1, "S3RE_WITH_TESTS": 0, "S3RE_64BIT": 1, "UINTPTR_MAX": 2**64 - 1, "__cplusplus": 202002,
            "__clang__": 1, "__x86_64__": 1}
 
 # Every Windows function of the game's table at the start (2026-12-25), by topic. The total stays when
@@ -119,6 +119,7 @@ def is_true(expression):
     """An #if expression as a build for another system sees it."""
     text = re.sub(r"\bdefined\s*(?:\(\s*(\w+)\s*\)|(\w+))", lambda m: str(int((m[1] or m[2]) in DEFINED)), expression)
     text = re.sub(r"\b__has_include\s*\([^)]*\)", "0", text)
+    text = text.replace("S3RE_64BIT()", "S3RE_64BIT")  # (common/word_size.h)
     text = re.sub(r"\b[A-Za-z_]\w*", lambda m: str(DEFINED.get(m[0], 0)), text)
     text = re.sub(r"(?<=[0-9])[uUlL]+", "", text)
     text = re.sub(r"!(?!=)", " not ", text.replace("&&", " and ").replace("||", " or "))

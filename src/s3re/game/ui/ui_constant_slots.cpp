@@ -26,6 +26,7 @@
 // Menus::CDrawThread::vf24 (0x00495fa0; the result handler of menu state 8,
 //   re/ui_classes.md): mov al, 1; ret 14h: the event by value, handled.
 
+#include "common/word_size.h"
 #include "game/class_types.h"
 #include "game/ui/ui_message.h"
 #include "hooks.h"
@@ -39,7 +40,7 @@ namespace s3re::game {
 
 // Purpose: A screen element's handler for a mouse button press: plain
 // elements don't handle it (AL = 0; the 20-byte message by value).
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* /*self*/, void* /*edx*/,
                                                                        ui::Message /*message*/) {
     return 0;
@@ -56,7 +57,7 @@ __declspec(naked) std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScr
 
 // Purpose: A screen element's reaction to gaining or losing the focus:
 // plain elements have none (AL = 0).
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* /*self*/, void* /*edx*/,
                                                                         std::uint32_t /*focused*/) {
     return 0;
@@ -73,7 +74,7 @@ __declspec(naked) std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CSc
 
 // Purpose: Whether a screen element takes the keyboard focus (Tab skips the
 // ones that don't): plain elements don't (AL = 0).
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*edx*/) {
     return 0;
 }
@@ -87,7 +88,7 @@ __declspec(naked) std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScre
 #endif
 
 // Purpose: Whether a control takes the keyboard focus: controls do (AL = 1).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CControl_AcceptsFocus() {
     msvc6::NotIn64Bit("CControl_AcceptsFocus");
 }
@@ -102,7 +103,7 @@ __declspec(naked) void CControl_AcceptsFocus() {
 
 // Purpose: The empty virtual function with two arguments that many classes
 // share (they do nothing in that slot).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void NoOp_ret8() {}
 #else
 __declspec(naked) void NoOp_ret8() {
@@ -112,7 +113,7 @@ __declspec(naked) void NoOp_ret8() {
 
 // Purpose: A slot of the game's main window that always answers 1 (meaning
 // not known yet).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CSiedlerMainWindow_vf25() {
     msvc6::NotIn64Bit("CSiedlerMainWindow_vf25");
 }
@@ -128,7 +129,7 @@ __declspec(naked) void CSiedlerMainWindow_vf25() {
 // Purpose: The menu thread's result handler for menu state 8 (a state
 // without a dialog of its own, probably unused): the event (20 bytes by
 // value) counts as handled (AL = 1).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CDrawThread_vf24() {
     msvc6::NotIn64Bit("CDrawThread_vf24");
 }

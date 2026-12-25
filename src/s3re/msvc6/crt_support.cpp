@@ -35,6 +35,7 @@
 // The last three work on the caller's registers and stack, so ours are
 // assembly as well (S3RE_HOOK_NAKED), in the original's instruction order.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
@@ -61,7 +62,7 @@ namespace {
 const auto CrtOnexit = S3RE_CALL(0x0061e794, HostOnexit);  // _onexit
 const auto Atexit = S3RE_CALL(0x0061e812, Crt_atexit);
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // The SEH runtime's routines _longjmp calls (platform), by address.
 const std::uint32_t kGlobalUnwind2 = S3RE_CODE(0x0061ee7c, HostGlobalUnwind2);    // __global_unwind2(registration)
 const std::uint32_t kCheckJumpCookie = S3RE_CODE(0x0062a9c1, HostIsReadable);  // checks the buffer's 'VC20' cookie is readable
@@ -115,7 +116,7 @@ std::int32_t __cdecl AtexitReg_61e6d6() {
 
 // Purpose: Throws a C++ exception (`throw object;` compiles to this): raises
 // the Microsoft C++ exception with the object and its type information.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
     static_cast<const ThrowInfo*>(throwInfo)->raise(object);  // a C++ throw of the object's type
 }
@@ -131,7 +132,7 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
 
 // Purpose: Sets up the exception-handling frame of a function with C++
 // objects to unwind (the compiler's prologue helper).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void Crt_EH_prolog() {
     NotIn64Bit("Crt_EH_prolog");
 }
@@ -154,7 +155,7 @@ __declspec(naked) void Crt_EH_prolog() {
 
 // Purpose: Reserves a function's large stack frame page by page (the
 // compiler's stack probe), so that the stack's guard page grows it.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void Crt_chkstk() {
     NotIn64Bit("Crt_chkstk");
 }
@@ -189,7 +190,7 @@ __declspec(naked) void Crt_chkstk() {
 // Buffer: +0x00 EBP, +0x04 EBX, +0x08 EDI, +0x0c ESI, +0x10 ESP, +0x14 the
 // return address, +0x18 the SEH registration, +0x1c the try level, +0x20
 // the cookie 'VC20', +0x24 the unwind function (crt_setjmp.cpp).
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (libpng uses the compiler's own setjmp and longjmp in 64 bits:
 // thirdparty/png_create_read.cpp, png_error.cpp.)
 void __cdecl Crt_longjmp(void* /*buffer*/, std::int32_t /*value*/) {

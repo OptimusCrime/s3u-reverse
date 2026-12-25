@@ -38,6 +38,7 @@
 // match flag), +0x12 (also the "found" flag), +0x13, +0x27 and +0x6b.
 // Unwinding (EH map 0x683a00, 140 states) mirrored with Cleanups.
 
+#include "common/word_size.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
@@ -542,7 +543,7 @@ struct RunChatCommandArgs {
 
 void __fastcall RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, void*, const lobby::Group* group,
                                                                   const String* text) {
     RunInFrame(&RunChatCommandBody, self, RunChatCommandArgs{group, text});
@@ -553,7 +554,7 @@ __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatComm
                                                                                   const lobby::Group* /*group*/,
                                                                                   const String* /*text*/)
     S3RE_FRAME_THUNK(RunChatCommandBody, 0x31c, 8)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using RunChatCommandFn = decltype(&LobbyClient_CLobbySession_RunChatCommand);
 S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCommandFn,

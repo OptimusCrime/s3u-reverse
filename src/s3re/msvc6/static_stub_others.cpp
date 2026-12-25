@@ -18,6 +18,7 @@
 // stores. Every line: the stub's address in the hook; the operands are its
 // instructions' (raw-ok: S3.EXE data and code addresses of the stub).
 
+#include "common/word_size.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -259,7 +260,7 @@ S3RE_HOOK(0x0061e6a0, StaticInitEntry_at_61e6a0, StubFn, Original_StaticInitEntr
 // pointer to its derived part: this - 12 holds the vbtable, whose second
 // entry is the offset of the CThread virtual base (WinMain calls it).
 std::uint32_t __fastcall CThread_ExecuteVbase([[maybe_unused]] std::uint8_t* self, void* /*edx*/) {
-#ifdef _WIN64
+#if S3RE_64BIT()
     NotIn64Bit("CThread_ExecuteVbase");  // (WinMain's 64-bit version calls Execute itself)
 #else
     std::uint8_t* const vbtableHolder = self - 12;

@@ -14,6 +14,7 @@
 // pre-terminators 0x69598c..0x695994 and the terminators
 // 0x695998..0x6959a0, then ExitProcess.
 
+#include "common/word_size.h"
 #include "host/host_mode.h"
 
 #include "game/debug_log.h"
@@ -31,7 +32,7 @@
 #include <mutex>
 #include <vector>
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 namespace s3re::host {
 
 std::uintptr_t CodeTarget(std::uintptr_t address) {

@@ -20,6 +20,7 @@
 // site and format string.
 
 #include "game/debug_log.h"
+#include "common/word_size.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "log.h"
@@ -254,7 +255,7 @@ void LogMessageGuarded(const std::uintptr_t* stack) {
 // error), so no caller can notice it, whatever it assumes. It stays
 // installed in original mode (S3RE_HOOK_ALWAYS) for the log; since the
 // original's whole effect is returning, ours needs no call of it there.
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (In 64 bits a variadic function keeps its first four arguments in the slots
 // its caller leaves above the return address, so the stack reads the same.)
 void __cdecl Hooked_DebugLog(const char* format, ...) {

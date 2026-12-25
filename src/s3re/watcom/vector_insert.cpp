@@ -38,6 +38,7 @@
 //   insertAt above, growing through PtrVector::resize 0x429a00 (then the
 //   length clamped to the new capacity). EAX = 1, or 0 when it can't grow.
 
+#include "common/word_size.h"
 #include "watcom/vector_base.h"
 
 #include "game/call.h"
@@ -151,7 +152,7 @@ std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::
     return InsertAt(self, index, value, kChunkDescriptionSize);
 }
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall ResizePointers(PtrVector* self, void*, std::uint32_t n) {
     return Reallocate(static_cast<VectorBase*>(self), n, sizeof(void*), false) ? 1 : 0;
 }

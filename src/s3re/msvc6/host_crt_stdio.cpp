@@ -273,7 +273,7 @@ std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file) {
         return -1;
     }
     int error = 0;
-    const long position = system_c::PlaceOf(stream, &error);
+    const std::int32_t position = system_c::PlaceOf(stream, &error);
     if (position < 0) {
         host_crt::SetErrno(error);
     }

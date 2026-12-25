@@ -28,6 +28,7 @@
 // copies into the vectors take allocator bytes from the addresses of
 // their sources.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_errors_layout.h"
@@ -243,7 +244,7 @@ struct GetLobbyServerArgs {
 
 LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self, void*,
                                                                        LobbyServerVector* result) {
     return RunInFrame(&GetLobbyServerBody, self, GetLobbyServerArgs{result});
@@ -252,7 +253,7 @@ LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySess
 __declspec(naked) LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* /*self*/, void* /*edx*/,
                                                                                 LobbyServerVector* /*result*/)
     S3RE_FRAME_THUNK(GetLobbyServerBody, 0xa0, 4)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using GetLobbyServerFn = decltype(&LobbyClient_CLobbySession_GetLobbyServer);
 S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbyServerFn,

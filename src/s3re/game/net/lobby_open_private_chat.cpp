@@ -33,6 +33,7 @@
 // bytes (frame bytes and the high byte of `partner` in the original, 0 in
 // ours) are never copied anywhere.
 
+#include "common/word_size.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -137,7 +138,7 @@ struct OpenPrivateChatInfo {
     std::uint8_t unk000[0x19c];
     lobby::GroupRecord info;                            // +0x19c
 };
-#ifdef _WIN64
+#if S3RE_64BIT()
 struct OpenPrivateChatFrame {  // (the parts are larger than the original's gaps: each its own place)
 #else
 union OpenPrivateChatFrame {
@@ -224,7 +225,7 @@ static_assert(sizeof(void*) != 4 || sizeof(OpenPrivateChatArgs) == 0xc);
 
 void __fastcall OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* self, void*, const lobby::Group* group,
                                                                    const Player* partner, std::uint32_t a3) {
     RunInFrame(&OpenPrivateChatBody, self, OpenPrivateChatArgs{group, partner, a3});
@@ -236,7 +237,7 @@ __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivate
                                                                                    const Player* /*partner*/,
                                                                                    std::uint32_t /*a3*/)
     S3RE_FRAME_THUNK(OpenPrivateChatBody, 0x2f8, 0xc)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using OpenPrivateChatFn = decltype(&LobbyClient_CLobbySession_OpenPrivateChat);
 S3RE_HOOK_NAKED(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat, OpenPrivateChatFn,

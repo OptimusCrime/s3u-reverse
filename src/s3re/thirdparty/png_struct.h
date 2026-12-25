@@ -10,9 +10,11 @@
 // build with the write-flush, user-transform, dither and gamma fields).
 // Everything is plain C (cdecl).
 
+#include "common/word_size.h"
+
 #include <cstddef>
 #include <cstdint>
-#ifdef _WIN64
+#if S3RE_64BIT()
 #include <csetjmp>
 #endif
 
@@ -95,7 +97,7 @@ using PngRowCallbackFn = void(__cdecl*)(PngStruct* png, std::uint32_t rowNumber,
 
 // png_struct (png.h 1.0.2), 0x20c bytes (png_create_struct 0x5aa000).
 struct PngStruct {
-#ifdef _WIN64
+#if S3RE_64BIT()
     jmp_buf jmpbuf;                     // the compiler's own
 #else
     std::uint8_t jmpbuf[0x40];          // 0x000 MSVC 6 jmp_buf (png_error longjmps here)

@@ -15,6 +15,7 @@
 // It works on the caller's registers and stack, so ours is assembly as
 // well (S3RE_HOOK_NAKED).
 
+#include "common/word_size.h"
 #include "hooks.h"
 #include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
@@ -32,7 +33,7 @@ S3RE_HOOK_NAKED(0x00621d18, Crt_setjmp3, SetjmpFn, Original_Crt_setjmp3, Crt_set
 
 // Purpose: setjmp (libpng's error recovery point): saves the caller's
 // registers, stack and exception registration into a jump buffer.
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (libpng uses the compiler's own setjmp in 64 bits.)
 void Crt_setjmp3() {
     NotIn64Bit("Crt_setjmp3");

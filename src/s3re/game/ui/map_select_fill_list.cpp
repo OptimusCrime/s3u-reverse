@@ -144,7 +144,7 @@ struct Locals {
     String pattern;
     msvc6::ObjectBytes<watcom::WCValSortedVector<String>> found;
     msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<long>> times;
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<watcom::Long>> times;
     FindData find;
     char date[kDateBytes];
 };
@@ -402,7 +402,7 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
         constructed = 2;
         l.mapFile->Construct(0u);
         constructed = 3;
-        ::new (l.times.get()) watcom::WCValOrderedVector<long>();
+        ::new (l.times.get()) watcom::WCValOrderedVector<watcom::Long>();
         constructed = 4;
         Body(self, l);
         constructed = 3;

@@ -22,11 +22,13 @@
 // the filter runs after the inner frames are gone, not before, and an access
 // violation is never caught.
 
+#include "common/word_size.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 #include <excpt.h>
 struct _EXCEPTION_RECORD;
 #endif
@@ -54,7 +56,7 @@ struct ThrowInfo;  // msvc6/exception_data.h
 constexpr int kNotCaught = 0;
 constexpr int kCaught = 1;
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 
 // The exception being handled: the framework's are thrown as pointers, two
 // other classes by value. All null: something else.
@@ -113,7 +115,7 @@ void DeleteCaughtException(game::framework::CException* object);
 // parameters, the object pointer pointing at the copy). A thrown object
 // bigger than kRethrowObjectBytes (none of the game's: they throw
 // pointers) falls back to running the cleanup in the filter.
-#ifdef _WIN64
+#if S3RE_64BIT()
 struct SavedException {
     std::exception_ptr exception;
     bool saved = false;
@@ -133,7 +135,7 @@ bool SaveForRethrow(Thrown thrown, SavedException* out);
 
 template <typename Body, typename Cleanup>
 void CatchAllCleanUpRethrow(Body body, Cleanup cleanup) {
-#ifdef _WIN64
+#if S3RE_64BIT()
     // What the original's source says. (A Windows exception, an access violation
     // say, passes without the cleanup here: the program ends with it.)
     try {

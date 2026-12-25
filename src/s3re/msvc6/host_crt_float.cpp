@@ -54,6 +54,7 @@
 // _matherr, errno, _87except; only libpng's gamma code calls it, which the
 // game never reaches, re/crt_dependencies.md).
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
@@ -512,7 +513,7 @@ std::int32_t I10Output(LDouble ld, std::int32_t digits, std::uint32_t flags, Fos
 
 // The value through the x87 stack, as _cftoe / _cftof / _cftog load it
 // (fld qword / fstp qword: a signaling NaN becomes quiet).
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint64_t ThroughX87(const double* value) {
     constexpr std::uint64_t kExponentBits = 0x7FF0000000000000ull;
     constexpr std::uint64_t kMantissaBits = 0x000FFFFFFFFFFFFFull;
@@ -1353,7 +1354,7 @@ void __cdecl HostFpInit() {
     // _controlfp(_PC_53, _MCW_PC): the control word rebuilt from the fields
     // _control87 knows, with 53-bit precision.
     // (64-bit code computes with SSE2, which has no precision setting.)
-#ifndef _WIN64
+#if !S3RE_64BIT()
     std::uint16_t control;
     __asm fnstcw control
     control = static_cast<std::uint16_t>((control & kKeptControlBits) | kPrecision53);
@@ -1369,7 +1370,7 @@ double __cdecl HostPowDoubles(double base, double exponent) {
     return std::pow(base, exponent);
 }
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (png_gamma.cpp calls HostPowDoubles itself in 64 bits.)
 void HostPow() {
     NotIn64Bit("HostPow");
