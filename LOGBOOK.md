@@ -130,6 +130,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - `work/pictures`: seven new picture scripts identical (Romans, Amazons, landscapes, mission 1). **A bug of ours:** the
   direct build's copy of `g_raceAnimations` ended at slot 401 of 446; a finished small temple crashed the draw thread.
   The other 32 tables without a fixed length were compared with what follows them: no second case.
+- Common check of the merged state: five builds, three simulations 12/12, in-process tests 2299/2299 in Release and Debug,
+  whole-game checks of the 64-bit program. The full emulator suite found one mismatch, in the spec, not the game code:
+  ProcessEvents with group -1 reads the word before the group counts, which the spec filled with 0..2 and the game only
+  ever has as 0 (ours has counted on that since b5e7d60d). `lobby` failed once: the *original's* run hung from script
+  step 9 on (its steps didn't return, as with an open message box; cause unknown, it runs full screen); rerun identical.
 
 ### 2026-12-25 (102): nothing depends on Windows' compiler
 

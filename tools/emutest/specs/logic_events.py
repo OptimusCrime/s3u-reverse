@@ -681,7 +681,10 @@ def pe_map_globals(rng) -> list:
         fields += [(0x007AD634 + 200 * g + 2 * i, rng.randrange(1, PE_MAP_SETTLERS + 1), 2)
                    for i in range(min(count, 24))]
         fields.append((0x007AD5F8 + 4 * g, rng.randrange(2), 4))
-    fields.append((0x007AD61E, rng.randrange(3), 2))  # counts[-1] (group -1)
+    # counts[-1] (group -1) is the high half of the last flag, which is only ever 0 or 1: always 0 in the game,
+    # and ours takes it for granted (SettlersInGroup, settler_groups.h). (The draw keeps the other inputs as they were.)
+    rng.randrange(3)
+    fields.append((0x007AD61E, 0, 2))
     # The hit areas (read half 0 or 1): kinds of settlers, 100 = a building.
     half = rng.randrange(2)
     count = rng.choice([0, 1, 3, 8, 20])
