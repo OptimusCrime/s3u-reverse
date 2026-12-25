@@ -68,7 +68,7 @@ FUNC_INFO_MAGIC = 0x19930520
 NOT_POINTERS = {0x65DE00}  # the C runtime's "Tue", which reads as 0x657554
 
 BASE_SIZES = {"char": 1, "int8_t": 1, "uint8_t": 1, "uint8": 1, "bool": 1, "int16_t": 2, "uint16_t": 2,
-              "wchar_t": 2, "int32_t": 4, "uint32_t": 4, "int": 4, "float": 4, "double": 8, "int64_t": 8,
+              "char16_t": 2, "int32_t": 4, "uint32_t": 4, "int": 4, "float": 4, "double": 8, "int64_t": 8,
               "uint64_t": 8}
 
 

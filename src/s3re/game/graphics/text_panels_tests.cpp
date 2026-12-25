@@ -593,7 +593,7 @@ void CompareBlitMessages(test::Context& ctx, BlitMessageTextsFn candidate, int c
     const std::int32_t savedHeight = g_displayHeight;
     const std::int32_t savedWidth = g_displayWidth;
     std::uint8_t list[64];
-    std::uint16_t texts[kDrawMessageLines + 1][8];
+    char16_t texts[kDrawMessageLines + 1][8];
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
         g_uiCellSize = rng.Chance(1, 8) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(3, 5);

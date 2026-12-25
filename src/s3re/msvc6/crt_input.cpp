@@ -51,7 +51,7 @@ std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
 std::int32_t __cdecl Crt_isspace(std::int32_t c);
 std::int32_t __cdecl HostCrt_Filbuf(Msvc6File* file);
 std::int32_t __cdecl HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file);
-std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text, std::uint32_t count);
+std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count);
 
 namespace {
 
@@ -425,7 +425,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentLi
                             ++charCount;
                             bytes[1] = static_cast<char>(Inc(stream));
                         }
-                        wchar_t wide = 0;  // uninitialized in the original if mbtowc fails
+                        char16_t wide = 0;  // uninitialized in the original if mbtowc fails
                         CrtMbtowc(&wide, bytes, static_cast<std::uint32_t>(game::g_mbCurMax.get()));
                         std::memcpy(pointer, &wide, 2);
                         pointer += 2;

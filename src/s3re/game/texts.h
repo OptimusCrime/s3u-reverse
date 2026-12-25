@@ -414,14 +414,14 @@ S3RE_TEXT(kNewComputer, 0x7301e0, "Neuer Computer %u bei step %u");  // "new com
 S3RE_TEXT(kComputerAssert, 0x73019c, "lpComputer [r->data [0]]");  // assertion text
 S3RE_TEXT(kLogicHandleNetFile, 0x7301b8, "E:\\Siedler3\\Volker\\LogicHandleNet.cpp");
 // Wide (UTF-16) texts the logic shows (0x53ba60 builds a wide string from them).
-S3RE_WIDE_TEXT(kWideDesyncWorld, 0x73047c, L"DESYNC World!");
-S3RE_WIDE_TEXT(kWideDesyncEconomy, 0x73044c, L"DESYNC Economy!");
-S3RE_WIDE_TEXT(kWideDesyncTrade, 0x730420, L"DESYNC Trade!");
-S3RE_WIDE_TEXT(kWideDesyncPile, 0x7303f4, L"DESYNC Pile!");
-S3RE_WIDE_TEXT(kWideDesyncSettler, 0x7303c4, L"DESYNC Settler!");
-S3RE_WIDE_TEXT(kWideDesyncBuildings, 0x730390, L"DESYNC Buildings!");
-S3RE_WIDE_TEXT(kWideSaveError, 0x7302b0, L"Error while saving! Check the file attributes and disk space!");
-S3RE_WIDE_TEXT(kWideCannotDeleteTemp, 0x730224, L"Cannot delete the file Save\\Multi\\Temp.mps!");
+S3RE_WIDE_TEXT(kWideDesyncWorld, 0x73047c, u"DESYNC World!");
+S3RE_WIDE_TEXT(kWideDesyncEconomy, 0x73044c, u"DESYNC Economy!");
+S3RE_WIDE_TEXT(kWideDesyncTrade, 0x730420, u"DESYNC Trade!");
+S3RE_WIDE_TEXT(kWideDesyncPile, 0x7303f4, u"DESYNC Pile!");
+S3RE_WIDE_TEXT(kWideDesyncSettler, 0x7303c4, u"DESYNC Settler!");
+S3RE_WIDE_TEXT(kWideDesyncBuildings, 0x730390, u"DESYNC Buildings!");
+S3RE_WIDE_TEXT(kWideSaveError, 0x7302b0, u"Error while saving! Check the file attributes and disk space!");
+S3RE_WIDE_TEXT(kWideCannotDeleteTemp, 0x730224, u"Cannot delete the file Save\\Multi\\Temp.mps!");
 // Computer players (Rainer\CompMapWorkerAgent.cpp)
 S3RE_TEXT(kAiCountResourceDefault, 0x733070, "RAINER - DEFAULT IN SWITCH CountResourceInOwnersLand");
 S3RE_TEXT(kAiCountAroundDefault, 0x7330a8, "RAINER - DEFAULT IN SWITCH CountPlayersResourcesAround");
@@ -992,7 +992,7 @@ S3RE_TEXT(kNetFillPingInfo, 0x69cb4c, "NET: FillPingInfo Time: %i LastReceive: %
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // --- events-r8 frame ---
 S3RE_TEXT(kSendingGodlyEvent, 0x72ff8c, "xxx Sending NetMessage GodlyEvent #%u");
-S3RE_WIDE_TEXT(kChatPromptSuffix, 0x7300f4, L": ");  // after the player name in the chat input
+S3RE_WIDE_TEXT(kChatPromptSuffix, 0x7300f4, u": ");  // after the player name in the chat input
 S3RE_TEXT(kCampaignAmazonsVsOthers, 0x7300c4, "Activating campaign Amazon vs Others %u (%u)");
 S3RE_TEXT(kCampaignAmazonsVsOthersLog, 0x73008c, "xxx Campaign manually enabled: Amazon vs Others %u (%u)");
 S3RE_TEXT(kCampaignOthersVsAmazons, 0x73005c, "Activating campaign Others vs Amazons %u (%u)");
@@ -1134,13 +1134,13 @@ S3RE_TEXT(kEverythingFine, 0x7308cc, "Everything fine, actplayer= %u");
 S3RE_TEXT(kPlayerTableHeader, 0x7308b0, "use, alliance, race, x, y");
 S3RE_TEXT(kPlayerTableRow, 0x7308a0, " %u %u %u %u %u");
 S3RE_TEXT(kLogicInitDone, 0x730588, "CLogicThread: Initialisierung abgeschlossen");
-S3RE_WIDE_TEXT(kWideNeedsCd, 0x730820, L"The Settlers III needs the CD in your CD drive to run properly.");
-S3RE_WIDE_TEXT(kWideInsertCd1, 0x7307c0, L"Please insert the CD 1 and restart the mission");
-S3RE_WIDE_TEXT(kWideInsertCd2, 0x730760, L"Please insert the CD 2 and restart the mission");
-S3RE_WIDE_TEXT(kWideInsertMissionCd, 0x7306f4, L"Please insert the Mission CD and restart the mission");
-S3RE_WIDE_TEXT(kWideInsertCd, 0x730698, L"Please insert the CD and restart the mission");
-S3RE_WIDE_TEXT(kWideInvalidCd, 0x730620, L"The Settlers III does not recognize your CD as valid disc.");
-S3RE_WIDE_TEXT(kWideInsertCorrectCd, 0x7305b4, L"Please insert the correct CD and restart the mission");
+S3RE_WIDE_TEXT(kWideNeedsCd, 0x730820, u"The Settlers III needs the CD in your CD drive to run properly.");
+S3RE_WIDE_TEXT(kWideInsertCd1, 0x7307c0, u"Please insert the CD 1 and restart the mission");
+S3RE_WIDE_TEXT(kWideInsertCd2, 0x730760, u"Please insert the CD 2 and restart the mission");
+S3RE_WIDE_TEXT(kWideInsertMissionCd, 0x7306f4, u"Please insert the Mission CD and restart the mission");
+S3RE_WIDE_TEXT(kWideInsertCd, 0x730698, u"Please insert the CD and restart the mission");
+S3RE_WIDE_TEXT(kWideInvalidCd, 0x730620, u"The Settlers III does not recognize your CD as valid disc.");
+S3RE_WIDE_TEXT(kWideInsertCorrectCd, 0x7305b4, u"Please insert the correct CD and restart the mission");
 // CGameData::DumpTableToFile (0x4ff6d0).
 S3RE_TEXT(kPercentS, 0x69a5c4, "%s");
 S3RE_TEXT(kWriteMode, 0x6a5e2c, "w");
@@ -2041,12 +2041,12 @@ S3RE_TEXT(kChatWhisper, 0x69a250, "/whisper ");  // CLobbyDialog::OnChatCommandB
 S3RE_TEXT(kChatIgnore, 0x69a2e0, "/ignore");  // CLobbyDialog::OnChatCommandButton
 S3RE_TEXT(kNetFoundSession, 0x79f1b8, "NET: Found session");  // b2-part2: the EnumSessions callback 0x5bc580
 S3RE_TEXT(kPaintlibEndOfFile, 0x73355c, "End of file reached while decoding.\n");  // b2-part2: the PNG read callback 0x5a4610
-S3RE_WIDE_TEXT(kWideServerPrefix, 0x730ebc, L"[Server]: ");  // b2-part2: PollLobbyChat 0x540f40
+S3RE_WIDE_TEXT(kWideServerPrefix, 0x730ebc, u"[Server]: ");  // b2-part2: PollLobbyChat 0x540f40
 S3RE_TEXT(kLobbyStatus, 0x730ea8, "LOBBY: Status %i %i");  // b2-part2: PollLobbyStatus 0x540980
 S3RE_TEXT(kLobbyInvalidLadderId, 0x730e80, "LOBBY: Invalid lobby id in liga game %i");  // b2-part2: SendGameStatusToLobby 0x540500
 S3RE_TEXT(kLogicSendGameStatus, 0x730d88, "LOGIC: SendGameStatus %i");  // b2-part2: SendGameStatusToLobby 0x540500
 S3RE_WIDE_TEXT(kWideInvalidLadderId, 0x730da4,
-          L"An invalid player id makes this game not valid for ladder. It will NOT be stored as ladder game on the server");  // b2-part2: 0x540500
+          u"An invalid player id makes this game not valid for ladder. It will NOT be stored as ladder game on the server");  // b2-part2: 0x540500
 S3RE_TEXT(kLobbyWantsToChat, 0x69a2c4, " will mit Dir reden. Ok?");  // CLobbyDialog::OnPrivateChatInvite
 S3RE_TEXT(kWhisperCommandSpace, 0x69a244, "/WHISPER ");  // CLobbyDialog::OnChatPlayerCell
 // b3-part3: CEventFile::Open (net/event_file_open.cpp).

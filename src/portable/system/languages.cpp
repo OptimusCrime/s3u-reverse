@@ -346,7 +346,7 @@ bool SameLetters(const std::string& a, const std::string& b) {
 
 using namespace portable;
 
-int BytesToWide(std::uint32_t, bool, const char* text, int bytes, wchar_t* wide, int size) {
+int BytesToWide(std::uint32_t, bool, const char* text, int bytes, char16_t* wide, int size) {
     const int count = bytes < 0 ? LengthWithEnd(text) : bytes;
     if (count == 0) {
         SetLastSystemError(kErrorInvalidParameter);
@@ -359,11 +359,11 @@ int BytesToWide(std::uint32_t, bool, const char* text, int bytes, wchar_t* wide,
         SetLastSystemError(kErrorTooSmall);
         return 0;
     }
-    std::transform(text, text + count, wide, [](char c) { return static_cast<wchar_t>(WideOf(c)); });
+    std::transform(text, text + count, wide, [](char c) { return static_cast<char16_t>(WideOf(c)); });
     return count;
 }
 
-int WideToBytes(std::uint32_t, bool, const wchar_t* wide, int count, char* text, int size, bool* replaced) {
+int WideToBytes(std::uint32_t, bool, const char16_t* wide, int count, char* text, int size, bool* replaced) {
     const int length = count < 0 ? LengthWithEnd(wide) : count;
     if (replaced != nullptr) {
         *replaced = false;
@@ -391,13 +391,13 @@ int WideToBytes(std::uint32_t, bool, const wchar_t* wide, int count, char* text,
 
 bool LastTextWasTooLong() { return LastSystemError() == kErrorTooSmall; }
 
-bool CharacterKinds(const wchar_t* text, int count, std::uint16_t* kinds) {
+bool CharacterKinds(const char16_t* text, int count, std::uint16_t* kinds) {
     const int length = count < 0 ? LengthWithEnd(text) : count;
-    std::transform(text, text + length, kinds, [](wchar_t c) { return KindOf(static_cast<char32_t>(c)); });
+    std::transform(text, text + length, kinds, [](char16_t c) { return KindOf(static_cast<char32_t>(c)); });
     return true;
 }
 
-int ChangeCase(std::uint32_t, LetterCase to, const wchar_t* text, int count, wchar_t* changed, int size) {
+int ChangeCase(std::uint32_t, LetterCase to, const char16_t* text, int count, char16_t* changed, int size) {
     const int length = count < 0 ? LengthWithEnd(text) : count;
     if (size == 0) {
         return length;
@@ -406,14 +406,14 @@ int ChangeCase(std::uint32_t, LetterCase to, const wchar_t* text, int count, wch
         SetLastSystemError(kErrorTooSmall);
         return 0;
     }
-    std::transform(text, text + length, changed, [to](wchar_t c) {
+    std::transform(text, text + length, changed, [to](char16_t c) {
         const auto wide = static_cast<char32_t>(c);
-        return static_cast<wchar_t>(to == LetterCase::Upper ? Upper(wide) : Lower(wide));
+        return static_cast<char16_t>(to == LetterCase::Upper ? Upper(wide) : Lower(wide));
     });
     return length;
 }
 
-int CompareTexts(std::uint32_t, std::uint32_t flags, const wchar_t* a, int countA, const wchar_t* b, int countB) {
+int CompareTexts(std::uint32_t, std::uint32_t flags, const char16_t* a, int countA, const char16_t* b, int countB) {
     const int lengthA = countA < 0 ? LengthWithEnd(a) - 1 : countA;
     const int lengthB = countB < 0 ? LengthWithEnd(b) - 1 : countB;
     return Compare(flags, lengthA, lengthB,
@@ -421,7 +421,7 @@ int CompareTexts(std::uint32_t, std::uint32_t flags, const wchar_t* a, int count
 }
 
 int LanguageText(std::uint32_t, LanguageItem item, char* text, int size) { return GiveText(item, text, size); }
-int LanguageText(std::uint32_t, LanguageItem item, wchar_t* wide, int size) { return GiveText(item, wide, size); }
+int LanguageText(std::uint32_t, LanguageItem item, char16_t* wide, int size) { return GiveText(item, wide, size); }
 
 bool DescribeCodePage(std::uint32_t, CodePage* page) {
     *page = {1, {}};

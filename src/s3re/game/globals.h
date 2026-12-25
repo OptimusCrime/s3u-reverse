@@ -1261,7 +1261,7 @@ S3RE_GLOBAL(g_ftpBaseKey, 0x7a91e8, msvc6::String);
 // An empty 16-bit text: Dirk::CPlayer::SetType 0x49f360 and AttachNetPlayer
 // 0x49f190 reset the setup's 16-bit string +0x28 to it, chat inputs are
 // compared with it (0x419065, 0x48d7a0 and the lobby).
-S3RE_GLOBAL(g_setupWideText, 0x7a8248, const std::uint16_t[1]);
+S3RE_GLOBAL(g_setupWideText, 0x7a8248, const char16_t[1]);
 // The value the serial number is stored in (initializer 0x40bf60; S3.EXE's
 // GOG patch renamed it, so that it is never found there).
 S3RE_GLOBAL(g_serialValueName, 0x7a7f88, msvc6::String);
@@ -1380,7 +1380,7 @@ S3RE_GLOBAL(g_crtFloatConvert, 0x7a5d24, CrtFloatConvertFn);
 S3RE_GLOBAL(g_crtCropZeros, 0x7a5d28, CrtTextFixFn);
 S3RE_GLOBAL(g_crtForceDecimalPoint, 0x7a5d30, CrtTextFixFn);
 S3RE_GLOBAL(g_crtNullString, 0x7a5e00, const char*);                // "(null)" 0x65df84
-S3RE_GLOBAL(g_crtWideNullString, 0x7a5e04, const std::uint16_t*);  // L"(null)" 0x65df74
+S3RE_GLOBAL(g_crtWideNullString, 0x7a5e04, const char16_t*);  // L"(null)" 0x65df74
 // libs-r13: the scanf engine's (msvc6/crt_input.cpp). The CRT's floating
 // point assignment pointer (_cfltcvt_tab[2], set at start-up to _fassign
 // 0x62469c) and the locale's decimal point character.

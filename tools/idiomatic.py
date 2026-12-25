@@ -139,7 +139,6 @@ EXCEPTION_HELPERS = {
     "VirtualBaseOffset": "src/s3re/msvc6/rtti.h",  # a virtual base's offset, from RTTI displacements
     "ConstructionDisplacement": "src/s3re/msvc6/rtti.h",  # the vtordisp in front of a virtual base
     "MultibyteText": "src/s3re/msvc6/crt_api_idioms.h",  # a text as the C runtime's multibyte type (unsigned char)
-    "WindowsWideText": "src/s3re/msvc6/crt_api_idioms.h",  # our 16-bit text as Windows' wchar_t text
     "MessageAs": "src/s3re/game/net/message_bytes.h",  # a received message (a byte buffer) as its type
     "MemberCode": "src/s3re/game/ui/functors.h",  # a member function as the address a MemberPointer keeps
     "MemberFunction": "src/s3re/game/ui/functors.h",  # the member function behind such an address

@@ -328,7 +328,7 @@ S3RE_CONSTANT(g_messageResendDelays, 0x65d498, const std::int32_t[5]);
 // The same for std::wstring (16-bit characters): the shared empty buffer
 // (a zero word; its "count byte" 0x655dc7 is read and can be incremented
 // by assign) and npos.
-S3RE_CONSTANT(g_wstringNullBuffer, 0x655dc8, std::uint16_t[1]);
+S3RE_CONSTANT(g_wstringNullBuffer, 0x655dc8, char16_t[1]);
 // The message texts' rects in cells (CDrawer::RenderMessageTexts 0x4d82b0):
 // left, top, right, bottom; tops and bottoms count from the display's
 // bottom edge. The header {50, -10, 195, -5}; the first line {50, -21, 195,

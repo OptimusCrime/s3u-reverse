@@ -187,7 +187,7 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
             auto* buffer = reinterpret_cast<std::uint8_t*>(base + kWideBuffer);
             static const std::uint8_t kCounts[] = {0, 0xff, 1, 2, 7, 0xfe};
             buffer[-1] = kCounts[(hash >> 8) % 6];
-            local->ptr = reinterpret_cast<std::uint16_t*>(buffer);
+            local->ptr = reinterpret_cast<char16_t*>(buffer);
             local->len = (hash >> 12) % 9;
         }
         return (hash >> 3) % 2 == 0 ? raw[0] : hash;

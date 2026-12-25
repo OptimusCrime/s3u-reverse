@@ -121,7 +121,7 @@ using ddraw::SurfaceDesc;
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);  // msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -446,11 +446,11 @@ void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void* /*edx*/, const D
 namespace {
 
 // basic_string<unsigned short>::compare(const E*) != 0, as inlined.
-bool DiffersFrom(const msvc6::WString& text, const std::uint16_t* other) {
+bool DiffersFrom(const msvc6::WString& text, const char16_t* other) {
     const auto otherLength = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(other));
     std::uint32_t common = text.len < otherLength ? text.len : otherLength;
-    const std::uint16_t* a = text.ptr;
-    const std::uint16_t* b = other;
+    const char16_t* a = text.ptr;
+    const char16_t* b = other;
     for (; common != 0; --common, ++a, ++b) {
         if (*a != *b) {
             return true;

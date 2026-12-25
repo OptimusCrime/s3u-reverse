@@ -83,7 +83,7 @@ constinit const GameVariable<CrtTextFixFn> g_crtForceDecimalPoint{0x7a5d30};  //
 constinit const GameVariable<CrtPositiveFn> g_crtPositive{0x7a5d34};  // raw-ok
 constinit const GameVariable<CrtFloatConvertFn> g_crtLongDoubleConvert{0x7a5d38};  // raw-ok
 constinit const GameVariable<const char*> g_crtNullString{0x7a5e00};  // raw-ok
-constinit const GameVariable<const std::uint16_t*> g_crtWideNullString{0x7a5e04};  // raw-ok
+constinit const GameVariable<const char16_t*> g_crtWideNullString{0x7a5e04};  // raw-ok
 constinit const GameVariable<const std::uint16_t*> g_pctype{0x7a5f80};  // raw-ok
 constinit const GameVariable<const std::uint16_t*> g_crtPwctype{0x7a5f84};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtTimezone{0x7a618c};  // raw-ok
@@ -166,7 +166,7 @@ constinit const GameVariable<gfx::CGraphicsData*> g_dialogGraphicsData{0x7a8238}
 constinit const GameVariable<framework::CSurface*> g_dialogSurface{0x7a823c};  // raw-ok
 constinit const GameVariable<void*> g_dialogPen{0x7a8240};  // raw-ok
 constinit const GameVariable<s3re::game::CDropdown*> g_openDropdown{0x7a8244};  // raw-ok
-constinit const GameVariable<const std::uint16_t[1]> g_setupWideText{0x7a8248};  // raw-ok
+constinit const GameVariable<const char16_t[1]> g_setupWideText{0x7a8248};  // raw-ok
 constinit const GameVariable<msvc6::String> g_randomMapName{0x7a8680};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_windowProcDepth{0x7a8dd0};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_windowProcMessage{0x7a8dd4};  // raw-ok

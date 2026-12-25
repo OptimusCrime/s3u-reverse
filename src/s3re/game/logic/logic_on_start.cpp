@@ -230,7 +230,7 @@ Player& PlayerOf(CGameData* world, std::uint32_t i) {
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
     const std::uint8_t allocator = 0;  // (an unrelated frame byte in the original; not kept)
     WString wide;
-    wide.FromWcs(text.chars(), &allocator);
+    wide.FromWcs(text.c_str(), &allocator);
     S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, wide, 0);
 }
 

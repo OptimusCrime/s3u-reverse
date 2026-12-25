@@ -210,12 +210,12 @@ constexpr std::size_t kThreadBytes = sizeof(CLogicThread);
 
 struct Buffer {
     std::uint8_t count;
-    std::vector<std::uint16_t> chars;  // with the terminating zero
+    std::vector<char16_t> chars;  // with the terminating zero
 };
 
 // A string's buffer as a fresh game-heap block.
-std::uint16_t* NewBuffer(const Buffer& b, std::uint32_t capacity) {
-    auto* block = static_cast<std::uint16_t*>(msvc6::GameOperatorNew((capacity + 2) * 2));
+char16_t* NewBuffer(const Buffer& b, std::uint32_t capacity) {
+    auto* block = static_cast<char16_t*>(msvc6::GameOperatorNew((capacity + 2) * 2));
     reinterpret_cast<std::uint8_t*>(block)[0] = 0;
     reinterpret_cast<std::uint8_t*>(block)[1] = b.count;
     std::memcpy(block + 1, b.chars.data(), b.chars.size() * 2);
@@ -245,7 +245,7 @@ WString* SlotString(std::uint8_t* image, WString* argument, int slot) {
 
 // Builds the case's strings in `image` and `argument` (new blocks).
 void Materialize(const Case& c, std::uint8_t* image, WString* argument) {
-    std::vector<std::uint16_t*> made(c.pool.size(), nullptr);
+    std::vector<char16_t*> made(c.pool.size(), nullptr);
     for (int s = 0; s < 22; ++s) {
         WString* w = SlotString(image, argument, s);
         const int p = c.slots[s];
@@ -271,7 +271,7 @@ struct Snapshot {
     std::uint32_t eax = 0;
 };
 
-void Describe(std::vector<std::uint32_t>& out, const WString* w, const std::vector<const std::uint16_t*>& seen) {
+void Describe(std::vector<std::uint32_t>& out, const WString* w, const std::vector<const char16_t*>& seen) {
     out.push_back(w->allocator);
     out.push_back(w->ptr == nullptr);
     out.push_back(w->len);
@@ -296,7 +296,7 @@ void Describe(std::vector<std::uint32_t>& out, const WString* w, const std::vect
 
 Snapshot Take(std::uint8_t* image, const WString& argumentAfter) {
     Snapshot s;
-    std::vector<const std::uint16_t*> seen;
+    std::vector<const char16_t*> seen;
     for (int slot = 0; slot < 21; ++slot) {
         const WString* w = SlotString(image, nullptr, slot);
         Describe(s.fields, w, seen);
@@ -322,7 +322,7 @@ Case RandomCase(test::Rng& rng) {
         const std::uint32_t length = rng.Below(30);
         buffer.count = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : (rng.Chance(1, 3) ? 0xff : rng.Below(3) + (rng.Chance(1, 8) ? 0xfc : 0)));
         for (std::uint32_t i = 0; i < length; ++i) {
-            buffer.chars.push_back(static_cast<std::uint16_t>(1 + rng.Below(0xfffe)));
+            buffer.chars.push_back(static_cast<char16_t>(1 + rng.Below(0xfffe)));
         }
         buffer.chars.push_back(0);
         c.pool.push_back(buffer);
@@ -456,7 +456,7 @@ S3RE_TEST(CLogicThread_ChatInputKey_MatchesOriginal) {
 }
 // Wrong: a blank (space) is not accepted.
 std::uint32_t __fastcall WrongChatInputChar(CLogicThread* self, void* edx, std::uint32_t character) {
-    if (static_cast<std::uint16_t>(character) == ' ') {
+    if (static_cast<char16_t>(character) == ' ') {
         return 0;
     }
     return CLogicThread_ChatInputChar(self, edx, character);

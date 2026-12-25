@@ -189,7 +189,7 @@ std::uint32_t ScanClans(CTeam* team, std::uint32_t* last) {
 // AttachNetPlayer).
 template <typename Grow>
 void AssignSetupWideText(msvc6::WString* text, Grow grow) {
-    const std::uint16_t* source = g_setupWideText.get();
+    const char16_t* source = g_setupWideText.get();
     std::uint32_t n = 0;
     while (source[n] != 0) {  // (wcslen 0x61fe1b)
         ++n;

@@ -197,11 +197,9 @@ on 2026-11-24.
     (`directx_draw.cpp`) is the same for the surface classes, whose deleting
     destructors get their virtual CSurface base. (The ui's ElementPlace /
     ObjectFromElement are the same idiom for CScreenElement.)
-  - Eleven small ones (2026-12-25), each a single conversion:
-    `msvc6::MultibyteText` and `msvc6::WindowsWideText`
-    (`msvc6/crt_api_idioms.h`: the C runtime's multibyte functions take
-    `unsigned char*`, Windows and wcstombs/mbstowcs take `wchar_t*`, our
-    wide strings are 16-bit characters on every system);
+  - Ten small ones (2026-12-25), each a single conversion:
+    `msvc6::MultibyteText` (`msvc6/crt_api_idioms.h`: the C runtime's
+    multibyte functions take `unsigned char*`);
     `MessageAs<Message>` (`game/net/message_bytes.h`: a received network
     packet or DirectPlay system message is a buffer whose first number says
     which struct it is); `ui::MemberCode` / `ui::MemberFunction`

@@ -101,7 +101,7 @@ s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framewo
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
-std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
+char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
@@ -255,7 +255,7 @@ using CopyWordsFn = decltype(&UI_CopyWords_418fb0);
 S3RE_HOOK(0x00418fb0, UI_CopyWords_418fb0, CopyWordsFn, Original_UI_CopyWords_418fb0, UI_CopyWords_418fb0);
 
 // Purpose: Copies 16-bit characters (part of the UI's wide string code).
-std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
+char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         to[i] = from[i];
     }
@@ -500,10 +500,10 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 break;
             case 10: {
                 const std::uint32_t count = ctx.rng().Below(9);
-                ra = Address(original.copyWords(reinterpret_cast<std::uint16_t*>(p.a + 0x20),
-                                        reinterpret_cast<const std::uint16_t*>(p.a + 2), count)) - Address(p.a);
-                rb = Address(candidate.copyWords(reinterpret_cast<std::uint16_t*>(p.b + 0x20),
-                                         reinterpret_cast<const std::uint16_t*>(p.b + 2), count)) - Address(p.b);
+                ra = Address(original.copyWords(reinterpret_cast<char16_t*>(p.a + 0x20),
+                                        reinterpret_cast<const char16_t*>(p.a + 2), count)) - Address(p.a);
+                rb = Address(candidate.copyWords(reinterpret_cast<char16_t*>(p.b + 0x20),
+                                         reinterpret_cast<const char16_t*>(p.b + 2), count)) - Address(p.b);
                 break;
             }
             case 11: {

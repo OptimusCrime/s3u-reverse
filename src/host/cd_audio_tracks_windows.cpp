@@ -60,17 +60,17 @@ namespace {
 constexpr int kBuffers = 4;
 constexpr int kBufferFrames = 8192;  // per buffer (about 0.19 s at 44.1 kHz)
 
-std::wstring g_musicDir;
+std::filesystem::path g_musicDir;
 
-std::wstring TrackPath(int track) {
-    wchar_t name[32];
-    std::swprintf(name, 32, L"\\Track%02d.ogg", track);
-    return g_musicDir + name;
+std::filesystem::path TrackPath(int track) {
+    char name[32];
+    std::snprintf(name, sizeof(name), "Track%02d.ogg", track);
+    return g_musicDir / name;
 }
 
 }  // namespace
 
-void SetGameFolder(const std::wstring& gameDir) { g_musicDir = gameDir + L"\\MUSIC"; }
+void SetGameFolder(const std::filesystem::path& gameDir) { g_musicDir = gameDir / "MUSIC"; }
 
 bool TrackExists(int track) { return GetFileAttributesW(TrackPath(track).c_str()) != INVALID_FILE_ATTRIBUTES; }
 
@@ -88,7 +88,7 @@ std::uint32_t OtherDevice(std::uint32_t device, std::uint32_t message, std::uint
 
 bool PlayTrack(int track, const std::atomic<bool>& stop) {
     int error = 0;
-    const std::wstring path = TrackPath(track);
+    const std::filesystem::path path = TrackPath(track);
     char narrow[MAX_PATH * 2];
     WideCharToMultiByte(CP_ACP, 0, path.c_str(), -1, narrow, sizeof(narrow), nullptr, nullptr);
     stb_vorbis* vorbis = stb_vorbis_open_filename(narrow, &error, nullptr);

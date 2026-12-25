@@ -106,7 +106,7 @@ struct ChatLine {
     std::uint8_t length;          // +0x05 characters
     std::uint8_t unk06[2];        // never written
     std::uint32_t recipients;     // +0x08 a bit per network id
-    std::uint16_t text[0x1fa];    // +0x0c
+    char16_t text[0x1fa];         // +0x0c
 };
 static_assert(sizeof(ChatLine) == 0x400);
 static_assert(offsetof(ChatLine, recipients) == 8);

@@ -29,15 +29,20 @@ S3RE_ITEM(TimeFormat, LOCALE_STIMEFORMAT);
 S3RE_ITEM(WindowsCodePage, LOCALE_IDEFAULTANSICODEPAGE);
 #undef S3RE_ITEM
 
-int BytesToWide(std::uint32_t codePage, bool strict, const char* text, int count, wchar_t* wide, int size) {
+// Our wide characters as Windows' type for them, and back: the same 16 bits.
+static_assert(sizeof(wchar_t) == sizeof(char16_t));
+static const wchar_t* Wide(const char16_t* text) { return reinterpret_cast<const wchar_t*>(text); }
+static wchar_t* Wide(char16_t* text) { return reinterpret_cast<wchar_t*>(text); }
+
+int BytesToWide(std::uint32_t codePage, bool strict, const char* text, int count, char16_t* wide, int size) {
     return MultiByteToWideChar(codePage, strict ? MB_PRECOMPOSED | MB_ERR_INVALID_CHARS : MB_PRECOMPOSED, text, count,
-                               wide, size);
+                               Wide(wide), size);
 }
 
-int WideToBytes(std::uint32_t codePage, bool composed, const wchar_t* wide, int count, char* text, int size,
+int WideToBytes(std::uint32_t codePage, bool composed, const char16_t* wide, int count, char* text, int size,
                 bool* replaced) {
     BOOL used = FALSE;
-    const int bytes = WideCharToMultiByte(codePage, composed ? WC_COMPOSITECHECK | WC_SEPCHARS : 0, wide, count, text,
+    const int bytes = WideCharToMultiByte(codePage, composed ? WC_COMPOSITECHECK | WC_SEPCHARS : 0, Wide(wide), count, text,
                                           size, nullptr, replaced != nullptr ? &used : nullptr);
     if (replaced != nullptr) {
         *replaced = used != FALSE;
@@ -62,25 +67,25 @@ bool IsCodePageKnown(std::uint32_t number) { return IsValidCodePage(number) != F
 std::uint32_t WindowsCodePage() { return GetACP(); }
 std::uint32_t DosCodePage() { return GetOEMCP(); }
 
-bool CharacterKinds(const wchar_t* wide, int count, std::uint16_t* kinds) {
-    return GetStringTypeW(CT_CTYPE1, wide, count, kinds) != FALSE;
+bool CharacterKinds(const char16_t* wide, int count, std::uint16_t* kinds) {
+    return GetStringTypeW(CT_CTYPE1, Wide(wide), count, kinds) != FALSE;
 }
 
-int ChangeCase(std::uint32_t language, LetterCase to, const wchar_t* wide, int count, wchar_t* changed, int size) {
-    return LCMapStringW(language, to == LetterCase::Upper ? LCMAP_UPPERCASE : LCMAP_LOWERCASE, wide, count, changed,
-                        size);
+int ChangeCase(std::uint32_t language, LetterCase to, const char16_t* wide, int count, char16_t* changed, int size) {
+    return LCMapStringW(language, to == LetterCase::Upper ? LCMAP_UPPERCASE : LCMAP_LOWERCASE, Wide(wide), count,
+                        Wide(changed), size);
 }
 
-int CompareTexts(std::uint32_t language, std::uint32_t flags, const wchar_t* a, int lengthA, const wchar_t* b,
+int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a, int lengthA, const char16_t* b,
                  int lengthB) {
-    return CompareStringW(language, flags, a, lengthA, b, lengthB);
+    return CompareStringW(language, flags, Wide(a), lengthA, Wide(b), lengthB);
 }
 
 std::uint32_t UserLanguage() { return GetUserDefaultLCID(); }
 bool IsLanguageInstalled(std::uint32_t language) { return IsValidLocale(language, LCID_INSTALLED) != FALSE; }
 
-int LanguageText(std::uint32_t language, LanguageItem item, wchar_t* wide, int size) {
-    return GetLocaleInfoW(language, static_cast<LCTYPE>(item), wide, size);
+int LanguageText(std::uint32_t language, LanguageItem item, char16_t* wide, int size) {
+    return GetLocaleInfoW(language, static_cast<LCTYPE>(item), Wide(wide), size);
 }
 int LanguageText(std::uint32_t language, LanguageItem item, char* text, int size) {
     return GetLocaleInfoA(language, static_cast<LCTYPE>(item), text, size);

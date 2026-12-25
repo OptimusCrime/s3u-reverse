@@ -9,7 +9,7 @@
 
 namespace s3re::host_exe {
 
-void SetGameFolder(const std::wstring& gameDir);
+void SetGameFolder(const std::filesystem::path& gameDir);
 bool TrackExists(int track);
 // Plays MUSIC\TrackNN.ogg to its end or until `stop`; false when stopped.
 bool PlayTrack(int track, const std::atomic<bool>& stop);

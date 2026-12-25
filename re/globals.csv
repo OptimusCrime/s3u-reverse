@@ -4,7 +4,7 @@ address,name,type,status,notes
 0x00655358,g_importTimeGetTime,TimeGetTimeImport,classified,S3.EXE's import address table slot of timeGetTime (from _INMM.dll); CControl_OnMouseMove calls through it and the in-process tests point it at a fake clock. Declared in src/s3re/game/globals.h; used by screen_element.cpp.
 0x00655390,g_stringNpos,const volatile uint32_t,classified,"std::string::npos of S3.EXE's statically linked library (read at run time, like the original). Declared in src/s3re/game/tables.h; used by win32_exceptions.cpp, string.cpp."
 0x006553a0,g_stringNullBuffer,char[1],classified,"The shared empty buffer of S3.EXE's std::string (a zero byte). Declared in src/s3re/game/tables.h; used by exceptions.cpp, string.cpp."
-0x00655dc8,g_wstringNullBuffer,uint16_t[1],classified,The shared empty buffer of S3.EXE's std::wstring (a zero word; the byte before it is read as its count and assign can increment it). Declared in src/s3re/game/tables.h; used by wstring.cpp.
+0x00655dc8,g_wstringNullBuffer,char16_t[1],classified,The shared empty buffer of S3.EXE's std::wstring (a zero word; the byte before it is read as its count and assign can increment it). Declared in src/s3re/game/tables.h; used by wstring.cpp.
 0x00655dcc,g_wstringNpos,const volatile uint32_t,classified,std::wstring::npos of S3.EXE's statically linked library (0xFFFFFFFF; read at run time like the original). Declared in src/s3re/game/tables.h; used by wstring.cpp.
 0x00656a58,g_cursorResources,const CursorResource[9],identified,Per mouse cursor id (0..8) the resource id CDrawer::SetMouseCursor 0x42cb60 posts to the game window (message 0x802) for the Windows cursor; an unlisted id reads the dword after the table (0x42c310). Declared in src/s3re/game/tables.h; used by drawer_surfaces.cpp.
 0x0065857c,g_terrainCost,const int8_t[256],classified,Pathing cost per terrain type (signed). Declared in src/s3re/game/tables.h; used by pathing.cpp.
@@ -563,7 +563,7 @@ address,name,type,status,notes
 0x0079ec70,texts::kSpaceAt,char[],identified,"String "" at "" Declared in src/s3re/game/texts.h; used by win32_throwers.cpp."
 0x00655378,g_importCoCreateGuid,CoCreateGuidImport,classified,S3.EXE's import slot of CoCreateGuid (ole32); GameSettings::LoadSaveGame calls through it for a savegame without chunk 0x1a. Declared in src/s3re/game/globals.h (session 58).
 0x00655254,g_importHeapAlloc,HeapAllocImport,classified,S3.EXE's import slot of HeapAlloc (KERNEL32); the C runtime's _heap_alloc 0x6217c2 calls through it for blocks above the small-block threshold. Declared in src/s3re/game/globals.h; used by tooling/fault_inject.cpp (--fault heap-alloc).
-0x007a8248,g_setupWideText,const uint16_t[1],classified,A 16-bit text Dirk::CPlayer::SetType / AttachNetPlayer reset a setup's +0x28 string to (zero in the image). Declared in src/s3re/game/globals.h (session 58).
+0x007a8248,g_setupWideText,const char16_t[1],classified,A 16-bit text Dirk::CPlayer::SetType / AttachNetPlayer reset a setup's +0x28 string to (zero in the image). Declared in src/s3re/game/globals.h (session 58).
 0x00699514,texts::kLpMapFile,char[],identified,"String ""lpMapFile"" (LoadSaveGame). Declared in src/s3re/game/texts.h."
 0x00699498,texts::kGameParamsFile,char[],identified,"String ""E:\Siedler3\Dirk\GameParams.cpp"". Declared in src/s3re/game/texts.h."
 0x006995ac,texts::kCfgCounter,char[],identified,"String ""CFG: Counter %i"". Declared in src/s3re/game/texts.h."
@@ -882,7 +882,7 @@ address,name,type,status,notes
 0x007dfda8,g_cheatMode,int32_t,identified,9 after the cheat key sequence O I U J K (ProcessEvents 0x526275); while set only F7 (ends it) and F8 (Shift: win the campaign mission; else the campaign from the map name) count. Declared in src/s3re/game/globals.h; used by events_keys.cpp.
 0x007dfdac,g_cheatKeys,int32_t,identified,Keys of the cheat sequence typed so far (1..5); any other key resets it. Declared in src/s3re/game/globals.h; used by events_keys.cpp.
 0x00730f54,g_placeOneBuilding,int32_t,classified,1 from OnStart (0x53ca78): a building placed from the build menu ends the placement (ProcessEvents 0x533109). Name from that use. Declared in src/s3re/game/globals.h; used by events_map.cpp.
-0x007300f4,texts::kChatPromptSuffix,wchar_t[3],identified,"L"": "" after the player name in the chat input prompt (ProcessEvents Enter). Declared in src/s3re/game/texts.h; used by events_keys.cpp."
+0x007300f4,texts::kChatPromptSuffix,char16_t[3],identified,"u"": "" after the player name in the chat input prompt (ProcessEvents Enter). Declared in src/s3re/game/texts.h; used by events_keys.cpp."
 0x007300c4,texts::kCampaignAmazonsVsOthers,char[],identified,"""Activating campaign Amazon vs Others %u (%u)"" (the F8 cheat). Declared in src/s3re/game/texts.h; used by events_keys.cpp."
 0x0073008c,texts::kCampaignAmazonsVsOthersLog,char[],identified,"""xxx Campaign manually enabled: Amazon vs Others %u (%u)"" (DebugLog). Declared in src/s3re/game/texts.h; used by events_keys.cpp."
 0x0073005c,texts::kCampaignOthersVsAmazons,char[],identified,"""Activating campaign Others vs Amazons %u (%u)"". Declared in src/s3re/game/texts.h; used by events_keys.cpp."
@@ -1359,7 +1359,7 @@ address,name,type,status,notes
 0x007a5d28,g_crtCropZeros,CrtTextFixFn,identified,The CRT's _cropzeros pointer (0x624636): %g drops trailing zeros (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp.
 0x007a5d30,g_crtForceDecimalPoint,CrtTextFixFn,identified,The CRT's _forcdecpt pointer (0x6245dc): %#.0e/f/g keeps the decimal point (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp.
 0x007a5e00,g_crtNullString,const char*,identified,"The CRT's __nullstring: pointer to ""(null)"" 0x65df84, printed for a null %s / %Z (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp."
-0x007a5e04,g_crtWideNullString,const uint16_t*,identified,"The CRT's __wnullstring: pointer to L""(null)"" 0x65df74, printed for a null %S / %ls (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp."
+0x007a5e04,g_crtWideNullString,const char16_t*,identified,"The CRT's __wnullstring: pointer to L""(null)"" 0x65df74, printed for a null %S / %ls (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp."
 0x007a5d2c,g_crtFloatAssign,CrtFloatAssignFn,identified,"The CRT's _cfltcvt_tab[2]: pointer to _fassign 0x62469c (set at start-up), through which the scanf engine _input stores %e / %f / %g values (libs-r13). Declared in src/s3re/game/globals.h; used by crt_input.cpp."
 0x007a580c,g_crtDecimalPoint,char,identified,"The CRT's __decimal_point: the locale's decimal point character ('.' in the C locale), read by _input 0x629011 (libs-r13). Declared in src/s3re/game/globals.h; used by crt_input.cpp."
 0x007e9744,g_crtMbCodePage,uint32_t,identified,"The CRT's __mbcodepage: the multi-byte code page (0 in the C locale), passed by _mbsnbicoll 0x62decc to __crtCompareStringA (libs-r13). Declared in src/s3re/game/globals.h; used by crt_float.cpp."

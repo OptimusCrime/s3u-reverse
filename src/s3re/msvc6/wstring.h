@@ -21,9 +21,9 @@ namespace s3re::msvc6 {
 struct WStringBlock {
     std::uint8_t unused;
     std::uint8_t references;  // as StringBlock's
-    std::uint16_t text[1];
+    char16_t text[1];
 };
-inline WStringBlock& WStringBlockOf(std::uint16_t* text) {
+inline WStringBlock& WStringBlockOf(char16_t* text) {
     void* const block = text - 1;
     return *static_cast<WStringBlock*>(block);
 }
@@ -32,7 +32,7 @@ inline WStringBlock& WStringBlockOf(std::uint16_t* text) {
 struct WString {
     std::uint8_t allocator;  // empty allocator object, padded to a pointer's alignment
     std::uint8_t pad[3];
-    std::uint16_t* ptr;      // _Ptr: characters, or null when empty
+    char16_t* ptr;      // _Ptr: characters, or null when empty
     std::uint32_t len;       // _Len
     std::uint32_t res;       // _Res
 
@@ -41,15 +41,15 @@ struct WString {
     void* Block() const { return ptr - 1; }
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::msvc6::WString* AssignChars(const std::uint16_t* s, std::uint32_t n);
+    s3re::msvc6::WString* AssignChars(const char16_t* s, std::uint32_t n);
     s3re::msvc6::WString* AssignCopy(const s3re::msvc6::WString* x);
     s3re::msvc6::WString* AssignRepeat(std::uint32_t n, std::uint32_t ch);
     s3re::msvc6::WString* AssignSubstr(const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
-    std::int32_t CompareChars(std::uint32_t pos, std::uint32_t n0, const std::uint16_t* s, std::uint32_t count) const;
+    std::int32_t CompareChars(std::uint32_t pos, std::uint32_t n0, const char16_t* s, std::uint32_t count) const;
     void Copy(std::uint32_t n);
     s3re::msvc6::WString* CopyConstruct(const s3re::msvc6::WString* x);
     s3re::msvc6::WString* Erase(std::uint32_t pos, std::uint32_t n);
-    s3re::msvc6::WString* FromWcs(const std::uint16_t* text, const std::uint8_t* allocator);
+    s3re::msvc6::WString* FromWcs(const char16_t* text, const std::uint8_t* allocator);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     void Split();
     s3re::msvc6::WString* SubstrConstruct(const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
@@ -89,8 +89,8 @@ extern WStringCopyConstructFn Original_WString_CopyConstruct;
 
 // operator+(const wchar_t* text, const wstring& right) (0x005418a0), cdecl,
 // the result object first; EAX = result.
-using WStringConcatWcsLeftFn = WString*(__cdecl*)(WString* result, const std::uint16_t* text, const WString* right);
-WString* __cdecl WString_ConcatWcsLeft(WString* result, const std::uint16_t* text, const WString* right);
+using WStringConcatWcsLeftFn = WString*(__cdecl*)(WString* result, const char16_t* text, const WString* right);
+WString* __cdecl WString_ConcatWcsLeft(WString* result, const char16_t* text, const WString* right);
 extern WStringConcatWcsLeftFn Original_WString_ConcatWcsLeft;
 
 // wstring(const wstring& x, pos, n, const allocator& a) (0x00541410), ret 0x10,
@@ -108,15 +108,15 @@ extern WStringEraseFn Original_WString_Erase;
 
 // wstring(const wchar_t* s, const allocator& a) (0x0053ba60), ret 8,
 // EAX = this.
-using WStringFromWcsFn = WString*(__fastcall*)(WString* self, void* edx, const std::uint16_t* text,
+using WStringFromWcsFn = WString*(__fastcall*)(WString* self, void* edx, const char16_t* text,
                                                const std::uint8_t* allocator);
-WString* __fastcall WString_FromWcs(WString* self, void* edx, const std::uint16_t* text, const std::uint8_t* allocator);
+WString* __fastcall WString_FromWcs(WString* self, void* edx, const char16_t* text, const std::uint8_t* allocator);
 extern WStringFromWcsFn Original_WString_FromWcs;
 
 // operator+(const wstring& left, const wchar_t* text) (0x00534e50), cdecl,
 // the result object first; EAX = result.
-using WStringConcatWcsFn = WString*(__cdecl*)(WString* result, const WString* left, const std::uint16_t* text);
-WString* __cdecl WString_ConcatWcs(WString* result, const WString* left, const std::uint16_t* text);
+using WStringConcatWcsFn = WString*(__cdecl*)(WString* result, const WString* left, const char16_t* text);
+WString* __cdecl WString_ConcatWcs(WString* result, const WString* left, const char16_t* text);
 extern WStringConcatWcsFn Original_WString_ConcatWcs;
 
 // operator=(const wstring& x) (0x00523a40), ret 4, EAX = this.

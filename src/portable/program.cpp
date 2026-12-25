@@ -192,7 +192,7 @@ int main(int count, char** arguments) {
     SetExitHandler(&AtEnd);
     std::set_terminate(&Uncaught);
 
-    s3re::host_exe::CdAudioSetup(L"", &s3re::log::Write);
+    s3re::host_exe::CdAudioSetup({}, &s3re::log::Write);
     s3re::host_exe::CdAudioSetLoggedTarget(&s3re::host_exe::CdAudioSendCommand);
 
     const char* const named = std::getenv("S3RE_HOST_IMAGE");

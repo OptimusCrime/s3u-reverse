@@ -85,7 +85,7 @@ int main(int argc, char** argv) {
         HMODULE dll = LoadLibraryA((gameDir + "\\_INMM.dll").c_str());
         g_send = dll ? reinterpret_cast<SendFn>(GetProcAddress(dll, "mciSendCommandA")) : nullptr;
     } else {
-        s3re::host_exe::CdAudioSetup(std::wstring(gameDir.begin(), gameDir.end()), &Log);
+        s3re::host_exe::CdAudioSetup(gameDir, &Log);
         g_send = &s3re::host_exe::CdAudioSendCommand;
     }
     if (g_send == nullptr) {

@@ -251,13 +251,13 @@ void ConvertFloat(Conversion& c, char ch, ArgumentList& argptr, char* buffer) {
 void ConvertString(Conversion& c, ArgumentList& argptr) {
     std::int32_t limit = c.precision == -1 ? kIntMax : c.precision;
     if ((c.flags & (kLong | kWideChar)) != 0) {
-        const std::uint16_t* text = NextArgument<const std::uint16_t*>(argptr);
+        const char16_t* text = NextArgument<const char16_t*>(argptr);
         if (text == nullptr) {
             text = game::g_crtWideNullString;
         }
         c.text = text;
         c.bufferIsWide = true;
-        const std::uint16_t* p = text;
+        const char16_t* p = text;
         while (limit-- != 0 && *p != 0) {
             ++p;
         }
@@ -401,7 +401,7 @@ void WriteConversion(Conversion& c, Msvc6File* stream, std::int32_t* written) {
     if (c.bufferIsWide && c.textLength > 0) {
         // 0x625350: each wide character through wctomb; the high half of
         // the value passed is the loop counter's, as in the original.
-        const auto* p = static_cast<const std::uint16_t*>(c.text);
+        const auto* p = static_cast<const char16_t*>(c.text);
         std::uint32_t counter = static_cast<std::uint32_t>(c.textLength);
         std::int32_t remaining = c.textLength - 1;
         for (;;) {
@@ -641,7 +641,7 @@ struct OutputCase {
 // Argument data shared by both runs; the %n targets are separate.
 struct ArgumentData {
     char texts[4][16] = {"", "abc", "Siedler", "\xe4\xf6\xfc!"};
-    std::uint16_t wide[3][8] = {{0}, {'a', 'b', 'c', 0}, {'x', 0x00e4, 0x263a, 'y', 0}};
+    char16_t wide[3][8] = {{0}, {'a', 'b', 'c', 0}, {'x', 0x00e4, 0x263a, 'y', 0}};
     CountedString counted[4];
     std::int32_t nTargets[2][8];
 };

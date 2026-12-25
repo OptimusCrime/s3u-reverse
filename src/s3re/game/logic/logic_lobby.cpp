@@ -363,7 +363,7 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     c.Push(S3RE_CALL(kWideDestroy, msvc6::WString_Destroy), &wide);
     WString line;
     S3RE_CALL(kConcatLeft, msvc6::WString_ConcatWcsLeft)(&line,
-                                            texts::kWideServerPrefix.chars(),
+                                            texts::kWideServerPrefix.c_str(),
                                             &wide);
     S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, line, colour);
     c.Pop();
@@ -506,7 +506,7 @@ void ShowInvalidLadderGame(CLogicThread* self) {
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     const std::uint8_t allocator = 0;
     WString text;
-    text.FromWcs(texts::kWideInvalidLadderId.chars(), &allocator);
+    text.FromWcs(texts::kWideInvalidLadderId.c_str(), &allocator);
     S3RE_CALL(kShowMessage, CLogicThread_ShowMessage)(self, nullptr, text, colour);
 }
 

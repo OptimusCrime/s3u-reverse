@@ -455,7 +455,7 @@ void __stdcall WCIsvSListBase_ListDelete(watcom::SLink* link) {
 
 // Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
 // field's text when inserting or deleting).
-std::uint16_t* __fastcall UI_MoveWords(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
+char16_t* __fastcall UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
     if (from < to && to < from + count) {
         for (std::uint32_t i = count; i > 0; --i) {
             to[i - 1] = from[i - 1];
@@ -973,8 +973,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         const std::size_t from = 0x100 + 2 * r.Below(64);
         const std::size_t to = r.Chance(1, 3) ? 0x400 : from + 2 * static_cast<std::size_t>(r.Range(-20, 20));
         const std::uint32_t count = r.Below(40);
-        return reinterpret_cast<std::uint32_t>(fn(reinterpret_cast<std::uint16_t*>(at(base, to)),
-                                                  reinterpret_cast<const std::uint16_t*>(at(base, from)), count));
+        return reinterpret_cast<std::uint32_t>(fn(reinterpret_cast<char16_t*>(at(base, to)),
+                                                  reinterpret_cast<const char16_t*>(at(base, from)), count));
     };
     CompareMember(
         ctx, "UI_MoveWords", RandomBuffer,
@@ -1101,7 +1101,7 @@ std::uint32_t __fastcall WrongOnMoved(ui::ElementThis<CVScrollBar>* self, void* 
     ++ObjectFromElement<CVScrollBar>(self)->track.bottom;  // one pixel more
     return result;
 }
-std::uint16_t* __fastcall WrongMoveWords(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
+char16_t* __fastcall WrongMoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {  // always forwards
         to[i] = from[i];
     }

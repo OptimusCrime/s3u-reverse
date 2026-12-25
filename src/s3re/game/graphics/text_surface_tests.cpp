@@ -255,7 +255,7 @@ void CompareTextSurface(test::Context& ctx, const Functions& candidate, int case
         }
         const std::uint32_t findMisses = rng.Next32();
         const std::uint64_t seed = rng.Next64();
-        std::uint16_t wideCharacters[64];
+        char16_t wideCharacters[64];
         for (std::uint32_t k = 0; k < 64; ++k) {
             wideCharacters[k] = static_cast<std::uint8_t>(text[k]);
         }
