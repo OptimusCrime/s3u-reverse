@@ -9,6 +9,7 @@
 
 #include <dwmapi.h>
 #include <mmsystem.h>
+#include <shellapi.h>
 
 #include <algorithm>
 #include <array>
@@ -644,6 +645,12 @@ Zone LocalZone() {
 bool LocalTime(std::int64_t seconds, std::tm* fields) {
     const __time64_t time = seconds;
     return _localtime64_s(fields, &time) == 0;
+}
+
+bool OpenDocument(const std::string& path) {
+    constexpr INT_PTR kLastError = 32;  // (ShellExecuteW's answer above it: it worked)
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", Wide(path).c_str(), nullptr, nullptr,
+                                                   SW_SHOWDEFAULT)) > kLastError;
 }
 
 bool Message(const std::string& title, const std::string& text, bool question) {

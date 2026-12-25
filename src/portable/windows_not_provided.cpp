@@ -3,6 +3,11 @@
 
 #include "windows.h"
 
+#include "host/films/film_player.h"
+#include "objects.h"
+#include "platform/platform.h"
+#include "shellapi.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -16,25 +21,26 @@ namespace {
     std::_Exit(99);
 }
 
+bool g_documentsStayClosed = false;
+
 }  // namespace
 
-// The videos (no player for them here): each ends as soon as it is played.
-BOOL mciGetErrorStringA(DWORD, LPSTR text, UINT size) { return std::snprintf(text, size, "no videos") > 0; }
+void KeepDocumentsClosed() { g_documentsStayClosed = true; }
+
+// Films and spoken briefings: our own player.
+BOOL mciGetErrorStringA(DWORD error, LPSTR text, UINT size) { return s3re::films::GetErrorStringA(error, text, size); }
 DWORD mciSendStringA(LPCSTR command, LPSTR result, UINT size, HWND window) {
-    constexpr UINT kMciNotify = 0x3b9;  // MM_MCINOTIFY
-    constexpr WPARAM kSuccessful = 1;   // MCI_NOTIFY_SUCCESSFUL
-    if (result != nullptr && size > 0) {
-        std::snprintf(result, size, "0");
-    }
-    if (std::strncmp(command, "play", 4) == 0 && window != nullptr) {
-        PostMessageA(window, kMciNotify, kSuccessful, 1);
-    }
-    return 0;
+    return s3re::films::SendStringA(command, result, size, window);
 }
 void RaiseException(DWORD, DWORD, DWORD, const ULONG_PTR*) { NotProvided("RaiseException"); }
-BOOL ShellExecuteExA(struct SHELLEXECUTEINFOA*) {
-    SetLastError(ERROR_FILE_NOT_FOUND);  // (the manual)
-    return FALSE;
+// The manual and the tips: "open" with the page's whole path is all the game asks for.
+BOOL ShellExecuteExA(SHELLEXECUTEINFOA* info) {
+    if (g_documentsStayClosed || info->lpFile == nullptr ||
+        !s3re::platform::OpenDocument(s3re::portable::FileOf(info->lpFile).string())) {
+        SetLastError(ERROR_FILE_NOT_FOUND);
+        return FALSE;
+    }
+    return TRUE;
 }
 LONG UuidToStringA(const GUID* id, BYTE** text) {
     unsigned char bytes[16];

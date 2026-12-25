@@ -1191,6 +1191,13 @@ build/portable/bin/s3re.exe` the one without Windows' functions (`docs/portable_
 `--window` runs the whole game instead (window, threads, drawing, sound; takes the game lock), one run
 after the other: all twelve at 3,000 ticks in 40 s. `--keep` keeps the logs and traces.
 
+## The films
+
+`python tools/check_films.py [filter]` (23 s, no window) compares our film decoder
+(`src/s3re/host/films`) with the game's own codec: every picture and all the sound of
+the 22 films. Rules and findings: `re/film_format.md`. In a run, the log says "film:
+... pictures" when one is opened and how many were shown when it ends.
+
 ## Whole-game evidence
 
 - **Whole-game evidence** is kept in `re/whole_game_calls.csv`: one row per

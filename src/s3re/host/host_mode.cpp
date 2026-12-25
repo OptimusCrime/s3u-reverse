@@ -12,6 +12,7 @@
 #include "host/data_relocation.h"
 #include "host/image_data.h"
 #include "host/our_data.h"
+#include "host/films/film_player.h"
 #include "host/sound_mixer.h"
 
 #include "game/global_access.h"
@@ -309,6 +310,12 @@ void PatchImports() {
     game::g_importLoadIconA = &HostLoadIconA;
     game::g_importLoadCursorA = &HostLoadCursorA;
     game::g_importGetProcAddress = &HostGetProcAddress;
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    if (films::UseOwnFilms()) {
+        game::g_importMciSendStringA = reinterpret_cast<game::MciSendStringAImport>(&films::SendStringA);
+        game::g_importMciGetErrorStringA = reinterpret_cast<game::MciGetErrorStringAImport>(&films::GetErrorStringA);
+    }
+#endif
     S3RE_LOG("host: S3.EXE is %s; its resources %s", ImagePath().c_str(),
              ResourceModule() != nullptr ? "loaded" : "NOT loaded");
 }

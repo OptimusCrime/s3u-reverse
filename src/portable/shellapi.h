@@ -22,3 +22,6 @@ struct SHELLEXECUTEINFOA {
     HANDLE hIcon;
     HANDLE hProcess;
 };
+
+// For unattended runs: ShellExecuteExA opens nothing from now on ("file not found").
+void KeepDocumentsClosed();

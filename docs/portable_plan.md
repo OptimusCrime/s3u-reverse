@@ -76,7 +76,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
      `host/sound_mixer.cpp`; the CD music `host/cd_audio.cpp` with `cd_audio_tracks.cpp`;
      DirectPlay is `host/direct_play.cpp`, the same as on Windows.
 
-   Left: videos (they "end" at once), starting a browser, `RaiseException`.
+   Films: our own player and Indeo 5 decoder (`re/film_format.md`). (`RaiseException` is only used by the 32-bit builds and tests.)
 
    **Compared with the original (2026-12-25):** the main menu and the savegame dialog are the same
    pixel for pixel, and a savegame loaded through the menus simulates identically. In-game pictures:

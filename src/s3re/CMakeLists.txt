@@ -22,6 +22,15 @@ set(S3RE_SOURCES
     host/display.cpp
     host/display_screen.h
     host/display_screen_windows.cpp
+    host/films/avi_file.cpp
+    host/films/avi_file.h
+    host/films/film_picture.cpp
+    host/films/film_picture.h
+    host/films/film_player.cpp
+    host/films/film_player.h
+    host/films/indeo5.cpp
+    host/films/indeo5.h
+    host/films/indeo5_tables.h
     host/sound_mixer.cpp
     host/sound_mixer.h
     host/sound_mixer_tests.cpp
@@ -1004,7 +1013,7 @@ if(S3RE_PORTABLE)
         ../platform/sockets.h ../platform/sockets.cpp)
     target_include_directories(s3re_platform PRIVATE ..)
     target_compile_definitions(s3re_platform PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(s3re_platform PUBLIC user32 gdi32 winmm dwmapi)
+    target_link_libraries(s3re_platform PUBLIC user32 gdi32 winmm dwmapi shell32)
     add_executable(s3re ${S3RE_SOURCES} ${portable_sources} ../host/cd_audio.cpp ../host/cd_audio.h
         ../host/cd_audio_tracks.h)
     target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis)

@@ -73,8 +73,8 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
 - **ProtectCD.** `ProtectCD_RunEmbeddedCheck` (0x5b2f70) loads a 32-bit DLL embedded in
   S3.EXE. In a 64-bit program the load fails and the check answers "failed", as the
   original does when it cannot load it. It stays that way: never bypassed.
-- **Indeo 5** (`ir50_32.dll`) is a 32-bit codec, so the videos probably do not play
-  through MCI (not tried yet).
+- **Indeo 5** (`ir50_32.dll`) is a 32-bit codec: the 64-bit build plays the films with our own
+  decoder and player (`src/s3re/host/films`, `re/film_format.md`; `python tools/check_films.py`).
 - **DirectDraw's 16-bit screen modes.** 64-bit `ddraw.dll` lists none and
   `SetDisplayMode(..., 16)` fails (a 32-bit program gets 24 of them, emulated by a
   compatibility layer that has no effect in 64-bit). The game draws in 16 bits only,

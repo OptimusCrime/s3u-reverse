@@ -459,7 +459,7 @@ std::string EnvironmentText(const char* name) {
 // --- ShellExecuteExA (the online help) ---------------------------------------
 
 #if defined(S3RE_PORTABLE)
-void InterceptShellExecute() {}  // (it opens nothing: portable/windows_not_provided.cpp)
+void InterceptShellExecute() { KeepDocumentsClosed(); }
 #else
 using ShellExecuteExFn = BOOL(WINAPI*)(SHELLEXECUTEINFOA* info);
 ShellExecuteExFn g_trueShellExecuteEx = nullptr;

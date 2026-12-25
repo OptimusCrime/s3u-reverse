@@ -134,6 +134,9 @@ struct Zone {
 Zone LocalZone();
 bool LocalTime(std::int64_t seconds, std::tm* fields);
 
+// Opens a file with the program the user has for it (the manual: a web page).
+bool OpenDocument(const std::string& path);
+
 // A message the user has to answer; `question`: with yes and no (true: yes).
 bool Message(const std::string& title, const std::string& text, bool question);
 

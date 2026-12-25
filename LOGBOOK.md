@@ -175,6 +175,16 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-25 (98): the films
+
+- **The 22 films play in the 64-bit and the portable program**, with our own Indeo 5 decoder and player
+  (`src/s3re/host/films`, `re/film_format.md`). `tools/check_films.py`: all 35,275 pictures and all the sound
+  the same as from the game's 32-bit codec, 23 s. Before, the 64-bit build could not play them.
+- The spoken briefings go through the same player in these programs. What is sent to the speakers was compared
+  with the film (13.8 s of the intro: every sample right).
+- `tools/indeo/player_probe.cpp` shows how Windows' own player treats the game's commands (notifications, size).
+- The portable program opens the manual with the user's browser (`platform::OpenDocument`).
+
 ### 2026-12-25 (97): the game with a window, without Windows' functions
 
 - **`src/platform/`**: the system behind one small interface (window, events, pointer, sound

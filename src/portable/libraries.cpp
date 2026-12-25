@@ -38,19 +38,16 @@ private:
 std::int32_t __stdcall CreateDirectSound(const void*, void** object, void*) {
     constexpr std::int32_t kNoDriver = static_cast<std::int32_t>(0x88780078);  // DSERR_NODRIVER
     *object = s3re::host::CreateOwnDirectSound(
-        [](s3re::host::FillSound fill) -> s3re::host::SoundOutput* {
-            auto* const output = new PlatformSound(std::move(fill));
-            if (output->Works()) {
-                return output;
-            }
-            delete output;
-            return nullptr;
-        },
-        [](void*) { return s3re::platform::IsActive(); });
+        &s3re::host::OpenSoundOutput, [](void*) { return s3re::platform::IsActive(); });
     return *object != nullptr ? 0 : kNoDriver;
 }
 
 }  // namespace
+
+s3re::host::SoundOutput* s3re::host::OpenSoundOutput(FillSound fill) {
+    auto output = std::make_unique<PlatformSound>(std::move(fill));
+    return output->Works() ? output.release() : nullptr;
+}
 
 HMODULE LoadLibraryA(LPCSTR name) {
     for (const char* const& library : kLibraries) {
