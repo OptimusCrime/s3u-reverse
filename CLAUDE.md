@@ -108,11 +108,11 @@ it.
     byte-decoding loop (keystream multiplier `0xFED42531`). `S3.EXE` replaces it
     with `nop nop`, so that decoding step is disabled.
   - At file offset `0x295A1D`, `S3_multi.EXE` reads the registry value
-    `SerialNumber`. `S3.EXE` reads `SingleNumber` instead, a renamed value that
-    doesn't exist, so it skips the serial number lookup.
-  - Most likely interpretation: `S3_multi.EXE` keeps the original serial/CD-key
-    handling that multiplayer needs, and `S3.EXE` has it neutralized for
-    single player. Treat `S3.EXE` as the reference binary.
+    `SerialNumber`. `S3.EXE` reads `SingleNumber` instead, which GOG's installer
+    writes (`regs.cmd` in the game folder, with a number of GOG's: never quote it), so
+    single player passes the game's own check without a question.
+  - Most likely interpretation: `S3_multi.EXE` keeps the player's own CD key for
+    multiplayer, and `S3.EXE` has GOG's for single player. Treat `S3.EXE` as the reference binary.
 - **Compiler:** MSVC 6.0 linker, PE timestamp `0x38E4B1B0` (2000-03-31). 32-bit x86.
 - **Fixed load address:** relocations are stripped and there's no ASLR, so it
   always loads at `0x400000` and Ghidra addresses equal runtime addresses.

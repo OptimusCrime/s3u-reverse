@@ -1108,7 +1108,7 @@ if(S3RE_PORTABLE)
     target_include_directories(system_check_windows PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_definitions(system_check_windows PRIVATE NOMINMAX S3RE_CHECK_WINDOWS=1 s3re=s3re_windows)
     add_executable(portable_system_check ../platform/system_check.cpp ../platform/system_check_run.cpp
-        ../portable/system/languages.cpp ../portable/system/registry.cpp ../portable/system/files.cpp
+        ../portable/system/languages.cpp ../portable/system/registry.cpp ../portable/system/installer_settings.cpp ../portable/system/files.cpp
         ../portable/system/threads.cpp ../portable/system/clock.cpp ../portable/system/program.cpp ../portable/log.cpp
         $<TARGET_OBJECTS:system_check_windows>)
     target_include_directories(portable_system_check BEFORE PRIVATE ../portable)

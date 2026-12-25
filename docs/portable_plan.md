@@ -98,8 +98,10 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    **Compared with the original (2026-12-25):** the main menu and the savegame dialog are the same
    pixel for pixel, and a savegame loaded through the menus simulates identically. In-game pictures:
    `python tools/check_screens.py --portable ...` (see `docs/tools/runtime_checks.md`).
-   **Not compared:** what comes after "single player" and the campaigns. The game asks for the
-   serial number there, which this program's own settings file doesn't have; nothing works around that.
+   **Settings and the serial number:** at its first start the program adds what GOG's installer would write into Windows'
+   registry, read from the user's own `regs.cmd` in the game folder (`src/portable/system/installer_settings.cpp`), among it
+   the number GOG gives its copies. The game's own check runs as ever and finds it. (Compared with this computer's
+   registry: 48 values, only the folder and the campaigns' progress differ.) The value is never logged or committed.
 
    On Windows the ordinary program uses the same sound mixer with `S3RE_OWN_SOUND=1`
    (`S3RE_SOUND_DUMP=file.wav` also writes what it plays); `OwnDirectSound_MatchesWindows` compares
@@ -148,8 +150,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    null entry of a pointer list compared as an object).
    Misaligned access: plain loads and stores only (packed records, file data), which ARM64 allows; no
    lock or atomic operation among them.
-   Multiplayer needs the ordinary program (the portable one has no serial number to pass the game's
-   question): `--check undefined` without `--portable`, then `tools/check_multiplayer.py --build
+   Multiplayer was run with the ordinary program: `--check undefined` without `--portable`, then `tools/check_multiplayer.py --build
    x64-clang-undefined/`.
    **Threads (read, not measured):** ARM shows other threads' writes in a looser order than Intel. The
    game's hand-overs are safe there: the draw data goes through one atomic exchange

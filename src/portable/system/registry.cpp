@@ -6,13 +6,14 @@
 //   "Plus"=dword:00000001
 //   "Playername"="Settler"
 //
-// Without one the game finds no settings, as where it was never installed: its
-// own defaults, and no add-ons.
+// At the first start the settings of GOG's installer are added to it (installer_settings.h). Without
+// those either, the game finds no settings, as where it was never installed: its own defaults, no add-ons.
 
 #include "system/registry.h"
 
 #include "system/c_library.h"
 #include "system/clock.h"
+#include "system/installer_settings.h"
 #include "system/texts.h"
 
 #include "log.h"
@@ -85,6 +86,8 @@ std::string Capitals(std::string text) {
 std::mutex g_lock;
 std::vector<std::shared_ptr<Key>*> g_open;  // what the handles point to
 bool g_changed = false;                     // since the file was read or written
+constexpr const char* kInstallerRead = "; the installer's settings (regs.cmd) were added";
+bool g_installerRead = false;               // the file has that line
 
 std::shared_ptr<Key> Walk(std::shared_ptr<Key> key, const std::string& text, bool* made);
 
@@ -174,6 +177,40 @@ struct Root {
     std::shared_ptr<Key> key;
 };
 
+// A first start: what GOG's installer writes into Windows' registry, from its script in the game's
+// folder (the current one). Settings that are there stay. Once: what the game clears later stays cleared.
+void AddInstallerSettings(const std::vector<Root>& roots) {
+    std::ifstream script(FileOf("regs.cmd"), std::ios::binary);
+    if (!script) {
+        return;
+    }
+    g_installerRead = true;
+    std::error_code error;
+    std::string folder = GamePath(fs::current_path(error));
+    while (folder.ends_with('\\')) {
+        folder.pop_back();
+    }
+    unsigned added = 0;
+    for (const InstallerSetting& setting : ReadInstallerSettings(script, folder)) {
+        const std::size_t slash = (std::min)(setting.key.find('\\'), setting.key.size());
+        for (const Root& root : roots) {
+            if (root.key->name != setting.key.substr(0, slash)) {
+                continue;
+            }
+            bool made = false;
+            const std::shared_ptr<Key> key = Walk(root.key, setting.key.substr(slash), &made);
+            if (key->FindValue(setting.name) == nullptr) {
+                const Value value{setting.name, setting.type, setting.data};
+                key->Count(value);
+                key->values.push_back(value);
+                ++added;
+            }
+        }
+    }
+    g_changed = true;
+    S3RE_LOG("settings: %u of the installer's (regs.cmd in the game's folder) added", added);
+}
+
 std::vector<Root>& Roots() {
     static std::vector<Root> roots = [] {
         std::vector<Root> made;
@@ -199,6 +236,8 @@ std::vector<Root>& Roots() {
                         key = Walk(root.key, path.substr(slash), &added);
                     }
                 }
+            } else if (line == kInstallerRead) {
+                g_installerRead = true;
             } else if (line.starts_with('"') && key != nullptr) {
                 std::size_t at = 0;
                 Value value;
@@ -209,6 +248,9 @@ std::vector<Root>& Roots() {
                     key->values.push_back(value);
                 }
             }
+        }
+        if (!g_installerRead) {
+            AddInstallerSettings(made);
         }
         return made;
     }();
@@ -234,6 +276,9 @@ void Save() {
     fresh += ".new";
     {
         std::ofstream file(fresh, std::ios::trunc);
+        if (g_installerRead) {
+            file << kInstallerRead << '\n';
+        }
         for (const Root& root : Roots()) {
             WriteKey(file, root.key->name, *root.key);
         }

@@ -6,8 +6,7 @@ implements what the game uses of `IDirectPlay4A` and `IDirectPlayLobby3A`
 (`CGameNetSession`, the lockstep protocol, the lobby client) is unchanged.
 
 **It does not talk to Windows' DirectPlay**: all players of a game need this layer (a
-choice for now; talking to the original means reimplementing DirectPlay's undocumented
-packets).
+choice for now; talking to the original: `docs/todo/network.md`, DirectPlay's own packets).
 
 ## When it is used
 

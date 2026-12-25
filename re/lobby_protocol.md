@@ -658,7 +658,7 @@ client's state dumps) [V]:
 |---|---|---|
 | The logon sends the serial **in clear text** as the last string of `CLMLogon` (no hash, no encryption); name and password are clear text too. | `CLMLogon` 0x5e1d50, `CLobbyClient::SetTexts` 0x5dce50 (+0x6c serial, +0x80 name, +0x90 password) | V |
 | The serial comes from the game configuration (`GameConfig::SerialNumber` 0x411a90). If empty, `Lobby_AskSerial` 0x439540 asks for it (text 0x90004) until `GameConfig::IsValidSerial` 0x411d10 accepts it (24 characters, dashes at 4/9/14/19, two check digits, not one of the blacklisted serials at 0x697108), then stores it. The check is local; the server gets only accepted serials. | 0x439540, 0x411d10 | V |
-| In `S3.EXE` (the GOG single-player build) the registry serial is read from a value that does not exist (see CLAUDE.md), so the prompt appears; `S3_multi.EXE` reads the real value. | CLAUDE.md, 0x40fb40 | V |
+| In `S3.EXE` (the GOG single-player build) the registry serial is read from `SingleNumber`, which GOG's `regs.cmd` writes; where that was never run, the prompt appears; `S3_multi.EXE` reads the real value. | CLAUDE.md, 0x40fb40 | V |
 | `CLMCheckFileVersion` sends no serial. | 0x5e8380 | V |
 | The server can refuse with `Result(7)` (client shows 0x90017 and forgets the serial). | 0x5cd820, 0x43adb0 | V |
 

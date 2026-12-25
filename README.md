@@ -133,7 +133,7 @@ Where the project stands and what comes next (updated 2026-12-25).
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 12 | Cross-platform layer | **in progress** | All Windows-specific code replaced by code for every system, still building on Windows to compare the two: first SDL and FreeType for window, input, sound and letters, then the Windows names in the game's own code. Building for macOS and Linux follows once all of it is gone (docs/portable_plan.md). |
+| 12 | Cross-platform layer | done | All Windows-specific code replaced by code for every system: SDL and FreeType for window, input, sound and letters, our own functions for the rest, and nothing left that depends on Windows' compiler. The same program still builds on Windows with Windows' functions, to compare the two (docs/portable_plan.md). |
 | 13 | macOS port | planned | The game builds and runs natively on macOS. |
 
 <!-- roadmap:end -->

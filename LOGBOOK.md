@@ -23,8 +23,7 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 3. **The portable program answers these functions itself** (level 3): done, `src/portable/system/`; no `windows.h`, no import
    table there. `tools/portable_imports.py` reads it from the compiled objects: 0 functions of Windows called.
 4. **What ties the code to Windows' compiler** is gone too (table in `docs/portable_plan.md`, "What macOS does not have").
-**So every step before a build on another system is done.** That build is next; it needs a Mac, Linux or a build service (the
-user's decision, see below).
+**So every step before a build on another system is done.** That build is next; Linux in WSL (see below).
 **Rule:** after each step simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program
 build/portable/bin/s3re.exe` the portable one): one may break without the other.
 
@@ -47,10 +46,9 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Open questions and loose ends
 
-- **For the user (2026-12-25):** (0) where to build for macOS and Linux first: WSL on this computer, a Mac, or GitHub's
-  build machines; (1) the portable program's settings (serial) for checks of what
-  comes after "single player"; (2) whether our network layer must talk to the original's
-  DirectPlay (assumed: no).
+- **Decided by the user (2026-12-25):** Linux in WSL on this computer first (WSL is installed; **it needs one restart of
+  the computer**, then `wsl --install -d Ubuntu`); the portable program takes the serial from GOG's `regs.cmd`; playing against the
+  original game over the network eventually (`docs/todo/network.md`); servers in Go, one standalone executable.
 
 - `check_menus.py`'s `input-single-player` failed once in our build (2026-12-24, entry
   92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
@@ -118,6 +116,8 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - The structs `CConsoleThread`, `lobby::CHelperThread` and `CSiedlerMainWindow` carry their original class names.
 - `S3RE_64BIT()` (`src/common/word_size.h`) instead of `_WIN64`; records and containers without `long` (8 bytes on macOS
   and Linux). `tools/portable_abi.py --long` reads all files with a `long` of 8 bytes and without `_WIN32`: 0 errors.
+- The portable program reads GOG's settings from the user's `regs.cmd` at its first start, so nothing is behind the serial
+  question any more. Our notes were wrong: `S3.EXE`'s `SingleNumber` exists, GOG's installer writes it.
 - Build `release` before the emulator tests: `emutest/run.py` doesn't always rebuild that DLL.
 
 ### 2026-12-25 (101): the game code without Windows' names
