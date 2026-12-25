@@ -39,9 +39,12 @@
 //     (DirectX::CApplication's active flag, the draw threads' pause); if
 //     the window is not in front when DirectDraw is set up, one
 //     WM_ACTIVATEAPP "active" is posted. ClipCursor does nothing.
-//     DirectInput is left alone: in the background the mouse is not
-//     acquired, which the console thread's loop handles (DIERR_NOTACQUIRED,
-//     console_main_loop.cpp).
+//     In the background DirectInput does not give the mouse, which the
+//     console thread's loop handles (DIERR_NOTACQUIRED,
+//     console_main_loop.cpp); but the first Acquire, when the display is set
+//     up, would end the game with a message box (DIERR_OTHERAPPHASPRIO, e.g.
+//     while a notification of Windows has the focus). So the device's
+//     Acquire answers "done" then, and the loop asks again.
 // Not covered: overlay surfaces (pass through; DirectDraw has no overlays
 // in a window), palettes (the game uses 16 bits), video playback's window.
 // Activation changes and the patched vtables are logged ("windowed:").
@@ -631,11 +634,63 @@ HRESULT __stdcall DDInitialize(void* self, GUID* device) {
 
 HRESULT __stdcall DDRestoreDisplayMode(void* /*self*/) { return DD_OK; }
 
+// IDirectInputDevice's Acquire: a mouse another window has is no error.
+constexpr HRESULT kInputOtherHasPriority = static_cast<HRESULT>(0x80070005);  // DIERR_OTHERAPPHASPRIO
+constexpr int kInputCreateDevice = 3;                                         // IDirectInput's slot
+constexpr int kInputDeviceAcquire = 7;                                        // IDirectInputDevice's slot
+constexpr DWORD kInputVersion = 0x0300;                                       // as the game asks for
+using AcquireFn = HRESULT(__stdcall*)(void* self);
+AcquireFn g_realAcquire = nullptr;
+
+HRESULT __stdcall InputAcquire(void* self) {
+    const HRESULT hr = g_realAcquire(self);
+    if (hr != kInputOtherHasPriority) {
+        return hr;
+    }
+    static std::atomic<bool> logged{false};
+    if (!logged.exchange(true)) {
+        S3RE_LOG("windowed: another window has the mouse; the game goes on without it");
+    }
+    return S_OK;
+}
+
+// The devices of one kind share their vtable: a mouse of our own shows it.
+void PatchInputDevice() {
+    if (g_realAcquire != nullptr) {
+        return;
+    }
+    static const GUID kSysMouse = {0x6f1d2b60, 0xd5a0, 0x11cf, {0xbf, 0xc7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
+    using CreateFn = HRESULT(__stdcall*)(HINSTANCE, DWORD, IUnknown**, IUnknown*);
+    using CreateDeviceFn = HRESULT(__stdcall*)(void*, const GUID&, IUnknown**, IUnknown*);
+    HMODULE module = LoadLibraryA("dinput.dll");
+    const auto create =
+        module != nullptr ? reinterpret_cast<CreateFn>(GetProcAddress(module, "DirectInputCreateA")) : nullptr;
+    IUnknown* input = nullptr;
+    IUnknown* mouse = nullptr;
+    if (create == nullptr || FAILED(create(GetModuleHandleA(nullptr), kInputVersion, &input, nullptr))) {
+        S3RE_LOG("windowed: no DirectInput to patch");
+        return;
+    }
+    void** const inputTable = *reinterpret_cast<void***>(input);
+    if (SUCCEEDED(reinterpret_cast<CreateDeviceFn>(inputTable[kInputCreateDevice])(input, kSysMouse, &mouse, nullptr))) {
+        void** const slot = *reinterpret_cast<void***>(mouse) + kInputDeviceAcquire;
+        DWORD old = 0;
+        if (VirtualProtect(slot, sizeof(*slot), PAGE_READWRITE, &old)) {
+            g_realAcquire = reinterpret_cast<AcquireFn>(*slot);
+            *slot = reinterpret_cast<void*>(&InputAcquire);
+            VirtualProtect(slot, sizeof(*slot), old, &old);
+        }
+        mouse->Release();
+    }
+    input->Release();
+}
+
 HRESULT __stdcall DDSetCooperativeLevel(void* self, HWND window, DWORD flags) {
     using Fn = HRESULT(__stdcall*)(void*, HWND, DWORD);
     S3RE_LOG("windowed: SetCooperativeLevel(0x%lx) -> DDSCL_NORMAL", flags);
     SubclassWindow(window);
     PlaceWindow();
+    PatchInputDevice();
     return Original<Fn>(self, kDDSetCooperativeLevel)(self, window, DDSCL_NORMAL);
 }
 

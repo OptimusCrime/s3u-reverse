@@ -313,6 +313,10 @@
 +889 screen menu-g
 +891 key x
 +892 key home
++894 view-building 15
++894 make-unit 25 2
++894 make-unit 27 2
++894 make-unit 38 2
 +940 screen town-0
 +988 screen town-1
 +1036 screen town-2

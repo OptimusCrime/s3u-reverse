@@ -348,6 +348,9 @@
 +986 screen menu-g
 +988 key x
 +989 key home
++991 view-building 15
++991 make-unit 24 2
++991 make-unit 29 2
 +1037 screen town-0
 +1085 screen town-1
 +1133 screen town-2

@@ -323,6 +323,10 @@
 +913 screen menu-g
 +915 key x
 +916 key home
++918 view-building 15
++918 make-unit 45 2
++918 make-unit 46 2
++918 make-unit 47 2
 +964 screen town-0
 +1012 screen town-1
 +1060 screen town-2

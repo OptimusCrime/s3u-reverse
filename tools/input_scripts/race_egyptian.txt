@@ -297,6 +297,8 @@
 +845 screen menu-g
 +847 key x
 +848 key home
++850 view-building 15
++850 make-unit 26 2
 +896 screen town-0
 +944 screen town-1
 +992 screen town-2

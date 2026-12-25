@@ -462,7 +462,8 @@ void PlayAs(game::CGameData* world, const Line& line) {
     } else {
         for (std::uint32_t n = kPlayerSlots; n-- > 0;) {
             const game::layout::Player& p = world->players[n];
-            if (p.active != 0 && p.race >= 0 && p.race < game::kRaces && wanted == kRaceNames[p.race]) player = n;
+            const std::uint32_t race = static_cast<std::uint32_t>(p.race);  // -1: no race
+            if (p.active != 0 && race < game::kRaces && wanted == kRaceNames[race]) player = n;
         }
     }
     if (player >= kPlayerSlots || world->players[player].active == 0) {
