@@ -5,7 +5,7 @@
     python tools/windows_names.py --groups     which names, by subject
     python tools/windows_names.py --imports    the Windows functions called (g_importX)
     python tools/windows_names.py --files [ui] each file with its names
-    python tools/windows_names.py --check      exit code 1 if a folder in FREE has any
+    python tools/windows_names.py --check      exit code 1 if a file not in LEFT has any
 
 Looks at src/s3re without comments, texts and test code (`*_tests.cpp`, `#if S3RE_WITH_TESTS`,
 test/) and without what stays Windows by nature (host/, tooling/, the DLL itself). A Windows name is
@@ -31,8 +31,9 @@ WINDOWS_INCLUDE = re.compile(
 # Folders of src/s3re that stay as they are, and the DLL's own files.
 STAYS = ("host", "test", "tooling")
 LAYOUT_CHECKS = "game/framework/windows_layouts.cpp"  # compares ours with Windows' own
-# Finished folders: --check keeps them so.
-FREE: tuple[str, ...] = ("game/ui",)
+# The only files that may still use them; --check keeps all others free (docs/windows_free_plan.md).
+LEFT = re.compile(r"msvc6/host_crt_eh\.cpp|msvc6/system_c\.cpp|thirdparty/exception_report\.cpp"
+                  r"|system/(compiler\.h|environment\.cpp|c_library\.cpp|languages\.cpp)")
 
 GROUPS = (
     ("geometry", r"RECT|LPRECT|LPCRECT|tagRECT|POINT|SIZE|SetRect|PtInRect|IsRectEmpty|IntersectRect"),
@@ -150,10 +151,10 @@ def group_of(name: str) -> str:
 
 
 def findings(files) -> list[str]:
-    """The Windows names and headers in the finished folders (inventory.py check)."""
-    return [f"{f.path}: Windows names in a folder that had none ({', '.join(f.headers + sorted(f.names))}): "
+    """The Windows names and headers in files that had none (inventory.py check)."""
+    return [f"{f.path}: Windows names in a file that has to be free of them ({', '.join(f.headers + sorted(f.names))}): "
             "use src/s3re/system (docs/windows_free_plan.md)"
-            for f in files if f.folder in FREE and (f.headers or f.names)]
+            for f in files if (f.headers or f.names) and not LEFT.fullmatch(f.path)]
 
 
 def main() -> int:
@@ -166,7 +167,7 @@ def main() -> int:
     files = survey()
     if args.check:
         bad = findings(files)
-        print("\n".join(bad) or f"windows names: {len(FREE)} folders without any")
+        print("\n".join(bad) or f"windows names: only in the files of LEFT, {sum(1 for f in files if not LEFT.fullmatch(f.path))} files without any")
         return 1 if bad else 0
     if args.files is not None:
         for f in files:
