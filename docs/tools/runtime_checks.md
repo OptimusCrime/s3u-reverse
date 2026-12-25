@@ -706,7 +706,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `--random-map 384,0 --computers 1 --goods high --race R` with `race_R.txt` (every building of the race, its
   sites and side panel, `--ticks 1330`), `race_units.txt` (all settlers, a battle, ships, the fog's edge,
   `--ticks 780`) and, with `--spell-test 300`, `race_spells.txt` (`--ticks 840`); `player_actions.txt` (minimap,
-  placing, work areas, all resolutions, `--ticks 1600`; the marks for good places grow with every frame drawn, so its pictures wait); `trade_routes.txt` (`--seed 1234 --trade-test 100
+  placing, work areas, all resolutions, `--ticks 800`; a few of
+  its `place-*` pictures can differ in the marks for good places: MarkBuildingSite works a sixteenth of them out per
+  drawn frame, from the neighbours' marks at that moment, so they probably depend on the number of frames drawn - not
+  yet confirmed with `--original-twice`); `trade_routes.txt` (`--seed 1234 --trade-test 100
   --ticks 2650`); `landscapes.txt` (every terrain; `--map 'Map\MULTI\640-6-Desertstorm.map'` has all of them,
   `--ticks 500`); `mission.txt` with `--mission N` (a campaign mission through the menus, `--ticks 200`).
   **Two runs of the original differ too** (2026-12-25, `buildings.txt`: 3 of 61 pictures):
