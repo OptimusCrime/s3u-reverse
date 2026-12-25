@@ -13,92 +13,18 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**The 64-bit build is the main work (user, 2026-12-24)**, on branch `x64/base`, merged
-into main per batch. Plan, rules and tools: `docs/64bit_plan.md`; progress: the 64-bit tab
-of `docs/progress.html` (`docs/x64_progress.json`). Only the direct build (`s3re.exe`)
-becomes 64-bit; the injected build, emulator specs and in-process tests stay 32-bit.
-It simulates and looks like the original, multiplayer included. **Now: the steps towards
-macOS** (`docs/portable_plan.md`; steps 1 to 3 run on Windows: the whole game without Windows'
-functions but for `src/platform/`; not yet tried on another system).
+**The program for another system (macOS in the end) is the main work**, on branch `x64/base`, merged into
+main per batch. Plan and tools: `docs/portable_plan.md`. Steps 1 to 4 are done on Windows: the portable
+program (`tools/build_clang.py --portable`) runs the whole game with its own window, sound, files and
+films, without Windows' functions but for `src/platform/`. **Next: step 5, another system**, which
+needs something installed or another computer (the user's decision, "Open questions" below).
 
-**Done before it:** the direct build uses no S3.EXE address (stage 3, 2026-12-15,
-`docs/standalone_plan.md`); ordinary C++ (stage 4) is finished but for about 63 functions,
-handled along the way (`tools/idiomatic.py`, `docs/tools/stage4_batches.md`); all 472
-virtual classes are real; whole-game coverage 92.45%.
-
-**Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
-bytes identical in a whole-game check (`python tools/progress.py`;
-target 90-93% reached; 100% verified without the C runtime). Every
-replacement that runs is now counted (stubs for naked/ALWAYS hooks,
-direct-call stubs in Debug). New checks, all identical to the original
-(details: `docs/tools/runtime_checks.md`): lobby features, banners and
-patch download over FTP, message board, logon errors, create-player
-dialog, lobby game by warp (`check_lobby.py`, `--lobby-script`,
-`--registry-guard`, `--ftp-dir`); menu scripts incl. campaign/tutorial
-missions and game ends (`check_menus.py`); real window input from inside
-the DLL (`--input-script`); spells of all races and a catapult battle
-(`check_spells.py`); saving during a run (`check_save_during_run.py`);
-injected faults, focus loss, building overlays (`check_scripted.py`,
-`--fault`, `--focus-loss`); campaign missions and their conditions,
-trade buildings, the NGO objectives, the statistics window, computer
-players' spells (`--menu-mission`, `--tutorial-walk`, `--trade-test`,
-`--ngo`, `--computer-race`); a 20,000-tick 8-player AI recording. Two
-real bugs found and fixed: std::string/wstring::_Copy (endless retry)
-and ChatEnter in ProcessEvents (Enter in a LAN game crashed ours: an
-argument passed to the wrong callee). Full `--test` 2252/2252 on
-1f805504 (with the ChatEnter fix). Evidence:
-`re/whole_game_runs.csv` (per source), `re/whole_game_calls.csv` (wide:
-one line per function, one column per source, 2.7 MB) and
-`re/whole_game_overrides.csv`.
-
-**Standalone exe (user, 2026-12-11): stages 1 and 2 done.** Plan and
-state: `docs/standalone_plan.md`. `s3re_host.exe` runs the game with none
-of S3.EXE's code (C runtime: host versions, `msvc6/host_crt_*.cpp`) from
-`s3re_image.dat` (made once from the user's S3.EXE, no code in it);
-started by hand it finds the game folder itself. Identical to the
-original in the host: recorded games (incl. the 8-player AI one, 3,000
-ticks), a savegame, a random map (`check_replay.py` / `check_save.py` /
-`check_random_map.py --against-original --host`), Debug and Release;
-menus and a menu-started game run. A lobby game in the host is identical to the original too (2026-12-12);
-the host plays the CD music itself (no `_INMM.dll`). **Stage 3 step 1
-(calls) rounds d and e done (2026-12-14):** 9,229 `S3RE_CALL` sites, 9
-calls by address left (each with a reason, `docs/todo/known-differences.md`,
-"Standalone stage 3, step 1"); the direct-call build
-(`--build x86-direct/Release`) replays the full-game recording and loads
-`slot 1.sav` in the host identical to the original. **Step 2 (compiler
-stubs), first part done (2026-12-14):** every code address the
-static-initializer stubs, deleting destructors and thunks pass on is
-named through S3RE_CALL; the host runs the C++ initializer table as our
-functions; `tools/declare_callees.py` writes the declarations (also the
-tool for step 3). **Step 3 (vtables), mechanical part done (2026-12-14):** the direct
-build gives objects our copies of the 586 RTTI vtables
-(`tools/vtable_tables.py`, `S3RE_VTABLE` in game/vtables.h); host replay
-and `slot 1.sav` identical to the original. **Step 4 (globals), first part done (2026-12-14):** in the direct build
-the game's variables live in `g_ourData`, our copy of S3.EXE's .data
-(`GameGlobal`, `S3RE_DATA`; filled at DLL startup in the host); replay
-and savegame identical. **Step 5 (constant tables and texts), parts 1
-and 2 done (2026-12-14):** .rdata copied too (`g_ourRdata`), texts and
-tables mapped, the 15,102 pointers inside both copies relocated
-(`tools/data_pointers.py`, `host/data_relocation.cpp`); with S3.EXE's
-data made inaccessible replay, savegame and
-random map are identical to the original. Details of what is left:
-`docs/todo/known-differences.md`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
-"Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
-replaced by our own winmm/CD-music playback in stage 3; vtables
-mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
-small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
-byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
-summary` lists all).
-
-**Left without whole-game evidence, on purpose or unreachable:** the C
-runtime (`platform`, 2.9%); libpng paths PaintLib never requests (gamma,
-background, dither, swaps); 22 CLMMessageHandler base handlers (every
-slot overridden by CLobbySession: re/lobby_protocol.md);
-ProtectCD_RunEmbeddedCheck (S3.EXE never calls it); error paths that end
-the game (CStructuredException writes errorlog.txt into the game folder,
-CDirectDrawException, ThrowHResult); multi-monitor/overlay code;
-Lobby_ClearSerial (writes the serial). Possible later: the libpng
-grey-16 overflow in the original (re/picture_code.md) is copied on purpose.
+**Done before it:** the 64-bit build (`docs/64bit_plan.md`; only the direct build, `s3re.exe`, is 64-bit; the
+injected build, emulator specs and in-process tests stay 32-bit), multiplayer over our own network layer
+(`docs/network_layer.md`), films (`re/film_format.md`); the standalone program without S3.EXE's code or
+addresses (`docs/standalone_plan.md`); ordinary C++ (stage 4) but for about 63 functions, handled along
+the way (`tools/idiomatic.py`); whole-game coverage 92.45% (what is left without evidence, and why:
+the archive, December, "Focus texts of December").
 
 **Standing decisions** (details in `CLAUDE.md` and the archive):
 reimplementation coverage may run ahead of verification
@@ -182,7 +108,10 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   `ClearBuildingFootprint` twice, settler group -1: `SettlersInGroup`), none of which changed a result (`docs/portable_plan.md`, step 4).
 - Argument lists of `Crt_Output` / `Crt_Input` no longer assume a pointer (`msvc6/argument_list.h`).
 - The same check over multiplayer games (LAN, lobby, three players, computers, the host leaving): one more
-  place (a null entry of a pointer list), fixed.
+  place (a null entry of a pointer list), fixed. The lobby scripts: all five to their
+  end (our side only), no finding.
+- **Pictures of selected units** (`tools/input_scripts/units.txt`): specialists, mages, soldiers, stored groups, hold position,
+  move orders: 38 of 38 identical to the original on `slot 1.sav`, in the ordinary and the portable program.
 
 ### 2026-12-25 (98): the films
 
@@ -218,55 +147,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - Global objects copied from another file's global objects at the start (three places) worked only
   by MSVC's order of files; now references.
 - clang's build of the ordinary program with optimization: 12 of 12 simulations identical.
-
-### 2026-12-25 (96): our own network layer, clang, the simulation without a window
-
-- **Multiplayer in 64-bit:** our own DirectPlay over sockets (`docs/network_layer.md`);
-  LAN, three players, computer players, host leaving and lobby games are identical to the
-  original (all instances run our layer; it does not talk to the original's DirectPlay).
-- **Exceptions are standard C++ in 64-bit** (`S3RE_TRY` / `S3RE_FINALLY`, `S3RE_TRY_CATCH` /
-  `S3RE_CATCH`), the same `__try` as before in 32-bit. With that **clang builds the whole
-  program** (`tools/build_clang.py`, two minutes).
-- **`src/portable/`**: our own small `windows.h` and friends; 778 of 822 files compile with
-  them (`x64_survey.py --no-windows`), their values compared with the real headers
-  (`portable_headers.py`).
-- **The simulation alone** (`tooling/simulate.cpp`, `tools/simulate.py`): the logic
-  thread's own start and step in one thread, no window, no drawing, no sound. It repeats
-  every run the original has a cached trace of: **12 of 12 identical** (3 savegames, 5
-  recordings, 4 random maps), the whole game of 138,402 ticks included (202 s); at most
-  20,000 ticks each: half a minute for all. The clang program too (20,000 ticks). It does
-  not cover menus, drawing, sound or the network, so the window checks stay.
-- **Building pictures** (`tools/input_scripts/buildings.txt`): identical on slots 1 to 3, in
-  32-bit and 64-bit. The two things that differed were what was drawn how long ago (grass
-  borders, the side panel's numbers), so the script has both drawn anew before a picture
-  (tooling versions 41 and 42).
-- Fixed on the way: a test broken by 06e25461 (`UiDialogSetters_MatchOriginal`; the code
-  was right). All 2295 in-process tests pass.
-
-- **The portable program** (`tools/build_clang.py --portable`): the simulation compiled and
-  linked without any Windows header or function, `src/portable/*.cpp` instead (files,
-  threads, events, timers, settings in a text file). It reads S3.EXE as data itself. **12 of 12
-  identical at full length**, the whole game in 48 s.
-- `build_clang.py` had built without optimization (a misspelled CMake option); fixed, so the
-  clang results before this are of an unoptimized program.
-- **Our own DirectSound** (`host/sound_mixer.cpp`), for systems without one; on Windows only with
-  `S3RE_OWN_SOUND=1`. Every call's result compared with Windows' in a test.
-- The LAN start script took itself for ready before the session knew the computer (seen in the
-  original's run on a busy machine: it then waited forever); fixed.
-- **A crash at the end of a menu game** (64-bit, seen once): the command recorder's wrapper of
-  `MessageQueue::Push` read the logic thread's queue after the thread was freed. Our tooling, not
-  the game; it now keeps the queue's address.
-
-### 2026-12-24 (95): structures without packing (64-bit stage 4)
-
-- `#pragma pack(1)` is gone except around about 50 structures that need it in 32-bit too
-  (`docs/64bit_plan.md`, stage 4). The 32-bit direct build is the same instruction for
-  instruction (`compare_builds.py`), and no class of the injected build or its tests
-  changed its layout (`tools/struct_layouts.py`, new).
-- All 2294 in-process tests pass: 8 minutes with `tools/run_all_tests.py --jobs 8`.
-- 64-bit: pointers are aligned now. One pair of descriptions would have drifted apart (the
-  plain and the template vector: `length` and `grow`); the CD audio's parameter blocks
-  stay packed, as Windows declares them.
-- Next: the pictures of more situations (buildings, zoom, other resolutions), the ~60
-  functions left of the ordinary C++, then our own network layer (needed for the lobby and
-  LAN in 64-bit and on macOS).
