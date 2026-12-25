@@ -118,7 +118,7 @@ struct CDrawer : framework::CGameDrawer {
             sound::CSoundData* menuSound);                                // 0x497d50
     // No destructor of its own (slot 0: 0x497e20, which calls ~CGameDrawer).
     std::uint32_t RestoreSurfaces() override;                             // slot 4: 0x498690
-    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) override;   // slot 5: 0x498640
+    void ReleaseSurfaces(std::uint32_t keepGraphics) override;   // slot 5: 0x498640
     std::uint32_t SetConfiguredDisplayMode() override;                    // slot 10: 0x497ed0
     std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;    // slot 11: 0x497ef0
 

@@ -6,6 +6,8 @@
 // thread) and its multibyte text type (unsigned char). Each helper does one
 // conversion and nothing else; tools/idiomatic.py counts their calls as "documented exception".
 
+#include "msvc6/crt_thread_data.h"
+
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -24,6 +26,15 @@ __forceinline void* HandleOfCrtNumber(std::intptr_t number) noexcept {
 // _mbsnbcnt) take it.
 __forceinline const unsigned char* MultibyteText(const char* text) noexcept {
     return reinterpret_cast<const unsigned char*>(text);
+}
+
+// Purpose: the game's function that turns system exceptions into C++ ones as
+// _set_se_translator takes it: the same type, with Windows' own name for what
+// ExceptionPointers points at. (WindowsFn is _se_translator_function; the
+// caller names it, so that this header stays free of Windows' names.)
+template <typename WindowsFn>
+__forceinline WindowsFn SystemTranslator(SeTranslatorFn translator) noexcept {
+    return reinterpret_cast<WindowsFn>(translator);
 }
 
 }  // namespace s3re::msvc6

@@ -11,6 +11,7 @@
 
 #include "system/geometry.h"
 #include "system/handles.h"
+#include "system/windowing.h"
 
 #include <atomic>
 #include <cstdint>
@@ -37,9 +38,6 @@ constexpr std::uint32_t kMessagesPerButton = 3;
 constexpr std::uintptr_t kMenuClose = 0xf060;  // of kWindowMenuCommand
 
 constexpr std::uint32_t kForever = 0xffffffff;
-
-using WindowProcedure = std::intptr_t(__stdcall*)(SystemWindow* window, std::uint32_t message, std::uintptr_t w,
-                                                  std::intptr_t l);
 
 struct Class {
     std::uint32_t style;

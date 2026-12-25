@@ -31,6 +31,7 @@
 #include "watcom/dictionary_values.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
+#include "watcom/same_container.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -79,8 +80,7 @@ struct WCSkipNonTempBase : WCExcept {
     virtual std::uint32_t Insert(const SkipLinks* node) = 0;  // slot 5
 
     // The same object as the plain struct.
-    // raw-ok: the same bytes (static_assert below)
-    SkipNonTempBase* Plain() { return reinterpret_cast<SkipNonTempBase*>(this); }
+    SkipNonTempBase* Plain() { return SameContainer<SkipNonTempBase>(this); }
     const SkipNonTempBase* Plain() const { return const_cast<WCSkipNonTempBase*>(this)->Plain(); }
 
     // Destroys all nodes.
@@ -196,8 +196,7 @@ struct WCSkipListIterBase : WCIterExcept {
     std::uint32_t operator++() { return S3RE_CALL(0x00499df0, SkipListIter_Increment)(Plain(), nullptr); }
 
     // The same object as the plain struct.
-    // raw-ok: the same bytes (static_assert below)
-    SkipListIterBase* Plain() { return reinterpret_cast<SkipListIterBase*>(this); }
+    SkipListIterBase* Plain() { return SameContainer<SkipListIterBase>(this); }
 
     WCSkipListBase<K, V>* dictionary;  // +0x08
     SkipLinks* current;                // +0x0c the current node (null: before the first)

@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void* edx);
+void __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void* edx);
 s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CEventFile* self, void* edx);
 void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void* edx);
 std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
@@ -23,7 +23,7 @@ std::uint32_t __fastcall CEventFile_GetLastStep(const s3re::game::net::CEventFil
 
 namespace s3re::game::net {
 
-__forceinline std::uint32_t CEventFile::Close() {
+__forceinline void CEventFile::Close() {
     return S3RE_CALL(0x0049dda0, s3re::game::CEventFile_Close)(this, nullptr);
 }
 __forceinline s3re::game::net::CEventFile* CEventFile::Construct() {

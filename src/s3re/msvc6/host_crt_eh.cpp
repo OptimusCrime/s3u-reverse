@@ -67,6 +67,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "host/host_mode.h"
+#include "msvc6/crt_api_idioms.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/exception.h"
@@ -114,7 +115,7 @@ extern "C" void __cdecl HostEh_SyncSeTranslator() {
     // (C4535 asks for /EHa: the translator runs for the original's frames,
     // whose tables are handled by __CxxFrameHandler whatever /EH says.)
 #pragma warning(suppress : 4535)
-    _set_se_translator(reinterpret_cast<_se_translator_function>(CrtGetPtd()->translator));
+    _set_se_translator(SystemTranslator<_se_translator_function>(CrtGetPtd()->translator));
 }
 
 // Purpose: The C++ exception handler of frames laid out by MSVC 6.0 (catch

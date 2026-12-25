@@ -34,6 +34,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
+#include "test/same_stack.h"
 
 #include <cstdint>
 #include <cstring>
@@ -235,8 +236,11 @@ void CompareShow(test::Context& ctx, ShowTextScreenFn candidate, int cases) {
             r = kCodes[rng.Below(7)];
         }
         const std::uint64_t seed = (static_cast<std::uint64_t>(rng.Next32()) << 32) | rng.Next32();
-        const ShowRun a = RunShow(Original_CDrawer_ShowTextScreen, seed, results, buffer, text);
-        const ShowRun b = RunShow(candidate, seed, results, buffer, text);
+        // (The message's allocator byte is the low byte of the surface's address,
+        // a local of RunShow.)
+        const auto [a, b] = test::RunBothOnSameStack<ShowTextScreenFn>(
+            Original_CDrawer_ShowTextScreen, candidate,
+            [&](ShowTextScreenFn fn) { return RunShow(fn, seed, results, buffer, text); });
         bool same = S3RE_EXPECT(a.log == b.log);
         same = S3RE_EXPECT(a.gdi == b.gdi) && same;
         same = S3RE_EXPECT(a.eax == b.eax) && same;

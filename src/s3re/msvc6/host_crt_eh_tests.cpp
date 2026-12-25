@@ -10,6 +10,7 @@
 #include "msvc6/rtti.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
+#include "test/same_stack.h"
 
 #include <windows.h>
 
@@ -429,8 +430,9 @@ bool CompareFrameHandler(Context& ctx, std::uint32_t runtime, bool quietOnDiffer
     bool same = true;
     const _se_translator_function savedModern = _set_se_translator(nullptr);
     for (const Scenario& scenario : kScenarios) {
-        const std::vector<std::uint32_t> original = RunScenario(scenario, kOriginalCxxFrameHandler);
-        const std::vector<std::uint32_t> ours = RunScenario(scenario, runtime);
+        // (The catch objects' addresses are among the events.)
+        const auto [original, ours] = test::RunBothOnSameStack<std::uint32_t>(
+            kOriginalCxxFrameHandler, runtime, [&](std::uint32_t handler) { return RunScenario(scenario, handler); });
         if (original != ours) {
             same = false;
             if (!quietOnDifference) {
@@ -526,9 +528,11 @@ void CompareUnwinding(Context& ctx) {
     // __global_unwind2: handlers A and B are unwound (flag 2), C stays.
     for (int round = 0; round < 50; ++round) {
         const std::uint64_t seed = rng.Next64();
-        test::Rng a(seed), b(seed);
-        const auto original = RunGlobalUnwind(kOriginalGlobalUnwind2, a);
-        const auto ours = RunGlobalUnwind(reinterpret_cast<std::uintptr_t>(&HostGlobalUnwind2), b);
+        const auto [original, ours] = test::RunBothOnSameStack<std::uintptr_t>(
+            kOriginalGlobalUnwind2, reinterpret_cast<std::uintptr_t>(&HostGlobalUnwind2), [&](std::uintptr_t function) {
+                test::Rng registers(seed);
+                return RunGlobalUnwind(function, registers);
+            });
         if (!S3RE_EXPECT(original == ours)) {
             break;
         }
@@ -542,9 +546,12 @@ void CompareUnwinding(Context& ctx) {
             std::uint32_t initial[4] = {0x19930520, rng.Next32(), rng.Next32(), rng.Next32()};
             std::memcpy(OriginalNlg(), initial, sizeof(initial));
             std::memcpy(HostNlgDestination, initial, sizeof(initial));
-            const auto original = RunLocalUnwind(kOriginalLocalUnwind2, OriginalNlg(), start, stop);
-            const auto ours =
-                RunLocalUnwind(reinterpret_cast<std::uintptr_t>(&HostLocalUnwind2), HostNlgDestination, start, stop);
+            // (_NLG_Notify records the frame pointer.)
+            const auto [original, ours] = test::RunBothOnSameStack<std::uintptr_t>(
+                kOriginalLocalUnwind2, reinterpret_cast<std::uintptr_t>(&HostLocalUnwind2), [&](std::uintptr_t function) {
+                    return RunLocalUnwind(function,
+                                          function == kOriginalLocalUnwind2 ? OriginalNlg() : HostNlgDestination, start, stop);
+                });
             if (!S3RE_EXPECT(SameLocalUnwind(original, ours))) {
                 S3RE_LOG("  __local_unwind2 start %d stop %d: level %d / %d, registration %x / %x, nlg %08x %08x %08x %08x / "
                          "%08x %08x %08x %08x, events %u / %u",

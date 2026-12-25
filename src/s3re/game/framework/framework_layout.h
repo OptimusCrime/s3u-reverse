@@ -364,7 +364,7 @@ struct CDirectDraw : CObject {
     virtual std::uint32_t Disconnect();                                  // slot 2: 0x5bec50
     virtual std::uint32_t RestoreLostSurfaces();                         // slot 3: 0x5bee30
     virtual std::uint32_t RestoreSurfaces();                             // slot 4: 0x59f200 (does nothing)
-    virtual std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics);   // slot 5: 0x582530 (does nothing)
+    virtual void ReleaseSurfaces(std::uint32_t keepGraphics);   // slot 5: 0x582530 (does nothing; no caller reads the overrides' EAX)
     virtual std::uint32_t ReleasePalettes(std::uint32_t unused);         // slot 6: 0x582530 (does nothing)
 
     // vtable +0x00 (CObject's)
@@ -398,7 +398,7 @@ struct CGameDrawer : CDirectDraw {
     std::uint32_t Connect(const void* device) override;                      // slot 1: 0x5b6f90
     std::uint32_t Disconnect() override;                                     // slot 2: 0x5b6fc0
     std::uint32_t RestoreSurfaces() override;                                // slot 4: 0x5b72e0
-    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) override;      // slot 5: 0x5b7170
+    void ReleaseSurfaces(std::uint32_t keepGraphics) override;      // slot 5: 0x5b7170
     std::uint32_t ReleasePalettes(std::uint32_t unused) override;            // slot 6: 0x5b7390
     virtual std::uint32_t Initialize(void* gameWindow);                      // slot 7: 0x5b6ed0
     virtual std::uint32_t Shutdown();                                        // slot 8: 0x5b6f00

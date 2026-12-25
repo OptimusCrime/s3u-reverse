@@ -13,7 +13,7 @@ namespace s3re::game {
 void __fastcall LobbyClient_CGroup_AddVisibleGroup(s3re::game::lobby::Group* self, void* edx, s3re::game::lobby::Group* group);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(s3re::game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CGroup_AssignTextIds(s3re::game::lobby::Group* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall LobbyClient_CGroup_Clear(s3re::game::lobby::Group* self, void* edx);
+void __fastcall LobbyClient_CGroup_Clear(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void* edx, std::uint32_t id, std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text, std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size);
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(s3re::game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
@@ -59,7 +59,7 @@ __forceinline s3re::game::lobby::Group* Group::Assign(const s3re::game::lobby::G
 __forceinline std::uint32_t Group::AssignTextIds(const s3re::watcom::VectorBase* other) {
     return S3RE_CALL(0x005dbe30, s3re::game::LobbyClient_CGroup_AssignTextIds)(this, nullptr, other);
 }
-__forceinline std::uint32_t Group::Clear() {
+__forceinline void Group::Clear() {
     return S3RE_CALL(0x005dadf0, s3re::game::LobbyClient_CGroup_Clear)(this, nullptr);
 }
 __forceinline s3re::game::lobby::Group* Group::Construct() {

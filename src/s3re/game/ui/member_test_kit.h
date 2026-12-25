@@ -22,6 +22,7 @@
 #include <windows.h>
 #endif
 
+#include <cstdarg>
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -42,6 +43,7 @@ constexpr std::uint32_t kVirtualId = 0xf0000000u;  // callee id of slot s: kVirt
 constexpr std::uint32_t kComId = 0xe0000000u;      // callee id of COM slot s: kComId + 4 * s
 constexpr std::uint32_t kVirtual3Id = 0xd0000000u;  // callee id of 3-argument slot s: kVirtual3Id + 4 * s
 constexpr std::uint32_t kStackTag = 0x57ac0000u;
+constexpr std::uint32_t kDebugLogAddress = 0x00428720;
 
 struct Call {
     std::uint32_t callee;
@@ -162,6 +164,25 @@ std::uint32_t __stdcall StdOutStub(Dword<I>... args) {
     return Record(Id, 0, values, sizeof...(I), false);
 }
 
+// DebugLog 0x428720, cdecl (format, ...): the format and as many arguments as
+// it names. (CdeclStub's fixed number would record what lies behind the
+// arguments of a shorter call: a leftover of the caller's stack.)
+inline std::uint32_t __cdecl DebugLogStub(const char* format, ...) {
+    constexpr std::uint32_t kMostValues = 8;
+    std::uint32_t values[kMostValues] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(format))};
+    std::uint32_t count = 1;
+    va_list arguments;
+    va_start(arguments, format);
+    for (const char* c = std::strchr(format, '%'); c != nullptr && count < kMostValues; c = std::strchr(c, '%')) {
+        if (c[1] != '%') {
+            values[count++] = va_arg(arguments, std::uint32_t);
+        }
+        c += c[1] != 0 ? 2 : 1;
+    }
+    va_end(arguments);
+    return Record(kDebugLogAddress, 0, values, count);
+}
+
 template <std::uint32_t Id, std::size_t... I>
 const void* StdOutStubFor(std::index_sequence<I...>) { return reinterpret_cast<const void*>(&StdOutStub<Id, I...>); }
 template <std::uint32_t Id, std::size_t... I>
@@ -202,6 +223,7 @@ public:
     Stubs& StdOut() { return Patch(Address, StdOutStubFor<Address>(std::make_index_sequence<N>{})); }
     template <std::uint32_t Address, int N>
     Stubs& FastOut() { return Patch(Address, FastOutStubFor<Address>(std::make_index_sequence<N>{})); }
+    Stubs& DebugLog() { return Patch(kDebugLogAddress, reinterpret_cast<const void*>(&DebugLogStub)); }
 
 private:
     Stubs& Patch(std::uint32_t address, const void* stub) {

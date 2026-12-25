@@ -744,7 +744,9 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
         const Run a = RunOne(ops[op].original, op, start);
         const Run b = RunOne(ops[op].ours, op, start);
         bool same = S3RE_EXPECT_EQ(a.threw, b.threw);
-        if (!a.threw) {
+        // (A destructor has no result: EAX is what the last callee left. The error's
+        // only caller, its deleting destructor 0x5d9ba0, doesn't read it.)
+        if (!a.threw && op != kDestroy && op != kErrorDestroy) {
             same &= S3RE_EXPECT_EQ(a.eax, b.eax);
         }
         same &= S3RE_EXPECT(a.calls == b.calls);

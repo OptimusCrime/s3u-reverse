@@ -38,8 +38,9 @@
 //   keepGraphics (its low byte 0) it waits for the graphics data lock
 //   (g_graphicsDataLock 0x7a800c, slot 0 Wait(5000, 1)), closes the
 //   graphics data (CGraphicsData::Close 0x5fa690 on +0x5f6b8) and clears
-//   g_gfxData. EAX: with keepGraphics, the base's EAX with its low byte
-//   replaced by keepGraphics' low byte; without, Close's.
+//   g_gfxData. EAX is a leftover (the base's or Close's), no result:
+//   the slot's callers (0x42cec9, 0x498986, 0x5bec57) and those of the
+//   base's (here and in 0x498640) don't read it.
 // CDrawer::CreateSurfaces (0x0042ca90): vtable slot 11, (flag) thiscall,
 //   ret 4: calls slot 12 (InitSurfaces) with the flag. EAX = slot 12's.
 // CDrawer::SetConfiguredDisplayMode (0x0042ca70): vtable slot 10,
@@ -115,7 +116,6 @@ constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
 constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
 constexpr std::uint32_t kSlotCreateSurfacesImpl = 12; // CDrawer::InitSurfaces(flag)
 
-using MemberFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx);
 
 // 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
 void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
@@ -159,7 +159,7 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t id) {
 
 std::uint32_t __fastcall CDrawer_SetMouseCursor(CDrawer* self, void* edx, std::int32_t id);
 std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* edx);
-std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
+void __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
 std::uint32_t __fastcall CDrawer_CreateSurfaces(CDrawer* self, void* edx, std::uint32_t flag);
 std::uint32_t __fastcall CDrawer_SetConfiguredDisplayMode(CDrawer* self, void* edx);
 
@@ -212,31 +212,28 @@ std::uint32_t CDrawer::RestoreSurfaces() {
 
 // Purpose: releases the drawing surfaces (before a display mode change or
 // at the end), and with them the graphics data unless they are kept.
-std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
-    return self->CDrawer::ReleaseSurfaces(keepGraphics);
+void __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
+    self->CDrawer::ReleaseSurfaces(keepGraphics);
 }
 
-std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
+void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
     if (text_surface != nullptr) {
         framework::DestructorOf(text_surface).DeletingDestructor(1);
     }
     text_surface = nullptr;
-    std::uint32_t result =
-        S3RE_CALL(kGameDrawerReleaseSurfaces, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
+    S3RE_CALL(kGameDrawerReleaseSurfaces, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
     surface_5f6cc = nullptr;
     draw_surface = nullptr;
     back_surface = nullptr;
     primary_surface = nullptr;
     mouse_surface = nullptr;
-    const auto keep = static_cast<std::uint8_t>(keepGraphics);
-    if (keep != 0) {
-        return (result & 0xffffff00u) | keep;
+    if (static_cast<std::uint8_t>(keepGraphics) != 0) {
+        return;
     }
     g_graphicsDataLock.get()->Wait(kGraphicsLockTimeout, 1);
-    result = S3RE_CALL_AS(kGraphicsClose, CGraphicsData_Close, MemberFn)(graphics, nullptr);
+    graphics->Close();
     g_gfxData = nullptr;
-    return result;
 }
 
 // Purpose: creates the drawing surfaces (slot 11 forwards to CDrawer's
@@ -369,7 +366,9 @@ std::uint32_t CallTarget(const Guarded* g) {
     switch (g->target) {
         case Target::SetMouseCursor: return g->f->setMouseCursor(g->drawer, nullptr, g->id);
         case Target::RestoreSurfaces: return g->f->restoreSurfaces(g->drawer, nullptr);
-        case Target::ReleaseSurfaces: return g->f->releaseSurfaces(g->drawer, nullptr, g->argument);
+        case Target::ReleaseSurfaces:  // (no caller reads EAX, see the header)
+            g->f->releaseSurfaces(g->drawer, nullptr, g->argument);
+            return 0;
         case Target::CreateSurfaces: return g->f->createSurfaces(g->drawer, nullptr, g->argument);
         case Target::SetConfiguredDisplayMode: return g->f->setConfiguredDisplayMode(g->drawer, nullptr);
     }
@@ -604,11 +603,10 @@ std::uint32_t __fastcall WrongSetMouseCursor(CDrawer* self, void* edx, std::int3
 }
 
 // Wrong: the mouse surface is kept.
-std::uint32_t __fastcall WrongReleaseSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics) {
+void __fastcall WrongReleaseSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics) {
     auto* const mouse = self->mouse_surface;
-    const std::uint32_t result = CDrawer_ReleaseSurfaces(self, edx, keepGraphics);
+    CDrawer_ReleaseSurfaces(self, edx, keepGraphics);
     self->mouse_surface = mouse;
-    return result;
 }
 
 // Wrong: the cursor is re-applied without forgetting it first.

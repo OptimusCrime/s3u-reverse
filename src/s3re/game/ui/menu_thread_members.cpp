@@ -92,7 +92,8 @@
 // SetDisplayMode (0x00497ed0, slot 10): SendMessageA(window, 0x804, 1, 0).
 // ReleaseSurfaces (0x00498640, slot 5): (flag) ret 4: PostMessageA(window,
 //   0x803, 0, 0), CGraphicsData::Close(+0x98), CGameDrawer::ReleaseSurfaces(
-//   flag), +0x8c / +0x90 / +0x94 = 0. EAX: Release's.
+//   flag), +0x8c / +0x90 / +0x94 = 0. EAX: no result (see
+//   graphics/drawer_surfaces.cpp).
 // RestoreSurfaces (0x00498690, slot 4): CGameDrawer::RestoreSurfaces,
 //   SetCursor(+0xa0). EAX: SetCursor's.
 
@@ -151,7 +152,7 @@ void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self,
 // framework/directx_draw_thread.cpp
 // framework/directx_drawer.cpp
 // framework/directx_drawer_lifetime.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void*, std::uint32_t unused);
+void __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void*, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void*);
 // framework/directx_gamebase.cpp
 // framework/game_config_fields.cpp
@@ -773,19 +774,17 @@ std::uint32_t CDrawer::SetConfiguredDisplayMode() {
 }
 
 // Purpose: Releases the menus' surfaces and graphics.
-std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void*, std::uint32_t flag) {
-    return drawer->CDrawer::ReleaseSurfaces(flag);
+void __fastcall MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void*, std::uint32_t flag) {
+    drawer->CDrawer::ReleaseSurfaces(flag);
 }
 
-std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
+void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageReleaseSurfaces, 0, 0);
     graphics->Close();
-    const std::uint32_t result =
-        S3RE_CALL(kGameDrawerRelease, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
+    S3RE_CALL(kGameDrawerRelease, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
     primary = nullptr;
     back = nullptr;
     mouse_surface = nullptr;
-    return result;
 }
 
 // Purpose: Restores the menus' surfaces and the cursor.
@@ -1212,7 +1211,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     Pair(ctx, "CDrawer::SetDisplayMode", cases, static_cast<Member0>(test::AnyFunction(Original_MenuDrawer_SetDisplayMode)),
          Member0{test::AnyFunction(&MenuDrawer_SetDisplayMode)}, m0);
     Pair(ctx, "CDrawer::ReleaseSurfaces", cases, test::AnyFunction(Original_MenuDrawer_ReleaseSurfaces),
-         Member1{test::AnyFunction(&MenuDrawer_ReleaseSurfaces)}, m1);
+         Member1{test::AnyFunction(&MenuDrawer_ReleaseSurfaces)}, m1, 0);  // (no caller reads EAX)
     Pair(ctx, "CDrawer::RestoreSurfaces", cases, test::AnyFunction(Original_MenuDrawer_RestoreSurfaces),
          Member0{test::AnyFunction(&MenuDrawer_RestoreSurfaces)}, m0);
 }

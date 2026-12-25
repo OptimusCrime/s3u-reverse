@@ -463,7 +463,7 @@ std::uint32_t framework::CDirectDraw::RestoreLostSurfaces() {
 // Slots 4 to 6: CGameDrawer's work. The original's vtable holds shared empty
 // functions here (0x59f200, 0x582530) that leave EAX alone.
 std::uint32_t framework::CDirectDraw::RestoreSurfaces() { return 0; }
-std::uint32_t framework::CDirectDraw::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) { return 0; }
+void framework::CDirectDraw::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {}
 std::uint32_t framework::CDirectDraw::ReleasePalettes(std::uint32_t /*unused*/) { return 0; }
 
 // ---------------------------------------------------------------------------

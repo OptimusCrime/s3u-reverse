@@ -219,6 +219,25 @@ on 2026-11-24.
     (`msvc6/leftover_register.h`). `MessageParameterOf` also gives a control's
     address where a handler gets its sender as a number (the race
     buttons, `game_launch_race_button.cpp`).
+  - Four for the last casts (2026-12-25):
+    - `watcom::SameContainer<As>(container)` (`watcom/same_container.h`):
+      a Watcom container as the plain struct of its fields or as the
+      library's class. The original's linker folded the functions of equal
+      template instances, so a hooked function gets containers of any
+      element type and can only take the plain struct; its callers have the
+      class. Same bytes (static_asserts beside the classes). Used by the
+      `Plain()`, `Virtual()`, `VectorOf`, `DictionaryOf`... of `watcom/`,
+      nowhere else.
+    - `framework::NumberInPlaceOf<T>(number)`
+      (`game/framework/win32_api_idioms.h`): a small number an API takes
+      in place of a pointer: DirectInput's DIPROP_BUFFERSIZE ("GUID" 1),
+      a window class's background as a system colour + 1.
+    - `msvc6::SystemTranslator(translator)` (`msvc6/crt_api_idioms.h`):
+      the game's SE translator as `_set_se_translator` takes it (the same
+      type, with Windows' name for the record): crt_misc, host_crt_eh.
+    - `rtti::TypeInfoOf(descriptor)` (`msvc6/rtti.h`, 64-bit only): a
+      class record as `std::type_info`; there the records are the
+      compiler's own: catch_match.
   - The mechanism itself (`MECHANISM` in `tools/idiomatic.py`): what
     `S3RE_CALL`, `S3RE_GLOBAL` and `S3RE_VTABLE` expand to
     (`game/call.h`, `global_access.h`, `vtables.h`, `debug_log.h`), storage
@@ -253,6 +272,15 @@ on 2026-11-24.
   thunk would add a frame). The uninitialized bytes the original reads
   there are then read from the same places; in-process tests zero the
   stack below first (`test/stack_fill.h`), so both runs see the same bytes.
+- **In-process tests in a Release build (2026-12-25):** the optimizer calls
+  the original and ours from different stack depths (it pops several calls'
+  arguments at once, inlines a test's helper twice), so anything that
+  comes from an address of a local differs. `test::RunBothOnSameStack`
+  (`test/same_stack.h`) runs both at one stack pointer, over different
+  stack contents. Three other traps found then: a stub that records more
+  arguments than the call has (`kit::Stubs::DebugLog()` reads as many as
+  the format names), comparing EAX of a function without a result, and a
+  record argument that overlaps an element of the vector partly.
 - **Test heap for code that allocates** (2026-12-04): use the scene kit
   (`test/scene.h`): it patches operator new / delete (0x61efb9 /
   0x61e4ef) with a bump allocator over a per-run arena, so both runs

@@ -3,6 +3,7 @@
 // or place would show only as a failing call or as damaged memory. Nothing
 // here runs.
 
+#include "common/word_size.h"
 #include "game/framework/direct_sound.h"
 #include "game/framework/thread_layout.h"
 #include "game/graphics/direct_draw.h"
@@ -144,6 +145,35 @@ S3RE_SAME_PLACE(ExceptionRecord, address, EXCEPTION_RECORD, ExceptionAddress);
 S3RE_SAME_PLACE(ExceptionRecord, details, EXCEPTION_RECORD, ExceptionInformation);
 
 static_assert(sizeof(ProcessorState) == sizeof(CONTEXT));
+static_assert(alignof(ProcessorState) == alignof(CONTEXT));
+S3RE_SAME_PLACE(ProcessorState, cs, CONTEXT, SegCs);
+S3RE_SAME_PLACE(ProcessorState, ds, CONTEXT, SegDs);
+S3RE_SAME_PLACE(ProcessorState, es, CONTEXT, SegEs);
+S3RE_SAME_PLACE(ProcessorState, fs, CONTEXT, SegFs);
+S3RE_SAME_PLACE(ProcessorState, gs, CONTEXT, SegGs);
+S3RE_SAME_PLACE(ProcessorState, ss, CONTEXT, SegSs);
+S3RE_SAME_PLACE(ProcessorState, flags, CONTEXT, EFlags);
+#if S3RE_64BIT()
+S3RE_SAME_PLACE(ProcessorState, rip, CONTEXT, Rip);
+S3RE_SAME_PLACE(ProcessorState, rsp, CONTEXT, Rsp);
+S3RE_SAME_PLACE(ProcessorState, rax, CONTEXT, Rax);
+S3RE_SAME_PLACE(ProcessorState, rbx, CONTEXT, Rbx);
+S3RE_SAME_PLACE(ProcessorState, rcx, CONTEXT, Rcx);
+S3RE_SAME_PLACE(ProcessorState, rdx, CONTEXT, Rdx);
+S3RE_SAME_PLACE(ProcessorState, rsi, CONTEXT, Rsi);
+S3RE_SAME_PLACE(ProcessorState, rdi, CONTEXT, Rdi);
+S3RE_SAME_PLACE(ProcessorState, rbp, CONTEXT, Rbp);
+#else
+S3RE_SAME_PLACE(ProcessorState, eip, CONTEXT, Eip);
+S3RE_SAME_PLACE(ProcessorState, esp, CONTEXT, Esp);
+S3RE_SAME_PLACE(ProcessorState, eax, CONTEXT, Eax);
+S3RE_SAME_PLACE(ProcessorState, ebx, CONTEXT, Ebx);
+S3RE_SAME_PLACE(ProcessorState, ecx, CONTEXT, Ecx);
+S3RE_SAME_PLACE(ProcessorState, edx, CONTEXT, Edx);
+S3RE_SAME_PLACE(ProcessorState, esi, CONTEXT, Esi);
+S3RE_SAME_PLACE(ProcessorState, edi, CONTEXT, Edi);
+S3RE_SAME_PLACE(ProcessorState, ebp, CONTEXT, Ebp);
+#endif
 
 static_assert(sizeof(ExceptionPointers) == sizeof(EXCEPTION_POINTERS));
 S3RE_SAME_PLACE(ExceptionPointers, record, EXCEPTION_POINTERS, ExceptionRecord);

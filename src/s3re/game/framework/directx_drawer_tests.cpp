@@ -123,7 +123,7 @@ std::vector<Op> Ops() {
         S3RE_OP(DirectX_CGameDrawer_SetPrimarySurface, 1, false),
         S3RE_OP(DirectX_CGameDrawer_RemoveSurface, 1, false),
         S3RE_OP(SetMemberByte7CToOne, 1, true),
-        S3RE_OP(DirectX_CGameDrawer_ReleaseSurfaces, 1, false),
+        S3RE_OP(DirectX_CGameDrawer_ReleaseSurfaces, 1, true),  // (no caller reads EAX)
         S3RE_OP(WCListIterBase_Construct, 1, false),
         S3RE_OP(DirectX_CGameDrawer_RestoreSurfaces, 0, false),
         S3RE_OP(DirectX_CGameDrawer_ReleasePalettes, 1, false),

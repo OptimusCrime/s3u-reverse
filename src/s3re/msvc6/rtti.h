@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <typeinfo>
 
 namespace s3re::msvc6 {
 
@@ -68,6 +69,14 @@ struct CompleteObjectLocator {
 static_assert(sizeof(BaseClassDescriptor) == 0x18);
 static_assert(sizeof(ClassHierarchyDescriptor) == 0x10);
 static_assert(sizeof(CompleteObjectLocator) == 0x14);
+#endif
+#if S3RE_64BIT()
+// Purpose: a class record (game/vtables.h) as the C++ runtime's type_info. In
+// 64 bits the records are the compiler's own (msvc6/virtual_class.h): what the
+// original calls a type descriptor is there a std::type_info.
+__forceinline const std::type_info& TypeInfoOf(const TypeDescriptor* descriptor) noexcept {
+    return *reinterpret_cast<const std::type_info*>(descriptor);
+}
 #endif
 static_assert(sizeof(Pmd) == 0xc);
 static_assert(offsetof(TypeDescriptor, name) == 2 * sizeof(void*));

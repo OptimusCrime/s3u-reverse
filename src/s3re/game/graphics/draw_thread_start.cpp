@@ -46,6 +46,8 @@
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
 #include "msvc6/throw.h"
+#include "test/same_stack.h"
+#include "test/thrown_record.h"
 
 #if S3RE_WITH_TESTS
 #include <windows.h>
@@ -350,8 +352,10 @@ bool Compare(test::Context& ctx, OnStartFn ours, int cases) {
         script.kind = ctx.rng().Below(4);
         script.describeText = ctx.rng().Chance(1, 2);
         script.fake.code = ctx.rng().Chance(1, 2) ? kDDErrNoExclusiveMode : 0x88760005u;
-        const Outcome a = Run(seed, script, Original_CDrawThread_OnStart);
-        const Outcome b = Run(seed, script, ours);
+        // (The calls' ECX are recorded relative to the image, a local of Run; the
+        // application thread's is a fixed address.)
+        const auto [a, b] = test::RunBothOnSameStack<OnStartFn>(
+            Original_CDrawThread_OnStart, ours, [&](OnStartFn fn) { return Run(seed, script, fn); });
         const bool same = S3RE_EXPECT_EQ(a.escaped, b.escaped) && S3RE_EXPECT(a.calls == b.calls) &&
                           S3RE_EXPECT(a.log == b.log) && S3RE_EXPECT(a.logs == b.logs) &&
                           S3RE_EXPECT_MEM_EQ(a.image, b.image, sizeof(a.image));
@@ -375,15 +379,15 @@ void __fastcall WrongOnStart(gfx::CDrawThread* self, void*) {
 // filter, before the throwing frame unwinds; the other clauses as ours.
 int LogWin32First(const EXCEPTION_POINTERS* info, Catch* caught, msvc6::SavedException* saved) {
     const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCWin32ExceptionPointer, kWin32ExceptionName);
+        msvc6::MatchPointerCatch(test::ThrownOf(info->ExceptionRecord), type_descriptor::kCWin32ExceptionPointer, kWin32ExceptionName);
     if (match.matched &&
-        !msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCDirectDrawExceptionPointer,
+        !msvc6::MatchPointerCatch(test::ThrownOf(info->ExceptionRecord), type_descriptor::kCDirectDrawExceptionPointer,
                                   kDirectDrawExceptionName)
              .matched) {
         LogDescription(match.object);
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    return StartFilter(info->ExceptionRecord, caught, saved);
+    return StartFilter(test::ThrownOf(info->ExceptionRecord), caught, saved);
 }
 
 void __fastcall WrongOnStartLogFirst(gfx::CDrawThread* self, void*) {

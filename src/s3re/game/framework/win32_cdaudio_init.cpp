@@ -44,6 +44,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "test/thrown_record.h"
 #include "test/unwind_marker.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
@@ -284,7 +285,7 @@ std::uint32_t __fastcall WrongInit(CCDAudio* self, void*, void* instance, void* 
     std::uint32_t eax = 0;
     __try {
         eax = self->SetTimeFormatTMSF();
-    } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } __except (OpenFilter(test::ThrownOf(GetExceptionInformation()->ExceptionRecord), &caught)) {
         self->Close();
         msvc6::DeleteCaughtException(caught);
         return kAfterSecondCatch;

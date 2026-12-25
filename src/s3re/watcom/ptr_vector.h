@@ -33,6 +33,7 @@
 
 #include "common/word_size.h"
 #include "game/class_types.h"
+#include "watcom/same_container.h"
 #include <cstdint>
 
 namespace s3re::watcom {
@@ -57,7 +58,7 @@ struct PtrVector {
     std::int32_t filled;
     std::uint32_t length;
 
-    VectorVirtuals& Virtual() { return *reinterpret_cast<VectorVirtuals*>(this); }
+    VectorVirtuals& Virtual() { return *SameContainer<VectorVirtuals>(this); }
     void LengthChanged();  // the notification after the length grew from 0 (slot 1, with 0)
     std::uint32_t* Words() const { return static_cast<std::uint32_t*>(data); }
     // The block as bytes, for vectors whose element class we only know by

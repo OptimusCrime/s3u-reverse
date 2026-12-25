@@ -29,8 +29,9 @@
 #include <exception>
 
 #if !S3RE_64BIT()
+#include "system/exceptions.h"
+
 #include <excpt.h>
-struct _EXCEPTION_RECORD;
 #endif
 
 namespace s3re::game::framework {
@@ -82,12 +83,12 @@ ThrownException CurrentException();
 
 #else
 
-using Thrown = const _EXCEPTION_RECORD*;  // Windows' record, only passed on
+using Thrown = const ExceptionRecord*;
 
 #define S3RE_TRY_CATCH __try
 #define S3RE_CATCH(filter) __except (filter)
 #define S3RE_CATCH_END
-#define S3RE_THROWN (*static_cast<_EXCEPTION_RECORD* const*>(_exception_info()))
+#define S3RE_THROWN (static_cast<const ::s3re::ExceptionPointers*>(_exception_info())->record)
 
 #endif
 
@@ -122,9 +123,8 @@ struct SavedException {
 };
 #else
 constexpr std::size_t kRethrowObjectBytes = 256;
-constexpr std::size_t kExceptionRecordBytes = 80;
 struct SavedException {
-    alignas(4) std::uint8_t record[kExceptionRecordBytes];
+    ExceptionRecord record;
     alignas(8) std::uint8_t object[kRethrowObjectBytes];
     bool saved;
 };

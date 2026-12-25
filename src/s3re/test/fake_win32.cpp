@@ -2,6 +2,7 @@
 
 #include "game/vtables.h"
 #include "msvc6/catch_match.h"
+#include "test/thrown_record.h"
 
 namespace s3re::test {
 
@@ -290,7 +291,7 @@ int CatchGameException(const EXCEPTION_POINTERS* info, CaughtException* out) {
     out->nullObject = object == nullptr;
     out->vtable = object != nullptr ? *static_cast<const std::uint32_t*>(object) : 0;
     const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
+        msvc6::MatchPointerCatch(test::ThrownOf(record), type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
     if (match.matched && match.object != nullptr) {
         out->isHResult = true;
         using GetCodeFn = std::uint32_t(__fastcall*)(void* self, void* edx);

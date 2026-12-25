@@ -65,8 +65,10 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/same_container.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
+#include "watcom/value_skip_list.h"
 #include "msvc6/leftover_register.h"
 
 #include <cstddef>
@@ -96,19 +98,11 @@ constexpr std::uint32_t kProbabilityHalf = 1;
 constexpr std::int32_t kRandomBitPairs = 7;       // pairs of bits used from one rand() value
 constexpr std::uintptr_t kCrtRand = 0x0061f802;
 
-// The skip lists' virtual functions. A pair is the key and, for an
-// insertion, the value behind it; only the dictionaries know its type.
-struct SkipListVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;               // +0x00
-    virtual std::uint32_t Equivalent(const SkipLinks* node, const void* key) = 0;    // +0x04
-    virtual std::uint32_t LessThan(const SkipLinks* node, const void* key) = 0;      // +0x08
-    virtual SkipLinks* NewNode(const void* pair, std::int32_t level) = 0;            // +0x0c
-    virtual std::uint32_t DeleteNode(SkipLinks* node, std::uint32_t level) = 0;      // +0x10
-    virtual std::uint32_t Insert(const SkipLinks* node) = 0;                         // +0x14
-};
-
-SkipListVirtuals& VirtualOf(SkipList* list) {
-    return *reinterpret_cast<SkipListVirtuals*>(list);
+// A list as the library's class, for its virtual functions. A pair is the key
+// and, for an insertion, the value behind it; only the dictionaries know its
+// type.
+WCSkipNonTempBase& VirtualOf(SkipList* list) {
+    return *SameContainer<WCSkipNonTempBase>(list);
 }
 
 void CallNoOp(SkipList* list) {
@@ -334,7 +328,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(SkipNonTempBase* self, voi
     if (node == nullptr) {
         return 0;
     }
-    VirtualOf(list).DeleteNode(node, static_cast<std::uint32_t>(level));
+    VirtualOf(list).DestroyNode(node, static_cast<std::uint32_t>(level));
     return 1;
 }
 
@@ -354,7 +348,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_Clear(SkipNonTempBase* self, void* /*
                 if (previous->next[level + 1] == node) {
                     previous = node;
                 } else {
-                    VirtualOf(list).DeleteNode(node, static_cast<std::uint32_t>(level));
+                    VirtualOf(list).DestroyNode(node, static_cast<std::uint32_t>(level));
                 }
             }
             ++level;
@@ -364,7 +358,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_Clear(SkipNonTempBase* self, void* /*
         SkipLinks* current = list->header->next[level];
         while (current != nullptr) {
             SkipLinks* const next = current->next[level];
-            VirtualOf(list).DeleteNode(current, static_cast<std::uint32_t>(level));
+            VirtualOf(list).DestroyNode(current, static_cast<std::uint32_t>(level));
             current = next;
         }
     }

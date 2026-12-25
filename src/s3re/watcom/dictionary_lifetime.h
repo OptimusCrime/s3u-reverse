@@ -5,6 +5,7 @@
 // (watcom/skip_list.h); as watcom/vector_lifetime.h for the vectors.
 
 #include "watcom/except.h"
+#include "watcom/same_container.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
 
@@ -13,10 +14,9 @@
 
 namespace s3re::watcom {
 
-// raw-ok: the same bytes (static_assert in value_skip_list.h)
 template <typename K, typename V>
 WCValSkipListDict<K, V>* DictionaryOf(SkipNonTempBase* self) {
-    return reinterpret_cast<WCValSkipListDict<K, V>*>(self);
+    return SameContainer<WCValSkipListDict<K, V>>(self);
 }
 
 template <typename K, typename V>
@@ -41,7 +41,7 @@ SkipListIterBase* ConstructIteratorBaseOf(SkipListIterBase* self, SkipNonTempBas
 }
 template <typename K, typename V>
 WCValSkipListDictIter<K, V>* IteratorOf(SkipListIterBase* self) {
-    return reinterpret_cast<WCValSkipListDictIter<K, V>*>(self);  // raw-ok: as DictionaryOf
+    return SameContainer<WCValSkipListDictIter<K, V>>(self);
 }
 template <typename K, typename V>
 void DestroyIteratorOf(SkipListIterBase* self) {

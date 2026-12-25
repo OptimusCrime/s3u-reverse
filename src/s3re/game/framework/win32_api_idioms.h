@@ -83,4 +83,12 @@ __forceinline T* TimerUserObject(std::uintptr_t value) noexcept {
     return reinterpret_cast<T*>(value);
 }
 
+// Purpose: a small number an API takes in place of a pointer: DirectInput's
+// predefined properties (DIPROP_BUFFERSIZE is the "GUID" at address 1), a
+// window class's background as a system colour + 1.
+template <typename T>
+__forceinline T* NumberInPlaceOf(std::uintptr_t number) noexcept {
+    return reinterpret_cast<T*>(number);
+}
+
 }  // namespace s3re::game::framework

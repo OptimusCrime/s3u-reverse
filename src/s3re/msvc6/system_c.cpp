@@ -51,78 +51,76 @@ bool IsText(int number) {
     return previous == _O_TEXT;
 }
 
-namespace {
-
-std::FILE* FileOf(Stream* stream) {
-    return reinterpret_cast<std::FILE*>(stream);
-}
-
-Stream* StreamOf(std::FILE* file) {
-    return reinterpret_cast<Stream*>(file);
-}
-
-}  // namespace
+struct Stream {
+    std::FILE* file;
+};
 
 Stream* StandardOutput() {
-    return StreamOf(stdout);
+    static Stream stream{stdout};
+    return &stream;
 }
 
 Stream* StandardError() {
-    return StreamOf(stderr);
+    static Stream stream{stderr};
+    return &stream;
 }
 
 Stream* OpenStream(const char* name, const char* mode, int* error) {
     std::FILE* file = nullptr;
     *error = fopen_s(&file, name, mode);
-    return *error == 0 ? StreamOf(file) : nullptr;
+    return *error == 0 ? new Stream{file} : nullptr;
 }
 
 int CloseStream(Stream* stream) {
-    return std::fclose(FileOf(stream));
+    const int result = std::fclose(stream->file);
+    if (stream != StandardOutput() && stream != StandardError()) {
+        delete stream;
+    }
+    return result;
 }
 
 int NumberOf(Stream* stream) {
-    return _fileno(FileOf(stream));
+    return _fileno(stream->file);
 }
 
 std::size_t ReadItems(void* buffer, std::size_t size, std::size_t count, Stream* stream) {
-    return std::fread(buffer, size, count, FileOf(stream));
+    return std::fread(buffer, size, count, stream->file);
 }
 
 std::size_t WriteItems(const void* buffer, std::size_t size, std::size_t count, Stream* stream) {
-    return std::fwrite(buffer, size, count, FileOf(stream));
+    return std::fwrite(buffer, size, count, stream->file);
 }
 
 int SeekStream(Stream* stream, std::int32_t offset, int origin, int* error) {
-    const int result = std::fseek(FileOf(stream), offset, origin);
+    const int result = std::fseek(stream->file, offset, origin);
     *error = errno;
     return result;
 }
 
 std::int32_t PlaceOf(Stream* stream, int* error) {
-    const std::int32_t place = std::ftell(FileOf(stream));
+    const std::int32_t place = std::ftell(stream->file);
     *error = errno;
     return place;
 }
 
 int ReadCharacter(Stream* stream) {
-    return std::fgetc(FileOf(stream));
+    return std::fgetc(stream->file);
 }
 
 int WriteCharacter(int character, Stream* stream) {
-    return std::fputc(character, FileOf(stream));
+    return std::fputc(character, stream->file);
 }
 
 int PutBack(int character, Stream* stream) {
-    return std::ungetc(character, FileOf(stream));
+    return std::ungetc(character, stream->file);
 }
 
 bool AtEnd(Stream* stream) {
-    return std::feof(FileOf(stream)) != 0;
+    return std::feof(stream->file) != 0;
 }
 
 bool Failed(Stream* stream) {
-    return std::ferror(FileOf(stream)) != 0;
+    return std::ferror(stream->file) != 0;
 }
 
 std::FILE* OpenFile(const char* path, const char* mode) {
