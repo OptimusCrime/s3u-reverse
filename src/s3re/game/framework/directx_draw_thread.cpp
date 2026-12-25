@@ -88,7 +88,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);  // framework/win32_synchronize.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
+void __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
 
 namespace {
 
@@ -103,7 +103,6 @@ constexpr std::uintptr_t kGameThreadStart = 0x005b6130;
 constexpr std::uintptr_t kGameThreadOnActivate = 0x005b6520;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory(name, file; line)
 
-constexpr std::uint32_t kStepContinuation = 0x5b66dd;            // EAX after Step's catch
 constexpr std::uint32_t kDrawerCheckLine = 506;                  // Gamebase.cpp, the lpDrawer check
 
 // Virtual slots (indexes).
@@ -162,9 +161,9 @@ int AppNotActiveFilter(msvc6::Thrown record, framework::CException** caught) {
 }
 
 // 0x5b66d7..0x5b66da, Step's try block: true when it ended normally.
-bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, framework::CException** caught) {
+bool DrawFrameGuarded(CGameDrawThread* thread, framework::CException** caught) {
     S3RE_TRY_CATCH {
-        *result = thread->Draw(thread->full_redraw);
+        thread->Draw(thread->full_redraw);
         thread->full_redraw = 0;
         return true;
     } S3RE_CATCH(AppNotActiveFilter(S3RE_THROWN, caught)) {
@@ -175,14 +174,14 @@ bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, framework:
 }  // namespace
 
 std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
+void __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
 s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
 void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* edx, void* window);
 void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
 void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* edx, std::uint32_t active);
+void __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* edx);
+void __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* edx, std::uint32_t active);
 
 using ThreadFn = decltype(&DirectX_CGameThread_Start);
 using ThreadArgFn = decltype(&DirectX_CGameThread_OnActivate);
@@ -222,14 +221,12 @@ std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self,
 
 // Purpose: records whether the application is active (the game threads
 // pause while it is not).
-std::uint32_t __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* /*edx*/, std::uint32_t active) {
-    return self->CGameThread::OnActivate(active);
+void __fastcall DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* /*edx*/, std::uint32_t active) {
+    self->CGameThread::OnActivate(active);
 }
 
-std::uint32_t framework::CGameThread::OnActivate(std::uint32_t active_) {
-    const auto value = static_cast<std::uint8_t>(active_);
-    active = value;
-    return value;
+void framework::CGameThread::OnActivate(std::uint32_t active_) {
+    active = static_cast<std::uint8_t>(active_);
 }
 
 // Purpose: constructor of the draw thread's framework part; registers it
@@ -297,32 +294,30 @@ void framework::CGameDrawThread::OnExit() {
 // Purpose: one step of the draw thread: draws a frame (completely when a
 // full redraw was asked for); a frame interrupted because the game lost
 // the screen is dropped.
-std::uint32_t __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* /*edx*/) {
-    return self->CGameDrawThread::Step();
+void __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* /*edx*/) {
+    self->CGameDrawThread::Step();
 }
 
-std::uint32_t framework::CGameDrawThread::Step() {
+void framework::CGameDrawThread::Step() {
     ++frames;
-    std::uint32_t result = 0;
     framework::CException* caught = nullptr;
-    if (DrawFrameGuarded(this, &result, &caught)) {
-        return result;
+    if (DrawFrameGuarded(this, &caught)) {
+        return;
     }
     if (caught != nullptr) {
         msvc6::DeleteCaughtException(caught);
     }
-    return kStepContinuation;
 }
 
 // Purpose: when the application is activated or deactivated: the next
 // frame is drawn completely.
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* /*edx*/, std::uint32_t active) {
-    return self->CGameDrawThread::OnActivate(active);
+void __fastcall DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* /*edx*/, std::uint32_t active) {
+    self->CGameDrawThread::OnActivate(active);
 }
 
-std::uint32_t framework::CGameDrawThread::OnActivate(std::uint32_t active_) {
+void framework::CGameDrawThread::OnActivate(std::uint32_t active_) {
     full_redraw = 1;
-    return S3RE_CALL(kGameThreadOnActivate, DirectX_CGameThread_OnActivate)(this, nullptr, active_);
+    S3RE_CALL(kGameThreadOnActivate, DirectX_CGameThread_OnActivate)(this, nullptr, active_);
 }
 
 #if S3RE_WITH_TESTS
@@ -442,15 +437,15 @@ std::uint32_t CallTarget(const Guarded* g) {
     CGameDrawThread* const self = g->thread;
     switch (g->target) {
         case Target::Start: return g->f->start(self, nullptr);
-        case Target::GameOnActivate: return g->f->gameOnActivate(self, nullptr, g->argument) & 0xff;
+        case Target::GameOnActivate: return (g->f->gameOnActivate(self, nullptr, g->argument), 0u);
         case Target::Construct: return Rel(g->f->construct(self, nullptr));
         case Target::Destroy: g->f->destroy(self, nullptr); return 0u;
         case Target::StartWithWindow:
             return g->f->startWithWindow(self, nullptr, reinterpret_cast<void*>(g->argument));
         case Target::OnStart: return (g->f->onStart(self, nullptr), 0u);
         case Target::OnExit: return (g->f->onExit(self, nullptr), 0u);
-        case Target::Step: return g->f->step(self, nullptr);
-        case Target::OnActivate: return g->f->onActivate(self, nullptr, g->argument);
+        case Target::Step: return (g->f->step(self, nullptr), 0u);
+        case Target::OnActivate: return (g->f->onActivate(self, nullptr, g->argument), 0u);
     }
     return 0;
 }
@@ -622,10 +617,9 @@ void Compare(test::Context& ctx, Target target, const Functions& f, int cases) {
 }
 
 // Wrong: the full redraw flag is cleared also when the frame was dropped.
-std::uint32_t __fastcall WrongStep(CGameDrawThread* self, void* edx) {
-    const std::uint32_t result = DirectX_CGameDrawThread_Step(reinterpret_cast<framework::CGameDrawThread*>(self), edx);
+void __fastcall WrongStep(CGameDrawThread* self, void* edx) {
+    DirectX_CGameDrawThread_Step(reinterpret_cast<framework::CGameDrawThread*>(self), edx);
     AsThread(self)->full_redraw = 0;
-    return result;
 }
 
 // Wrong: the cleanup also clears the drawer pointer.

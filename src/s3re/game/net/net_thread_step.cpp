@@ -237,18 +237,17 @@ void StepBody(NetThread* thread);
 // Purpose: One step of the multiplayer network thread: waits for work,
 // then receives the other players' packets, passes on the logic thread's
 // messages and sends this player's commands when it is time to.
-std::uint32_t __fastcall CNetThread_Step(net::NetThread* self, void*) {
-    return self->NetThread::Step();
+void __fastcall CNetThread_Step(net::NetThread* self, void*) {
+    self->NetThread::Step();
 }
 
-std::uint32_t net::NetThread::Step() {
+void net::NetThread::Step() {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         StepBody(this);
     } S3RE_CATCH(TimeoutFilter(S3RE_THROWN, &caught)) {
         msvc6::DeleteCaughtException(caught);
     } S3RE_CATCH_END
-    return 0;
 }
 
 namespace {

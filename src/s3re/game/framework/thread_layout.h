@@ -267,8 +267,8 @@ struct CGameThread : CThread {
     void OnStart() override;                   // slot 4: 0x5b6160
     std::uint32_t Main() override;             // slot 5: 0x5b63d0
     void OnExit() override;                    // slot 6: 0x5b6470
-    virtual std::uint32_t Step() = 0;          // slot 9: one round of the thread's work (EAX: not used)
-    virtual std::uint32_t OnActivate(std::uint32_t active);  // slot 10: 0x5b6520 (EAX: not used)
+    virtual void Step() = 0;          // slot 9: one round of the thread's work
+    virtual void OnActivate(std::uint32_t active);  // slot 10: 0x5b6520
 
     std::uint8_t active;           // +0x28 the application is active
     std::uint8_t wait_inactive;    // +0x29 an inactive thread waits on its event instead of stepping
@@ -304,8 +304,8 @@ struct CGameDrawThread : CGameThread {
     ~CGameDrawThread() noexcept(false) override;   // 0x5b65a0; the handle part's slot 0: 0x5b6570
     void OnStart() override;                       // slot 4: 0x5b65d0
     void OnExit() override;                        // slot 6: 0x5b6670
-    std::uint32_t Step() override;                 // slot 9: 0x5b66a0
-    std::uint32_t OnActivate(std::uint32_t active) override;  // slot 10: 0x5b6710
+    void Step() override;                 // slot 9: 0x5b66a0
+    void OnActivate(std::uint32_t active) override;  // slot 10: 0x5b6710
     virtual std::uint32_t StartWithWindow(void* window);      // slot 11: 0x5b65c0
     virtual CGameDrawer* CreateDrawer() = 0;                  // slot 12: makes `drawer`
     virtual std::uint32_t Draw(std::uint32_t fullRedraw) = 0;  // slot 13: one frame

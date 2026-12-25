@@ -11,6 +11,7 @@ LOGBOOK session entry).
   puts them on grass; the map editor has no tool for them), terrain 0x11,
   0x21, 0x22, 0x70, 0x71 and the grass variants 0x12, 0x13, 0x18. Job 369
   `BeekeeperEndRound` has no setter in S3.EXE (medium confidence).
+
 ## Typed access leftovers
 - **Class layouts left after struct pass S2 (session 45).** The object
   `RawAt`s are gone (two test-only ones in string_members.cpp are marked
@@ -35,8 +36,8 @@ LOGBOOK session entry).
 - `MessageQueue` (logic_thread_layout.h) is opaque; map its ring-buffer
   fields when the net/bounce thread code is reimplemented.
 
-- **Leftover results of virtual functions** (2026-12-16; the AI agents' Run
-  slot is done): about 330 virtual functions still return a value that possibly nobody reads. A whole slot
+- **Leftover results of virtual functions** (2026-12-16; done: the AI agents' Run
+  slot, the game threads' Step and OnActivate; next: their Draw, slot 13): about 330 virtual functions still return a value that possibly nobody reads. A whole slot
   must change at once (every class's version, the interface struct and all
   callers through the table), so check the slot's callers first.
 - Four in-process tests fail in the Release build only (Debug passes; seen

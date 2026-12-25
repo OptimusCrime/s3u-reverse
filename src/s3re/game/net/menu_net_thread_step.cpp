@@ -407,8 +407,8 @@ void UpdateSession(menus::CNetThread& thread) {
 
 }  // namespace
 
-std::uint32_t __fastcall MenuCNetThread_Step(menus::CNetThread* self, void* edx);
-using StepFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
+void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void* edx);
+using StepFn = void(__fastcall*)(menus::CNetThread* self, void* edx);
 S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Original_MenuCNetThread_Step, MenuCNetThread_Step);
 
 // Purpose: One step of the multiplayer menus' network thread: takes the
@@ -416,11 +416,11 @@ S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Origin
 // the menu dialogs request (refresh the connections, open one, select,
 // join or create a session, or leave), wakes the dialogs, refreshes the
 // session lists and keeps the lobby and the joined session alive.
-std::uint32_t __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
-    return self->CNetThread::Step();
+void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
+    self->CNetThread::Step();
 }
 
-std::uint32_t menus::CNetThread::Step() {
+void menus::CNetThread::Step() {
     auto& thread = *this;
     Locals l;
     l.shortcut->ConstructEmpty();
@@ -450,7 +450,6 @@ std::uint32_t menus::CNetThread::Step() {
     framework::EraseAndFree(&l.game_name);
     framework::EraseAndFree(&l.session.name);
     l.shortcut->Destroy();
-    return 0;  // (EAX: not used, CGameThread::Main ignores it)
 }
 
 #if S3RE_WITH_TESTS
@@ -703,7 +702,10 @@ int Compare(test::Context& ctx, StepFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const auto run = [&](StepFn fn) {
-            return scene::Run(initial, options, [&] { return fn(reinterpret_cast<menus::CNetThread*>(scene::SceneAt(kThis)), nullptr); });
+            return scene::Run(initial, options, [&] {
+                fn(reinterpret_cast<menus::CNetThread*>(scene::SceneAt(kThis)), nullptr);
+                return 0u;
+            });
         };
         const scene::Result a = run(test::AnyFunction(Original_MenuCNetThread_Step));
         const scene::Result b = run(ours);
@@ -717,31 +719,27 @@ int Compare(test::Context& ctx, StepFn ours, int cases) {
 }
 
 // Wrong: a request below the idle state resets to idle instead of offline.
-std::uint32_t __fastcall WrongStep(menus::CNetThread* self, void* edx) {
+void __fastcall WrongStep(menus::CNetThread* self, void* edx) {
     auto& shared = *self->shared;
     if (shared.requested_state == 0 && shared.net_state > 1) {
         shared.requested_state = 1;
         MenuCNetThread_Step(self, edx);
-        const std::uint32_t result = 0;
         shared.requested_state = 0;
-        return result;
+        return;
     }
     MenuCNetThread_Step(self, edx);
-    return 0;
 }
 
 // Wrong: the error flag re-read before the session lists is ignored.
-std::uint32_t __fastcall WrongStep2(menus::CNetThread* self, void* edx) {
+void __fastcall WrongStep2(menus::CNetThread* self, void* edx) {
     auto& thread = *self;
     if (thread.shared->online != 0 && thread.shared->net_state == 5) {
         thread.shared->online = 0;
         MenuCNetThread_Step(self, edx);
-        const std::uint32_t result = 0;
         thread.shared->online = 1;
-        return result;
+        return;
     }
     MenuCNetThread_Step(self, edx);
-    return 0;
 }
 
 }  // namespace

@@ -80,7 +80,7 @@ struct NetThread : NetThreadBase {
     ~NetThread() noexcept(false) override;   // 0x46a3c0; the handle part's slot 0: 0x46a390
     void OnStart() override;                 // slot 4: 0x46a710
     void OnExit() override;                  // slot 6: 0x46ab00
-    std::uint32_t Step() override;           // slot 9: 0x46ab50
+    void Step() override;           // slot 9: 0x46ab50
 
     std::uint32_t packets_received;  // +0x54 packets accepted from players
     std::uint32_t bytes_received;   // +0x58 their bytes

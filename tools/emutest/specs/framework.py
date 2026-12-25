@@ -2156,8 +2156,8 @@ def gdt_clear_drawer(machine, ecx, args, h):
 SPECS += [
     Spec("DirectX_CGameThread_Start", 0x005b6130, "thiscall", [], presets=gdt_app, globals=gdt_app_globals,
          callees={0x0060e060: (1, "thiscall", "probe")}),
-    # EAX: AL only (the upper bytes are the caller's in the original).
-    Spec("DirectX_CGameThread_OnActivate", 0x005b6520, "thiscall", [anything], eax_mask=0xFF),
+    # EAX of slots 9 and 10 (here and below): not used, CGameThread::Main 0x5b63d0 is their only caller.
+    Spec("DirectX_CGameThread_OnActivate", 0x005b6520, "thiscall", [anything], eax_mask=0),
     # (with CGameThread's constructor, as DirectX_CGameThread_Construct below)
     Spec("DirectX_CGameDrawThread_Construct", 0x005b6530, "thiscall", [], new_fails=0.3,
          new_fails_size=(0x14, 0x18), callees={0x00610960: (1, "thiscall", "throw")}),
@@ -2176,9 +2176,9 @@ SPECS += [
     Spec("DirectX_CGameDrawThread_OnExit", 0x005b6670, "thiscall", [], presets=gdt_thread, eax_mask=0,
          virtuals={0x20: 0, 0x0: 1}, virtual_effects={0x20: gdt_clear_drawer},
          callees={0x005b6470: (0, "thiscall", "probe")}),
-    Spec("DirectX_CGameDrawThread_Step", 0x005b66a0, "thiscall", [], presets=gdt_thread, virtuals={0x34: 1},
+    Spec("DirectX_CGameDrawThread_Step", 0x005b66a0, "thiscall", [], presets=gdt_thread, virtuals={0x34: 1}, eax_mask=0,
          exempt_blocks=(0x5b66ee, 0x5b66f5, 0x5b66fb)),  # catch (CAppNotActiveException*) (see above)
-    Spec("DirectX_CGameDrawThread_OnActivate", 0x005b6710, "thiscall", [anything], eax_mask=0xFF),
+    Spec("DirectX_CGameDrawThread_OnActivate", 0x005b6710, "thiscall", [anything], eax_mask=0),
 ]
 
 
