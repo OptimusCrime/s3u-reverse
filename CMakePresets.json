@@ -23,6 +23,42 @@
       "architecture": "x64",
       "binaryDir": "${sourceDir}/build/x64",
       "cacheVariables": { "S3RE_DIRECT_CALLS": "ON" }
+    },
+    {
+      "name": "linux",
+      "displayName": "Linux, the portable program (docs/portable_plan.md)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux",
+      "cacheVariables": {
+        "S3RE_PORTABLE": "ON",
+        "S3RE_DIRECT_CALLS": "ON",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
+    },
+    {
+      "name": "macos",
+      "displayName": "macOS, the portable program (docs/portable_plan.md)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/macos",
+      "cacheVariables": {
+        "S3RE_PORTABLE": "ON",
+        "S3RE_DIRECT_CALLS": "ON",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      }
     }
   ],
   "buildPresets": [
@@ -45,6 +81,14 @@
       "name": "x64-release",
       "configurePreset": "x64",
       "configuration": "Release"
+    },
+    {
+      "name": "linux",
+      "configurePreset": "linux"
+    },
+    {
+      "name": "macos",
+      "configurePreset": "macos"
     }
   ]
 }

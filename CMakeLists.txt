@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(s3re LANGUAGES CXX ASM_MASM)
+project(s3re LANGUAGES C CXX)
+if(WIN32)
+    enable_language(ASM_MASM)
+elseif(NOT S3RE_PORTABLE)
+    message(FATAL_ERROR "Only the portable program builds here: cmake --preset linux or macos (docs/portable_plan.md)")
+endif()
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT S3RE_DIRECT_CALLS)
     message(FATAL_ERROR
@@ -32,7 +37,9 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(S3RE_GAME_DIR "${CMAKE_SOURCE_DIR}/Settlers3Ultimate" CACHE PATH
     "Default location of the original game installation (contains S3.EXE)")
 
-include(cmake/Detours.cmake)
+if(WIN32)
+    include(cmake/Detours.cmake)
+endif()
 include(cmake/StbVorbis.cmake)
 if(S3RE_PORTABLE)
     include(cmake/Sdl.cmake)

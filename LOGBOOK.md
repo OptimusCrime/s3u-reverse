@@ -30,8 +30,7 @@ build/portable/bin/s3re.exe` the portable one): one may break without the other.
 **Done before it:** the 64-bit build (`docs/64bit_plan.md`; only the direct build, `s3re.exe`, is 64-bit; the
 injected build, emulator specs and in-process tests stay 32-bit), multiplayer over our own network layer
 (`docs/network_layer.md`), films (`re/film_format.md`); the standalone program without S3.EXE's code or
-addresses (`docs/standalone_plan.md`); ordinary C++ (stage 4) but for about 63 functions, handled along
-the way (`tools/idiomatic.py`); whole-game coverage 92.45% (what is left without evidence, and why:
+addresses (`docs/standalone_plan.md`); ordinary C++ (stage 4), the last casts removed 2026-12-25 (`tools/idiomatic.py`); whole-game coverage 92.45% (what is left without evidence, and why:
 the archive, December, "Focus texts of December").
 
 **Standing decisions** (details in `CLAUDE.md` and the archive):
@@ -108,6 +107,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-25 (103): GOG's settings, the build files for Linux and macOS
+- The portable program reads GOG's `regs.cmd` at its first start; the serial goes to the game once and plain (GOG
+  stores it four times over, readable only with the `Seed` the game writes itself). The menu script passes without a question.
+- CMake presets `linux` and `macos` (clang, Ninja; `-fsigned-char`, `-ffp-contract=off`, `-fno-strict-aliasing`): written,
+  not yet run, they need WSL's Ubuntu.
+- `port/last-casts` merged: last casts; `test/same_stack.h` for the in-process tests that failed only in Release.
 
 ### 2026-12-25 (102): nothing depends on Windows' compiler
 

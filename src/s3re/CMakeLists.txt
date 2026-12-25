@@ -1049,6 +1049,10 @@ if(S3RE_PORTABLE)
     if(NOT WIN32)
         # The calling conventions and __forceinline in the game's declarations.
         target_compile_options(s3re PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h)
+        # As the compilers for Windows do it: memory may be read as another type, a plain char has a
+        # sign (ARM), and a * b + c is rounded twice (ARM has an instruction that rounds once, which
+        # would change the simulation).
+        target_compile_options(s3re PRIVATE -fno-strict-aliasing -fsigned-char -ffp-contract=off)
         return()
     endif()
     target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
