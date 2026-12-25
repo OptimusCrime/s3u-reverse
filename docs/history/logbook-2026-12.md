@@ -3,6 +3,25 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-24 (94): in-game pictures compared; fast mode in 64-bit
+
+- **`tools/check_screens.py`** (new; input script action `screen LABEL`): pictures of a
+  running game, original against ours, pixel by pixel. `tools/input_scripts/panels.txt`
+  opens every tab and page of the side panel (30 pictures), `screens.txt` the view (8).
+  32-bit: all identical, also with our own DirectDraw (`screens.txt`). 64-bit: identical
+  but for at most a few pixels of the minimap's edge, which depend on the number of frames
+  drawn (explained in the script).
+- **Found by it, 64-bit only:** the side panel read its numbers from the wrong place
+  (`PanelDrawer::Value` used our offset for the original's), so the settlers' shares were
+  wrong on the screen. The simulation checks cannot see such an error.
+- **Two mistakes of our own tooling:** the input script gave the draw thread data it had
+  not asked for, which overwrote frames: greyed-out pages and a crash, also in the
+  original; and `--fast` had no effect in 64-bit (32-bit offsets of the timer), so every
+  64-bit check until now ran at the game's normal speed.
+- 64-bit, wider: the recordings fullgame-20261124, fun8, random768 and scripted-seed127
+  (3000 ticks each) and the spells of the other three races are identical too.
+  `check_spells.py` leaves out the bytes PlayerLost / PlayerWon never write.
+
 ### 2026-12-24 (93): the 64-bit game runs and simulates like the original
 
 - **All 815 files compile in 64-bit**, no known cut address, no literal allocation size.

@@ -12,7 +12,7 @@ endif()
 # host as a legacy program and virtualizes its registry writes under HKLM
 # (VirtualStore), which the game's settings key needs (with asInvoker the
 # game's RegCreateKeyEx in Win32/Registry.cpp fails).
-add_executable(s3re_host host_main.cpp cd_audio.cpp cd_audio.h)
+add_executable(s3re_host host_main.cpp cd_audio.cpp cd_audio.h cd_audio_tracks.h cd_audio_tracks_windows.cpp)
 # winmm: the seven _INMM.dll imports that are plain winmm, and waveOut for
 # the CD music (cd_audio.cpp, decoded by stb_vorbis).
 target_link_libraries(s3re_host PRIVATE bcrypt winmm stb_vorbis)
@@ -26,7 +26,7 @@ add_dependencies(s3re_host s3re)
 # s3re_cdaudio_probe: one scenario of MCI cdaudio commands against GOG's
 # _INMM.dll or our device (cd_audio.cpp), printing results and
 # notifications for a line-by-line comparison.
-add_executable(s3re_cdaudio_probe cd_audio_probe.cpp cd_audio.cpp cd_audio.h)
+add_executable(s3re_cdaudio_probe cd_audio_probe.cpp cd_audio.cpp cd_audio.h cd_audio_tracks.h cd_audio_tracks_windows.cpp)
 target_link_libraries(s3re_cdaudio_probe PRIVATE winmm stb_vorbis)
 target_compile_definitions(s3re_cdaudio_probe PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_include_directories(s3re_cdaudio_probe PRIVATE ${CMAKE_SOURCE_DIR}/src)

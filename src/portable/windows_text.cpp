@@ -3,6 +3,7 @@
 // (docs/portable_plan.md).
 
 #include "objects.h"
+#include "platform/platform.h"
 
 #include <algorithm>
 #include <string>
@@ -147,9 +148,15 @@ const char* LocaleText(LCTYPE type) {
     case LOCALE_SGROUPING: return "3;0";
     case LOCALE_S1159: return "AM";
     case LOCALE_S2359: return "PM";
-    case LOCALE_SSHORTDATE: return "dd/MM/yyyy";
+    case LOCALE_SSHORTDATE: {
+        static const std::string pattern = platform::DatePattern();
+        return pattern.c_str();
+    }
     case LOCALE_SLONGDATE: return "dd MMMM yyyy";
-    case LOCALE_STIMEFORMAT: return "HH:mm:ss";
+    case LOCALE_STIMEFORMAT: {
+        static const std::string pattern = platform::TimePattern();
+        return pattern.c_str();
+    }
     case LOCALE_SENGLANGUAGE: return "English";
     case LOCALE_SENGCOUNTRY: return "United Kingdom";
     default: return nullptr;

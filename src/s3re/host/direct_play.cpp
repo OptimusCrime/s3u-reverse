@@ -26,10 +26,6 @@
 
 #include "host/direct_play.h"
 
-#include <winsock2.h>
-
-#include <ws2tcpip.h>
-
 #include <windows.h>
 
 #include <objbase.h>
@@ -54,8 +50,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "log.h"
-
-#pragma comment(lib, "ws2_32.lib")
+#include "platform/sockets.h"
 
 namespace s3re::host {
 
@@ -68,6 +63,8 @@ using game::framework::DirectPlayName;
 using game::framework::Guid;
 using game::framework::IUnknownVirtuals;
 using game::framework::SessionDescription;
+using platform::Socket;
+using Address = platform::NetAddress;
 using Clock = std::chrono::steady_clock;
 using std::chrono::milliseconds;
 
@@ -515,110 +512,6 @@ std::uint32_t PackMessage(const Message& message, void* buffer) {
     return packer.used();
 }
 
-// ---------------------------------------------------------------------------
-// Sockets
-// ---------------------------------------------------------------------------
-
-struct Address {
-    std::uint32_t ip = 0;  // network byte order, as Windows keeps it
-    std::uint16_t port = 0;
-
-    sockaddr_in Native() const {
-        sockaddr_in native{};
-        native.sin_family = AF_INET;
-        native.sin_addr.s_addr = ip;
-        native.sin_port = htons(port);
-        return native;
-    }
-    static Address From(const sockaddr_in& native) { return {native.sin_addr.s_addr, ntohs(native.sin_port)}; }
-    bool IsThisComputer() const { return (ntohl(ip) >> 24) == 127; }
-};
-
-// A socket, closed at the end.
-class Socket {
-public:
-    Socket() = default;
-    explicit Socket(SOCKET handle) : handle_(handle) {}
-    Socket(Socket&& other) noexcept : handle_(std::exchange(other.handle_, INVALID_SOCKET)) {}
-    Socket& operator=(Socket&& other) noexcept {
-        if (this != &other) {
-            Close();
-            handle_ = std::exchange(other.handle_, INVALID_SOCKET);
-        }
-        return *this;
-    }
-    ~Socket() { Close(); }
-    void Close() {
-        if (valid()) closesocket(handle_);
-        handle_ = INVALID_SOCKET;
-    }
-    bool valid() const { return handle_ != INVALID_SOCKET; }
-    SOCKET get() const { return handle_; }
-    void SetBlocking(bool blocking) const {
-        u_long nonBlocking = blocking ? 0 : 1;
-        ioctlsocket(handle_, FIONBIO, &nonBlocking);
-    }
-
-private:
-    SOCKET handle_ = INVALID_SOCKET;
-};
-
-bool WouldBlock() { return WSAGetLastError() == WSAEWOULDBLOCK; }
-
-// Bound to a port of its own (two programs never share one).
-bool BindTo(const Socket& socket, std::uint32_t ip, std::uint16_t port) {
-    const BOOL exclusive = TRUE;
-    setsockopt(socket.get(), SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&exclusive),
-               sizeof(exclusive));
-    const sockaddr_in address = Address{ip, port}.Native();
-    return bind(socket.get(), reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0;
-}
-
-std::uint16_t PortOf(const Socket& socket) {
-    sockaddr_in address{};
-    int size = sizeof(address);
-    getsockname(socket.get(), reinterpret_cast<sockaddr*>(&address), &size);
-    return ntohs(address.sin_port);
-}
-
-// A non-blocking TCP connection, or an invalid socket after `limit`.
-Socket ConnectTo(const Address& address, milliseconds limit) {
-    Socket socket(::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
-    if (!socket.valid()) return {};
-    socket.SetBlocking(false);
-    const sockaddr_in native = address.Native();
-    if (connect(socket.get(), reinterpret_cast<const sockaddr*>(&native), sizeof(native)) != 0) {
-        if (!WouldBlock()) return {};
-        fd_set writable;
-        fd_set failed;
-        FD_ZERO(&writable);
-        FD_ZERO(&failed);
-        FD_SET(socket.get(), &writable);
-        FD_SET(socket.get(), &failed);
-        timeval wait{static_cast<long>(limit.count() / 1000), static_cast<long>(limit.count() % 1000 * 1000)};
-        if (select(0, nullptr, &writable, &failed, &wait) <= 0 || !FD_ISSET(socket.get(), &writable)) return {};
-    }
-    return socket;
-}
-
-// The local network's broadcast addresses (one per network card).
-std::vector<std::uint32_t> BroadcastAddresses(const Socket& socket) {
-    std::vector<std::uint32_t> result{INADDR_BROADCAST};
-    INTERFACE_INFO cards[32];
-    DWORD bytes = 0;
-    if (WSAIoctl(socket.get(), SIO_GET_INTERFACE_LIST, nullptr, 0, cards, sizeof(cards), &bytes, nullptr, nullptr) != 0) {
-        return result;
-    }
-    for (DWORD i = 0; i < bytes / sizeof(INTERFACE_INFO); ++i) {
-        const u_long flags = cards[i].iiFlags;
-        if ((flags & IFF_UP) == 0 || (flags & IFF_LOOPBACK) != 0 || (flags & IFF_BROADCAST) == 0) continue;
-        const std::uint32_t ip = cards[i].iiAddress.AddressIn.sin_addr.s_addr;
-        const std::uint32_t mask = cards[i].iiNetmask.AddressIn.sin_addr.s_addr;
-        result.push_back(ip | ~mask);
-    }
-    return result;
-}
-
 // The connection to another computer of the session.
 struct Computer {
     std::uint32_t number = 0;  // 0: it has not said who it is yet
@@ -644,10 +537,9 @@ struct Computer {
     void Flush() {
         std::size_t done = 0;
         while (done < unsent.size()) {
-            const int size = static_cast<int>(std::min<std::size_t>(unsent.size() - done, 1u << 16));
-            const int sent = send(socket.get(), reinterpret_cast<const char*>(unsent.data() + done), size, 0);
+            const int sent = socket.Send(unsent.data() + done, unsent.size() - done);
             if (sent <= 0) {
-                if (!WouldBlock()) lost = true;
+                if (sent < 0) lost = true;
                 break;
             }
             done += static_cast<std::size_t>(sent);
@@ -659,13 +551,13 @@ struct Computer {
     void Fetch() {
         char buffer[16 * 1024];
         for (;;) {
-            const int got = recv(socket.get(), buffer, sizeof(buffer), 0);
+            const int got = socket.Receive(buffer, sizeof(buffer));
             if (got > 0) {
                 received.insert(received.end(), buffer, buffer + got);
                 last_received = Clock::now();
                 continue;
             }
-            if (got == 0 || !WouldBlock()) lost = true;
+            if (got < 0) lost = true;
             return;
         }
     }
@@ -687,20 +579,6 @@ struct Computer {
         received.erase(received.begin(), first + static_cast<std::ptrdiff_t>(length));
         return true;
     }
-};
-
-// Winsock for as long as an object lives.
-struct Winsock {
-    Winsock() {
-        WSADATA data;
-        started = WSAStartup(MAKEWORD(2, 2), &data) == 0;
-    }
-    ~Winsock() {
-        if (started) WSACleanup();
-    }
-    Winsock(const Winsock&) = delete;
-    Winsock& operator=(const Winsock&) = delete;
-    bool started = false;
 };
 
 // ---------------------------------------------------------------------------
@@ -824,7 +702,7 @@ private:
         if (thread_.joinable()) thread_.join();
     }
 
-    std::uint32_t AnyAddress() const { return loopback_only_ ? htonl(INADDR_LOOPBACK) : INADDR_ANY; }
+    std::uint32_t AnyAddress() const { return loopback_only_ ? platform::kThisComputer : platform::kAnyComputer; }
     bool IsHost() const { return open_ && host_number_ == own_number_; }
 
     // (All below with mutex_ held.)
@@ -872,7 +750,7 @@ private:
 
     std::atomic<std::uint32_t> references_{1};
     const bool loopback_only_;
-    Winsock winsock_;
+    platform::Network network_;
     std::mutex mutex_;
     std::condition_variable changed_;
     std::thread thread_;
@@ -923,7 +801,7 @@ std::int32_t __stdcall OwnDirectPlay::EnumConnections(const Guid* /*application*
 
 std::int32_t __stdcall OwnDirectPlay::InitializeConnection(const void* connection, std::uint32_t /*flags*/) {
     if (connection == nullptr) return kInvalidParams;
-    if (!winsock_.started) return kUnavailable;
+    if (!network_.started) return kUnavailable;
     const std::lock_guard lock(mutex_);
     if (connected_) return kAlreadyInitialized;
     const auto* at = static_cast<const std::uint8_t*>(connection);
@@ -976,32 +854,20 @@ std::int32_t __stdcall OwnDirectPlay::GetCaps(void* caps, std::uint32_t /*flags*
 
 void OwnDirectPlay::SendSearch() {
     if (!search_socket_.valid()) {
-        Socket socket(::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
-        if (!socket.valid() || !BindTo(socket, AnyAddress(), 0)) return;
-        socket.SetBlocking(false);
-        const BOOL allow = TRUE;
-        setsockopt(socket.get(), SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&allow), sizeof(allow));
+        Socket socket = Socket::Udp();
+        if (!socket.valid() || !socket.Bind({AnyAddress(), 0})) return;
+        socket.AllowBroadcast();
         search_socket_ = std::move(socket);
     }
     if (search_targets_.empty()) {
         std::vector<std::uint32_t> computers;
         if (loopback_only_) {
-            computers = {htonl(INADDR_LOOPBACK)};
+            computers = {platform::kThisComputer};
         } else if (search_host_.empty()) {
-            computers = BroadcastAddresses(search_socket_);
-            computers.push_back(htonl(INADDR_LOOPBACK));
+            computers = platform::BroadcastAddresses(search_socket_);
+            computers.push_back(platform::kThisComputer);
         } else {
-            addrinfo hints{};
-            hints.ai_family = AF_INET;
-            addrinfo* first = nullptr;
-            if (getaddrinfo(search_host_.c_str(), nullptr, &hints, &first) == 0) {
-                for (const addrinfo* i = first; i != nullptr; i = i->ai_next) {
-                    sockaddr_in native{};
-                    std::memcpy(&native, i->ai_addr, sizeof(native));
-                    computers.push_back(native.sin_addr.s_addr);
-                }
-                freeaddrinfo(first);
-            }
+            computers = platform::AddressesOf(search_host_);
         }
         for (const std::uint32_t computer : computers) {
             for (const std::uint16_t port : kSearchPorts) search_targets_.push_back({computer, port});
@@ -1014,9 +880,7 @@ void OwnDirectPlay::SendSearch() {
     packet.Id(search_application_);
     packet.Text(search_password_);
     for (const Address& target : search_targets_) {
-        const sockaddr_in native = target.Native();
-        sendto(search_socket_.get(), reinterpret_cast<const char*>(packet.bytes().data()),
-               static_cast<int>(packet.bytes().size()), 0, reinterpret_cast<const sockaddr*>(&native), sizeof(native));
+        search_socket_.SendTo(target, packet.bytes().data(), packet.bytes().size());
     }
     last_search_ = Clock::now();
 }
@@ -1027,14 +891,9 @@ void OwnDirectPlay::SendSearch() {
 void OwnDirectPlay::AnswerSearch() {
     for (;;) {
         std::uint8_t buffer[kMaxPacket];
-        sockaddr_in sender{};
-        int senderSize = sizeof(sender);
-        const int got = recvfrom(search_listener_.get(), reinterpret_cast<char*>(buffer), sizeof(buffer), 0,
-                                 reinterpret_cast<sockaddr*>(&sender), &senderSize);
-        if (got < 0) {
-            if (WSAGetLastError() == WSAECONNRESET) continue;  // an earlier answer found nobody
-            return;
-        }
+        Address sender;
+        const int got = search_listener_.ReceiveFrom(&sender, buffer, sizeof(buffer));
+        if (got < 0) return;
         Reader in(buffer, static_cast<std::size_t>(got));
         if (in.U32() != kProtocol || in.U8() != static_cast<std::uint8_t>(Packet::kSearch)) continue;
         const std::uint32_t number = in.U32();
@@ -1048,7 +907,7 @@ void OwnDirectPlay::AnswerSearch() {
         packet.U32(kProtocol);
         packet.U8(static_cast<std::uint32_t>(Packet::kSessionFound));
         packet.U32(number);
-        packet.U16(PortOf(listener_));
+        packet.U16(listener_.Port());
         packet.U8(matches ? 1 : 0);
         session_.desc.current_players = static_cast<std::uint32_t>(players_.size());
         session_.Write(&packet);
@@ -1058,27 +917,21 @@ void OwnDirectPlay::AnswerSearch() {
             packet.Text(player.short_name);
             packet.Text(player.long_name);
         }
-        sendto(search_listener_.get(), reinterpret_cast<const char*>(packet.bytes().data()),
-               static_cast<int>(packet.bytes().size()), 0, reinterpret_cast<const sockaddr*>(&sender), sizeof(sender));
+        search_listener_.SendTo(sender, packet.bytes().data(), packet.bytes().size());
     }
 }
 
 void OwnDirectPlay::ReadSearchAnswers() {
     for (;;) {
         std::uint8_t buffer[kMaxPacket];
-        sockaddr_in sender{};
-        int senderSize = sizeof(sender);
-        const int got = recvfrom(search_socket_.get(), reinterpret_cast<char*>(buffer), sizeof(buffer), 0,
-                                 reinterpret_cast<sockaddr*>(&sender), &senderSize);
-        if (got < 0) {
-            if (WSAGetLastError() == WSAECONNRESET) continue;  // nobody listens at one of the addresses
-            return;
-        }
+        Address sender;
+        const int got = search_socket_.ReceiveFrom(&sender, buffer, sizeof(buffer));
+        if (got < 0) return;
         Reader in(buffer, static_cast<std::size_t>(got));
         if (in.U32() != kProtocol || in.U8() != static_cast<std::uint8_t>(Packet::kSessionFound)) continue;
         if (in.U32() != search_number_) continue;
         Found found;
-        found.host = {sender.sin_addr.s_addr, in.U16()};
+        found.host = {sender.ip, in.U16()};
         found.password_matches = in.U8() != 0;
         found.session.Read(&in);
         const std::uint32_t count = in.U32();
@@ -1179,12 +1032,11 @@ std::int32_t __stdcall OwnDirectPlay::EnumSessions(const SessionDescription* des
 
 bool OwnDirectPlay::ListenForComputers() {
     for (std::uint32_t i = 0; i <= kGamePortCount; ++i) {
-        Socket socket(::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+        Socket socket = Socket::Tcp();
         const std::uint32_t port = i < kGamePortCount ? kFirstGamePort + i : 0;
         if (!socket.valid()) return false;
-        if (!BindTo(socket, AnyAddress(), static_cast<std::uint16_t>(port))) continue;
-        if (listen(socket.get(), SOMAXCONN) != 0) continue;
-        socket.SetBlocking(false);
+        if (!socket.Bind({AnyAddress(), static_cast<std::uint16_t>(port)})) continue;
+        if (!socket.Listen()) continue;
         listener_ = std::move(socket);
         return true;
     }
@@ -1193,9 +1045,8 @@ bool OwnDirectPlay::ListenForComputers() {
 
 void OwnDirectPlay::ListenForSearches() {
     for (const std::uint16_t port : kSearchPorts) {
-        Socket socket(::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP));
-        if (!socket.valid() || !BindTo(socket, AnyAddress(), port)) continue;
-        socket.SetBlocking(false);
+        Socket socket = Socket::Udp();
+        if (!socket.valid() || !socket.Bind({AnyAddress(), port})) continue;
         search_listener_ = std::move(socket);
         return;
     }
@@ -1219,7 +1070,7 @@ std::int32_t __stdcall OwnDirectPlay::Open(SessionDescription* description, std:
     searching_ = false;
     ListenForSearches();
     StartThread();
-    S3RE_LOG("network: session \"%s\" opened (TCP port %u)", session_.name.c_str(), PortOf(listener_));
+    S3RE_LOG("network: session \"%s\" opened (TCP port %u)", session_.name.c_str(), listener_.Port());
     return kOk;
 }
 
@@ -1251,9 +1102,9 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
     request.Id(wanted.desc.instance);
     request.Id(wanted.desc.application);
     request.Text(wanted.password);
-    request.U16(PortOf(listener_));
+    request.U16(listener_.Port());
     lock->unlock();
-    host.socket = ConnectTo(hostAddress, kConnectTime);
+    host.socket = platform::ConnectTo(hostAddress, static_cast<int>(kConnectTime.count()));
     if (host.socket.valid()) {
         host.Send(Frame::kJoin, request);
         const auto end = Clock::now() + kConnectTime;
@@ -1297,14 +1148,14 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
         hello.U32(kProtocol);
         hello.Id(session.desc.instance);
         hello.U32(ownNumber);
-        hello.U16(PortOf(listener_));
+        hello.U16(listener_.Port());
         computers.push_back(std::move(host));
         for (const Other& other : others) {
             if (static_cast<std::int32_t>(result) != kOk) break;
             Computer computer;
             computer.number = other.number;
             computer.address = other.address;
-            computer.socket = ConnectTo(other.address, kConnectTime);
+            computer.socket = platform::ConnectTo(other.address, static_cast<int>(kConnectTime.count()));
             if (!computer.socket.valid()) {
                 S3RE_LOG("network: computer %u of the session can't be reached", other.number);
                 result = static_cast<std::uint32_t>(kNoConnection);
@@ -1327,9 +1178,6 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
     last_number_ = ownNumber;
     host_number_ = computers.front().number;
     for (Computer& computer : computers) {
-        const BOOL noDelay = TRUE;
-        setsockopt(computer.socket.get(), IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&noDelay),
-                   sizeof(noDelay));
         last_number_ = std::max(last_number_, computer.number);
         computers_.push_back(std::move(computer));
     }
@@ -1383,7 +1231,7 @@ std::int32_t __stdcall OwnDirectPlay::Close() {
             computer.Flush();
             if (!computer.unsent.empty()) std::this_thread::sleep_for(milliseconds(1));
         }
-        shutdown(computer.socket.get(), SD_SEND);
+        computer.socket.EndSending();
     }
     for (Computer& computer : leaving) {
         while (!computer.lost && Clock::now() < end) {
@@ -1851,29 +1699,22 @@ void OwnDirectPlay::DropLostComputers() {
 
 void OwnDirectPlay::Run() {
     while (!stop_) {
-        // What to wait for (the sockets may close meanwhile: select then
+        // What to wait for (the sockets may close meanwhile: the wait then
         // fails, and the next round has the new ones).
-        fd_set readable;
-        fd_set writable;
-        FD_ZERO(&readable);
-        FD_ZERO(&writable);
-        bool any = false;
+        std::vector<std::intptr_t> readable;
+        std::vector<std::intptr_t> writable;
         {
             const std::lock_guard lock(mutex_);
             for (const Socket* const socket : {&search_socket_, &listener_, &search_listener_}) {
-                if (!socket->valid()) continue;
-                FD_SET(socket->get(), &readable);
-                any = true;
+                if (socket->valid()) readable.push_back(socket->get());
             }
             for (const Computer& computer : computers_) {
-                FD_SET(computer.socket.get(), &readable);
-                if (!computer.unsent.empty()) FD_SET(computer.socket.get(), &writable);
-                any = true;
+                readable.push_back(computer.socket.get());
+                if (!computer.unsent.empty()) writable.push_back(computer.socket.get());
             }
         }
-        constexpr long kWaitMicroseconds = 10 * 1000;  // new sockets are noticed after this
-        timeval wait{0, kWaitMicroseconds};
-        if (!any || select(0, &readable, &writable, nullptr, &wait) < 0) {
+        constexpr int kWaitMilliseconds = 10;  // new sockets are noticed after this
+        if (!platform::WaitForSockets(readable, writable, kWaitMilliseconds)) {
             std::this_thread::sleep_for(milliseconds(5));
         }
 
@@ -1884,17 +1725,12 @@ void OwnDirectPlay::Run() {
         if (!open_) continue;
         if (search_listener_.valid()) AnswerSearch();
         for (;;) {
-            sockaddr_in from{};
-            int size = sizeof(from);
-            Socket socket(accept(listener_.get(), reinterpret_cast<sockaddr*>(&from), &size));
+            Address from;
+            Socket socket = listener_.Accept(&from);
             if (!socket.valid()) break;
-            socket.SetBlocking(false);
-            const BOOL noDelay = TRUE;
-            setsockopt(socket.get(), IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&noDelay),
-                       sizeof(noDelay));
             Computer computer;
             computer.socket = std::move(socket);
-            computer.address = Address::From(from);
+            computer.address = from;
             computers_.push_back(std::move(computer));
         }
         for (Computer& computer : computers_) {

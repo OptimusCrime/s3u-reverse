@@ -361,6 +361,35 @@ constexpr DWORD REG_OPENED_EXISTING_KEY = 2;
 constexpr UINT WM_CREATE = 0x0001;
 constexpr UINT WM_DESTROY = 0x0002;
 constexpr UINT WM_CLOSE = 0x0010;
+constexpr UINT WM_KEYDOWN = 0x0100;
+constexpr UINT WM_KEYUP = 0x0101;
+constexpr UINT WM_CHAR = 0x0102;
+constexpr UINT WM_MOUSEMOVE = 0x0200;
+constexpr UINT WM_LBUTTONDOWN = 0x0201;
+constexpr UINT WM_LBUTTONUP = 0x0202;
+constexpr UINT WM_LBUTTONDBLCLK = 0x0203;
+constexpr UINT WM_RBUTTONDOWN = 0x0204;
+constexpr UINT WM_RBUTTONUP = 0x0205;
+constexpr UINT MK_LBUTTON = 1;
+constexpr UINT MK_RBUTTON = 2;
+constexpr int VK_BACK = 8;
+constexpr int VK_TAB = 9;
+constexpr int VK_RETURN = 13;
+constexpr int VK_SHIFT = 16;
+constexpr int VK_CONTROL = 17;
+constexpr int VK_MENU = 18;
+constexpr int VK_ESCAPE = 27;
+constexpr int VK_SPACE = 32;
+constexpr int VK_END = 35;
+constexpr int VK_HOME = 36;
+constexpr int VK_LEFT = 37;
+constexpr int VK_UP = 38;
+constexpr int VK_RIGHT = 39;
+constexpr int VK_DOWN = 40;
+constexpr int VK_DELETE = 46;
+constexpr int VK_ADD = 107;
+constexpr int VK_SUBTRACT = 109;
+constexpr int VK_F1 = 112;
 constexpr UINT PM_NOREMOVE = 0;
 constexpr UINT MB_OK = 0;
 constexpr UINT MB_ICONHAND = 0x10;
@@ -410,6 +439,36 @@ struct PAINTSTRUCT {
     BOOL fRestore;
     BOOL fIncUpdate;
     BYTE rgbReserved[32];
+};
+
+// Bitmaps.
+constexpr UINT DIB_RGB_COLORS = 0;
+constexpr DWORD BI_BITFIELDS = 3;
+struct BITMAPINFOHEADER {
+    DWORD biSize;
+    LONG biWidth;
+    LONG biHeight;
+    WORD biPlanes;
+    WORD biBitCount;
+    DWORD biCompression;
+    DWORD biSizeImage;
+    LONG biXPelsPerMeter;
+    LONG biYPelsPerMeter;
+    DWORD biClrUsed;
+    DWORD biClrImportant;
+};
+#pragma pack(push, 2)
+struct BITMAPFILEHEADER {
+    WORD bfType;
+    DWORD bfSize;
+    WORD bfReserved1;
+    WORD bfReserved2;
+    DWORD bfOffBits;
+};
+#pragma pack(pop)
+struct BITMAPINFO {
+    BITMAPINFOHEADER bmiHeader;
+    DWORD bmiColors[1];
 };
 
 // Drawing texts (GDI).

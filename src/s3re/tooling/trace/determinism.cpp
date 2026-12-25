@@ -5,6 +5,7 @@
 #include "game/world.h"
 #include "log.h"
 #include "msvc6/vtable_tables.h"
+#include "tooling/shutdown.h"
 
 #include <windows.h>
 
@@ -559,7 +560,8 @@ bool DeterminismEnabled() {
 }
 
 void OnLogicStep(const void* logicThread) {
-    if (!DeterminismEnabled() || logicThread == nullptr) {
+    // (After the end of a run: steps until the window closes would start a new file.)
+    if (!DeterminismEnabled() || logicThread == nullptr || tooling::ShutdownRequested()) {
         return;
     }
     ++g_stepsSeen;

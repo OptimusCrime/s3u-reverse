@@ -26,13 +26,12 @@
 //   track; other items give MCIERR_UNSUPPORTED_FUNCTION (the game asks only
 //   for the number of tracks, and treats that error as "no CD").
 //
-// Audio goes out through waveOut (one stream, 16-bit PCM in the file's rate
-// and channels), decoded by stb_vorbis on a player thread.
+// The files and the sound itself: cd_audio_tracks.h (Windows:
+// cd_audio_tracks_windows.cpp; the portable program: portable/cd_audio_tracks.cpp).
 
 #include "host/cd_audio.h"
 
-#define STB_VORBIS_HEADER_ONLY
-#include <stb_vorbis.c>
+#include "host/cd_audio_tracks.h"
 
 #include <atomic>
 #include <cstdarg>
@@ -40,35 +39,16 @@
 #include <cstdio>
 #include <mutex>
 #include <thread>
-#include <vector>
 
 namespace s3re::host_exe {
 
 namespace {
 
-// The device id GOG's _INMM.dll gives the cdaudio device (seen in its log,
-// 2026-12-12). It matters: CCDAudio's window procedure forwards
-// MM_MCINOTIFY with wParam and lParam swapped (win32_cdaudio_proc.cpp), so
-// CSiedlerMainWindow::OnMciNotify takes the device id's low byte as the
-// notify flags, and only 1 (MCI_NOTIFY_SUCCESSFUL) starts the next track.
-// With id 0xcda the game never played a second track.
-constexpr MCIDEVICEID kDeviceId = 257;
-constexpr int kMaxTracks = 99;
-constexpr int kBuffers = 4;
-constexpr int kBufferFrames = 8192;  // per buffer (about 0.19 s at 44.1 kHz)
-
-std::wstring g_musicDir;
 LogFn g_log = nullptr;
-SendCommandFn g_loggedTarget = nullptr;
 
-// winmm's own mciSendCommandA, for every other device.
-SendCommandFn WinmmSendCommand() {
-    static const auto function = reinterpret_cast<SendCommandFn>(
-        GetProcAddress(LoadLibraryW(L"winmm.dll"), "mciSendCommandA"));
-    return function;
-}
+}  // namespace
 
-void Logf(const char* format, ...) {
+void CdAudioLog(const char* format, ...) {
     if (g_log == nullptr) {
         return;
     }
@@ -80,11 +60,18 @@ void Logf(const char* format, ...) {
     g_log("%s", text);
 }
 
-std::wstring TrackPath(int track) {
-    wchar_t name[32];
-    std::swprintf(name, 32, L"\\Track%02d.ogg", track);
-    return g_musicDir + name;
-}
+namespace {
+
+// The device id GOG's _INMM.dll gives the cdaudio device (seen in its log,
+// 2026-12-12). It matters: CCDAudio's window procedure forwards
+// MM_MCINOTIFY with wParam and lParam swapped (win32_cdaudio_proc.cpp), so
+// CSiedlerMainWindow::OnMciNotify takes the device id's low byte as the
+// notify flags, and only 1 (MCI_NOTIFY_SUCCESSFUL) starts the next track.
+// With id 0xcda the game never played a second track.
+constexpr MCIDEVICEID kDeviceId = 257;
+constexpr int kMaxTracks = 99;
+
+SendCommandFn g_loggedTarget = nullptr;
 
 struct Device {
     std::mutex mutex;
@@ -110,7 +97,7 @@ void PostNotify(HWND window, WPARAM flags) {
     if (window != nullptr) {
         PostMessageA(window, MM_MCINOTIFY, flags, kDeviceId);
     }
-    Logf("cdaudio: notify %s to %p",
+    CdAudioLog("cdaudio: notify %s to %p",
          flags == MCI_NOTIFY_SUCCESSFUL   ? "successful"
          : flags == MCI_NOTIFY_SUPERSEDED ? "superseded"
          : flags == MCI_NOTIFY_ABORTED    ? "aborted"
@@ -139,85 +126,12 @@ void StopPlayer(Device& d) {
     d.playing = false;
 }
 
-// Plays one file to its end or until `stop`; false when stopped.
-bool PlayFile(Device& d, int track) {
-    int error = 0;
-    const std::wstring path = TrackPath(track);
-    char narrow[MAX_PATH * 2];
-    WideCharToMultiByte(CP_ACP, 0, path.c_str(), -1, narrow, sizeof(narrow), nullptr, nullptr);
-    stb_vorbis* vorbis = stb_vorbis_open_filename(narrow, &error, nullptr);
-    if (vorbis == nullptr) {
-        Logf("cdaudio: track %d: no file (%ls)", track, path.c_str());
-        return !d.stop;
-    }
-    const stb_vorbis_info info = stb_vorbis_get_info(vorbis);
-    WAVEFORMATEX format = {};
-    format.wFormatTag = WAVE_FORMAT_PCM;
-    format.nChannels = static_cast<WORD>(info.channels);
-    format.nSamplesPerSec = info.sample_rate;
-    format.wBitsPerSample = 16;
-    format.nBlockAlign = static_cast<WORD>(format.nChannels * 2);
-    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
-    HANDLE done = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    HWAVEOUT out = nullptr;
-    if (waveOutOpen(&out, WAVE_MAPPER, &format, reinterpret_cast<DWORD_PTR>(done), 0, CALLBACK_EVENT) !=
-        MMSYSERR_NOERROR) {
-        Logf("cdaudio: track %d: waveOutOpen failed", track);
-        stb_vorbis_close(vorbis);
-        CloseHandle(done);
-        return !d.stop;
-    }
-    Logf("cdaudio: track %d playing (%u Hz, %d channel(s))", track, info.sample_rate, info.channels);
-    std::vector<std::vector<short>> data(kBuffers, std::vector<short>(kBufferFrames * info.channels));
-    WAVEHDR headers[kBuffers] = {};
-    bool queued[kBuffers] = {};
-    bool ended = false;
-    while (!d.stop) {
-        int active = 0;
-        for (int i = 0; i < kBuffers; ++i) {
-            if (queued[i] && (headers[i].dwFlags & WHDR_DONE) != 0) {
-                waveOutUnprepareHeader(out, &headers[i], sizeof(WAVEHDR));
-                queued[i] = false;
-            }
-            if (!queued[i] && !ended) {
-                const int frames = stb_vorbis_get_samples_short_interleaved(
-                    vorbis, info.channels, data[i].data(), kBufferFrames * info.channels);
-                if (frames <= 0) {
-                    ended = true;
-                } else {
-                    headers[i] = {};
-                    headers[i].lpData = reinterpret_cast<LPSTR>(data[i].data());
-                    headers[i].dwBufferLength = static_cast<DWORD>(frames * info.channels * sizeof(short));
-                    waveOutPrepareHeader(out, &headers[i], sizeof(WAVEHDR));
-                    waveOutWrite(out, &headers[i], sizeof(WAVEHDR));
-                    queued[i] = true;
-                }
-            }
-            active += queued[i] ? 1 : 0;
-        }
-        if (ended && active == 0) {
-            break;
-        }
-        WaitForSingleObject(done, 50);
-    }
-    waveOutReset(out);
-    for (int i = 0; i < kBuffers; ++i) {
-        if (queued[i]) {
-            waveOutUnprepareHeader(out, &headers[i], sizeof(WAVEHDR));
-        }
-    }
-    waveOutClose(out);
-    stb_vorbis_close(vorbis);
-    CloseHandle(done);
-    return !d.stop;
-}
-
 void PlayerThread(int from, int to) {
     Device& d = TheDevice();
     bool finished = true;
     for (int track = from; track < to; ++track) {
         d.currentTrack = track;
-        if (!PlayFile(d, track)) {
+        if (!PlayTrack(track, d.stop)) {
             finished = false;
             break;
         }
@@ -234,7 +148,7 @@ void PlayerThread(int from, int to) {
 int CountTracks() {
     int count = 0;
     for (int track = 1; track <= kMaxTracks; ++track) {
-        if (GetFileAttributesW(TrackPath(track).c_str()) != INVALID_FILE_ATTRIBUTES) {
+        if (TrackExists(track)) {
             count = track;
         }
     }
@@ -262,7 +176,7 @@ MCIERROR Open(DWORD_PTR flags, MCI_OPEN_PARMSA* p) {
         d.currentTrack = 1;
     }
     if (d.trackCount == 0) {
-        Logf("cdaudio: open: no tracks in %ls", g_musicDir.c_str());
+        CdAudioLog("cdaudio: open: no tracks");
         return MCIERR_DEVICE_NOT_READY;
     }
     ++d.openCount;
@@ -355,7 +269,7 @@ MCIERROR Status(DWORD_PTR flags, MCI_STATUS_PARMS* p) {
 }  // namespace
 
 void CdAudioSetup(const std::wstring& gameDir, LogFn log) {
-    g_musicDir = gameDir + L"\\MUSIC";
+    SetGameFolder(gameDir);
     g_log = log;
 }
 
@@ -366,10 +280,10 @@ MCIERROR WINAPI CdAudioSendCommand(MCIDEVICEID device, UINT message, DWORD_PTR f
         if (p != nullptr && byName && p->lpstrDeviceType != nullptr && _stricmp(p->lpstrDeviceType, "cdaudio") == 0) {
             return Open(flags, p);
         }
-        return WinmmSendCommand()(device, message, flags, parameters);
+        return OtherDevice(device, message, flags, parameters);
     }
     if (device != kDeviceId) {
-        return WinmmSendCommand()(device, message, flags, parameters);
+        return OtherDevice(device, message, flags, parameters);
     }
     switch (message) {
     case MCI_PLAY:
@@ -426,7 +340,7 @@ MCIERROR WINAPI CdAudioLoggedSendCommand(MCIDEVICEID device, UINT message, DWORD
                           static_cast<unsigned long>(reinterpret_cast<const MCI_STATUS_PARMS*>(parameters)->dwReturn));
         }
     }
-    Logf("mci: device %u message 0x%x flags 0x%lx%s: result 0x%lx%s (%lu ms)", device, message,
+    CdAudioLog("mci: device %u message 0x%x flags 0x%lx%s: result 0x%lx%s (%lu ms)", device, message,
          static_cast<unsigned long>(flags), details, static_cast<unsigned long>(result), returned,
          static_cast<unsigned long>(GetTickCount() - start));
     return result;

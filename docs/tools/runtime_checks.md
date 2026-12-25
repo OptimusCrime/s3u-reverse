@@ -700,6 +700,9 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   terrain and the side panel drawn anew: otherwise the picture depends on what was drawn
   when (terrain transitions, the panel's numbers). Move the mouse off the panel
   in the tick of a click: when a tooltip appears depends on the real time.
+  `--portable [PROGRAM]` compares the portable program (`docs/portable_plan.md`) instead: it is
+  started directly, its settings are a file in the pictures' folder, its options the same
+  environment variables as everywhere (`S3RE_WINDOWED=1`, `S3RE_MENU_SCRIPT`, ...).
 - **Menu script `cancels`** (`check_menus.py --scripts cancels --seconds
   120`; coverage round 2026-12-14): the single-player dialogs' Cancel
   buttons: the map selection's (back to the main menu: the setup dialog

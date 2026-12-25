@@ -2,7 +2,7 @@
 
 Phase 2 of the project. Starts from the 64-bit direct build (`docs/64bit_plan.md`), the only
 one that can leave Windows: it uses none of S3.EXE's addresses or code.
-**Survey and order: 2026-12-25. Steps 1 and 2 are done on Windows; building them on another system is not tried yet.**
+**Survey and order: 2026-12-25. Steps 1 and 2 are done on Windows, step 3 runs there; building on another system is not tried yet.**
 
 ## What is there already
 
@@ -11,8 +11,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   layer replaces entries of that table; the game code stays.
 - **Half of DirectX is ours in 64-bit:** DirectDraw (`host/display.cpp`), DirectPlay
   (`host/direct_play.cpp`, `docs/network_layer.md`; sockets, nearly the same on macOS) and
-  the CD audio (`src/host/cd_audio.h`). DirectSound is ours when asked for (step 3); DirectInput is
-  still Windows'.
+  the CD audio (`src/host/cd_audio.h`). DirectSound is ours when asked for (step 3).
 - **clang builds the whole program** (still for Windows): `python tools/build_clang.py`, two
   minutes, `build/x64-clang/bin/s3re.exe`. (`x64_survey.py --clang` only compiles.)
 - **Exceptions are standard C++ in the 64-bit build.** `S3RE_TRY` / `S3RE_FINALLY`
@@ -30,9 +29,9 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   the game compiled and linked without any Windows header or library function; what is left of
   Windows in it is what Microsoft's C and C++ library use. `src/portable/*.cpp` are the functions of our
   `windows.h`: files, events, threads and timers with the C++ library, texts in code page 1252,
-  the registry as a text file (`s3re_settings.txt`), the crash report left out. What has no
-  replacement (windows, GDI, sound: `windows_not_provided.cpp`) ends the program with the function's
-  name, so nothing is skipped unseen. It reads the user's S3.EXE as data itself (checksum
+  the registry as a text file (`s3re_settings.txt`), windows and messages, GDI texts, the mouse of
+  DirectInput; the crash report is left out. What has no replacement (`windows_not_provided.cpp`)
+  ends the program with the function's name, so nothing is skipped unseen. It reads the user's S3.EXE as data itself (checksum
   checked); no launcher, no data file. An exception nobody takes is written to `s3re.log` with the game's
   own error text; `S3RE_PORTABLE_TRACE=1` adds files, waits, settings and the game's debug texts.
 - **The simulation runs alone**, without window, threads, drawing or sound
@@ -60,22 +59,40 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
    138,402 ticks in 48 s. Left for another system: `-fshort-wchar`, a `_WIN64` define,
    Microsoft's own C library names (`fopen_s`, `sscanf_s`, `_spawnv`, `<io.h>`, `<process.h>`), and
    paths with backslashes given to `fopen` directly.
-3. **The platform table on SDL** (window, input, sound, timers, files, threads), first
-   on Windows next to the real one, compared with `check_screens.py` and the menu checks.
-   What is missing is the list in `src/portable/windows_not_provided.cpp`, 66 functions:
-   - **window and messages** (about 30): one window, its class and procedure, a message queue per
-     thread, cursor and `MessageBox`: on SDL's window and events;
-   - **GDI** (about 30, mostly in `graphics/text_surface.cpp`, `ui/ui_text_draws.cpp`,
-     `ui/ui_edit_text.cpp`, `ui/credits_*.cpp`): the game's texts are drawn with Windows' fonts,
-     so it needs a font renderer and a font; the same pixels as Windows are not to be expected
-     there, everything else can stay identical;
-   - a few others: `mciSendString` (videos), UUID texts, starting a browser.
+3. **Window, input, sound, texts, network** (2026-12-25: runs on Windows, compared below).
+   The system itself is behind one small interface, `src/platform/platform.h` (a window with a
+   picture in it, its events, the pointer, one sound output, the shapes of a font's letters, a message
+   box) and `src/platform/sockets.h`. `platform_windows.cpp` is its only implementation so far;
+   another system gets its own file there, with SDL or without. Above it, in `src/portable/`:
+   - `windows_window.cpp`: window classes, a message queue per thread, events to messages,
+     cursors; "the screen" the game sees is the picture in the window;
+   - `windows_drawing.cpp`: memory bitmaps, fonts, `DrawTextA` with Windows' rules for lines and
+     spaces. `portable_drawing_check.exe` (built with the program) compares it with the real GDI:
+     random texts, fonts and formats, every pixel; 9 of 12,000 differ (words wider than their
+     rectangle). The letters' shapes come from the system's font, so another system without these
+     fonts will look different in the texts, and only there;
+   - `direct_input.cpp` (mouse), `libraries.cpp` (DirectX looked up by name), DirectDraw
+     (`host/display.cpp`) with its way to the screen in `display_screen.cpp`; DirectSound is
+     `host/sound_mixer.cpp`; the CD music `host/cd_audio.cpp` with `cd_audio_tracks.cpp`;
+     DirectPlay is `host/direct_play.cpp`, the same as on Windows.
 
-   DirectDraw is ours already (`host/display.cpp`; its way to the screen is Windows'). **DirectSound
-   too: `host/sound_mixer.cpp`** (2026-12-25), without any Windows function; on Windows it plays
-   through `host/sound_output.cpp` and only with `S3RE_OWN_SOUND=1` (`S3RE_SOUND_DUMP=file.wav` also
-   writes what it plays). The test `OwnDirectSound_MatchesWindows` compares every call's result with
-   Windows' DirectSound. DirectInput (the mouse's movement) is still to be done.
+   Left: videos (they "end" at once), starting a browser, `RaiseException`.
+
+   **Compared with the original (2026-12-25):** the main menu and the savegame dialog are the same
+   pixel for pixel, and a savegame loaded through the menus simulates identically. In-game pictures:
+   `python tools/check_screens.py --portable ...` (see `docs/tools/runtime_checks.md`).
+   **Not compared:** what comes after "single player" and the campaigns. The game asks for the
+   serial number there, which this program's own settings file doesn't have; nothing works around that.
+
+   On Windows the ordinary program uses the same sound mixer with `S3RE_OWN_SOUND=1`
+   (`S3RE_SOUND_DUMP=file.wav` also writes what it plays); `OwnDirectSound_MatchesWindows` compares
+   every call's result with Windows' DirectSound.
+   **What still ties the portable program to Microsoft's compiler or C library** (counted
+   2026-12-25, 824 files): `__declspec` (36 files) and `__assume` (26), which a macro can answer;
+   `_AddressOfReturnAddress` / `_ReturnAddress` (14, mostly for the 32-bit frames); `__try` (6);
+   file functions in `msvc6/host_crt_stdio.cpp`, `host_crt_streambuf.cpp`, `host_crt_files.cpp`
+   (`fopen_s` with backslashes and text mode, `_read`/`_write`, `_spawnv`) and `_beginthreadex` in
+   `host_crt_threads.cpp`; single uses of `localtime_s`, `sscanf_s`, `_stat64`, `__cpuid`.
 4. **macOS:** compiler and packaging; needs a Mac.
 
 Steps 1 to 3 can be done and checked on the Windows machine. For step 2 on another system

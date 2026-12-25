@@ -16,7 +16,6 @@
 #include <typeinfo>
 
 namespace s3re::portable {
-namespace {
 
 // (Never destroyed: threads may still wait when the program ends.)
 std::mutex& Lock() {
@@ -27,6 +26,8 @@ std::condition_variable& Changed() {
     static auto* const changed = new std::condition_variable;
     return *changed;
 }
+
+namespace {
 
 struct Event : Object {
     bool manual = false;
@@ -227,8 +228,17 @@ DWORD WaitForSingleObject(HANDLE handle, DWORD milliseconds) {
 }
 
 DWORD WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD milliseconds) {
+    if (count == 0) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return WAIT_FAILED;
+    }
+    return WaitForObjectsOr(count, handles, all, milliseconds, nullptr);
+}
+
+DWORD s3re::portable::WaitForObjectsOr(DWORD count, const HANDLE* handles, BOOL all, DWORD milliseconds,
+                                       const std::function<bool()>& other) {
     constexpr DWORD kMostObjects = 64;
-    if (count == 0 || count > kMostObjects) {
+    if (count > kMostObjects) {
         SetLastError(ERROR_INVALID_PARAMETER);
         return WAIT_FAILED;
     }
@@ -241,6 +251,10 @@ DWORD WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD
     }
     DWORD result = WAIT_TIMEOUT;
     const auto ready = [&] {
+        if (other && other()) {
+            result = WAIT_OBJECT_0 + count;
+            return true;
+        }
         if (all != FALSE) {
             for (DWORD k = 0; k < count; ++k) {
                 if (!objects[k]->Signalled()) {
@@ -273,7 +287,7 @@ DWORD WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD
     if (ready() || milliseconds == 0) {
         return result;
     }
-    if (Tracing()) {
+    if (Tracing() && !other) {
         S3RE_LOG("waiting for %u objects, the first %p (%s), %u ms", count, handles[0], typeid(*objects[0]).name(),
                  milliseconds);
     }

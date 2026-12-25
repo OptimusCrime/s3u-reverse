@@ -211,18 +211,6 @@ void GlobalMemoryStatus(void* status) {
     }
 }
 
-HMODULE LoadLibraryA(LPCSTR) {
-    SetLastError(126);  // ERROR_MOD_NOT_FOUND
-    return nullptr;
-}
-
-BOOL FreeLibrary(HMODULE) { return TRUE; }
-
-FARPROC GetProcAddress(HMODULE, LPCSTR) {
-    SetLastError(127);  // ERROR_PROC_NOT_FOUND
-    return nullptr;
-}
-
 void Sleep(DWORD milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }

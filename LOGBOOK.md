@@ -18,8 +18,8 @@ into main per batch. Plan, rules and tools: `docs/64bit_plan.md`; progress: the 
 of `docs/progress.html` (`docs/x64_progress.json`). Only the direct build (`s3re.exe`)
 becomes 64-bit; the injected build, emulator specs and in-process tests stay 32-bit.
 It simulates and looks like the original, multiplayer included. **Now: the steps towards
-macOS** (`docs/portable_plan.md`; step 1, clang, and step 2, the simulation without
-Windows' functions, done on Windows; not yet tried on another system).
+macOS** (`docs/portable_plan.md`; steps 1 to 3 run on Windows: the whole game without Windows'
+functions but for `src/platform/`; not yet tried on another system).
 
 **Done before it:** the direct build uses no S3.EXE address (stage 3, 2026-12-15,
 `docs/standalone_plan.md`); ordinary C++ (stage 4) is finished but for about 63 functions,
@@ -112,6 +112,10 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Open questions and loose ends
 
+- **For the user (2026-12-25):** (1) the portable program's settings (serial) for checks of what
+  comes after "single player"; (2) whether our network layer must talk to the original's
+  DirectPlay (assumed: no); (3) installing something to build for another system (WSL, or a Mac).
+
 - `check_menus.py`'s `input-single-player` failed once in our build (2026-12-24, entry
   92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
   before it stores g_hitAreaReadCount (as the original does), and the input script's
@@ -171,6 +175,24 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-25 (97): the game with a window, without Windows' functions
+
+- **`src/platform/`**: the system behind one small interface (window, events, pointer, sound
+  output, letter shapes, message box; `sockets.h`). Only Windows has an implementation so far.
+  Above it `src/portable/` has windows and message queues, GDI texts, DirectInput's mouse; the CD
+  music and DirectPlay are shared with the ordinary program (`docs/portable_plan.md`, step 3).
+- **261 of 261 in-game pictures identical to the original's** (`check_screens.py --portable`: buildings
+  of slots 1 to 3, `screens`, `panels`, `resolutions`), main menu and savegame dialog too, and a
+  savegame loaded through the menus simulates identically.
+- `DrawTextA` is written anew from measurements: `portable_drawing_check.exe` compares it with GDI
+  (9 of 12,000 random cases differ). Learned: it spaces letter pairs in the font's own units,
+  scaled to the hinted letter size, and drops one space at a line's end.
+- **Not compared: anything behind the serial question** (single player, campaigns, LAN, lobby): the
+  portable program has its own settings file, which has no serial. Not worked around; the user's decision.
+- Global objects copied from another file's global objects at the start (three places) worked only
+  by MSVC's order of files; now references.
+- clang's build of the ordinary program with optimization: 12 of 12 simulations identical.
+
 ### 2026-12-25 (96): our own network layer, clang, the simulation without a window
 
 - **Multiplayer in 64-bit:** our own DirectPlay over sockets (`docs/network_layer.md`);
@@ -209,9 +231,6 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   `MessageQueue::Push` read the logic thread's queue after the thread was freed. Our tooling, not
   the game; it now keeps the queue's address.
 
-**Next:** `docs/portable_plan.md`: what another system's compiler needs, then step 3, the
-window, input and sound.
-
 ### 2026-12-24 (95): structures without packing (64-bit stage 4)
 
 - `#pragma pack(1)` is gone except around about 50 structures that need it in 32-bit too
@@ -225,23 +244,3 @@ window, input and sound.
 - Next: the pictures of more situations (buildings, zoom, other resolutions), the ~60
   functions left of the ordinary C++, then our own network layer (needed for the lobby and
   LAN in 64-bit and on macOS).
-
-### 2026-12-24 (94): in-game pictures compared; fast mode in 64-bit
-
-- **`tools/check_screens.py`** (new; input script action `screen LABEL`): pictures of a
-  running game, original against ours, pixel by pixel. `tools/input_scripts/panels.txt`
-  opens every tab and page of the side panel (30 pictures), `screens.txt` the view (8).
-  32-bit: all identical, also with our own DirectDraw (`screens.txt`). 64-bit: identical
-  but for at most a few pixels of the minimap's edge, which depend on the number of frames
-  drawn (explained in the script).
-- **Found by it, 64-bit only:** the side panel read its numbers from the wrong place
-  (`PanelDrawer::Value` used our offset for the original's), so the settlers' shares were
-  wrong on the screen. The simulation checks cannot see such an error.
-- **Two mistakes of our own tooling:** the input script gave the draw thread data it had
-  not asked for, which overwrote frames: greyed-out pages and a crash, also in the
-  original; and `--fast` had no effect in 64-bit (32-bit offsets of the timer), so every
-  64-bit check until now ran at the game's normal speed.
-- 64-bit, wider: the recordings fullgame-20261124, fun8, random768 and scripted-seed127
-  (3000 ticks each) and the spells of the other three races are identical too.
-  `check_spells.py` leaves out the bytes PlayerLost / PlayerWon never write.
-

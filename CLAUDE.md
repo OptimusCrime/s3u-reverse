@@ -260,6 +260,8 @@ C++ code.
     without Windows (`docs/portable_plan.md`, `tools/build_clang.py
     --portable`); a new Windows name the game uses goes in there too
     (`tools/portable_headers.py` checks it).
+  - `src/platform/`: the one place with the system's own headers for that program (window,
+    events, sound, fonts, sockets), a small C++ interface; one `.cpp` per system.
   - `src/s3re/test/`: the differential test harness (`difftest.h`).
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and

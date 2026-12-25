@@ -20,6 +20,8 @@ set(S3RE_SOURCES
     host/direct_play.cpp
     host/direct_play_tests.cpp
     host/display.cpp
+    host/display_screen.h
+    host/display_screen_windows.cpp
     host/sound_mixer.cpp
     host/sound_mixer.h
     host/sound_mixer_tests.cpp
@@ -189,6 +191,7 @@ set(S3RE_SOURCES
     tooling/give_up.cpp
     tooling/give_up.h
     tooling/input_inject.cpp
+    tooling/input_points.cpp
     tooling/input_inject.h
     tooling/input_script.cpp
     tooling/input_script.h
@@ -986,13 +989,32 @@ if(S3RE_PORTABLE)
     # Only for Windows, the injected build or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code)\\.cpp$")
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(host_mode|registry_view|direct_play|display|sound_output)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX
-        "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|input_script|lan_start|menu_script|registry_guard|screen_hash|windowed)\\.cpp$")
+        "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(thirdparty/exception_report|game/framework/windows_layouts)\\.cpp$")
     file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp)
-    add_executable(s3re ${S3RE_SOURCES} ${portable_sources})
+    # The system itself: the one file with its real headers (platform/platform.h).
+    if(NOT WIN32)
+        message(FATAL_ERROR "src/platform has only Windows so far")
+    endif()
+    add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_windows.cpp
+        ../platform/sockets.h ../platform/sockets.cpp)
+    target_include_directories(s3re_platform PRIVATE ..)
+    target_compile_definitions(s3re_platform PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(s3re_platform PUBLIC user32 gdi32 winmm dwmapi)
+    add_executable(s3re ${S3RE_SOURCES} ${portable_sources} ../host/cd_audio.cpp ../host/cd_audio.h
+        ../host/cd_audio_tracks.h)
+    target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis)
     target_include_directories(s3re BEFORE PRIVATE ../portable)
+    # Our text drawing against Windows' (platform/drawing_check.cpp).
+    add_library(drawing_check_windows OBJECT ../platform/drawing_check_windows.cpp)
+    add_executable(portable_drawing_check ../platform/drawing_check.cpp ../portable/windows_drawing.cpp
+        ../portable/windows_text.cpp $<TARGET_OBJECTS:drawing_check_windows>)
+    target_include_directories(portable_drawing_check BEFORE PRIVATE ../portable)
+    target_include_directories(portable_drawing_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_compile_definitions(portable_drawing_check PRIVATE NOMINMAX)
+    target_link_libraries(portable_drawing_check PRIVATE s3re_platform)
     target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 NOMINMAX)
     if(WIN32)
@@ -1001,6 +1023,7 @@ if(S3RE_PORTABLE)
     endif()
     return()
 endif()
+list(APPEND S3RE_SOURCES ../platform/sockets.h ../platform/sockets.cpp)
 if(S3RE_DIRECT_CALLS)
     # No original code to compare with: the tests are left out. What is left
     # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
@@ -1010,7 +1033,8 @@ if(S3RE_DIRECT_CALLS)
         # The test harness is 32-bit code (thiscall, code patches).
         list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
     endif()
-    add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h)
+    add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h
+        ../host/cd_audio_tracks.h ../host/cd_audio_tracks_windows.cpp)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
     set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
         "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")

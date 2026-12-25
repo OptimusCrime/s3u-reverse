@@ -29,6 +29,7 @@ CMAKE = (r"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Com
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--target", default="all", help="only this program (portable_drawing_check, s3re)")
     parser.add_argument("--jobs", type=int, default=10)
     parser.add_argument("--configure", action="store_true", help="run CMake's configuration again")
     parser.add_argument("--portable", action="store_true", help="the program without Windows' functions")
@@ -44,7 +45,7 @@ def main() -> int:
         commands.append(f'"{cmake}" -S "{ROOT}" -B "{build}" -G Ninja -DCMAKE_MAKE_PROGRAM="{ninja}" '
                         f'-DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="{clang}" -DCMAKE_C_COMPILER="{clang}" '
                         f"-DS3RE_DIRECT_CALLS=ON {options}")
-    commands.append(f'"{ninja}" -C "{build}" -j {args.jobs} -k 0')
+    commands.append(f'"{ninja}" -C "{build}" -j {args.jobs} -k 0 {args.target}')
     os.makedirs(build, exist_ok=True)
     script = os.path.join(build, "build.bat")
     with open(script, "w", encoding="ascii") as f:

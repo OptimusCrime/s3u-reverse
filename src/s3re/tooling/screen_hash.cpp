@@ -18,6 +18,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/graphics/direct_draw.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/ui/menus_layout.h"
 #include "log.h"
@@ -83,8 +84,41 @@ void WriteBmp(const char* path, const std::uint8_t* pixels, LONG pitch, DWORD wi
     std::fclose(file);
 }
 
+std::uint64_t HashPixels(const std::uint8_t* pixels, std::ptrdiff_t pitch, DWORD rowBytes, DWORD height) {
+    std::uint64_t hash = kFnvOffset;
+    for (DWORD y = 0; y < height; ++y) {
+        const std::uint8_t* const row = pixels + static_cast<std::ptrdiff_t>(y) * pitch;
+        for (DWORD i = 0; i < rowBytes; ++i) {
+            hash = (hash ^ row[i]) * kFnvPrime;
+        }
+    }
+    return hash;
+}
+
 }  // namespace
 
+#if defined(S3RE_PORTABLE)
+// (The surfaces are our own: host/display.cpp.)
+bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath) {
+    auto* const own = static_cast<game::ddraw::Surface*>(surface);
+    game::ddraw::SurfaceDesc desc{};
+    desc.size = sizeof(desc);
+    if (own == nullptr || own->Lock(nullptr, &desc, 0, nullptr) != game::ddraw::kOk) {
+        return false;
+    }
+    const auto* const pixels = static_cast<const std::uint8_t*>(desc.surface);
+    const DWORD bits = desc.pixel_format.bit_count;
+    out->hash = HashPixels(pixels, desc.pitch, desc.width * (bits / 8), desc.height);
+    out->width = desc.width;
+    out->height = desc.height;
+    out->bits = bits;
+    if (dumpPath != nullptr) {
+        WriteBmp(dumpPath, pixels, desc.pitch, desc.width, desc.height, bits);
+    }
+    own->Unlock(nullptr);
+    return true;
+}
+#else
 bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath) {
     if (surface == nullptr) {
         return false;
@@ -104,13 +138,7 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath)
     const DWORD bits = desc.ddpfPixelFormat.dwRGBBitCount;
     const DWORD rowBytes = desc.dwWidth * (bits / 8);
     const auto* pixels = static_cast<const std::uint8_t*>(desc.lpSurface);
-    std::uint64_t hash = kFnvOffset;
-    for (DWORD y = 0; y < desc.dwHeight; ++y) {
-        const std::uint8_t* row = pixels + static_cast<std::ptrdiff_t>(y) * desc.lPitch;
-        for (DWORD i = 0; i < rowBytes; ++i) {
-            hash = (hash ^ row[i]) * kFnvPrime;
-        }
-    }
+    const std::uint64_t hash = HashPixels(pixels, desc.lPitch, rowBytes, desc.dwHeight);
     if (dumpPath != nullptr) {
         WriteBmp(dumpPath, pixels, desc.lPitch, desc.dwWidth, desc.dwHeight, bits);
     }
@@ -122,6 +150,7 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath)
     out->bits = bits;
     return true;
 }
+#endif
 
 namespace {
 

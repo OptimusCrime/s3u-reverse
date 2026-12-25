@@ -28,6 +28,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +38,7 @@ import build_dirs  # noqa: E402
 import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
 import screen_lines  # noqa: E402
+import simulate  # noqa: E402
 import trace_cache  # noqa: E402
 
 # Each tick refreshes one in 64 of the minimap's pixels, the same place in every 8 x 8
@@ -59,6 +61,22 @@ def cache_folder(args, bin_dir, number):
     return os.path.join(CACHE, name if number == 1 else f"{name}-{number}")
 
 
+def run_portable(program, folder, args):
+    """The portable program (docs/portable_plan.md): settings by environment, no launcher."""
+    settings = os.path.join(folder, "settings.txt")
+    with open(settings, "w") as f:
+        f.write(simulate.SETTINGS)
+    env = dict(os.environ, S3RE_WINDOWED="1", S3RE_FAST="1", S3RE_SEED=str(args.seed), S3RE_SETTINGS=settings,
+               S3RE_INPUT_SCRIPT=os.path.abspath(args.script), S3RE_SCREEN_DUMP=folder,
+               S3RE_EXIT_AFTER_TICKS=str(args.ticks), S3RE_EXIT_AFTER_SECONDS=str(args.seconds))
+    start = args.map
+    if args.save:  # a copy, given as the map too, as s3re_launcher does
+        start = env["S3RE_LOAD_SAVE"] = os.path.join(folder, "loaded.sav")
+        shutil.copyfile(os.path.join(game_lock.game_dir(), "Save", args.save), start)
+    command = [program, "-map", start]
+    return subprocess.run(command, cwd=game_lock.game_dir(), env=env, capture_output=True, text=True)
+
+
 def run(side, launcher, bin_dir, args, original, number=1):
     folder = os.path.join(bin_dir, f"screens-{side}")
     kept = cache_folder(args, bin_dir, number) if original else None
@@ -71,10 +89,15 @@ def run(side, launcher, bin_dir, args, original, number=1):
     os.makedirs(folder)
     command = [launcher, "--windowed", "--window-pos", "0,0", "--fast", "--seed", str(args.seed),
                "--input-script", os.path.abspath(args.script), "--screen-dump", folder,
-               "--exit-after-ticks", str(args.ticks), "--timeout", "300"]
+               "--exit-after-ticks", str(args.ticks),
+               "--timeout", str(args.seconds)]
     command += ["--original"] if original else ["--host"] if args.host else []
     command += ["--load-save", args.save] if args.save else ["--", "-map", args.map]
-    result = subprocess.run(command, capture_output=True, text=True)
+    if args.portable and not original:
+        bin_dir = os.path.dirname(launcher)
+        result = run_portable(launcher, folder, args)
+    else:
+        result = subprocess.run(command, capture_output=True, text=True)
     with open(os.path.join(bin_dir, "s3re.log"), encoding="utf-8", errors="replace") as f:
         log = f.read()
     shutil.copyfile(os.path.join(bin_dir, "s3re.log"), os.path.join(folder, "s3re.log"))
@@ -188,16 +211,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--build", default="Release")
     parser.add_argument("--host", action="store_true")
+    parser.add_argument("--portable", metavar="PROGRAM", nargs="?",
+                        const=os.path.join(ROOT, "build", "portable", "bin", "s3re.exe"),
+                        help="ours is the portable program (default: build/portable/bin/s3re.exe)")
     parser.add_argument("--map", default="Map\\MULTI\\384-2-Lakes.map")
     parser.add_argument("--save", help='a savegame instead of a new game ("slot 1.sav")')
     parser.add_argument("--seed", type=int, default=4321)
     parser.add_argument("--ticks", type=int, default=320)
+    parser.add_argument("--seconds", type=int, default=300, help="time-out per run (default 300)")
     parser.add_argument("--script", default=os.path.join(ROOT, "tools", "input_scripts", "screens.txt"))
     parser.add_argument("--original-twice", action="store_true")
     parser.add_argument("--runs", type=int, default=1, help="runs of each side to compare, at most (default 1)")
     parser.add_argument("--no-cache", action="store_true", help="run the original even when its pictures are kept")
     args = parser.parse_args()
     ours, original = build_dirs.launchers(args.build)
+    if args.portable:
+        ours = (os.path.abspath(args.portable), os.path.dirname(os.path.abspath(args.portable)))
     originals, open_labels, ok, notes = [], None, True, {}
 
     def add(side, launcher, original, number):

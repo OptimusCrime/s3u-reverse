@@ -16,6 +16,7 @@
 
 #include "host/host_mode.h"
 
+#include "game/debug_log.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "log.h"
@@ -138,6 +139,13 @@ void __cdecl HostExit(int code) {
     }
     S3RE_LOG("host: exit(%d): %u onexit functions", code, static_cast<unsigned>(g_onexit.size()));
     for (auto it = g_onexit.rbegin(); it != g_onexit.rend(); ++it) {
+#ifdef S3RE_DIRECT_CALLS
+        // An empty exit function, folded with the debug log by the original's linker: called
+        // like this, the log would take whatever is there for its text.
+        if (reinterpret_cast<InitFn>(*it) == reinterpret_cast<InitFn>(&s3re::game::Hooked_DebugLog)) {
+            continue;
+        }
+#endif
         reinterpret_cast<InitFn>(*it)();
     }
     InitTerm(g_crtPreTerminators.get(), "pre-terminators");

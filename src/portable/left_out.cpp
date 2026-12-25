@@ -7,7 +7,6 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
-#include "host/cd_audio.h"
 #include "host/direct_play.h"
 #include "host/display.h"
 #include "host/host_mode.h"
@@ -15,20 +14,15 @@
 #include "hooks.h"
 #include "log.h"
 #include "pristine_code.h"
-#include "tooling/input_script.h"
 #include "tooling/lan_start.h"
-#include "tooling/menu_script.h"
-#include "tooling/screen_hash.h"
 #include "tooling/windowed.h"
 
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 
-// The host's own DirectDraw and DirectPlay: no window, one player.
+// The host's own registry and image.
 namespace s3re::host {
-void InstallOwnDisplay() {}
-void InstallOwnDirectPlay() {}
 void InstallRegistryView() {}  // (windows_registry.cpp is one of our own)
 bool Active() { return true; }
 // An address of S3.EXE's code is a function we have none for.
@@ -39,12 +33,9 @@ bool Provided(std::uintptr_t address) {
 }
 }  // namespace s3re::host
 
-// CD music: no drive.
-namespace s3re::host_exe {
-MCIERROR WINAPI CdAudioLoggedSendCommand(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR) {
-    return MCIERR_UNSUPPORTED_FUNCTION;
-}
-}  // namespace s3re::host_exe
+namespace s3re::crash {
+void LogAllThreadStacks(const char*) {}
+}  // namespace s3re::crash
 
 // Hooks: our functions are called directly.
 namespace s3re::hooks {
@@ -59,12 +50,8 @@ const void* CodeView(const void* live, std::size_t) { return live; }
 
 // Scripts and pictures of checks with a window.
 namespace s3re::tooling {
-void InjectScriptedInput(game::CLogicThread*) {}
 void FocusLossIfDue() {}
-void DriveLanGame(game::menus::CDrawThread*) {}
-void KeepMenusStepping(game::menus::CDrawThread*) {}
-void DriveMenuScript(game::menus::CDrawThread*) {}
-bool HashDirectDrawSurface(void*, ScreenHash*, const char*) { return false; }
+void PatchDirectDraw(void*) {}  // (--windowed: S3RE_WINDOWED here)
 }  // namespace s3re::tooling
 
 namespace s3re::game {

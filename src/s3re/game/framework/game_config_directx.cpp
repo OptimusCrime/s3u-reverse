@@ -78,7 +78,7 @@ constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verifi
 
 
 struct Catch {
-    const msvc6::rtti::TypeDescriptor* descriptor;
+    const msvc6::rtti::TypeDescriptor* const& descriptor;  // (a reference: filled in by another file at the start)
     const char* name;
 };
 const Catch kInputCatch{type_descriptor::kCDirectInputExceptionPointer, ".PAVCDirectInputException@DirectX@@"};

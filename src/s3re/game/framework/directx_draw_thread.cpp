@@ -111,7 +111,7 @@ constexpr std::uint32_t kDrawerSlotInitialize = 7;   // CGameDrawer (window)
 constexpr std::uint32_t kDrawerSlotShutdown = 8;     // CGameDrawer
 
 constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
-const msvc6::rtti::TypeDescriptor* const kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
+const msvc6::rtti::TypeDescriptor* const& kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
 
 using framework::CGameDrawThread;
 

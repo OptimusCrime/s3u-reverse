@@ -34,21 +34,20 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <map>
 #include <mutex>
 #include <vector>
 
-#include <dwmapi.h>
 #include <unknwn.h>
 
 #include "game/globals.h"
 #include "game/graphics/direct_draw.h"
+#include "host/display_screen.h"
 #include "log.h"
 #include "tooling/windowed.h"
-
-#pragma comment(lib, "dwmapi.lib")
 
 namespace s3re::host {
 
@@ -103,107 +102,17 @@ constexpr std::uint32_t kGameBits = 16;
 constexpr std::uint32_t kRedMask = 0xf800;
 constexpr std::uint32_t kGreenMask = 0x07e0;
 constexpr std::uint32_t kBlueMask = 0x001f;
-constexpr double kSecondsPerFlip = 1.0 / 60.0;
+constexpr std::chrono::microseconds kFlipTime{16667};
 
-// Guards the pixels against an exchange of the flip chain while they are
-// copied, and the screen's state below.
-std::recursive_mutex g_lock;
+using screen::Size;
+
+std::recursive_mutex& g_lock = screen::Lock();
 
 void LogOnce(const char* what, std::uint32_t value) {
     static std::map<std::pair<const char*, std::uint32_t>, bool> seen;
     const std::lock_guard<std::recursive_mutex> guard(g_lock);
     if (!seen.emplace(std::make_pair(what, value), true).second) return;
     S3RE_LOG("display: %s (0x%x) is not provided", what, value);
-}
-
-// ---------------------------------------------------------------------------
-// The screen
-// ---------------------------------------------------------------------------
-
-struct Screen {
-    HWND window = nullptr;
-    WNDPROC gameProcedure = nullptr;  // the window's own procedure
-    std::uint32_t width = 0;          // the game's mode (0: none set)
-    std::uint32_t height = 0;
-    bool active = true;               // the game is the active program
-    bool modeChanged = false;         // the desktop's mode is not in place
-};
-Screen g_screen;
-
-struct Size {
-    std::uint32_t width;
-    std::uint32_t height;
-};
-
-Size DesktopSize() {
-    DEVMODEA mode{};
-    mode.dmSize = sizeof(mode);
-    EnumDisplaySettingsA(nullptr, ENUM_CURRENT_SETTINGS, &mode);
-    return {mode.dmPelsWidth, mode.dmPelsHeight};
-}
-
-Size GameSize() {
-    return g_screen.width != 0 ? Size{g_screen.width, g_screen.height} : DesktopSize();
-}
-
-void CoverScreen() {
-    if (g_screen.window == nullptr) return;
-    const Size size = DesktopSize();
-    // (not waited for when another thread owns the window: that one may be waiting for this one)
-    const bool own = GetWindowThreadProcessId(g_screen.window, nullptr) == GetCurrentThreadId();
-    SetWindowPos(g_screen.window, HWND_TOPMOST, 0, 0, static_cast<int>(size.width), static_cast<int>(size.height),
-                 SWP_NOACTIVATE | SWP_SHOWWINDOW | (own ? 0 : SWP_ASYNCWINDOWPOS));
-}
-
-void EnterMode() {
-    DEVMODEA mode{};
-    mode.dmSize = sizeof(mode);
-    mode.dmPelsWidth = g_screen.width;
-    mode.dmPelsHeight = g_screen.height;
-    mode.dmBitsPerPel = 32;
-    mode.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL;
-    const LONG result = ChangeDisplaySettingsExA(nullptr, &mode, nullptr, CDS_FULLSCREEN, nullptr);
-    g_screen.modeChanged = result == DISP_CHANGE_SUCCESSFUL;
-    if (!g_screen.modeChanged) {
-        S3RE_LOG("display: the screen has no mode %ux%u (%ld): the picture is scaled", g_screen.width,
-                 g_screen.height, result);
-    }
-    CoverScreen();
-}
-
-void LeaveMode() {
-    if (g_screen.modeChanged) ChangeDisplaySettingsExA(nullptr, nullptr, nullptr, 0, nullptr);
-    g_screen.modeChanged = false;
-}
-
-LRESULT CALLBACK ScreenWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
-    if (message == WM_ACTIVATEAPP) {
-        const std::lock_guard<std::recursive_mutex> guard(g_lock);
-        const bool active = wParam != 0;
-        if (g_screen.width != 0 && active != g_screen.active) {
-            g_screen.active = active;
-            if (active) {
-                ShowWindow(window, SW_RESTORE);
-                EnterMode();
-            } else {
-                LeaveMode();
-                SetWindowPos(window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-                ShowWindow(window, SW_MINIMIZE);
-            }
-        }
-        g_screen.active = active;
-    }
-    return CallWindowProcA(g_screen.gameProcedure, window, message, wParam, lParam);
-}
-
-void UseWindow(HWND window) {
-    if (window == nullptr || window == g_screen.window) return;
-    if (g_screen.window != nullptr && IsWindow(g_screen.window)) {
-        SetWindowLongPtrA(g_screen.window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(g_screen.gameProcedure));
-    }
-    g_screen.window = window;
-    g_screen.gameProcedure = reinterpret_cast<WNDPROC>(
-        SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&ScreenWindowProc)));
 }
 
 // ---------------------------------------------------------------------------
@@ -363,15 +272,9 @@ public:
             Show();
         }
         // A flip chain changes at most once per screen refresh.
-        LARGE_INTEGER now;
-        LARGE_INTEGER frequency;
-        QueryPerformanceFrequency(&frequency);
-        QueryPerformanceCounter(&now);
-        if (static_cast<double>(now.QuadPart - lastFlip_) < kSecondsPerFlip * static_cast<double>(frequency.QuadPart)) {
-            DwmFlush();
-            QueryPerformanceCounter(&now);
-        }
-        lastFlip_ = now.QuadPart;
+        using Clock = std::chrono::steady_clock;
+        if (Clock::now() - lastFlip_ < kFlipTime) screen::WaitForRefresh();
+        lastFlip_ = Clock::now();
         return ddraw::kOk;
     }
 
@@ -578,24 +481,9 @@ private:
         if ((caps_ & kCapsPrimary) != 0) Show();
     }
 
-    // The front surface in the game's window, as large as fits.
     void Show() {
-        if (g_screen.window == nullptr || !g_screen.active) return;
-        RECT client;
-        if (!GetClientRect(g_screen.window, &client) || client.right <= 0 || client.bottom <= 0) return;
-        const double scale = (std::min)(static_cast<double>(client.right) / width_,
-                                        static_cast<double>(client.bottom) / height_);
-        const int width = static_cast<int>(width_ * scale + 0.5);
-        const int height = static_cast<int>(height_ * scale + 0.5);
-        const HDC dc = ::GetDC(g_screen.window);
-        if (dc == nullptr) return;
         GdiFlush();
-        const BitmapInfo info = InfoOf(width_, height_);
-        SetStretchBltMode(dc, COLORONCOLOR);
-        StretchDIBits(dc, (client.right - width) / 2, (client.bottom - height) / 2, width, height, 0, 0,
-                      static_cast<int>(width_), static_cast<int>(height_), pixels_.bytes,
-                      reinterpret_cast<const BITMAPINFO*>(&info), DIB_RGB_COLORS, SRCCOPY);
-        ::ReleaseDC(g_screen.window, dc);
+        screen::Show(pixels_.bytes, {width_, height_});
     }
 
     std::atomic<std::uint32_t> references_{1};
@@ -605,7 +493,7 @@ private:
     ddraw::ColorKey sourceKey_{};
     Pixels pixels_;
     Surface* back_ = nullptr;  // the front surface's back buffer
-    long long lastFlip_ = 0;
+    std::chrono::steady_clock::time_point lastFlip_{};
     std::map<GUID, Data, GuidLess> data_;
 };
 
@@ -635,8 +523,7 @@ public:
     std::int32_t __stdcall SetCooperativeLevel(void* window, std::uint32_t flags) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         if ((flags & kExclusive) != 0) {
-            UseWindow(static_cast<HWND>(window));
-            CoverScreen();
+            screen::UseWindow(window);
         }
         return ddraw::kOk;
     }
@@ -648,25 +535,21 @@ public:
             return kUnsupported;
         }
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
-        g_screen.width = width;
-        g_screen.height = height;
         S3RE_LOG("display: %ux%u, 16-bit surfaces shown in 32-bit colour", width, height);
-        EnterMode();
+        screen::EnterMode({width, height});
         return ddraw::kOk;
     }
 
     std::int32_t __stdcall RestoreDisplayMode() override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
-        LeaveMode();
-        g_screen.width = 0;
-        g_screen.height = 0;
+        screen::LeaveMode();
         return ddraw::kOk;
     }
 
     std::int32_t __stdcall GetDisplayMode(ddraw::SurfaceDesc* desc) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
-        const std::uint32_t bits = g_screen.width != 0 ? kGameBits : 32;
-        DescribeMode(desc, GameSize(), bits);
+        const std::uint32_t bits = screen::HasMode() ? kGameBits : 32;
+        DescribeMode(desc, screen::GameSize(), bits);
         return ddraw::kOk;
     }
 
@@ -675,16 +558,7 @@ public:
     std::int32_t __stdcall EnumDisplayModes(
         std::uint32_t /*flags*/, ddraw::SurfaceDesc* /*desc*/, game::framework::CGameDrawer* context,
         std::uint32_t(__stdcall* callback)(const void* desc, void* drawer)) override {
-        std::vector<Size> sizes;
-        DEVMODEA mode{};
-        mode.dmSize = sizeof(mode);
-        for (DWORD k = 0; EnumDisplaySettingsA(nullptr, k, &mode); ++k) {
-            const Size size{mode.dmPelsWidth, mode.dmPelsHeight};
-            const bool known = std::any_of(sizes.begin(), sizes.end(), [&](const Size& other) {
-                return other.width == size.width && other.height == size.height;
-            });
-            if (!known) sizes.push_back(size);
-        }
+        std::vector<Size> sizes = screen::Sizes();
         // The game's own sizes always work (scaled when the screen has no such mode).
         for (const Size size : {Size{640, 480}, Size{800, 600}, Size{1024, 768}}) {
             const bool known = std::any_of(sizes.begin(), sizes.end(), [&](const Size& other) {
@@ -712,7 +586,7 @@ public:
             return kUnsupported;
         }
         const bool primary = (caps & kCapsPrimary) != 0;
-        const Size size = primary ? GameSize() : Size{desc->width, desc->height};
+        const Size size = primary ? screen::GameSize() : Size{desc->width, desc->height};
         const std::uint32_t memory = (caps & kCapsSystemMemory) != 0 ? 0 : kCapsVideoMemory;
         if (size.width == 0 || size.height == 0) return kInvalidParams;
         auto* const front = Make(size, caps | memory | (primary ? kCapsFrontBuffer : 0));
@@ -748,7 +622,7 @@ public:
     }
 
     std::int32_t __stdcall WaitForVerticalBlank(std::uint32_t /*flags*/, void* /*event*/) override {
-        DwmFlush();
+        screen::WaitForRefresh();
         return ddraw::kOk;
     }
     std::int32_t __stdcall GetVerticalBlankStatus(std::int32_t* inBlank) override {
@@ -829,7 +703,7 @@ void InstallOwnDisplay() {
         char value[4] = {};
         if (GetEnvironmentVariableA("S3RE_OWN_DISPLAY", value, sizeof(value)) != 1 || value[0] != '1') return;
     }
-    SetProcessDPIAware();  // (else Windows scales the window, in the game's screen mode too)
+    screen::Prepare();
     g_windowsCoCreateInstance = game::g_importCoCreateInstance.get();
     game::g_importCoCreateInstance = &CreateInstance;
     S3RE_LOG("host: our own DirectDraw");

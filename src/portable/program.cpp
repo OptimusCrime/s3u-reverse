@@ -13,14 +13,17 @@
 
 #include "game/globals.h"
 #include "host/data_relocation.h"
+#include "host/cd_audio.h"
 #include "host/host_mode.h"
 #include "host/our_data.h"
 #include "launcher/game_build.h"
 #include "log.h"
 #include "game/framework/exceptions.h"
 #include "msvc6/catch_match.h"
+#include "tooling/input_inject.h"
 #include "tooling/trace/determinism.h"
 
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -28,6 +31,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <typeinfo>
 #include <vector>
 
@@ -169,6 +173,20 @@ void AtEnd() {
     std::_Exit(3);
 }
 
+// S3RE_EXIT_AFTER_SECONDS: for checks that hang.
+void StartExitTimer() {
+    const char* const seconds = std::getenv("S3RE_EXIT_AFTER_SECONDS");
+    if (seconds == nullptr || std::atoi(seconds) <= 0) {
+        return;
+    }
+    std::thread([after = std::chrono::seconds(std::atoi(seconds))] {
+        std::this_thread::sleep_for(after);
+        S3RE_LOG("exit-after-seconds: %d seconds passed; ending the game (exit code 0)", static_cast<int>(after.count()));
+        AtEnd();
+        std::_Exit(0);
+    }).detach();
+}
+
 int Fail(const char* what) {
     std::fprintf(stderr, "s3re: %s\n", what);
     return 1;
@@ -194,6 +212,9 @@ int main(int count, char** arguments) {
     SetExitHandler(&AtEnd);
     std::set_terminate(&Uncaught);
 
+    s3re::host_exe::CdAudioSetup(L"", &s3re::log::Write);
+    s3re::host_exe::CdAudioSetLoggedTarget(&s3re::host_exe::CdAudioSendCommand);
+
     const char* const named = std::getenv("S3RE_HOST_IMAGE");
     const std::filesystem::path path = std::filesystem::absolute(FileOf(named != nullptr ? named : "S3.EXE"));
     ImagePath() = GamePath(path);
@@ -216,5 +237,7 @@ int main(int count, char** arguments) {
     if (!s3re::host::RelocateOurData()) {
         return Fail("the game's data does not fit this program");
     }
+    s3re::tooling::InstallInputInjection();
+    StartExitTimer();
     return HostRun();
 }

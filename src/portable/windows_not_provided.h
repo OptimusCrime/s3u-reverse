@@ -52,8 +52,10 @@ BOOL MoveToEx(HDC dc, int x, int y, POINT* previous);
 BOOL MoveWindow(HWND window, int x, int y, int width, int height, BOOL repaint);
 DWORD MsgWaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD milliseconds, DWORD wakeMask);
 BOOL PeekMessageA(MSG* message, HWND window, UINT first, UINT last, UINT remove);
-// (Nothing reads the messages: the threads that would aren't started.)
-inline BOOL PostThreadMessageA(DWORD, UINT, WPARAM, LPARAM) { return TRUE; }
+BOOL PostThreadMessageA(DWORD thread, UINT message, WPARAM wParam, LPARAM lParam);
+using WNDENUMPROC = BOOL(CALLBACK*)(HWND window, LPARAM parameter);
+BOOL EnumWindows(WNDENUMPROC each, LPARAM parameter);
+DWORD GetWindowThreadProcessId(HWND window, DWORD* process);
 BOOL PostMessageA(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
 void PostQuitMessage(int code);
 void RaiseException(DWORD code, DWORD flags, DWORD count, const ULONG_PTR* arguments);

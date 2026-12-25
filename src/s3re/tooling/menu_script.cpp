@@ -457,6 +457,9 @@ std::string EnvironmentText(const char* name) {
 
 // --- ShellExecuteExA (the online help) ---------------------------------------
 
+#if defined(S3RE_PORTABLE)
+void InterceptShellExecute() {}  // (it opens nothing: portable/windows_not_provided.cpp)
+#else
 using ShellExecuteExFn = BOOL(WINAPI*)(SHELLEXECUTEINFOA* info);
 ShellExecuteExFn g_trueShellExecuteEx = nullptr;
 
@@ -483,6 +486,7 @@ void InterceptShellExecute() {
     const LONG error = DetourTransactionCommit();
     S3RE_LOG("menu-script: ShellExecuteExA intercepted (detours: %ld)", error);
 }
+#endif
 
 // --- the steps --------------------------------------------------------------
 
@@ -740,10 +744,12 @@ void Initialize(ScriptState& s) {
     }
     S3RE_LOG("menu-script: script '%s', %u steps", s.name.c_str(), static_cast<unsigned>(s.steps->size()));
     InterceptShellExecute();
+#if !defined(S3RE_PORTABLE)
     const int right = GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) - 1;
     const int bottom = GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN) - 1;
     SetCursorPos(right, bottom);
     S3RE_LOG("menu-script: mouse cursor put at %d,%d", right, bottom);
+#endif
     s.lastHeartbeat = GetTickCount();
 }
 
