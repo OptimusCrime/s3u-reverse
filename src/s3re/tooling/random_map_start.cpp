@@ -48,7 +48,8 @@
 // - with --goods, passes the start goods like the dialog's goods combo;
 // - with --computers N, rewrites the two party vectors to N + 1 parties of
 //   one player each: you alone in party 0, one computer player in each other
-//   party (what the free-game dialog produces for that choice);
+//   party (what the free-game dialog produces for that choice); on the -map
+//   file's own map at most one per party of its team setup;
 // - with --race, passes the human player's race: NewGame gives every player
 //   race 0xFF (random, drawn by OnStart with CGameData::Random) when the
 //   map has no chunk 2; the hook of the player record's setter
@@ -333,6 +334,14 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
                 mapFile = random;
             } else {
                 S3RE_LOG("map-options: the -map file's own map with the options below");
+                // A start position is looked up by its party in the map's team setup (chunk 3):
+                // for a party the setup doesn't have NewGame reads behind the positions.
+                constexpr std::uint32_t kNoSetup = 0xffffffff;
+                if (a8 != kNoSetup && playersPerParty->count != 0 && params.computers >= playersPerParty->count) {
+                    S3RE_LOG("map-options: %u computer players instead of %u: the map's setup has %u parties",
+                             playersPerParty->count - 1, params.computers, playersPerParty->count);
+                    params.computers = playersPerParty->count - 1;
+                }
             }
             if (params.goods != 0) {
                 startGoods = params.goods;

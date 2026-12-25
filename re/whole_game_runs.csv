@@ -27,6 +27,7 @@ menu:campaign-end,601,8ee2fa9,2026-12-11,"Roman mission 1 finished at 600, stati
 menu:cancels,0,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 menu:game-end,601,8ee2fa9,2026-12-11,"384-2-Lakes with 1 computer, give-up 300, finish 600, statistics; identical to the original"
 menu:input-single-player,400,05b92f1,2026-12-11,"single-player menus and game driven by real window messages (input_inject, tools/input_scripts/single_player.txt), seed 4321, Beginner I; 12 screen hashes and trace identical to the original"
+menu:leftovers,0,748261a,2026-12-25,
 menu:load-save,1000,8ee2fa9,2026-12-11,slot 1.sav chosen in the load-game dialog; screens and trace identical to the original
 menu:menus,0,8ee2fa9,2026-12-11,"menu script: load-game dialog, campaign, nation select, credits, option boxes, help; 10 screen hashes and trace identical to the original"
 menu:single-player-end,601,8ee2fa9,2026-12-11,"Beginner I via map select, setup, launch dialog, briefing; give-up 300, finish 600, statistics; identical to the original"
