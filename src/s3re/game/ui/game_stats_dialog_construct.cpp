@@ -61,8 +61,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -88,7 +86,7 @@ constexpr std::int32_t kStatistics = 9;
 constexpr std::int32_t kPlayers = 20;
 constexpr std::int32_t kMinLineHeight = 20;
 constexpr std::int32_t kLinePadding = 4;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 using Statistics = std::array<std::uint32_t, kStatistics>;
 

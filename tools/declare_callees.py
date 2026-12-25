@@ -179,7 +179,7 @@ def find_definition(name, path):
         raise NotDeclarable(f"{name}: {len(found)} definitions (overloads?) in {os.path.relpath(path, ROOT)}")
     sig, stack = found[0]
     sig = sig.split("{")[0]
-    sig = re.sub(r"__declspec\(naked\)\s*", "", sig)
+    sig = re.sub(r"__declspec\(naked\)\s*|\[\[\w+\]\]\s*", "", sig)
     sig = re.sub(r"\s+", " ", sig).replace("( ", "(").replace(" )", ")").replace(" ,", ",").strip()
     return sig, stack
 
@@ -470,7 +470,7 @@ def scan_calls(paths, constants):
 
 
 def in_namespace(ns, lines):
-    """`lines` wrapped in `namespace ns`; a global type or function (ns "", e.g. HWND__) stays at
+    """`lines` wrapped in `namespace ns`; a global type or function (ns "", e.g. SOCKET__) stays at
     global scope: `namespace {` would make it a new type in an anonymous namespace."""
     if not ns:
         return lines + [""]

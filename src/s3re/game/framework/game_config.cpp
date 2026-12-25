@@ -48,7 +48,9 @@
 #include "game/framework/exception_strings.h"
 #include "game/replacements.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

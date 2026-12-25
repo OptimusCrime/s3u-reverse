@@ -33,8 +33,6 @@
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -90,7 +88,7 @@ S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, decltype(&CDrawer_ShowTextScreen),
 // Purpose: shows a full-screen text (probably the start-up and network
 // status messages) on a surface through GDI and flips it to the screen.
 void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game::framework::CSurface* surface, String text) {
-    RECT rect{0, 0, g_displayWidth, g_displayHeight};
+    PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
@@ -105,7 +103,6 @@ void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game:
     self->DoFlip();
     DestroyParameter(&text);
 }
-
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

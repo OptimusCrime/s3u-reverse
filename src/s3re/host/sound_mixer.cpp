@@ -365,7 +365,7 @@ public:
         *copy = new Buffer(*buffer);
         return kOk;
     }
-    std::int32_t __stdcall SetCooperativeLevel(HWND__* window, std::uint32_t level) override {
+    std::int32_t __stdcall SetCooperativeLevel(SystemWindow* window, std::uint32_t level) override {
         if (window == nullptr || level == 0) {
             return kInvalidParameter;
         }

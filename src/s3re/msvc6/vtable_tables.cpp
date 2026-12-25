@@ -162,7 +162,7 @@ extern const std::uintptr_t g_vtable_0x655a68[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415af0, s3re::game::CScreenElement_DrawRect)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415c80, s3re::game::CScreenElement_OnLButtonDown)),
@@ -184,7 +184,7 @@ extern const std::uintptr_t g_vtable_0x655a68[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CScreenGroup (its part at +0x80): kCScreenGroup_element
@@ -221,7 +221,7 @@ extern const std::uintptr_t g_vtable_0x655aec[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a6f0, s3re::msvc6::CScreenGroup_vf28_sub80_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CScreenGroup: kCScreenGroup
@@ -357,7 +357,7 @@ extern const std::uintptr_t g_vtable_0x655ca4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a900, s3re::msvc6::CControl_vf10_sub3c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a910, s3re::msvc6::CControl_vf12_sub3c_thunk)),
@@ -379,7 +379,7 @@ extern const std::uintptr_t g_vtable_0x655ca4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CControl: kCControl
@@ -400,7 +400,7 @@ extern const std::uintptr_t g_vtable_0x655d38[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042ad60, s3re::msvc6::CEditControl_vf10_sub70_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042ad70, s3re::msvc6::CEditControl_vf12_sub70_thunk)),
@@ -422,7 +422,7 @@ extern const std::uintptr_t g_vtable_0x655d38[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CEditControl: kCEditControl
@@ -465,7 +465,7 @@ extern const std::uintptr_t g_vtable_0x655dd4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042af40, s3re::msvc6::CGroupControl_vf28_subb8_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CGroupControl (its part at +0x38): kCGroupControl_group
@@ -493,7 +493,7 @@ extern const std::uintptr_t g_vtable_0x655e7c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a9d0, s3re::msvc6::CButton_vf10_sub50_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a9e0, s3re::msvc6::CButton_vf12_sub50_thunk)),
@@ -515,7 +515,7 @@ extern const std::uintptr_t g_vtable_0x655e7c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CButton: kCButton
@@ -536,7 +536,7 @@ extern const std::uintptr_t g_vtable_0x655f10[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042aab0, s3re::msvc6::CImageButton_vf10_sub60_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042aac0, s3re::msvc6::CImageButton_vf12_sub60_thunk)),
@@ -558,7 +558,7 @@ extern const std::uintptr_t g_vtable_0x655f10[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CImageButton: kCImageButton
@@ -586,7 +586,7 @@ extern const std::uintptr_t g_vtable_0x655fb0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a2b0, s3re::msvc6::CAnimatedButton_vf10_sub68_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a2c0, s3re::msvc6::CAnimatedButton_vf12_sub68_thunk)),
@@ -608,7 +608,7 @@ extern const std::uintptr_t g_vtable_0x655fb0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CAnimatedButton: kCAnimatedButton
@@ -629,7 +629,7 @@ extern const std::uintptr_t g_vtable_0x656044[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042ac90, s3re::msvc6::CTextButton_vf10_sub74_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042aca0, s3re::msvc6::CTextButton_vf12_sub74_thunk)),
@@ -651,7 +651,7 @@ extern const std::uintptr_t g_vtable_0x656044[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CTextButton: kCTextButton
@@ -672,7 +672,7 @@ extern const std::uintptr_t g_vtable_0x6560d8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415af0, s3re::game::CScreenElement_DrawRect)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415c80, s3re::game::CScreenElement_OnLButtonDown)),
@@ -694,7 +694,7 @@ extern const std::uintptr_t g_vtable_0x6560d8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CStaticText: kCStaticText
@@ -709,7 +709,7 @@ extern const std::uintptr_t g_vtable_0x65615c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0041ca70, s3re::game::CStaticText_Draw)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415c80, s3re::game::CScreenElement_OnLButtonDown)),
@@ -731,7 +731,7 @@ extern const std::uintptr_t g_vtable_0x65615c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CStaticImage: kCStaticImage
@@ -746,7 +746,7 @@ extern const std::uintptr_t g_vtable_0x6561e0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0041d7d0, s3re::game::CStaticImage_Draw)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415c80, s3re::game::CScreenElement_OnLButtonDown)),
@@ -768,7 +768,7 @@ extern const std::uintptr_t g_vtable_0x6561e0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CStaticFrame: kCStaticFrame
@@ -783,7 +783,7 @@ extern const std::uintptr_t g_vtable_0x656264[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0041d9e0, s3re::game::CStaticFrame_Draw)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415c80, s3re::game::CScreenElement_OnLButtonDown)),
@@ -805,7 +805,7 @@ extern const std::uintptr_t g_vtable_0x656264[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CStaticColorIndexedFrame: kCStaticColorIndexedFrame
@@ -820,7 +820,7 @@ extern const std::uintptr_t g_vtable_0x6562e8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0041dbe0, s3re::game::CStaticColorIndexedFrame_Draw)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415c80, s3re::game::CScreenElement_OnLButtonDown)),
@@ -842,7 +842,7 @@ extern const std::uintptr_t g_vtable_0x6562e8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CStaticSurface: kCStaticSurface
@@ -857,7 +857,7 @@ extern const std::uintptr_t g_vtable_0x65636c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00416c60, s3re::game::CScreenElement_SetFlag1F)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415bf0, s3re::game::CScreenElement_Invalidate)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415890, s3re::game::CScreenElement_WantsMessage)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_DispatchMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004158d0, s3re::game::CScreenElement_RouteMessage)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0041df40, s3re::game::CStaticSurface_Draw)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415b60, s3re::game::CScreenElement_FillBackground)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00415c80, s3re::game::CScreenElement_OnLButtonDown)),
@@ -879,7 +879,7 @@ extern const std::uintptr_t g_vtable_0x65636c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CVScrollBar (its part at +0x2f4): kCVScrollBar_element
@@ -916,7 +916,7 @@ extern const std::uintptr_t g_vtable_0x6563f0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b8a0, s3re::msvc6::CVScrollBar_vf28_sub2f4_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b8b0, s3re::msvc6::CVScrollBar_vf29_sub2f4_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CVScrollBar (its part at +0x38): kCVScrollBar_group
@@ -972,7 +972,7 @@ extern const std::uintptr_t g_vtable_0x6564a0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b090, s3re::msvc6::CListBox_vf28_sub444_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b0a0, s3re::msvc6::CListBox_vf29_sub444_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CListBox (its part at +0x38): kCListBox_group
@@ -1028,7 +1028,7 @@ extern const std::uintptr_t g_vtable_0x656550[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a600, s3re::msvc6::CTextView_vf28_sub434_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a610, s3re::msvc6::CTextView_vf29_sub434_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CTextView (its part at +0x38): kCTextView_group
@@ -1084,7 +1084,7 @@ extern const std::uintptr_t g_vtable_0x656600[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b5d0, s3re::msvc6::CDropdown_vf28_sub66c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b5e0, s3re::msvc6::CDropdown_vf29_sub66c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CDropdown (its part at +0x38): kCDropdown_group
@@ -1146,7 +1146,7 @@ extern const std::uintptr_t g_vtable_0x6566b8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b310, s3re::msvc6::VtordispThunk_42b310)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b320, s3re::msvc6::CUpDown_vf29_sub224_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CUpDown (its part at +0x38): kCUpDown_group
@@ -1202,7 +1202,7 @@ extern const std::uintptr_t g_vtable_0x656768[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a020, s3re::msvc6::VtordispThunk_42a020)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CProgressBar (its part at +0x38): kCProgressBar_group
@@ -1252,7 +1252,7 @@ extern const std::uintptr_t g_vtable_0x656810[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b740, s3re::msvc6::CListView_vf28_sub59c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b750, s3re::msvc6::CListView_vf29_sub59c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CListView (its part at +0x38): kCListView_group
@@ -1378,7 +1378,7 @@ extern const std::uintptr_t g_vtable_0x656958[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a230, s3re::msvc6::CDialog_vf28_subc4_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // CDialog (its part at +0x38): kCDialog_group
@@ -1583,7 +1583,7 @@ extern const std::uintptr_t g_vtable_0x656bac[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044f690, s3re::msvc6::Menus_priv_CLogonDialog_vf28_sub594_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CLogonDialog (its part at +0x38): kCLogonDialog_group
@@ -1645,7 +1645,7 @@ extern const std::uintptr_t g_vtable_0x656c64[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b310, s3re::msvc6::VtordispThunk_42b310)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CLogonStatusDialog (its part at +0x38): kCLogonStatusDialog_group
@@ -1730,7 +1730,7 @@ extern const std::uintptr_t g_vtable_0x656d58[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044ef60, s3re::msvc6::Menus_priv_CCreatePlayerDialog_vf28_sub48c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CCreatePlayerDialog (its part at +0x38): kCCreatePlayerDialog_group
@@ -1786,7 +1786,7 @@ extern const std::uintptr_t g_vtable_0x656e08[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042a020, s3re::msvc6::VtordispThunk_42a020)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CDownloadDialog (its part at +0x38): kCDownloadDialog_ScreenGroup
@@ -1842,7 +1842,7 @@ extern const std::uintptr_t g_vtable_0x656eb8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044f2e0, s3re::msvc6::Menus_priv_CCreateGroupDialog_vf28_sub534_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CCreateGroupDialog (its part at +0x38): kCCreateGroupDialog_group
@@ -1898,7 +1898,7 @@ extern const std::uintptr_t g_vtable_0x656f68[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044fac0, s3re::msvc6::Menus_priv_CLobbyDialog_vf28_sub60bc_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CLobbyDialog (its part at +0x38): kCLobbyDialog_group
@@ -2781,7 +2781,7 @@ extern const std::uintptr_t g_vtable_0x657a6c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049ab40, s3re::msvc6::Menus_priv_CMainMenu_vf28_sub96c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CMainMenu (its part at +0x38): kCMainMenu_group
@@ -2837,7 +2837,7 @@ extern const std::uintptr_t g_vtable_0x657b1c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049a380, s3re::msvc6::Menus_priv_CCampaignEndDialog_vf28_sub158_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CCampaignEndDialog (its part at +0x38): kCCampaignEndDialog_group
@@ -2887,7 +2887,7 @@ extern const std::uintptr_t g_vtable_0x657bc4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049b160, s3re::msvc6::Menus_priv_CNationSelectDialog_vf28_subbe0_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CNationSelectDialog (its part at +0x38): kCNationSelectDialog_group
@@ -2937,7 +2937,7 @@ extern const std::uintptr_t g_vtable_0x657c6c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049b5f0, s3re::msvc6::Menus_priv_CCampaignDialog_vf28_subaec_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CCampaignDialog (its part at +0x38): kCCampaignDialog_group
@@ -2993,7 +2993,7 @@ extern const std::uintptr_t g_vtable_0x657d1c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049b480, s3re::msvc6::Menus_priv_CBriefingDialog_vf28_subaa4_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CBriefingDialog (its part at +0x38): kCBriefingDialog_group
@@ -3043,7 +3043,7 @@ extern const std::uintptr_t g_vtable_0x657dc4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049b960, s3re::msvc6::Menus_priv_CLoadGameDialog_vf28_sub914_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CLoadGameDialog (its part at +0x38): kCLoadGameDialog_group
@@ -3121,7 +3121,7 @@ extern const std::uintptr_t g_vtable_0x657e9c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042b310, s3re::msvc6::VtordispThunk_42b310)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CConnectionDialog (its part at +0x38): kCConnectionDialog_group
@@ -3183,7 +3183,7 @@ extern const std::uintptr_t g_vtable_0x657f54[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049bb20, s3re::msvc6::Menus_priv_CMapSelectDialog_vf28_sub269c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CMapSelectDialog (its part at +0x38): kCMapSelectDialog_group
@@ -3254,7 +3254,7 @@ extern const std::uintptr_t g_vtable_0x658020[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049acb0, s3re::msvc6::Menus_priv_CGameSetupDialog_vf28_sub32e4_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CGameSetupDialog (its part at +0x38): kCGameSetupDialog_group
@@ -3350,7 +3350,7 @@ extern const std::uintptr_t g_vtable_0x658120[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049c060, s3re::msvc6::Menus_priv_CGameLaunchDialog_vf28_subcfc_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CGameLaunchDialog (its part at +0x38): kCGameLaunchDialog_group
@@ -3412,7 +3412,7 @@ extern const std::uintptr_t g_vtable_0x6581d8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049bc90, s3re::msvc6::Menus_priv_CGameStatsDialog_vf28_sub73c_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CGameStatsDialog (its part at +0x38): kCGameStatsDialog_group
@@ -3462,7 +3462,7 @@ extern const std::uintptr_t g_vtable_0x658280[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049a610, s3re::msvc6::Menus_priv_CCreditsDialog_vf28_sub1a8_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CCreditsDialog (its part at +0x38): kCCreditsDialog_group
@@ -3512,7 +3512,7 @@ extern const std::uintptr_t g_vtable_0x658328[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0049a780, s3re::msvc6::Menus_priv_CMessageBox_vf28_subf4_thunk)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160d0, s3re::game::CScreenElement_GetScreen)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_PostMessage)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004160f0, s3re::game::CScreenElement_QueueMessage)),
 };
 
 // Menus::priv::CMessageBox (its part at +0x38): kCMessageBox_group

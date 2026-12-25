@@ -53,6 +53,8 @@ void TryFinally(Body body, Finally finally) {
 
 #else
 
+#include <excpt.h>  // AbnormalTermination
+
 #define S3RE_TRY __try
 #define S3RE_FINALLY __finally
 #define S3RE_END

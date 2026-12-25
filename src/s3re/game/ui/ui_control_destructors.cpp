@@ -196,7 +196,7 @@ void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* origina
     kit::Compare(
         ctx, name, cases,
         [&](test::Rng& r, std::uint8_t* b) {
-            const RECT* const place = kit::StartBuilding(r, b);
+            const PixelRect* const place = kit::StartBuilding(r, b);
             build(r, b, reinterpret_cast<Control*>(b + kit::kThis), place);
         },
         destroy(original), destroy(ours));
@@ -205,18 +205,18 @@ void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* origina
 void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
     const kit::BuiltControls built;
     CompareBuilt<CVScrollBar>(ctx, "~CVScrollBar", Original_CVScrollBar_Destroy, ours.scrollBar, cases,
-                              [](test::Rng& r, std::uint8_t* b, CVScrollBar* bar, const RECT* place) {
+                              [](test::Rng& r, std::uint8_t* b, CVScrollBar* bar, const PixelRect* place) {
                                   kit::MakeScrollBar(r, b, *bar, place, 0);
                               });
     CompareBuilt<CProgressBar>(ctx, "~CProgressBar", Original_CProgressBar_Destroy, ours.progressBar, cases,
-                               [](test::Rng& r, std::uint8_t* b, CProgressBar* bar, const RECT* place) {
+                               [](test::Rng& r, std::uint8_t* b, CProgressBar* bar, const PixelRect* place) {
                                    bar->Construct(place, 1);
                                    bar->text.text.allocator = 0;  // the low byte of a stack address
                                    kit::MakeTooltip(r, b, *bar, 0);
                                    kit::MakeString(r, b, bar->text.text, 1);
                                });
     CompareBuilt<CUpDown>(ctx, "~CUpDown", Original_CUpDown_Destroy, ours.upDown, cases,
-                          [](test::Rng& r, std::uint8_t* b, CUpDown* spinner, const RECT* place) {
+                          [](test::Rng& r, std::uint8_t* b, CUpDown* spinner, const PixelRect* place) {
                               spinner->Construct(place, 0, r.Below(100), 1);
                               spinner->text.text.allocator = 0;
                               kit::MakeTooltip(r, b, *spinner, 0);
@@ -225,14 +225,14 @@ void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
                               kit::MakeString(r, b, spinner->text.text, 3);
                           });
     CompareBuilt<CTextView>(ctx, "~CTextView", Original_CTextView_Destroy, ours.textView, cases,
-                            [](test::Rng& r, std::uint8_t* b, CTextView* view, const RECT* place) {
+                            [](test::Rng& r, std::uint8_t* b, CTextView* view, const PixelRect* place) {
                                 kit::BuildBases(view, place, vbtables::kCTextView, vbtables::kCTextView_group);
                                 kit::MakeTooltip(r, b, *view, 0);
                                 kit::MakeScrollBar(r, b, view->scroll_bar, place, 1);
                                 kit::MakeString(r, b, view->text, 6);
                             });
     CompareBuilt<CDialog>(ctx, "~CDialog", Original_CDialog_Destroy, ours.dialog, cases,
-                          [](test::Rng& r, std::uint8_t* b, CDialog* dialog, const RECT* place) {
+                          [](test::Rng& r, std::uint8_t* b, CDialog* dialog, const PixelRect* place) {
                               dialog->Construct(*place, gfx::GfxDword{test::AnyPointer(std::uintptr_t{r.Next32()})}, 1);
                               kit::MakeTooltip(r, b, *dialog, 0);
                           });

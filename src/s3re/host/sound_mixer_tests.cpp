@@ -96,7 +96,7 @@ public:
 
     std::vector<std::string> Run(HWND window) {
         Note("no window", sound_->SetCooperativeLevel(nullptr, 1));
-        Note("level", sound_->SetCooperativeLevel(reinterpret_cast<HWND__*>(window), 2));
+        Note("level", sound_->SetCooperativeLevel(reinterpret_cast<s3re::SystemWindow*>(window), 2));
 
         DirectSoundBuffer* const primary = Create("primary", kPrimaryFlags, 0, nullptr);
         const WaveFormat format = Format(22050, 16);

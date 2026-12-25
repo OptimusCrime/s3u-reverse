@@ -1,4 +1,4 @@
-// Lobby::CLobbyProtocol::SendMessage (0x00606ff0, Dirk\protocol.cpp; was
+// Lobby::CLobbyProtocol::SendProtocolMessage (0x00606ff0, Dirk\protocol.cpp; was
 // Lobby_sub_606ff0; r19-part7; our name): (key, const CLMGeneric* message,
 // bool direct) ret 0Ch, on a Lobby::CLobbyProtocol (its player index, a
 // WCValOrderedVector<CPlayerIndex> of 12-byte entries {vtable, key,
@@ -39,8 +39,6 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
-
-#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -106,7 +104,7 @@ std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     return found;
 }
 
-void SendMessage(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message, bool direct,
+void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message, bool direct,
                  framework::CLMMessageBlock* block) {
     if (key != nullptr) {
         CountMessage(self, message);
@@ -144,12 +142,12 @@ using SendMessageFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* 
 // Purpose: Sends a lobby protocol message to one player (queued in its
 // protocol, or directly as a block through the listener) or to every
 // player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     block->Construct(key, 0);
     S3RE_TRY {
-        SendMessage(self, key, message, static_cast<std::uint8_t>(direct) != 0,
+        SendProtocolMessage(self, key, message, static_cast<std::uint8_t>(direct) != 0,
                     block.get());
     } S3RE_FINALLY {
         block->Destroy();
@@ -157,8 +155,8 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyP
     return 0;
 }
 
-S3RE_HOOK(0x00606ff0, Lobby_CLobbyProtocol_SendMessage, decltype(&Lobby_CLobbyProtocol_SendMessage), Original_Lobby_CLobbyProtocol_SendMessage,
-          Lobby_CLobbyProtocol_SendMessage);
+S3RE_HOOK(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage, decltype(&Lobby_CLobbyProtocol_SendProtocolMessage), Original_Lobby_CLobbyProtocol_SendProtocolMessage,
+          Lobby_CLobbyProtocol_SendProtocolMessage);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -244,7 +242,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                 },
                 &stubs);
         };
-        const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_SendMessage);
+        const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_SendProtocolMessage);
         const test::scene::Result b = run(ours);
         if (!test::scene::Same(ctx, a, b, 0, "SendMessage", n)) {
             return;
@@ -256,7 +254,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
 std::uint32_t __fastcall WrongSendMessage(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, framework::CLMGeneric* message,
                                           std::uint32_t direct) {
     const std::uint32_t before = static_cast<LobbyProtocol*>(self)->directCount;
-    Lobby_CLobbyProtocol_SendMessage(self, edx, key, message, direct);
+    Lobby_CLobbyProtocol_SendProtocolMessage(self, edx, key, message, direct);
     static_cast<LobbyProtocol*>(self)->directCount = before;
     return 0;
 }
@@ -264,7 +262,7 @@ std::uint32_t __fastcall WrongSendMessage(lobby_protocol::LobbyProtocol* self, v
 }  // namespace
 
 S3RE_TEST(LobbySendMessage_MatchOriginal) {
-    Compare(ctx, &Lobby_CLobbyProtocol_SendMessage, 2000);
+    Compare(ctx, &Lobby_CLobbyProtocol_SendProtocolMessage, 2000);
 }
 
 S3RE_TEST(LobbySendMessage_ComparisonDetectsWrongImplementation) {

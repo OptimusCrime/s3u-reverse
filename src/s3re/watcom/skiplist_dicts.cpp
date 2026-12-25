@@ -144,7 +144,7 @@ std::uint32_t __fastcall SkipListDestructor_457cb0(s3re::watcom::SkipNonTempBase
     return DestroySkipList<unsigned, WCValOrderedVector<msvc6::String>>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_45d500(s3re::watcom::SkipNonTempBase* self, void*) {
-    return DestroySkipList<int, HICON__*>(self);
+    return DestroySkipList<int, SystemIcon*>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>(self);
@@ -171,19 +171,19 @@ std::uint32_t __fastcall SkipListDestructor_4a6ce0(s3re::watcom::SkipNonTempBase
     return DestroySkipList<unsigned, void*>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_4a8e10(s3re::watcom::SkipNonTempBase* self, void*) {
-    return DestroySkipList<int, HFONT__*>(self);
+    return DestroySkipList<int, SystemFont*>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_4a8eb0(s3re::watcom::SkipNonTempBase* self, void*) {
-    return DestroySkipList<int, HFONT__*>(self);
+    return DestroySkipList<int, SystemFont*>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*) {
     return DestroySkipList<unsigned, game::framework::CLMMessageBlock>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*) {
-    return DestroySkipList<HWND__*, game::framework::CCDAudio*>(self);
+    return DestroySkipList<SystemWindow*, game::framework::CCDAudio*>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_616150(s3re::watcom::SkipNonTempBase* self, void*) {  // (libs-r7) the same body
-    return DestroySkipList<HWND__*, game::framework::CCDAudio*>(self);
+    return DestroySkipList<SystemWindow*, game::framework::CCDAudio*>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_UIntMessageBlock);
@@ -214,7 +214,7 @@ std::uint32_t __fastcall SkipListDestructor_472060(s3re::watcom::SkipListDict<s3
     return DestroySkipList<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase* self, void*) {
-    return DestroySkipList<int, HICON__*>(self);
+    return DestroySkipList<int, SystemIcon*>(self);
 }
 
 

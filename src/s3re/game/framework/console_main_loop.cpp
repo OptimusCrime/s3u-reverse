@@ -128,12 +128,12 @@ int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
                                                              kCDirectInputExceptionPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     caught->object = match.object;
     caught->thrown = match.thrown;
     caught->info = match.info;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 [[noreturn]] void Rethrow(const CaughtInput& caught) {

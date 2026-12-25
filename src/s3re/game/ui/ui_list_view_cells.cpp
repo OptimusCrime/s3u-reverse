@@ -60,8 +60,6 @@
 #include "hooks.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -110,9 +108,9 @@ constexpr std::uintptr_t kGroupShowChild = 0x00417090;     // CScreenGroup::Show
 constexpr std::uintptr_t kColumnSetPosition = 0x00427650;  // CListView::CColumn::SetPosition (ours)
 constexpr std::uintptr_t kStaticTextSetColor = 0x0041ca30;  // CStaticText::SetColor (ours)
 
-constexpr LONG kClientInset = 4;
-constexpr LONG kScrollBarWidth = 12;
-constexpr LONG kClientRightWithBar = 16;  // the client's right edge, inset from the right with a scroll bar
+constexpr std::int32_t kClientInset = 4;
+constexpr std::int32_t kScrollBarWidth = 12;
+constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, inset from the right with a scroll bar
 
 }  // namespace
 
@@ -155,31 +153,31 @@ void __fastcall CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint
 // Purpose: Shows the list view's scroll bar only when not all lines fit,
 // and sizes the client area to match.
 std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
-    const LONG elementTop = self->Element()->rect.top;
+    const std::int32_t elementTop = self->Element()->rect.top;
     self->scroll_bar.SetRange(self->top_line, static_cast<std::int32_t>(self->lines.length), self->fully_visible_lines);
-    LONG y = elementTop;
+    std::int32_t y = elementTop;
     if (self->headers_shown != 0) {
-        y += static_cast<LONG>(self->header_height);
+        y += static_cast<std::int32_t>(self->header_height);
     }
     // The element's rect, read afresh each time (as the original).
-    auto rect = [&]() -> const RECT& { return self->Element()->rect; };
-    RECT& client = self->client;
+    auto rect = [&]() -> const PixelRect& { return self->Element()->rect; };
+    PixelRect& client = self->client;
     const bool allFit =
         self->lines.length <= static_cast<std::uint32_t>(self->fully_visible_lines) && self->top_line <= 0;
-    const LONG left = rect().left;
+    const std::int32_t left = rect().left;
     client.top = y + kClientInset;
     client.left = left + kClientInset;
     if (allFit) {
         client.right = rect().right - kClientInset;
-        const LONG bottom = rect().bottom;
+        const std::int32_t bottom = rect().bottom;
         self->scroll_bar_shown = 0;
         client.bottom = bottom - kClientInset;
     } else {
         client.right = rect().right - kClientRightWithBar;
         client.bottom = rect().bottom - kClientInset;
-        const LONG right = rect().right;
-        const LONG bottom = rect().bottom;
-        const RECT bar{right - kScrollBarWidth, y, right, bottom};
+        const std::int32_t right = rect().right;
+        const std::int32_t bottom = rect().bottom;
+        const PixelRect bar{right - kScrollBarWidth, y, right, bottom};
         self->scroll_bar.Element()->SetRect(&bar);
         self->scroll_bar_shown = 1;
     }
@@ -188,17 +186,17 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
 
 // Purpose: Places the column headers of a list view left to right.
 void __fastcall CListView_LayoutColumns(ui::CListView* self, void*) {
-    const RECT& client = self->client;
-    LONG x = client.left;
+    const PixelRect& client = self->client;
+    std::int32_t x = client.left;
     if (x > client.right) {
         return;
     }
     for (std::uint32_t i = 0; i < self->columns.length; ++i) {
-        const LONG start = x;
+        const std::int32_t start = x;
         x += ColumnBare(self, i).width;
         ListColumn& column = ColumnBare(self, i);
         const auto height = static_cast<std::uint32_t>(self->header_height);
-        const LONG top = self->Element()->rect.top;
+        const std::int32_t top = self->Element()->rect.top;
         column.SetPosition(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(top), height);
         if (x > client.right) {
             break;

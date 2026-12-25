@@ -46,7 +46,9 @@
 #include "game/framework/exceptions.h"
 #include "msvc6/throw.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -136,22 +138,22 @@ int StartFilter(msvc6::Thrown info, Catch* out, msvc6::SavedException* saved) {
     }
     out->object = match.object;
     if (msvc6::SaveForRethrow(info, saved)) {
-        return EXCEPTION_EXECUTE_HANDLER;
+        return msvc6::kCaught;
     }
     switch (out->handled) {  // fallback: the body in the search phase
     case Handled::kAppNotActive:
-        return EXCEPTION_EXECUTE_HANDLER;
+        return msvc6::kCaught;
     case Handled::kDirectDraw:
         LogDescription(out->object);
         return out->object->GetCode() == kDDErrNoExclusiveMode
-                   ? EXCEPTION_EXECUTE_HANDLER
-                   : EXCEPTION_CONTINUE_SEARCH;
+                   ? msvc6::kCaught
+                   : msvc6::kNotCaught;
     case Handled::kWin32:
         LogDescription(out->object);
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     default:
         GameDebugLog(texts::kDrawInitError);
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
 }
 

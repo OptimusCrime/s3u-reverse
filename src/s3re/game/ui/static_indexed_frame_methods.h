@@ -10,18 +10,18 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, const RECT* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
-std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
+s3re::game::ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
+std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
 void __fastcall CStaticColorIndexedFrame_SetFrame(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CStaticColorIndexedFrame* CStaticColorIndexedFrame::Construct(const RECT* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour) {
+__forceinline s3re::game::ui::CStaticColorIndexedFrame* CStaticColorIndexedFrame::Construct(const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour) {
     return S3RE_CALL(0x0041db90, s3re::game::CStaticColorIndexedFrame_Construct)(this, nullptr, rect, file, frame, colour);
 }
-__forceinline std::uint32_t CStaticColorIndexedFrame::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
+__forceinline std::uint32_t CStaticColorIndexedFrame::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
     return S3RE_CALL(0x0041dbe0, s3re::game::CStaticColorIndexedFrame_Draw)(this, nullptr, surface, clip, b);
 }
 __forceinline void CStaticColorIndexedFrame::SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour) {

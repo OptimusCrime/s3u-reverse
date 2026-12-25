@@ -22,7 +22,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <excpt.h>
 
 namespace s3re::thirdparty {
 

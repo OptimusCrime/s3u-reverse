@@ -55,7 +55,9 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -96,19 +98,19 @@ using framework::CSimpleSurface;
 
 using ThrowIfFailedFn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
 using CheckResultFn = std::int32_t(__fastcall*)(framework::CSimpleSurface* self, void* edx, std::int32_t hr, const char* where);
-using DDBltFn = std::uint32_t(__fastcall*)(framework::CSimpleSurface* self, void* edx, const RECT* dst, framework::CSimpleSurface* src,
-                                           const RECT* srcRect, std::uint32_t flags, void* fx);
+using DDBltFn = std::uint32_t(__fastcall*)(framework::CSimpleSurface* self, void* edx, const PixelRect* dst, framework::CSimpleSurface* src,
+                                           const PixelRect* srcRect, std::uint32_t flags, void* fx);
 
 using DDBltFastFn = std::uint32_t(__fastcall*)(framework::CSimpleSurface* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                               framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags);
+                                               framework::CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags);
 
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
 std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void* edx, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
-                                                    const RECT* srcRect, std::uint32_t flags);
+                                                    const PixelRect* srcRect, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void* edx, std::int32_t hr, const char* where);
-std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* edx, const RECT* dst, s3re::game::framework::CSimpleSurface* src,
-                                                const RECT* srcRect, std::uint32_t flags, void* fx);
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* edx, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
+                                                const PixelRect* srcRect, std::uint32_t flags, void* fx);
 
 namespace {
 
@@ -194,8 +196,8 @@ S3RE_HOOK(0x005bf0c0, DirectX_CSimpleSurface_DDBlt, decltype(&DirectX_CSimpleSur
 // Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
 // basic drawing call for the menus and the map), waiting while the card is
 // busy and restoring lost surfaces.
-std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* /*edx*/, const RECT* dst, s3re::game::framework::CSimpleSurface* src,
-                                                const RECT* srcRect, std::uint32_t flags, void* fx) {
+std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void* /*edx*/, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
+                                                const PixelRect* srcRect, std::uint32_t flags, void* fx) {
     std::int32_t hr;
     do {
         ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
@@ -217,7 +219,7 @@ S3RE_HOOK(0x005bf130, DirectX_CSimpleSurface_DDBltFast, decltype(&DirectX_CSimpl
 // without scaling (DirectDraw's fast blit), with the same waiting and error
 // handling as DDBlt.
 std::uint32_t __fastcall DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
-                                                    s3re::game::framework::CSimpleSurface* src, const RECT* srcRect, std::uint32_t flags) {
+                                                    s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags) {
     std::int32_t hr;
     do {
         hr = self->surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
@@ -257,7 +259,7 @@ std::uint32_t Relative(const void* p) {
                         : static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(p) - g_bltLog->base);
 }
 
-std::int32_t __stdcall FakeBlt(void* surface, const RECT* dst, void* src, const RECT* srcRect, std::uint32_t flags,
+std::int32_t __stdcall FakeBlt(void* surface, const PixelRect* dst, void* src, const PixelRect* srcRect, std::uint32_t flags,
                                void* fx) {
     BltLog& log = *g_bltLog;
     log.words.insert(log.words.end(), {0xb17u, Relative(surface), Relative(dst), Relative(src), Relative(srcRect),
@@ -270,7 +272,7 @@ std::int32_t __stdcall FakeBlt(void* surface, const RECT* dst, void* src, const 
     return log.next < log.results.size() ? log.results[log.next++] : 0;
 }
 
-std::int32_t __stdcall FakeBltFast(void* surface, std::uint32_t x, std::uint32_t y, void* src, const RECT* srcRect,
+std::int32_t __stdcall FakeBltFast(void* surface, std::uint32_t x, std::uint32_t y, void* src, const PixelRect* srcRect,
                                    std::uint32_t flags) {
     BltLog& log = *g_bltLog;
     log.words.insert(log.words.end(), {0xb1f7u, Relative(surface), x, y, Relative(src), Relative(srcRect), flags});
@@ -314,9 +316,9 @@ struct Args {
     framework::CSimpleSurface* self;
     std::int32_t hr;
     const char* where;
-    const RECT* dst;
+    const PixelRect* dst;
     framework::CSimpleSurface* src;
-    const RECT* srcRect;
+    const PixelRect* srcRect;
     std::uint32_t flags;
     void* fx;
 };
@@ -406,9 +408,9 @@ struct SurfaceScene {
     void* const* ownerVtable;            // +0x140 self's owner
     std::uint8_t unk144[0x180 - 0x144];
     std::uint8_t sourceCom[0x200 - 0x180];  // +0x180 the source's interface (only passed on)
-    RECT dst;                            // +0x200
+    PixelRect dst;                            // +0x200
     std::uint8_t unk210[0x220 - 0x210];
-    RECT srcRect;                        // +0x220
+    PixelRect srcRect;                        // +0x220
     std::uint8_t unk230[0x280 - 0x230];
     std::uint8_t fx[0x400 - 0x280];      // +0x280
 };

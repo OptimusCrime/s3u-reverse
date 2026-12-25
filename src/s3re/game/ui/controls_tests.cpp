@@ -45,7 +45,7 @@
 namespace s3re::game {
 
 // The functions under test and their trampolines.
-s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, void*, RECT rect, std::uint32_t mostDerived);
+s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, void*, PixelRect rect, std::uint32_t mostDerived);
 extern decltype(&CControl_Construct) Original_CControl_Construct;
 void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
 using DestroyFn = decltype(&CControl_Destroy);
@@ -54,13 +54,13 @@ std::uint32_t __fastcall CControl_OnTimer(ui::ElementThis<ui::CControl>* self, v
 extern decltype(&CControl_OnTimer) Original_CControl_OnTimer;
 std::uint32_t __fastcall CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*);
 extern decltype(&CGroupControl_OnTimer) Original_CGroupControl_OnTimer;
-s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, RECT rect, std::uint32_t toggle,
+s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, PixelRect rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived);
 using ButtonConstructFn = decltype(&CButton_Construct);
 extern decltype(&CButton_Construct) Original_CButton_Construct;
 void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);
 extern decltype(&CButton_Destroy) Original_CButton_Destroy;
-s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const RECT* rect, std::uint32_t toggle,
+s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const PixelRect* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived);
 using ImageButtonConstructFn = decltype(&CImageButton_Construct);
@@ -68,35 +68,35 @@ extern decltype(&CImageButton_Construct) Original_CImageButton_Construct;
 watcom::SLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const ui::Message* message);
 using NewLinkFn = decltype(&MsgConsoleList_NewLink);
 extern decltype(&MsgConsoleList_NewLink) Original_MsgConsoleList_NewLink;
-std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self, void*, ui::Message message);
-using PostMessageFn = decltype(&CScreen_PostMessage);
-extern decltype(&CScreen_PostMessage) Original_CScreen_PostMessage;
-s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(ui::CScreenGroup* group, void*, const RECT* rect,
+std::uint32_t __fastcall CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, void*, ui::Message message);
+using PostMessageFn = decltype(&CScreen_QueueMessage);
+extern decltype(&CScreen_QueueMessage) Original_CScreen_QueueMessage;
+s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(ui::CScreenGroup* group, void*, const PixelRect* rect,
                                                  std::uint32_t mostDerived);
 using GroupConstructFn = decltype(&CScreenGroup_Construct);
 extern decltype(&CScreenGroup_Construct) Original_CScreenGroup_Construct;
-s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(ui::CTextButton* button, void*, const RECT* rect,
+s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(ui::CTextButton* button, void*, const PixelRect* rect,
                                                 const msvc6::String* text, std::uint32_t toggle, std::uint32_t file,
                                                 std::uint32_t mostDerived);
 using TextButtonConstructFn = decltype(&CTextButton_Construct);
 extern decltype(&CTextButton_Construct) Original_CTextButton_Construct;
-s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(ui::CTextButton* button, void*, const RECT* rect,
+s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(ui::CTextButton* button, void*, const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
 using TextButtonConstructIdFn = decltype(&CTextButton_ConstructTextId);
 extern decltype(&CTextButton_ConstructTextId) Original_CTextButton_ConstructTextId;
 void __fastcall CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*);
 extern decltype(&CTextButton_Destroy) Original_CTextButton_Destroy;
-ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t font);
 using StaticTextConstructIdFn = decltype(&CStaticText_ConstructTextId);
 extern decltype(&CStaticText_ConstructTextId) Original_CStaticText_ConstructTextId;
-s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, RECT rect, std::uint32_t mostDerived);
+s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, PixelRect rect, std::uint32_t mostDerived);
 extern decltype(&CGroupControl_Construct) Original_CGroupControl_Construct;
 s3re::game::ui::CScreen* __fastcall CScreen_Construct(ui::CScreen* screen, void*, std::uint32_t mostDerived);
 using ScreenConstructFn = decltype(&CScreen_Construct);
 extern decltype(&CScreen_Construct) Original_CScreen_Construct;
-s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const RECT* rect,
+s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const PixelRect* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
 using AnimatedButtonConstructFn = decltype(&CAnimatedButton_Construct);
@@ -125,7 +125,7 @@ constexpr std::uintptr_t kTextAddress = 0x005faaa0;           // CGraphicsData::
 constexpr std::uintptr_t kSequenceFrameCount = 0x005fad20;    // CGraphicsData::SequenceFrameCount (ours)
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using ControlConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect,
+using ControlConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, PixelRect rect,
                                                        std::uint32_t mostDerived);
 
 // Where each class's element lies in a complete object.
@@ -399,9 +399,9 @@ std::uint32_t Arg(std::uint64_t seed, int k) {
     return test::Rng(seed * 31 + static_cast<std::uint64_t>(k)).Next32();
 }
 
-RECT ArgRect(std::uint64_t seed) {
-    return RECT{static_cast<LONG>(Arg(seed, 10)), static_cast<LONG>(Arg(seed, 11)), static_cast<LONG>(Arg(seed, 12)),
-                static_cast<LONG>(Arg(seed, 13))};
+PixelRect ArgRect(std::uint64_t seed) {
+    return PixelRect{static_cast<std::int32_t>(Arg(seed, 10)), static_cast<std::int32_t>(Arg(seed, 11)), static_cast<std::int32_t>(Arg(seed, 12)),
+                     static_cast<std::int32_t>(Arg(seed, 13))};
 }
 
 std::uint32_t MostDerived(std::uint64_t seed) {
@@ -419,7 +419,7 @@ struct Members {
     Thiscall0 buttonDestroy = test::AnyFunction(&CButton_Destroy);
     ImageButtonConstructFn imageButtonConstruct = &CImageButton_Construct;
     NewLinkFn newLink = &MsgConsoleList_NewLink;
-    PostMessageFn postMessage = &CScreen_PostMessage;
+    PostMessageFn postMessage = &CScreen_QueueMessage;
     GroupConstructFn groupConstruct = &CScreenGroup_Construct;
     TextButtonConstructFn textButtonConstruct = &CTextButton_Construct;
     TextButtonConstructIdFn textButtonConstructId = &CTextButton_ConstructTextId;
@@ -632,13 +632,13 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CImageButton::CImageButton", {}, cases, ConstructorArena<0x60>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CImageButton_Construct(
-                reinterpret_cast<s3re::game::ui::CImageButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
+                reinterpret_cast<s3re::game::ui::CImageButton*>(b + kObject), nullptr, reinterpret_cast<const PixelRect*>(b + 0x100),
                 Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4), Arg(s, 5), MostDerived(s))));
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                 g_members->imageButtonConstruct(reinterpret_cast<s3re::game::ui::CImageButton*>(b + kObject), nullptr,
-                                                reinterpret_cast<const RECT*>(b + 0x100), Arg(s, 1), Arg(s, 2),
+                                                reinterpret_cast<const PixelRect*>(b + 0x100), Arg(s, 1), Arg(s, 2),
                                                 Arg(s, 3), Arg(s, 4), Arg(s, 5), MostDerived(s))));
         }});
     // NewLink: the list's allocator (fake, sometimes failing) or operator
@@ -675,10 +675,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                        : reinterpret_cast<std::uint32_t>(link);
         }});
     Compare(
-        ctx, "CScreen::PostMessage", {}, cases, RandomArena,
+        ctx, "CScreen::QueueMessage", {}, cases, RandomArena,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)});
-            return Original_CScreen_PostMessage(reinterpret_cast<ui::ElementThis<ui::CScreen>*>(b + kObject), nullptr, m);
+            return Original_CScreen_QueueMessage(reinterpret_cast<ui::ElementThis<ui::CScreen>*>(b + kObject), nullptr, m);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto m = std::bit_cast<ui::Message>(std::array<std::uint32_t, 5>{Arg(s, 0), Arg(s, 1), Arg(s, 2), Arg(s, 3), Arg(s, 4)});
@@ -693,13 +693,13 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             ctx, "CScreenGroup::CScreenGroup", {}, cases,
             ConstructorArena<0x80>, CallFn{[](std::uint8_t* b, std::uint64_t s) {
                 return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CScreenGroup_Construct(
-                    reinterpret_cast<s3re::game::ui::CScreenGroup*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
+                    reinterpret_cast<s3re::game::ui::CScreenGroup*>(b + kObject), nullptr, reinterpret_cast<const PixelRect*>(b + 0x100),
                     MostDerived(s))));
             }},
             CallFn{[](std::uint8_t* b, std::uint64_t s) {
                 return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                     g_members->groupConstruct(reinterpret_cast<s3re::game::ui::CScreenGroup*>(b + kObject), nullptr,
-                                              reinterpret_cast<const RECT*>(b + 0x100), MostDerived(s))));
+                                              reinterpret_cast<const PixelRect*>(b + 0x100), MostDerived(s))));
             }});
     }
     // The CTextButton constructors: the text member's heap buffer (when it
@@ -708,7 +708,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CTextButton::CTextButton", {}, cases, ConstructorTextArena<0x74>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CTextButton_Construct(
-                reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
+                reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr, reinterpret_cast<const PixelRect*>(b + 0x100),
                 reinterpret_cast<const msvc6::String*>(b + kArgString), Arg(s, 1), Arg(s, 2), MostDerived(s))));
             CaptureString(b, kObject + 0x5c);
             return r;
@@ -716,7 +716,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_members->textButtonConstruct(
                 reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr,
-                reinterpret_cast<const RECT*>(b + 0x100), reinterpret_cast<const msvc6::String*>(b + kArgString),
+                reinterpret_cast<const PixelRect*>(b + 0x100), reinterpret_cast<const msvc6::String*>(b + kArgString),
                 Arg(s, 1), Arg(s, 2), MostDerived(s))));
             CaptureString(b, kObject + 0x5c);
             return r;
@@ -725,7 +725,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CTextButton::CTextButton(text id)", {}, cases, ConstructorTextArena<0x74>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CTextButton_ConstructTextId(
-                reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
+                reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr, reinterpret_cast<const PixelRect*>(b + 0x100),
                 Arg(s, 0), Arg(s, 1), Arg(s, 2), MostDerived(s))));
             CaptureString(b, kObject + 0x5c);
             return r;
@@ -733,7 +733,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_members->textButtonConstructId(
                 reinterpret_cast<s3re::game::ui::CTextButton*>(b + kObject), nullptr,
-                reinterpret_cast<const RECT*>(b + 0x100), Arg(s, 0), Arg(s, 1), Arg(s, 2), MostDerived(s))));
+                reinterpret_cast<const PixelRect*>(b + 0x100), Arg(s, 0), Arg(s, 1), Arg(s, 2), MostDerived(s))));
             CaptureString(b, kObject + 0x5c);
             return r;
         }});
@@ -741,7 +741,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CStaticText::CStaticText(text id)", {}, cases, ConstructorTextArena<0x20>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CStaticText_ConstructTextId(
-                reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
+                reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const PixelRect*>(b + 0x100 + (s & 0xc)),
                 Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1))));
             CaptureString(b, kObject + 0x28);
             return r;
@@ -749,7 +749,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_members->staticTextConstructId(
                 reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr,
-                reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)), Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1))));
+                reinterpret_cast<const PixelRect*>(b + 0x100 + (s & 0xc)), Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1))));
             CaptureString(b, kObject + 0x28);
             return r;
         }});
@@ -821,19 +821,19 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CAnimatedButton::CAnimatedButton", {}, cases, ConstructorArena<0x68>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CAnimatedButton_Construct(
-                reinterpret_cast<s3re::game::ui::CAnimatedButton*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100),
+                reinterpret_cast<s3re::game::ui::CAnimatedButton*>(b + kObject), nullptr, reinterpret_cast<const PixelRect*>(b + 0x100),
                 Arg(s, 1), (s & 0x300) == 0 ? 0xffffffffu : Arg(s, 2), Arg(s, 3), Arg(s, 4), Arg(s, 5), MostDerived(s))));
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_members->animatedButtonConstruct(
                 reinterpret_cast<s3re::game::ui::CAnimatedButton*>(b + kObject), nullptr,
-                reinterpret_cast<const RECT*>(b + 0x100), Arg(s, 1), (s & 0x300) == 0 ? 0xffffffffu : Arg(s, 2),
+                reinterpret_cast<const PixelRect*>(b + 0x100), Arg(s, 1), (s & 0x300) == 0 ? 0xffffffffu : Arg(s, 2),
                 Arg(s, 3), Arg(s, 4), Arg(s, 5), MostDerived(s))));
         }});
 }
 
 // Wrong implementations.
-ui::CControl* __fastcall WrongControlConstruct(ui::CControl* self, void* edx, RECT rect, std::uint32_t mostDerived) {
+ui::CControl* __fastcall WrongControlConstruct(ui::CControl* self, void* edx, PixelRect rect, std::uint32_t mostDerived) {
     CControl_Construct(self, edx, rect, mostDerived);
     self->tooltip_text.allocator = 0;  // the allocator byte is the argument's
     return self;
@@ -852,12 +852,12 @@ std::uint32_t __fastcall WrongOnTimer(std::uintptr_t self, void*) {
     return control->timer_functor->Invoke(VirtualBase(object + 4)) |
            1;
 }
-s3re::game::ui::CAnimatedButton* __fastcall WrongAnimatedButton(ui::CAnimatedButton* self, void* edx, const RECT* rect, std::uint32_t toggle,
+s3re::game::ui::CAnimatedButton* __fastcall WrongAnimatedButton(ui::CAnimatedButton* self, void* edx, const PixelRect* rect, std::uint32_t toggle,
                                              std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                                              std::uint32_t mostDerived) {
     return CAnimatedButton_Construct(self, edx, rect, toggle, a, b, d, c, mostDerived);  // not swapped
 }
-std::uintptr_t __fastcall WrongButtonNoUnwinding(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
+std::uintptr_t __fastcall WrongButtonNoUnwinding(std::uintptr_t self, void*, PixelRect rect, std::uint32_t toggle,
                                                  std::uint32_t mostDerived) {
     // The virtual base is not destroyed when CControl's constructor throws.
     if (mostDerived != 0) {

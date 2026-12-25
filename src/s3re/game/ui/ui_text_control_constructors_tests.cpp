@@ -33,15 +33,15 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 using msvc6::String;
 
-s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(s3re::game::ui::CStaticSurface* self, void* edx, const RECT* rect);
+s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(s3re::game::ui::CStaticSurface* self, void* edx, const PixelRect* rect);
 void __fastcall CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* self, void* edx);
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void* edx, RECT rect, String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void* edx, PixelRect rect, String text,
                                                  std::uint32_t mostDerived);
-s3re::game::ui::CTextView* __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags,
+s3re::game::ui::CTextView* __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void* edx, const PixelRect* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived);
-s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags,
+s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void* edx, PixelRect rect, std::uint32_t flags,
                                              std::uint32_t mostDerived);
-s3re::game::CDropdown* __fastcall CDropdown_Construct(s3re::game::CDropdown* self, void* edx, const RECT* rect,
+s3re::game::CDropdown* __fastcall CDropdown_Construct(s3re::game::CDropdown* self, void* edx, const PixelRect* rect,
                                               std::uint32_t mostDerived);
 
 using StaticSurfaceConstructFn = decltype(&CStaticSurface_Construct);
@@ -165,16 +165,16 @@ std::uint32_t PlannedBuilt(test::Rng& r, int calls, Run run) {
     return eax;
 }
 
-std::int32_t __stdcall GetDCStub(std::uint32_t self, HDC* dc) {
+std::int32_t __stdcall GetDCStub(std::uint32_t self, DeviceContext* dc) {
     const std::uint32_t args[1] = {self};
     kit::Record(kGetDCId, 0, args, 1, false);
-    *dc = reinterpret_cast<HDC>(static_cast<std::uintptr_t>(0xdc000000u + g_script->Below(0x10000)));
+    *dc = reinterpret_cast<DeviceContext>(static_cast<std::uintptr_t>(0xdc000000u + g_script->Below(0x10000)));
     static const std::int32_t kResults[] = {0, 0, 0, ui::gdi::kWasStillDrawing, ui::gdi::kSurfaceLost,
                                             static_cast<std::int32_t>(0x88760005)};
     return kResults[g_script->Below(6)];
 }
 
-std::int32_t __stdcall ReleaseDCStub(std::uint32_t self, HDC dc) {
+std::int32_t __stdcall ReleaseDCStub(std::uint32_t self, DeviceContext dc) {
     const std::uint32_t args[2] = {self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dc))};
     kit::Record(kReleaseDCId, 0, args, 2, false);
     return g_script->Chance(1, 2) ? 0 : ui::gdi::kSurfaceLost;
@@ -243,8 +243,8 @@ void RandomRect(test::Rng& r, std::uint8_t* b, std::size_t at) {
     }
 }
 
-RECT ReadRect(std::uintptr_t base) {
-    RECT rect;
+PixelRect ReadRect(std::uintptr_t base) {
+    PixelRect rect;
     std::memcpy(&rect, reinterpret_cast<const void*>(base + kRect), sizeof(rect));
     return rect;
 }
@@ -307,7 +307,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
     test::ScopedJump throwStub(kThrowWin32Error, reinterpret_cast<const void*>(&ThrowWin32ErrorStub));
     auto surface = [](StaticSurfaceConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
-            return Planned(r, 9, [&] { fn(reinterpret_cast<s3re::game::ui::CStaticSurface*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect)); });
+            return Planned(r, 9, [&] { fn(reinterpret_cast<s3re::game::ui::CStaticSurface*>(base + kThis), nullptr, reinterpret_cast<const PixelRect*>(base + kRect)); });
         };
     };
     kit::Compare(
@@ -339,7 +339,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
         surfaceDestroy(original.surfaceDestroy), surfaceDestroy(ours.surfaceDestroy), 0xffffffffu, &Effect);
     auto edit = [](EditConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
-            const RECT rect = ReadRect(base);
+            const PixelRect rect = ReadRect(base);
             const String text = TextArgument(base, r);
             const std::uint32_t most = Most(r);
             return Planned(r, 6, [&] { fn(reinterpret_cast<s3re::game::ui::CEditControl*>(base + kThis), nullptr, rect, text, most); });
@@ -375,7 +375,7 @@ void CompareBuilt(test::Context& ctx, const Members& ours, const Members& origin
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t flags = r.Next32(), most = Most(r);
             return PlannedBuilt(r, 14, [&] {
-                fn(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), flags, most);
+                fn(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr, reinterpret_cast<const PixelRect*>(base + kRect), flags, most);
             });
         };
     };
@@ -385,7 +385,7 @@ void CompareBuilt(test::Context& ctx, const Members& ours, const Members& origin
         textView(original.textView), textView(ours.textView), 0xffffffffu, &Effect);
     auto listBox = [](ListBoxConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
-            const RECT rect = ReadRect(base);
+            const PixelRect rect = ReadRect(base);
             const std::uint32_t flags = r.Next32(), most = Most(r);
             return WithFakes(r, [&] {
                 return PlannedBuilt(r, 22, [&] { fn(reinterpret_cast<ui::CListBox*>(base + kThis), nullptr, rect, flags, most); });
@@ -401,7 +401,7 @@ void CompareBuilt(test::Context& ctx, const Members& ours, const Members& origin
             const std::uint32_t most = Most(r);
             return WithFakes(r, [&] {
                 return PlannedBuilt(r, 30, [&] {
-                    fn(reinterpret_cast<CDropdown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), most);
+                    fn(reinterpret_cast<CDropdown*>(base + kThis), nullptr, reinterpret_cast<const PixelRect*>(base + kRect), most);
                 });
             });
         };
@@ -424,8 +424,8 @@ Members OriginalMembers() {
 }
 
 // Deliberately wrong versions.
-s3re::game::ui::CStaticSurface* __fastcall WrongSurface(ui::CStaticSurface* self, void* edx, const RECT* rect) {
-    RECT wider = *rect;
+s3re::game::ui::CStaticSurface* __fastcall WrongSurface(ui::CStaticSurface* self, void* edx, const PixelRect* rect) {
+    PixelRect wider = *rect;
     wider.right += 1;
     return CStaticSurface_Construct(self, edx, &wider);
 }
@@ -434,20 +434,20 @@ std::uint32_t __fastcall WrongSurfaceDestroy(ui::CStaticSurface* self, void* edx
     CStaticSurface_Destroy(self, edx);
     return 0;
 }
-std::uintptr_t __fastcall WrongEdit(ui::CEditControl* self, void* edx, RECT rect, String text, std::uint32_t most) {
+std::uintptr_t __fastcall WrongEdit(ui::CEditControl* self, void* edx, PixelRect rect, String text, std::uint32_t most) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CEditControl_Construct(self, edx, rect, text, most));
     *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(self) + 0x68) = 0;  // a max length
     return result;
 }
-s3re::game::ui::CTextView* __fastcall WrongTextView(ui::CTextView* self, void* edx, const RECT* rect, std::uint32_t flags,
+s3re::game::ui::CTextView* __fastcall WrongTextView(ui::CTextView* self, void* edx, const PixelRect* rect, std::uint32_t flags,
                                         std::uint32_t most) {
     return CTextView_Construct(self, edx, rect, flags ^ 1, most);
 }
-s3re::game::ui::CListBox* __fastcall WrongListBox(ui::CListBox* self, void* edx, RECT rect, std::uint32_t flags,
+s3re::game::ui::CListBox* __fastcall WrongListBox(ui::CListBox* self, void* edx, PixelRect rect, std::uint32_t flags,
                                        std::uint32_t most) {
     return CListBox_Construct(self, edx, rect, flags ^ 4, most);
 }
-std::uintptr_t __fastcall WrongDropdown(CDropdown* self, void* edx, const RECT* rect, std::uint32_t most) {
+std::uintptr_t __fastcall WrongDropdown(CDropdown* self, void* edx, const PixelRect* rect, std::uint32_t most) {
     const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CDropdown_Construct(self, edx, rect, most));
     *reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(self) + 0x660) = 1;
     return result;

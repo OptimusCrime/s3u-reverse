@@ -517,7 +517,7 @@ CPP_CLASSES = {
     "WCBareVectorBase<struct GameChunkDescription>":
         ("::s3re::watcom::WCBareVectorBase<::s3re::game::fileformats::SaveHeaderChunk>", "watcom/value_vector.h"),
     "WCBareVectorBase<struct HFONT__ *>":
-        ("::s3re::watcom::WCBareVectorBase<HFONT__*>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCBareVectorBase<::s3re::SystemFont*>", "watcom/value_vector.h"),
     "WCBareVectorBase<unsigned int>":
         ("::s3re::watcom::WCBareVectorBase<unsigned>", "watcom/value_vector.h"),
     "WCBareVectorBase<unsigned long>":
@@ -573,11 +573,11 @@ CPP_CLASSES = {
     "WCSkipListBase<class WCSkipListDictKeyVal<int,class String> >":
         ("::s3re::watcom::WCSkipListBase<int, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
     "WCSkipListBase<class WCSkipListDictKeyVal<int,struct HFONT__ *> >":
-        ("::s3re::watcom::WCSkipListBase<int, HFONT__*>", "watcom/skip_list_pairs.h"),
+        ("::s3re::watcom::WCSkipListBase<int, ::s3re::SystemFont*>", "watcom/skip_list_pairs.h"),
     "WCSkipListBase<class WCSkipListDictKeyVal<int,struct HICON__ *> >":
-        ("::s3re::watcom::WCSkipListBase<int, HICON__*>", "watcom/skip_list_pairs.h"),
+        ("::s3re::watcom::WCSkipListBase<int, ::s3re::SystemIcon*>", "watcom/skip_list_pairs.h"),
     "WCSkipListBase<class WCSkipListDictKeyVal<struct HWND__ *,class Win32::CCDAudio *> >":
-        ("::s3re::watcom::WCSkipListBase<HWND__*, ::s3re::game::framework::CCDAudio*>", "watcom/skip_list_pairs.h"),
+        ("::s3re::watcom::WCSkipListBase<::s3re::SystemWindow*, ::s3re::game::framework::CCDAudio*>", "watcom/skip_list_pairs.h"),
     "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class DirectX::CSoundEffect *> >":
         ("::s3re::watcom::WCSkipListBase<unsigned, ::s3re::game::framework::CSoundEffect*>", "watcom/skip_list_pairs.h"),
     "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class Lobby::CLMMessageBlock> >":
@@ -667,7 +667,7 @@ CPP_CLASSES = {
     "WCValOrderedVector<struct GameChunkDescription>":
         ("::s3re::watcom::WCValOrderedVector<::s3re::game::fileformats::SaveHeaderChunk>", "game/fileformats/savegame_chunks.h"),
     "WCValOrderedVector<struct HFONT__ *>":
-        ("::s3re::watcom::WCValOrderedVector<HFONT__*>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCValOrderedVector<::s3re::SystemFont*>", "watcom/value_vector.h"),
     "WCValOrderedVector<unsigned int>":
         ("::s3re::watcom::WCValOrderedVector<unsigned>", "watcom/value_vector.h"),
     "WCValOrderedVector<unsigned short>":
@@ -681,11 +681,11 @@ CPP_CLASSES = {
     "WCValSkipListDict<int,class String>":
         ("::s3re::watcom::WCValSkipListDict<int, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDict<int,struct HFONT__ *>":
-        ("::s3re::watcom::WCValSkipListDict<int, HFONT__*>", "watcom/skip_list_pairs.h"),
+        ("::s3re::watcom::WCValSkipListDict<int, ::s3re::SystemFont*>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDict<int,struct HICON__ *>":
-        ("::s3re::watcom::WCValSkipListDict<int, HICON__*>", "watcom/skip_list_pairs.h"),
+        ("::s3re::watcom::WCValSkipListDict<int, ::s3re::SystemIcon*>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDict<struct HWND__ *,class Win32::CCDAudio *>":
-        ("::s3re::watcom::WCValSkipListDict<HWND__*, ::s3re::game::framework::CCDAudio*>", "watcom/skip_list_pairs.h"),
+        ("::s3re::watcom::WCValSkipListDict<::s3re::SystemWindow*, ::s3re::game::framework::CCDAudio*>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDict<unsigned int,class DirectX::CSoundEffect *>":
         ("::s3re::watcom::WCValSkipListDict<unsigned, ::s3re::game::framework::CSoundEffect*>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDict<unsigned int,class Lobby::CLMMessageBlock>":
@@ -711,7 +711,7 @@ CPP_CLASSES = {
     "WCValSkipListDictIter<int,class String>":
         ("::s3re::watcom::WCValSkipListDictIter<int, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDictIter<int,struct HFONT__ *>":
-        ("::s3re::watcom::WCValSkipListDictIter<int, HFONT__*>", "watcom/skip_list_pairs.h"),
+        ("::s3re::watcom::WCValSkipListDictIter<int, ::s3re::SystemFont*>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDictIter<unsigned int,class DirectX::CSoundEffect *>":
         ("::s3re::watcom::WCValSkipListDictIter<unsigned, ::s3re::game::framework::CSoundEffect*>", "watcom/skip_list_pairs.h"),
     "WCValSkipListDictIter<unsigned int,class Lobby::CLMMessageBlock>":

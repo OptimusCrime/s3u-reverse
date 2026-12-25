@@ -154,7 +154,7 @@ struct BuiltMembers {
 };
 
 // A list box and up to four items (the string slots from `slot` on).
-void MakeListBox(test::Rng& r, std::uint8_t* b, CListBox& box, const RECT* place, std::size_t slot) {
+void MakeListBox(test::Rng& r, std::uint8_t* b, CListBox& box, const PixelRect* place, std::size_t slot) {
     kit::BuildBases(&box, place, vbtables::kCListBox, vbtables::kCListBox_group);
     kit::MakeTooltip(r, b, box, slot);
     kit::MakeScrollBar(r, b, box.scroll_bar, place, slot + 1);
@@ -179,7 +179,7 @@ void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* origina
     kit::Compare(
         ctx, name, cases,
         [&](test::Rng& r, std::uint8_t* b) {
-            const RECT* const place = kit::StartBuilding(r, b);
+            const PixelRect* const place = kit::StartBuilding(r, b);
             build(r, b, reinterpret_cast<Control*>(b + kThis), place);
         },
         destroy(original), destroy(ours));
@@ -188,11 +188,11 @@ void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* origina
 void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
     const kit::BuiltControls built;
     CompareBuilt<CListBox>(ctx, "~CListBox", Original_CListBox_Destroy, ours.listBox, cases,
-                           [](test::Rng& r, std::uint8_t* b, CListBox* box, const RECT* place) {
+                           [](test::Rng& r, std::uint8_t* b, CListBox* box, const PixelRect* place) {
                                MakeListBox(r, b, *box, place, 0);
                            });
     CompareBuilt<CDropdown>(ctx, "~CDropdown", Original_CDropdown_Destroy, ours.dropdown, cases,
-                            [](test::Rng& r, std::uint8_t* b, CDropdown* dropdown, const RECT* place) {
+                            [](test::Rng& r, std::uint8_t* b, CDropdown* dropdown, const PixelRect* place) {
                                 kit::BuildBases(dropdown, place, vbtables::kCDropdown, vbtables::kCDropdown_group);
                                 kit::MakeTooltip(r, b, *dropdown, 10);
                                 dropdown->arrow.Construct(place, 0, 1, 2, 3, 4, 1);
@@ -208,7 +208,7 @@ void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
         .This<0x004277d0, 0>()   // ~CLine
         .This<0x004275e0, 0>();  // ~CColumn
     CompareBuilt<CListView>(ctx, "~CListView", Original_CListView_Destroy, ours.listView, cases,
-                            [](test::Rng& r, std::uint8_t* b, CListView* view, const RECT* place) {
+                            [](test::Rng& r, std::uint8_t* b, CListView* view, const PixelRect* place) {
                                 kit::BuildBases(view, place, vbtables::kCListView, vbtables::kCListView_group);
                                 kit::MakeTooltip(r, b, *view, 0);
                                 const auto filled = [&] { return r.Chance(1, 8) ? -1 : r.Range(0, 4); };

@@ -40,8 +40,6 @@
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::game {
@@ -54,7 +52,7 @@ constexpr std::uint32_t kBackgroundImage = 0x20008;
 constexpr std::uint32_t kOkText = 0x900d1;    // raw-ok: a text id
 constexpr std::uint32_t kBackText = 0x900d2;  // raw-ok: a text id
 constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 namespace build = ui::build;
 

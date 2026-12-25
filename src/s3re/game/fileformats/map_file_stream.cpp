@@ -129,14 +129,14 @@ struct FilterState {
 int StreamFilter(msvc6::Thrown pointers, FilterState* state) {
     const Caught caught = MatchClauses(pointers, state->withFileNotFound);
     if (caught.clause == CatchClause::None) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     if (state->stream->rethrow != 0) {
         StoreError(state->stream, caught);
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     state->caught = caught;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // The rest of the catch block: store the error and delete the exception.

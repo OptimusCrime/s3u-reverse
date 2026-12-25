@@ -247,7 +247,9 @@
 #include "game/net/message_bytes.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -598,11 +600,11 @@ int DirectPlayExceptionFilter(msvc6::Thrown record, CaughtException* caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     caught->caught = true;
     caught->object = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 std::uint32_t CodeOf(framework::CException* exception) { return exception->GetCode(); }
@@ -630,7 +632,7 @@ std::uint32_t Guarded(Body body, CaughtException* caught) {
 template <typename Self, typename Target>
 int UnwindThen(Target unwind, Self* self) {
     unwind(self, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 }  // namespace
@@ -661,7 +663,7 @@ int UnwindSession(CGameNetSession* session) {
     session->shortcut->Destroy();
     S3RE_CALL(kShortcutVectorDestroy, watcom::ElementVectorDestructor_4627b0)(&session->shortcuts, nullptr);
     S3RE_CALL(kIndexVectorDestroy, watcom::VectorDestructor_5bdbd0)(&session->playerIndex, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;  // (then the CDirectPlay part, by the C++ destructor)
+    return msvc6::kNotCaught;  // (then the CDirectPlay part, by the C++ destructor)
 }
 
 void CloseUnwinding(CGameNetSession* session) {
@@ -774,7 +776,7 @@ namespace {
 
 int FreeBlock(void* block) {
     msvc6::GameOperatorDelete(block);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 CPlayer* ConstructRemote(void* block, std::uint32_t id, const framework::DirectPlayName* name) {
@@ -1288,7 +1290,7 @@ namespace {
 int CloseFailed(CGameNetSession* session) {
     session->open = 0;
     DebugLog(texts::kNetCloseEndException);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* where) {
@@ -1369,13 +1371,13 @@ void ClearShortcuts(ShortcutVector* list) {
 // on: the handler does the same); other codes go on (the original
 // rethrows them).
 int CodeFilter(msvc6::Thrown record, CaughtException* caught, std::uint32_t code) {
-    if (DirectPlayExceptionFilter(record, caught) != EXCEPTION_EXECUTE_HANDLER) {
-        return EXCEPTION_CONTINUE_SEARCH;
+    if (DirectPlayExceptionFilter(record, caught) != msvc6::kCaught) {
+        return msvc6::kNotCaught;
     }
     if (caught->object != nullptr && CodeOf(caught->object) != code) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // DPLGetConnectionSettings: true when the game was started by a lobby.
@@ -1473,7 +1475,7 @@ int UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
         S3RE_CALL(kRunningSessionsBareDestroy, watcom::ElementVectorDestructor_5bde60)(result, nullptr);
     }
     S3RE_CALL(kRunningSessionsDestroy, watcom::ElementVectorDestructor_4629a0)(temp, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 // IDirectPlay4::EnumSessions into `temp`; a failure thrown as
@@ -1539,14 +1541,14 @@ int UnwindPlayers(VectorBase* temp, VectorBase* result) {
         S3RE_CALL(kPlayerVectorBareDestroy, watcom::VectorDestructor_5bdf70)(result, nullptr);
     }
     S3RE_CALL(kPlayerVectorDestroy, watcom::VectorDestructor_462b00)(temp, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 // The catch (...) around the enumeration: the list pointer cleared, the
 // exception rethrown.
 int ClearPlayerList(CGameNetSession* session) {
     session->playerList = nullptr;
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, framework::CRunningSession* runningSession) {
@@ -1685,7 +1687,7 @@ namespace {
 // The temporary CPlayer destroyed when the index part throws or faults.
 int DestroyTemporaryPlayer(framework::CPlayer* player) {
     player->Destroy();
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 }  // namespace
@@ -1761,7 +1763,7 @@ void InsertSession(RunningSessionVector* list, framework::CRunningSession* local
 
 int DestroyLocalSession(framework::CRunningSession* local) {
     S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(local, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 void InsertSessionGuarded(RunningSessionVector* list, framework::CRunningSession* local) {

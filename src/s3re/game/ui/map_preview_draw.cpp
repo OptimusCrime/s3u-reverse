@@ -50,8 +50,6 @@
 #include "test/scene.h"
 #include "game/ui/game_settings_layout.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -63,7 +61,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
 // graphics/directx_surface.cpp
@@ -93,9 +91,9 @@ constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 
 
 // The ScaleBy4 rectangle (copied from its result, as the original does).
-RECT ScaledRect(const std::uint32_t (&r)[4]) {
-    RECT scaled;
-    const RECT* const result = S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450)(&scaled, r[0], r[1], r[2], r[3]);
+PixelRect ScaledRect(const std::uint32_t (&r)[4]) {
+    PixelRect scaled;
+    const PixelRect* const result = S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450)(&scaled, r[0], r[1], r[2], r[3]);
     return *result;
 }
 
@@ -116,10 +114,10 @@ std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, std::int32_t x, std:
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void* edx, framework::CSurface* surface, const RECT* a,
-                                               const RECT* b);
-std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const RECT* a,
-                                              const RECT* b);
+std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
+                                               const PixelRect* b);
+std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
+                                              const PixelRect* b);
 using PreviewDrawFn = decltype(&CMapSelectDialog_Draw);
 
 S3RE_HOOK(0x00484260, CMapSelectDialog_Draw, PreviewDrawFn, Original_CMapSelectDialog_Draw,
@@ -129,10 +127,10 @@ S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, decltype(&CBriefingDialog_Draw), Ori
 
 // Purpose: Draws the map selection dialog and, for a chosen map, its
 // preview picture as a diamond next to the list.
-std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void*, framework::CSurface* surface, const RECT* a,
-                                               const RECT* b) {
+std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                                               const PixelRect* b) {
     auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
-    RECT rect = ScaledRect(kMapSelectRect);
+    PixelRect rect = ScaledRect(kMapSelectRect);
     dialog->CScreenGroup::Draw(surface, a, b);
     const auto tab = static_cast<std::uint32_t>(dialog->map_type);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
@@ -158,10 +156,10 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>
 
 // Purpose: Draws the mission briefing dialog with a small preview picture
 // of the mission's map (black when the map has none).
-std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void*, framework::CSurface* surface, const RECT* a,
-                                              const RECT* b) {
+std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                                              const PixelRect* b) {
     auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
-    RECT rect = ScaledRect(kBriefingRect);
+    PixelRect rect = ScaledRect(kBriefingRect);
     dialog->CScreenGroup::Draw(surface, a, b);
     auto* mapFile = g_gameSettings.get().GetMapFile();
     const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
@@ -266,7 +264,7 @@ std::uint32_t __fastcall ReleaseChunkStub(std::uintptr_t self, void*, std::uint3
     scene::Log({static_cast<std::uint32_t>(kReleaseChunk), N(self), id, index});
     return scene::Current().rng.Next32();
 }
-std::uint32_t __fastcall LockStub(std::uintptr_t self, void*, RECT* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
+std::uint32_t __fastcall LockStub(std::uintptr_t self, void*, PixelRect* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
     scene::Log({static_cast<std::uint32_t>(kSurfaceLock), N(self), static_cast<std::uint32_t>(rect->left),
                 static_cast<std::uint32_t>(rect->top), static_cast<std::uint32_t>(rect->right),
                 static_cast<std::uint32_t>(rect->bottom), flags});
@@ -291,8 +289,8 @@ std::int32_t __stdcall UnlockStub(std::uint32_t self, void* pixels) {
 void* g_unlockVtable[0x80 / 4 + 1];
 
 // Both dialogs' Draw, with the object as a number (the scene's address).
-using AnyDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const RECT* a,
-                                             const RECT* b);
+using AnyDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const PixelRect* a,
+                                             const PixelRect* b);
 
 void Compare(test::Context& ctx, AnyDrawFn ours, AnyDrawFn original, bool briefing, int cases) {
     test::ScopedJump j1(kGroupDraw, reinterpret_cast<const void*>(&GroupDrawStub));
@@ -331,12 +329,12 @@ void Compare(test::Context& ctx, AnyDrawFn ours, AnyDrawFn original, bool briefi
         options.seed = fill.Next64();
         const scene::Result ra = scene::Run(initial, options, [&] {
             std::memcpy(g_pixels, initialPixels, sizeof(g_pixels));
-            return original(self, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+            return original(self, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<const PixelRect*>(a), reinterpret_cast<const PixelRect*>(b));
         });
         std::memcpy(pixelsA.data(), g_pixels, sizeof(g_pixels));
         const scene::Result rb = scene::Run(initial, options, [&] {
             std::memcpy(g_pixels, initialPixels, sizeof(g_pixels));
-            return ours(self, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<const RECT*>(a), reinterpret_cast<const RECT*>(b));
+            return ours(self, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<const PixelRect*>(a), reinterpret_cast<const PixelRect*>(b));
         });
         if (!scene::Same(ctx, ra, rb, 0xffffffffu, briefing ? "CBriefingDialog_Draw" : "CMapSelectDialog_Draw", i) ||
             !S3RE_EXPECT_MEM_EQ(pixelsA.data(), g_pixels, sizeof(g_pixels))) {
@@ -346,8 +344,8 @@ void Compare(test::Context& ctx, AnyDrawFn ours, AnyDrawFn original, bool briefi
 }
 
 // Wrong: the RGB565 conversion shifted by one more bit.
-std::uint32_t __fastcall WrongMapSelectDraw(ui::ElementThis<CMapSelectDialog>* self, void* edx, framework::CSurface* surface, const RECT* a,
-                                            const RECT* b) {
+std::uint32_t __fastcall WrongMapSelectDraw(ui::ElementThis<CMapSelectDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
+                                            const PixelRect* b) {
     const std::uint32_t result = CMapSelectDialog_Draw(self, edx, surface, a, b);
     if (g_redMask == kRed565 && Field(reinterpret_cast<std::uintptr_t>(self) - kMapSelectTab) != 0 &&
         Field(reinterpret_cast<std::uintptr_t>(self) - kMapSelectTab) != 4) {
@@ -356,8 +354,8 @@ std::uint32_t __fastcall WrongMapSelectDraw(ui::ElementThis<CMapSelectDialog>* s
     return result;
 }
 // Wrong: the black diamond one pixel too small.
-std::uint32_t __fastcall WrongBriefingDraw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const RECT* a,
-                                           const RECT* b) {
+std::uint32_t __fastcall WrongBriefingDraw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
+                                           const PixelRect* b) {
     const std::uint32_t result = CBriefingDialog_Draw(self, edx, surface, a, b);
     g_pixels[kPixelOrigin + 79] ^= 0x8000;
     return result;

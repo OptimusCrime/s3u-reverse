@@ -40,7 +40,7 @@ SPECS += [
     ui_spec("CScreenElement_OnMessage", 0x00415850, MESSAGE),
     ui_spec("CScreenElement_WantsMessage", 0x00415890, [one_of(UI_MESSAGE)], eax_mask=0xFF),
     # The jump table's data (0x415a22..0x415a93) follows the last ret.
-    ui_spec("CScreenElement_DispatchMessage", 0x004158d0, MESSAGE, cover_until=0x00415a22),
+    ui_spec("CScreenElement_RouteMessage", 0x004158d0, MESSAGE, cover_until=0x00415a22),
     ui_spec("CScreenElement_DrawClipped", 0x00415aa0, [anything, one_of(UI_RECTS + 16)]),
     ui_spec("CScreenElement_DrawRect", 0x00415af0, [anything, one_of(UI_RECTS, UI_RECTS + 16), anything]),
     ui_spec("CScreenElement_IntersectRects", 0x00415b20,
@@ -101,7 +101,7 @@ SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, out_registers=(
 # branch (with the grow-to-one code after it) right after a loop's `index <
 # length` check, with no call in between that could change the vector, is
 # dead code. The same code is covered in PtrVector_Index and in
-# CScreenGroup_DispatchMessage's second check (after the 0x20 call).
+# CScreenGroup_RouteMessage's second check (after the 0x20 call).
 
 # NEG: the "index < 0" branch of the same check is dead too (the loop index
 # starts at 0 and would need 2^31 iterations to turn negative). LEN0: the
@@ -205,14 +205,14 @@ SPECS += [
     # AL is undefined in the original when the captured child declines the
     # message (an uninitialized stack byte), so EAX is not compared here; the
     # in-process test compares AL on every other path.
-    group_spec("CScreenGroup_DispatchMessage", 0x00417130, MESSAGE, eax_mask=0, exempt_blocks=EMPTY_417130,
+    group_spec("CScreenGroup_RouteMessage", 0x00417130, MESSAGE, eax_mask=0, exempt_blocks=EMPTY_417130,
                new_fails=0.1),
     group_spec("CScreenGroup_OnMouseMove", 0x004176b0, MESSAGE, exempt_blocks=EMPTY_4176B0),
     group_spec("CGroupControl_SetFlag1F", 0x00429dd0, [anything]),
     group_spec("CGroupControl_OnMoved", 0x0042a030, [one_of(UI_RECTS), move_delta]),
     group_spec("CGroupControl_Draw", 0x0042a180, DRAW_ARGS),
-    group_spec("CGroupControl_DispatchMessage", 0x00429e10, MESSAGE, eax_mask=0),
-    group_spec("CScreen_DispatchMessage", 0x00417f60, MESSAGE, this=UI_GROUP + 0x18, eax_mask=0),
+    group_spec("CGroupControl_RouteMessage", 0x00429e10, MESSAGE, eax_mask=0),
+    group_spec("CScreen_RouteMessage", 0x00417f60, MESSAGE, this=UI_GROUP + 0x18, eax_mask=0),
     # CControl (EAX: only AL is defined for the message handlers' results,
     # but ours reproduce the whole register where it is known).
     group_spec("CControl_DeleteTooltip", 0x004187b0, [], this=CONTROL - 0x3c, eax_mask=0),
@@ -999,7 +999,7 @@ SPECS += [
          callees={0x59f200: (0, "thiscall", uictl_link)}),
     # NewLink gets the address of the by-value message (a stack slot):
     # recorded by its contents.
-    Spec("CScreen_PostMessage", 0x00417fa0, "fastcall", [one_of(UICTL_OBJ + 0x1c), anything] + [anything] * 5,
+    Spec("CScreen_QueueMessage", 0x00417fa0, "fastcall", [one_of(UICTL_OBJ + 0x1c), anything] + [anything] * 5,
          callees={0x429900: (1, "thiscall", uictl_link, None, lambda m, ecx, args: (bytes(m.guest_read(args[0], 20)),)),
                   0x60b430: (1, "thiscall", "probe")}),
 ]
@@ -2341,7 +2341,7 @@ SPECS += [
     Spec("CScreenElement_ReleaseDC", 0x00416080, "fastcall", [anything, anything, one_of(WORLD_BASE), anything],
          presets=surface_objects, virtuals={0x68: (2, {}, {"com": True, "returns": hresult_from})},
          callees=DLG_CALLEES),
-    dlg_spec("CScreenElement_PostMessage", 0x004160f0, [anything] * 5,
+    dlg_spec("CScreenElement_QueueMessage", 0x004160f0, [anything] * 5,
              presets=dlg_presets(dlg_vb(4, at=DLG_OTHER), dlg_field_choice(0x18, *DLG_PARENT))),
 ]
 

@@ -32,7 +32,9 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -59,7 +61,9 @@ constexpr std::uint8_t kAllocator = 0;                // uninitialized stack byt
 constexpr std::uint32_t kCommandBytes = 0x100;        // the original's command buffer (esp+0x158..)
 constexpr std::uint32_t kAnswerBytes = 0x80;
 constexpr std::uint32_t kMessageVideoEnded = 0x804;   // to the window thread
-constexpr std::uint32_t kSendFlags = SMTO_BLOCK | SMTO_ABORTIFHUNG;
+constexpr std::uint32_t kBlock = 1;        // SMTO_BLOCK
+constexpr std::uint32_t kAbortIfHung = 2;  // SMTO_ABORTIFHUNG
+constexpr std::uint32_t kSendFlags = kBlock | kAbortIfHung;
 constexpr std::uint32_t kSendTimeout = 10000;         // milliseconds
 constexpr std::uint32_t kSlotRestore = 11;            // +0x2c CreateSurfaces: (1) re-creates the drawer's surfaces
 constexpr std::int32_t kDefaultCursor = 0;

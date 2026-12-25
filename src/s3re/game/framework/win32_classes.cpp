@@ -72,7 +72,7 @@ framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framewo
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
 s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, HWND__* window);
+s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, SystemWindow* window);
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self, void* edx);
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* edx, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d);
@@ -170,11 +170,11 @@ S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMe
           Win32_CMessageQueue_Construct);
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, HWND__* window) {
+s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, SystemWindow* window) {
     return ::new (self) CMessageQueue(window);
 }
 
-framework::CMessageQueue::CMessageQueue(HWND__* ownerWindow) : window(ownerWindow) {
+framework::CMessageQueue::CMessageQueue(SystemWindow* ownerWindow) : window(ownerWindow) {
     S3RE_ORIGINAL_VTABLE(this, kCMessageQueue);
 }
 

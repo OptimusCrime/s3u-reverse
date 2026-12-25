@@ -88,7 +88,9 @@
 #include "watcom/error_hook.h"
 #include "watcom/value_slist_iter.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -325,10 +327,10 @@ int StopThreadsTimeoutFilter(msvc6::Thrown record, framework::CException** caugh
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer,
                                                              kTimeoutPointerName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 bool WaitForThreadGuarded(ThreadIter* iterator, framework::CException** caught) {

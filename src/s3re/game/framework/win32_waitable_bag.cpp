@@ -73,8 +73,6 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 // Our replacements called here (S3RE_CALL, game/call.h).

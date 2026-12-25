@@ -32,8 +32,6 @@
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>

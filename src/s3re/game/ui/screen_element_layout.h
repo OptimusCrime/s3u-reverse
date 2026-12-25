@@ -25,8 +25,6 @@
 #include "watcom/value_vector.h"
 #include "watcom/value_vectors.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -46,7 +44,7 @@ struct CScreenElement {
     // FromMostDerived: built as a virtual base (S3RE_ORIGINAL_VBTABLE). No
     // delegating constructors: they store the compiler's vtable again.
     explicit CScreenElement(msvc6::FromMostDerived = {});                            // 0x415610: an empty rectangle
-    CScreenElement(msvc6::FromMostDerived, const RECT* place);                       // 0x415660: leaves flag1f as it was
+    CScreenElement(msvc6::FromMostDerived, const PixelRect* place);                       // 0x415660: leaves flag1f as it was
     CScreenElement(const CScreenElement&) = delete;
     CScreenElement& operator=(const CScreenElement&) = delete;
     virtual ~CScreenElement() noexcept(false);       // 0x4156b0; slot 0: 0x415640
@@ -58,9 +56,9 @@ struct CScreenElement {
     virtual std::uint32_t SetFlag1F(std::uint32_t flag);                            // slot 6: 0x416c60 probably "transparent"
     virtual std::uint32_t Invalidate();                                             // slot 7: 0x415bf0
     virtual std::uint32_t WantsMessage(const Message* message);                     // slot 8: 0x415890
-    virtual std::uint32_t DispatchMessage(Message message);                         // slot 9: 0x4158d0
-    virtual std::uint32_t Draw(framework::CSurface* surface, const RECT* a, const RECT* b);  // slot 10: 0x415af0
-    virtual std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect);    // slot 11: 0x415b60
+    virtual std::uint32_t RouteMessage(Message message);                         // slot 9: 0x4158d0
+    virtual std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b);  // slot 10: 0x415af0
+    virtual std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect);    // slot 11: 0x415b60
     // The handlers per message type (DispatchMessage); not handled here.
     virtual std::uint32_t OnLButtonDown(Message) { return 0; }                      // slot 12: 0x415c80
     virtual std::uint32_t OnLButtonUp(Message) { return 0; }                        // slot 13: 0x415c80
@@ -79,13 +77,13 @@ struct CScreenElement {
     virtual std::uint32_t OnParentChanged(std::uint32_t attached);                  // slot 26: 0x415ca0
     // The original's three are empty (shared functions); no caller uses a result.
     virtual std::uint32_t OnShow(std::uint32_t /*shown*/) { return 0; }             // slot 27: 0x582530
-    virtual std::uint32_t OnMoved(const RECT* /*rect*/, const std::int32_t* /*delta*/) { return 0; }    // slot 28: 0x45c380
-    virtual std::uint32_t OnResized(const RECT* /*rect*/, const std::int32_t* /*delta*/) { return 0; }  // slot 29: 0x45c380
+    virtual std::uint32_t OnMoved(const PixelRect* /*rect*/, const std::int32_t* /*delta*/) { return 0; }    // slot 28: 0x45c380
+    virtual std::uint32_t OnResized(const PixelRect* /*rect*/, const std::int32_t* /*delta*/) { return 0; }  // slot 29: 0x45c380
     virtual CScreenGroup* GetScreen();                                              // slot 30: 0x4160d0
-    virtual std::uint32_t PostMessage(Message message);                             // slot 31: 0x4160f0
+    virtual std::uint32_t QueueMessage(Message message);                             // slot 31: 0x4160f0
 
     std::uint32_t background;   // 0x04 fill colour (0x1111 after construction)
-    RECT rect;                  // 0x08 screen coordinates
+    PixelRect rect;                  // 0x08 screen coordinates
     CScreenGroup* parent;       // 0x18 the container: a CScreenGroup (sub)object
     std::uint8_t has_focus;     // 0x1c
     std::uint8_t mouse_inside;  // 0x1d
@@ -94,20 +92,21 @@ struct CScreenElement {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
-    s3re::game::ui::CScreenElement* ConstructRect(const RECT* rect);
+    s3re::game::ui::CScreenElement* ConstructRect(const s3re::PixelRect* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     s3re::game::ui::CScreenElement* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    void DrawClipped(s3re::game::framework::CSurface* surface, const RECT* clip);
+    void DrawClipped(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
+    s3re::game::ddraw::DeviceContext GetClippedDC(s3re::game::framework::CSurface* surface, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
     std::int32_t GetLineHeight(std::uint32_t arg2);
-    RECT* IntersectRects(RECT* out, const RECT* a, const RECT* b);
+    s3re::PixelRect* IntersectRects(s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b);
     std::uint32_t IsOffScreen();
     std::uint32_t MoveBy(std::int32_t dx, std::int32_t dy);
     std::uint32_t NeedsRedraw();
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
-    RECT* Rect();
+    s3re::PixelRect* Rect();
     std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
-    std::uint32_t SetRect(const RECT* rect);
+    std::uint32_t SetRect(const s3re::PixelRect* rect);
     std::uint32_t TrackMouse(s3re::game::ui::Message message);
     // </generated methods>
 };
@@ -120,16 +119,16 @@ static_assert(sizeof(void*) != 4 || offsetof(CScreenElement, flag1f) == 0x1f);
 // CStaticControl (vtable 0x6560d8): the base of the labels and pictures.
 // Its destructor (0x41d9b0) is ~CScreenElement's (a jump).
 struct CStaticControl : CScreenElement {
-    explicit CStaticControl(const RECT* place);      // 0x41c3c0
+    explicit CStaticControl(const PixelRect* place);      // 0x41c3c0
 };
 static_assert(sizeof(void*) != 4 || sizeof(CStaticControl) == 0x20);
 
 // CStaticText (vtable 0x65615c): a static control with a text, 0x44 bytes.
 struct CStaticText : CStaticControl {
-    CStaticText(const RECT* place, const msvc6::String* label, std::uint32_t font);  // 0x41c3e0
-    CStaticText(const RECT* place, std::uint32_t textId, std::uint32_t font);        // 0x41c680
+    CStaticText(const PixelRect* place, const msvc6::String* label, std::uint32_t font);  // 0x41c3e0
+    CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font);        // 0x41c680
     virtual ~CStaticText() noexcept(false);          // 0x41c580
-    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41ca70
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;  // slot 10: 0x41ca70
 
     std::uint8_t unk20;         // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
     std::uint8_t unk21[3];
@@ -146,8 +145,8 @@ struct CStaticText : CStaticControl {
     std::uint32_t font_type;
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CStaticText* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
-    s3re::game::ui::CStaticText* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
+    s3re::game::ui::CStaticText* Construct(const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t font);
+    s3re::game::ui::CStaticText* ConstructTextId(const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t font);
     void Destroy();
     void SetColor(std::uint32_t colour);
     void SetFontType(std::uint32_t fontType);
@@ -172,7 +171,7 @@ inline constexpr watcom::FindMode kFindChildMode{1};
 // CScreenElement at +0x80 in a plain CScreenGroup): vtable 0x655b70 (2
 // slots), the element's 0x655aec, vbptr at +0x04, vtordisp at +0x7c.
 struct CScreenGroup : virtual CScreenElement {
-    explicit CScreenGroup(const RECT* place);        // 0x416c70
+    explicit CScreenGroup(const PixelRect* place);        // 0x416c70
     virtual ~CScreenGroup() noexcept(false);         // 0x416da0
     virtual std::uint32_t AddChild(CScreenElement* child);     // own slot 0: 0x416f10
     virtual std::uint32_t RemoveChild(CScreenElement* child);  // own slot 1: 0x416fe0
@@ -180,12 +179,12 @@ struct CScreenGroup : virtual CScreenElement {
     std::uint32_t KillFocus() override;                        // slot 4: 0x417680
     std::uint32_t SetFlag1F(std::uint32_t flag) override;      // slot 6: 0x417be0
     std::uint32_t WantsMessage(const Message* message) override;  // slot 8: 0x417100
-    std::uint32_t DispatchMessage(Message message) override;      // slot 9: 0x417130
-    std::uint32_t Draw(framework::CSurface* surface, const RECT* a, const RECT* b) override;  // slot 10: 0x417480
-    std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;    // slot 11: 0x417460
+    std::uint32_t RouteMessage(Message message) override;      // slot 9: 0x417130
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) override;  // slot 10: 0x417480
+    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;    // slot 11: 0x417460
     std::uint32_t OnMouseMove(Message message) override;       // slot 16: 0x4176b0
     std::uint32_t OnShow(std::uint32_t shown) override;        // slot 27: 0x4177f0
-    std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta) override;  // slot 28: 0x417ab0
+    std::uint32_t OnMoved(const PixelRect* rect, const std::int32_t* delta) override;  // slot 28: 0x417ab0
 
     std::uint8_t only_inside;      // 0x08 (this-0x78) 1 after construction; probably "only messages
                                    //      inside"; also picks Draw's clip
@@ -205,7 +204,7 @@ struct CScreenGroup : virtual CScreenElement {
     }
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CScreenGroup* Construct(const RECT* rect, std::uint32_t mostDerived);
+    s3re::game::ui::CScreenGroup* Construct(const s3re::PixelRect* rect, std::uint32_t mostDerived);
     void Destroy();
     void PopModal(s3re::game::ui::CScreenElement* child);
     void PushModal(s3re::game::ui::CScreenElement* element);
@@ -227,9 +226,9 @@ struct CScreen : CScreenGroup {
     CScreen();                                       // 0x417d10: 800 x 600
     virtual ~CScreen() noexcept(false);              // 0x42a750
     std::uint32_t OnMessage(Message message) override;        // slot 2: 0x417e70
-    std::uint32_t DispatchMessage(Message message) override;  // slot 9: 0x417f60
+    std::uint32_t RouteMessage(Message message) override;  // slot 9: 0x417f60
     CScreenGroup* GetScreen() override { return this; }       // slot 30: 0x417f90
-    std::uint32_t PostMessage(Message message) override;      // slot 31: 0x417fa0
+    std::uint32_t QueueMessage(Message message) override;      // slot 31: 0x417fa0
 
     msvc6::ObjectBytes<watcom::WCQueue<Message>> messages;  // 0x7c queued console messages
 
@@ -247,11 +246,11 @@ static_assert(sizeof(void*) != 4 || sizeof(CScreen) == 0xb8);
 // at +0x3c): vtable 0x655d28 (1 slot), the element's 0x655ca4, vbptr at
 // +0x04, vtordisp at +0x38. CControl_DeleteTooltip gets the control itself.
 struct CControl : virtual CScreenElement {
-    explicit CControl(RECT place);                   // 0x417fe0
+    explicit CControl(PixelRect place);                   // 0x417fe0
     virtual ~CControl() noexcept(false);             // 0x4180a0
     virtual std::uint32_t SetEnabled(std::uint32_t enabled);   // own slot 0: 0x418810
     std::uint32_t AcceptsFocus() override { return 1; }        // slot 5: 0x418800
-    std::uint32_t Draw(framework::CSurface* surface, const RECT* a, const RECT* b) override;  // slot 10: 0x4187d0
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) override;  // slot 10: 0x4187d0
     std::uint32_t OnLButtonDown(Message message) override;     // slot 12: 0x418380
     std::uint32_t OnMouseMove(Message message) override;       // slot 16: 0x418430
     std::uint32_t OnTimer() override;                          // slot 21: 0x4183c0
@@ -276,7 +275,7 @@ struct CControl : virtual CScreenElement {
     }
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CControl* Construct(RECT rect, std::uint32_t mostDerived);
+    s3re::game::ui::CControl* Construct(s3re::PixelRect rect, std::uint32_t mostDerived);
     void DeleteTooltip();
     void Destroy();
     void SetTooltipTextId(std::uint32_t textId);
@@ -297,16 +296,16 @@ static_assert(sizeof(void*) != 4 || sizeof(CControl) == 0x5c);
 // part named or by both.
 #pragma warning(suppress : 4250)  // the parts' other functions are inherited by dominance, as meant
 struct CGroupControl : CControl, CScreenGroup {
-    explicit CGroupControl(RECT place);              // 0x41a5a0
+    explicit CGroupControl(PixelRect place);              // 0x41a5a0
     virtual ~CGroupControl() noexcept(false);        // 0x41e210
     std::uint32_t SetFocus(CScreenElement* child) override;       // slot 3: 0x429d70 the group's
     std::uint32_t KillFocus() override { return CScreenGroup::KillFocus(); }     // slot 4: 0x429d90
     std::uint32_t AcceptsFocus() override { return CControl::AcceptsFocus(); }   // slot 5: 0x429db0
     std::uint32_t SetFlag1F(std::uint32_t flag) override;         // slot 6: 0x429dd0 the group's
     std::uint32_t WantsMessage(const Message* message) override;  // slot 8: 0x429df0 the group's
-    std::uint32_t DispatchMessage(Message message) override;      // slot 9: 0x429e10 the group's
-    std::uint32_t Draw(framework::CSurface* surface, const RECT* a, const RECT* b) override;  // slot 10: 0x42a180 the group's
-    std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;    // slot 11: 0x429e50 the group's
+    std::uint32_t RouteMessage(Message message) override;      // slot 9: 0x429e10 the group's
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) override;  // slot 10: 0x42a180 the group's
+    std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;    // slot 11: 0x429e50 the group's
     std::uint32_t OnLButtonDown(Message message) override;        // slot 12: 0x429e80 the control's
     std::uint32_t OnMouseMove(Message message) override;          // slot 16: 0x429ec0 both
     std::uint32_t OnTimer() override;                             // slot 21: 0x429f10 the control's
@@ -314,13 +313,13 @@ struct CGroupControl : CControl, CScreenGroup {
     std::uint32_t OnMouseLeave(Message message) override;         // slot 24: 0x429f90 the control's
     std::uint32_t OnParentChanged(std::uint32_t attached) override;  // slot 26: 0x429fd0 the element's
     std::uint32_t OnShow(std::uint32_t shown) override;           // slot 27: 0x42a000 both
-    std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta) override;  // slot 28: 0x42a030 the group's
+    std::uint32_t OnMoved(const PixelRect* rect, const std::int32_t* delta) override;  // slot 28: 0x42a030 the group's
     std::uint32_t SetEnabled(std::uint32_t enabled) override;     // the control's own slot 0: 0x41a680
 
     using CControl::Element;  // both parts lead to the same element
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CGroupControl* Construct(RECT rect, std::uint32_t mostDerived);
+    s3re::game::ui::CGroupControl* Construct(s3re::PixelRect rect, std::uint32_t mostDerived);
     void Destroy();
     // </generated methods>
 };

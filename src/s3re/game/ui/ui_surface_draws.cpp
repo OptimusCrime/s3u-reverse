@@ -53,7 +53,9 @@
 #include "test/fake_win32.h"
 #include "test/unwind_marker.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -94,7 +96,7 @@ constexpr std::uint32_t kOpaque = 0xff;        // DrawGuiImage's alpha
 constexpr std::uint32_t kThumbTop = 0x20002;
 constexpr std::uint32_t kThumbMiddle = 0x20003;
 constexpr std::uint32_t kThumbBottom = 0x20004;
-constexpr LONG kThumbCap = 8;  // the top and bottom images' height
+constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
 
@@ -109,8 +111,8 @@ std::int32_t Ftol(double value) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(static_cast<std::int64_t>(value)));
 }
 
-LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
-LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
+std::int32_t Plus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
+std::int32_t Minus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
 void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(*desc));
@@ -122,12 +124,12 @@ std::int32_t Unlock(framework::CSurface* surface, const SurfaceDesc& desc) {
     return ddraw::UnlockChecked(surface, desc.surface);
 }
 
-gfx::ClipRect AsClip(const RECT& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
+gfx::ClipRect AsClip(const PixelRect& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
 
 // One GUI image at `part`'s top-left, clipped to `clip`.
-void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32_t image) {
-    RECT clipped;
-    g_importIntersectRect.get()(&clipped, clip, &part);
+void DrawPart(SurfaceDesc* desc, const PixelRect* clip, const PixelRect& part, std::uint32_t image) {
+    PixelRect clipped;
+    Intersect(&clipped, *clip, part);
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
     gfx::GfxDword found{};  // GuiImagePointer's out value (unused here)
     gfx::GfxDword* const picture = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)()->GuiImagePointer(&found, image);
@@ -135,8 +137,8 @@ void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32
 }
 
 // The thumb rect (see the header): x87 code done in double.
-RECT ThumbRect(const CVScrollBar& bar) {
-    const RECT& track = bar.track;
+PixelRect ThumbRect(const CVScrollBar& bar) {
+    const PixelRect& track = bar.track;
     const std::int32_t range = bar.range;
     if (range == 0) {
         return track;
@@ -154,9 +156,9 @@ RECT ThumbRect(const CVScrollBar& bar) {
     const double thumbTop = static_cast<double>(position) / static_cast<double>(range) * height +
                             static_cast<double>(top) + 0.5;
     const std::int32_t thumbStart = Ftol(thumbTop);
-    const RECT thumb{track.left, thumbStart, track.right, Plus(thumbSize, thumbStart)};
-    RECT clipped;
-    g_importIntersectRect.get()(&clipped, &track, &thumb);
+    const PixelRect thumb{track.left, thumbStart, track.right, Plus(thumbSize, thumbStart)};
+    PixelRect clipped;
+    Intersect(&clipped, track, thumb);
     return clipped;
 }
 
@@ -165,23 +167,23 @@ RECT ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framework::CSurface* surface, const RECT* clip,
-                                         const RECT* rect) {
+std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                                         const PixelRect* rect) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
-    const RECT thumb = ThumbRect(*bar);
+    const PixelRect thumb = ThumbRect(*bar);
     bar->CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow([&] {
-        const RECT top{thumb.left, thumb.top, thumb.right,
-                       Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
+        const PixelRect top{thumb.left, thumb.top, thumb.right,
+                            Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
         DrawPart(&desc, clip, top, kThumbTop);
-        const LONG middleTop = Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom;
-        const LONG middleBottom =
+        const std::int32_t middleTop = Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom;
+        const std::int32_t middleBottom =
             Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
-        DrawPart(&desc, clip, RECT{thumb.left, middleTop, thumb.right, middleBottom}, kThumbMiddle);
-        const LONG bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
-        DrawPart(&desc, clip, RECT{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
+        DrawPart(&desc, clip, PixelRect{thumb.left, middleTop, thumb.right, middleBottom}, kThumbMiddle);
+        const std::int32_t bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
+        DrawPart(&desc, clip, PixelRect{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
     }, [&] { Unlock(surface, desc); });
     return Unlock(surface, desc);
 }
@@ -189,10 +191,10 @@ std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, voi
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
 std::uint32_t __fastcall CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface,
-                                                const RECT* clip) {
+                                                const PixelRect* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
-    const LONG top = dialog->Element()->Rect()->top;
-    const LONG left = dialog->Element()->Rect()->left;
+    const std::int32_t top = dialog->Element()->Rect()->top;
+    const std::int32_t left = dialog->Element()->Rect()->left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
     gfx::GfxDword* const image = &dialog->background;
     if (static_cast<std::uint8_t>(
@@ -371,8 +373,8 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
             return Catching(r, 9, [&] {
                 return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(base + kThis), nullptr,
                                                      reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
-                                                     reinterpret_cast<const RECT*>(base + kClipAt),
-                                                     reinterpret_cast<const RECT*>(base + kRectArgAt)));
+                                                     reinterpret_cast<const PixelRect*>(base + kClipAt),
+                                                     reinterpret_cast<const PixelRect*>(base + kRectArgAt)));
             });
         };
     };
@@ -382,7 +384,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
         return [fn](std::uintptr_t base, test::Rng& r) {
             return Catching(r, 4, [&] {
                 return fn(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
-                          reinterpret_cast<const RECT*>(base + kClipAt));
+                          reinterpret_cast<const PixelRect*>(base + kClipAt));
             });
         };
     };
@@ -391,8 +393,8 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
 }
 
 // A track one pixel shorter.
-std::int32_t __fastcall WrongDraw(ui::ElementThis<CVScrollBar>* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                  const RECT* rect) {
+std::int32_t __fastcall WrongDraw(ui::ElementThis<CVScrollBar>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
+                                  const PixelRect* rect) {
     ui::ObjectFromElement<CVScrollBar>(self)->track.bottom -= 1;
     const std::int32_t result = CVScrollBar_Draw(self, edx, surface, clip, rect);
     ui::ObjectFromElement<CVScrollBar>(self)->track.bottom += 1;
@@ -400,7 +402,7 @@ std::int32_t __fastcall WrongDraw(ui::ElementThis<CVScrollBar>* self, void* edx,
 }
 
 // Draws the image even when it is not valid.
-std::uint32_t __fastcall WrongFill(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const RECT* clip) {
+std::uint32_t __fastcall WrongFill(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const PixelRect* clip) {
     SurfaceDesc desc;
     Lock(surface, &desc);
     ui::ObjectFromElement<ui::CDialog>(self)->background.DrawGuiImage(&desc, gfx::Point16{}, AsClip(*clip), kOpaque);
@@ -413,10 +415,10 @@ int UnlockInFilter(framework::CSurface* surface, const SurfaceDesc* desc) {
     Unlock(surface, *desc);
     return EXCEPTION_CONTINUE_SEARCH;
 }
-std::uint32_t __fastcall WrongFillFilterOrder(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const RECT* clip) {
+std::uint32_t __fastcall WrongFillFilterOrder(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const PixelRect* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
-    const LONG top = dialog->Element()->Rect()->top;
-    const LONG left = dialog->Element()->Rect()->left;
+    const std::int32_t top = dialog->Element()->Rect()->top;
+    const std::int32_t left = dialog->Element()->Rect()->left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
     gfx::GfxDword* const image = &dialog->background;
     if (static_cast<std::uint8_t>(image->IsValid()) == 0) {

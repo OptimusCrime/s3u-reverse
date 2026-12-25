@@ -16,8 +16,6 @@
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -60,17 +58,17 @@ private:
 };
 
 // Before a control is built: the arena empty, a rectangle to build it in.
-inline const RECT* StartBuilding(test::Rng& r, std::uint8_t* buffer) {
+inline const PixelRect* StartBuilding(test::Rng& r, std::uint8_t* buffer) {
     std::memset(&g_blocks, 0, sizeof(g_blocks));
-    const RECT place{r.Range(0, 300), r.Range(0, 200), r.Range(300, 700), r.Range(200, 500)};
+    const PixelRect place{r.Range(0, 300), r.Range(0, 200), r.Range(300, 700), r.Range(200, 500)};
     std::memcpy(buffer + kBuiltRect, &place, sizeof(place));
-    return reinterpret_cast<const RECT*>(buffer + kBuiltRect);
+    return reinterpret_cast<const PixelRect*>(buffer + kBuiltRect);
 }
 
 // The bases of a control, as its own constructor builds them (for a control
 // whose constructor needs a drawing surface).
 template <typename Control>
-void BuildBases(Control* control, const RECT* place, std::uint32_t vbtable, std::uint32_t groupVbtable) {
+void BuildBases(Control* control, const PixelRect* place, std::uint32_t vbtable, std::uint32_t groupVbtable) {
     StoreVbptr(control, vbtable);
     StoreVbptr(static_cast<CScreenGroup*>(control), groupVbtable);
     CompleteElement(*control).Construct();
@@ -120,7 +118,7 @@ inline void MakeTooltip(test::Rng& r, std::uint8_t* buffer, CControl& control, s
 }
 
 // A scroll bar as a member, with its tooltips (the slots from `slot` on).
-inline void MakeScrollBar(test::Rng& r, std::uint8_t* buffer, CVScrollBar& bar, const RECT* place, std::size_t slot) {
+inline void MakeScrollBar(test::Rng& r, std::uint8_t* buffer, CVScrollBar& bar, const PixelRect* place, std::size_t slot) {
     bar.Construct(place, 0, 1);
     MakeTooltip(r, buffer, bar, slot);
     for (std::size_t k = 0; k < std::size(bar.buttons); ++k) {

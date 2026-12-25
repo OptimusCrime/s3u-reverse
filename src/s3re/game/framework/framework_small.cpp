@@ -91,7 +91,7 @@ void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* edx);
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* edx);
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
@@ -190,7 +190,7 @@ S3RE_HOOK(0x0044c450, Lobby_ScaleBy4_44c450, ScaleFn, Original_Lobby_ScaleBy4_44
 
 // Purpose: Builds four values times 4 (probably a rectangle converted to
 // finer units for the menus).
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d) {
     out->left = static_cast<LONG>(a * 4);
     out->top = static_cast<LONG>(b * 4);
@@ -469,8 +469,8 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 rb = candidate.intDtor(As<watcom::VectorBase>(p.b), nullptr);
                 break;
             case 4: {
-                auto* outA = reinterpret_cast<RECT*>(p.a + 8);
-                auto* outB = reinterpret_cast<RECT*>(p.b + 8);
+                auto* outA = reinterpret_cast<PixelRect*>(p.a + 8);
+                auto* outB = reinterpret_cast<PixelRect*>(p.b + 8);
                 const std::uint32_t c = ctx.rng().Next32(), d = ctx.rng().Next32();
                 ra = Address(original.scale(outA, x, y, c, d)) - Address(p.a);
                 rb = Address(candidate.scale(outB, x, y, c, d)) - Address(p.b);

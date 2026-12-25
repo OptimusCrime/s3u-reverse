@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(s3re::game::ui::CProgressBar* self, void* edx, const RECT* rect, std::uint32_t mostDerived);
+s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(s3re::game::ui::CProgressBar* self, void* edx, const s3re::PixelRect* rect, std::uint32_t mostDerived);
 void __fastcall CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void* edx);
-std::uint32_t __fastcall CProgressBar_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
+std::uint32_t __fastcall CProgressBar_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
 void __fastcall CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void* edx, std::uint32_t maximum, std::uint32_t value);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CProgressBar* CProgressBar::Construct(const RECT* rect, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CProgressBar* CProgressBar::Construct(const s3re::PixelRect* rect, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00422ef0, s3re::game::CProgressBar_Construct)(this, nullptr, rect, mostDerived);
 }
 __forceinline void CProgressBar::Destroy() {
     return S3RE_CALL(0x00429c70, s3re::game::CProgressBar_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CProgressBar::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
+__forceinline std::uint32_t CProgressBar::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
     return S3RE_CALL(0x004232f0, s3re::game::CProgressBar_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
 }
 __forceinline void CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {

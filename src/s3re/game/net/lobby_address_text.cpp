@@ -37,7 +37,9 @@
 #include "test/difftest.h"
 #include "msvc6/throw.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

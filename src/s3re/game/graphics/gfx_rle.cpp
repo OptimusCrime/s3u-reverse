@@ -57,8 +57,6 @@
 #include "hooks.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

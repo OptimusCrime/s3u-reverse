@@ -103,7 +103,9 @@
 #include "test/difftest.h"
 #include "game/call.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <array>
 #include <cstdarg>
@@ -174,7 +176,6 @@ constexpr std::uint32_t kLineGetFile = 324;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using SetStatusCallbackFn = std::uint32_t(__fastcall*)(void* handle, std::uintptr_t callback);
-
 
 #if S3RE_WITH_TESTS
 template <typename Fn>

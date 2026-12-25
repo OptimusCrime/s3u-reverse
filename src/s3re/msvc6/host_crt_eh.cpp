@@ -66,6 +66,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "host/host_mode.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
@@ -134,8 +135,8 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
     __try {
         static_cast<void>(*static_cast<const volatile std::uint32_t*>(pointer));
         return 1;
-    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER
-                                                                     : EXCEPTION_CONTINUE_SEARCH) {
+    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? kCaught
+                                                                     : kNotCaught) {
         return 0;
     }
 #endif

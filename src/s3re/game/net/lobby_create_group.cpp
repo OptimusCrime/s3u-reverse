@@ -11,7 +11,7 @@
 //   +0x14, then 0x14 bytes);
 // - Lobby::CLMAddGroupToGroup (0x5e2d60) in a local, with (id of group, id
 //   of parent (read first), third string, second, first, 0, 0, &info), sent
-//   by the connection (+0x54: CLobbyProtocol::SendMessage 0x606ff0 (+0x58,
+//   by the connection (+0x54: CLobbyProtocol::SendProtocolMessage 0x606ff0 (+0x58,
 //   message, 0)) and destroyed (~CLMGeneric 0x602190);
 // - the info's host string, then the third, second and first strings
 //   erased and _Tidy(true) (inline); ~CLock. EAX: ~CLock's.
@@ -69,7 +69,7 @@ namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*);              // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 }  // namespace s3re::game
@@ -89,7 +89,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kInfoDestroy = S3RE_CODE(0x00455170, DestroySt
 S3RE_CODE_CONSTANT std::uintptr_t kAddGroupConstruct = S3RE_CODE(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct);  // Lobby::CLMAddGroupToGroup (8 arguments)
 S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);     // the message's destructor (the EH map's)
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendMessage
+constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtocol::SendProtocolMessage
 
 constexpr std::uint32_t kInfoHostOffset = 0x14;
 
@@ -146,7 +146,7 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         framework::CLMGeneric* const made = S3RE_CALL(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct)(
             message.get(), nullptr, groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
         c.Push(MessageUnwind(), message.get());
-        self->connection->SendMessage(self->server, made, 0);
+        self->connection->SendProtocolMessage(self->server, made, 0);
         c.Pop();
         message->Destroy();
         c.Pop();

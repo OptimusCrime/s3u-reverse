@@ -178,7 +178,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CGameSetupDialog) == 0x3304);
 struct CMapSelectDialog : ui::CDialog {
     CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t showSavedTab);  // 0x47fea0
     virtual ~CMapSelectDialog() noexcept(false);  // 0x4816f0
-    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x484260
+    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;  // slot 10: 0x484260
 
     s3re::game::menus::CDrawThread* owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4

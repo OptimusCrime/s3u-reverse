@@ -157,6 +157,15 @@ def case_count(spec: specs.Spec, cases: int) -> int:
 # New name -> name before the renames of functions named after old guesses
 # (2026-11-23, session 50); the same table as SeedName in src/s3re/test/difftest.cpp.
 RENAMED_FUNCTIONS = (
+    ("Lobby_CLobbyProtocol_SendProtocolMessage", "Lobby_CLobbyProtocol_SendMessage"),
+    ("Lobby_CSocketAddress_SetPortNumber", "Lobby_CSocketAddress_SetPort"),
+    ("CScreenElement_RouteMessage", "CScreenElement_DispatchMessage"),
+    ("CScreenElement_QueueMessage", "CScreenElement_PostMessage"),
+    ("CGroupControl_RouteMessage", "CGroupControl_DispatchMessage"),
+    ("Win32_CWindowBase_QueueMessage", "Win32_CWindowBase_PostMessage"),
+    ("CScreenGroup_RouteMessage", "CScreenGroup_DispatchMessage"),
+    ("CScreen_RouteMessage", "CScreen_DispatchMessage"),
+    ("CScreen_QueueMessage", "CScreen_PostMessage"),
     ("CGameData_FindNearbyOwnCatapult", "CGameData_FindNearbySettlerType29"),
     ("CGameData_IsFreeOfCatapultsNearby", "CGameData_IsFreeOfSettlerType29Nearby"),
     ("CGameData_UnblockCastleTiles", "CGameData_UnblockType12BuildingTiles"),

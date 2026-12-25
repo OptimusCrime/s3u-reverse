@@ -133,8 +133,6 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -517,10 +515,10 @@ int CatchProtocolError(msvc6::Thrown record, Caught* caught) {
         if (match.matched) {
             caught->kind = clause.kind;
             caught->object = match.object;
-            return EXCEPTION_EXECUTE_HANDLER;
+            return msvc6::kCaught;
         }
     }
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 // The receive loop's state (the original's frame).

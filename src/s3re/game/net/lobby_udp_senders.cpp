@@ -26,14 +26,13 @@
 #include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <cstring>
@@ -62,7 +61,7 @@ using Senders = watcom::PointerVector<lobby::SocketAddress>;
 
 int FreeAndPass(void* block) {
     msvc6::GameOperatorDelete(block);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 // operator new + the copy constructor (the block freed when it throws).

@@ -109,8 +109,6 @@
 #include "msvc6/virtual_class.h"
 #include "msvc6/leftover_register.h"
 
-#include <windows.h>
-
 #include <bit>
 #include <array>
 #include <cstddef>
@@ -174,27 +172,27 @@ constexpr std::uintptr_t kColumnEqual = 0x00427830;           // CListView::CCol
 constexpr std::uintptr_t kLinkDestroy = 0x00428720;           // the links' destructor (an empty function)
 
 constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
-constexpr LONG kDropButtonWidth = 12;     // the dropdown's and up-down's buttons
-constexpr LONG kDropFieldGap = 14;        // the dropdown's field ends 14 before the right edge
-constexpr LONG kDropListOverhang = 4;     // the drop list reaches 4 left of the field
-constexpr LONG kDropListRightInset = 10;
-constexpr LONG kDropListTop = 2;          // below the field
-constexpr LONG kDropListBottom = 40;
+constexpr std::int32_t kDropButtonWidth = 12;     // the dropdown's and up-down's buttons
+constexpr std::int32_t kDropFieldGap = 14;        // the dropdown's field ends 14 before the right edge
+constexpr std::int32_t kDropListOverhang = 4;     // the drop list reaches 4 left of the field
+constexpr std::int32_t kDropListRightInset = 10;
+constexpr std::int32_t kDropListTop = 2;          // below the field
+constexpr std::int32_t kDropListBottom = 40;
 
 using ddraw::BltFx;
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
 // SetRect on a member control's element.
-std::uint32_t PlaceMember(ui::CScreenElement* element, LONG left, LONG top, LONG right, LONG bottom) {
-    const RECT rect{left, top, right, bottom};
+std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+    const PixelRect rect{left, top, right, bottom};
     return element->SetRect(&rect);
 }
 
 }  // namespace
 
 // Purpose: Draws a control (its element part's DrawRect).
-std::uint32_t __fastcall CControl_Draw(ui::ElementThis<ui::CControl>* self, void*, framework::CSurface* surface, const RECT* a,
-                                       const RECT* b) {
+std::uint32_t __fastcall CControl_Draw(ui::ElementThis<ui::CControl>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                                       const PixelRect* b) {
     auto* const control = ObjectFromElement<ui::CControl>(self);
     return control->Element()->CScreenElement::Draw(surface, a, b);
 }
@@ -236,11 +234,11 @@ std::uint32_t __fastcall CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditCon
 
 // Purpose: Moves a vertical scroll bar: its group moves, and the track
 // between the arrow buttons follows.
-std::uint32_t __fastcall CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, const std::int32_t* delta) {
+std::uint32_t __fastcall CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, void*, const PixelRect* rect, const std::int32_t* delta) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
     bar->CScreenGroup::OnMoved(rect, delta);
-    RECT& track = bar->track;
-    const RECT moved = *rect;
+    PixelRect& track = bar->track;
+    const PixelRect moved = *rect;
     track.left = moved.left;
     track.top = moved.top + kScrollArrowHeight;
     track.right = moved.right;
@@ -304,23 +302,23 @@ void __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, st
     if (self->header == nullptr) {
         return;
     }
-    RECT rect;
-    rect.left = static_cast<LONG>(x);
-    rect.top = static_cast<LONG>(y);
-    rect.right = static_cast<LONG>(self->width + x);
-    rect.bottom = static_cast<LONG>(y + height);
+    PixelRect rect;
+    rect.left = static_cast<std::int32_t>(x);
+    rect.top = static_cast<std::int32_t>(y);
+    rect.right = static_cast<std::int32_t>(self->width + x);
+    rect.bottom = static_cast<std::int32_t>(y + height);
     self->header
         ->SetRect(&rect);
 }
 
-ui::CStaticImage::CStaticImage(const RECT* place, std::uint32_t picture) : CStaticControl(place), image(picture) {
+ui::CStaticImage::CStaticImage(const PixelRect* place, std::uint32_t picture) : CStaticControl(place), image(picture) {
     S3RE_ORIGINAL_VTABLE(this, kCStaticImage);
 }
-ui::CStaticFrame::CStaticFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
+ui::CStaticFrame::CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame) {
     S3RE_ORIGINAL_VTABLE(this, kCStaticFrame);
 }
-ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
+ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
                                                        std::uint32_t palette)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {
     S3RE_ORIGINAL_VTABLE(this, kCStaticColorIndexedFrame);
@@ -328,29 +326,29 @@ ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const RECT* place, std::u
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
 // frame, a colour-indexed frame).
-ui::CStaticImage* __fastcall CStaticImage_Construct(ui::CStaticImage* self, void*, const RECT* rect,
+ui::CStaticImage* __fastcall CStaticImage_Construct(ui::CStaticImage* self, void*, const PixelRect* rect,
                                                    std::uint32_t image) {
     return ::new (self) ui::CStaticImage(rect, image);
 }
-ui::CStaticFrame* __fastcall CStaticFrame_Construct(ui::CStaticFrame* self, void*, const RECT* rect,
+ui::CStaticFrame* __fastcall CStaticFrame_Construct(ui::CStaticFrame* self, void*, const PixelRect* rect,
                                                    std::uint32_t file, std::uint32_t frame) {
     return ::new (self) ui::CStaticFrame(rect, file, frame);
 }
 ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(ui::CStaticColorIndexedFrame* self, void*,
-                                                                           const RECT* rect, std::uint32_t file,
+                                                                           const PixelRect* rect, std::uint32_t file,
                                                                            std::uint32_t frame, std::uint32_t colour) {
     return ::new (self) ui::CStaticColorIndexedFrame(rect, file, frame, colour);
 }
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
 // the ends and the track between them.
-std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
+std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
-    const LONG arrow = static_cast<LONG>(kScrollArrowHeight);
+    const std::int32_t arrow = static_cast<std::int32_t>(kScrollArrowHeight);
     PlaceMember(bar->buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
     PlaceMember(bar->buttons[1].button.Element(), rect->left, rect->bottom - arrow, rect->right, rect->bottom);
-    RECT& track = bar->track;
-    const RECT now = *rect;
+    PixelRect& track = bar->track;
+    const PixelRect now = *rect;
     track.left = now.left;
     track.top = now.top + arrow;
     track.right = now.right;
@@ -360,7 +358,7 @@ std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* sel
 
 // Purpose: A dropdown was resized: places its edit field, its button and
 // its (closed) drop list.
-std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
+std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     PlaceMember(dropdown->edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
     PlaceMember(dropdown->arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
@@ -370,12 +368,12 @@ std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, v
 
 // Purpose: An up-down control was resized: its number field on the left,
 // the up and down buttons stacked on the right.
-std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
+std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const spinner = ObjectFromElement<CUpDown>(self);
     PlaceMember(&spinner->text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
-    const LONG upMiddle = (rect->top + rect->bottom) / 2;
+    const std::int32_t upMiddle = (rect->top + rect->bottom) / 2;
     PlaceMember(spinner->up.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, upMiddle);
-    const LONG downMiddle = (rect->top + rect->bottom) / 2;
+    const std::int32_t downMiddle = (rect->top + rect->bottom) / 2;
     return PlaceMember(spinner->down.Element(), rect->right - kDropButtonWidth, downMiddle, rect->right, rect->bottom);
 }
 
@@ -406,8 +404,8 @@ void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, vo
 
 // Purpose: Draws a list view: its frame, header, border and the visible
 // rows (clipped to the client area).
-std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const RECT* a,
-                                        const RECT* b) {
+std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                                        const PixelRect* b) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     const auto* clip = a;
     view->Element()->CScreenElement::Draw(surface, clip, b);
@@ -415,25 +413,25 @@ std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, vo
         view->header_group.Element()->DrawClipped(surface, clip);
     }
     if (view->scroll_bar_shown != 0) {
-        const RECT* const frame = view->scroll_bar.Element()->Rect();
-        RECT inside;
-        const RECT* const part = view->Element()->IntersectRects(&inside, frame, clip);
+        const PixelRect* const frame = view->scroll_bar.Element()->Rect();
+        PixelRect inside;
+        const PixelRect* const part = view->Element()->IntersectRects(&inside, frame, clip);
         view->scroll_bar.Element()->DrawClipped(surface, part);
     }
-    RECT client;
-    const RECT rows = *view->Element()->IntersectRects(&client, &view->client, clip);
+    PixelRect client;
+    const PixelRect rows = *view->Element()->IntersectRects(&client, &view->client, clip);
     return view->CScreenGroup::Draw(surface, &rows, b);
 }
 
 // Purpose: Fills a list view's background: the rows group's, then the
 // client area in the list's colour (nothing for a transparent list).
-std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const RECT* rect) {
+std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const PixelRect* rect) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     if (view->Element()->flag1f != 0) {
         return msvc6::PointerLeftover(ui::Vbtable(view));  // (EAX left over)
     }
-    RECT client;
-    const RECT area = *view->Element()->IntersectRects(&client, &view->client, rect);
+    PixelRect client;
+    const PixelRect area = *view->Element()->IntersectRects(&client, &view->client, rect);
     view->CScreenGroup::FillBackground(surface, rect);
     BltFx fx;
     fx.size = sizeof(BltFx);
@@ -476,7 +474,7 @@ using SetPositionFn = std::uint32_t(__fastcall*)(ListColumn*, void*, std::uint32
 using StaticImageFn = decltype(&CStaticImage_Construct);
 using StaticFrameFn = decltype(&CStaticFrame_Construct);
 using StaticColorFrameFn = decltype(&CStaticColorIndexedFrame_Construct);
-using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const RECT*, std::uint32_t);
+using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const PixelRect*, std::uint32_t);
 using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*);
 
 S3RE_HOOK(0x004187d0, CControl_Draw, decltype(&CControl_Draw), Original_CControl_Draw, CControl_Draw);
@@ -603,26 +601,26 @@ void __cdecl DeleteStub(void* block) {
 
 // IntersectRects: records both rects' contents, writes a result fixed by
 // them (so the callers' later reads are compared too) and returns `out`.
-RECT* __fastcall IntersectStub(std::uint32_t self, void*, RECT* out, const RECT* a, const RECT* b) {
+PixelRect* __fastcall IntersectStub(std::uint32_t self, void*, PixelRect* out, const PixelRect* a, const PixelRect* b) {
     CallLog entry{kIntersectRects, Normalize(self), {}, {}};
     std::memcpy(entry.pointee, a, 16);
     std::memcpy(entry.args, b, 16);
     g_log->push_back(entry);
-    *out = RECT{a->left ^ b->top, a->top + b->left, a->right - b->bottom, a->bottom ^ b->right};
+    *out = PixelRect{a->left ^ b->top, a->top + b->left, a->right - b->bottom, a->bottom ^ b->right};
     return out;
 }
 // Calls with a rect argument (by contents): DrawClipped(surface, rect),
 // CScreenGroup::Draw(surface, rect, b), FillBackground(surface, rect).
 template <std::uintptr_t Callee, std::size_t... I>
-std::uint32_t __fastcall RectStub(std::uint32_t self, void*, std::uint32_t surface, const RECT* rect, Dword<I>... more) {
+std::uint32_t __fastcall RectStub(std::uint32_t self, void*, std::uint32_t surface, const PixelRect* rect, Dword<I>... more) {
     const std::uint32_t extra[sizeof...(I) + 1] = {more..., 0};
     CallLog entry{Callee, Normalize(self), {Normalize(surface), Normalize(extra[0])}, {}};
     std::memcpy(entry.pointee, rect, 16);
     g_log->push_back(entry);
     return static_cast<std::uint32_t>(Callee * 3 + g_log->size());
 }
-std::uint32_t __fastcall BltStub(std::uint32_t surface, void*, const RECT* area, std::uint32_t source,
-                                 const RECT* sourceRect, std::uint32_t flags, BltFx* fx) {
+std::uint32_t __fastcall BltStub(std::uint32_t surface, void*, const PixelRect* area, std::uint32_t source,
+                                 const PixelRect* sourceRect, std::uint32_t flags, BltFx* fx) {
     CallLog entry{kSurfaceBlt, Normalize(surface),
                   {source, reinterpret_cast<std::uint32_t>(sourceRect), flags, fx->size ^ (fx->fill_colour * 3)}, {}};
     std::memcpy(entry.pointee, area, 16);
@@ -773,10 +771,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "CControl::Draw", [](test::Rng& rng, std::uint8_t* buf) { RandomBuffer(rng, buf); VbTable(rng, buf, -0x38, 0); },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CControl_Draw(reinterpret_cast<ui::ElementThis<ui::CControl>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
+            return Original_CControl_Draw(reinterpret_cast<ui::ElementThis<ui::CControl>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const PixelRect*>(arg(s, 1)), reinterpret_cast<const PixelRect*>(arg(s, 2)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.draw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(arg(s, 1)), reinterpret_cast<const RECT*>(arg(s, 2)));
+            return ours.draw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const PixelRect*>(arg(s, 1)), reinterpret_cast<const PixelRect*>(arg(s, 2)));
         },
         cases);
     CompareMember(
@@ -839,11 +837,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "CVScrollBar::OnMoved", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CVScrollBar_OnMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)),
+            return Original_CVScrollBar_OnMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)),
                                                 test::AnyPointer(arg(s, 0)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.onMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), test::AnyPointer(arg(s, 0)));
+            return ours.onMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), test::AnyPointer(arg(s, 0)));
         },
         cases);
     // CDropdown::SetFlag1F: vbptr at this-0x668 (this lies further in).
@@ -938,34 +936,34 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CStaticImage", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(Original_CStaticImage_Construct(
-                reinterpret_cast<ui::CStaticImage*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0)));
+                reinterpret_cast<ui::CStaticImage*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), arg(s, 0)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(
-                ours.staticImage(reinterpret_cast<ui::CStaticImage*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0)));
+                ours.staticImage(reinterpret_cast<ui::CStaticImage*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), arg(s, 0)));
         },
         cases);
     CompareMember(
         ctx, "CStaticFrame", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(Original_CStaticFrame_Construct(
-                reinterpret_cast<ui::CStaticFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0), arg(s, 1)));
+                reinterpret_cast<ui::CStaticFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), arg(s, 0), arg(s, 1)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(ours.staticFrame(
-                reinterpret_cast<ui::CStaticFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0), arg(s, 1)));
+                reinterpret_cast<ui::CStaticFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), arg(s, 0), arg(s, 1)));
         },
         cases);
     CompareMember(
         ctx, "CStaticColorIndexedFrame", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(Original_CStaticColorIndexedFrame_Construct(
-                reinterpret_cast<ui::CStaticColorIndexedFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0), arg(s, 1),
+                reinterpret_cast<ui::CStaticColorIndexedFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), arg(s, 0), arg(s, 1),
                 arg(s, 2)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
             return reinterpret_cast<std::uint32_t>(
-                ours.staticColorFrame(reinterpret_cast<ui::CStaticColorIndexedFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)),
+                ours.staticColorFrame(reinterpret_cast<ui::CStaticColorIndexedFrame*>(at(base, kThis)), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)),
                                       arg(s, 0), arg(s, 1), arg(s, 2)));
         },
         cases);
@@ -1012,10 +1010,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                 }
             },
             [&](std::uintptr_t base, std::uint64_t s) {
-                return r.original(at(base, kThis), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0));
+                return r.original(at(base, kThis), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), arg(s, 0));
             },
             [&](std::uintptr_t base, std::uint64_t s) {
-                return r.ours(at(base, kThis), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0));
+                return r.ours(at(base, kThis), nullptr, reinterpret_cast<const PixelRect*>(at(base, 0x100)), arg(s, 0));
             },
             cases);
     }
@@ -1061,20 +1059,20 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "CListView::Draw", listSetup,
         [&](std::uintptr_t base, std::uint64_t s) {
-            return Original_CListView_Draw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
+            return Original_CListView_Draw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const PixelRect*>(at(base, 0x100)), reinterpret_cast<const PixelRect*>(at(base, 0x120)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.listDraw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)), reinterpret_cast<const RECT*>(at(base, 0x120)));
+            return ours.listDraw(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const PixelRect*>(at(base, 0x100)), reinterpret_cast<const PixelRect*>(at(base, 0x120)));
         },
         cases);
     CompareMember(
         ctx, "CListView::FillBackground", listSetup,
         [&](std::uintptr_t base, std::uint64_t s) {
             return Original_CListView_FillBackground(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)),
-                                                     reinterpret_cast<const RECT*>(at(base, 0x100)));
+                                                     reinterpret_cast<const PixelRect*>(at(base, 0x100)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.listFill(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const RECT*>(at(base, 0x100)));
+            return ours.listFill(reinterpret_cast<ui::ElementThis<ui::CListView>*>(at(base, kThis)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(arg(s, 0)), reinterpret_cast<const PixelRect*>(at(base, 0x100)));
         },
         cases);
     CompareMember(
@@ -1098,7 +1096,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong implementations.
-std::uint32_t __fastcall WrongOnMoved(ui::ElementThis<CVScrollBar>* self, void* edx, const RECT* rect, const std::int32_t* delta) {
+std::uint32_t __fastcall WrongOnMoved(ui::ElementThis<CVScrollBar>* self, void* edx, const PixelRect* rect, const std::int32_t* delta) {
     const std::uint32_t result = CVScrollBar_OnMoved(self, edx, rect, delta);
     ++ObjectFromElement<CVScrollBar>(self)->track.bottom;  // one pixel more
     return result;
@@ -1109,12 +1107,12 @@ std::uint16_t* __fastcall WrongMoveWords(std::uint16_t* to, const std::uint16_t*
     }
     return to;
 }
-std::uint32_t __fastcall WrongListDraw(ui::ElementThis<ui::CListView>* self, void* edx, framework::CSurface* surface, const RECT* a,
-                                       const RECT* b) {
+std::uint32_t __fastcall WrongListDraw(ui::ElementThis<ui::CListView>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
+                                       const PixelRect* b) {
     return CListView_Draw(self, edx, surface, b, a);  // the rects swapped
 }
-std::uint32_t __fastcall WrongUpDownResized(ui::ElementThis<CUpDown>* self, void* edx, const RECT* rect, const std::int32_t* delta) {
-    RECT shifted = *rect;  // a negative odd sum's half rounded down instead of toward zero
+std::uint32_t __fastcall WrongUpDownResized(ui::ElementThis<CUpDown>* self, void* edx, const PixelRect* rect, const std::int32_t* delta) {
+    PixelRect shifted = *rect;  // a negative odd sum's half rounded down instead of toward zero
     if (((shifted.top + shifted.bottom) & 1) != 0 && shifted.top + shifted.bottom < 0) {
         ++shifted.bottom;
     }

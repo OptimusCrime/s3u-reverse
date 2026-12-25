@@ -79,7 +79,9 @@
 #include "msvc6/virtual_class.h"
 #include "msvc6/leftover_register.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <array>
 #include <cstddef>

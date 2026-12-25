@@ -66,7 +66,7 @@ constexpr std::uint32_t kTrackCountMessage = 0x602;
 
 // The player of a window: the dictionary's operator[], inlined (an entry is
 // made for an unknown window).
-framework::CCDAudio* AudioOf(HWND hwnd) {
+framework::CCDAudio* AudioOf(WindowHandle hwnd) {
     g_cdAudioWindowKey = hwnd;
     return *watcom::ValueOfNode<framework::CCDAudio*>(
         watcom::SkipListOf(&g_cdAudioWindows.get())->FindOrInsert(&g_cdAudioWindowKey));
@@ -77,7 +77,7 @@ framework::CCDAudio* AudioOf(HWND hwnd) {
 // Purpose: Handles the messages of the hidden CD-audio window: the play /
 // stop requests that CCDAudio::Play and Stop post from other threads, and
 // the MCI's "finished" notification, which it passes on to the game window.
-LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     switch (message) {
     case WM_CREATE: {
         void* const key = hwnd;
@@ -92,7 +92,7 @@ LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(HWND hwnd, UINT message, WPA
     case kMciNotify:
         AudioOf(hwnd)->notified = static_cast<std::uint32_t>(wParam);  // x64-ok: a number, no address
         if (AudioOf(hwnd)->notifyWindow != nullptr) {
-            g_importPostMessageA.get()(static_cast<HWND>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
+            g_importPostMessageA.get()(static_cast<WindowHandle>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
         }
         return 0;
     case kPlayMessage: {
@@ -155,13 +155,13 @@ std::uintptr_t FakeNode(std::uint32_t h) {
     return reinterpret_cast<std::uintptr_t>(&g_cdNodes[h & 1][1]);
 }
 
-BOOL WINAPI FakePostMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+BOOL WINAPI FakePostMessage(WindowHandle window, UINT message, WPARAM wParam, LPARAM lParam) {
     return static_cast<BOOL>(CdLog("PostMessage " + CdHex(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(window))) +
                                    " " + CdHex(message) + " " + CdHex(static_cast<std::uint32_t>(wParam)) + " " +
                                    CdHex(static_cast<std::uint32_t>(lParam))));
 }
 
-LRESULT WINAPI FakeDefWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+LRESULT WINAPI FakeDefWindowProc(WindowHandle window, UINT message, WPARAM wParam, LPARAM lParam) {
     return static_cast<LRESULT>(CdLog("DefWindowProc " +
                                       CdHex(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(window))) + " " +
                                       CdHex(message) + " " + CdHex(static_cast<std::uint32_t>(wParam)) + " " +
@@ -231,7 +231,7 @@ CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const AudioBytes* audio
         stubs.Install<0, kGetTrackCount>([](CGameData*, std::uint32_t self, A) -> std::uint32_t {
             return CdLog("GetTrackCount " + AudioName(self));
         });
-        run.eax = static_cast<std::uint32_t>(fn(reinterpret_cast<HWND>(hwnd), message, wParam, static_cast<LPARAM>(lParam)));
+        run.eax = static_cast<std::uint32_t>(fn(reinterpret_cast<WindowHandle>(hwnd), message, wParam, static_cast<LPARAM>(lParam)));
     }
     test::UnpatchBytes(g_importDefWindowProcA.address());
     test::UnpatchBytes(g_importPostMessageA.address());
@@ -282,7 +282,7 @@ int CompareWindowProc(test::Context& ctx, WindowProcFn candidate, int cases) {
 }
 
 // Wrong: posts the notification with wParam and lParam in their usual order.
-LRESULT __stdcall WrongCallbackWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+LRESULT __stdcall WrongCallbackWindowProc(WindowHandle hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == kMciNotify) {
         return Win32_CCDAudio_CallbackWindowProc(hwnd, message, static_cast<WPARAM>(lParam), static_cast<LPARAM>(wParam));
     }

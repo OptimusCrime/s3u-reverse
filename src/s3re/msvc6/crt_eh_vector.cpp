@@ -73,7 +73,7 @@ int UnwindFilter([[maybe_unused]] Thrown thrown) {
     {
         CrtTerminate();
     }
-    return EXCEPTION_CONTINUE_SEARCH;
+    return kNotCaught;
 }
 
 void Unwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {

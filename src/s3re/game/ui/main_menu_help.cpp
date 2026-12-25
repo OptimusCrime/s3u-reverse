@@ -34,10 +34,6 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
-#include <windows.h>
-
-#include <shellapi.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -62,7 +58,7 @@ constexpr std::uint32_t kErrorNoAssociation = 0x483;  // ERROR_NO_ASSOCIATION
 constexpr std::int32_t kSpawnNoWait = 1;              // _P_NOWAIT
 constexpr std::uint32_t kMaskNoUi = 0x400;            // SEE_MASK_FLAG_NO_UI (shellapi.h)
 
-struct ShellInfo {  // SHELLEXECUTEINFOA as the original fills it
+struct ShellInfo {  // Windows' SHELLEXECUTEINFOA as the original fills it
     std::uint32_t size;
     std::uint32_t mask;
     std::uintptr_t window;  // HWND
@@ -74,7 +70,8 @@ struct ShellInfo {  // SHELLEXECUTEINFOA as the original fills it
     std::uintptr_t rest[7];  // hInstApp ... hProcess (dwHotKey is a dword in its own slot)
 };
 constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
-static_assert(sizeof(ShellInfo) == sizeof(SHELLEXECUTEINFOA));
+static_assert(sizeof(ShellInfo) == (sizeof(void*) == 4 ? 0x3c : 0x70));
+constexpr std::int32_t kShowDefault = 10;  // SW_SHOWDEFAULT
 
 // to = g_gameFolder + text, through a temporary.
 String* Concat(String* temporary, const char* text) {
@@ -127,7 +124,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::C
     info.file = msvc6::detail::CStr(&page);
     info.parameters = nullptr;
     info.directory = msvc6::detail::CStr(&folder);
-    info.show = SW_SHOWDEFAULT;
+    info.show = kShowDefault;
     if (g_importShellExecuteExA.get()(&info) == 0 && g_importGetLastError.get()() == kErrorNoAssociation) {
         const char* program = msvc6::detail::CStr(&viewer);
         S3RE_CALL(kSpawnl, msvc6::HostCrt_Spawnl)(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);

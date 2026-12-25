@@ -64,8 +64,6 @@
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <cstring>

@@ -22,8 +22,6 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -126,11 +124,11 @@ inline std::uint32_t LogCall(std::uint32_t id, std::uint32_t self, const std::ui
         return args[0];
     }
     if (id == kScaleBy4) {
-        auto* rect = reinterpret_cast<RECT*>(static_cast<std::uintptr_t>(args[0]));
-        rect->left = static_cast<LONG>(args[1] * 4);
-        rect->top = static_cast<LONG>(args[2] * 4);
-        rect->right = static_cast<LONG>(args[3] * 4);
-        rect->bottom = static_cast<LONG>(args[4] * 4);
+        auto* rect = reinterpret_cast<PixelRect*>(static_cast<std::uintptr_t>(args[0]));
+        rect->left = static_cast<std::int32_t>(args[1] * 4);
+        rect->top = static_cast<std::int32_t>(args[2] * 4);
+        rect->right = static_cast<std::int32_t>(args[3] * 4);
+        rect->bottom = static_cast<std::int32_t>(args[4] * 4);
         return args[0];
     }
     if (Ctl().effect) {
@@ -159,7 +157,7 @@ std::uint32_t __cdecl CdeclStub(Dword<I>... args) {
 }
 // thiscall with a RECT by value first, then N dwords.
 template <std::uint32_t Id, std::size_t... I>
-std::uint32_t __fastcall ThisRectStub(std::uint32_t self, void*, RECT rect, Dword<I>... args) {
+std::uint32_t __fastcall ThisRectStub(std::uint32_t self, void*, PixelRect rect, Dword<I>... args) {
     const std::uint32_t values[sizeof...(I) + 4] = {static_cast<std::uint32_t>(rect.left),
                                                     static_cast<std::uint32_t>(rect.top),
                                                     static_cast<std::uint32_t>(rect.right),

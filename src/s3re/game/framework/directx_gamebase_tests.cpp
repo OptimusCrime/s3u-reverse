@@ -23,8 +23,8 @@ namespace s3re::game {
 
 using GameThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using GameThreadArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using WindowHandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, HWND__* window);
-using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, HWND__* window, std::uint32_t a,
+using WindowHandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, SystemWindow* window);
+using WindowHandler4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, SystemWindow* window, std::uint32_t a,
                                                     std::uint32_t b, std::uint32_t c);
 using GetApplicationFn = s3re::game::framework::CApplication*(__cdecl*)();
 
@@ -32,12 +32,12 @@ void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, vo
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
 void __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window,
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* window);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* window);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* window,
                                                              std::uint32_t cursorWindow, std::uint32_t hitTest,
                                                              std::uint32_t message);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window,
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* window,
                                                               std::uint32_t command, std::uint32_t x, std::uint32_t y);
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();
 
@@ -189,7 +189,7 @@ Run RunOp(const Functions& f, std::uint32_t op, const std::uint32_t* start, cons
         test::PatchBytes(g_importDefWindowProcA.address(), &fakes[0], 4);
         test::PatchBytes(g_importBeginPaint.address(), &fakes[1], 4);
         test::PatchBytes(g_importEndPaint.address(), &fakes[2], 4);
-        HWND__* const window = reinterpret_cast<HWND__*>(static_cast<std::uintptr_t>(args[3] | 1));
+        SystemWindow* const window = reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(args[3] | 1));
         switch (op) {
             case 0: run.eax = f.quit(run.object, nullptr); break;
             case 1: run.eax = f.setActive(run.object, nullptr, args[0]); break;

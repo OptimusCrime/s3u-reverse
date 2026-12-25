@@ -137,7 +137,7 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* ed
                                                ui::CScreenElement* child);
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* edx);
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* edx);
-std::uint32_t __fastcall CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* edx, const RECT* rect, const std::int32_t* delta);
+std::uint32_t __fastcall CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* edx, const PixelRect* rect, const std::int32_t* delta);
 s3re::game::ListColumn* __fastcall CColumn_ConstructDefault(s3re::game::ListColumn* self, void* edx);
 s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
 void __fastcall CColumn_Destroy(s3re::game::ListColumn* self, void* edx);
@@ -247,7 +247,7 @@ std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
 // layout.
-std::uint32_t __fastcall CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* /*edx*/, const RECT* rect,
+std::uint32_t __fastcall CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, void* /*edx*/, const PixelRect* rect,
                                            const std::int32_t* /*delta*/) {
     auto* const box = ObjectFromElement<CListBox>(self);
     box->text_rect.top = rect->top + kResizedMargin;
@@ -680,7 +680,7 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CListBox::OnResized", cases, listSetup,
         [&](bool original, std::uintptr_t self, std::uint64_t seed) {
             test::Rng rng(seed ^ 0x5eed);
-            RECT rect{};
+            PixelRect rect{};
             rng.Fill(&rect, sizeof(rect));
             if (rng.Chance(1, 2)) {
                 rect.top = rng.Range(-100, 600);

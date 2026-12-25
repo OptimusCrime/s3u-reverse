@@ -38,7 +38,9 @@
 #include "game/debug_log.h"
 #include "msvc6/leftover_register.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

@@ -12,8 +12,7 @@
 #include "game/call.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
-
-#include <windows.h>
+#include "system/fonts.h"
 
 #include <cstdint>
 
@@ -38,16 +37,16 @@ framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_S
 // Purpose: The height of one line of list box text (rows of text views,
 // list views and the game launch dialog).
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t) {
-    HDC dc = nullptr;
+    DeviceContext dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
     if (g_importSelectObject.get()(dc, Font(kLineHeightFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont, 0);
     }
-    TEXTMETRICA metrics;
+    FontMetrics metrics;
     if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
         ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
     }
-    const std::int32_t height = metrics.tmExternalLeading + metrics.tmDescent + metrics.tmAscent;
+    const std::int32_t height = metrics.external_leading + metrics.descent + metrics.ascent;
     SurfaceReleaseDC(DialogSurface(), dc);
     return height;
 }

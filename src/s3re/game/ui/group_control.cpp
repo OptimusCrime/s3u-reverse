@@ -29,8 +29,6 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -47,7 +45,7 @@ constexpr std::uintptr_t kElementSlot5 = 0x00416180;          // CScreenElement:
 }  // namespace
 
 // Builds a control that is also a group.
-ui::CGroupControl::CGroupControl(RECT place)
+ui::CGroupControl::CGroupControl(PixelRect place)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCGroupControl_group),
                       S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCGroupControl)),
                      &place),
@@ -59,11 +57,11 @@ ui::CGroupControl::CGroupControl(RECT place)
     S3RE_ORIGINAL_VTABLE(Element(), kCGroupControl_element);
 }
 
-S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, RECT place, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect place, std::uint32_t mostDerived);
 
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).
-s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, RECT rect, std::uint32_t mostDerived) {
+s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CGroupControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
     });

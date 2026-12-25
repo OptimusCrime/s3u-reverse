@@ -12,16 +12,14 @@
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/string.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::game {
 // framework/framework_small.cpp
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
+s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, PixelRect rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 }  // namespace s3re::game
 

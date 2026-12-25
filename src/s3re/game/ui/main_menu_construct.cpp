@@ -77,8 +77,6 @@
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <array>
 
@@ -116,10 +114,10 @@ constexpr std::uint32_t kStaticTextFlags = 0x24;
 constexpr std::uint32_t kLoadGameResult = 22;
 constexpr std::uint32_t kQuitResult = 1;
 constexpr std::int32_t kVersionDivisor = 100;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A menu button's place: 20..63 wide, 8 high from `top` (in units of 4 pixels).
-constexpr Place ButtonAt(LONG top) { return Place{Scaled(20, top, 63, top + 8)}; }
+constexpr Place ButtonAt(std::int32_t top) { return Place{Scaled(20, top, 63, top + 8)}; }
 
 bool Flag(std::uint32_t value) { return static_cast<std::uint8_t>(value) != 0; }
 

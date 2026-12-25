@@ -49,8 +49,6 @@
 #include "watcom/except.h"
 #include "watcom/vector_lifetime.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>

@@ -43,8 +43,6 @@
 // are uninitialized frame bytes in the original (one copy's is the ok
 // byte); they stay in the frame, ours 0.
 
-#include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
-
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "watcom/ptr_vector.h"

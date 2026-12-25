@@ -62,7 +62,9 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_base.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdarg>
 #include <cstdint>

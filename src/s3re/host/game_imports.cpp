@@ -99,6 +99,7 @@ constinit const GameVariable<HeapAllocImport> g_importHeapAlloc{0x655254};  // r
 constinit const GameVariable<InitializeCriticalSectionImport> g_importInitializeCriticalSection{0x6551d0};  // raw-ok
 constinit const GameVariable<InterlockedExchangeImport> g_importInterlockedExchange{0x6550e4};  // raw-ok
 constinit const GameVariable<IntersectRectImport> g_importIntersectRect{0x6552fc};  // raw-ok
+constinit const GameVariable<IsRectEmptyImport> g_importIsRectEmpty{0x655300};  // raw-ok
 constinit const GameVariable<CriticalSectionImport> g_importLeaveCriticalSection{0x655128};  // raw-ok
 constinit const GameVariable<LineToImport> g_importLineTo{0x65502c};  // raw-ok
 constinit const GameVariable<LoadCursorAImport> g_importLoadCursorA{0x6552b8};  // raw-ok
@@ -121,6 +122,7 @@ constinit const GameVariable<PeekMessageAImport> g_importPeekMessageA{0x655334};
 constinit const GameVariable<PostMessageAImport> g_importPostMessageA{0x6552f0};  // raw-ok
 constinit const GameVariable<PostQuitMessageImport> g_importPostQuitMessage{0x65531c};  // raw-ok
 constinit const GameVariable<PostThreadMessageAImport> g_importPostThreadMessageA{0x6552e0};  // raw-ok
+constinit const GameVariable<PtInRectImport> g_importPtInRect{0x655304};  // raw-ok
 constinit const GameVariable<HandleCallImport> g_importPulseEvent{0x6550d4};  // raw-ok
 constinit const GameVariable<QueryPerformanceImport> g_importQueryPerformanceCounter{0x6551b8};  // raw-ok
 constinit const GameVariable<QueryPerformanceImport> g_importQueryPerformanceFrequency{0x6551bc};  // raw-ok
@@ -271,6 +273,7 @@ void FillGameImports() {
     s3re::game::g_importInitializeCriticalSection = ImportAs<s3re::game::InitializeCriticalSectionImport>(&::InitializeCriticalSection);
     s3re::game::g_importInterlockedExchange = ImportAs<s3re::game::InterlockedExchangeImport>(&::s3re::host::ExchangeLong);
     s3re::game::g_importIntersectRect = ImportAs<s3re::game::IntersectRectImport>(&::IntersectRect);
+    s3re::game::g_importIsRectEmpty = ImportAs<s3re::game::IsRectEmptyImport>(&::IsRectEmpty);
     s3re::game::g_importLeaveCriticalSection = ImportAs<s3re::game::CriticalSectionImport>(&::LeaveCriticalSection);
     s3re::game::g_importLineTo = ImportAs<s3re::game::LineToImport>(&::LineTo);
     s3re::game::g_importLoadCursorA = ImportAs<s3re::game::LoadCursorAImport>(&::LoadCursorA);
@@ -293,6 +296,7 @@ void FillGameImports() {
     s3re::game::g_importPostMessageA = ImportAs<s3re::game::PostMessageAImport>(&::PostMessageA);
     s3re::game::g_importPostQuitMessage = ImportAs<s3re::game::PostQuitMessageImport>(&::PostQuitMessage);
     s3re::game::g_importPostThreadMessageA = ImportAs<s3re::game::PostThreadMessageAImport>(&::PostThreadMessageA);
+    s3re::game::g_importPtInRect = ImportAs<s3re::game::PtInRectImport>(&::PtInRect);
     s3re::game::g_importPulseEvent = ImportAs<s3re::game::HandleCallImport>(&::PulseEvent);
     s3re::game::g_importQueryPerformanceCounter = ImportAs<s3re::game::QueryPerformanceImport>(&::QueryPerformanceCounter);
     s3re::game::g_importQueryPerformanceFrequency = ImportAs<s3re::game::QueryPerformanceImport>(&::QueryPerformanceFrequency);

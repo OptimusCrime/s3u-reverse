@@ -42,8 +42,6 @@
 #include "watcom/skip_list.h"
 #include "watcom/value_vectors.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

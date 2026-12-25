@@ -23,15 +23,13 @@
 #include "game/vtables.h"
 #include "hooks.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
 
 // Builds a button: not pressed, no listeners.
-CButton::CButton(RECT place, std::uint32_t isToggle)
+CButton::CButton(PixelRect place, std::uint32_t isToggle)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCButton)), CControl(place) {
     S3RE_PART_FUNCTION(CButton_ConstructPart, 32);
     S3RE_ORIGINAL_VTABLE(this, kCButton);
@@ -55,11 +53,11 @@ CButton::~CButton() noexcept(false) {
     }
 }
 
-S3RE_CONSTRUCT_PART(CButton, CButton_ConstructPart, RECT place, std::uint32_t isToggle, std::uint32_t mostDerived);
+S3RE_CONSTRUCT_PART(CButton, CButton_ConstructPart, PixelRect place, std::uint32_t isToggle, std::uint32_t mostDerived);
 S3RE_DESTROY_PART(ui::ElementThis<CButton>, CButton_DestroyPart);
 
 // Purpose: Builds a push or toggle button (not pressed, no listeners).
-s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, RECT rect, std::uint32_t toggle,
+s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, PixelRect rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived) {
     return CButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, mostDerived);
 }

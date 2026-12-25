@@ -124,7 +124,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

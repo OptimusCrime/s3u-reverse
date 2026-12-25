@@ -34,8 +34,6 @@
 #include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>

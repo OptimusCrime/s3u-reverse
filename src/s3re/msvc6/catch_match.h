@@ -22,11 +22,14 @@
 // the filter runs after the inner frames are gone, not before, and an access
 // violation is never caught.
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+
+#ifndef _WIN64
+#include <excpt.h>
+struct _EXCEPTION_RECORD;
+#endif
 
 namespace s3re::game::framework {
 struct CException;  // game/framework/exceptions.h: the base of all the classes caught here
@@ -47,6 +50,10 @@ struct TypeDescriptor;  // msvc6/rtti.h
 
 struct ThrowInfo;  // msvc6/exception_data.h
 
+// What a filter answers: its catch block takes the exception, or the next one is asked.
+constexpr int kNotCaught = 0;
+constexpr int kCaught = 1;
+
 #ifdef _WIN64
 
 // The exception being handled: the framework's are thrown as pointers, two
@@ -65,7 +72,7 @@ ThrownException CurrentException();
 #define S3RE_CATCH(filter)                                                                     \
     catch (...) {                                                                              \
         [[maybe_unused]] const ::s3re::msvc6::ThrownException s3re_thrown = ::s3re::msvc6::CurrentException(); \
-        if ((filter) == EXCEPTION_CONTINUE_SEARCH) {                                           \
+        if ((filter) == ::s3re::msvc6::kNotCaught) {                                           \
             throw;                                                                             \
         }
 #define S3RE_CATCH_END }
@@ -73,12 +80,12 @@ ThrownException CurrentException();
 
 #else
 
-using Thrown = const EXCEPTION_RECORD*;
+using Thrown = const _EXCEPTION_RECORD*;  // Windows' record, only passed on
 
 #define S3RE_TRY_CATCH __try
 #define S3RE_CATCH(filter) __except (filter)
 #define S3RE_CATCH_END
-#define S3RE_THROWN (GetExceptionInformation()->ExceptionRecord)
+#define S3RE_THROWN (*static_cast<_EXCEPTION_RECORD* const*>(_exception_info()))
 
 #endif
 
@@ -113,8 +120,9 @@ struct SavedException {
 };
 #else
 constexpr std::size_t kRethrowObjectBytes = 256;
+constexpr std::size_t kExceptionRecordBytes = 80;
 struct SavedException {
-    EXCEPTION_RECORD record;
+    alignas(4) std::uint8_t record[kExceptionRecordBytes];
     alignas(8) std::uint8_t object[kRethrowObjectBytes];
     bool saved;
 };
@@ -139,8 +147,8 @@ void CatchAllCleanUpRethrow(Body body, Cleanup cleanup) {
     saved.saved = false;
     __try {
         body();
-    } __except (SaveForRethrow(S3RE_THROWN, &saved) ? EXCEPTION_EXECUTE_HANDLER
-                                                                  : (cleanup(), EXCEPTION_CONTINUE_SEARCH)) {
+    } __except (SaveForRethrow(S3RE_THROWN, &saved) ? kCaught
+                                                                  : (cleanup(), kNotCaught)) {
         cleanup();
         Rethrow(&saved);
     }

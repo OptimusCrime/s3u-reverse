@@ -48,7 +48,9 @@
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -89,10 +91,10 @@ int OpenFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // The try block of 0x615520 and its catch.
@@ -123,13 +125,13 @@ int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CExceptio
         msvc6::MatchPointerCatch(info, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
     if (match.matched) {
         *caught = match.object;
-        return EXCEPTION_EXECUTE_HANDLER;
+        return msvc6::kCaught;
     }
     if (msvc6::SaveForRethrow(info, saved)) {
-        return EXCEPTION_EXECUTE_HANDLER;
+        return msvc6::kCaught;
     }
     self->Close();
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 }  // namespace

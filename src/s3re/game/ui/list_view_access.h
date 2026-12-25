@@ -28,8 +28,6 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <type_traits>
 

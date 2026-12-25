@@ -83,13 +83,14 @@
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <excpt.h>
 #include <memory>
 #include <vector>
 
@@ -205,7 +206,7 @@ int NoteTextException(msvc6::Thrown pointers, bool* seen) {
             .matched) {
         *seen = true;
     }
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 // --- DoDecode ------------------------------------------------------------------

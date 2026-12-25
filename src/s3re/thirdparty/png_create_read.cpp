@@ -39,7 +39,9 @@
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

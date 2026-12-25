@@ -70,7 +70,9 @@
 #include "game/framework/exceptions.h"
 #include "msvc6/throw.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -133,10 +135,10 @@ int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caug
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // 0x405b7a..0x405b9a: try { DDRestoreDisplayMode } catch (CDirectDrawException* e) { delete e; }
@@ -235,7 +237,7 @@ std::uint32_t ConsoleThreadFields::Shutdown() {
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
 void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void*) {
-    HWND window = nullptr;
+    WindowHandle window = nullptr;
     if (self->main_window != 0) {
         window = self->main_window->GetHandle();
     }

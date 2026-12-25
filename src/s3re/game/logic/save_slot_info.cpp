@@ -38,7 +38,9 @@
 #include "test/difftest.h"
 #include "msvc6/format.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>

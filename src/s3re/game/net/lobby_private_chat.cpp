@@ -32,8 +32,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 #include <vector>

@@ -47,7 +47,7 @@ namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 
-using CopyRect = RECT;
+using CopyRect = PixelRect;
 using RowCopyTestFn = std::uint32_t(__fastcall*)(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
                                                  std::int32_t dstPitch, std::int32_t bytesPerPixel,
                                                  std::uint32_t count, const CopyRect* srcRects,

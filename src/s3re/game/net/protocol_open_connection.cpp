@@ -40,8 +40,6 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

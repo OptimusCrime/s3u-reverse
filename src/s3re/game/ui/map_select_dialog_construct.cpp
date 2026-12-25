@@ -118,9 +118,9 @@ constexpr std::int32_t kMaxMapSize = 768;
 constexpr std::int32_t kMapSizeStep = 64;
 
 // The place of a map type's tab, of a caption and of a control right of it.
-constexpr RECT TabPlace(LONG tab) { return Scaled(30, 30 + 6 * tab, 60, 36 + 6 * tab); }
-constexpr RECT CaptionPlace(LONG top) { return Scaled(70, top, 100, top + 6); }
-constexpr RECT ValuePlace(LONG top) { return Scaled(105, top, 145, top + 6); }
+constexpr PixelRect TabPlace(std::int32_t tab) { return Scaled(30, 30 + 6 * tab, 60, 36 + 6 * tab); }
+constexpr PixelRect CaptionPlace(std::int32_t top) { return Scaled(70, top, 100, top + 6); }
+constexpr PixelRect ValuePlace(std::int32_t top) { return Scaled(105, top, 145, top + 6); }
 
 // A number as text, on the stack.
 struct NumberText {

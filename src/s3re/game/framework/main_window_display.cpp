@@ -112,7 +112,7 @@ void AssignThroughAssignAndCopy(String* target, const char* text, std::uint8_t a
 
 }  // namespace
 
-void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd,
+void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void* edx, SystemWindow* hwnd,
                                                             std::uint32_t bits, std::uint32_t width,
                                                             std::uint32_t height);
 using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
@@ -120,7 +120,7 @@ using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
 S3RE_HOOK(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange, OnDisplayChangeFn,
           Original_CSiedlerMainWindow_OnDisplayChange, CSiedlerMainWindow_OnDisplayChange);
 
-void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd,
+void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void* edx, SystemWindow* hwnd,
                                                           std::uint32_t id);
 using SetGameCursorFn = decltype(&CSiedlerMainWindow_SetGameCursor);
 
@@ -129,7 +129,7 @@ S3RE_HOOK(0x0045c3a0, CSiedlerMainWindow_SetGameCursor, SetGameCursorFn, Origina
 
 // Purpose: the screen mode changed (e.g. the game switched to full screen):
 // loads the Windows cursor again and sets it, unless the game draws its own.
-void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void*, HWND__*, std::uint32_t bits,
+void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void*, SystemWindow*, std::uint32_t bits,
                                                             std::uint32_t width, std::uint32_t height) {
     GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
@@ -162,7 +162,7 @@ void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* se
 // Purpose: switches the mouse pointer to one of the game's cursor shapes
 // (loaded once and cached), or hides it; with the game's own drawn cursor it
 // only remembers the shape.
-void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void*, HWND__*, std::uint32_t id) {
+void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void*, SystemWindow*, std::uint32_t id) {
     if (self->mouse_surface != nullptr) {
         self->unk28 = id;
         return;
@@ -265,7 +265,7 @@ std::uint32_t RunDisplayGuarded(OnDisplayChangeFn fn, Self* self, const std::uin
                                 test::CaughtException* caught) {
     __try {
         return reinterpret_cast<std::uintptr_t>(
-            fn(self, nullptr, reinterpret_cast<HWND__*>(static_cast<std::uintptr_t>(a[0])), a[1], a[2], a[3]));
+            fn(self, nullptr, reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(a[0])), a[1], a[2], a[3]));
     } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
         return 0xdead;
     }
@@ -335,7 +335,7 @@ int CompareDisplay(test::Context& ctx, OnDisplayChangeFn fn, int cases) {
 }
 
 // Wrong: the width and the height swapped in the log.
-void* __fastcall WrongDisplayChange(Self* self, void* edx, HWND__* hwnd, std::uint32_t bits,
+void* __fastcall WrongDisplayChange(Self* self, void* edx, SystemWindow* hwnd, std::uint32_t bits,
                                             std::uint32_t width, std::uint32_t height) {
     return CSiedlerMainWindow_OnDisplayChange(self, edx, hwnd, bits, height, width);
 }
@@ -385,7 +385,7 @@ struct GameCursorOutcome {
 void RunGameCursorGuarded(SetGameCursorFn fn, Self* self, std::uint32_t hwnd, std::uint32_t id,
                           test::CaughtException* caught) {
     __try {
-        fn(self, nullptr, reinterpret_cast<HWND__*>(static_cast<std::uintptr_t>(hwnd)), id);
+        fn(self, nullptr, reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(hwnd)), id);
     } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
     }
 }
@@ -461,7 +461,7 @@ int CompareGameCursor(test::Context& ctx, SetGameCursorFn fn, int cases) {
 }
 
 // Wrong: a hidden cursor is not shown again.
-void __fastcall WrongGameCursor(Self* self, void* edx, HWND__* hwnd, std::uint32_t id) {
+void __fastcall WrongGameCursor(Self* self, void* edx, SystemWindow* hwnd, std::uint32_t id) {
     if (self->mouse_surface == nullptr && self->unk28 == kNoCursorResource) {
         self->unk28 = 0;
     }

@@ -18,8 +18,9 @@
 #include "game/globals.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
-
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

@@ -25,8 +25,6 @@
 #include "msvc6/try_finally.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -47,7 +45,7 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOut
 constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
 constexpr std::uint32_t kScreenGroupBytes = sizeof(ui::CScreenGroup);  // 0xa0
 constexpr std::uint32_t kHeaderFont = 0x25;
-constexpr LONG kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
+constexpr std::int32_t kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
 constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of-memory checks
 constexpr std::uint32_t kGroupLine = 0x1079;
 
@@ -87,7 +85,7 @@ ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::u
     self->x = 0;
     self->click_listener = nullptr;
     self->header = nullptr;
-    const RECT rect{0, 0, kHeaderSize, kHeaderSize};
+    const PixelRect rect{0, 0, kHeaderSize, kHeaderSize};
     self->header = NewObject<ui::CStaticText>(kStaticTextBytes, [&](ui::CStaticText* header) {
         return header->Construct(&rect, text, kHeaderFont);
     });
@@ -106,7 +104,7 @@ ListLine* __fastcall CListView_CLine_CLine(ListLine* self, void*, std::uint32_t 
     self->y = 0;
     self->hidden = static_cast<std::uint8_t>(hidden);
     self->cells = nullptr;
-    const RECT rect{0, 0, 0, 0};
+    const PixelRect rect{0, 0, 0, 0};
     self->cells = NewObject<ui::CScreenGroup>(kScreenGroupBytes,
                                               [&](ui::CScreenGroup* cells) { return cells->Construct(&rect, 1); });
     if (self->cells == nullptr) {

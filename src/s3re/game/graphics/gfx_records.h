@@ -4,16 +4,14 @@
 
 #include "game/class_types.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::gfx {
 
-// A clip rectangle (left/top inclusive, right/bottom exclusive): the RECT of
+// A clip rectangle (left/top inclusive, right/bottom exclusive): the one of
 // the menus' controls, which hand theirs to the drawing code as they are.
-using ClipRect = RECT;
+using ClipRect = PixelRect;
 
 // One reference to an image or image list (the GfxDword object).
 struct GfxDword {

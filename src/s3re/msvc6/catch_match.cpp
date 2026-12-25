@@ -17,6 +17,8 @@
 
 #include <type_traits>
 #include <typeinfo>
+#else
+#include <windows.h>  // the exception record: compared with the original's frames
 #endif
 
 namespace s3re::msvc6 {
@@ -117,6 +119,11 @@ namespace {
 constexpr DWORD kCxxExceptionCode = 0xe06d7363;
 constexpr ULONG_PTR kCxxMagic = 0x19930520;
 
+static_assert(sizeof(EXCEPTION_RECORD) == kExceptionRecordBytes);
+EXCEPTION_RECORD& RecordOf(SavedException* saved) {
+    return *static_cast<EXCEPTION_RECORD*>(static_cast<void*>(saved->record));
+}
+
 // A game C++ exception's parameters: the thrown object and its throw info.
 void* ThrownObject(const EXCEPTION_RECORD* record) {
     return ExceptionPointer<void>(record->ExceptionInformation[1]);
@@ -170,7 +177,7 @@ void DeleteCaughtException(game::framework::CException* object) {
 }
 
 bool SaveForRethrow(Thrown record, SavedException* out) {
-    out->record = *record;
+    RecordOf(out) = *record;
     out->saved = false;
     if (record->ExceptionCode == kCxxExceptionCode && record->NumberParameters >= kCxxParameterCount &&
         record->ExceptionInformation[0] == kCxxMagic && record->ExceptionInformation[2] != 0) {
@@ -185,14 +192,14 @@ bool SaveForRethrow(Thrown record, SavedException* out) {
         }
         std::memcpy(out->object, ThrownObject(record),
                     static_cast<std::size_t>(size));
-        out->record.ExceptionInformation[1] = ExceptionParameterOf(out->object);
+        RecordOf(out).ExceptionInformation[1] = ExceptionParameterOf(out->object);
     }
     out->saved = true;
     return true;
 }
 
 void Rethrow(SavedException* saved) {
-    const EXCEPTION_RECORD& r = saved->record;
+    const EXCEPTION_RECORD& r = RecordOf(saved);
     RaiseException(r.ExceptionCode, r.ExceptionFlags & EXCEPTION_NONCONTINUABLE, r.NumberParameters,
                    r.NumberParameters != 0 ? r.ExceptionInformation : nullptr);
     // A continuable exception whose handler continued: nothing to go back

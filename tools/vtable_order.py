@@ -164,10 +164,6 @@ class Program:
         return [self.names.get(w, [f"?? 0x{w:x}"]) if self.is_code(w) else [] for w in words]
 
 
-# windows.h turns these method names into others (they are declared without the A).
-WINDOWS_MACROS = {"DispatchMessageA": "DispatchMessage", "PostMessageA": "PostMessage"}
-
-
 def member_of(symbol):
     """(method, "Class@ns@@") of a member function's decorated name; the
     deleting destructors as (DELETING, class)."""
@@ -180,7 +176,7 @@ def member_of(symbol):
     if m:
         return DELETING, m[1]
     m = re.match(r"^\?(\w+)@(.+?@@)", symbol)
-    return (WINDOWS_MACROS.get(m[1], m[1]), m[2]) if m else (symbol, None)
+    return (m[1], m[2]) if m else (symbol, None)
 
 
 # ---------------------------------------------------------------- our declarations

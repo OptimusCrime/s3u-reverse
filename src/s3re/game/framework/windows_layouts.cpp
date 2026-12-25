@@ -5,6 +5,8 @@
 
 #include "game/framework/direct_sound.h"
 #include "game/graphics/direct_draw.h"
+#include "system/fonts.h"
+#include "system/geometry.h"
 
 #include <windows.h>
 
@@ -46,6 +48,29 @@ S3RE_SAME_PLACE(ddraw::OverlayFx, flags, DDOVERLAYFX, dwFlags);
 
 static_assert(sizeof(framework::SoundBufferDescription) == sizeof(DSBUFFERDESC1));
 S3RE_SAME_PLACE(framework::SoundBufferDescription, format, DSBUFFERDESC1, lpwfxFormat);
+
+static_assert(sizeof(PixelRect) == sizeof(RECT));
+S3RE_SAME_PLACE(PixelRect, left, RECT, left);
+S3RE_SAME_PLACE(PixelRect, top, RECT, top);
+S3RE_SAME_PLACE(PixelRect, right, RECT, right);
+S3RE_SAME_PLACE(PixelRect, bottom, RECT, bottom);
+static_assert(sizeof(PixelPoint) == sizeof(POINT));
+S3RE_SAME_PLACE(PixelPoint, x, POINT, x);
+S3RE_SAME_PLACE(PixelPoint, y, POINT, y);
+static_assert(sizeof(PixelSize) == sizeof(SIZE));
+S3RE_SAME_PLACE(PixelSize, width, SIZE, cx);
+S3RE_SAME_PLACE(PixelSize, height, SIZE, cy);
+
+static_assert(sizeof(FontDescription) == sizeof(LOGFONTA));
+S3RE_SAME_PLACE(FontDescription, weight, LOGFONTA, lfWeight);
+S3RE_SAME_PLACE(FontDescription, char_set, LOGFONTA, lfCharSet);
+S3RE_SAME_PLACE(FontDescription, face, LOGFONTA, lfFaceName);
+static_assert(sizeof(FontMetrics) == sizeof(TEXTMETRICA));
+S3RE_SAME_PLACE(FontMetrics, height, TEXTMETRICA, tmHeight);
+S3RE_SAME_PLACE(FontMetrics, ascent, TEXTMETRICA, tmAscent);
+S3RE_SAME_PLACE(FontMetrics, descent, TEXTMETRICA, tmDescent);
+S3RE_SAME_PLACE(FontMetrics, external_leading, TEXTMETRICA, tmExternalLeading);
+S3RE_SAME_PLACE(FontMetrics, char_set, TEXTMETRICA, tmCharSet);
 
 #undef S3RE_SAME_PLACE
 

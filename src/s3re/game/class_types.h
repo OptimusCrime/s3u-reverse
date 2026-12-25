@@ -3,16 +3,13 @@
 // Forward declarations of the structs that the methods of our classes take
 // (tools/class_methods.py, TYPES there), for the headers that declare them.
 
+#include "system/geometry.h"
+#include "system/handles.h"
+
 #include <cstdint>
 
-// A window handle (<windows.h> with STRICT: typedef HWND__* HWND).
-struct HWND__;
-// A GDI device context (STRICT: typedef HDC__* HDC; ddraw::DeviceContext).
-struct HDC__;
 // SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
 struct _SECURITY_ATTRIBUTES;
-// RECT (<windows.h>'s struct tag).
-struct tagRECT;
 
 namespace s3re::msvc6 {
 struct String;
@@ -103,7 +100,7 @@ struct TextStyle;
 namespace ddraw {
 struct Surface;
 struct SurfaceDesc; struct PixelFormat;
-using DeviceContext = ::HDC__*;  // as in game/graphics/direct_draw.h
+using s3re::DeviceContext;
 }  // namespace ddraw
 namespace fileformats {
 struct CMapFile;
@@ -210,7 +207,7 @@ struct CMouseSurface;
 struct GfxDword;
 struct Point16;
 struct SequenceFrame;
-using ClipRect = ::tagRECT;  // (graphics/gfx_records.h)
+using ClipRect = PixelRect;  // (graphics/gfx_records.h)
 }  // namespace gfx
 namespace layout {
 struct Building;

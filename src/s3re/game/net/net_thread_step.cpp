@@ -79,8 +79,6 @@
 #include "msvc6/throw.h"
 #include "game/net/message_bytes.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -214,10 +212,10 @@ int TimeoutFilter(msvc6::Thrown record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, ".PAVCTimeout@Win32@@");
     if (!match.matched) {
-        return EXCEPTION_CONTINUE_SEARCH;
+        return msvc6::kNotCaught;
     }
     *caught = match.object;
-    return EXCEPTION_EXECUTE_HANDLER;
+    return msvc6::kCaught;
 }
 
 // 0x46ab75..0x46aba6: waits for work when there is none.

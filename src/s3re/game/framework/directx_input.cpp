@@ -220,7 +220,7 @@ std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framewo
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, DWORD size,
                                                                    DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, HWND window,
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, WindowHandle window,
                                                                          DWORD flags);
 std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* edx, const DIDATAFORMAT* format);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* edx,
@@ -612,8 +612,8 @@ S3RE_HOOK(0x005ba010, DirectX_CDirectInputDevice_DISetCooperativeLevel, decltype
 
 // Purpose: sets how the device is shared with other programs.
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
-                                                                         HWND window, DWORD flags) {
-    return CheckResult(self, self->device->SetCooperativeLevel(window, flags), texts::kDISetCooperativeLevel.c_str());
+                                                                         WindowHandle window, DWORD flags) {
+    return CheckResult(self, self->device->SetCooperativeLevel(reinterpret_cast<HWND__*>(window), flags), texts::kDISetCooperativeLevel.c_str());
 }
 
 S3RE_HOOK(0x005ba040, DirectX_CDirectInputFormat_DISetDataFormat, decltype(&DirectX_CDirectInputFormat_DISetDataFormat),

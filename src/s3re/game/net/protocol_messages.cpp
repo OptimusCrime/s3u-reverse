@@ -122,8 +122,6 @@
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

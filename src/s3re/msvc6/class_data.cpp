@@ -1756,12 +1756,13 @@ extern const std::uintptr_t g_class_0x6606c0[] = {  // class hierarchy
     0, 0, 2, S3RE_CLASS_DATA(0x6606b0),
 };
 extern const std::uintptr_t g_class_0x6606d0[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCBareVectorBase<HFONT__*>)),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCBareVectorBase<::s3re::SystemFont*>)),
     S3RE_CLASS_DATA(0x6606c0),
 };
 extern const std::uintptr_t g_class_0x6606e8[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCBareVectorBase<HFONT__*>)), 0x1, 0x0,
-    0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCBareVectorBase<::s3re::SystemFont*>)), 0x1,
+    0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x660700[] = {  // base class
     S3RE_CLASS_DATA(0x698cc8), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
@@ -1770,8 +1771,8 @@ extern const std::uintptr_t g_class_0x660718[] = {  // base class
     S3RE_CLASS_DATA(0x698cf8), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x660730[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValOrderedVector<HFONT__*>)), 0x4, 0x0,
-    0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValOrderedVector<::s3re::SystemFont*>)), 0x4,
+    0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x660748[] = {  // base classes
     S3RE_CLASS_DATA(0x660730), S3RE_CLASS_DATA(0x660718), S3RE_CLASS_DATA(0x660700),
@@ -1781,7 +1782,8 @@ extern const std::uintptr_t g_class_0x660760[] = {  // class hierarchy
     0, 0, 5, S3RE_CLASS_DATA(0x660748),
 };
 extern const std::uintptr_t g_class_0x660770[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValOrderedVector<HFONT__*>)),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValOrderedVector<::s3re::SystemFont*>)),
     S3RE_CLASS_DATA(0x660760),
 };
 extern const std::uintptr_t g_class_0x660788[] = {  // base classes
@@ -2824,12 +2826,12 @@ extern const std::uintptr_t g_class_0x661eb0[] = {  // complete object locator
     S3RE_CLASS_DATA(0x661ea0),
 };
 extern const std::uintptr_t g_class_0x661ec8[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, HICON__*>)), 0x2, 0x0,
-    0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, ::s3re::SystemIcon*>)), 0x2,
+    0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x661ee0[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, HICON__*>)), 0x3, 0x0,
-    0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, ::s3re::SystemIcon*>)),
+    0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x661ef8[] = {  // base classes
     S3RE_CLASS_DATA(0x661ee0), S3RE_CLASS_DATA(0x661ec8), S3RE_CLASS_DATA(0x6602c8),
@@ -2839,7 +2841,8 @@ extern const std::uintptr_t g_class_0x661f10[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x661ef8),
 };
 extern const std::uintptr_t g_class_0x661f20[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, HICON__*>)),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, ::s3re::SystemIcon*>)),
     S3RE_CLASS_DATA(0x661f10),
 };
 extern const std::uintptr_t g_class_0x661f38[] = {  // base class
@@ -2885,7 +2888,8 @@ extern const std::uintptr_t g_class_0x662020[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x662010),
 };
 extern const std::uintptr_t g_class_0x662030[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, HICON__*>)),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, ::s3re::SystemIcon*>)),
     S3RE_CLASS_DATA(0x662020),
 };
 extern const std::uintptr_t g_class_0x662048[] = {  // complete object locator
@@ -4670,12 +4674,12 @@ extern const std::uintptr_t g_class_0x664910[] = {  // complete object locator
     S3RE_CLASS_DATA(0x664900),
 };
 extern const std::uintptr_t g_class_0x664928[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, HFONT__*>)), 0x2, 0x0,
-    0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, ::s3re::SystemFont*>)), 0x2,
+    0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x664940[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, HFONT__*>)), 0x3, 0x0,
-    0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, ::s3re::SystemFont*>)),
+    0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x664958[] = {  // base classes
     S3RE_CLASS_DATA(0x664940), S3RE_CLASS_DATA(0x664928), S3RE_CLASS_DATA(0x6602c8),
@@ -4685,7 +4689,8 @@ extern const std::uintptr_t g_class_0x664970[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x664958),
 };
 extern const std::uintptr_t g_class_0x664980[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, HFONT__*>)),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<int, ::s3re::SystemFont*>)),
     S3RE_CLASS_DATA(0x664970),
 };
 extern const std::uintptr_t g_class_0x664998[] = {  // base class
@@ -4708,15 +4713,16 @@ extern const std::uintptr_t g_class_0x6649f8[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x6649e8),
 };
 extern const std::uintptr_t g_class_0x664a08[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, HFONT__*>)),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<int, ::s3re::SystemFont*>)),
     S3RE_CLASS_DATA(0x6649f8),
 };
 extern const std::uintptr_t g_class_0x664a20[] = {  // base class
     S3RE_CLASS_DATA(0x69fdd8), 0x1, 0x0, 0xffffffff, 0x0, 0x9,
 };
 extern const std::uintptr_t g_class_0x664a38[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDictIter<int, HFONT__*>)), 0x2, 0x0,
-    0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDictIter<int, ::s3re::SystemFont*>)),
+    0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x664a50[] = {  // base classes
     S3RE_CLASS_DATA(0x664a38), S3RE_CLASS_DATA(0x664a20), S3RE_CLASS_DATA(0x6605a0),
@@ -4726,7 +4732,7 @@ extern const std::uintptr_t g_class_0x664a60[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x664a70[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDictIter<int, HFONT__*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDictIter<int, ::s3re::SystemFont*>)),
     S3RE_CLASS_DATA(0x664a60),
 };
 extern const std::uintptr_t g_class_0x664a88[] = {  // base class
@@ -8172,11 +8178,11 @@ extern const std::uintptr_t g_class_0x669810[] = {  // complete object locator
     S3RE_CLASS_DATA(0x669800),
 };
 extern const std::uintptr_t g_class_0x669828[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<HWND__*, ::s3re::game::framework::CCDAudio*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<::s3re::SystemWindow*, ::s3re::game::framework::CCDAudio*>)),
     0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x669840[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<HWND__*, ::s3re::game::framework::CCDAudio*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<::s3re::SystemWindow*, ::s3re::game::framework::CCDAudio*>)),
     0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x669858[] = {  // base classes
@@ -8188,7 +8194,7 @@ extern const std::uintptr_t g_class_0x669870[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x669880[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<HWND__*, ::s3re::game::framework::CCDAudio*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<::s3re::SystemWindow*, ::s3re::game::framework::CCDAudio*>)),
     S3RE_CLASS_DATA(0x669870),
 };
 extern const std::uintptr_t g_class_0x669898[] = {  // base classes
@@ -8199,7 +8205,7 @@ extern const std::uintptr_t g_class_0x6698a8[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x6698b8[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<HWND__*, ::s3re::game::framework::CCDAudio*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<::s3re::SystemWindow*, ::s3re::game::framework::CCDAudio*>)),
     S3RE_CLASS_DATA(0x6698a8),
 };
 extern const std::uintptr_t g_class_0x6698d0[] = {  // base class

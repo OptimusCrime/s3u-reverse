@@ -132,7 +132,7 @@ namespace s3re::game {
 struct CSiedlerMainWindowFields;
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45d2a0
 void __cdecl NoOp();  // 0x59f200
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, void*, HWND__* window);  // 0x5b5dc0
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, void*, SystemWindow* window);  // 0x5b5dc0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300

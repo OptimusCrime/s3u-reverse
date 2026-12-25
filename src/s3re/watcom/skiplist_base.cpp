@@ -115,7 +115,7 @@ SkipNonTempBase* __fastcall SkipListConstructor_458030(SkipNonTempBase* self, vo
 
 // Purpose: Constructor of the CD audio's dictionary of windows.
 SkipNonTempBase* __fastcall SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b) {
-    ConstructDictionaryOf<HWND__*, game::framework::CCDAudio*>(self, a, b);
+    ConstructDictionaryOf<SystemWindow*, game::framework::CCDAudio*>(self, a, b);
     return self;
 }
 

@@ -76,7 +76,9 @@
 #include "test/difftest.h"
 #include "test/world_buffer.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>

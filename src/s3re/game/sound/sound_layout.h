@@ -96,7 +96,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();
     std::uint8_t IsEnabled();
-    void Open(HWND window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
+    void Open(s3re::WindowHandle window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
     // </generated methods>

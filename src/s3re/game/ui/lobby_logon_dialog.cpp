@@ -69,8 +69,6 @@
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 #include <cstring>
 
@@ -82,7 +80,7 @@ void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenEle
 
 namespace {
 
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 constexpr std::uint32_t kBackground = 0x20013;
 constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kButtonGfx = 0x20001;
@@ -109,15 +107,15 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       prefill(fillIn),
       name(fillIn),
       password(fillIn),
-      title(Place{RECT{220, 150, 580, 200}}, 0x900a5, kTextFlags),
-      name_caption(Place{RECT{220, 200, 340, 224}}, 0x900a3, kTextFlags),
-      password_caption(Place{RECT{220, 234, 340, 258}}, 0x900a4, kTextFlags),
-      name_edit(RECT{348, 200, 472, 224}, StringCopy(StoredLoginName()).get()),
-      password_edit(RECT{348, 234, 580, 258}, &kNoCaption),
-      log_on_button(Place{RECT{220, 270, 320, 294}}, 0x900a0, 0, kButtonGfx),
-      button370(Place{RECT{480, 270, 580, 294}}, 0x900a1, 0, kButtonGfx),
-      cancel_button(Place{RECT{372, 270, 472, 294}}, 0x900a2, 0, kButtonGfx),
-      remember_box(Place{RECT{480, 200, 580, 224}}, 0x9013c, 1, kButtonGfx),
+      title(Place{PixelRect{220, 150, 580, 200}}, 0x900a5, kTextFlags),
+      name_caption(Place{PixelRect{220, 200, 340, 224}}, 0x900a3, kTextFlags),
+      password_caption(Place{PixelRect{220, 234, 340, 258}}, 0x900a4, kTextFlags),
+      name_edit(PixelRect{348, 200, 472, 224}, StringCopy(StoredLoginName()).get()),
+      password_edit(PixelRect{348, 234, 580, 258}, &kNoCaption),
+      log_on_button(Place{PixelRect{220, 270, 320, 294}}, 0x900a0, 0, kButtonGfx),
+      button370(Place{PixelRect{480, 270, 580, 294}}, 0x900a1, 0, kButtonGfx),
+      cancel_button(Place{PixelRect{372, 270, 472, 294}}, 0x900a2, 0, kButtonGfx),
+      remember_box(Place{PixelRect{480, 200, 580, 224}}, 0x9013c, 1, kButtonGfx),
       log_on_functor(this, S3RE_CALL(0x0043a130, CLogonDialog_LogOn)),
       cancel_functor(this, S3RE_CALL(0x00439f30, CLogonDialog_OnCancel)),
       edit_functor(this, S3RE_CALL(0x00439f40, Lobby_ShowMessage90159)),

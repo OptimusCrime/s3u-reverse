@@ -67,8 +67,6 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -88,14 +86,14 @@ constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kPlayerListFlags = 4;
 constexpr std::uint32_t kCancelResult = 1;
 constexpr std::uint32_t kNameLength = 32;
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A button or label with one of the game's texts; null without memory.
-ui::CTextButton* NewButton(gfx::CGraphicsData* graphics, std::uint32_t textId, RECT place) {
+ui::CTextButton* NewButton(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
     return new ui::CTextButton(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(), 0,
                                kButtonStyle);
 }
-ui::CStaticText* NewLabel(gfx::CGraphicsData* graphics, std::uint32_t textId, RECT place) {
+ui::CStaticText* NewLabel(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
     return new ui::CStaticText(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(), kFont);
 }
 

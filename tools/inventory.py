@@ -268,6 +268,9 @@ def check() -> int:
     import style_lint  # enum narrowing casts, numbers compared with categories (docs/coding_style.md "Checks")
     errors.extend(style_lint.enforced_findings())
 
+    import windows_names  # no Windows names in the finished folders (docs/windows_free_plan.md)
+    errors.extend(windows_names.findings(windows_names.survey()))
+
     import call_lint  # S3RE_CALL names the function registered at its address (game/call.h)
     errors.extend(call_lint.findings())
 

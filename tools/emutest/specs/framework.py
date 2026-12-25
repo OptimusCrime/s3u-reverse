@@ -1714,7 +1714,7 @@ SPECS += [
               exempt=(0x60eacb, 0x60eb22, 0x60eb39, 0x60eb40, 0x60eb45, 0x60eb6d, 0x60eb75, 0x60eb77, 0x60eb7b, 0x60eba1, 0x60ebad, 0x60ebb3, 0x60ebb8, 0x60ebc2, 0x60ebc6, 0x60ebde)),
     sync_spec("Win32_CMessagedThread_PostThreadMessage", 0x0060f480, [anything, anything, anything],
               exempt=(0x60f59d, 0x60f5f4, 0x60f5fb, 0x60f600, 0x60f62a, 0x60f633, 0x60f635, 0x60f639, 0x60f65f, 0x60f66b, 0x60f671, 0x60f675, 0x60f67f, 0x60f683, 0x60f689)),
-    sync_spec("Win32_CWindowBase_PostMessage", 0x0060f9b0, [anything, anything, anything],
+    sync_spec("Win32_CWindowBase_QueueMessage", 0x0060f9b0, [anything, anything, anything],
               exempt=(0x60fab6, 0x60fb0d, 0x60fb24, 0x60fb2b, 0x60fb30, 0x60fb58, 0x60fb60, 0x60fb62, 0x60fb66, 0x60fb8c, 0x60fb98, 0x60fb9c, 0x60fba1, 0x60fbab, 0x60fbaf, 0x60fbc7)),
     sync_spec("Win32_CWindowBase_Destroy", 0x0060fbf0, [],
               exempt=(0x60fced, 0x60fd44, 0x60fd5a, 0x60fd61, 0x60fd66, 0x60fd92, 0x60fd9a, 0x60fd9c, 0x60fda0, 0x60fdc6, 0x60fdd2, 0x60fdda, 0x60fde0, 0x60fdea, 0x60fdee, 0x60fe08, 0x60fe11)),
@@ -2428,7 +2428,7 @@ def cst_message(rng, pool):
 
 CST_CALLEES = {
     0x0045ae60: (2, "thiscall", "probe"),  # Lobby_sub_45ae60 (the main window)
-    0x0060f9b0: (3, "thiscall", "probe"),  # Win32::CWindowBase::PostMessage
+    0x0060f9b0: (3, "thiscall", "probe"),  # Win32::CWindowBase::QueueMessage
     0x0060f940: (3, "thiscall", "probe"),  # Win32::CWindowedApp::OnThreadMessage
     0x005b5cb0: (0, "thiscall", "probe"),  # DirectX::CGameAppDraw::Shutdown
     0x00405a50: (0, "thiscall", "probe"),  # App_sub_405a50

@@ -86,7 +86,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <excpt.h>
 #include <new>
 
 namespace s3re::game {

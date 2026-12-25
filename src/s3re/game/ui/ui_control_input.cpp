@@ -36,8 +36,6 @@
 #include "hooks.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -85,10 +83,10 @@ std::uint32_t Ftol(double value) {
 // Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
 std::uint32_t __fastcall CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>* self, void*, Message message) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
-    const auto x = static_cast<LONG>(message.x);
+    const auto x = static_cast<std::int32_t>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
     bar->CControl::OnLButtonDown(message);
-    const BOOL inside = PtInRect(&bar->track, POINT{x, y});
+    const bool inside = PointInside(bar->track, PixelPoint{x, y});
     if (inside == 0) {
         return 0;
     }
@@ -96,7 +94,7 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>*
     if (range == 0) {
         return WithAlOne(static_cast<std::uint32_t>(inside));
     }
-    const RECT& track = bar->track;
+    const PixelRect& track = bar->track;
     const std::int32_t page = bar->page;
     // fild / fidiv / fimul: the int operands exactly, each result rounded to double.
     const double fraction = static_cast<double>(y - track.top) / static_cast<double>(track.bottom - track.top);

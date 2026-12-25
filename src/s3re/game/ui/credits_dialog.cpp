@@ -37,8 +37,6 @@
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
 
-#include <windows.h>
-
 #include <cstdint>
 
 namespace s3re::game::credits {
@@ -53,7 +51,7 @@ namespace {
 
 constexpr std::uint32_t kCloseResult = 1;
 constexpr std::uint32_t kBackgroundImage = 0x2001d;  // GUI group 2, frame 29
-constexpr RECT kScreen{0, 0, 800, 600};
+constexpr PixelRect kScreen{0, 0, 800, 600};
 constexpr std::uint32_t kTrackWithGroup61 = 10;  // CD track when GFX group 61 is the second table
 constexpr std::uint32_t kTrackDefault = 12;
 

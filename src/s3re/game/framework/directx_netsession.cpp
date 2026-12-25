@@ -70,6 +70,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -79,7 +80,9 @@
 #include "game/fileformats/map_file_test_support.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -152,7 +155,7 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
 int UnwindNames(CConnectionShortcut* shortcut) {
     shortcut->longName.Destroy();
     shortcut->shortName.Destroy();
-    return EXCEPTION_CONTINUE_SEARCH;
+    return msvc6::kNotCaught;
 }
 
 void CopyConnectionUnwindingNames(CConnectionShortcut* shortcut, const void* data, std::uint32_t line) {

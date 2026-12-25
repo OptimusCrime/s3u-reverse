@@ -137,7 +137,7 @@ BannerImage::BannerImage() { S3RE_CALL(0x005ebfb0, Lobby_CImageDescription_Const
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLobbyDialog_group),
                       S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLobbyDialog))),
-      CDialog(RECT{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
+      CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
       menu_thread(owner),
       graphics(graphicsData),
       shared(sharedData),

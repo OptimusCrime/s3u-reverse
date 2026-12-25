@@ -13,11 +13,11 @@ namespace s3re::game {
 s3re::game::framework::CGameMainWindow* __fastcall DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* edx);
 void __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* edx, const s3re::msvc6::String* title);
 void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
-std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
+std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 
 }  // namespace s3re::game
 
@@ -32,19 +32,19 @@ __forceinline void CGameMainWindow::Create(const s3re::msvc6::String* title) {
 __forceinline void CGameMainWindow::Destructor() {
     return S3RE_CALL(0x005b5d30, s3re::game::DirectX_CGameMainWindow_Destructor)(this, nullptr);
 }
-__forceinline std::uint32_t CGameMainWindow::OnClose(HWND__* hwnd) {
+__forceinline std::uint32_t CGameMainWindow::OnClose(s3re::SystemWindow* hwnd) {
     return S3RE_CALL(0x005b5dc0, s3re::game::DirectX_CGameMainWindow_OnClose)(this, nullptr, hwnd);
 }
-__forceinline std::uint32_t CGameMainWindow::OnPaint(HWND__* hwnd) {
+__forceinline std::uint32_t CGameMainWindow::OnPaint(s3re::SystemWindow* hwnd) {
     return S3RE_CALL(0x005b5df0, s3re::game::DirectX_CGameMainWindow_OnPaint)(this, nullptr, hwnd);
 }
-__forceinline std::uint32_t CGameMainWindow::OnSetCursor(HWND__* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message) {
+__forceinline std::uint32_t CGameMainWindow::OnSetCursor(s3re::SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message) {
     return S3RE_CALL(0x005b5e20, s3re::game::DirectX_CGameMainWindow_OnSetCursor)(this, nullptr, hwnd, cursorWindow, hitTest, message);
 }
-__forceinline std::uint32_t CGameMainWindow::OnSysCommand(HWND__* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y) {
+__forceinline std::uint32_t CGameMainWindow::OnSysCommand(s3re::SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005b5e50, s3re::game::DirectX_CGameMainWindow_OnSysCommand)(this, nullptr, hwnd, command, x, y);
 }
-__forceinline std::uintptr_t CGameMainWindow::WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
+__forceinline std::uintptr_t CGameMainWindow::WindowProc(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x005b5ea0, s3re::game::DirectX_CGameMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
 }
 

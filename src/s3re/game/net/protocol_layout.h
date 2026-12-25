@@ -207,7 +207,7 @@ struct LobbyProtocol : framework::CObject {
     void OpenPlayer(s3re::game::lobby::SocketAddress* key);
     void ReceiveData(s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size);
     s3re::game::lobby_protocol::LobbyProtocol* ScalarDeletingDestructor(std::uint32_t flags);
-    std::uint32_t SendMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
+    std::uint32_t SendProtocolMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
     void UpdatePlayers();
     void Update_608ea0(s3re::game::lobby::SocketAddress* key);
     void Update_608ec0(s3re::game::lobby::SocketAddress* key);

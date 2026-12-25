@@ -136,8 +136,6 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -268,7 +266,7 @@ constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;     // Lobby::CGroupEntry
 constexpr std::uintptr_t kEntryDestroy = 0x00450ae0;       // its destructor (the EH map's)
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;        // Lobby::CSocketAddress(const CSocketAddress&)
 constexpr std::uintptr_t kAddressDestroy = 0x00411980;     // its destructor (the EH map's)
-constexpr std::uintptr_t kAddressSetPort = 0x005ecec0;     // Lobby::CSocketAddress::SetPort
+constexpr std::uintptr_t kAddressSetPort = 0x005ecec0;     // Lobby::CSocketAddress::SetPortNumber
 constexpr std::uintptr_t kEntryAssignAddress = 0x005ed590;  // LobbyRecord_Assign_5ed590 (the entry's address)
 constexpr std::uintptr_t kAddGroupConstruct = 0x005e3b40;  // Lobby::CLMAddGroupToGroup2 (8 arguments)
 constexpr std::uintptr_t kAppendSizedBlock = 0x005e3c90;   // Lobby::AppendSizedBlock (data, size)
@@ -301,7 +299,7 @@ void SendLogout(LobbySession* session) {
     framework::CLMGeneric* const built = S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(message.get(), nullptr);
     S3RE_TRY {
         session->connection
-            ->SendMessage(session->server, built, kSendLast);
+            ->SendProtocolMessage(session->server, built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -414,7 +412,7 @@ void RequestText(LobbySession* session, std::uint32_t id) {
         S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(message.get(), nullptr, id);
     S3RE_TRY {
         session->connection
-            ->SendMessage(session->server, built, kSendLast);
+            ->SendProtocolMessage(session->server, built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -589,7 +587,7 @@ void SendAddPlayer(LobbySession* session, const lobby::Group* group, const msvc6
         address, text);
     S3RE_TRY {
         session->connection
-            ->SendMessage(session->server, built, kSendLast);
+            ->SendProtocolMessage(session->server, built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -674,7 +672,7 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, lobby::GroupRec
             S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(message.get(), nullptr, g.data, g.size);
         }
         session->connection
-            ->SendMessage(session->server, message.get(), kSendLast);
+            ->SendProtocolMessage(session->server, message.get(), kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -714,7 +712,7 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
         stage = GroupStage::Entry;
         copy->Copy(session->local.get());  // its own address
         stage = GroupStage::Copy;
-        copy->SetPort(0);
+        copy->SetPortNumber(0);
         entry.address->Assign(session->ownPlayer->GetAddress());
         std::memcpy(entry.guid, g.guid, sizeof(entry.guid));
         entry.version = g.version;
@@ -855,7 +853,7 @@ void SendLogon(LobbySession* session, s3re::game::lobby::SocketAddress* sender, 
         message.get(), nullptr, a.user, a.password, a.version, a.serial);
     S3RE_TRY {
         session->connection
-            ->SendMessage(sender, built, kSendLast);
+            ->SendProtocolMessage(sender, built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();

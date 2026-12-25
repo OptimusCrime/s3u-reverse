@@ -71,8 +71,12 @@
 #include "game/raw.h"
 #include "msvc6/try_finally.h"
 
-#include <windows.h>
+#ifndef _WIN64
 #include <intrin.h>
+#endif
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>

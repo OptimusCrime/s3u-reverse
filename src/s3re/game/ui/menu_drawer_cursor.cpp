@@ -45,8 +45,6 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -128,7 +126,7 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
         resource = table[index].resource;  // (index 9 when not found: the dword after the table; kept)
     }
     return static_cast<std::uint32_t>(
-        g_importPostMessageA.get()(static_cast<HWND>(self->window), kMessageSetCursor, resource, 0));
+        g_importPostMessageA.get()(static_cast<WindowHandle>(self->window), kMessageSetCursor, resource, 0));
 }
 
 }  // namespace
