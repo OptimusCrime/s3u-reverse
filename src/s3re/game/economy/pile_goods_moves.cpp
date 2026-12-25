@@ -56,7 +56,6 @@
 #include "game/enums/job_ids.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -131,7 +130,7 @@ void __fastcall CGameData_SetPileGood(CGameData* world, void*, std::uint32_t pil
     if (p.next != 0) {
         world->piles[p.next].prev = p.prev;
     }
-    p.good = static_cast<std::uint8_t>(good);
+    p.good = Truncated<Good>(good);
     // The original reads the head through the argument's low byte and writes
     // it through the stored goods byte (the same index).
     const std::uint16_t head = record.piles_by_goods[good & 0xff];
@@ -140,7 +139,7 @@ void __fastcall CGameData_SetPileGood(CGameData* world, void*, std::uint32_t pil
         world->piles[head].prev = static_cast<std::uint16_t>(pile);
     }
     p.prev = 0;
-    record.piles_by_goods[p.good] = static_cast<std::uint16_t>(pile);
+    record.piles_by_goods[Value(p.good)] = static_cast<std::uint16_t>(pile);
 }
 
 namespace {
@@ -155,13 +154,13 @@ std::uint32_t AddToDroppedPile(CGameData* world, std::uint32_t good, std::uint32
         return remaining;
     }
     Pile& p = world->piles[pile];
-    if (p.good != good || KindOf(p) != PileKind::Dropped || p.amount >= kPileFull) {
+    if (Value(p.good) != good || p.art != PileKind::Dropped || p.amount >= kPileFull) {
         return remaining;
     }
     if (p.amount == p.leaving) {
         // All units were spoken for, so the pile was out of its goods list:
         // list it again.
-        PushFront(world, pile, world->areas[PileTile(world, p).area].piles_by_goods[p.good]);
+        PushFront(world, pile, world->areas[PileTile(world, p).area].piles_by_goods[Value(p.good)]);
     }
     const std::uint32_t had = p.amount;
     if (had + remaining <= kPileFull) {
@@ -241,7 +240,7 @@ void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_
     Pile& p = world->piles[pile];
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
     p.amount = static_cast<std::uint8_t>(p.amount - 1);
-    if (KindOf(p) == PileKind::Storehouse) {
+    if (p.art == PileKind::Storehouse) {
         if (p.amount != 0 || p.coming != 0) {
             return;
         }
@@ -256,7 +255,7 @@ void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_
         CGameData_SetPileGood(world, nullptr, pile, argument);
         return;
     }
-    if (p.amount != 0 || KindOf(p) != PileKind::Dropped) {
+    if (p.amount != 0 || p.art != PileKind::Dropped) {
         return;
     }
     CGameData_RemovePileFromTile(world, nullptr, pile);
@@ -320,8 +319,8 @@ std::uint32_t __fastcall CGameData_StealGoodFromPile(CGameData* world, void*, st
         return (pile * 7u) & 0xffffff00u;  // the original's EAX: AL = 0
     }
     const std::int32_t free = static_cast<std::int32_t>(p.amount) - static_cast<std::int32_t>(p.leaving);
-    const PileKind kind = KindOf(p);
-    if (p.art <= kLastStoragePileKind || kind == PileKind::Output) {
+    const PileKind kind = p.art;
+    if (Value(p.art) <= kLastStoragePileKind || kind == PileKind::Output) {
         if (free <= 0) {
             if (p.leaving == 0) {
                 return kind == PileKind::Output ? 0 : 1;
@@ -381,7 +380,7 @@ std::uint32_t __fastcall WrongSetPileGood(CGameData* world, void* edx, std::uint
     Pile& p = world->piles[pile];
     Area& record = world->areas[PileTile(world, p).area];
     const std::uint16_t empty = record.pile_list;
-    const bool fromGoods = p.prev == 0 && p.good < layout::kGoodsTypes;
+    const bool fromGoods = p.prev == 0 && Value(p.good) < layout::kGoodsTypes;
     const std::uint32_t result = (CGameData_SetPileGood(world, edx, pile, good), 0u);
     if (fromGoods && record.pile_list != empty) {
         record.pile_list = empty;
@@ -404,7 +403,7 @@ void CompareSetPileGood(test::Context& ctx, SetPileGoodFn candidate, int cases) 
             Pile& p = w->piles[pile];
             p.x = x;
             p.y = y;
-            p.good = oldGood;
+            p.good = static_cast<Good>(oldGood);
             p.prev = previous;
             p.next = next;
             w->tiles[x][y].area = area;
@@ -440,16 +439,16 @@ std::uint32_t __fastcall WrongDropGoodNear(CGameData* world, void* edx, std::uin
                                            std::uint32_t x, std::uint32_t y) {
     std::uint8_t saved[kTestPiles + 1];
     for (std::uint32_t p = 0; p <= kTestPiles; ++p) {
-        saved[p] = world->piles[p].art;
+        saved[p] = Value(world->piles[p].art);
         if (world->piles[p].amount == world->piles[p].leaving && saved[p] == Value(PileKind::Dropped)) {
-            world->piles[p].art = 0;
+            world->piles[p].art = PileKind::Storehouse;
         }
     }
     CGameData_DropGoodNear(world, edx, good, amount, x, y);
     const std::uint32_t result = 0;
     for (std::uint32_t p = 0; p <= kTestPiles; ++p) {
-        if (world->piles[p].art == 0 && saved[p] == Value(PileKind::Dropped)) {  // noqa-style: a freed record
-            world->piles[p].art = Value(PileKind::Dropped);
+        if (Value(world->piles[p].art) == 0 && saved[p] == Value(PileKind::Dropped)) {  // noqa-style: a freed record
+            world->piles[p].art = PileKind::Dropped;
         }
     }
     return result;
@@ -515,10 +514,10 @@ void SetUpDrop(test::Context& ctx, test::WorldPair& worlds, std::uint32_t x, std
                 const std::uint16_t previous = RandomLink(ctx), next = RandomLink(ctx), head = RandomLink(ctx);
                 worlds.Both([&](CGameData* w) {
                     Pile& p = w->piles[pile];
-                    p.good = pileGood;
+                    p.good = static_cast<Good>(pileGood);
                     p.amount = amount;
                     p.leaving = leaving;
-                    p.art = art;
+                    p.art = static_cast<PileKind>(art);
                     p.x = static_cast<std::uint16_t>(tx);
                     p.y = static_cast<std::uint16_t>(ty);
                     p.prev = previous;
@@ -531,7 +530,7 @@ void SetUpDrop(test::Context& ctx, test::WorldPair& worlds, std::uint32_t x, std
     // Some free pile records for CreatePile.
     for (int k = 0; k < 4; ++k) {
         const std::uint32_t pile = 1 + ctx.rng().Below(kTestPiles);
-        worlds.Both([&](CGameData* w) { w->piles[pile].good = 0; });
+        worlds.Both([&](CGameData* w) { w->piles[pile].good = Good::Nothing; });
     }
 }
 
@@ -543,7 +542,7 @@ void CompareDropGoodNear(test::Context& ctx, DropGoodNearFn candidate, int cases
         w->map_size = mapSize;
         w->pile_high_water = kTestPiles;
         for (std::uint32_t p = kTestPiles + 1; p < 32000; ++p) {
-            w->piles[p].good = 1;  // CreatePile only finds records below kTestPiles + 1
+            w->piles[p].good = Good::Board;  // CreatePile only finds records below kTestPiles + 1
         }
         w->piles[0].x = 0;  // CreatePile's "none free" result is used as a pile too
         w->piles[0].y = 0;
@@ -580,7 +579,7 @@ namespace {
 // Wrong: a dropped pile is not removed when it becomes empty.
 std::uint32_t __fastcall WrongTakeGoodFromPile(CGameData* world, void* edx, std::uint32_t pile) {
     Pile& p = world->piles[pile];
-    if (p.art == Value(PileKind::Dropped) && p.amount == 1) {
+    if (p.art == PileKind::Dropped && p.amount == 1) {
         p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
         p.amount = 0;
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) + pile * 14;
@@ -613,7 +612,7 @@ void CompareTakeGood(test::Context& ctx, PileFn candidate, int cases) {
         const std::uint16_t previous = RandomLink(ctx), next = RandomLink(ctx);
         worlds.Both([&](CGameData* w) {
             Pile& p = w->piles[pile];
-            p.art = kind;
+            p.art = static_cast<PileKind>(kind);
             p.amount = amount;
             p.coming = coming;
             p.prev = previous;
@@ -649,7 +648,7 @@ namespace {
 // Wrong: a fully promised dropped pile cancels no carrier.
 std::uint32_t __fastcall WrongStealGoodFromPile(CGameData* world, void* edx, std::uint32_t pile) {
     Pile& p = world->piles[pile];
-    if (p.art == Value(PileKind::Dropped) && p.amount <= p.leaving && p.leaving != 0 && p.amount != 0) {
+    if (p.art == PileKind::Dropped && p.amount <= p.leaving && p.leaving != 0 && p.amount != 0) {
         CGameData_PileIncAmountLeaving(world, nullptr, pile);
         CGameData_TakeGoodFromPile(world, nullptr, pile);
         return 1;
@@ -698,7 +697,7 @@ void CompareSteal(test::Context& ctx, PileFn candidate, int cases) {
         const std::uint32_t count = ctx.rng().Below(40);
         worlds.Both([&](CGameData* w) {
             Pile& p = w->piles[pile];
-            p.art = kind;
+            p.art = static_cast<PileKind>(kind);
             p.amount = amount;
             p.leaving = leaving;
             p.x = px;

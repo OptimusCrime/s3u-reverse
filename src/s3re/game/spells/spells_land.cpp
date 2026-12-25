@@ -290,19 +290,22 @@ U __fastcall CGameData_IsTransformableTerrain(CGameData*, void*, U kind, U terra
     // 0x548a10, jump table 0x548b60 by kind.
     switch (kind) {
     case kKindSwamp:
-        return IsOneOf(terrain, {0x50, 0x51, 0x15});
+        return IsOneOf(terrain, {kTerrainClassSwamp, kTerrainSwampEdge, kTerrainSwampyGrass});
     case kKindSnow:
-        return IsOneOf(terrain, {0x80, 0x81, 0x23});
+        return IsOneOf(terrain, {kTerrainClassSnow, kTerrainSnowEdge, kTerrainSnowyMountain});
     case kKindDesertify:
-        return IsOneOf(terrain, {0x10, 0x12, 0x13, 0x41, 0x14, 0x18, 0x1c, 0x16});
+        return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainDesertEdge,
+                                 kTerrainDesertGrass, kTerrainGrass24, kTerrainWornPath, kTerrainField});
     case kKindGreenDesert:
-        return IsOneOf(terrain, {0x40, 0x41, 0x14});
+        return IsOneOf(terrain, {kTerrainClassDesert, kTerrainDesertEdge, kTerrainDesertGrass});
     case kKindStones:
-        return IsOneOf(terrain, {0x10, 0x12, 0x13, 0x41, 0x14, 0x18, 0x1c, 0x40});
+        return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainDesertEdge,
+                                 kTerrainDesertGrass, kTerrainGrass24, kTerrainWornPath, kTerrainClassDesert});
     case kKindTreeCurse:
         return (terrain & kTerrainClassMask) == kTerrainClassGrass && terrain != kTerrainWornPath;
     case kKindBurntGround:
-        return IsOneOf(terrain, {0x10, 0x12, 0x13, 0x18, 0x17, 0x91});
+        return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainGrass24,
+                                 kTerrainMuddyGrass, kTerrainMudEdge});
     default:
         return 0;
     }
@@ -320,11 +323,30 @@ U __fastcall CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid
         std::int32_t assert_line;  // the last element is an assertion (0: none)
         U last;
     };
-    static constexpr Chain kSwamp = {0x10, {{0x10, 0x15}, {0x15, 0x51}, {0, 0}}, kSwampChainEndLine, 0x51};
-    static constexpr Chain kSnow = {0x20, {{0x20, 0x23}, {0x23, 0x81}, {0, 0}}, kSnowChainEndLine, 0x81};
-    static constexpr Chain kDesertify = {0x40, {{0x40, 0x41}, {0x41, 0x14}, {0x14, 0x10}}, 0, 0};
-    static constexpr Chain kGreenDesert = {0x10, {{0x10, 0x14}, {0x14, 0x41}, {0, 0}}, 0, 0};
-    static constexpr Chain kBurntGround = {0x90, {{0x90, 0x91}, {0x91, 0x17}, {0x17, 0x10}}, 0, 0};
+    static constexpr Chain kSwamp = {
+        kTerrainGrass,
+        {{kTerrainGrass, kTerrainSwampyGrass}, {kTerrainSwampyGrass, kTerrainSwampEdge}, {0, 0}},
+        kSwampChainEndLine, kTerrainSwampEdge};
+    static constexpr Chain kSnow = {
+        kTerrainClassMountain,
+        {{kTerrainClassMountain, kTerrainSnowyMountain}, {kTerrainSnowyMountain, kTerrainSnowEdge}, {0, 0}},
+        kSnowChainEndLine, kTerrainSnowEdge};
+    static constexpr Chain kDesertify = {
+        kTerrainClassDesert,
+        {{kTerrainClassDesert, kTerrainDesertEdge},
+         {kTerrainDesertEdge, kTerrainDesertGrass},
+         {kTerrainDesertGrass, kTerrainGrass}},
+        0, 0};
+    static constexpr Chain kGreenDesert = {
+        kTerrainGrass,
+        {{kTerrainGrass, kTerrainDesertGrass}, {kTerrainDesertGrass, kTerrainDesertEdge}, {0, 0}},
+        0, 0};
+    static constexpr Chain kBurntGround = {
+        kTerrainClassMud,
+        {{kTerrainClassMud, kTerrainMudEdge},
+         {kTerrainMudEdge, kTerrainMuddyGrass},
+         {kTerrainMuddyGrass, kTerrainGrass}},
+        0, 0};
     const Chain* chain = nullptr;
     switch (grid->kind) {
     case kKindSwamp: chain = &kSwamp; break;
@@ -354,20 +376,23 @@ U __fastcall CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid
 U __fastcall CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, U a, U b) {
     // 0x548d50.
     switch (a) {
-    case 0x10:  // noqa-style: terrain values
-        return IsOneOf(b, {0x10, 0x11, 0x30, 0x12, 0x13, 0x14, 0x15, 0x60, 0x61, 0x62, 0x63, 0x70, 0x71, 0x16, 0x17,
-                           0x18, 0x1c});
-    case 0x15: return IsOneOf(b, {0x10, 0x15, 0x51});  // noqa-style: terrain values
-    case 0x51: return IsOneOf(b, {0x15, 0x51, 0x50});  // noqa-style: terrain values
-    case 0x20: return IsOneOf(b, {0x20, 0x21, 0x22, 0x23});  // noqa-style: terrain values
-    case 0x23: return IsOneOf(b, {0x20, 0x23, 0x81});  // noqa-style: terrain values
-    case 0x81: return IsOneOf(b, {0x23, 0x81, 0x80});  // noqa-style: terrain values
-    case 0x40: return IsOneOf(b, {0x40, 0x41});  // noqa-style: terrain values
-    case 0x41: return IsOneOf(b, {0x40, 0x41, 0x14});  // noqa-style: terrain values
-    case 0x14: return IsOneOf(b, {0x41, 0x14, 0x10});  // noqa-style: terrain values
-    case 0x90: return IsOneOf(b, {0x90, 0x91});  // noqa-style: terrain values
-    case 0x91: return IsOneOf(b, {0x90, 0x91, 0x17});  // noqa-style: terrain values
-    case 0x17: return IsOneOf(b, {0x91, 0x17, 0x10});  // noqa-style: terrain values
+    case kTerrainGrass:
+        // 0x11: grass at a mountain's edge; 0x60..0x63: streams; 0x70, 0x71: unknown.
+        return IsOneOf(b, {kTerrainGrass, 0x11, kTerrainShore, kTerrainGrass18, kTerrainGrass19, kTerrainDesertGrass,
+                           kTerrainSwampyGrass, 0x60, 0x61, 0x62, 0x63, 0x70, 0x71, kTerrainField, kTerrainMuddyGrass,
+                           kTerrainGrass24, kTerrainWornPath});
+    case kTerrainSwampyGrass: return IsOneOf(b, {kTerrainGrass, kTerrainSwampyGrass, kTerrainSwampEdge});
+    case kTerrainSwampEdge: return IsOneOf(b, {kTerrainSwampyGrass, kTerrainSwampEdge, kTerrainClassSwamp});
+    case kTerrainClassMountain:  // 0x21, 0x22: a mountain's foot and probably a variant
+        return IsOneOf(b, {kTerrainClassMountain, 0x21, 0x22, kTerrainSnowyMountain});
+    case kTerrainSnowyMountain: return IsOneOf(b, {kTerrainClassMountain, kTerrainSnowyMountain, kTerrainSnowEdge});
+    case kTerrainSnowEdge: return IsOneOf(b, {kTerrainSnowyMountain, kTerrainSnowEdge, kTerrainClassSnow});
+    case kTerrainClassDesert: return IsOneOf(b, {kTerrainClassDesert, kTerrainDesertEdge});
+    case kTerrainDesertEdge: return IsOneOf(b, {kTerrainClassDesert, kTerrainDesertEdge, kTerrainDesertGrass});
+    case kTerrainDesertGrass: return IsOneOf(b, {kTerrainDesertEdge, kTerrainDesertGrass, kTerrainGrass});
+    case kTerrainClassMud: return IsOneOf(b, {kTerrainClassMud, kTerrainMudEdge});
+    case kTerrainMudEdge: return IsOneOf(b, {kTerrainClassMud, kTerrainMudEdge, kTerrainMuddyGrass});
+    case kTerrainMuddyGrass: return IsOneOf(b, {kTerrainMudEdge, kTerrainMuddyGrass, kTerrainGrass});
     default: return 0;
     }
 }
@@ -928,7 +953,7 @@ void SetUpLandWorld(test::Context& ctx, test::WorldPair& worlds) {
     }
     for (U p = 0; p < layout::kPlayers; ++p) {
         layout::Player& player = w->players[p];
-        player.race = static_cast<std::int32_t>(rng.Below(4));
+        player.race = static_cast<Race>(rng.Below(4));
         player.mana = static_cast<std::int32_t>(rng.Below(100));
         for (auto& needed : player.spell_mana) {
             needed = static_cast<std::int32_t>(rng.Below(60));

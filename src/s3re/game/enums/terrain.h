@@ -28,7 +28,7 @@ constexpr std::uint8_t kTerrainClassDesert = 0x40;    // Egyptians may build her
 constexpr std::uint8_t kTerrainClassSwamp = 0x50;
 constexpr std::uint8_t kTerrainClassStream = 0x60;    // the waterworker draws water here
 constexpr std::uint8_t kTerrainClassSnow = 0x80;      // snowy mountains; resources like mountains (map generator)
-constexpr std::uint8_t kTerrainClass90 = 0x90;        // Asians may build here too
+constexpr std::uint8_t kTerrainClassMud = 0x90;       // Asians may build here too ("Mud" in the map editor)
 
 // Single terrain values.
 constexpr std::uint8_t kTerrainHarbourWater = 4;  // shipyard and harbour need it within 20 tiles
@@ -38,6 +38,15 @@ constexpr std::uint8_t kTerrainGrass = 0x10;     // what fields and worn paths t
 constexpr std::uint8_t kTerrainGrass18 = 0x12;   // probably grass variants: a worn path smooths
 constexpr std::uint8_t kTerrainGrass19 = 0x13;   // them to plain grass (WearPath); with 0x18
 constexpr std::uint8_t kTerrainSwampyGrass = 0x15;  // grass at a swamp's edge; rice is planted here
+// The steps between grass or mountain and another class (the chains above; for
+// mud: 0x10 -> 0x17 -> 0x91 -> 0x90), first the outer, then the inner one.
+constexpr std::uint8_t kTerrainDesertGrass = 0x14;
+constexpr std::uint8_t kTerrainDesertEdge = 0x41;
+constexpr std::uint8_t kTerrainSwampEdge = 0x51;
+constexpr std::uint8_t kTerrainMuddyGrass = 0x17;
+constexpr std::uint8_t kTerrainMudEdge = 0x91;
+constexpr std::uint8_t kTerrainSnowyMountain = 0x23;
+constexpr std::uint8_t kTerrainSnowEdge = 0x81;
 constexpr std::uint8_t kTerrainField = 0x16;     // a farmer's, rice farmer's or winegrower's field
 constexpr std::uint8_t kTerrainGrass24 = 0x18;
 constexpr std::uint8_t kTerrainWornPath = 0x1c;  // grass walked on often (WearPath); fades back to grass

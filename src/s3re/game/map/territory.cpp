@@ -129,7 +129,7 @@ void __fastcall CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t 
     }
     const std::uint32_t number = tile.object_number;
     Pile& pile = world->piles[number];
-    if (KindOf(pile) == PileKind::Dropped) {
+    if (pile.art == PileKind::Dropped) {
         if (pile.leaving != 0) {
             for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
                 const Settler& settler = world->settlers[n];
@@ -144,7 +144,7 @@ void __fastcall CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t 
             world->piles[pile.prev].next = pile.next;
         } else {
             // The good byte indexes the list heads without a bound check.
-            *(world->areas[area].piles_by_goods + pile.good) = pile.next;
+            *(world->areas[area].piles_by_goods + Value(pile.good)) = pile.next;
         }
         if (pile.next != 0) {
             world->piles[pile.next].prev = pile.prev;
@@ -154,7 +154,7 @@ void __fastcall CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t 
                      static_cast<std::uint32_t>(pile.art), static_cast<std::uint32_t>(pile.good));
         GameDebugLog(texts::kPositionXY, static_cast<std::uint32_t>(pile.x), static_cast<std::uint32_t>(pile.y));
     }
-    CGameData_SubtractPlayerCounter(world, nullptr, tile.owner, pile.good, pile.amount);
+    CGameData_SubtractPlayerCounter(world, nullptr, tile.owner, Value(pile.good), pile.amount);
 }
 
 // Purpose: Takes a tile away from its owner (e.g. when territory is lost):
@@ -214,7 +214,7 @@ std::uint32_t InfluenceEntries(const layout::Building& building) {
     if (building.garrison == 0 || building.buildup != 0) {
         return 0;
     }
-    switch (TypeOf(building)) {
+    switch (building.art) {
     case BuildingType::SmallTower: return kSmallTowerEntries;
     case BuildingType::LargeTower: return kLargeTowerEntries;
     case BuildingType::Castle: return kCastleEntries;
@@ -408,9 +408,9 @@ TileCase SetUpTile(test::Context& ctx, test::WorldPair& worlds) {
         Pile& p = w->piles[pileNumber];
         p.x = px;
         p.y = py;
-        p.art = art;
+        p.art = static_cast<PileKind>(art);
         p.leaving = leaving;
-        p.good = good;
+        p.good = static_cast<Good>(good);
         p.amount = amount;
         p.prev = prev;
         p.next = next;
@@ -437,7 +437,7 @@ TileCase SetUpTile(test::Context& ctx, test::WorldPair& worlds) {
             s.owner = sowner;
             s.target_x = tx;
             s.target_y = ty;
-            s.art = sart;
+            s.art = static_cast<SettlerType>(sart);
         });
     }
     return {x, y};
@@ -578,8 +578,8 @@ void PlaceBuilding(test::WorldPair& worlds, std::uint32_t number, std::uint8_t t
                    std::uint8_t owner, std::uint16_t x, std::uint16_t y, std::uint8_t buildup, std::uint16_t garrison) {
     worlds.Both([&](CGameData* w) {
         layout::Building& b = w->buildings[number];
-        b.art = type;
-        b.race = race;
+        b.art = static_cast<BuildingType>(type);
+        b.race = static_cast<Race>(race);
         b.owner = owner;
         b.x = x;
         b.y = y;
@@ -748,7 +748,7 @@ void CompareCycle(test::Context& ctx, CycleCrushFn candidate, int cases, int& re
             }
             for (int p = 0; p < 4; ++p) {
                 w->players[p].team = p;
-                w->players[p].race = p & 3;
+                w->players[p].race = static_cast<Race>(p & 3);
             }
             w->pending_event_index = {0, 0};
             w->event_index = {0, 0};
@@ -773,7 +773,7 @@ void CompareCycle(test::Context& ctx, CycleCrushFn candidate, int cases, int& re
             worlds.Both([&](CGameData* w) {
                 layout::Settler& s = w->settlers[n];
                 s.owner = static_cast<std::uint8_t>(n <= 3 ? 0 : 1);
-                s.art = n <= 6 ? Value(SettlerType::Swordsman2) : Value(SettlerType::Digger);
+                s.art = Truncated<SettlerType>(n <= 6 ? Value(SettlerType::Swordsman2) : Value(SettlerType::Digger));
                 s.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(job));
                 s.building = building;
                 s.next = next;

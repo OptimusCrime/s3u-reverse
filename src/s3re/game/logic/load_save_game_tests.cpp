@@ -413,14 +413,14 @@ std::vector<Chunk> SyntheticSave(test::Rng& rng, std::uint32_t caseIndex) {
     auto* records = reinterpret_cast<layout::Building*>(buildings.bytes.data() + 12);
     const std::uint32_t buildingCount = ChunkAs<fileformats::SaveTableChunk>(buildings).high_water + 1;
     for (std::uint32_t i = 0; i < buildingCount; ++i) {
-        constexpr std::uint8_t kCastle = 18;
+        constexpr BuildingType kCastle = BuildingType::Castle;
         if (rng.Chance(1, 8) && mapSize >= 16) {
             records[i].art = kCastle;
             records[i].owner = static_cast<std::uint8_t>(rng.Below(kPlayers));
             records[i].x = static_cast<std::uint16_t>(2 + rng.Below(mapSize - 10));
             records[i].y = static_cast<std::uint16_t>(rng.Below(mapSize - 10));
         } else if (records[i].art == kCastle) {
-            records[i].art = 0;
+            records[i].art = static_cast<BuildingType>(0);
         }
     }
     chunks.push_back(std::move(buildings));

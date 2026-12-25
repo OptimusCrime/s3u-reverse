@@ -561,7 +561,7 @@ constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::Loc
 
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index)
 
-constexpr std::uintptr_t kSetupCount = 0x0049f540;          // (named Dirk::CPlayer::RequestedRace; called on the settings)
+constexpr std::uintptr_t kSetupCount = 0x0049f540;          // GameSettings::PlayerCount (the same code as Dirk::CPlayer::RequestedRace)
 
 constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount
 

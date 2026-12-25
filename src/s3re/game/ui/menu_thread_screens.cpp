@@ -27,7 +27,7 @@
 //   code 10: start the game: in single player a map with a briefing (chunk
 //   11) gets a CBriefingDialog (state 21) with the texts of chunks 11 and 12
 //   (or "" without chunk 12); otherwise (multiplayer, no briefing) when the
-//   CD of g_cdTriedFirst is present: state 4 and ExitMenus(1). AL = 1; any
+//   CD of g_installedCdCopy0 is present: state 4 and ExitMenus(1). AL = 1; any
 //   other code: AL = 0 (the rest of EAX is code - 13).
 
 #include "game/ui/lobby_small_dialogs_layout.h"
@@ -376,7 +376,7 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
                 return 1;
             }
         }
-        if (static_cast<std::uint8_t>(self->IsCDPresent(static_cast<std::uint32_t>(g_cdTriedFirst))) != 0) {
+        if (static_cast<std::uint8_t>(self->IsCDPresent(static_cast<std::uint32_t>(g_installedCdCopy0))) != 0) {
             self->menuState = kStateStartGame;
             self->ExitMenus(1);
         }
@@ -404,10 +404,10 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
 //     state 2.
 //   8 +0x144 = -1, a new CLogonDialog(resources, this, +0xf0,
 //     GameConfig::Byte6C, 0, "", "", 0, 1) in state 6.
-//   10 (a savegame loaded): when the CD (g_cdUnk14 & g_cdUnk1c) |
-//     g_cdUnk20 is present: +0x144 = -1, state 4, ExitMenus(1).
+//   10 (a savegame loaded): when the CD (g_installedCdCopy1 & g_installedCdCopy3) |
+//     g_installedCdCopy4 is present: +0x144 = -1, state 4, ExitMenus(1).
 //   22 +0x144 = -1, SetActualScreen(18, 0) (load game).
-//   23 when the CD g_installedCd & g_cdUnk20 is present: +0x144 = 98, state
+//   23 when the CD g_installedCd & g_installedCdCopy4 is present: +0x144 = 98, state
 //     4, ExitMenus(1).
 //   24 SetActualScreen(19, 0) (credits).
 //   AL = 1; other codes AL = 0 (the rest of EAX: code - 1).
@@ -572,14 +572,14 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(menus::CDrawThread* sel
         return 1;
     case kMainSavegameLoaded:
         StartIfCD(self,
-                  static_cast<std::uint32_t>((g_cdUnk14 & g_cdUnk1c) | g_cdUnk20), kNoMission);
+                  static_cast<std::uint32_t>((g_installedCdCopy1 & g_installedCdCopy3) | g_installedCdCopy4), kNoMission);
         return 1;
     case kMainLoadGame:
         self->unk144 = kNoMission;
         self->SetActualScreen(kStateLoadGame, 0);
         return 1;
     case kMainAmazonsCampaign:
-        StartIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_cdUnk20), kAmazonsCampaignMission);
+        StartIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4), kAmazonsCampaignMission);
         return 1;
     case kMainCredits:
         self->SetActualScreen(kStateCredits, 0);
@@ -925,7 +925,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 std::uint32_t __fastcall WrongMainMenu(menus::CDrawThread* self, void* edx, std::uint32_t m0, std::uint32_t m1,
                                        std::uint32_t m2, std::uint32_t code, std::uint32_t m4) {
     if (code == kMainAmazonsCampaign) {
-        StartIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_cdUnk20), kNoMission);
+        StartIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4), kNoMission);
         return 1;
     }
     return MenuDrawThread_OnMainMenuResult(self, edx, m0, m1, m2, code, m4);

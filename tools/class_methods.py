@@ -640,7 +640,7 @@ for _control, _names in {
     "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
     "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
     # Menus::CDrawThread's overrides of its CScreen element's slots 12 and 17.
-    "MenuDrawThread": "OnMessage10 OnKeyDown",
+    "MenuDrawThread": "OnSkipVideoMessage OnKeyDown",
 }.items():
     AT_ELEMENT.update(f"{_control}_{_name}" for _name in _names.split())
 # The virtual functions of CScreenElement, CScreenGroup and CControl: the methods

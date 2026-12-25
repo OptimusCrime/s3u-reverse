@@ -30,7 +30,12 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/enums/buildings.h"
+#include "game/enums/goods.h"
 #include "game/enums/job_ids.h"
+#include "game/enums/piles.h"
+#include "game/enums/races.h"
+#include "game/enums/settler_types.h"
 
 namespace s3re::game {
 
@@ -123,11 +128,11 @@ static_assert(offsetof(Area, counters_278) == 0x278);
 
 // ---------------------------------------------------------------- Pile
 struct Pile {
-    std::uint8_t good;      // 0x0 0 = free record, 0xff = building pile without goods
+    Good good;              // 0x0 Nothing = free record, Empty = building pile without goods
     std::uint8_t amount;    // 0x1
     std::uint8_t leaving;   // 0x2 (building piles: high nibble = units coming)
     std::uint8_t coming;    // 0x3
-    std::uint8_t art;       // 0x4 kind: 0xff free-standing, 0xfe/0xfd building piles
+    PileKind art;           // 0x4 what the pile belongs to
     std::uint8_t unused5;   // 0x5
     std::uint16_t x;        // 0x6
     std::uint16_t y;        // 0x8
@@ -141,8 +146,8 @@ static_assert(sizeof(Pile) == 0x0e);
 // name each use (re/structs.md "Settler").
 struct Settler {
     std::uint8_t owner;            // 0x00 0xff = free
-    std::uint8_t art;              // 0x01 settler type
-    std::uint8_t race;             // 0x02
+    SettlerType art;               // 0x01
+    RaceByte race;                 // 0x02
     std::uint8_t health;           // 0x03
     std::uint16_t x;               // 0x04
     std::uint16_t y;               // 0x06
@@ -157,7 +162,7 @@ struct Settler {
     std::uint8_t flags;            // 0x14 0x40 = in a building slot
     union {                        // 0x15
         std::uint8_t slot;         //   low 3 bits: slot in its building (LeaveBuildingSlot)
-        std::uint8_t arrows;       //   soldier shooting from a post: arrows left (WalkSettler)
+        std::uint8_t ammunition;   //   shooting unit (war machine): shots left, up to 6 (WalkSettler)
         std::uint8_t passengers;   //   ship: settlers on board (WalkSettler boarding, UpdateEnvironment)
     };
     std::uint8_t frame;            // 0x16 animation frame while walking (WalkSettler: + step_time per step, modulo 12 or 36)
@@ -172,10 +177,11 @@ struct Settler {
     };
     std::uint8_t step_time;        // 0x19 ticks per step (terrain + type speed, WalkSettler); 0 while waiting
     union {                        // 0x1a
-        std::uint8_t good;         //   goods type carried / fetched
+        Good good;                 //   goods type carried / fetched
+        std::uint8_t countdown;    //   shipyard worker (job 323): work steps left; healer: turns to rest between patients
         std::uint8_t walk_state;   //   jobs 0x35/0xb0 (WalkSettler): 1 board a ship, 2 shoot from the post, 3..5 type 0x17
     };
-    std::uint8_t unk1b;            // 0x1b no access found
+    std::uint8_t unused1b;         // 0x1b never accessed
     std::uint32_t saved_animation; // 0x1c restored by RestoreSettlerAnimation; ship 0x2b: cargo goods 0 / 1 in its low bytes
     std::uint16_t saved_counter;   // 0x20 (frames - 1); ship cargo goods 2 / 3; seven-tile units: the next part settler
     std::uint16_t building;        // 0x22
@@ -186,7 +192,7 @@ struct Settler {
     std::uint8_t path_mode;        // 0x2c see kPath* below; 1 with a new target
     std::uint8_t path_steps;       // 0x2d steps left along an obstacle's edge
     std::uint8_t path_direction;   // 0x2e direction 0..5 of the edge walk / blocked step
-    std::uint8_t unk2f;            // 0x2f no access found
+    std::uint8_t unused2f;         // 0x2f never accessed
     std::uint16_t path_cache[6];   // 0x30 0xffff = empty
     std::uint8_t ship_walk;        // 0x3c ships: low 3 bits last direction, high 5 a count of disagreeing path searches; 0xff: type 0x2b walks like a settler
     std::uint8_t unused3d[3];      // 0x3d
@@ -238,8 +244,8 @@ struct BuildingSiteBytes {         // construction site (buildup != 0)
     std::uint8_t stones_missing;   // 0x1a stones (goods 2), pile 2
     std::uint8_t diggers;          // 0x1b diggers wanted: min(8, (earth + 16) / 32 + 2)
     std::uint8_t builders;         // 0x1c builders wanted: layout header word [0]
-    std::uint8_t workers_at_work;  // 0x1d diggers/builders holding a slot bit (-1 when one is reset); builders come early while set
-    std::uint8_t unk1e;            // 0x1e 0 for a new site, cleared by BuildingDone, read by UpdateSettlers
+    std::uint8_t diggers_at_work;   // 0x1d diggers at their spots (ResetSettlerToIdle subtracts a leaving builder here too)
+    std::uint8_t builders_at_work;  // 0x1e builders at theirs; cleared by BuildingDone
     std::uint8_t materials_total;  // 0x1f boards + stones of the layout
     std::uint8_t materials_used;   // 0x20 materials built in (SeenObjectAt: progress against materials_total)
 };
@@ -320,11 +326,11 @@ static_assert(offsetof(BuildingTempleBytes, countdown) == 3);
 
 struct Building {
     std::uint8_t owner;            // 0x00 0xff = free
-    std::uint8_t unk01;            // 0x01 no access found
+    std::uint8_t unused01;         // 0x01 never accessed
     std::uint16_t x;               // 0x02 position (tile A)
     std::uint16_t y;               // 0x04
-    std::uint8_t art;              // 0x06 building type
-    std::uint8_t race;             // 0x07 the owner's race (layout tables, animations)
+    BuildingType art;              // 0x06
+    RaceByte race;                 // 0x07 the owner's race (layout tables, animations)
     union {                        // 0x08
         std::uint16_t worker;      //   the worker (0 = none; UpdateEconomy requests one)
         std::uint16_t garrison;    //   military: first soldier of the garrison chain (settlers linked by next)
@@ -358,8 +364,8 @@ struct Building {
     std::uint16_t work_x;          // 0x30
     std::uint16_t work_y;          // 0x32
     std::uint16_t trade;           // 0x34 Trade record number
-    std::uint8_t unk36;            // 0x36 0 for a new site; TakeBuildingExtraTiles needs <= 0x18 in state 0x20
-    std::uint8_t unk37;            // 0x37 no access found
+    std::uint8_t ammunition;       // 0x36 war machine workshop: shots in stock (+6 per order, no new order above 24)
+    std::uint8_t unused37;         // 0x37 never accessed
     std::uint16_t hit_points;      // 0x38 100 when done (military: S3.EXE 0x659664, healed by UpdateEconomy); lowered by hits (UpdateEnvironment)
 };
 static_assert(sizeof(Building) == 0x3a);
@@ -379,7 +385,7 @@ static_assert(offsetof(Building, hit_points) == 0x38);
 // ---------------------------------------------------------------- Player
 struct Player {
     std::int32_t active;             // 0x000 0 = not playing
-    std::int32_t race;               // 0x004
+    Race race;                       // 0x004
     std::int32_t flags;              // 0x008 bit 0: a big temple was destroyed, no more temple mana (BuildingDone, ExecuteCommands; savegame version 0x89+; was unk008)
     std::int32_t team;               // 0x00c team / alliance: fog of war, enemies and the presence maps compare it
     std::int32_t start_x;            // 0x010
@@ -583,8 +589,8 @@ struct MapEffect {  // constructors 0x543830 / 0x543880 (argument a<i>)
     std::uint32_t graphic;           // 0x2c a15 graphics id (-1 default: none, MakeDrawRecord draws frame 0)
     std::uint16_t first_frame;       // 0x30 a16 (left alone by the default ctor)
     std::uint16_t frame_count;       // 0x32 a17
-    std::uint32_t unk34;             // 0x34 a20 (-1 default)
-    std::uint8_t unk38;              // 0x38 a18 (0xff default)
+    std::uint32_t sound;             // 0x34 a20 the sound effect it plays (-1: none)
+    std::uint8_t colour;             // 0x38 a18 the palette of its colour layer (0xff: no colour layer)
     std::uint8_t brightness;         // 0x39 a19 non-zero: overrides the fog brightness in the draw record
     std::uint8_t source_kind;        // 0x3a a4 what made it (0 = a building; MapEffects::RemoveMatching)
     std::uint8_t pad3b;              // 0x3b never written
@@ -616,8 +622,8 @@ static_assert(offsetof(MapEffect, pad2a) == 0x2a);
 static_assert(offsetof(MapEffect, graphic) == 0x2c);
 static_assert(offsetof(MapEffect, first_frame) == 0x30);
 static_assert(offsetof(MapEffect, brightness) == 0x39);
-static_assert(offsetof(MapEffect, unk34) == 0x34);
-static_assert(offsetof(MapEffect, unk38) == 0x38);
+static_assert(offsetof(MapEffect, sound) == 0x34);
+static_assert(offsetof(MapEffect, colour) == 0x38);
 static_assert(offsetof(MapEffect, pad3b) == 0x3b);
 static_assert(offsetof(MapEffect, source_kind) == 0x3a);
 static_assert(offsetof(MapEffect, source_id) == 0x3c);
@@ -716,7 +722,7 @@ struct CGameDataFields : framework::CObject {
     std::uint16_t random_state[3];                          // 0x002d2dc
     std::uint8_t pad2d2e2[2];
     std::int32_t last_search_x, last_search_y;              // 0x002d2e4 (volatile)
-    std::int32_t unk2d2ec;
+    std::int32_t unused2d2ec;
     std::int32_t ui_cursor_mode;                            // 0x002d2f0
     std::uint32_t landscape_x, landscape_y;                 // 0x002d2f4 cursor of UpdateEnvironment's landscape pass
     std::uint32_t landscape_step;                           // 0x002d2fc added to landscape_x per tile
@@ -725,7 +731,7 @@ struct CGameDataFields : framework::CObject {
     std::uint8_t pad2d302[2];
     std::int32_t tutorial_wait;                             // 0x002d304 (saved) ticks until the tutorial goes on (StartTutorialWait 0x515af0: 100000)
     std::int32_t tutorial_step;                             // 0x002d308 (saved) the tutorial step (CLogicThread::AdvanceTutorialStep, table 0x72faf0)
-    std::int32_t unk2d30c, unk2d310;
+    std::int32_t unused2d30c, unused2d310;
     std::int32_t jump_return_x, jump_return_y;              // 0x002d314 screen-centre tile before the first of a series of
                                                             //           notification jumps (GoToNotification; 0 = none)
     std::uint32_t jump_tick;                                // 0x002d31c game tick of the last notification jump
@@ -767,7 +773,7 @@ struct CGameDataFields : framework::CObject {
     std::uint8_t objectives_enabled;                        // 0x1195dcc new game objectives ("NGO") on
     std::uint8_t objectives[7];                             // 0x1195dcd the chosen objective ids (0x4ffbc0)
     PileClaim pile_claims[128];                             // 0x1195dd4 ring, cursor g_pileClaimsCursor
-    std::int32_t player_races[kPlayers];                    // 0x1195fd4
+    Race player_races[kPlayers];                            // 0x1195fd4
     PlayerSiteCache site_cache[kPlayers][30];               // 0x1196024 "diggertab" (chunk 10, with the next)
     std::uint8_t digger_footprints[2][31 * 31];             // 0x1222ed4 saved too (was footprint_scratch)
     std::uint16_t minimap[0xa900];                          // 0x1223656

@@ -49,6 +49,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 #include <new>
 #include <vector>
 
@@ -75,8 +76,8 @@ void Zero(T& field) {
 }
 
 // A table: its high-water mark cleared, zeroed, its records marked free.
-template <typename Mark, typename Record, std::size_t Count>
-void ResetTable(Mark& highWater, Record (&records)[Count], std::uint8_t Record::*mark, std::uint8_t marker) {
+template <typename Mark, typename Record, std::size_t Count, typename Field>
+void ResetTable(Mark& highWater, Record (&records)[Count], Field Record::*mark, std::type_identity_t<Field> marker) {
     highWater = 0;
     Zero(records);
     for (Record& record : records) {
@@ -105,7 +106,7 @@ void ResetRecordTables(CGameData* world) {
     Zero(world->wide_region_used);
     ResetTable(world->wide_region_high_water, world->trades, &layout::Trade::kind, kFreeRecord);
     world->trade_high_water = 0;
-    ResetTable(world->pile_high_water, world->piles, &layout::Pile::good, 0);
+    ResetTable(world->pile_high_water, world->piles, &layout::Pile::good, Good::Nothing);
     Zero(world->site_cache);
     ResetTable(world->reveal_point_high_water, world->reveal_points, &layout::RevealPoint::active, 0);
     Zero(world->warmap_a);

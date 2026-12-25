@@ -63,8 +63,8 @@ constexpr std::uint32_t kSmallMap = 50;             // fewer settler slots (high
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 
 // The census soldier kind of a settler type (soldiers[owner][kind]), or -1.
-int SoldierKind(std::uint8_t type) {
-    switch (static_cast<SettlerType>(type)) {
+int SoldierKind(SettlerType type) {
+    switch (type) {
     case SettlerType::Bowman1: return 0;
     case SettlerType::Bowman2: return 1;
     case SettlerType::Bowman3: return 2;
@@ -144,7 +144,7 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
     if (kind >= 0) {
         ++census->soldiers[owner][kind];
     } else {
-        switch (static_cast<SettlerType>(settler.art)) {
+        switch (settler.art) {
         case SettlerType::Geologist: ++census->geologists[owner]; break;
         case SettlerType::Thief: ++census->thieves[owner]; break;
         case SettlerType::Pioneer: ++census->pioneers[owner]; break;
@@ -328,7 +328,7 @@ void CompareCountSettlers(test::Context& ctx, CountSettlersFn candidate, int cas
         for (std::uint32_t id = 1; id < kTestSettlers; ++id) {
             layout::Settler& settler = world->settlers[id];
             settler.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 18 + rng.Below(10) : rng.Below(4));
-            settler.art = static_cast<std::uint8_t>(rng.Chance(1, 6) ? Value(SettlerType::Catapult) : rng.Below(50));
+            settler.art = Truncated<SettlerType>(rng.Chance(1, 6) ? Value(SettlerType::Catapult) : rng.Below(50));
         }
         std::vector<std::uint8_t> census(sizeof(AiAgentData));
         rng.Fill(census.data(), census.size());

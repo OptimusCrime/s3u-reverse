@@ -171,7 +171,7 @@ S3RE_HOOK(0x0050e2c0, CGameData_SetSettlerAnimation, SettlerAnimationFn, Origina
 void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* /*edx*/, std::uint32_t settler,
                                                        std::uint32_t kind) {
     Settler& record = world->settlers[settler];
-    const std::uint32_t entry = record.race + kind * kRaces;  // one id per kind and race
+    const std::uint32_t entry = Value(record.race) + kind * kRaces;  // one id per kind and race
     // The animation id goes into the dword +0x8 (Settler::direction).
     record.animation = g_settlerAnimations[entry];
     record.counter =
@@ -290,7 +290,7 @@ void CompareSetSettlerAnimation(test::Context& ctx, SettlerAnimationFn candidate
         const std::uint32_t settler = ctx.rng().Below(0x8000);
         const std::uint32_t race = ctx.rng().Below(4);
         const std::uint32_t kind = ctx.rng().Below(40);
-        worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<std::uint8_t>(race); });
+        worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<Race>(race); });
         expected = actual = 0;
         if (!gfx.PrepareSprite(ctx, g_settlerAnimations[kind * 4 + race])) {
             return;  // not a graphics id (the table holds other data there)

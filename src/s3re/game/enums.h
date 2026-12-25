@@ -5,9 +5,7 @@
 // resources in the ground.
 //
 // Each enum's underlying type is the width of the record field that holds
-// it (layout.h), so a field can later take the enum type without changing
-// the layout. Until the fields do, game/typed_fields.h converts (JobOf,
-// TypeOf, GoodOf, RaceOf, ...). Values are decimal; the comment gives the
+// it (layout.h): the fields have the enum types. Values are decimal; the comment gives the
 // hex form the disassembly shows.
 //
 // Names come from evidence in S3.EXE: its German DebugLog strings, what the

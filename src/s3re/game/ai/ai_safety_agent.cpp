@@ -288,13 +288,13 @@ void SetUpSafety(test::Rng& rng, CGameData* world, SafetyBuffers& b) {
         }
     }
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        world->players[p].race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(8) : rng.Below(4));
+        world->players[p].race = static_cast<Race>(rng.Chance(1, 10) ? rng.Below(8) : rng.Below(4));
     }
     world->building_high_water = rng.Below(kTestBuildings);
     for (std::uint32_t id = 1; id < kTestBuildings; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Below(3));
-        building.art = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 16 + 2 * rng.Below(2) : rng.Below(30));
+        building.art = Truncated<BuildingType>(rng.Chance(1, 2) ? 16 + 2 * rng.Below(2) : rng.Below(30));
         building.x = static_cast<std::uint16_t>(rng.Below(kTestGrid * 8));
         building.y = static_cast<std::uint16_t>(rng.Below(kTestGrid * 8));
     }

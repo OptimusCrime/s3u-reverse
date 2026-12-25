@@ -387,7 +387,7 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
         PlayerOf(self->world, i).team = static_cast<std::int32_t>(setup->Party());
         PlayerOf(self->world, i).net_slot = static_cast<std::int32_t>(setup->PlayerId());
         const std::int32_t race = ChooseRace(self, setup);
-        PlayerOf(self->world, i).race = race;
+        PlayerOf(self->world, i).race = static_cast<Race>(race);
         CGameData* world = self->world;
         world->player_races[i] = world->players[i].race;
         std::uint32_t slot = 0, startX = 0, startY = 0;  // (written by SavedValues)
@@ -603,7 +603,7 @@ void StartTimers(CLogicThread* self) {
 void CheckCd(CLogicThread* self) {
     if (g_worldUpdateDisabled == 0) {
         for (std::uint32_t tries = 0; tries < kCdTries; ++tries) {
-            if (static_cast<std::uint8_t>(g_config.get().FindCDByValue(g_cdTriedFirst.get())) != 0) {
+            if (static_cast<std::uint8_t>(g_config.get().FindCDByValue(g_installedCdCopy0.get())) != 0) {
                 break;
             }
             PauseThread(kCdRetryMs);
@@ -611,11 +611,11 @@ void CheckCd(CLogicThread* self) {
         if (static_cast<std::uint8_t>(g_config.get().FindCDByValue(g_installedCd.get())) == 0) {
             g_gameOutcome = 0;
             ShowWideText(self, texts::kWideNeedsCd);
-            if ((g_cdUnk20.get() & g_installedCd.get()) == 0) {
+            if ((g_installedCdCopy4.get() & g_installedCd.get()) == 0) {
                 ShowWideText(self, texts::kWideInsertCd1);
-            } else if ((g_cdUnk1c.get() | g_cdTriedFirst.get()) == 1) {
+            } else if ((g_installedCdCopy3.get() | g_installedCdCopy0.get()) == 1) {
                 ShowWideText(self, texts::kWideInsertCd2);
-            } else if ((g_cdUnk1c.get() | g_cdTriedFirst.get()) == 2) {
+            } else if ((g_installedCdCopy3.get() | g_installedCdCopy0.get()) == 2) {
                 ShowWideText(self, texts::kWideInsertMissionCd);
             } else {
                 ShowWideText(self, texts::kWideInsertCd);
@@ -687,7 +687,7 @@ void CLogicThread::OnStart() {
                 StartMusic(kAllPlaylists);
             } else {
                 CGameData* world = this->world;
-                StartMusic(world->players[world->local_player].race);
+                StartMusic(Value(world->players[world->local_player].race));
             }
             if (g_worldUpdateDisabled != 0) {
                 RevealWholeMap(this);

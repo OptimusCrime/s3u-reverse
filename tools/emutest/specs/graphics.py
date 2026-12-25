@@ -65,7 +65,7 @@ SPECS += [
          presets=sprite_tables, eax_mask=0xFFFF),
     Spec("GfxDword_Construct", 0x005fc540, "thiscall", [anything]),
     Spec("Point16_Construct", 0x005fdab0, "thiscall", [anything, anything]),
-    Spec("LogicRecord24_Construct", 0x005437b0, "thiscall", []),
+    Spec("DrawExtraSprite_Construct", 0x005437b0, "thiscall", []),
 ]
 
 SPECS += [

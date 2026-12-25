@@ -5569,7 +5569,7 @@ SPECS += [
     mt_spec("MenuDrawThread_OnExit", 0x00493750, []),
     mt_spec("MenuDrawThread_CreateDrawer", 0x00493800, [], new_fails=0.2),
     # The else branches are past the false starts 0x4941dc / 0x494235.
-    mt_spec("MenuDrawThread_OnMessage10", 0x004941c0, [anything] * 5, this=MT_ELEMENT, cover_until=0x00494206),
+    mt_spec("MenuDrawThread_OnSkipVideoMessage", 0x004941c0, [anything] * 5, this=MT_ELEMENT, cover_until=0x00494206),
     mt_spec("MenuDrawThread_OnKeyDown", 0x00494210, [anything, mt_key, anything, anything, anything],
             this=MT_ELEMENT, cover_until=0x0049425f),
     mt_handler("MenuDrawThread_OnMessageBoxResult", 0x00495ce0),

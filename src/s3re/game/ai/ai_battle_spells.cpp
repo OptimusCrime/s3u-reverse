@@ -143,8 +143,8 @@ constexpr std::int32_t kNoMinimum = 0;              // CastBattleSpells passes m
 enum class Slot : std::uint32_t { First = 0, Second = 1, Third = 2 };
 enum class Side { Own, Enemy };
 
-bool IsSoldier(std::uint8_t type) {
-    switch (static_cast<SettlerType>(type)) {
+bool IsSoldier(SettlerType type) {
+    switch (type) {
     case SettlerType::Swordsman1: case SettlerType::Bowman1: case SettlerType::Pikeman1:
     case SettlerType::Bowman2: case SettlerType::Pikeman2: case SettlerType::Swordsman2:
     case SettlerType::Bowman3: case SettlerType::Pikeman3: case SettlerType::Swordsman3:
@@ -154,9 +154,8 @@ bool IsSoldier(std::uint8_t type) {
     }
 }
 
-bool IsBowman(std::uint8_t type) {
-    const auto kind = static_cast<SettlerType>(type);
-    return kind == SettlerType::Bowman1 || kind == SettlerType::Bowman2 || kind == SettlerType::Bowman3;
+bool IsBowman(SettlerType type) {
+    return type == SettlerType::Bowman1 || type == SettlerType::Bowman2 || type == SettlerType::Bowman3;
 }
 
 void CastAt(std::uint32_t player, std::uint32_t mage, Slot slot, std::uint32_t x, std::uint32_t y) {
@@ -165,7 +164,7 @@ void CastAt(std::uint32_t player, std::uint32_t mage, Slot slot, std::uint32_t x
 
 // The search shared by seven casters: the first settler of the wanted side
 // and types among the first 500 map offsets around the mage; 0 if none.
-std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(std::uint8_t)) {
+std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(SettlerType)) {
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];  // (not range-checked)
     const std::int32_t mageX = caster.x, mageY = caster.y;
@@ -193,7 +192,7 @@ std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side sid
 }
 
 // Casts the slot's spell at the first wanted settler near the mage.
-void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(std::uint8_t),
+void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(SettlerType),
                        Slot slot) {
     const std::uint32_t target = FindSettlerNear(player, mage, side, wanted);
     if (target == 0) {
@@ -332,7 +331,7 @@ void __fastcall AI_CastAsianSpell14(AiGroupOrders* /*self*/, void* /*edx*/, std:
         const std::uint16_t* members = &world->active_settlers[0][0][0] + (player * kUnitGroups + group) * 100;
         for (std::int32_t i = 0; i < length; ++i) {
             const layout::Settler& settler = world->settlers[members[i]];
-            startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[settler.art]);
+            startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[Value(settler.art)]);
             health += settler.health;
         }
     }
@@ -430,7 +429,7 @@ void CastWithMage(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage)
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];
     const std::uint32_t x = caster.x, y = caster.y;
-    const std::uint8_t race = caster.race;
+    const std::uint8_t race = Value(caster.race);
     if (race >= kRaces) {
         return;  // (the original reads stack leftovers here; see the file header)
     }
@@ -562,7 +561,7 @@ void SetUpWorld(test::Rng& rng, CGameData* world) {
     for (std::uint32_t id = 0; id < kTestSettlers; ++id) {
         layout::Settler& settler = world->settlers[id];
         settler.owner = static_cast<std::uint8_t>(rng.Chance(1, 10) ? 0xff : rng.Below(4));
-        settler.art = kTestTypes[rng.Below(sizeof(kTestTypes))];
+        settler.art = static_cast<SettlerType>(kTestTypes[rng.Below(sizeof(kTestTypes))]);
         settler.health = static_cast<std::uint8_t>(rng.Next32());
         settler.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         settler.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
@@ -584,7 +583,7 @@ void SetUpWorld(test::Rng& rng, CGameData* world) {
         for (std::uint32_t id = player * 100; id < player * 100 + 100; ++id) {
             layout::Settler& member = world->settlers[id];
             member.health = static_cast<std::uint8_t>(rng.Chance(7, 8) ? healthy : rng.Below(256));
-            member.art = rng.Chance(9, 10) ? kTestTypes[rng.Below(9)] : member.art;
+            member.art = rng.Chance(9, 10) ? static_cast<SettlerType>(kTestTypes[rng.Below(9)]) : member.art;
         }
     }
 }
@@ -696,7 +695,7 @@ void __fastcall WrongAsianSpell14(AiGroupOrders* /*self*/, void* /*edx*/, std::u
     for (std::size_t group = 0; group < kUnitGroups; ++group) {
         for (std::int32_t i = 0; i < world->active_settler_counts[player][group]; ++i) {
             const layout::Settler& settler = world->settlers[world->active_settlers[player][group][i]];
-            startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[settler.art]);
+            startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[Value(settler.art)]);
             health += settler.health;
         }
     }
@@ -781,7 +780,7 @@ void SetUpBattle(test::Rng& rng, CGameData* world, std::uint32_t player) {
         const auto id = static_cast<std::uint16_t>(1 + k * 19 + rng.Below(19));
         *link = id;
         layout::Settler& mage = world->settlers[id];
-        mage.race = static_cast<std::uint8_t>(rng.Chance(1, 10) ? 4 + rng.Below(252) : rng.Below(4));
+        mage.race = static_cast<Race>(rng.Chance(1, 10) ? 4 + rng.Below(252) : rng.Below(4));
         mage.x = static_cast<std::uint16_t>(rng.Below(60));
         mage.y = static_cast<std::uint16_t>(rng.Below(60));
         link = &mage.next;
@@ -862,12 +861,12 @@ void CastBattleSpellsWith(AiGroupOrders* self, std::uint32_t player, const CastO
     for (std::uint32_t mage = world->players[player].settler_lists[Value(SettlerType::Mage)]; mage != 0;
          mage = world->settlers[mage].next) {
         const layout::Settler& caster = world->settlers[mage];
-        if (caster.race >= kRaces) {
+        if (Value(caster.race) >= kRaces) {
             continue;
         }
-        const RaceOptions raceOptions = caster.race == Value(Race::Amazon) ? RaceOptions{amazon, 2, 2}
-                                                                           : kRaceOptions[caster.race];
-        const std::uint32_t bits = AffordableSlots(world->players[player], caster.race, raceOptions.slots);
+        const RaceOptions raceOptions = caster.race == Race::Amazon ? RaceOptions{amazon, 2, 2}
+                                                                           : kRaceOptions[Value(caster.race)];
+        const std::uint32_t bits = AffordableSlots(world->players[player], Value(caster.race), raceOptions.slots);
         if (bits == 0) {
             continue;
         }

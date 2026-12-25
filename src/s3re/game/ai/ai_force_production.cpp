@@ -331,9 +331,9 @@ namespace {
 
 // The sites that keep their boards in a wood emergency: the wood industry
 // itself and the small tower.
-bool KeepsWorking(std::uint8_t art) {
-    return art == Value(B::Stonecutter) || art == Value(B::Woodcutter) || art == Value(B::Sawmill) ||
-           art == Value(B::Forester) || art == Value(B::SmallTower);
+bool KeepsWorking(BuildingType art) {
+    return art == B::Stonecutter || art == B::Woodcutter || art == B::Sawmill ||
+           art == B::Forester || art == B::SmallTower;
 }
 
 }  // namespace
@@ -375,9 +375,9 @@ namespace {
 
 // The sites the stone emergency leaves alone (besides the stonecutters,
 // which get priority): the wood industry and the small tower.
-bool KeepsStones(std::uint8_t art) {
-    return art == Value(B::Woodcutter) || art == Value(B::Sawmill) || art == Value(B::Forester) ||
-           art == Value(B::SmallTower);
+bool KeepsStones(BuildingType art) {
+    return art == B::Woodcutter || art == B::Sawmill || art == B::Forester ||
+           art == B::SmallTower;
 }
 
 }  // namespace
@@ -408,7 +408,7 @@ void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const 
             continue;
         }
         const auto playerByte = static_cast<std::uint8_t>(*player);
-        if (building->art == Value(B::Stonecutter)) {
+        if (building->art == B::Stonecutter) {
             S3RE_CALL(kPrioritizeSite, AI_SendPrioritizeSite)(&number, &playerByte);
             continue;
         }
@@ -459,7 +459,7 @@ void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uin
         if (*area != AreaAlongRow(building->x, building->y) || building->buildup != 0 || building->worker != 0) {
             continue;
         }
-        const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[building->art];  // (art up to 255: past the table)
+        const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[Value(building->art)];  // (art up to 255: past the table)
         const std::uint16_t tool = entry.tool;
         if (tool == 0 || IdleWorkersInArea(entry.worker, area) != 0 ||
             static_cast<std::uint16_t>(GoodsInArea(static_cast<std::uint8_t>(tool), area)) != 0 ||
@@ -612,7 +612,7 @@ std::uint16_t PileChain(test::Rng& rng, CGameData* world, std::uint32_t& base, s
 void SetUpWorld(test::Rng& rng, TestWorld& test) {
     CGameData* world = test.world;
     for (std::uint32_t p = 0; p < kTestPlayers; ++p) {
-        world->players[p].race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
+        world->players[p].race = static_cast<Race>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
     }
     const std::uint32_t count = rng.Below(kMaxBuildings);
     world->building_high_water = count;
@@ -624,7 +624,7 @@ void SetUpWorld(test::Rng& rng, TestWorld& test) {
     for (std::uint32_t id = 1; id <= count; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(kTestPlayers));
-        building.art = kTestTypes[rng.Below(sizeof(kTestTypes))];
+        building.art = static_cast<BuildingType>(kTestTypes[rng.Below(sizeof(kTestTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 1 + rng.Below(200) : 0);
         building.site.boards_missing = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : 1 + rng.Below(8));
         building.site.stones_missing = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : 1 + rng.Below(8));
@@ -819,7 +819,7 @@ void __fastcall WrongWood(const std::uint16_t* player, const std::uint16_t* area
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
         if (*area != static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number))) ||
-            (KeepsWorking(building->art) && building->art != Value(B::SmallTower)) ||
+            (KeepsWorking(building->art) && building->art != B::SmallTower) ||
             building->site.boards_missing == 0) {
             continue;
         }

@@ -18,13 +18,13 @@
 // CreateDrawer (0x00493800, slot 12): +0x44 = new CDrawer(+0xec, +0xf4,
 //   +0xf8) (0xa4 bytes; 0 when operator new fails; the block is freed when
 //   the constructor throws). EAX = +0x44.
-// OnMessage10 (0x004941c0, CScreenElement slot 12; ECX = the element, +0x150)
+// OnSkipVideoMessage (0x004941c0, CScreenElement slot 12; ECX = the element, +0x150)
 //   and OnKeyDown (0x00494210, slot 17): while a video plays (menu state 10;
 //   for a key: one other than VK_MENU 0x12, the low byte of the message's
 //   second dword), OnVideoFinished and AL = 1; otherwise
 //   CScreenElement::vf12 (0x415c80, not virtual) on the CScreen's element
 //   with the message, EAX = its. Their else branches are the false starts
-//   OnMessage10_tail 0x4941dc / OnKeyDown_tail 0x494235.
+//   OnSkipVideoMessage_tail 0x4941dc / OnKeyDown_tail 0x494235.
 // OnMessageBoxResult (0x00495ce0, slot 19): code 1 or 2: RequestStop(code),
 //   AL = 1. OnModalDialogResult (0x00495d00, slot 26): code 1, 2 or 11 the
 //   same. Otherwise AL = 0.
@@ -32,7 +32,7 @@
 //   2: SetActualScreen(0, 0), AL = 1; else AL = 0.
 // OnLoadGameResult (0x004953d0): 1: SetActualScreen(0, 0); 3: +0x144 = the
 //   message's value, SetActualScreen(16, 0); 10: StartGameIfCD(g_installedCd
-//   & g_cdUnk20) (below); else AL = 0.
+//   & g_installedCdCopy4) (below); else AL = 0.
 // OnCampaignSelectResult (0x00495130, state 17): +0x144 = -1 first; 1:
 //   SetActualScreen(0, 0); 14..21: +0x144 = the race's first mission (0, 8,
 //   16, 24, 32, 40, 48, 60) and SetActualScreen(16, 0); else AL = 0.
@@ -381,7 +381,7 @@ framework::CGameDrawer* __fastcall MenuDrawThread_CreateDrawer(menus::CDrawThrea
 
 // Purpose: Ends a playing video on message 0x10 (probably a mouse click);
 // other messages go to the screen.
-std::uint32_t __fastcall MenuDrawThread_OnMessage10(ui::ElementThis<menus::CDrawThread>* element, void*,
+std::uint32_t __fastcall MenuDrawThread_OnSkipVideoMessage(ui::ElementThis<menus::CDrawThread>* element, void*,
                                                     ui::Message message) {
     CDrawThread* const self = ui::ObjectFromElement(element);
     if (self->menuState == kStateVideo) {
@@ -392,8 +392,8 @@ std::uint32_t __fastcall MenuDrawThread_OnMessage10(ui::ElementThis<menus::CDraw
 }
 
 // (One function in the original, for both slots.)
-std::uint32_t menus::CDrawThread::OnLButtonDown(ui::Message message) { return OnMessage10(message); }
-std::uint32_t menus::CDrawThread::OnMessage20(ui::Message message) { return OnMessage10(message); }
+std::uint32_t menus::CDrawThread::OnLButtonDown(ui::Message message) { return OnSkipVideoMessage(message); }
+std::uint32_t menus::CDrawThread::OnMessage20(ui::Message message) { return OnSkipVideoMessage(message); }
 
 // Purpose: Ends a playing video on a key press (not Alt); other keys go to
 // the screen.
@@ -464,7 +464,7 @@ std::uint32_t __fastcall MenuDrawThread_OnLoadGameResult(menus::CDrawThread* sel
         self->SetActualScreen(kStateCampaign, 0);
         return 1;
     case kResultStartMission:
-        StartGameIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_cdUnk20));
+        StartGameIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4));
         return 1;
     default:
         return 0;
@@ -805,8 +805,8 @@ S3RE_HOOK(0x00493110, MenuDrawThread_ScalarDeletingDestructor, decltype(&MenuDra
 S3RE_HOOK(0x00493750, MenuDrawThread_OnExit,decltype(&MenuDrawThread_OnExit), Original_MenuDrawThread_OnExit, MenuDrawThread_OnExit);
 S3RE_HOOK(0x00493800, MenuDrawThread_CreateDrawer, decltype(&MenuDrawThread_CreateDrawer), Original_MenuDrawThread_CreateDrawer,
           MenuDrawThread_CreateDrawer);
-S3RE_HOOK(0x004941c0, MenuDrawThread_OnMessage10, decltype(&MenuDrawThread_OnMessage10), Original_MenuDrawThread_OnMessage10,
-          MenuDrawThread_OnMessage10);
+S3RE_HOOK(0x004941c0, MenuDrawThread_OnSkipVideoMessage, decltype(&MenuDrawThread_OnSkipVideoMessage), Original_MenuDrawThread_OnSkipVideoMessage,
+          MenuDrawThread_OnSkipVideoMessage);
 S3RE_HOOK(0x00494210, MenuDrawThread_OnKeyDown, decltype(&MenuDrawThread_OnKeyDown), Original_MenuDrawThread_OnKeyDown,
           MenuDrawThread_OnKeyDown);
 S3RE_HOOK(0x00495ce0, MenuDrawThread_OnMessageBoxResult, decltype(&MenuDrawThread_OnMessageBoxResult), Original_MenuDrawThread_OnMessageBoxResult,
@@ -1149,7 +1149,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     g_campaignMission = savedMission;
     Pair(ctx, "CreateDrawer", cases, reinterpret_cast<Member0>(Original_MenuDrawThread_CreateDrawer), reinterpret_cast<Member0>(&MenuDrawThread_CreateDrawer), m0);
     // AL: the rest of EAX is OnVideoFinished's (the stub's) or vf12's.
-    Pair(ctx, "OnMessage10", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnMessage10), reinterpret_cast<MessageFn>(&MenuDrawThread_OnMessage10),
+    Pair(ctx, "OnSkipVideoMessage", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnSkipVideoMessage), reinterpret_cast<MessageFn>(&MenuDrawThread_OnSkipVideoMessage),
          onElement);
     Pair(ctx, "OnKeyDown", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnKeyDown), f.onKeyDown, key);
     Pair(ctx, "OnMessageBoxResult", cases, reinterpret_cast<MessageFn>(Original_MenuDrawThread_OnMessageBoxResult),
@@ -1224,7 +1224,7 @@ std::uint32_t __fastcall WrongOnExit(std::uintptr_t self, void* edx) {
     return result;
 }
 std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t element, void* edx, ui::Message message) {
-    return MenuDrawThread_OnMessage10(static_cast<ui::ElementThis<menus::CDrawThread>*>(test::AnyPointer(element)), edx,
+    return MenuDrawThread_OnSkipVideoMessage(static_cast<ui::ElementThis<menus::CDrawThread>*>(test::AnyPointer(element)), edx,
                                       message);  // Alt ends the video too
 }
 std::uint32_t __fastcall WrongModalResult(std::uintptr_t self, void*, std::uint32_t, std::uint32_t, std::uint32_t,

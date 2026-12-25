@@ -48,7 +48,7 @@ struct CLogicThread : framework::CGameThread {
     ~CLogicThread() noexcept(false) override;   // 0x53c7d0; the handle part's slot 0: 0x53c7a0
     void OnStart() override;                    // slot 4: 0x53c9e0
     void OnExit() override;                     // slot 6: 0x53dab0
-    std::uint32_t Step() override;              // slot 9: 0x53db30
+    void Step() override;              // slot 9: 0x53db30
 
     std::int32_t mouse_x;              // +0x044 the mouse position (screen pixels), set by ProcessEvents' MouseMove events;
                                        //        Step sets both to 1 once FinishInitialising ran (start_state 1)

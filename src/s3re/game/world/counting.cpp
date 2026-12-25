@@ -86,7 +86,7 @@ using CountFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uin
 // Purpose: Counts a player's buildings of one type. Used by mission goals and the AI.
 std::uint32_t __fastcall CGameData_CountBuildings(CGameData* world, void* /*edx*/,
                                                   std::uint32_t player, std::uint32_t type) {
-    return CountBuildingsWhere(world, [&](const Building& b) { return b.owner == player && b.art == type; });
+    return CountBuildingsWhere(world, [&](const Building& b) { return b.owner == player && Value(b.art) == type; });
 }
 
 // Purpose: Counts a player's finished (not under construction) buildings of one type.
@@ -94,7 +94,7 @@ std::uint32_t __fastcall CGameData_CountBuildingsWithFlag21Clear(CGameData* worl
                                                                  std::uint32_t player,
                                                                  std::uint32_t type) {
     return CountBuildingsWhere(world, [&](const Building& b) {
-        return b.owner == player && b.art == type && b.buildup == 0;
+        return b.owner == player && Value(b.art) == type && b.buildup == 0;
     });
 }
 
@@ -104,14 +104,14 @@ std::uint32_t __fastcall CGameData_CountBuildingsWithWord8(CGameData* world, voi
                                                            std::uint32_t player,
                                                            std::uint32_t type) {
     return CountBuildingsWhere(world, [&](const Building& b) {
-        return b.owner == player && b.art == type && b.buildup == 0 && b.worker != 0;
+        return b.owner == player && Value(b.art) == type && b.buildup == 0 && b.worker != 0;
     });
 }
 
 // Purpose: Counts a player's settlers of one type. Used by mission goals and the AI.
 std::uint32_t __fastcall CGameData_CountSettlers(CGameData* world, void* /*edx*/,
                                                  std::uint32_t player, std::uint32_t type) {
-    return CountSettlersWhere(world, [&](const Settler& s) { return s.owner == player && s.art == type; });
+    return CountSettlersWhere(world, [&](const Settler& s) { return s.owner == player && Value(s.art) == type; });
 }
 
 // Purpose: Counts a player's settlers that currently do one job.
@@ -165,7 +165,7 @@ std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(CGameData* world, v
 // Purpose: How many settlers of one type (e.g. carriers) of an area's player stand inside the area.
 std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(CGameData* world, void* /*edx*/, std::uint32_t area,
                                                            std::uint32_t type) {
-    return CountAreaSettlersWhere(world, area, [&](const Settler& s) { return s.art == type; });
+    return CountAreaSettlersWhere(world, area, [&](const Settler& s) { return Value(s.art) == type; });
 }
 
 using CountAreaFn = decltype(&CGameData_CountAreaSettlersOfClass0);
@@ -198,12 +198,12 @@ void FillRecords(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) {
             Building& b = w->buildings[i];
             b.owner = bPlayer;
-            b.art = bType;
+            b.art = static_cast<BuildingType>(bType);
             b.buildup = static_cast<std::uint8_t>(buildup);
             b.worker = static_cast<std::uint16_t>(word8);
             Settler& s = w->settlers[i];
             s.owner = sPlayer;
-            s.art = sType;
+            s.art = static_cast<SettlerType>(sType);
             s.job = static_cast<SettlerJob>(job);
         });
     }
@@ -246,7 +246,7 @@ std::uint32_t __fastcall WrongCountSettlers(CGameData* world, void* /*edx*/, std
     std::uint32_t found = 0;
     for (std::uint32_t i = 0; i < count; ++i) {
         const Settler& s = world->settlers[i];
-        found += (s.owner == player && s.art == type) ? 1 : 0;
+        found += (s.owner == player && Value(s.art) == type) ? 1 : 0;
     }
     return found;
 }
@@ -321,7 +321,7 @@ void FillAreaSettlers(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) {
             Settler& s = w->settlers[i];
             s.owner = player;
-            s.art = type;
+            s.art = Truncated<SettlerType>(type);
             s.x = static_cast<std::uint16_t>(x);
             s.y = static_cast<std::uint16_t>(y);
             if (own) {
@@ -363,7 +363,7 @@ std::uint32_t __fastcall WrongCountAreaSettlersOfType(CGameData* world, void*, s
         return 0;
     }
     return CountSettlersWhere(world, [&](const Settler& s) {
-        return s.owner == player && s.art == type && SettlerTile(world, s).area == area;
+        return s.owner == player && Value(s.art) == type && SettlerTile(world, s).area == area;
     });
 }
 

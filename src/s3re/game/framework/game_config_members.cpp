@@ -123,11 +123,11 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     for (msvc6::String& path : self->paths) {
         framework::MakeEmpty(&path, kFrameAllocator);
     }
-    self->cd_found[4] = 16;
-    self->cd_found[0] = 0;
-    self->cd_found[1] = 5;
-    self->cd_found[2] = 0xfffffffeu;
-    self->cd_found[3] = 0x1c;
+    self->cd_copies[4] = 16;
+    self->cd_copies[0] = 0;
+    self->cd_copies[1] = 5;
+    self->cd_copies[2] = 0xfffffffeu;
+    self->cd_copies[3] = 0x1c;
     framework::MakeEmpty(&self->font_name, kFrameAllocator);
     framework::AssignThroughConstructors(&self->font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
     self->font_size = 15;

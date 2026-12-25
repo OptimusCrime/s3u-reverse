@@ -110,7 +110,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "log.h"
@@ -411,8 +410,8 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     b.x = static_cast<std::uint16_t>(x);
     b.y = static_cast<std::uint16_t>(y);
     b.owner = static_cast<std::uint8_t>(player);
-    b.race = static_cast<std::uint8_t>(race);  // the owner's race
-    b.art = static_cast<std::uint8_t>(type);
+    b.race = static_cast<Race>(race);  // the owner's race
+    b.art = Truncated<BuildingType>(type);
     b.buildup = 1;  // a construction site
     // Words +0x0e..+0x14.
     b.pile_ring = 0;
@@ -426,8 +425,8 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     b.site.stones_missing = static_cast<std::uint8_t>(layout[1]);
     b.site.diggers = 0;
     b.site.builders = 0;
-    b.site.workers_at_work = 0;
-    b.site.unk1e = 0;
+    b.site.diggers_at_work = 0;
+    b.site.builders_at_work = 0;
     b.site.materials_total = static_cast<std::uint8_t>(b.site.boards_missing + b.site.stones_missing);
     b.site.materials_used = 0;
     // Words +0x24..+0x34.
@@ -440,7 +439,7 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     b.work_x = 0;
     b.work_y = 0;
     b.trade = 0;
-    b.unk36 = 0;
+    b.ammunition = 0;
 
     // The player's countdown (int32 +0x84), used as uint32 like the original: it counts down from 65535
     // and restarts there once it reaches 60000.
@@ -460,7 +459,7 @@ std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void* /*edx
     tile.flags |= kFlagBuilding;
 
     // The door, then the tiles listed after it (the door included).
-    const std::uint32_t* p = After(Layout(b.race, type), kMarkDoor);
+    const std::uint32_t* p = After(Layout(Value(b.race), type), kMarkDoor);
     const std::uint16_t doorX = static_cast<std::uint16_t>(p[0] + x);
     const std::uint16_t doorY = static_cast<std::uint16_t>(p[1] + y);
     b.door_x = doorX;
@@ -537,7 +536,7 @@ bool TileSuitsSite(const Tile& tile, std::uint32_t owner, std::uint32_t area, Si
             }
             break;
         case SiteGroup::kAsian:
-            if (ground != kTerrainClassGrass && ground != kTerrainClass90) {
+            if (ground != kTerrainClassGrass && ground != kTerrainClassMud) {
                 return false;
             }
             break;

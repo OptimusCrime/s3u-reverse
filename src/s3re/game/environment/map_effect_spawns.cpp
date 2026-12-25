@@ -235,9 +235,9 @@ std::uint32_t __fastcall MapEffect_Reset(MapEffect* self, void*) {
     self->graphic = 0xffffffffu;
     self->first_frame = 0;
     self->frame_count = 0;
-    self->unk38 = 0xff;
+    self->colour = 0xff;
     self->brightness = 0xff;
-    self->unk34 = 0xffffffffu;
+    self->sound = 0xffffffffu;
     self->list = 0;
     self->previous = 0;
     self->next = 0;

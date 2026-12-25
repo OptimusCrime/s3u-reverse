@@ -519,7 +519,7 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     void Unknown11(std::uint32_t value) override;  // 0x567870
 
     std::uint16_t unk06;
-    std::int32_t race;                  // 0x08 Race of g_aiPlayerNumber (Player::race)
+    Race race;                          // 0x08 of g_aiPlayerNumber (Player::race)
     std::uint16_t area;                 // 0x0c the node's key (ComputerPlayer::data_key): an economy area
     std::uint16_t unk0e;
     std::uint16_t run_count;            // 0x10 +1 per run; past player + 14 reset, and 0x56a000.. run

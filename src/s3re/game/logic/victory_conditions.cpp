@@ -315,7 +315,7 @@ void SetUpVictoryCase(test::Context& ctx, test::WorldPair& worlds) {
         const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(4, 5) ? 0 : 1);
         worlds.Both([&](CGameData* w) {
             w->buildings[b].owner = owner;
-            w->buildings[b].art = art;
+            w->buildings[b].art = static_cast<BuildingType>(art);
             w->buildings[b].buildup = buildup;
         });
     }

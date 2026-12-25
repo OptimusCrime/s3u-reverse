@@ -432,7 +432,7 @@ std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t t
         ++id;
         const auto* building = static_cast<const layout::Building*>(AI_GetBuilding(id, &error));
         if (building != nullptr && building->owner == static_cast<std::uint8_t>(player) && building->buildup == 0 &&
-            building->art == static_cast<std::uint8_t>(type)) {
+            Value(building->art) == static_cast<std::uint8_t>(type)) {
             const std::uint16_t number = static_cast<std::uint16_t>(id);
             const auto found = static_cast<std::uint16_t>(AI_BuildingArea(&number));
             if (static_cast<std::uint16_t>(area) == found || static_cast<std::uint16_t>(area) != 0) {
@@ -1025,7 +1025,7 @@ void CompareAi25(test::Context& ctx, const Ai25Functions& candidate, int cases) 
                     worlds.Both([&](CGameData* w) {
                         layout::Building& record = w->buildings[id];
                         record.owner = owner;
-                        record.art = art;
+                        record.art = static_cast<BuildingType>(art);
                         record.buildup = buildup;
                         record.door_x = x;
                         record.door_y = y;

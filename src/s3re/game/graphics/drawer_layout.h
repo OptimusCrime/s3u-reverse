@@ -15,6 +15,7 @@
 // empty record (number `used`). 0x4b26c0 resets the pools before a frame
 // (tails[i] = i or i + 1, counts 0, used 250 / 250 / 251).
 
+#include "game/enums/races.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
@@ -94,7 +95,7 @@ struct CDrawer : framework::CGameDrawer {
                                                       //        (CDrawer::DrawPanel 0x4b4d00)
     std::int32_t panel_buttons_redraw;                // +0x0fc 1: the buttons below the panel are drawn again
     std::uint8_t unk100[0x204 - 0x100];
-    const std::int32_t* race_table;                     // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
+    const Race* race_table;                             // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
     std::int32_t label_text;                          // +0x208 the label's text id (the frame drawer 0x4b26c0)
     DrawQueue<ShadowRecord, 4000> shadows;            // +0x00020c
     DrawQueue<SpriteRecord, 8000> sprites;            // +0x014260

@@ -142,7 +142,7 @@ bool StepAside(SettlerContext& ctx, std::uint32_t side, Job walkJob) {
         ctx.frame.slot20 = x;
         const std::uint32_t y = S3RE_CALL(kNeighbourY, NeighbourY)(settler.y, direction);
         ctx.frame.slot14 = y;
-        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, settler.art) != 0) {
+        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) != 0) {
             SetTarget(ctx, x, y);
             settler.job = walkJob;
             if (walkJob == Job::UnitWalk) {
@@ -170,35 +170,35 @@ JobResult NewSettler(SettlerContext& ctx) {
     settler.frame = 0;
     settler.counter = 0;
     settler.direction = world->RandomBelow6();
-    if ((&g_settlerTypeClass[0])[settler.art] != 0) {
+    if ((&g_settlerTypeClass[0])[Value(settler.art)] != 0) {
         // Units: their player's idle list per type.
         settler.job = Job::UnitIdle;
-        if (TypeOf(settler) == S::Pioneer || TypeOf(settler) == S::Geologist) {
+        if (settler.art == S::Pioneer || settler.art == S::Geologist) {
             settler.saved_animation = kNoSpot;
             settler.saved_counter = kNoSpot;
         }
-        if (TypeOf(settler) == S::Ferry) {
+        if (settler.art == S::Ferry) {
             return JobResult::Again;
         }
-        std::uint16_t& head = PlayerAt(world, settler.owner).settler_lists[settler.art];
+        std::uint16_t& head = PlayerAt(world, settler.owner).settler_lists[Value(settler.art)];
         settler.next = head;
         if (head != 0) {
             SettlerAt(world, head).prev = static_cast<std::uint16_t>(n);
         }
         settler.prev = 0;
-        PlayerAt(world, settler.owner).settler_lists[settler.art] = static_cast<std::uint16_t>(n);
+        PlayerAt(world, settler.owner).settler_lists[Value(settler.art)] = static_cast<std::uint16_t>(n);
         return JobResult::Again;
     }
     // Civilians: the idle list per type of the area they stand in.
     settler.job = Job::Nothing;
     const std::uint32_t area = OwnTile(ctx).area;
-    const std::uint16_t head = AreaAt(world, area).settlers_by_type[settler.art];
+    const std::uint16_t head = AreaAt(world, area).settlers_by_type[Value(settler.art)];
     settler.next = head;
     if (head != 0) {
         SettlerAt(world, head).prev = static_cast<std::uint16_t>(n);
     }
     settler.prev = 0;
-    AreaAt(world, area).settlers_by_type[settler.art] = static_cast<std::uint16_t>(n);
+    AreaAt(world, area).settlers_by_type[Value(settler.art)] = static_cast<std::uint16_t>(n);
     return JobResult::Again;
 }
 
@@ -357,7 +357,7 @@ JobResult SteerShip(SettlerContext& ctx) {
             ++counts[sector];
         }
     };
-    if (OwnTile(ctx).terrain == kTerrainWater5 && TypeOf(settler) == S::Ferry) {
+    if (OwnTile(ctx).terrain == kTerrainWater5 && settler.art == S::Ferry) {
         for (std::uint32_t k = 0; k < 6; ++k) {
             const layout::MapOffset& o = world->offsets[k];
             const std::uint32_t x = sx + static_cast<std::uint32_t>(o.dx);
@@ -381,7 +381,7 @@ JobResult SteerShip(SettlerContext& ctx) {
         if (t.area != OwnTile(ctx).area || t.terrain < 5 || t.terrain > 7 || t.settler == 0) {
             continue;
         }
-        const S other = TypeOf(SettlerAt(world, t.settler));
+        const S other = SettlerAt(world, t.settler).art;
         if (other != S::Ferry && other != S::TradeShip) {
             continue;
         }
@@ -421,7 +421,7 @@ JobResult LeaveBlockedTile(SettlerContext& ctx) {
         ctx.frame.slot20 = x;
         const std::uint32_t y = settler.y + static_cast<std::uint32_t>(o.dy);
         ctx.frame.slot14 = y;
-        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, settler.art) != 0 &&
+        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) != 0 &&
             (TileAt(world, x, y).flags & kTileOccupiedMask) == 0) {
             SetTarget(ctx, x, y);
             StartUnitWalk(settler);
@@ -441,14 +441,14 @@ JobResult UnitIdle(SettlerContext& ctx) {
         settler.counter = 0;
         settler.job = Job::ThiefReturned;
     }
-    if (TypeOf(settler) == S::TradeShip || TypeOf(settler) == S::Ferry) {
+    if (settler.art == S::TradeShip || settler.art == S::Ferry) {
         settler.counter = 10;
         targetSet = true;
     }
-    if (TypeOf(settler) == S::Geologist && settler.saved_animation != kNoSpot && GeologistSearch(ctx)) {
+    if (settler.art == S::Geologist && settler.saved_animation != kNoSpot && GeologistSearch(ctx)) {
         targetSet = true;
     }
-    if (TypeOf(settler) == S::Pioneer && settler.saved_animation != kNoSpot && PioneerSearch(ctx)) {
+    if (settler.art == S::Pioneer && settler.saved_animation != kNoSpot && PioneerSearch(ctx)) {
         return SteerShip(ctx);  // 0x4e9d47 jumps there directly
     }
     if (targetSet) {
@@ -456,7 +456,7 @@ JobResult UnitIdle(SettlerContext& ctx) {
     }
     // Soldiers look for a fight now and then.
     if (RandomWord(world) > 50000) {
-        const std::int32_t typeClass = (&g_settlerTypeClass[0])[settler.art];
+        const std::int32_t typeClass = (&g_settlerTypeClass[0])[Value(settler.art)];
         if (typeClass >= 1 && typeClass <= 9 &&
             world->UpdateSoldier(ctx.number) != 0) {
             return JobResult::Next;
@@ -503,7 +503,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
         if (PlayerAt(world, other.owner).team == PlayerAt(world, settler.owner).team) {
             continue;
         }
-        const std::int32_t otherClass = (&g_settlerTypeClass[0])[other.art];
+        const std::int32_t otherClass = (&g_settlerTypeClass[0])[Value(other.art)];
         if (otherClass == 1 || otherClass == 3) {
             enemyNear = true;
             break;
@@ -525,7 +525,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
     created.health = 1;
     created.counter = 0;
     BuildingAt(world, settler.building).guard = static_cast<std::uint16_t>(guard);
-    const std::int32_t typeClass = (&g_settlerTypeClass[0])[settler.art];
+    const std::int32_t typeClass = (&g_settlerTypeClass[0])[Value(settler.art)];
     if (typeClass == 1) {
         settler.job = Job::SwordsmanInTower;
     } else if (typeClass == 2) {
@@ -643,7 +643,7 @@ JobResult Nothing(SettlerContext& ctx) {
         Player& player = PlayerAt(world, settler.owner);
         const std::uint32_t surplus = player.surplus_carriers;
         const std::uint32_t marked = player.surplus_carriers_marked;
-        if (surplus != marked && TypeOf(settler) == S::Carrier) {
+        if (surplus != marked && settler.art == S::Carrier) {
             if (surplus > marked) {
                 if ((settler.flags & kSettlerFlagMarked) == 0) {
                     settler.flags |= kSettlerFlagMarked;
@@ -778,8 +778,8 @@ JobResult MinerArrives(SettlerContext& ctx, std::uint8_t mine) {
 }
 
 // 0x4eb08b: a smith, by its building (tool / weapon smith, war machines, gong).
-JobResult SmithArrives(SettlerContext& ctx, std::uint8_t building) {
-    switch (static_cast<B>(building)) {
+JobResult SmithArrives(SettlerContext& ctx, BuildingType building) {
+    switch (building) {
     case B::Toolsmith: return StartWork(ctx, Job::ToolsmithGoIn, 0x74);
     case B::Weaponsmith: return StartWork(ctx, Job::WeaponSmithGoIn, 0x75);
     case B::CatapultWorkshop: return StartWork(ctx, Job::CatapultWorkshopGoIn, 0x112);
@@ -801,11 +801,11 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
     switch (static_cast<S>(ctx.type)) {
     case S::Carrier: return CarrierArrives(ctx);
     case S::Digger:  // 0x4eadd0: one more worker at the site
-        ++BuildingAt(world, settler.building).site.workers_at_work;
+        ++BuildingAt(world, settler.building).site.diggers_at_work;
         settler.job = Job::DiggerDig;
         return Wait(ctx);
     case S::Builder:  // 0x4eae05
-        ++BuildingAt(world, settler.building).site.unk1e;
+        ++BuildingAt(world, settler.building).site.builders_at_work;
         settler.job = Job::BuilderStart;
         return Wait(ctx);
     case S::Woodcutter: return StartWork(ctx, Job::WoodcutterGoIn, 4);
@@ -822,12 +822,12 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
     case S::Sawmiller: return StartWork(ctx, Job::SawmillerGoIn, 0x15);
     case S::Forester: return StartWork(ctx, Job::ForesterGoIn, 0x1b);
     case S::Smelter:
-        if (buildingType() == Value(B::GoldSmelter)) {
+        if (buildingType() == B::GoldSmelter) {
             return StartWork(ctx, Job::GoldSmelterGoIn, 0x47);
         }
         return StartWork(ctx, Job::IronSmelterGoIn, 0x50);
     case S::Miner: {
-        const std::uint32_t mine = buildingType();
+        const std::uint32_t mine = Value(buildingType());
         if (mine - 7 > 49) {
             return JobResult::Next;
         }
@@ -847,11 +847,11 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
     case S::Brewer: return StartWork(ctx, Job::BrewerGoIn, 0xf7);
     case S::PowderMaker: return StartWork(ctx, Job::PowderMakerGoIn, 0xfe);
     case S::PigFarmer: {  // 0x4eb1f5
-        const std::uint8_t farm = buildingType();
-        if (farm == Value(B::PigFarm)) {
+        const B farm = buildingType();
+        if (farm == B::PigFarm) {
             return StartWork(ctx, Job::PigFarmGoIn, 0x77);
         }
-        if (farm == Value(B::DonkeyFarm)) {
+        if (farm == B::DonkeyFarm) {
             return StartWork(ctx, Job::DonkeyFarmGoIn, 0x111);
         }
         return JobResult::Next;
@@ -979,7 +979,7 @@ void CustomizeUnit(CaseSetup& setup, std::uint32_t n) {
     std::uint8_t owner = 0;
     setup.Both([&](CGameData* w) {
         const layout::Settler& s = w->settlers[n];
-        type = s.art;
+        type = Value(s.art);
         job = Value(s.job);
         x = s.x;
         y = s.y;
@@ -1008,7 +1008,7 @@ void CustomizeUnit(CaseSetup& setup, std::uint32_t n) {
         s.ship_walk = shipWalk;
         s.slot = slot;
         s.health = health;
-        w->buildings[building].art = art;
+        w->buildings[building].art = static_cast<BuildingType>(art);
         layout::Tile& own = w->tiles[x][y];
         own.walk_region = ownRegion;
         own.area = ownArea;
@@ -1034,7 +1034,7 @@ void CustomizeUnit(CaseSetup& setup, std::uint32_t n) {
         }
         // Idle civilians: mostly carriers (their surplus handling).
         if (job == Value(Job::Nothing) && carrier) {
-            s.art = Value(S::Carrier);
+            s.art = S::Carrier;
         }
     });
     // The surroundings the searches look at.
@@ -1102,15 +1102,15 @@ std::uint32_t __fastcall WrongUnitsBowmen(CGameData* world, void* edx) {
     constexpr std::uint32_t kMax = settler_jobs::testing::kMaxCaseSettlers;
     bool changed[kMax + 1] = {};
     for (std::uint32_t n = 1; n <= world->settler_high_water && n <= kMax; ++n) {
-        if (world->settlers[n].art == Value(S::Bowman1) && world->settlers[n].job == Job::ArriveAtWork) {
-            world->settlers[n].art = Value(S::Swordsman1);
+        if (world->settlers[n].art == S::Bowman1 && world->settlers[n].job == Job::ArriveAtWork) {
+            world->settlers[n].art = S::Swordsman1;
             changed[n] = true;
         }
     }
     const std::uint32_t result = CGameData_UpdateSettlers(world, edx);
     for (std::uint32_t n = 1; n <= kMax; ++n) {
         if (changed[n]) {
-            world->settlers[n].art = Value(S::Bowman1);
+            world->settlers[n].art = S::Bowman1;
         }
     }
     return result;

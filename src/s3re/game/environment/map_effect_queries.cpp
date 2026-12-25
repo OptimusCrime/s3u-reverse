@@ -41,7 +41,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-DrawExtraSprite* __fastcall LogicRecord24_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1, std::uint32_t a2,
+DrawExtraSprite* __fastcall DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1, std::uint32_t a2,
                                                      std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                      std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
 // environment/map_effects.cpp
@@ -273,17 +273,17 @@ S3RE_TEST(MapEffects_Construct_ComparisonDetectsWrongImplementation) {
 #endif  // S3RE_WITH_TESTS
 
 
-// MapEffect::MakeDrawRecord (0x00544100): (LogicRecord24* out, tick, brightness) thiscall on a record,
+// MapEffect::MakeDrawRecord (0x00544100): (DrawExtraSprite* out, tick, brightness) thiscall on a record,
 //   ret 0xc; called by MapEffects::CollectVisible for every visible effect. The pixel position at `tick`
 //   (PositionAt), the tile (TileAt), the frame (with a graphic: first_frame + (tick - start) %
 //   anim_period * frame_count / anim_period, signed; without one (-1) 0) and the brightness (the record's
-//   own if non-zero, else the argument) go into a LogicRecord24 (pixel x, pixel y, tile x, tile y, graphic,
+//   own if non-zero, else the argument) go into a DrawExtraSprite (pixel x, pixel y, tile x, tile y, graphic,
 //   frame, byte +0x38, brightness, dword +0x34), built on the stack by its constructor 0x5437e0 and copied
 //   to *out. A duration of -1 is set to 0 on the way (the original writes the record). EAX = out.
 
 namespace {
 
-constexpr std::uintptr_t kDrawRecordConstruct = 0x005437e0;  // LogicRecord24::LogicRecord24 (a1..a9)
+constexpr std::uintptr_t kDrawRecordConstruct = 0x005437e0;  // DrawExtraSprite::DrawExtraSprite (a1..a9)
 constexpr std::uint32_t kNoGraphic = 0xffffffffu;
 
 using DrawRecord = DrawExtraSprite;  // game/graphics/draw_data_layout.h
@@ -313,10 +313,10 @@ DrawRecord* __fastcall MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawReco
     }
     const std::uint32_t shade = self->brightness != 0 ? self->brightness : brightness;
     DrawRecord record;
-    const DrawRecord* built = S3RE_CALL(kDrawRecordConstruct, LogicRecord24_Construct_args)(
+    const DrawRecord* built = S3RE_CALL(kDrawRecordConstruct, DrawExtraSprite_Construct_args)(
         &record, nullptr, static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY),
         static_cast<std::uint32_t>(tileX), static_cast<std::uint32_t>(tileY), graphic, static_cast<std::uint32_t>(frame),
-        self->unk38, shade, self->unk34);
+        self->colour, shade, self->sound);
     *out = *built;
     return out;
 }

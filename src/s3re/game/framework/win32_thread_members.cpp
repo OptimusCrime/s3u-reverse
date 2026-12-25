@@ -145,7 +145,7 @@ framework::CEvent* NewSignalEvent() {
 // CGameThread as its hooked constructor builds it: with the class's own
 // vtable (Step is pure), so this class's isn't stored.
 struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
-    std::uint32_t Step() override { return 0; }
+    void Step() override {}
 };
 
 }  // namespace

@@ -290,11 +290,11 @@ bool IsShipLegJob(Job job) {
 // speed, one tick more for a thief carrying a stolen good; counter = time - 1.
 void SetStepTime(Settler& settler, const Tile& tile) {
     const auto terrainTime = static_cast<std::uint8_t>(g_terrainSpeed[tile.terrain]);
-    if (TypeOf(settler) == SettlerType::Thief && settler.slot != 0) {
+    if (settler.art == SettlerType::Thief && settler.slot != 0) {
         settler.step_time = static_cast<std::uint8_t>(
             terrainTime + static_cast<std::uint8_t>(g_settlerTypeSpeed[Value(SettlerType::Thief)]) + 1);
     } else {
-        settler.step_time = static_cast<std::uint8_t>(terrainTime + static_cast<std::uint8_t>(g_settlerTypeSpeed[settler.art]));
+        settler.step_time = static_cast<std::uint8_t>(terrainTime + static_cast<std::uint8_t>(g_settlerTypeSpeed[Value(settler.art)]));
     }
     settler.counter = static_cast<std::uint16_t>(settler.step_time - 1u);
 }
@@ -476,7 +476,7 @@ bool CrowdedAhead(CGameData* world, const Settler& s, std::uint32_t d) {
 // ship_walk.
 std::uint32_t ShipDecision(Walk& w, std::uint32_t first, std::uint32_t path) {
     Settler& s = w.s;
-    const bool legJob = TypeOf(s) != SettlerType::Ferry && IsShipLegJob(s.job);
+    const bool legJob = s.art != SettlerType::Ferry && IsShipLegJob(s.job);
     auto back = [&]() { return static_cast<std::uint32_t>(((s.ship_walk & kShipWalkDirection) + 3) % kDirectionCount); };
     auto disagree = [&]() { s.ship_walk = static_cast<std::uint8_t>(s.ship_walk + kShipWalkCountStep); };
     auto agree = [&]() {
@@ -548,7 +548,7 @@ std::uint32_t WalkShip(Walk& w) {
     bool wait = false;
     const std::uint8_t count = s.ship_walk;
     if (count >= kShipWalkGiveUp) {
-        if (TypeOf(s) == SettlerType::TradeShip && IsShipLegJob(s.job)) {
+        if (s.art == SettlerType::TradeShip && IsShipLegJob(s.job)) {
             s.ship_walk = kShipWalksLikeSettler;
         } else {
             s.ship_walk = static_cast<std::uint8_t>(count & kShipWalkDirection);
@@ -561,7 +561,7 @@ std::uint32_t WalkShip(Walk& w) {
         wait = true;
     } else if (IsPlainStep(path)) {
         const std::uint32_t d = PathDirection(path);
-        if (TypeOf(s) != SettlerType::Ferry && IsShipLegJob(s.job)) {
+        if (s.art != SettlerType::Ferry && IsShipLegJob(s.job)) {
             s.ship_walk = static_cast<std::uint8_t>((count & ~kShipWalkDirection) | d);
         } else {
             s.ship_walk = static_cast<std::uint8_t>(d);
@@ -599,7 +599,7 @@ std::uint32_t WalkOne(Walk& w) {
     }
     const std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
     if (path == kPathNoWay) {
-        if (!IsShip(TypeOf(s))) {
+        if (!IsShip(s.art)) {
             world->ResetSettlerToIdle(w.n);
         }
         return w.again;
@@ -672,18 +672,18 @@ std::uint32_t WalkStep(Walk& w) {
         GameDebugLog(texts::kFiveNumbers, static_cast<std::uint32_t>(s.target_x), static_cast<std::uint32_t>(s.target_y),
                      static_cast<std::uint32_t>(s.art), static_cast<std::uint32_t>(s.job), w.n);
     }
-    if (TypeOf(s) == SettlerType::Catapult) {
+    if (s.art == SettlerType::Catapult) {
         return WalkSevenTileUnit(w);
     }
-    if (TypeOf(s) == SettlerType::Ferry ||
-        (TypeOf(s) == SettlerType::TradeShip && s.ship_walk != kShipWalksLikeSettler)) {
+    if (s.art == SettlerType::Ferry ||
+        (s.art == SettlerType::TradeShip && s.ship_walk != kShipWalksLikeSettler)) {
         return WalkShip(w);
     }
     return WalkOne(w);
 }
 
 bool IsMilitaryBuilding(const layout::Building& building) {
-    const BuildingType type = TypeOf(building);
+    const BuildingType type = building.art;
     return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
 }
 
@@ -723,7 +723,7 @@ bool SoldierShoot(Walk& w) {
     // that is only set on building tiles; see the known difference above).
     std::uint32_t lastBuilding = 0;
     const layout::Player& me = world->players[s.owner];
-    const bool amazon = RaceOf(me) == Race::Amazon;
+    const bool amazon = me.race == Race::Amazon;
     for (std::uint32_t i = 0; world->offsets[i].distance < 5 && kind == 0; ++i) {
         const std::uint32_t px = static_cast<std::uint32_t>(world->offsets[i].dx) + cx;
         const std::uint32_t py = static_cast<std::uint32_t>(world->offsets[i].dy) + cy;
@@ -756,13 +756,13 @@ bool SoldierShoot(Walk& w) {
             if (world->players[o.owner].team == me.team) {
                 continue;
             }
-            if (TypeOf(o) == SettlerType::Catapult) {
+            if (o.art == SettlerType::Catapult) {
                 tx = o.x;
                 ty = o.y;
                 GameDebugLog(texts::kAttackCatapult);
                 kind = kShotAtCatapult;
                 target = number;
-            } else if (IsShip(TypeOf(o)) && o.job != Job::ShipBeingBuilt) {
+            } else if (IsShip(o.art) && o.job != Job::ShipBeingBuilt) {
                 kind = kShotAtShip;
                 target = number;
                 tx = o.x;
@@ -780,7 +780,7 @@ bool SoldierShoot(Walk& w) {
         return false;
     }
     if (!amazon) {
-        --s.arrows;
+        --s.ammunition;
     }
     // The delay before the shot lands, a random share of shots per race
     // (rolls are 0..65535; the order of the Random calls matters).
@@ -788,7 +788,7 @@ bool SoldierShoot(Walk& w) {
     auto roll = [&]() {
         return static_cast<std::uint32_t>(world->Random() & 0xffff);
     };
-    switch (RaceOf(me)) {
+    switch (me.race) {
     case Race::Roman: delay = roll() > 32000 ? Scale(roll(), 60) + 60 : 0; break;
     case Race::Egyptian: delay = roll() > 20000 ? Scale(roll(), 80) + 80 : 0; break;
     case Race::Asian: delay = roll() > 15000 ? Scale(roll(), 100) + 100 : 0; break;
@@ -804,12 +804,12 @@ bool SoldierShoot(Walk& w) {
             ty += static_cast<std::uint32_t>(world->offsets[k].dy);
         }
     }
-    s.counter = static_cast<std::uint16_t>(static_cast<std::uint16_t>(g_raceShotTime[me.race]) - 1u);
+    s.counter = static_cast<std::uint16_t>(static_cast<std::uint16_t>(g_raceShotTime[Value(me.race)]) - 1u);
     // Bit 15 on top of the direction: unknown, probably "shooting".
     s.direction = S3RE_CALL(kDirectionFromDelta, DirectionFromDelta)(tx - s.x, ty - s.y) + 0x8000;
     s.job = Job::Shoot;
     if (amazon) {
-        s.arrows = 6;
+        s.ammunition = 6;
     }
     const std::uint32_t x = s.x, y = s.y;
     const std::uint32_t targetScreenY = world->TileScreenY(tx, ty);
@@ -843,7 +843,7 @@ bool BoardShip(Walk& w) {
             continue;
         }
         const Settler& boat = world->settlers[ship];
-        if (TypeOf(boat) != SettlerType::Ferry || boat.job == Job::ShipBeingBuilt ||
+        if (boat.art != SettlerType::Ferry || boat.job == Job::ShipBeingBuilt ||
             world->players[boat.owner].team != world->players[s.owner].team) {
             continue;
         }
@@ -851,7 +851,7 @@ bool BoardShip(Walk& w) {
         if (water != kTerrainWater5 && water != kTerrainWater6) {
             continue;
         }
-        if (static_cast<std::int32_t>(boat.passengers) >= g_raceShipCapacity[world->players[boat.owner].race]) {
+        if (static_cast<std::int32_t>(boat.passengers) >= g_raceShipCapacity[Value(world->players[boat.owner].race)]) {
             continue;
         }
         // Rays in the six directions, up to eight tiles from the ferry.
@@ -891,7 +891,7 @@ bool BoardShip(Walk& w) {
     if (s.prev != 0) {
         world->settlers[s.prev].next = s.next;
     } else {
-        world->players[s.owner].settler_lists[s.art] = s.next;
+        world->players[s.owner].settler_lists[Value(s.art)] = s.next;
     }
     if (s.next != 0) {
         world->settlers[s.next].prev = s.prev;
@@ -961,7 +961,7 @@ std::uint32_t ArriveWaiting(Walk& w) {
     Settler& s = w.s;
     bool handled = false;
     const std::uint8_t state = s.walk_state;
-    const bool thief = TypeOf(s) == SettlerType::Thief;
+    const bool thief = s.art == SettlerType::Thief;
     if (state == kWalkStateThiefBack && thief) {
         SetJobNow(s, Job::UnitIdle);
         w.again = 1;
@@ -976,19 +976,19 @@ std::uint32_t ArriveWaiting(Walk& w) {
     } else if (state == kWalkStateThiefArrived && thief) {
         SetJobNow(s, Job::ThiefChoosePile);
         handled = true;
-    } else if (state == kWalkStateShoot && s.arrows != 0 && s.path_cache[4] == kNearMark &&
+    } else if (state == kWalkStateShoot && s.ammunition != 0 && s.path_cache[4] == kNearMark &&
                S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
         handled = SoldierShoot(w);
-    } else if (state == kWalkStateBoardShip && CanBoardShip(TypeOf(s))) {
+    } else if (state == kWalkStateBoardShip && CanBoardShip(s.art)) {
         handled = BoardShip(w);
         if (!handled) {
             s.walk_state = 0;
         }
     }
-    if (TypeOf(s) == SettlerType::Pioneer && s.saved_animation != kNoSavedAnimation && PioneerArrives(w)) {
+    if (s.art == SettlerType::Pioneer && s.saved_animation != kNoSavedAnimation && PioneerArrives(w)) {
         handled = true;
     }
-    if (TypeOf(s) == SettlerType::Geologist && s.saved_animation != kNoSavedAnimation && GeologistArrives(w)) {
+    if (s.art == SettlerType::Geologist && s.saved_animation != kNoSavedAnimation && GeologistArrives(w)) {
         return w.again;
     }
     if (handled) {
@@ -1032,7 +1032,7 @@ std::uint32_t ArriveSoldierAtArea(Walk& w) {
         if (s.health < 3) {
             // The original passes the race with the upper bytes of
             // area * 0x2e0 (left in EDX); only the low byte is used.
-            const std::uint32_t raceWord = ((area * 0x2e0u) & 0xffffff00u) | s.race;
+            const std::uint32_t raceWord = ((area * 0x2e0u) & 0xffffff00u) | Value(s.race);
             const std::uint32_t colour = g_playerColourIndex[s.owner];
             const std::uint32_t screenY = world->TileScreenY(x, y);
             const std::uint32_t screenX = world->TileScreenX(s.x, s.y);
@@ -1148,7 +1148,7 @@ std::uint32_t Arrive(Walk& w) {
 std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settler) {
     Settler& s = world->settlers[settler];
     Walk w{world, settler, s, 0};
-    const std::uint32_t frames = TypeOf(s) == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;
+    const std::uint32_t frames = s.art == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;
     s.frame = static_cast<std::uint8_t>((static_cast<std::uint32_t>(s.frame) + s.step_time) % frames);
     if (s.x != s.target_x || s.y != s.target_y) {
         if (s.path_cache[4] != kNearMark ||
@@ -1416,10 +1416,10 @@ void SanitizeWalkWorld(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) {
             Settler& s = w->settlers[n];
             s.owner = owner;
-            s.race = race;
+            s.race = static_cast<Race>(race);
             s.x = x;
             s.y = y;
-            s.art = art;
+            s.art = static_cast<SettlerType>(art);
             s.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(job));
             s.saved_counter = part;
             s.next = next;
@@ -1437,7 +1437,7 @@ void SanitizeWalkWorld(test::Context& ctx, test::WorldPair& worlds) {
             r.owner = owner;
             r.x = x;
             r.y = y;
-            r.art = art;
+            r.art = static_cast<BuildingType>(art);
         });
     }
     for (std::uint32_t a = 0; a < 4096; ++a) {
@@ -1521,14 +1521,14 @@ WalkCase SetUpWalkCase(test::Context& ctx, test::WorldPair& worlds) {
     const auto race = static_cast<std::uint8_t>(rng.Below(4));
     worlds.Both([&](CGameData* w) {
         for (int p = 0; p < 4; ++p) {
-            w->players[p].race = races[p];
+            w->players[p].race = static_cast<Race>(races[p]);
             w->players[p].team = presence[p];
         }
         Settler& s = w->settlers[c.n];
-        s.art = art;
+        s.art = static_cast<SettlerType>(art);
         s.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(job));
         s.owner = owner;
-        s.race = race;
+        s.race = static_cast<Race>(race);
         s.x = x;
         s.y = y;
         s.target_x = tx;
@@ -1610,7 +1610,7 @@ void CompareWalkSettler(test::Context& ctx, WalkFn candidate, int cases) {
             const Settler& s = worlds.original()->settlers[current.n];
             ctx.Fail(__FILE__, __LINE__,
                      "  case %d (or one of the 63 before it): settler %u art 0x%x job 0x%x paths 0x%x 0x%x", i,
-                     current.n, s.art, s.job, current.paths[0], current.paths[1]);
+                     current.n, Value(s.art), Value(s.job), current.paths[0], current.paths[1]);
             return;
         }
         // A settler that died here keeps a player for later cases.
@@ -1633,7 +1633,7 @@ std::uint32_t __fastcall WrongWalkSettlerShot(CGameData* world, void* edx, std::
 
 // Wrong: ships count disagreements in the low bits.
 std::uint32_t __fastcall WrongWalkSettlerShip(CGameData* world, void* edx, std::uint32_t settler) {
-    const bool ship = TypeOf(world->settlers[settler]) == SettlerType::Ferry &&
+    const bool ship = world->settlers[settler].art == SettlerType::Ferry &&
                       (world->settlers[settler].x != world->settlers[settler].target_x ||
                        world->settlers[settler].y != world->settlers[settler].target_y);
     const std::uint32_t result = CGameData_WalkSettler(world, edx, settler);

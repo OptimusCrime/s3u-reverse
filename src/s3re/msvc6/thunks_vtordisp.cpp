@@ -1160,7 +1160,7 @@ S3RE_HOOK_NAKED(0x0049a420, Menus_CDrawThread_vf16_sub150_thunk, ThunkFn, Origin
 S3RE_THUNK_VTORDISP(Menus_CDrawThread_vf17_sub150_thunk, 4, CallAddress(S3RE_CALL(0x00494210, s3re::game::MenuDrawThread_OnKeyDown)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049a430, Menus_CDrawThread_vf17_sub150_thunk, ThunkFn, Original_Menus_CDrawThread_vf17_sub150_thunk, Menus_CDrawThread_vf17_sub150_thunk);
 // 0x0049a440: sub ecx,dword ptr [ecx-4]; jmp 004941C0
-S3RE_THUNK_VTORDISP(Menus_CDrawThread_vf12_sub150_thunk, 4, CallAddress(S3RE_CALL(0x004941c0, s3re::game::MenuDrawThread_OnMessage10)));  // raw-ok
+S3RE_THUNK_VTORDISP(Menus_CDrawThread_vf12_sub150_thunk, 4, CallAddress(S3RE_CALL(0x004941c0, s3re::game::MenuDrawThread_OnSkipVideoMessage)));  // raw-ok
 S3RE_HOOK_NAKED(0x0049a440, Menus_CDrawThread_vf12_sub150_thunk, ThunkFn, Original_Menus_CDrawThread_vf12_sub150_thunk, Menus_CDrawThread_vf12_sub150_thunk);
 // 0x0049a450: sub ecx,dword ptr [ecx-4]; jmp 00494260
 S3RE_THUNK_VTORDISP(Menus_CDrawThread_vf22_sub150_thunk, 4, CallAddress(S3RE_CALL(0x00494260, s3re::game::MenuDrawThread_OnResultMessage)));  // raw-ok

@@ -188,7 +188,7 @@ own bytes of the frame's command buffer.
   SetSettlerGroup if the group changed); 1 the priest's 8 spells (choose:
   ui_2d29c, DebugLog; mission 67 tests player 0's mission_state bit
   0x1000); 2 UnloadShip 0x16 / 3 command 0x1a (no ExecuteCommands handler)
-  / 4 LoadShip 0x19 for ships on water and type-41 settlers; 5..7
+  for ships on water / 4 LoadAmmunition 0x19 for war machines (type 41); 5..7
   MoveUnitsMode2 0x0e to the group's average position.
 - **Menu 4, building info** (events_building_info.cpp, 0x52fe70..0x532f4f),
   by ui_special_menu: 0/3 garrison buttons of towers/castles

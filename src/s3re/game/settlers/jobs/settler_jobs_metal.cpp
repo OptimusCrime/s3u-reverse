@@ -30,7 +30,6 @@
 
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/settlers/jobs/settler_jobs_test.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "test/callee_stub.h"
 
@@ -101,7 +100,7 @@ JobResult StartFirstRound(SettlerContext& ctx, Job next) {
 void ConsumeInput(SettlerContext& ctx, std::uint32_t slot, std::int32_t good) {
     ctx.world->TakeGoodFromPile(WorkBuilding(ctx).piles[slot]);
     const std::uint32_t goods =
-        good >= 0 ? static_cast<std::uint32_t>(good) : PileAt(ctx.world, WorkBuilding(ctx).piles[slot]).good;
+        good >= 0 ? static_cast<std::uint32_t>(good) : Value(PileAt(ctx.world, WorkBuilding(ctx).piles[slot]).good);
     ctx.world->SubtractPlayerCounter(Owner(ctx), goods, 1);
 }
 
@@ -191,7 +190,7 @@ JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation
     const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
     const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
     const std::uint32_t tick = g_gameTick;
-    ctx.world->map_effects.Spawn_544630(tick, BuildingAt(ctx.world, building).race, variant, building, screenX, screenY,
+    ctx.world->map_effects.Spawn_544630(tick, Value(BuildingAt(ctx.world, building).race), variant, building, screenX, screenY,
                                         x, y);
     return JobResult::Next;
 }
@@ -200,7 +199,7 @@ JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation
 // by 1 for race 1, else by 2.
 JobResult GoldBarDone(SettlerContext& ctx) {
     const std::uint32_t owner = Owner(ctx);
-    AddWrapping(g_playerInfo[owner].stats.points, RaceOf(PlayerAt(ctx.world, owner)) == Race::Egyptian ? 1u : 2u);
+    AddWrapping(g_playerInfo[owner].stats.points, PlayerAt(ctx.world, owner).race == Race::Egyptian ? 1u : 2u);
     ProduceToOutput(ctx, G::Gold);
     if (CanWorkAgain(ctx, true)) {
         ReserveInputs(ctx, true);
@@ -256,7 +255,7 @@ JobResult SettlerDies(SettlerContext& ctx) {
     } else {
         AddWrapping(PlayerAt(ctx.world, owner).civilians_lost, 1);
     }
-    if (TypeOf(ctx.settler) == SettlerType::Thief && ctx.settler.slot != 0) {
+    if (ctx.settler.art == SettlerType::Thief && ctx.settler.slot != 0) {
         ctx.world->DropGoodNear(ctx.settler.slot, 1, ctx.settler.x, ctx.settler.y);
         ctx.world->SubtractPlayerCounter(ctx.settler.owner, ctx.settler.slot, 1);
     }
@@ -273,7 +272,7 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
     std::uint32_t best = 0;
     std::uint32_t bestRank = 0;
     for (std::uint32_t s = BuildingAt(ctx.world, ctx.settler.building).worker; s != 0; s = SettlerAt(ctx.world, s).next) {
-        const std::uint32_t type = SettlerAt(ctx.world, s).art;
+        const std::uint32_t type = Value(SettlerAt(ctx.world, s).art);
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[type];
         std::uint32_t rank = 0;
         if (typeClass == 3) {
@@ -292,7 +291,7 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
         }
     }
     Settler& guard = SettlerAt(ctx.world, best);
-    if ((&g_settlerTypeClass[0])[guard.art] == 2) {
+    if ((&g_settlerTypeClass[0])[Value(guard.art)] == 2) {
         ctx.world->LeaveBuildingSlot(best);
     }
     guard.x = ctx.settler.x;
@@ -385,7 +384,7 @@ JobResult ToolsmithTakeIron(SettlerContext& ctx) {
     const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
     const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
     const std::uint32_t tick = g_gameTick;
-    ctx.world->map_effects.Spawn_5449f0(tick, BuildingAt(ctx.world, building).race, 0, building, screenX, screenY, x,
+    ctx.world->map_effects.Spawn_5449f0(tick, Value(BuildingAt(ctx.world, building).race), 0, building, screenX, screenY, x,
                                         y);
     return JobResult::Next;
 }
@@ -471,9 +470,9 @@ constexpr Workshop kWorkshops[3] = {{G::Stone, Job::CatapultWorkshopPutInput, Jo
                                     {G::Gunpowder, Job::CannonWorkshopPutInput, Job::CannonProduction, 15}};
 constexpr std::uint8_t kUnitsLeftMax = 0xfa;
 constexpr std::uint8_t kStateUnitDone = 0x10;   // + k
-constexpr std::uint8_t kStateOrderDone = 0x20;  // + k
-constexpr std::uint32_t kNotifyOrderDone = 23;
-constexpr std::uint8_t kOrderTilesStep = 6;     // Building::unk36 += 6
+constexpr std::uint8_t kStateAmmunition = 0x20;  // + k
+constexpr std::uint32_t kNotifyAmmunitionDone = 23;
+constexpr std::uint8_t kAmmunitionPerOrder = 6;  // shots
 
 // 0x4f0077 / 0x4f035c / 0x4f05c0 (jobs 0x129, 0x12b, 0x12d): put one unit of
 // the first input that has goods and is still wanted into the machine.
@@ -509,8 +508,8 @@ JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
 
 // 0x4f0229 / 0x4f04cc / 0x4f0730 (jobs 0x137..0x139): once all units are in
 // and the state says what was built: a war machine (a seven-tile unit at the
-// centre of the extra tiles) or an order (Building::unk36 += 6); the owner
-// is told. Then back to putting in (counter 0).
+// centre of the extra tiles) or six shots for one (Building::ammunition); the
+// owner is told. Then back to putting in (counter 0).
 JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
     const Workshop& shop = kWorkshops[k];
     const std::uint32_t number = ctx.settler.building;
@@ -530,10 +529,10 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
                 ctx.world->NotifyLocalPlayer(Owner(ctx), shop.notify, ctx.settler.x, ctx.settler.y);
                 building.workshop.state = 0;
             }
-        } else if (state == kStateOrderDone + k) {
+        } else if (state == kStateAmmunition + k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
-            building.unk36 = static_cast<std::uint8_t>(building.unk36 + kOrderTilesStep);
-            ctx.world->NotifyLocalPlayer(Owner(ctx), kNotifyOrderDone, ctx.settler.x, ctx.settler.y);
+            building.ammunition = static_cast<std::uint8_t>(building.ammunition + kAmmunitionPerOrder);
+            ctx.world->NotifyLocalPlayer(Owner(ctx), kNotifyAmmunitionDone, ctx.settler.x, ctx.settler.y);
             building.workshop.state = 0;
         }
     }
@@ -801,7 +800,7 @@ void CustomizeMetal(CaseSetup& setup, std::uint32_t n) {
         r.worker = length != 0 ? chain[0] : 0;
         for (std::uint32_t k = 0; k < length; ++k) {
             w->settlers[chain[k]].next = k + 1 < length ? chain[k + 1] : 0;
-            w->settlers[chain[k]].art = chainTypes[k];
+            w->settlers[chain[k]].art = static_cast<SettlerType>(chainTypes[k]);
         }
         w->piles[r.pile_ring].amount = ringAmount;
         doorX = r.door_x;
@@ -870,7 +869,7 @@ std::uint32_t __fastcall WrongUpdateSettlersGoldPoints(CGameData* world, void* e
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const layout::Settler& s = world->settlers[n];
         if (s.owner < 20 && s.counter == 0 && s.job == Job::GoldBarDone &&
-            RaceOf(world->players[s.owner]) == Race::Egyptian) {
+            world->players[s.owner].race == Race::Egyptian) {
             ++g_playerInfo[s.owner].stats.points;
         }
     }

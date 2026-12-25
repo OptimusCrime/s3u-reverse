@@ -39,7 +39,6 @@
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "game/typed_fields.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -147,7 +146,7 @@ void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uin
     for (std::uint32_t id = 1; end == 0;) {
         const layout::Building* building = ai::BuildingOf(id, &end);
         const std::uint32_t buildingId = id++;
-        if (building == nullptr || building->buildup != 0 || TypeOf(*building) != BuildingType::Forester) {
+        if (building == nullptr || building->buildup != 0 || building->art != BuildingType::Forester) {
             continue;
         }
         if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(buildingId))) != *area) {
@@ -242,7 +241,7 @@ void SetUpOrderWorld(test::Rng& rng, CGameData* world, NodeLists& lists) {
         }
     }
     for (layout::Player& player : world->players) {
-        player.race = static_cast<std::int32_t>(rng.Chance(1, 2) ? Value(Race::Amazon) : rng.Below(4));
+        player.race = static_cast<Race>(rng.Chance(1, 2) ? Value(Race::Amazon) : rng.Below(4));
     }
     using B = BuildingType;
     constexpr B kTypes[] = {B::Forester, B::Forester, B::SmallTower, B::Apiary, B::Woodcutter};
@@ -252,7 +251,7 @@ void SetUpOrderWorld(test::Rng& rng, CGameData* world, NodeLists& lists) {
         std::memset(&building, 0, sizeof(building));
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(3));
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 1 + rng.Below(255) : 0);
-        building.art = Value(kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))]);
+        building.art = kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))];
         building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap));

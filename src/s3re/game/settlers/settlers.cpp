@@ -77,7 +77,7 @@ std::uint32_t __fastcall CGameData_CanSettlerEnterTile(CGameData* world, void* /
 std::uint32_t __fastcall CGameData_SettlerGroup(CGameData* world, void* /*edx*/,
                                                 std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
-    if (TypeOf(record) == SettlerType::Catapult) {
+    if (record.art == SettlerType::Catapult) {
         return kGroup3;
     }
     const std::int32_t typeClass = Value(ClassOf(record));
@@ -158,7 +158,7 @@ void CompareSettlerGroup(test::Context& ctx, SettlerGroupFn candidate, int cases
         if (ctx.rng().Chance(1, 10)) {
             type = Value(SettlerType::Catapult);
         }
-        worlds.Both([&](CGameData* w) { w->settlers[settler].art = type; });
+        worlds.Both([&](CGameData* w) { w->settlers[settler].art = static_cast<SettlerType>(type); });
         if (ctx.rng().Chance(1, 3)) {
             // Jobs 170..173 (0xaa..0xad), around WalkToOwnArea and SeekOwnArea.
             const auto job = static_cast<std::uint16_t>(Value(SettlerJob::CarrierLeavePile) + ctx.rng().Below(4));
@@ -179,7 +179,7 @@ void CompareSettlerGroup(test::Context& ctx, SettlerGroupFn candidate, int cases
 // Wrong: treats only WalkToOwnArea as the special job.
 std::uint32_t __fastcall WrongSettlerGroup(CGameData* world, void* edx, std::uint32_t settler) {
     const Settler& record = world->settlers[settler];
-    if (TypeOf(record) != SettlerType::Catapult && ClassOf(record) == SettlerClass::Civilian &&
+    if (record.art != SettlerType::Catapult && ClassOf(record) == SettlerClass::Civilian &&
         record.job == SettlerJob::SeekOwnArea) {
         return kGroup1;
     }

@@ -97,7 +97,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings
 S3RE_CODE_CONSTANT std::uintptr_t kByClan = S3RE_CODE(0x00435ab0, GameSettings_ByClan);              // GameSettings::ByClan (AL)
 constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (AL)
 constexpr std::uintptr_t kStartGoods = 0x00412300;          // GameSettings::StartGoods (AL)
-constexpr std::uintptr_t kRequestedRace = 0x0049f540;       // Dirk::CPlayer::RequestedRace (on the settings)
+constexpr std::uintptr_t kPlayerCount = 0x0049f540;       // GameSettings::PlayerCount
 constexpr std::uintptr_t kMapFile = 0x00412340;             // GetMemberDword84 as GameSettings_MapFile (the settings' map file)
 constexpr std::uintptr_t kValueC8 = 0x00436f70;             // GameSettings::ValueC8 (AL)
 S3RE_CODE_CONSTANT std::uintptr_t kRandomRaceAmazons = S3RE_CODE(0x00437450, GameSettings_RandomRaceAmazons);   // GameSettings::RandomRaceAmazons (AL)
@@ -367,7 +367,7 @@ void InstallAddStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, kByClan>(answer);
     stubs.Install<0, kTeamCount>(answer);
     stubs.Install<0, kStartGoods>(answer);
-    stubs.Install<0, kRequestedRace>(answer);
+    stubs.Install<0, kPlayerCount>(answer);
     stubs.Install<1, kMapName>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
         auto* const out = reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(args[0]));
         char name[64];

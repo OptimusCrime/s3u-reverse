@@ -242,7 +242,7 @@ void SetUpRegionMap(test::Context& ctx, test::WorldPair& worlds) {
     }
     for (std::uint32_t player = 0; player < 20; ++player) {
         const auto race = static_cast<std::int32_t>(ctx.rng().Below(5));
-        worlds.Both([&](CGameData* w) { w->players[player].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
     }
     const std::uint32_t owners = ctx.rng().Below(5);
     const std::uint32_t limit = size < 768 ? size : 768;

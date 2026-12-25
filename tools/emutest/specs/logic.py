@@ -1798,7 +1798,7 @@ SPECS += [
          presets=group_store_presets, globals=group_store_globals),
     Spec("CLogicThread_GoodsPriorityPosition", 0x00542d40, "logicthread", [area_number, below(40, 0.1)],
          presets=transport_order_area),
-    Spec("LogicRecord24_Construct_args", 0x005437e0, "thiscall", [anything] * 9),
+    Spec("DrawExtraSprite_Construct_args", 0x005437e0, "thiscall", [anything] * 9),
 ]
 
 
@@ -2211,7 +2211,7 @@ SPECS += [
 
 # --- DrawData::DrawData and its string element constructor (draw_data.cpp, session 55) ---
 # The object is the world (0xc7720 bytes, lazily random). The CRT's `eh vector
-# constructor iterator` 0x61ff7f and LogicRecord24's constructor run as they
+# constructor iterator` 0x61ff7f and DrawExtraSprite's constructor run as they
 # are. ignore_bytes: the allocator byte of the string at +0xc66c0 is an
 # uninitialized local of the original's frame (ours writes 0); the
 # self-test pairs WrongDrawDataConstruct, which differs only in that

@@ -31,7 +31,7 @@
 //   area `area` (Area::settings4, compared as zero-extended bytes with the
 //   whole dword), or 0 when the area number is 0x1000 or more (unsigned),
 //   the area is free (player 0xff) or the good isn't in the list.
-// LogicRecord24::LogicRecord24 (0x005437e0, was LogicRecord24_args): (a1..a9)
+// DrawExtraSprite::DrawExtraSprite (0x005437e0, was LogicRecord24_args): (a1..a9)
 //   thiscall, ret 0x24: the nine dwords of a map-effect draw record in
 //   argument order; EAX = this. Called by MapEffect::MakeDrawRecord 0x544100.
 //   (The default constructor 0x5437b0 is in graphics_helpers.cpp.)
@@ -164,13 +164,13 @@ std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(CLogicThread* self, 
 
 // Purpose: Fills a map-effect draw record (graphic, position, frame and
 // brightness of one visible effect) for the draw thread.
-DrawExtraSprite* __fastcall LogicRecord24_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1,
+DrawExtraSprite* __fastcall DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1,
                                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                        std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                        std::uint32_t a8, std::uint32_t a9) {
     self->x = static_cast<std::int32_t>(a1);
     self->y = static_cast<std::int32_t>(a2);
-    self->unk08 = static_cast<std::int32_t>(a3);
+    self->column = static_cast<std::int32_t>(a3);
     self->row = static_cast<std::int32_t>(a4);
     self->animation = a5;
     self->frame = static_cast<std::int32_t>(a6);
@@ -192,9 +192,9 @@ S3RE_HOOK(0x00542820, CLogicThread_StoreSettlerGroup, decltype(&CLogicThread_Sto
 using ThreadPairFn = decltype(&CLogicThread_GoodsPriorityPosition);
 S3RE_HOOK(0x00542d40, CLogicThread_GoodsPriorityPosition, ThreadPairFn,
           Original_CLogicThread_GoodsPriorityPosition, CLogicThread_GoodsPriorityPosition);
-using Record24Fn = decltype(&LogicRecord24_Construct_args);
-S3RE_HOOK(0x005437e0, LogicRecord24_Construct_args, Record24Fn, Original_LogicRecord24_Construct_args,
-          LogicRecord24_Construct_args);
+using Record24Fn = decltype(&DrawExtraSprite_Construct_args);
+S3RE_HOOK(0x005437e0, DrawExtraSprite_Construct_args, Record24Fn, Original_DrawExtraSprite_Construct_args,
+          DrawExtraSprite_Construct_args);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -477,7 +477,7 @@ S3RE_TEST(CLogicThread_GoodsPriorityPosition_ComparisonDetectsWrongImplementatio
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-S3RE_TEST(LogicRecord24_Construct_args_MatchesOriginal) {
+S3RE_TEST(DrawExtraSprite_Construct_args_MatchesOriginal) {
     for (int i = 0; i < 2000; ++i) {
         DrawExtraSprite a[3], b[3];
         ctx.rng().Fill(a, sizeof(a));
@@ -486,9 +486,9 @@ S3RE_TEST(LogicRecord24_Construct_args_MatchesOriginal) {
         for (std::uint32_t& value : v) {
             value = ctx.rng().Next32();
         }
-        DrawExtraSprite* ra = Original_LogicRecord24_Construct_args(&a[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5],
+        DrawExtraSprite* ra = Original_DrawExtraSprite_Construct_args(&a[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5],
                                                                   v[6], v[7], v[8]);
-        DrawExtraSprite* rb = LogicRecord24_Construct_args(&b[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5], v[6],
+        DrawExtraSprite* rb = DrawExtraSprite_Construct_args(&b[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5], v[6],
                                                          v[7], v[8]);
         if (!S3RE_EXPECT(ra == &a[1] && rb == &b[1]) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
@@ -675,7 +675,7 @@ void PrepareSelection(test::Context& ctx, SelectionWorld& s) {
         const auto y = static_cast<std::uint16_t>(ctx.rng().Below(size));
         s.worlds.Both([&](CGameData* w) {
             w->settlers[n].owner = owner;
-            w->settlers[n].art = art;
+            w->settlers[n].art = static_cast<SettlerType>(art);
             w->settlers[n].x = x;
             w->settlers[n].y = y;
         });

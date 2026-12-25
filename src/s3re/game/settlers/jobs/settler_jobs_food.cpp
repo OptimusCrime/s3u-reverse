@@ -180,7 +180,7 @@ void SpawnWorkEffect(const SettlerContext& ctx, std::uint32_t buildingNumber, st
     const Building& building = BuildingAt(ctx.world, buildingNumber);
     const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
     const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
-    ctx.world->map_effects.Spawn_5449f0(g_gameTick.get(), building.race, variant, buildingNumber, screenX, screenY, x,
+    ctx.world->map_effects.Spawn_5449f0(g_gameTick.get(), Value(building.race), variant, buildingNumber, screenX, screenY, x,
                                         y);
 }
 
@@ -443,13 +443,13 @@ JobResult MillerGrind(SettlerContext& ctx) {
     Switch(ctx, Job::MillerWork, 162);
     const std::uint32_t screenY = world->TileScreenY(x, y);
     const std::uint32_t screenX = world->TileScreenX(x, y);
-    world->map_effects.Spawn_544dc0(g_gameTick.get(), building.race, number, screenX, screenY, x, y);
+    world->map_effects.Spawn_544dc0(g_gameTick.get(), Value(building.race), number, screenX, screenY, x, y);
     const std::int32_t* const table = g_table658adc.get();
-    const std::uint32_t first = static_cast<std::uint32_t>(table[building.race]);
+    const std::uint32_t first = static_cast<std::uint32_t>(table[Value(building.race)]);
     world->AddTimer(4, first, number, 2, 0xff, 0, 0, 0, 0, 0);
     // Reads past the first four entries into the second table (race + 4), as the original.
     const std::uint32_t second =
-        static_cast<std::uint32_t>(table[building.race + 4] + table[building.race] - 1);
+        static_cast<std::uint32_t>(table[Value(building.race) + 4] + table[Value(building.race)] - 1);
     world->AddTimer(4, second, number, 0, 0xfffffffdu, 0, 0, 0, 0, 0);
     return JobResult::Next;
 }
@@ -591,7 +591,7 @@ JobResult FarmerSearch(SettlerContext& ctx) {
     }
     ctx.settler.counter = 1;
     ctx.settler.next = 0;
-    if (world->CanSettlerEnterTile(x, y, ctx.settler.owner, ctx.settler.art) == 0) {
+    if (world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art)) == 0) {
         return JobResult::Next;
     }
     OccupyTile(ctx);

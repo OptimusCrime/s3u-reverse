@@ -55,7 +55,7 @@ Readable code must still lead back to the binary:
   `Race`, ...), named flag constants for bits (`layout::kTileBlocked`,
   `layout::kPathWaiting`, FindPath's `kPathWait`/`kPathSwap`),
   `constexpr` constants for limits and tunables (`kMaxPlayers = 20`).
-  Write `TypeOf(building) == BuildingType::Woodcutter`, not
+  Write `building.art == BuildingType::Woodcutter`, not
   `building.art == 2`.
 - Enums are `enum class Name : std::uint8_t` (or the field's width), so a
   struct field can use the enum type without changing the layout
@@ -93,24 +93,21 @@ Readable code must still lead back to the binary:
   32 bits).
 - Evidence and confidence for every enumerator: `re/enums.md`.
 
-### Typed fields (decided 2026-11-22, pilot)
+### Typed fields (decided 2026-11-22, finished 2026-12-25)
 
-The record fields in `layout.h` stay plain integers for now; converted
-code reads and writes them through the accessors of
-`game/typed_fields.h`: `TypeOf(settler)`, `TypeOf(building)`, `GoodOf(pile)`, `RaceOf(...)`,
-`ClassOf(type or settler)`. Changing the field types now would have
-touched about 30 files at once (188 uses of `.job`, 328 of `.art`), and
-every `layout.h` change makes `run.py --changed` select every spec. Once
-all files that use a field are converted, the field takes the enum type
-(same size, the `static_assert`s keep holding) and its accessors go.
-Fields that are indexes (`settler_lists[settler.art]`) or that are passed
-to original functions stay raw (`settler.art`, or `Value(type)`).
+The category fields of `layout.h` have their enum types: `settler.art`
+(`SettlerType`), `settler.job`, `building.art`, `pile.good`, `pile.art`
+(`PileKind`), `player.race`. Compare and assign the enum directly
+(`building.art == BuildingType::Woodcutter`, `settler.job = Job::New`).
 
-Done so far: `Settler::job` is a `SettlerJob` (session 51; `JobOf` /
-`SetJob` are gone: write `settler.job == Job::UnitIdle`,
-`settler.job = Job::New`; `Value(settler.job)` where the original passes
-or compares the whole word, `static_cast<SettlerJob>(word)` where a word
-from elsewhere becomes a job).
+- `Value(settler.art)` where the original uses the number: a table index,
+  an argument of an original function, a comparison with a dword.
+- `Truncated<Good>(good)` (`game/enums/value.h`) where a wider number goes
+  into a category field and the original stores only its low byte.
+- `Settler::race` and `Building::race` are one byte, `Race` is an int32
+  (as in `Player`): their type `RaceByte` reads as a `Race` and is set
+  from one.
+- `ClassOf(type or settler)` (`game/typed_fields.h`) looks up the class.
 
 ## 4. Decimal by default, hex where it carries meaning
 
@@ -199,7 +196,7 @@ switch (b.art) {
 after:
 
 ```cpp
-switch (TypeOf(building)) {
+switch (building.art) {
 case B::Sawmill: Production(world, n, S::Sawmiller, {{G::Log, kFull, 0, 18}}); break;
 // Mines: three foods, each asked for until 2 or 4 units are there.
 case B::CoalMine:

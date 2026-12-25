@@ -198,14 +198,14 @@ void CentrumCheckAgent::Run() {
         }
         using B = BuildingType;
         switch (building->art) {
-        case Value(B::Woodcutter): CheckCutter(building, id, true, at); break;
-        case Value(B::Stonecutter): CheckCutter(building, id, false, at); break;
-        case Value(B::Forester):
+        case B::Woodcutter: CheckCutter(building, id, true, at); break;
+        case B::Stonecutter: CheckCutter(building, id, false, at); break;
+        case B::Forester:
             if (++forester_steps > kSlowCheckSteps) {
                 forester_steps = 0;
             }
             break;
-        case Value(B::Waterworks): {
+        case B::Waterworks: {
             if (++waterworks_steps <= kSlowCheckSteps) {
                 break;
             }
@@ -215,11 +215,11 @@ void CentrumCheckAgent::Run() {
             }
             break;
         }
-        case Value(B::CoalMine):
-        case Value(B::GoldMine):
-        case Value(B::IronMine):
-        case Value(B::SulfurMine):
-        case Value(B::GemMine): {
+        case B::CoalMine:
+        case B::GoldMine:
+        case B::IronMine:
+        case B::SulfurMine:
+        case B::GemMine: {
             const std::uint32_t building16 = id;
             const auto percent = static_cast<std::int32_t>(
                 S3RE_CALL(kMineSuccessPercent, AI_MineSuccessPercent)(ai::LowWord(building16)));
@@ -343,7 +343,7 @@ void CompareCentrum(test::Context& ctx, CentrumRunFn candidate, int cases) {
             layout::Building& record = world->buildings[b];
             rng.Fill(&record, sizeof(record));
             record.owner = static_cast<std::uint8_t>(rng.Chance(4, 5) ? player : rng.Below(3));
-            record.art = types[rng.Below(sizeof(types))];
+            record.art = static_cast<BuildingType>(types[rng.Below(sizeof(types))]);
             record.x = static_cast<std::uint16_t>(rng.Below(60));
             record.y = static_cast<std::uint16_t>(rng.Below(60));
             record.worker = static_cast<std::uint16_t>(rng.Chance(1, 6) ? 0 : 1 + rng.Below(100));
@@ -398,14 +398,14 @@ void __fastcall WrongCentrum(ai::CentrumCheckAgent* self, void* edx) {
     std::vector<std::uint8_t> types;
     for (std::uint32_t id = 1; id <= g_aiWorld.get()->building_high_water; ++id) {
         layout::Building& building = g_aiWorld.get()->buildings[id];
-        types.push_back(building.art);
-        if (building.art == Value(BuildingType::GemMine)) {
-            building.art = Value(BuildingType::Sawmill);  // (one kind of mine is skipped)
+        types.push_back(Value(building.art));
+        if (building.art == BuildingType::GemMine) {
+            building.art = BuildingType::Sawmill;  // (one kind of mine is skipped)
         }
     }
     CCentrumCheckAgent_Run(self, edx);
     for (std::uint32_t id = 1; id <= g_aiWorld.get()->building_high_water; ++id) {
-        g_aiWorld.get()->buildings[id].art = types[id - 1];
+        g_aiWorld.get()->buildings[id].art = Truncated<BuildingType>(types[id - 1]);
     }
 }
 

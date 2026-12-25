@@ -142,7 +142,7 @@ void CastSpell(Run& run);              // 0x15
 void UnloadShip(Run& run);             // 0x16
 void SetHarbourDock(Run& run);         // 0x17
 void PromoteSoldiers(Run& run);        // 0x18
-void LoadShip(Run& run);               // 0x19
+void LoadAmmunition(Run& run);         // 0x19
 void HoldPosition(Run& run);           // 0x1b
 void SetStorehouseGoods(Run& run);     // 0x1c
 void RevealMap(Run& run);              // 0xf1

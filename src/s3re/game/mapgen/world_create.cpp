@@ -54,7 +54,9 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/enums/objects.h"
 #include "game/enums/resources.h"
+#include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
@@ -926,23 +928,73 @@ struct ObjectRule {
 // ScatterObjects calls, in the original's order (required terrain, object,
 // density, block mode, extra).
 constexpr ObjectRule kObjectsBeforeGroups[] = {
-    {0x10, 0x01, 1, 2, 1},   {0x10, 0x02, 1, 0, 0},   {0x10, 0x03, 1, 0, 0},   {0x10, 0x04, 1, 0, 0},
-    {0x10, 0x05, 1, 0, 0},   {0x10, 0x06, 1, 0, 0},   {0x10, 0x07, 1, 0, 0},   {0x10, 0x08, 1, 0, 0},
-    {0x10, 0x09, 1, 0, 0},   {0x10, 0x0a, 1, 0, 0},   {0x10, 0x0b, 1, 0, 0},   {0x10, 0x0c, 1, 0, 0},
-    {0x10, 0x0d, 1, 2, 0},   {0x10, 0x0e, 1, 2, 0},   {0x10, 0x0f, 1, 2, 0},   {0x10, 0x10, 1, 2, 0},
-    {0x10, 0x11, 1, 2, 0},   {0x10, 0x12, 1, 2, 0},   {0x10, 0x13, 1, 2, 0},   {0x10, 0x14, 1, 2, 0},
-    {0x30, 0x1d, 5, 2, 0},   {0x30, 0x1e, 5, 2, 0},   {0x30, 0x1f, 5, 0, 0},   {0x30, 0x20, 5, 2, 0},
-    {0x30, 0x21, 5, 2, 0},   {0x10, 0x22, 1, 2, 1},   {0x10, 0x15, 1, 0, 0},   {0x10, 0x16, 1, 0, 0},
-    {0x10, 0x17, 1, 0, 0},   {0x10, 0x18, 1, 0, 0},   {0x10, 0x19, 1, 0, 0},   {0x10, 0x1a, 1, 0, 0},
-    {0x10, 0x1b, 1, 0, 0},   {0x10, 0x1c, 1, 0, 0},   {0x10, 0x23, 1, 0, 0},   {0x10, 0x24, 1, 0, 0},
-    {0x10, 0x25, 1, 0, 0},   {0x10, 0x26, 1, 0, 0},   {0x10, 0x27, 1, 0, 0},   {0x10, 0x28, 1, 0, 0},
-    {0x10, 0x29, 1, 0, 0},   {0x10, 0x2a, 1, 0, 0},   {0x40, 0x2b, 3, 1, 2},   {0x40, 0x2c, 3, 1, 2},
-    {0x40, 0x2d, 6, 1, 1},   {0x40, 0x2e, 6, 1, 1},   {0x40, 0x2f, 6, 1, 1},   {0x40, 0x30, 6, 0, 0},
-    {0x40, 0x31, 3, 0, 0},   {0x10, 0x32, 1, 0, 0},   {0x10, 0x33, 1, 0, 0},   {0x10, 0x34, 1, 0, 0},
-    {0x10, 0x35, 1, 0, 0},   {0x10, 0x36, 1, 0, 0},   {0x10, 0x37, 1, 0, 0},   {0x10, 0x38, 1, 0, 0},
-    {0x10, 0x39, 1, 0, 0},   {0x10, 0x3a, 1, 0, 0},   {0x10, 0x3b, 1, 0, 0},   {0x10, 0x3c, 1, 0, 0},
-    {0x10, 0x3d, 1, 0, 0},   {0x50, 0x3e, 150, 0, 0}, {0x50, 0x3f, 150, 0, 0}, {0x50, 0x40, 150, 0, 0},
-    {0x50, 0x41, 150, 0, 0}, {0x50, 0x42, 150, 0, 0}, {0x50, 0x43, 150, 0, 0},
+    {kTerrainGrass, kObjectFirstBigStone, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstBigStone + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBigStone + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBigStone + 3, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBigStone + 4, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBigStone + 5, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBigStone + 6, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBigStone + 7, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstMediumStone, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstMediumStone + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstMediumStone + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstMediumStone + 3, 1, 0, 0},
+    {kTerrainGrass, 0x0d, 1, 2, 0},
+    {kTerrainGrass, 0x0e, 1, 2, 0},
+    {kTerrainGrass, 0x0f, 1, 2, 0},
+    {kTerrainGrass, 0x10, 1, 2, 0},
+    {kTerrainGrass, 0x11, 1, 2, 0},
+    {kTerrainGrass, 0x12, 1, 2, 0},
+    {kTerrainGrass, 0x13, 1, 2, 0},
+    {kTerrainGrass, 0x14, 1, 2, 0},
+    {kTerrainShore, kObjectFirstWreck, 5, 2, 0},
+    {kTerrainShore, kObjectFirstWreck + 1, 5, 2, 0},
+    {kTerrainShore, kObjectFirstWreck + 2, 5, 0, 0},
+    {kTerrainShore, kObjectFirstWreck + 3, 5, 2, 0},
+    {kTerrainShore, kObjectFirstWreck + 4, 5, 2, 0},
+    {kTerrainGrass, kObjectGrave, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstSmallStone, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallStone + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallStone + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallStone + 3, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallStone + 4, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallStone + 5, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallStone + 6, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallStone + 7, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallPlant, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallPlant + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallPlant + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstToadstool, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstToadstool + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstToadstool + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstTreeStump, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstTreeStump + 1, 1, 0, 0},
+    {kTerrainClassDesert, kObjectFirstDeadTree, 3, 1, 2},
+    {kTerrainClassDesert, kObjectFirstDeadTree + 1, 3, 1, 2},
+    {kTerrainClassDesert, kObjectFirstCactus, 6, 1, 1},
+    {kTerrainClassDesert, kObjectFirstCactus + 1, 6, 1, 1},
+    {kTerrainClassDesert, kObjectFirstCactus + 2, 6, 1, 1},
+    {kTerrainClassDesert, kObjectFirstCactus + 3, 6, 0, 0},
+    {kTerrainClassDesert, kObjectSkeleton, 3, 0, 0},
+    {kTerrainGrass, kObjectFirstFlower, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstFlower + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstFlower + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallBush, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallBush + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallBush + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstSmallBush + 3, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBush, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBush + 1, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBush + 2, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBush + 3, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstBush + 4, 1, 0, 0},
+    {kTerrainClassSwamp, kObjectFirstReed, 150, 0, 0},
+    {kTerrainClassSwamp, kObjectFirstReed + 1, 150, 0, 0},
+    {kTerrainClassSwamp, kObjectFirstReed + 2, 150, 0, 0},
+    {kTerrainClassSwamp, kObjectFirstReed + 3, 150, 0, 0},
+    {kTerrainClassSwamp, kObjectFirstReed + 4, 150, 0, 0},
+    {kTerrainClassSwamp, kObjectFirstReed + 5, 150, 0, 0},
 };
 
 struct GroupRule {
@@ -958,7 +1010,7 @@ struct GroupRule {
 // neighbours, objects low..high, ...): forests of each tree kind
 // (Tile::object 0x44..0x51, game/enums/objects.h; the kind 0x4e/0x4f on
 // terrain 0x40) and stone fields (0x73..0x7e). Data tables: the values stay
-// as the original's (objects 0x01..0x43 of kObjectsBeforeGroups have no names yet).
+// as the original's.
 constexpr GroupRule kGroups[] = {
     {0x10, 0x44, 0x45, 11, 1, 2}, {0x10, 0x46, 0x47, 11, 1, 2}, {0x10, 0x48, 0x49, 11, 1, 2},
     {0x10, 0x4a, 0x4b, 11, 1, 2}, {0x10, 0x4c, 0x4d, 11, 1, 2}, {0x40, 0x4e, 0x4f, 11, 1, 2},

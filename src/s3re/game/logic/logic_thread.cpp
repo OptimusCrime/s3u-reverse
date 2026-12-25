@@ -121,9 +121,8 @@ void LogX87ControlWord(bool first) {
 }  // namespace
 
 // (the hooked function adds the tooling around the step, CLogicThread_Step_Impl)
-std::uint32_t CLogicThread::Step() {
+void CLogicThread::Step() {
     S3RE_CALL_TOOLED(0x0053db30, Hooked_CLogicThread_Step, StepFn)(this, nullptr);
-    return 0;
 }
 
 void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {

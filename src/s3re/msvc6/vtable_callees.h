@@ -336,8 +336,8 @@ std::uint32_t __fastcall DirectX_CGameThread_Main(s3re::game::framework::CGameTh
 void __fastcall CDrawThread_OnExit(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c670 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall Win32_CThread_Execute(s3re::game::framework::CThread* self, void*);  // 0x60e2d0 game/framework/win32_thread_execute.cpp
 void __fastcall Win32_CThread_HandleUnhandledException(s3re::game::framework::CThread* self, void*, std::uint32_t kind, void* exception);  // 0x60e5e0 game/framework/win32_unhandled.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_Step(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
-std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(s3re::game::framework::CGameDrawThread* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
+void __fastcall DirectX_CGameDrawThread_Step(s3re::game::framework::CGameDrawThread* self, void*);  // 0x5b66a0 game/framework/directx_draw_thread.cpp
+void __fastcall DirectX_CGameDrawThread_OnActivate(s3re::game::framework::CGameDrawThread* self, void*, std::uint32_t active);  // 0x5b6710 game/framework/directx_draw_thread.cpp
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(s3re::game::framework::CGameDrawThread* self, void*, void* window);  // 0x5b65c0 game/framework/directx_draw_thread.cpp
 s3re::game::framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c6a0 game/graphics/draw_thread_steps.cpp
 std::uint32_t __fastcall CDrawThread_Draw(s3re::game::gfx::CDrawThread* self, void*, std::uint32_t fullRedraw);  // 0x42c710 game/graphics/draw_thread_steps.cpp
@@ -391,8 +391,8 @@ std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainW
 s3re::game::menus::CNetThread* __fastcall MenuCNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x45f030 game/net/net_small.cpp
 void __fastcall MenuCNetThread_OnStart(s3re::game::menus::CNetThread* self, void*);  // 0x45f380 game/net/menu_net_thread.cpp
 void __fastcall MenuCNetThread_OnExit(s3re::game::menus::CNetThread* self, void*);  // 0x45f4a0 game/net/net_small.cpp
-std::uint32_t __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
-std::uint32_t __fastcall DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
+void __fastcall MenuCNetThread_Step(s3re::game::menus::CNetThread* self, void*);  // 0x45f4c0 game/net/menu_net_thread_step.cpp
+void __fastcall DirectX_CGameThread_OnActivate(s3re::game::framework::CGameThread* self, void*, std::uint32_t active);  // 0x5b6520 game/framework/directx_draw_thread.cpp
 std::uint32_t __stdcall Menu_SameWaitable(s3re::game::framework::CWin32Waitable* const* a, s3re::game::framework::CWin32Waitable* const* b);  // 0x4628d0 game/net/net_small.cpp
 std::uint32_t __fastcall Menu_VectorGrowZeroed(s3re::watcom::PtrVector* vector, void*, std::int32_t n);  // 0x463960 game/net/net_small.cpp
 void __cdecl CMessageQueue_vf02();  // 0x41abd0 game/framework/framework_constant_slots.cpp
@@ -406,11 +406,11 @@ void __fastcall DirectX_CGameThread_OnExit(s3re::game::framework::CGameThread* s
 s3re::game::net::NetThread* __fastcall CNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x46a390 game/net/net_small.cpp
 void __fastcall CNetThread_OnStart(s3re::game::net::NetThread* self, void*);  // 0x46a710 game/net/net_thread_on_start.cpp
 void __fastcall CNetThread_OnExit(s3re::game::net::NetThread* self, void*);  // 0x46ab00 game/net/net_small.cpp
-std::uint32_t __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void*);  // 0x46ab50 game/net/net_thread_step.cpp
+void __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void*);  // 0x46ab50 game/net/net_thread_step.cpp
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x46f610 game/net/net_small.cpp
 void __cdecl CNetBounceThread_OnStart();  // 0x46f6a0 game/framework/forwarding_thunks.cpp
 void __fastcall CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, void*);  // 0x46f6b0 game/net/net_small.cpp
-std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
+void __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* thread, void*);  // 0x46f6f0 game/net/net_bounce_thread.cpp
 s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t code);  // 0x5bd060 game/framework/directx_netsession_game.cpp
 s3re::game::framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* data);  // 0x470d50 game/net/net_session_small.cpp

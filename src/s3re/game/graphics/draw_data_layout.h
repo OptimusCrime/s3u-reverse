@@ -8,6 +8,7 @@
 // reads are named; meanings without evidence are left as unkXXX with how
 // they are used.
 
+#include "game/enums/races.h"
 #include "game/logic/message_line.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -109,11 +110,11 @@ constexpr std::size_t kDrawMessageLines = 20;
 
 // One extra sprite of the draw data (+0xc690c, drawn by the frame drawer
 // 0x4b26c0 after the cells; probably flying objects and effects). The logic
-// makes it from a map effect (constructors LogicRecord24 0x5437b0 and
+// makes it from a map effect (constructors DrawExtraSprite 0x5437b0 and
 // 0x5437e0, MapEffect::MakeDrawRecord 0x544100).
 struct DrawExtraSprite {
     std::int32_t x, y;            // +0x00 map pixel position (minus the view position)
-    std::int32_t unk08;
+    std::int32_t column;          // +0x08 the map column (MakeDrawRecord 0x544100 stores the tile x; no reader)
     std::int32_t row;             // +0x0c the draw queue row (minus origin_row, doubled)
     std::uint32_t animation;      // +0x10 animation id (-1: none)
     std::int32_t frame;           // +0x14
@@ -146,7 +147,7 @@ struct DrawDataView {
     std::int32_t unk044;          // +0x044 set to 1 with +0x3c/+0x40 on a full redraw
     std::uint32_t clock;          // +0x048 the animation clock (cycling animations are phased by it)
     const std::uint16_t* minimap; // +0x04c the minimap pixels (g_minimapWidth squared)
-    const std::int32_t* race_table;  // +0x050 copied to drawer +0x204 (Render::Entry204's table)
+    const Race* race_table;          // +0x050 copied to drawer +0x204 (Render::Entry204's table)
     std::int32_t unk054;          // +0x054 CLogicThread +0x68 (PrepareDrawData)
     std::int32_t unk058;          // +0x058 CLogicThread +0x6c
     std::int32_t sound_level;     // +0x05c -1: no settler sounds; else a settler's work sound plays when its

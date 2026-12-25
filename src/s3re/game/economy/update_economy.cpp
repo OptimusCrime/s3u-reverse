@@ -349,7 +349,7 @@ constexpr std::uint32_t kEndClearList = 0x80000003u;
 
 const std::uint32_t* SiteTileList(const Building& site) {
     const std::uint32_t* entry =
-        g_buildingLayouts[std::uint32_t{site.race} * kBuildingTypeCount + std::uint32_t{site.art}];
+        g_buildingLayouts[std::uint32_t{Value(site.race)} * kBuildingTypeCount + std::uint32_t{Value(site.art)}];
     const std::uint32_t* p = entry + 1;
     if (entry[0] != kEndFirstList) {
         std::uint32_t value;
@@ -428,14 +428,14 @@ void UpdateConstructionSite(CGameData* world, std::uint32_t n) {
     const std::uint32_t material = std::uint32_t{PileAt(world, site.piles[1]).amount} +
                                    std::uint32_t{PileAt(world, site.piles[0]).amount};
     if (((site.request_flags & kRequestForceBuilders) != 0 || playerCounter(kBuildersCounter) == 0) &&
-        material != 0 && (site.buildup >= kSiteLevelled || (site.work_x < 40 && site.site.workers_at_work != 0)) &&
+        material != 0 && (site.buildup >= kSiteLevelled || (site.work_x < 40 && site.site.diggers_at_work != 0)) &&
         wantsInputs()) {
         RequestSiteWorkers(world, n, &Building::builder_slots, &SiteBuilders, SettlerType::Builder);
     }
     if (site.buildup == kSiteLevelled) {
         FinishLevelling(world, site);
     }
-    if ((site.site.workers_at_work != 0 || site.buildup >= kSiteLevelled) && wantsInputs()) {
+    if ((site.site.diggers_at_work != 0 || site.buildup >= kSiteLevelled) && wantsInputs()) {
         RequestMaterial(world, n, 0, site.site.boards_missing, Good::Board, kBoardsCounter, kRequestForceBoards,
                         kConsumerSiteBoards);
         RequestMaterial(world, n, 1, site.site.stones_missing, Good::Stone, kStonesCounter, kRequestForceStones,
@@ -508,7 +508,7 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
     static constexpr BuildingType kMilitaryTypes[] = {BuildingType::SmallTower, BuildingType::LargeTower,
                                                       BuildingType::Castle};
     for (std::uint32_t k = 0; k < 3; ++k) {
-        if (TypeOf(building) == kMilitaryTypes[k] &&
+        if (building.art == kMilitaryTypes[k] &&
             std::uint32_t{building.hit_points} != static_cast<std::uint32_t>(g_militaryHitPoints[k])) {
             ++building.hit_points;
         }
@@ -763,11 +763,11 @@ void TradeWantedSlots(CGameData* world, Building& building, std::uint32_t (&want
     std::uint32_t pileNumber = building.pile_ring;
     for (std::uint32_t k = 0; k < kRingPiles; ++k) {
         const Pile& pile = PileAt(world, pileNumber);
-        if (GoodOf(pile) == Good::Empty) {
+        if (pile.good == Good::Empty) {
             ++freePiles;
         } else if (static_cast<std::int32_t>((std::uint32_t{pile.leaving} >> 4) + std::uint32_t{pile.amount}) <
                    static_cast<std::int32_t>(kPileCapacity)) {
-            wanted[pile.good] = 1;
+            wanted[Value(pile.good)] = 1;
         }
         pileNumber = pile.next;
     }
@@ -880,7 +880,7 @@ void UpdateOffering(CGameData* world, std::uint32_t n, Good drink, bool twice) {
         return;
     }
     world->TakeGoodFromPile(temple.piles[0]);
-    world->SubtractPlayerCounter(temple.owner, PileAt(world, temple.piles[0]).good, 1u);
+    world->SubtractPlayerCounter(temple.owner, Value(PileAt(world, temple.piles[0]).good), 1u);
     const int offerings = twice ? 2 : 1;
     for (int k = 0; k < offerings; ++k) {
         PlayerAt(world, temple.owner).mana += static_cast<std::int32_t>(g_ruleNumbers.get().mana_per_offering);
@@ -938,7 +938,7 @@ void UpdateFinishedBuilding(CGameData* world, std::uint32_t n) {
     using G = Good;
     constexpr std::uint32_t kFull = kPileCapacity;
     const Building& building = BuildingAt(world, n);
-    switch (TypeOf(building)) {
+    switch (building.art) {
     case B::Woodcutter: Production(world, n, S::Woodcutter, {}); break;
     case B::Stonecutter: Production(world, n, S::Stonecutter, {}); break;
     case B::Sawmill: Production(world, n, S::Sawmiller, {{G::Log, kFull, 0, 18}}); break;
@@ -1070,7 +1070,7 @@ bool MarksPresence(SettlerType type) {
 void MarkMilitaryPresence(CGameData* world, std::uint32_t phase) {
     for (std::uint32_t n = phase; n <= world->settler_high_water; n += 16) {
         const Settler& settler = SettlerAt(world, n);
-        if (settler.owner == kFree || !MarksPresence(TypeOf(settler))) {
+        if (settler.owner == kFree || !MarksPresence(settler.art)) {
             continue;
         }
         if (world->IsOnMap(settler.x, settler.y) != 0) {
@@ -1117,7 +1117,7 @@ bool IsConsumerBuilding(CGameData* world, std::uint32_t q, std::uint32_t buildin
     if (buildingType == Value(BuildingType::None)) {
         return building.buildup != 0;
     }
-    return building.buildup == 0 && std::uint32_t{building.art} == buildingType;
+    return building.buildup == 0 && std::uint32_t{Value(building.art)} == buildingType;
 }
 
 constexpr std::uint32_t kAnyConsumer = 0xffffffffu;  // no consumer slot chosen: every building
@@ -1179,7 +1179,7 @@ std::uint32_t BestSource(CGameData* world, const Area& area, std::uint32_t good,
             continue;
         }
         std::uint32_t d = Distance(world, b.x, b.y, pile.x, pile.y);
-        if (KindOf(pile) != PileKind::Output) {  // output piles: by distance only
+        if (pile.art != PileKind::Output) {  // output piles: by distance only
             d = 2 * (d + 5 * std::uint32_t{pile.amount}) - 10 * (std::uint32_t{pile.leaving} + 1);
         }
         if (d < nearest) {
@@ -1227,7 +1227,7 @@ void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std:
     carrier.job = SettlerJob::CarrierWalkToPile;
     carrier.counter = 0;
     carrier.building = static_cast<std::uint16_t>(target);
-    carrier.good = static_cast<std::uint8_t>(good);
+    carrier.good = Truncated<Good>(good);
     Building& building = BuildingAt(world, target);
     if (building.buildup != 0) {
         if (good == Value(Good::Board)) {
@@ -1238,7 +1238,7 @@ void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std:
         return;
     }
     for (std::uint32_t slot = 0; slot < 3; ++slot) {
-        if (good == PileAt(world, building.piles[slot]).good) {
+        if (good == Value(PileAt(world, building.piles[slot]).good)) {
             world->PileIncAmountComing(building.piles[slot]);
             return;
         }
@@ -1344,7 +1344,7 @@ void DistributeAreaGoods(CGameData* world) {
                 world->FetchGoodsToTradeBuilding(a, building, good);
             }
         }
-        ranks = PriorityRanks(RaceOf(PlayerAt(world, area.player)), ranks);
+        ranks = PriorityRanks(PlayerAt(world, area.player).race, ranks);
         for (std::uint32_t rank = 1; rank <= ranks; ++rank) {
             std::uint32_t good = 1;
             while (area.settings4[good] != rank) {
@@ -1474,7 +1474,7 @@ void InstallEconomyStubs(test::CalleeStubs& stubs) {
     stubs.Install<1, kTakeGoodFromPile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
         const std::uint32_t h = Mix(static_cast<std::uint32_t>(kTakeGoodFromPile), args);
         if ((h & 1) != 0) {
-            PileAt(w, args[0] & 0xffff).good = static_cast<std::uint8_t>((h >> 8) % 36);
+            PileAt(w, args[0] & 0xffff).good = Truncated<Good>((h >> 8) % 36);
         }
         return 0u;
     });
@@ -1510,7 +1510,7 @@ public:
         const auto coming = static_cast<std::uint8_t>(rng().Chance(9, 10) ? rng().Below(9u - amount) : rng().Below(9));
         Both([&](CGameData* w) {
             layout::Pile& p = *(w->piles + n);
-            p.good = g;
+            p.good = static_cast<Good>(g);
             p.amount = amount;
             p.leaving = leaving;
             p.coming = coming;
@@ -1567,8 +1567,8 @@ public:
             b.owner = owner;
             b.x = x;
             b.y = y;
-            b.art = art;
-            b.race = race;
+            b.art = static_cast<BuildingType>(art);
+            b.race = static_cast<Race>(race);
             b.door_x = dx;
             b.door_y = dy;
             b.buildup = buildup;
@@ -1636,7 +1636,7 @@ public:
                 const auto type = static_cast<std::uint8_t>(rng().Chance(17, 20) ? kSoldiers[rng().Below(9)] : rng().Below(0x30));
                 const std::uint16_t next = k + 1 < members.size() ? members[k + 1] : 0;
                 Both([&](CGameData* w) {
-                    (w->settlers + members[k])->art = type;
+                    (w->settlers + members[k])->art = static_cast<SettlerType>(type);
                     (w->settlers + members[k])->next = next;
                 });
             }
@@ -1717,7 +1717,7 @@ public:
                     layout::Pile& p = *(w->piles + members[k]);
                     p.x = px;
                     p.y = 200;
-                    p.art = art;
+                    p.art = static_cast<PileKind>(art);
                 });
             }
             for (std::uint32_t k = 0; k < count; ++k) {
@@ -1798,7 +1798,7 @@ public:
             Both([&](CGameData* w) { w->area_high_water = areas; });
             for (std::uint32_t p = 0; p < 20; ++p) {
                 const auto race = static_cast<std::int32_t>(p == 19 && rng().Chance(1, 2) ? 4 + rng().Below(4) : rng().Below(4));
-                Both([&](CGameData* w) { w->players[p].race = race; });
+                Both([&](CGameData* w) { w->players[p].race = static_cast<Race>(race); });
             }
             bool firstUsed = true;
             for (std::uint32_t a = 1; a <= areas; ++a) {
@@ -1819,10 +1819,10 @@ public:
                     b.x = 200;
                     b.y = 200;
                     b.buildup = buildup;
-                    b.art = art;
+                    b.art = static_cast<BuildingType>(art);
                     for (std::uint32_t k = 0; k < 3; ++k) {
                         b.piles[k] = static_cast<std::uint16_t>(3000 + n * 3 + k);
-                        (w->piles + b.piles[k])->good = goods[k];
+                        (w->piles + b.piles[k])->good = static_cast<Good>(goods[k]);
                     }
                 });
             }
@@ -1843,7 +1843,7 @@ public:
                 Both([&](CGameData* w) {
                     layout::Settler& s = *(w->settlers + n);
                     s.owner = owner;
-                    s.art = art;
+                    s.art = static_cast<SettlerType>(art);
                     s.x = x;
                     s.y = y;
                 });

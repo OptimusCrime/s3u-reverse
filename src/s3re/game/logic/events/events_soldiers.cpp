@@ -18,7 +18,7 @@
 //   page 2  (ferries) UnloadShip (0x16) for each ferry of the group on
 //           water (terrain 5 or 6).
 //   page 3  (trade ships) command 0x1a for each trade ship on water.
-//   page 4  (type 41) LoadShip (0x19) for each settler of the type.
+//   page 4  (war machines, type 41) LoadAmmunition (0x19) for each settler of the type.
 //   pages 5..7 (pioneers, types 22 and 23) the group (sent first when it
 //           changed) gets MoveUnitsMode2 (0x0e) to its own average position.
 // Commands are sent only while g_gameOutcome != 0, as in the original.
@@ -34,7 +34,6 @@
 #include "game/globals.h"
 #include "game/settlers/settler_groups.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 
 namespace s3re::game::events {
 
@@ -48,7 +47,7 @@ constexpr std::int32_t kPageGroup = 0;
 constexpr std::int32_t kPageMage = 1;
 constexpr std::int32_t kPageFerries = 2;
 constexpr std::int32_t kPageTradeShips = 3;
-constexpr std::int32_t kPageType41 = 4;
+constexpr std::int32_t kPageWarMachines = 4;
 constexpr std::int32_t kPagePioneers = 5;
 constexpr std::int32_t kPageType22 = 6;
 constexpr std::int32_t kPageType23 = 7;
@@ -165,7 +164,7 @@ void SpellButtons(Run& run) {
             RefreshUi(run);
             S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kSpellChosenLog, run.world()->ui_2d29c);
         } else {
-            const std::int32_t race = player.race;
+            const std::int32_t race = Value(player.race);
             if (race >= 0 && race < kRaces) {
                 run.thread->tooltip = Tooltip(kSpellTooltips[race][spell]);
             }
@@ -183,7 +182,7 @@ void MagePage(Run& run) {
     bool mage = false;
     if (GroupCount(g_currentSettlerGroup) == 1) {
         const auto& settler = world->settlers[GroupEntry(g_currentSettlerGroup, 0)];
-        if (settler.owner == world->local_player && TypeOf(settler) == SettlerType::Mage) {
+        if (settler.owner == world->local_player && settler.art == SettlerType::Mage) {
             mage = true;
         }
     }
@@ -211,7 +210,7 @@ void ShipPage(Run& run, SettlerType type, std::uint8_t command) {
     }
     for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         const std::uint16_t number = GroupEntry(g_currentSettlerGroup, i);
-        if (TypeOf(run.world()->settlers[number]) != type) {
+        if (run.world()->settlers[number].art != type) {
             continue;
         }
         Feedback(run, kFeedbackGroup);
@@ -233,19 +232,19 @@ void ShipPage(Run& run, SettlerType type, std::uint8_t command) {
     }
 }
 
-// 0x52f7e3..0x52f89e: page 4: LoadShip for each settler of type 41 (the
+// 0x52f7e3..0x52f89e: page 4: LoadAmmunition for each settler of type 41 (the
 // feedback comes for every settler of the group).
-void LoadShipPage(Run& run) {
+void LoadAmmunitionPage(Run& run) {
     if (!GroupButton(run)) {
         return;
     }
     for (std::int32_t i = 0; i < GroupCount(g_currentSettlerGroup); ++i) {
         Feedback(run, kFeedbackGroup);
         const std::uint16_t number = GroupEntry(g_currentSettlerGroup, i);
-        if (TypeOf(run.world()->settlers[number]) != SettlerType::Catapult) {
+        if (run.world()->settlers[number].art != SettlerType::Catapult) {
             continue;
         }
-        CommandHeader(run, CommandId::LoadShip, 8);
+        CommandHeader(run, CommandId::LoadAmmunition, 8);
         Command(run, 4) = static_cast<std::uint8_t>(run.world()->local_player);
         Command(run, 5) = static_cast<std::uint8_t>(number >> 8);
         Command(run, 6) = static_cast<std::uint8_t>(number);
@@ -299,7 +298,7 @@ void SoldiersClick(Run& run) {
     case kPageMage: MagePage(run); break;
     case kPageFerries: ShipPage(run, SettlerType::Ferry, static_cast<std::uint8_t>(CommandId::UnloadShip)); break;
     case kPageTradeShips: ShipPage(run, SettlerType::TradeShip, kCommandTradeShip); break;
-    case kPageType41: LoadShipPage(run); break;
+    case kPageWarMachines: LoadAmmunitionPage(run); break;
     case kPagePioneers:
     case kPageType22:
     case kPageType23: MoveToAveragePage(run); break;

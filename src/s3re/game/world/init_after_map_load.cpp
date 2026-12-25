@@ -107,7 +107,7 @@ void CompareInit(test::Context& ctx, InitAfterMapLoadFn candidate, int cases) {
             const std::int32_t race = static_cast<std::int32_t>(ctx.rng().Below(5));
             worlds.Both([&](CGameData* w) {
                 w->players[p].active = active;
-                w->players[p].race = race;
+                w->players[p].race = static_cast<Race>(race);
             });
         }
         const auto callsA = RunInit(Original_CGameData_InitAfterMapLoad, worlds.original());

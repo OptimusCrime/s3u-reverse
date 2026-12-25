@@ -64,7 +64,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -146,7 +145,7 @@ void ResetSite(Building& building) {
     building.site.stones_missing = 0;
     building.site.diggers = 0;
     building.site.builders = 0;
-    building.site.unk1e = 0;  // +0x1d (workers_at_work) stays
+    building.site.builders_at_work = 0;  // +0x1d (diggers_at_work) stays
     building.site.materials_total = 0;
     building.site.materials_used = 0;
     building.request_flags = 1;
@@ -169,7 +168,7 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
         {{-1, 2}, {-1, 2}, {0, 1}, {0, 2}},
         {{-1, 3}, {1, 6}, {0, 3}, {0, 4}},
     };
-    const std::int32_t race = world->players[building.owner].race;
+    const std::int32_t race = Value(world->players[building.owner].race);
     std::uint32_t x = buildingId;
     std::uint32_t y = buildingId;
     if (race >= 0 && race < kRaces) {
@@ -230,7 +229,7 @@ void ClearWorkshopBytes(Building& building) {
 // Step 3: the type's own piles and fields. The original tests the types one after another; each type
 // matches exactly one test and nothing in between changes the type, so a switch does the same.
 void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building, std::int32_t race) {
-    switch (TypeOf(building)) {
+    switch (building.art) {
     // Producers whose work tile is the position kept during construction.
     case B::Stonecutter: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Stone); break;
     case B::Woodcutter: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Log); break;
@@ -343,14 +342,14 @@ void CreateInputPiles(CGameData* world, Building& building) {
     building.piles[1] = 0;
     building.piles[2] = 0;
     for (std::uint32_t k = 0; k <= 2; ++k) {
-        const std::int32_t good = g_buildingInputGoods[building.art][k];
+        const std::int32_t good = g_buildingInputGoods[Value(building.art)][k];
         if (good == 0) {
             continue;
         }
         GameDebugLog(texts::kPileFoundAtBuilding, k + 1, static_cast<std::uint32_t>(good));
         // The race is read from the player again.
         const std::uint32_t race = static_cast<std::uint32_t>(world->players[building.owner].race);
-        const std::uint32_t entry = (race * kBuildingTypeCount + building.art) * 3 + k;
+        const std::uint32_t entry = (race * kBuildingTypeCount + Value(building.art)) * 3 + k;
         const std::int32_t* offset = g_buildingInputOffsets[entry];
         const std::uint32_t pile = PileAt(world, building.x + static_cast<std::uint32_t>(offset[0]),
                                           building.y + static_cast<std::uint32_t>(offset[1]),
@@ -373,11 +372,11 @@ void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t bu
     CGameData_QueuePendingEvent(world, nullptr, kEventBuildingDone, buildingId, 0);
     Building& building = world->buildings[buildingId];
     ResetSite(building);
-    const std::int32_t race = world->players[building.owner].race;
+    const std::int32_t race = Value(world->players[building.owner].race);
     CGameData_RemovePileFromTile(world, nullptr, building.piles[0]);  // the site's material piles
     CGameData_RemovePileFromTile(world, nullptr, building.piles[1]);
 
-    switch (TypeOf(building)) {
+    switch (building.art) {
     case B::SmallTower: FinishMilitaryBuilding(world, buildingId, building, 0); break;
     case B::LargeTower: FinishMilitaryBuilding(world, buildingId, building, 1); break;
     case B::Castle: FinishMilitaryBuilding(world, buildingId, building, 2); break;
@@ -452,7 +451,7 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
         const auto py0 = static_cast<std::uint16_t>(20 + ctx.rng().Below(340));
         worlds.Both([&](CGameData* w) {
             Building& b = w->buildings[number];
-            b.art = type;
+            b.art = static_cast<BuildingType>(type);
             b.owner = owner;
             b.x = x;
             b.y = y;
@@ -463,7 +462,7 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
             b.piles[1] = pile1;
             b.piles[2] = site2;
             for (int p = 0; p < 4; ++p) {
-                w->players[p].race = races[p];
+                w->players[p].race = static_cast<Race>(races[p]);
                 w->players[p].flags = flags[p];
             }
             w->piles[pile0].x = px0;

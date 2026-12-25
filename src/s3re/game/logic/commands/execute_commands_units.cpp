@@ -30,7 +30,6 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -82,7 +81,6 @@ constexpr std::uint32_t kNoWorkTile = 0xffff;  // geologist / pioneer: no work t
 constexpr std::uint8_t kTileReserved = 0x02;   // Tile::flags: a geologist's / pioneer's work tile
 constexpr std::uint8_t kAttackMoveCountdown = 40;  // Settler +0x3c of a unit sent by mode 4
 constexpr std::int32_t kPlayerComputerTakeover = 2;  // Player::active of a dropped player (ExecuteCommands 0xfe)
-constexpr std::int32_t kRaceAmazon = 3;
 
 Settler& SettlerAt(CGameData* world, std::uint32_t n) {
     return *(world->settlers + n);
@@ -103,16 +101,16 @@ bool SameTeam(CGameData* world, std::uint32_t ownerA, std::uint32_t ownerB) {
     return PlayerAt(world, ownerA).team == PlayerAt(world, ownerB).team;
 }
 
-bool IsShip(std::uint8_t type) {
-    return type == Value(Type::TradeShip) || type == Value(Type::Ferry);
+bool IsShip(Type type) {
+    return type == Type::TradeShip || type == Type::Ferry;
 }
-bool IsWorkTileUnit(std::uint8_t type) {
-    return type == Value(Type::Pioneer) || type == Value(Type::Geologist);
+bool IsWorkTileUnit(Type type) {
+    return type == Type::Pioneer || type == Type::Geologist;
 }
 
 // The units the group command moves (0x53654c), without the ships the enemy search (0x536458) looks for.
-bool IsFightingUnit(std::uint8_t type) {
-    switch (static_cast<Type>(type)) {
+bool IsFightingUnit(Type type) {
+    switch (type) {
     case Type::Swordsman1:
     case Type::Bowman1:
     case Type::Pikeman1:
@@ -132,7 +130,7 @@ bool IsFightingUnit(std::uint8_t type) {
         return false;
     }
 }
-bool IsMovableUnit(std::uint8_t type) {
+bool IsMovableUnit(Type type) {
     return IsFightingUnit(type) || IsShip(type);
 }
 
@@ -152,9 +150,9 @@ bool IsMovableJob(Job job) {
     }
 }
 
-bool IsMilitaryBuilding(std::uint8_t type) {
-    return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
-           type == Value(BuildingType::Castle);
+bool IsMilitaryBuilding(BuildingType type) {
+    return type == BuildingType::SmallTower || type == BuildingType::LargeTower ||
+           type == BuildingType::Castle;
 }
 
 struct MoveOrder {
@@ -184,11 +182,11 @@ bool GroupIsCatapults(Run& run, MoveOrder& order) {
          ++i) {
         CGameData* world = run.world();
         const Settler& unit = SettlerAt(world, GroupSettlers(world, order.player, order.group)[i]);
-        if (unit.art != Value(Type::Catapult)) {
+        if (unit.art != Type::Catapult) {
             order.gongs = false;
             return false;
         }
-        order.gongs = PlayerAt(world, unit.owner).race == kRaceAmazon;
+        order.gongs = PlayerAt(world, unit.owner).race == Race::Amazon;
         if (order.gongs) {
             GameDebugLog(texts::kGongAttack);
         }
@@ -227,7 +225,7 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
         if (SameTeam(world, unit.owner, order.player)) {
             continue;
         }
-        if (unit.art == Value(Type::Catapult) || IsShip(unit.art)) {
+        if (unit.art == Type::Catapult || IsShip(unit.art)) {
             found = true;
             order.walkState = kWalkAttack;
             order.targetX = unit.x;
@@ -302,10 +300,10 @@ bool CanReach(CGameData* world, std::uint32_t number, std::uint32_t x, std::uint
     if (IsShip(unit.art) && from.area == to.area && to.area != 0 && shipTileFree) {
         return true;  // the same sea
     }
-    if (unit.art == Value(Type::Catapult) && from.wide_region == to.wide_region && to.wide_region != 0) {
+    if (unit.art == Type::Catapult && from.wide_region == to.wide_region && to.wide_region != 0) {
         return true;
     }
-    if (unit.art == Value(Type::Catapult) || IsShip(unit.art)) {
+    if (unit.art == Type::Catapult || IsShip(unit.art)) {
         return false;
     }
     return from.walk_region == to.walk_region;
@@ -355,7 +353,7 @@ void GiveWaypoint(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t
         SetTarget(run, number, x, y);  // not walking yet: walk there
         break;
     default:  // walking (jobs 53, 176): queue it in the first free of three slots
-        if (unit.art == Value(Type::Thief) && unit.walk_state != 0) {
+        if (unit.art == Type::Thief && unit.walk_state != 0) {
             break;
         }
         for (std::size_t slot = 0; slot < 6; slot += 2) {
@@ -368,7 +366,7 @@ void GiveWaypoint(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t
         break;
     }
     Settler& after = SettlerAt(run.world(), number);
-    if (after.art == Value(Type::Thief) && after.walk_state != 0) {
+    if (after.art == Type::Thief && after.walk_state != 0) {
         return;  // a thief at work keeps its state
     }
     StartWalking(after, kWalkNormal);
@@ -391,7 +389,7 @@ void GivePatrol(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y
     unit.path_cache[3] = static_cast<std::uint16_t>(y);
     unit.path_cache[4] = kPatrolMarker;
     unit.path_cache[5] = kPatrolMarker;
-    StartWalking(unit, unit.art == Value(Type::Thief) ? kWalkThiefPatrol : kWalkNormal);
+    StartWalking(unit, unit.art == Type::Thief ? kWalkThiefPatrol : kWalkNormal);
 }
 
 // 0x536cc7..0x536f89: modes 0, 3, 4, 5.
@@ -421,7 +419,7 @@ void GiveMove(Run& run, const MoveOrder& order, std::uint32_t number, std::uint3
     if (order.mode == MoveMode::AttackTarget) {
         unit.path_cache[4] = kAttackMarker;
         unit.path_cache[5] =
-            static_cast<std::uint16_t>(g_raceAttackValue659db0[PlayerAt(run.world(), unit.owner).race]);
+            static_cast<std::uint16_t>(g_raceAttackValue659db0[Value(PlayerAt(run.world(), unit.owner).race)]);
         unit.path_cache[2] = static_cast<std::uint16_t>(order.targetX);
         unit.path_cache[3] = static_cast<std::uint16_t>(order.targetY);
     }
@@ -435,7 +433,7 @@ void PlaceUnit(Run& run, const MoveOrder& order, ShipTiles& ships, std::uint32_t
         const std::uint32_t k = next;
         next = next + 1 > kOffsetClamp ? kOffsetClamp : next + 1;
         CGameData* world = run.world();
-        const std::uint8_t type = SettlerAt(world, number).art;
+        const std::uint8_t type = Value(SettlerAt(world, number).art);
         const MapOffset& offset = OffsetAt(world, k);
         // Ferries stand one offset apart, everything else two.
         const std::uint32_t spread = type == Value(Type::Ferry) ? 1 : 2;
@@ -593,7 +591,7 @@ void SetUpUnitWorld(test::Context& ctx, Bench& bench) {
         const auto by = static_cast<std::uint16_t>(rng.Below(kUnitsMap));
         worlds.Both([&](CGameData* w) {
             w->buildings[n].owner = owner;
-            w->buildings[n].art = art;
+            w->buildings[n].art = static_cast<BuildingType>(art);
             w->buildings[n].x = bx;
             w->buildings[n].y = by;
         });
@@ -602,7 +600,7 @@ void SetUpUnitWorld(test::Context& ctx, Bench& bench) {
         Settler s;
         rng.Fill(&s, sizeof(s));
         s.owner = static_cast<std::uint8_t>(rng.Below(5));
-        s.art = UnitType(rng);
+        s.art = static_cast<SettlerType>(UnitType(rng));
         s.x = static_cast<std::uint16_t>(rng.Below(kUnitsMap));
         s.y = static_cast<std::uint16_t>(rng.Below(kUnitsMap));
         s.target_x = static_cast<std::uint16_t>(rng.Below(kUnitsMap));
@@ -622,7 +620,7 @@ void SetUpUnitWorld(test::Context& ctx, Bench& bench) {
         const auto active = static_cast<std::int32_t>(rng.Chance(1, 4) ? 2 : 1);
         worlds.Both([&](CGameData* w) {
             w->players[p].team = team;
-            w->players[p].race = race;
+            w->players[p].race = static_cast<Race>(race);
             w->players[p].active = active;
         });
     }
@@ -656,7 +654,7 @@ void RandomizeGroup(test::Context& ctx, Bench& bench, std::uint32_t player, std:
         const std::uint16_t job = jobs[rng.Below(9)];
         bench.worlds.Both([&](CGameData* w) {
             w->settlers[n].owner = owner;
-            w->settlers[n].art = art;
+            w->settlers[n].art = static_cast<SettlerType>(art);
             w->settlers[n].job = static_cast<SettlerJob>(job);
         });
     }

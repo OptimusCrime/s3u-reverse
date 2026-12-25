@@ -120,7 +120,7 @@ void DestroyGoldIndustry(std::uint8_t owner) {
         using GetFn = const layout::Building*(__fastcall*)(std::uint32_t, std::uint32_t*);
         const layout::Building* other = ai::BuildingOf(id, &error);
         if (other != nullptr && other->owner == owner &&
-            (other->art == Value(BuildingType::GoldMine) || other->art == Value(BuildingType::GoldSmelter))) {
+            (other->art == BuildingType::GoldMine || other->art == BuildingType::GoldSmelter)) {
             const std::uint32_t building = id;
             S3RE_CALL(kSendDestroyBuilding, AI_SendDestroyBuilding)(&building, &owner);
         }
@@ -150,7 +150,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     }
     const std::uint16_t x = building->x;
     const std::uint16_t y = building->y;
-    const std::uint8_t type = building->art;
+    const std::uint8_t type = Value(building->art);
     const std::uint32_t area = [&] {
         const std::uint32_t building32 = id;
         using AreaFn = std::uint32_t(__fastcall*)(const void*);
@@ -283,7 +283,7 @@ void CompareFinished(test::Context& ctx, FinishedFn candidate, int cases) {
             layout::Building& record = world->buildings[b];
             rng.Fill(&record, sizeof(record));
             record.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-            record.art = types[rng.Below(sizeof(types))];
+            record.art = static_cast<BuildingType>(types[rng.Below(sizeof(types))]);
             record.door_x = static_cast<std::uint16_t>(rng.Below(64));
             record.door_y = static_cast<std::uint16_t>(rng.Below(64));
             world->tiles[record.door_x][record.door_y].area = static_cast<std::uint16_t>(rng.Below(4));
@@ -339,7 +339,7 @@ void __fastcall WrongFinished(std::uint32_t id) {
     // Wrong: the castle gets no garrison order.
     const auto* building =
         static_cast<const layout::Building*>(S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id));
-    if (building != nullptr && building->art == Value(BuildingType::Castle) &&
+    if (building != nullptr && building->art == BuildingType::Castle &&
         g_aiWorld.get()->players[building->owner].active == kComputerControlled) {
         return;
     }

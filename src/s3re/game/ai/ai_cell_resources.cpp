@@ -805,9 +805,9 @@ constexpr std::uint16_t kNoArea = 0xffff;
 constexpr std::uint32_t kTreeSearchDistance = 30;
 constexpr std::uint32_t kStoneSearchDistance = 45;
 
-bool IsFieldBuilding(std::uint8_t art) {
-    return art == Value(BuildingType::RiceFarm) || art == Value(BuildingType::Vineyard) ||
-           art == Value(BuildingType::Farm);
+bool IsFieldBuilding(BuildingType art) {
+    return art == BuildingType::RiceFarm || art == BuildingType::Vineyard ||
+           art == BuildingType::Farm;
 }
 
 // The shared search of 0x59a260 / 0x59a7a0.
@@ -883,7 +883,7 @@ void SetUpFieldBuildings(test::Rng& rng, CGameData* world, std::vector<AiGridCel
     for (std::uint32_t id = 1; id <= count; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-        building.art = kTypes[rng.Below(4)];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(4)]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 + rng.Below(200) : 0);
         building.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.door_y = static_cast<std::uint16_t>(rng.Below(kTestMap));

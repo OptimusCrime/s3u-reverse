@@ -24,7 +24,6 @@
 #include "game/enums/objects.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/settlers/jobs/settler_jobs_test.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "test/difftest.h"
 
@@ -43,7 +42,7 @@ using layout::Trade;
 
 constexpr std::uint16_t kRouteUnset = 0xffff;   // Trade::route_x / route_y
 constexpr std::uint8_t kFreeOwner = 0xff;       // Tile::owner
-constexpr std::uint8_t kPileGoodNone = 0xff;    // Pile::good of an empty building pile
+constexpr Good kPileGoodNone = Good::Empty;   // Pile::good of an empty building pile
 constexpr std::uint8_t kTileNoThief = 0x20;     // Tile::flags: a thief takes nothing here (probably)
 constexpr std::uint8_t kTileBlocking = 0x09;    // Tile::flags bits 0 and 3: occupied
 constexpr std::uint8_t kRequestInputs = 0x01;   // Building::request_flags bit 0: working
@@ -217,7 +216,7 @@ JobResult EndTrip(SettlerContext& ctx) {
 Trade* RouteBackFromHere(SettlerContext& ctx, BuildingType type, bool byArea) {
     Settler& s = ctx.settler;
     const Building& b = BuildingOf(ctx);
-    if (b.owner != s.owner || TypeOf(b) != type || b.buildup != 0) {
+    if (b.owner != s.owner || b.art != type || b.buildup != 0) {
         return nullptr;
     }
     Trade& trade = TradeAt(ctx.world, b.trade);
@@ -251,7 +250,7 @@ JobResult DonkeyLoad(SettlerContext& ctx) {
     FollowRoute(ctx, trade);
     s.job = Job::DonkeyWalkToMarket;
     s.counter = 0;
-    s.slot = s.good;
+    s.slot = Value(s.good);
     --pile.amount;
     --pile.leaving;
     if (s.cargo_amounts01 != 0) {  // a second unit
@@ -298,7 +297,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
     Building& b = BuildingOf(ctx);
-    if (TypeOf(b) != B::Harbour || b.buildup != 0) {
+    if (b.art != B::Harbour || b.buildup != 0) {
         return JobResult::Next;
     }
     Trade& trade = TradeAt(world, b.trade);
@@ -310,7 +309,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     std::uint32_t lastPile = ctx.frame.slot30;
     std::uint32_t loads = 0;
     for (;; ++loads) {
-        const std::int32_t race = PlayerAt(world, s.owner).race;
+        const std::int32_t race = Value(PlayerAt(world, s.owner).race);
         if (loads == static_cast<std::uint32_t>((&g_table659654[0])[race])) {
             break;
         }
@@ -333,7 +332,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
         Pile& cargo = PileAt(world, best);
         switch (loads) {
         case 0:
-            s.saved_animation |= cargo.good;
+            s.saved_animation |= Value(cargo.good);
             s.cargo_amounts01 |= cargo.amount;
             break;
         case 1:
@@ -341,11 +340,11 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
             s.cargo_amounts01 |= static_cast<std::uint8_t>(cargo.amount << 4);
             break;
         case 2:
-            s.saved_counter |= cargo.good;
+            s.saved_counter |= Value(cargo.good);
             s.cargo_amounts23 |= cargo.amount;
             break;
         case 3:
-            s.saved_counter |= static_cast<std::uint16_t>(cargo.good << 8);
+            s.saved_counter |= static_cast<std::uint16_t>(Value(cargo.good) << 8);
             s.cargo_amounts23 |= static_cast<std::uint8_t>(cargo.amount << 4);
             break;
         default: break;
@@ -472,7 +471,7 @@ JobResult ShipyardToSlipway(SettlerContext& ctx) {
     ctx.world->MoveSettlerToBuildingTileB(ctx.number);
     s.counter = 0;
     s.job = Job::ShipyardWalkToSlipway;
-    s.good = kShipyardWorkSteps;
+    s.countdown = kShipyardWorkSteps;
     return JobResult::Again;
 }
 
@@ -505,7 +504,7 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
             ++ship.saved_animation;
         }
     }
-    if (--s.good == 0) {  // noqa-style: +0x2 counts the steps here, not a good
+    if (--s.countdown == 0) {
         if (BuildingOf(ctx).kind_bytes[kStepsLeft] == 0) {
             Settler& ship = SettlerAt(world, ShipTileSettler(ctx, BuildingOf(ctx)));
             ship.saved_animation = 0;
@@ -515,10 +514,10 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
             ship.job = Job::New;
             BuildingOf(ctx).kind_bytes[kOrderState] = 0;
             ship.slot = 0;
-            if (TypeOf(ship) == SettlerType::TradeShip) {
+            if (ship.art == SettlerType::TradeShip) {
                 world->NotifyLocalPlayer(s.owner, 21, s.x, s.y);
             }
-            if (TypeOf(ship) == SettlerType::Ferry) {
+            if (ship.art == SettlerType::Ferry) {
                 world->NotifyLocalPlayer(s.owner, 22, s.x, s.y);
             }
         }
@@ -542,7 +541,7 @@ JobResult HealerWait(SettlerContext& ctx) {
         const std::uint32_t patient = TileAt(world, b.door_x, b.door_y).settler;
         if (patient != 0) {
             const Settler& p = SettlerAt(world, patient);
-            const std::int32_t pClass = (&g_settlerTypeClass[0])[p.art];
+            const std::int32_t pClass = (&g_settlerTypeClass[0])[Value(p.art)];
             if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && pClass >= 1 && pClass <= 39 &&
                 static_cast<std::uint16_t>(world->SettlerStartHealth(patient)) != p.health) {
                 s.prev = static_cast<std::uint16_t>(patient);
@@ -553,8 +552,8 @@ JobResult HealerWait(SettlerContext& ctx) {
             }
         }
     }
-    if (s.good != 0) {  // noqa-style: a step counter here
-        --s.good;
+    if (s.countdown != 0) {
+        --s.countdown;
         s.counter = 1;
         return JobResult::Next;
     }
@@ -577,7 +576,7 @@ JobResult HealerWait(SettlerContext& ctx) {
             const std::uint32_t candidate = TileAt(world, x, y).settler;
             if (candidate != 0) {
                 const Settler& p = SettlerAt(world, candidate);
-                const std::int32_t pClass = (&g_settlerTypeClass[0])[p.art];
+                const std::int32_t pClass = (&g_settlerTypeClass[0])[Value(p.art)];
                 if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && pClass >= 1 && pClass <= 39 &&
                     p.job == Job::UnitIdle &&
                     static_cast<std::uint16_t>(world->SettlerStartHealth(candidate)) != p.health) {
@@ -601,7 +600,7 @@ JobResult HealerWait(SettlerContext& ctx) {
         const Building& b = BuildingOf(ctx);
         world->SetSettlerTarget(patient, b.door_x, b.door_y);
         SettlerAt(world, patient).job = Job::UnitWalk;
-        s.good = 200;
+        s.countdown = 200;
     }
     s.counter = 1;
     return JobResult::Next;
@@ -615,7 +614,7 @@ JobResult HealerHeal(SettlerContext& ctx) {
     const std::uint32_t patient = s.prev;
     if (patient != 0) {
         Settler& p = SettlerAt(world, patient);
-        if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && (&g_settlerTypeClass[0])[p.art] != 0 &&
+        if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && (&g_settlerTypeClass[0])[Value(p.art)] != 0 &&
             static_cast<std::uint16_t>(world->SettlerStartHealth(patient)) != p.health) {
             p.health = static_cast<std::uint8_t>(world->SettlerStartHealth(patient));
         }
@@ -628,13 +627,13 @@ JobResult HealerHeal(SettlerContext& ctx) {
 // ---------------------------------------------------------------- soldiers, thief
 
 // 0x4f7842..0x4f78ab, job 337 (Shoot): race 3 bowmen shoot on while they
-// have arrows (slot >= 4); then back to idle.
+// have shots left (ammunition >= 4); then back to idle.
 JobResult ShootReload(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    if (RaceOf(PlayerAt(world, s.owner)) == Race::Amazon && s.arrows >= 4) {
-        --s.arrows;
-        const std::int32_t race = PlayerAt(world, s.owner).race;
+    if (PlayerAt(world, s.owner).race == Race::Amazon && s.ammunition >= 4) {
+        --s.ammunition;
+        const std::int32_t race = Value(PlayerAt(world, s.owner).race);
         s.counter = static_cast<std::uint16_t>((&g_raceShotTime[0])[race] - 1);
         return JobResult::Next;
     }
@@ -718,7 +717,7 @@ JobResult ThiefSteal(SettlerContext& ctx) {
                      static_cast<std::uint32_t>(s.y));
     } else {
         ctx.frame.slot30 = pileNumber;
-        const std::uint8_t good = PileAt(world, pileNumber).good;
+        const std::uint8_t good = Value(PileAt(world, pileNumber).good);
         ctx.frame.slot5c = (ctx.frame.slot5c & 0xffffff00u) | good;
         if ((world->StealGoodFromPile(pileNumber) & 0xff) == 0) {
             GameDebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
@@ -833,7 +832,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
     s.next = 0;
     const std::uint32_t x = ctx.frame.slot20;
     const std::uint32_t y = ctx.frame.slot14 + 2;
-    if (world->CanSettlerEnterTile(x, y, s.owner, s.art) == 0) {
+    if (world->CanSettlerEnterTile(x, y, s.owner, Value(s.art)) == 0) {
         return JobResult::Next;
     }
     SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
@@ -993,7 +992,7 @@ JobResult AlchemistStart(SettlerContext& ctx) {
 void TakeInput(SettlerContext& ctx, int pileSlot) {
     CGameData* world = ctx.world;
     world->TakeGoodFromPile(BuildingOf(ctx).piles[pileSlot]);
-    const std::uint8_t good = PileAt(world, BuildingOf(ctx).piles[pileSlot]).good;
+    const std::uint8_t good = Value(PileAt(world, BuildingOf(ctx).piles[pileSlot]).good);
     world->SubtractPlayerCounter(ctx.settler.owner, good, 1);
 }
 
@@ -1239,7 +1238,7 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
         s.job = Job::HealerWait;
         ++BuildingOf(ctx).kind_bytes[kUnitsDone];
         SettlerTile(ctx).settler = 0;
-        s.good = 0;
+        s.countdown = 0;
         s.counter = 0;
         s.next = 0;
         return JobResult::Next;
@@ -1596,14 +1595,14 @@ void CustomizeSpecial(CaseSetup& setup, std::uint32_t n) {
         for (const Patient& p : patients) {
             layout::Settler& m = SettlerAt(w, p.number);
             m.owner = owner;
-            m.art = Value(SettlerType::Swordsman1);
+            m.art = SettlerType::Swordsman1;
             m.health = p.health;
             m.job = p.idle ? Job::UnitIdle : Job::Nothing;
             w->tiles[p.x][p.y].settler = p.number;
         }
         if (shipThere && shipX < 768 && shipY < 768) {
             layout::Settler& m = SettlerAt(w, ship);
-            m.art = shipType;
+            m.art = static_cast<SettlerType>(shipType);
             m.job = shipBuilt ? Job::ShipBeingBuilt : Job::SevenTileUnitPart;
             w->tiles[shipX][shipY].settler = ship;
         }
@@ -1615,9 +1614,9 @@ void CustomizeSpecial(CaseSetup& setup, std::uint32_t n) {
         layout::Settler& s = SettlerAt(w, n);
         s.next = next;
         s.slot = slot;
-        s.good = good;
+        s.good = static_cast<Good>(good);
         layout::Building& b = BuildingAt(w, building);
-        b.art = art;
+        b.art = static_cast<BuildingType>(art);
         b.owner = buildingOwner;
         b.buildup = buildup;
         b.trade = trade;

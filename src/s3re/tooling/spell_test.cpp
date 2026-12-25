@@ -66,7 +66,6 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "log.h"
 #include "system/environment_variables.h"
@@ -236,7 +235,7 @@ bool FindPlayerHome(const game::CGameData* world, std::uint32_t player, std::uin
         if (building.owner != player || building.owner == kNoOwner) {
             continue;
         }
-        const game::BuildingType type = game::TypeOf(building);
+        const game::BuildingType type = building.art;
         if (type == game::BuildingType::Castle) {
             x = building.x;
             y = building.y;
@@ -367,7 +366,7 @@ bool SendCatapults(game::CLogicThread* self) {
         }
         g_ordered[p] = true;
         const Caster& enemy = g_casters[g_casters[p].enemy];
-        const bool amazon = world->players[p].race == Value(game::Race::Amazon);
+        const bool amazon = world->players[p].race == game::Race::Amazon;
         const U tx = amazon ? enemy.castleX : enemy.defenderX;
         const U ty = amazon ? enemy.castleY : enemy.defenderY;
         PushCommand(self, game::CommandId::SetSettlerGroup, p, kSelectionGroup, 1, attacker);
@@ -391,7 +390,7 @@ void ReportAttackers(const game::CGameData* world) {
         S3RE_LOG("spell-test: tick %lu: catapult %u of player %u: type %u owner %u at %u,%u job %u walk_state %u "
                  "arrows %u walk target %u,%u, attack target %u,%u mark %u range %u; wide region %u, the enemy defender's %u; group 0: %d, first %u",
                  static_cast<unsigned long>(game::g_gameTick), g_attackers[p], p, s.art, s.owner, s.x, s.y,
-                 static_cast<U>(s.job), s.walk_state, s.arrows, s.target_x, s.target_y, s.path_cache[2], s.path_cache[3], s.path_cache[4],
+                 static_cast<U>(s.job), s.walk_state, s.ammunition, s.target_x, s.target_y, s.path_cache[2], s.path_cache[3], s.path_cache[4],
                  s.path_cache[5], world->tiles[s.x][s.y].wide_region,
                  world->tiles[g_casters[g_casters[p].enemy].defenderX][g_casters[g_casters[p].enemy].defenderY]
                      .wide_region,

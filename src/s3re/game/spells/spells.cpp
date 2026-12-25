@@ -405,7 +405,7 @@ void SetUpSpellWorld(test::Context& ctx, test::WorldPair& worlds) {
     w->local_player = static_cast<std::int32_t>(rng.Below(4));
     for (U p = 0; p < layout::kPlayers; ++p) {
         layout::Player& player = w->players[p];
-        player.race = static_cast<std::int32_t>(rng.Below(4));
+        player.race = static_cast<Race>(rng.Below(4));
         player.mana = static_cast<std::int32_t>(rng.Below(100));
         for (U slot = 0; slot < 9; ++slot) {
             reinterpret_cast<std::int32_t*>(player.spell_mana)[slot] = static_cast<std::int32_t>(rng.Below(60));

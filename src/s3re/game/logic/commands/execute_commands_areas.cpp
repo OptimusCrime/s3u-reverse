@@ -31,7 +31,6 @@
 
 #include "game/globals.h"
 #include "game/settlers/settler_groups.h"
-#include "game/typed_fields.h"
 #include "hooks.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
@@ -93,7 +92,7 @@ void PutAtRaceEnd(Run& run, std::uint32_t area, std::uint32_t i) {
     for (const RaceEnd& end : kEnds) {
         CGameData* world = run.world();
         const Player& owner = *(world->players + AreaAt(world, area).player);
-        if (RaceOf(owner) == end.race) {
+        if (owner.race == end.race) {
             OrderOf(run, area, i) = end.place;
         }
     }
@@ -254,7 +253,7 @@ struct GarrisonCount {
 GarrisonCount CountGarrison(CGameData* world, std::uint32_t first) {
     GarrisonCount count;
     for (std::uint32_t n = first; n != 0;) {
-        switch (TypeOf(SettlerAt(world, n))) {
+        switch (SettlerAt(world, n).art) {
         case SettlerType::Swordsman1:
         case SettlerType::Swordsman2:
         case SettlerType::Swordsman3: ++count.swordsmen; break;
@@ -300,7 +299,7 @@ void ChangeGarrison(Run& run) {
     if (building.owner == player) {
         // 0x539adb: the sizes per building type (kept in the frame, FrameLocals).
         FrameLocals& frame = *run.frame;
-        switch (TypeOf(building)) {
+        switch (building.art) {
         case BuildingType::SmallTower: frame.garrison_soldiers = 1; frame.garrison_bowmen = 2; break;
         case BuildingType::LargeTower: frame.garrison_soldiers = 3; frame.garrison_bowmen = 3; break;
         case BuildingType::Castle: frame.garrison_soldiers = 6; frame.garrison_bowmen = 4; break;
@@ -405,13 +404,13 @@ void ConvertCarriers(Run& run) {
             continue;
         }
         const Settler& settler = SettlerAt(world, n);
-        if (settler.owner != player || settler.art != Value(from) || tile.owner != player ||
+        if (settler.owner != player || settler.art != from || tile.owner != player ||
             !IsConvertibleJob(settler.job)) {
             continue;
         }
         // 0x53a0dc
         world->ResetSettlerToIdle(n);
-        SettlerAt(run.world(), n).art = Value(to);
+        SettlerAt(run.world(), n).art = to;
         SettlerAt(run.world(), n).flags &= kClearMark;
         --left;
         SettlerAt(run.world(), n).job = SettlerJob::New;
@@ -501,7 +500,7 @@ void SetUpAreaWorld(test::Context& ctx, Bench& bench) {
     test::WorldPair& worlds = bench.worlds;
     for (std::uint32_t p = 0; p < 4; ++p) {
         const auto race = static_cast<std::int32_t>(p == 3 ? rng.Below(5) : p);
-        worlds.Both([&](CGameData* w) { w->players[p].race = race; });
+        worlds.Both([&](CGameData* w) { w->players[p].race = static_cast<Race>(race); });
     }
     for (std::uint32_t a = 0; a < kAreasTestAreas; ++a) {
         Area area;
@@ -524,7 +523,7 @@ void SetUpAreaWorld(test::Context& ctx, Bench& bench) {
         Settler s;
         rng.Fill(&s, sizeof(s));
         s.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(4));
-        s.art = kAreaSettlerTypes[rng.Below(static_cast<std::uint32_t>(sizeof(kAreaSettlerTypes)))];
+        s.art = Truncated<SettlerType>(kAreaSettlerTypes[rng.Below(static_cast<std::uint32_t>(sizeof(kAreaSettlerTypes)))]);
         const std::uint16_t jobs[] = {1, 2, 0x37, 0x35, 0, 3};
         s.job = static_cast<SettlerJob>(jobs[rng.Below(6)]);
         s.next = 0;
@@ -532,7 +531,7 @@ void SetUpAreaWorld(test::Context& ctx, Bench& bench) {
             s.next = static_cast<std::uint16_t>(kGarrisonEnd);
         }
         if (n == kGarrisonEnd) {
-            s.art = 5;
+            s.art = SettlerType::Swordsman1;
         }
         worlds.Both([&](CGameData* w) { w->settlers[n] = s; });
     }
@@ -560,7 +559,7 @@ void SetUpAreaWorld(test::Context& ctx, Bench& bench) {
         worlds.Both([&](CGameData* w) {
             Building& building = w->buildings[b];
             building.owner = owner;
-            building.art = type;
+            building.art = Truncated<BuildingType>(type);
             building.garrison = first;
             building.military.class1_wanted = static_cast<std::uint8_t>(swords);
             building.military.class3_wanted = static_cast<std::uint8_t>(pikes);

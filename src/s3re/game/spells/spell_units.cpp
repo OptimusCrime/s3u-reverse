@@ -65,7 +65,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -185,7 +184,7 @@ using Spell4Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y,
 // walking or at their own work outside buildings.
 U __fastcall CGameData_IsSpellTarget(CGameData* world, void*, U settler) {
     const Settler& s = world->settlers[settler];
-    if (!IsSpellTargetType(TypeOf(s))) {
+    if (!IsSpellTargetType(s.art)) {
         return 0;
     }
     const SettlerJob job = s.job;
@@ -202,7 +201,7 @@ U __fastcall CGameData_IsSpellTarget(CGameData* world, void*, U settler) {
 void __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler) {
     Settler& s = world->settlers[settler];
     // 0x54b00f: a geologist's or pioneer's claimed tile.
-    if (HasWorkTarget(TypeOf(s)) && s.saved_animation != kNoWorkTarget) {
+    if (HasWorkTarget(s.art) && s.saved_animation != kNoWorkTarget) {
         if (s.job == SettlerJob::UnitWalk) {
             TileAt(world, s.target_x, s.target_y).flags &= static_cast<std::uint8_t>(~kTileClaimed);
         }
@@ -219,16 +218,16 @@ void __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler)
         job == SettlerJob::UnitFighting) {
         s.counter = 1;
     }
-    if (HasWorkTarget(TypeOf(s))) {
+    if (HasWorkTarget(s.art)) {
         s.saved_animation = kNoWorkTarget;
         s.saved_counter = 0xffff;
     }
     // 0x54b15e: out of the player's list of units of its type.
-    if (IsIdleUnitJob(s.job) && IsSpellTargetType(TypeOf(s))) {
+    if (IsIdleUnitJob(s.job) && IsSpellTargetType(s.art)) {
         if (s.prev != 0) {
             world->settlers[s.prev].next = s.next;
         } else {
-            world->players[s.owner].settler_lists[s.art] = s.next;
+            world->players[s.owner].settler_lists[Value(s.art)] = s.next;
         }
         if (s.next != 0) {
             world->settlers[s.next].prev = s.prev;
@@ -280,7 +279,7 @@ void __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, s
             continue;
         }
         Settler& s = world->settlers[number];
-        const std::int32_t typeClass = g_settlerTypeClass[s.art];
+        const std::int32_t typeClass = g_settlerTypeClass[Value(s.art)];
         if (typeClass < kSoldierClassFirst || typeClass > kSoldierClassLast) {
             continue;
         }
@@ -329,12 +328,12 @@ void __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player
         }
         world->ReleaseSpellTarget(number);
         s.owner = static_cast<std::uint8_t>(player);
-        if (g_campaignMission == kCampaignConvertMission && RaceOf(s) == Race::Amazon) {
+        if (g_campaignMission == kCampaignConvertMission && s.race == Race::Amazon) {
             // mission_state (+0x134, read by CheckGameEnd 0x511c50), 32-bit wrapping add.
             const U added = (static_cast<U>(count) + 1) & kConvertCountMask;
             caster.mission_state = static_cast<std::int32_t>(static_cast<U>(caster.mission_state) + added);
         }
-        s.race = static_cast<std::uint8_t>(caster.race);
+        s.race = caster.race;
         world->ClearSettlerJob(number);
         done = true;
         SpawnEffect(world, kEffectKindSettler, tx, ty, kEffectSettlerGraphics, g_gameTick);
@@ -469,7 +468,7 @@ void __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U
             continue;
         }
         Settler& s = world->settlers[number];
-        const SettlerType type = TypeOf(s);
+        const SettlerType type = s.art;
         if (type != SettlerType::Bowman1 && type != SettlerType::Bowman2 && type != SettlerType::Bowman3) {
             continue;
         }
@@ -477,7 +476,7 @@ void __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U
             continue;
         }
         world->ReleaseSpellTarget(number);
-        s.art = Value(SettlerType::Pioneer);
+        s.art = SettlerType::Pioneer;
         world->ClearSettlerJob(number);
         ++count;
         done = true;
@@ -542,8 +541,8 @@ void SetUpUnitWorld(test::Context& ctx, test::WorldPair& worlds) {
     for (U n = 0; n <= kTestSettlers; ++n) {
         Settler& s = w->settlers[n];
         s.owner = static_cast<std::uint8_t>(rng.Below(8));
-        s.art = kTestTypes[rng.Below(sizeof(kTestTypes))];
-        s.race = static_cast<std::uint8_t>(rng.Below(5));
+        s.art = static_cast<SettlerType>(kTestTypes[rng.Below(sizeof(kTestTypes))]);
+        s.race = static_cast<Race>(rng.Below(5));
         s.x = static_cast<std::uint16_t>(rng.Below(size));
         s.y = static_cast<std::uint16_t>(rng.Below(size));
         s.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(kTestJobs[rng.Below(sizeof(kTestJobs) / sizeof(kTestJobs[0]))]));
@@ -557,7 +556,7 @@ void SetUpUnitWorld(test::Context& ctx, test::WorldPair& worlds) {
     for (U p = 0; p < layout::kPlayers; ++p) {
         layout::Player& player = w->players[p];
         player.team = static_cast<std::int32_t>(rng.Below(4));
-        player.race = static_cast<std::int32_t>(rng.Below(4));
+        player.race = static_cast<Race>(rng.Below(4));
         player.mana = static_cast<std::int32_t>(rng.Below(100));
         for (std::int32_t& m : player.spell_mana) {
             m = static_cast<std::int32_t>(rng.Below(60));

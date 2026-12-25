@@ -99,7 +99,7 @@ void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* /*self*/,
         if (building.owner != g_aiPlayerNumber || building.buildup != 0 || building.residence.births != 0) {
             continue;
         }
-        switch (static_cast<BuildingType>(building.art)) {
+        switch (building.art) {
         case BuildingType::SmallResidence:
             small = id;
             found = wanted == ResidenceSize::Small;
@@ -181,7 +181,7 @@ void SetUpActions(test::Rng& rng, CGameData* world, ComputerPlayer* computer, Ai
     for (std::uint32_t id = 1; id < kTestBuildings; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 3) ? rng.Below(3) : g_aiPlayerNumber);
-        building.art = kTypes[rng.Below(sizeof(kTypes))];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 1 + rng.Below(200) : 0);
         building.residence.births = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 1 + rng.Below(10) : 0);
     }
@@ -260,7 +260,7 @@ void __fastcall WrongDemolish(EconomyAgent* self, void* edx) {
         for (std::uint32_t id = 1; id < world->building_high_water + 1; ++id) {
             const layout::Building& b = world->buildings[id];
             if (b.owner == g_aiPlayerNumber && b.buildup == 0 && b.residence.births == 0 &&
-                b.art == Value(BuildingType::MediumResidence)) {
+                b.art == BuildingType::MediumResidence) {
                 medium = id;
             }
         }

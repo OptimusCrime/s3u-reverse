@@ -39,7 +39,7 @@ struct CNetThread : framework::CGameThread {
     ~CNetThread() noexcept(false) override;   // 0x45f170; the handle part's slot 0: 0x45f030
     void OnStart() override;                  // slot 4: 0x45f380
     void OnExit() override;                   // slot 6: 0x45f4a0
-    std::uint32_t Step() override;            // slot 9: 0x45f4c0
+    void Step() override;            // slot 9: 0x45f4c0
 
     s3re::game::MenuSharedData* shared;  // +0x44 MenuSharedData*
     s3re::game::net::NetSession* session;  // +0x48 net::NetSession*

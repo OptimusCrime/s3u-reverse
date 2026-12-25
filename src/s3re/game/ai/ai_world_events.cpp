@@ -602,7 +602,7 @@ std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* /*self*/, void* /*
     const auto search = [&](BuildingType type) {
         for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
             const layout::Building& building = BuildingAt(id);
-            if (building.owner != player || building.buildup != 0 || building.art != Value(type)) {
+            if (building.owner != player || building.buildup != 0 || building.art != type) {
                 continue;
             }
             const std::int32_t distance = DistanceBetween(startX, startY, building.x, building.y);
@@ -738,7 +738,7 @@ void SetUpEvents(test::Rng& rng, CGameData* world) {
     for (std::uint32_t id = 1; id < kTestBuildings; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Below(4));
-        building.art = kTypes[rng.Below(sizeof(kTypes))];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 + rng.Below(50) : 0);
         building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
@@ -920,10 +920,10 @@ std::uint32_t __fastcall WrongProcess(void* ecx, void* edx) {
 std::int32_t __fastcall WrongNearestStart(void* self, void* edx, std::uint32_t player) {
     // Wrong: large towers before castles.
     const std::int32_t result = AI_MilitaryBuildingNearestStart(self, edx, player);
-    if (result > 0 && BuildingAt(static_cast<std::uint32_t>(result)).art == Value(BuildingType::Castle)) {
+    if (result > 0 && BuildingAt(static_cast<std::uint32_t>(result)).art == BuildingType::Castle) {
         for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
             const layout::Building& b = BuildingAt(id);
-            if (b.owner == player && b.buildup == 0 && b.art == Value(BuildingType::LargeTower)) {
+            if (b.owner == player && b.buildup == 0 && b.art == BuildingType::LargeTower) {
                 return static_cast<std::int32_t>(id);
             }
         }

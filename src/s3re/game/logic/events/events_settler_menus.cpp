@@ -67,7 +67,7 @@ bool In(const Run& run, const Rect& rect) {
 
 bool LocalPlayerIsAmazon(const Run& run) {
     const CGameData* world = run.world();
-    return world->players[world->local_player].race == static_cast<std::int32_t>(Race::Amazon);
+    return world->players[world->local_player].race == Race::Amazon;
 }
 
 // The hover event: the tooltip, the Amazons' own text if there is one.

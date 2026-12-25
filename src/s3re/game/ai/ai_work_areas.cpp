@@ -111,7 +111,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
-        if (building == nullptr || (skip & 0xffff) == id || *player != building->owner || *type != building->art ||
+        if (building == nullptr || (skip & 0xffff) == id || *player != building->owner || *type != Value(building->art) ||
             building->buildup != 0) {
             continue;
         }
@@ -121,11 +121,11 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
             continue;
         }
         switch (building->art) {  // jump tables 0x58e4e8 / 0x58e4d4
-        case Value(B::Woodcutter):
-        case Value(B::Stonecutter): radius = kCutterRadius; break;
-        case Value(B::Vineyard): radius = world->offsets[kVineyardOffset].distance + kRadiusMargin; break;
-        case Value(B::Farm): radius = world->offsets[kFarmOffset].distance + kRadiusMargin; break;
-        case Value(B::RiceFarm): radius = world->offsets[kRiceFarmOffset].distance / kRiceRadiusDivisor; break;
+        case B::Woodcutter:
+        case B::Stonecutter: radius = kCutterRadius; break;
+        case B::Vineyard: radius = world->offsets[kVineyardOffset].distance + kRadiusMargin; break;
+        case B::Farm: radius = world->offsets[kFarmOffset].distance + kRadiusMargin; break;
+        case B::RiceFarm: radius = world->offsets[kRiceFarmOffset].distance / kRiceRadiusDivisor; break;
         default: break;  // the radius stays
         }
         const std::uint32_t distance =
@@ -231,7 +231,7 @@ void SetUpWorld(test::Rng& rng, CGameData* world, std::vector<AiGridCell>& cells
     for (std::uint32_t id = 1; id <= count; ++id) {
         layout::Building& building = world->buildings[id];
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-        building.art = kTypes[rng.Below(sizeof(kTypes))];
+        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 : 0);
         building.x = building.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = building.door_y = static_cast<std::uint16_t>(rng.Below(kTestMap));

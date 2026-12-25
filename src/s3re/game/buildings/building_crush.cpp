@@ -141,8 +141,8 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
 }
 
-const std::uint32_t* Layout(std::uint32_t race, std::uint32_t type) {
-    return g_buildingLayouts[type + race * kLayoutTypes];
+const std::uint32_t* Layout(Race race, BuildingType type) {
+    return g_buildingLayouts[Value(type) + Value(race) * kLayoutTypes];
 }
 
 bool IsOneOf(Job job, std::initializer_list<Job> jobs) {
@@ -190,7 +190,7 @@ void TakeGoodFromPile(CGameData* world, std::uint32_t pile) {
 }
 
 constexpr std::uint8_t kFree = 0xff;         // Settler::owner / Building::owner of an unused record
-constexpr std::uint8_t kGoodNone = Value(Good::Empty);
+constexpr Good kGoodNone = Good::Empty;
 constexpr std::uint8_t kLineEndTerrain = kTerrainShore;  // a building's line ends at the shore (0x30)
 constexpr std::uint16_t kNoDirection = 0xffff;
 
@@ -340,9 +340,9 @@ void __fastcall CGameData_DropInputPile(CGameData* world, void*, std::uint32_t n
     }
     const std::uint32_t x = pile.x;
     const std::uint32_t y = pile.y;
-    const std::uint32_t good = pile.good;
+    const std::uint32_t good = Value(pile.good);
     const std::uint32_t amount = pile.amount;
-    pile.art = Value(PileKind::Dropped);
+    pile.art = PileKind::Dropped;
     pile.amount = 0;
     CGameData_RemovePileFromTile(world, nullptr, number);
     if (amount != 0) {
@@ -373,7 +373,7 @@ void __fastcall CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t
         ResetFetchers(world, pile);
     }
     const std::uint32_t amount = pile.amount;
-    const std::uint32_t good = pile.good;
+    const std::uint32_t good = Value(pile.good);
     const std::uint32_t x = pile.x;
     const std::uint32_t y = pile.y;
     for (std::uint32_t k = amount; k != 0; --k) {
@@ -385,7 +385,7 @@ void __fastcall CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t
         CGameData_MakePileEmpty(world, nullptr, number);
     }
     // An empty pile record leaves its area's list of empty piles.
-    if (KindOf(pile) == PileKind::Storehouse && pile.amount == 0 && pile.coming == 0) {
+    if (pile.art == PileKind::Storehouse && pile.amount == 0 && pile.coming == 0) {
         if (pile.prev != 0) {
             world->piles[pile.prev].next = pile.next;
         } else {
@@ -395,7 +395,7 @@ void __fastcall CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t
             world->piles[pile.next].prev = pile.prev;
         }
     }
-    pile.art = Value(PileKind::Dropped);
+    pile.art = PileKind::Dropped;
     CGameData_RemovePileFromTile(world, nullptr, number);
     if (amount != 0) {
         CGameData_CreatePile(world, nullptr, x, y, good, amount, Value(PileKind::Dropped));
@@ -416,7 +416,7 @@ void __fastcall CGameData_DropOutputPile(CGameData* world, void*, std::uint32_t 
     }
     const std::uint32_t x = pile.x;
     const std::uint32_t y = pile.y;
-    const std::uint32_t good = pile.good;
+    const std::uint32_t good = Value(pile.good);
     const std::uint32_t amount = pile.amount;
     for (std::uint32_t k = amount; k != 0; --k) {
         CGameData_PileIncAmountLeaving(world, nullptr, number);
@@ -504,7 +504,7 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
     if (b.piles[2] != 0) {
         CGameData_RemovePileFromTile(world, nullptr, b.piles[2]);
     }
-    const BuildingType type = TypeOf(b);
+    const BuildingType type = b.art;
     if (HasOutputPile(type)) {
         world->DropOutputPile(b.pile_ring);
     }
@@ -537,7 +537,7 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
         if (type != store.first) {
             continue;
         }
-        const std::int32_t* offsets = store.second + b.race * (kStorePiles * 2);
+        const std::int32_t* offsets = store.second + Value(b.race) * (kStorePiles * 2);
         for (std::uint32_t k = 0; k < kStorePiles; ++k) {
             world->DropInputPile(PileOn(world, b.x, b.y, offsets[2 * k], offsets[2 * k + 1]));
         }
@@ -570,9 +570,9 @@ void __fastcall CGameData_RemoveBuildingGoods(CGameData* world, void*, std::uint
             continue;
         }
         world->piles[b.piles[k]].leaving = 0;
-        CGameData_SubtractPlayerCounter(world, nullptr, b.owner, world->piles[b.piles[k]].good,
+        CGameData_SubtractPlayerCounter(world, nullptr, b.owner, Value(world->piles[b.piles[k]].good),
                                         world->piles[b.piles[k]].amount);
-        DropGoodNear(world, world->piles[b.piles[k]].good, world->piles[b.piles[k]].amount, b.x, b.y);
+        DropGoodNear(world, Value(world->piles[b.piles[k]].good), world->piles[b.piles[k]].amount, b.x, b.y);
         world->piles[b.piles[k]].amount = 0;
     }
     GameDebugLog(texts::kGoodsOnTheirWay, coming);
@@ -671,7 +671,7 @@ bool HasWorker(BuildingType type) {
 bool IsSiteWorker(const layout::Settler& s) {
     // A carrier fetching a shovel or hammer to become a digger or builder (tool_type = the type it becomes).
     const bool digOrBuild = s.tool_type == Value(SettlerType::Digger) || s.tool_type == Value(SettlerType::Builder);
-    const bool diggerOrBuilder = TypeOf(s) == SettlerType::Digger || TypeOf(s) == SettlerType::Builder;
+    const bool diggerOrBuilder = s.art == SettlerType::Digger || s.art == SettlerType::Builder;
     switch (s.job) {
         case Job::CarrierWalkToTool:
         case Job::CarrierTakeTool: return digOrBuild;
@@ -718,22 +718,22 @@ void __fastcall CGameData_ReleaseSiteWorkers(CGameData* world, void*, std::uint3
         }
     }
     ResetSettlersWhere(world, [&](const layout::Settler& s) { return s.building == number && IsSiteWorker(s); });
-    if (TypeOf(b) == B::Barracks) {
+    if (b.art == B::Barracks) {
         if (b.buildup != 0) {
             return;
         }
         // Carriers on their way to become recruits.
         ResetSettlersWhere(world, [&](const layout::Settler& s) {
-            return s.building == number && s.job == Job::WalkToWork && TypeOf(s) == SettlerType::Carrier;
+            return s.building == number && s.job == Job::WalkToWork && s.art == SettlerType::Carrier;
         });
     }
     if (b.buildup != 0) {
         return;
     }
-    if (b.worker != 0 && HasWorker(TypeOf(b))) {
+    if (b.worker != 0 && HasWorker(b.art)) {
         ResetSettlerToIdle(world, b.worker);
     }
-    if (!IsMilitary(TypeOf(b))) {
+    if (!IsMilitary(b.art)) {
         return;
     }
     // The garrison leaves (soldiers in job 140 sit in a slot of the building) and the territory is
@@ -776,7 +776,7 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
                 const layout::Settler& s = world->settlers[settler];
                 const std::int32_t theirs = (world->players + s.owner)->team;
                 const std::int32_t ours = (world->players + b.owner)->team;
-                const std::int32_t settlerClass = g_settlerTypeClass[s.art];
+                const std::int32_t settlerClass = g_settlerTypeClass[Value(s.art)];
                 if (theirs != ours && settlerClass >= kFirstSoldierClass && settlerClass <= kLastSoldierClass) {
                     protectedBuilding = 1;
                 }
@@ -814,7 +814,7 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
             }
         }
     }
-    if (b.buildup == 0 && IsMilitary(TypeOf(b)) && b.garrison != 0 &&
+    if (b.buildup == 0 && IsMilitary(b.art) && b.garrison != 0 &&
         world->offsets[0].distance < kEnemyProtectionDistance) {
         if (EnemySoldierNear(world, b, protectedBuilding)) {
             GameDebugLog(texts::kEndOfCrushing);
@@ -831,15 +831,15 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
         CGameData_ClearBuildingFlag10(world, nullptr, number);
         CGameData_ClearBuildingFlag08(world, nullptr, number);
     }
-    if (b.buildup == 0 && IsMilitary(TypeOf(b))) {
+    if (b.buildup == 0 && IsMilitary(b.art)) {
         // The guard settler (BuildingDone) disappears with the building.
         layout::Settler& guard = world->settlers[b.guard];
         guard.owner = kFree;
         TileAt(world, guard.x, guard.y).settler = 0;
     }
     CGameData_QueuePendingEvent(world, nullptr, kPendingEventCrushedAt, b.x, b.y);
-    CGameData_QueuePendingEvent(world, nullptr, kPendingEventCrushedType, b.art, b.owner);
-    CGameData_QueueEvent(world, nullptr, kEventBuildingCrushed, number, b.art, b.owner);
+    CGameData_QueuePendingEvent(world, nullptr, kPendingEventCrushedType, Value(b.art), b.owner);
+    CGameData_QueueEvent(world, nullptr, kEventBuildingCrushed, number, Value(b.art), b.owner);
     layout::MapEffectTable* effects = &world->map_effects;
     {
         // The destruction effect; the screen y is computed before the screen x, as in the original.
@@ -851,14 +851,14 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
     }
     // The war machine workshops, the shipyard and the gong give back their extra tiles (state nibble 0x20
     // and up, extra_tiles set).
-    if (IsOneOf(TypeOf(b), {B::Shipyard, B::CatapultWorkshop, B::BallistaWorkshop, B::CannonWorkshop, B::LargeGong}) &&
+    if (IsOneOf(b.art, {B::Shipyard, B::CatapultWorkshop, B::BallistaWorkshop, B::CannonWorkshop, B::LargeGong}) &&
         b.buildup == 0) {
         const std::uint8_t state = static_cast<std::uint8_t>(b.workshop.state & 0xf0);
         if (state != 0 && state != 0x10 && b.workshop.extra_tiles != 0xff) {  // noqa-style: production states
             world->ReleaseBuildingExtraTiles(number);
         }
     }
-    if (IsOneOf(TypeOf(b), {B::Shipyard, B::Harbour}) && b.dock_direction != kNoDirection) {
+    if (IsOneOf(b.art, {B::Shipyard, B::Harbour}) && b.dock_direction != kNoDirection) {
         world->BlockBuildingLine(number);
     }
     {
@@ -963,8 +963,8 @@ void CompareFootprint(test::Context& ctx, BuildingFn candidate, int cases) {
             Building& b = w->buildings[number];
             b.x = static_cast<std::uint16_t>(x);
             b.y = static_cast<std::uint16_t>(y);
-            b.art = type;
-            b.race = race;
+            b.art = static_cast<BuildingType>(type);
+            b.race = static_cast<Race>(race);
             b.owner = owner;
             b.levelling_slot = slot;
             b.buildup = buildup;
@@ -1103,8 +1103,8 @@ std::uint32_t SetUpPile(test::Context& ctx, test::WorldPair& worlds) {
         layout::Pile& p = w->piles[number];
         p.x = x;
         p.y = y;
-        p.art = art;
-        p.good = good;
+        p.art = static_cast<PileKind>(art);
+        p.good = static_cast<Good>(good);
         p.amount = amount;
         p.leaving = leaving;
         p.coming = coming;
@@ -1118,7 +1118,7 @@ std::uint32_t SetUpPile(test::Context& ctx, test::WorldPair& worlds) {
     for (std::uint32_t k = 0; k < 3; ++k) {
         const std::uint32_t free = 1 + ctx.rng().Below(160);
         if (free != number) {
-            worlds.Both([&](CGameData* w) { w->piles[free].good = 0; });
+            worlds.Both([&](CGameData* w) { w->piles[free].good = Good::Nothing; });
         }
     }
     SetUpSettlers(ctx, worlds, number, x, y);
@@ -1356,7 +1356,7 @@ void CompareRemoveGoods(test::Context& ctx, BuildingFn candidate, int cases) {
         const auto y = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
         // A site misses at most its materials (more would make the original
         // drop about 2^31 units in portions of 8).
-        const std::uint32_t materials = Layout(race, type)[1];
+        const std::uint32_t materials = Layout(static_cast<Race>(race), static_cast<BuildingType>(type))[1];
         const auto missing1 = static_cast<std::uint8_t>(ctx.rng().Below(((materials >> 8) & 0xff) + 1));
         const auto missing2 = static_cast<std::uint8_t>(ctx.rng().Below((materials & 0xff) + 1));
         const auto ring = static_cast<std::uint16_t>(ctx.rng().Next32());
@@ -1366,8 +1366,8 @@ void CompareRemoveGoods(test::Context& ctx, BuildingFn candidate, int cases) {
         }
         worlds.Both([&](CGameData* w) {
             Building& b = w->buildings[number];
-            b.art = type;
-            b.race = race;
+            b.art = static_cast<BuildingType>(type);
+            b.race = static_cast<Race>(race);
             b.owner = owner;
             b.buildup = buildup;
             b.x = x;
@@ -1400,7 +1400,7 @@ void CompareRemoveGoods(test::Context& ctx, BuildingFn candidate, int cases) {
                 pile.y = py;
                 pile.amount = amount;
                 pile.coming = coming;
-                pile.good = good;
+                pile.good = static_cast<Good>(good);
             });
         }
         SetUpSettlers(ctx, worlds, number, x, y);
@@ -1489,7 +1489,7 @@ std::uint16_t SetUpWorkers(test::Context& ctx, test::WorldPair& worlds, std::uin
             layout::Settler& s = w->settlers[n];
             s.job = static_cast<SettlerJob>(job);
             s.owner = owner;
-            s.art = art;
+            s.art = static_cast<SettlerType>(art);
             s.tool_type = task;
             s.building = b;
             s.flags = flags;
@@ -1534,9 +1534,9 @@ void SetUpBuilding(test::Context& ctx, test::WorldPair& worlds, std::uint32_t nu
     const auto line = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 0xffff : ctx.rng().Below(100));
     worlds.Both([&](CGameData* w) {
         Building& b = w->buildings[number];
-        b.art = type;
+        b.art = static_cast<BuildingType>(type);
         b.owner = owner;
-        b.race = race;
+        b.race = static_cast<Race>(race);
         b.buildup = buildup;
         b.x = x;
         b.y = y;
@@ -1679,7 +1679,7 @@ void CompareCrushBuilding(test::Context& ctx, CrushFn candidate, int cases) {
             const auto sy = static_cast<std::uint16_t>(y - 5 + ctx.rng().Below(10));
             worlds.Both([&](CGameData* w) {
                 w->settlers[n].owner = sOwner;
-                w->settlers[n].art = art;
+                w->settlers[n].art = static_cast<SettlerType>(art);
                 w->settlers[n].x = sx;
                 w->settlers[n].y = sy;
             });
@@ -1703,11 +1703,11 @@ void PlaceOnTiles(test::WorldPair& worlds, std::uint32_t number, std::uint8_t ty
                   std::uint16_t x, std::uint16_t y) {
     worlds.Both([&](CGameData* w) {
         Building& b = w->buildings[number];
-        b.art = type;
-        b.race = race;
+        b.art = static_cast<BuildingType>(type);
+        b.race = static_cast<Race>(race);
         b.x = x;
         b.y = y;
-        const std::uint32_t* p = Layout(race, type);
+        const std::uint32_t* p = Layout(static_cast<Race>(race), static_cast<BuildingType>(type));
         while (*p++ != kMarkFootprint) {
         }
         for (; *p != kMarkEnd; p += 2) {
@@ -1777,7 +1777,7 @@ void CompareDestroyBuildingAt(test::Context& ctx, TileFn candidate, int cases) {
 void __fastcall WrongReleaseSiteWorkers(CGameData* world, void* edx, std::uint32_t number) {
     std::vector<std::uint32_t> changed;
     for (std::uint32_t n = 1; n <= world->settler_high_water && n < 200; ++n) {
-        if (world->settlers[n].job == Job::WalkToWork && TypeOf(world->settlers[n]) == SettlerType::Builder) {
+        if (world->settlers[n].job == Job::WalkToWork && world->settlers[n].art == SettlerType::Builder) {
             world->settlers[n].job = Job::UnitIdle;
             changed.push_back(n);
         }
@@ -1794,18 +1794,18 @@ void __fastcall WrongReleaseSiteWorkers(CGameData* world, void* edx, std::uint32
 std::uint32_t __fastcall WrongCrushBuilding(CGameData* world, void* edx, std::uint32_t number) {
     std::vector<std::uint32_t> changed;
     for (std::uint32_t n = 1; n <= 60; ++n) {
-        if (g_settlerTypeClass[world->settlers[n].art] == 9 || g_settlerTypeClass[world->settlers[n].art] == 1) {
+        if (g_settlerTypeClass[Value(world->settlers[n].art)] == 9 || g_settlerTypeClass[Value(world->settlers[n].art)] == 1) {
             changed.push_back(n);
         }
     }
     std::vector<std::uint8_t> arts;
     for (const std::uint32_t n : changed) {
-        arts.push_back(world->settlers[n].art);
-        world->settlers[n].art = 0;
+        arts.push_back(Value(world->settlers[n].art));
+        world->settlers[n].art = SettlerType::Carrier;
     }
     const std::uint32_t result = CGameData_CrushBuilding(world, edx, number);
     for (std::size_t k = 0; k < changed.size(); ++k) {
-        world->settlers[changed[k]].art = arts[k];
+        world->settlers[changed[k]].art = static_cast<SettlerType>(arts[k]);
     }
     return result;
 }

@@ -114,7 +114,7 @@ void CompareHasMana(test::Context& ctx, HasManaFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t player = ctx.rng().Below(kTestPlayers);
         const std::uint32_t race = ctx.rng().Below(5);
-        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<std::int32_t>(race); });
+        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
         const auto* spells = g_raceSpells[race];
         const std::uint32_t spell = ctx.rng().Chance(4, 5) ? spells[ctx.rng().Below(kSpellSlots)] : ctx.rng().Below(40);
         auto value = [&] {
@@ -163,7 +163,7 @@ void ComparePay(test::Context& ctx, PayFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t player = ctx.rng().Below(kTestPlayers);
         const std::uint32_t race = ctx.rng().Below(5);
-        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<std::int32_t>(race); });
+        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
         const auto* spells = g_raceSpells[race];
         const std::uint32_t spell = ctx.rng().Chance(4, 5) ? spells[ctx.rng().Below(kSpellSlots)] : ctx.rng().Below(40);
         if (ctx.rng().Chance(1, 4)) {

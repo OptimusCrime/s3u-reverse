@@ -228,7 +228,7 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 }  // namespace
 
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
-std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
+void __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
 
 using ConstructFn = decltype(&CNetBounceThread_Construct);
 S3RE_HOOK(0x0046f4e0, CNetBounceThread_Construct, ConstructFn, Original_CNetBounceThread_Construct,
@@ -280,11 +280,11 @@ net::BounceThread::BounceThread() {
 // Purpose: One step of the single-player network thread: echoes the logic
 // thread's commands back with the acknowledgement of each step, recording
 // them or adding the replayed ones for -record / -play.
-std::uint32_t __fastcall CNetBounceThread_Step(BounceThread* thread, void*) {
-    return thread->BounceThread::Step();
+void __fastcall CNetBounceThread_Step(BounceThread* thread, void*) {
+    thread->BounceThread::Step();
 }
 
-std::uint32_t net::BounceThread::Step() {
+void net::BounceThread::Step() {
     // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
@@ -299,7 +299,6 @@ std::uint32_t net::BounceThread::Step() {
             BounceCommand(this, at);
         }
     }
-    return 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -451,8 +450,14 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .Cdecl<kDebugLog, 2>();
         kit::Compare(
             ctx, "Step", cases, StepSetup,
-            [](std::uintptr_t base, test::Rng&) { return Original_CNetBounceThread_Step(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return f.step(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr); }, 0, &Effects);
+            [](std::uintptr_t base, test::Rng&) {
+                Original_CNetBounceThread_Step(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr);
+                return 0u;
+            },
+            [&](std::uintptr_t base, test::Rng&) {
+                f.step(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr);
+                return 0u;
+            }, 0, &Effects);
     }
     {
         const std::uint8_t savedNetMon = g_optionNetMon.get();
@@ -488,14 +493,13 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
 }
 
 // Wrong: the acknowledgement's step is one step early.
-std::uint32_t __fastcall WrongStep(BounceThread* self, void* edx) {
+void __fastcall WrongStep(BounceThread* self, void* edx) {
     BounceThread* const thread = self;
     const std::uint32_t pushes = thread->count;
     CNetBounceThread_Step(self, edx);
     if (pushes == 0 && thread->count == 0) {
         thread->messages[1] -= 1;
     }
-    return 0;
 }
 // Wrong: the replay flag isn't copied.
 net::BounceThread* __fastcall WrongConstruct(BounceThread* self, void* edx) {

@@ -56,7 +56,6 @@
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -84,7 +83,7 @@ using layout::Tile;
 using Job = SettlerJob;
 
 constexpr std::uint8_t kFree = 0xff;     // owner byte of an unused record / unowned tile
-constexpr std::uint8_t kNoGood = 0xff;   // Pile::good of a pile without a goods type
+constexpr Good kNoGood = Good::Empty;  // Pile::good of a pile without a goods type
 constexpr std::uint8_t kTerrainWater = kTerrainWater5;
 
 // Request bits of Building::request_flags (building_flags.cpp).
@@ -175,7 +174,7 @@ void __fastcall CGameData_ChangePileGood(CGameData* world, void*, std::uint32_t 
     if (record.amount != 0 || record.coming != 0) {
         return;
     }
-    const auto newGood = static_cast<std::uint8_t>(good);
+    const auto newGood = Truncated<Good>(good);
     if (record.good != kNoGood) {
         world->MakePileEmpty(pile);
     }
@@ -584,14 +583,14 @@ void ComparePileGood(test::Context& ctx, PileGoodFn original, PileGoodFn ours, i
         return 7u;
     });
     pair.stubs.Install<2, kSetPileGood>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        w->piles[args[0]].good = static_cast<std::uint8_t>(args[1]);
+        w->piles[args[0]].good = Truncated<Good>(args[1]);
         return 9u;
     });
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t pile = ctx.rng().Below(kTestPiles);
         const auto amount = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(9));
         const auto coming = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(9));
-        const auto good = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3) ? kNoGood : ctx.rng().Below(40));
+        const auto good = ctx.rng().Chance(1, 3) ? kNoGood : Truncated<Good>(ctx.rng().Below(40));
         pair.worlds.Both([&](CGameData* w) {
             w->piles[pile].amount = amount;
             w->piles[pile].coming = coming;
@@ -626,7 +625,7 @@ void __fastcall WrongChangePileGood(CGameData* world, void*, std::uint32_t pile,
     if (record.good != kNoGood) {
         world->MakePileEmpty(pile);
     }
-    if (static_cast<std::uint8_t>(good) != kNoGood) {
+    if (Truncated<Good>(good) != kNoGood) {
         world->SetPileGood(pile, good);
     }
 }

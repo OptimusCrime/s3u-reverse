@@ -150,7 +150,7 @@ id occurs in `recordings/*.s3rec` (fun8 / random768 / scripted).
 | 0x16 | UnloadShip | 0x538bd3 | ferry (type 0x2c) on water with passengers: first shore tile in 6 directions (8 steps); passengers placed there (PlaceSettlerNear) | NeighbourX/Y, PlaceSettlerNear (verified) | - |
 | 0x17 | SetHarbourDock | 0x538f19 | as 0x14 for a harbour (0x21) | as 0x14 | - |
 | 0x18 | PromoteSoldiers | 0x538fed | kind 1..3 (+0x80: set mana_total to the cost first): if mana_total >= cost and the level rule allows: level+1, mana_total -= cost, SetPromotionCost | **SetPromotionCost (new)** | - |
-| 0x19 | LoadShip | 0x538a4f | a ship of the player with < 6 aboard: nearby water buildings (0x1f/0x2f/0x30/0x32) hand over their units (+0x36) | IsOnMap (verified) | - |
+| 0x19 | LoadAmmunition | 0x538a4f | a war machine of the player with < 6 shots: war machine workshops (0x1f/0x2f/0x30/0x32) within 15 tiles hand over their ammunition (+0x36) | IsOnMap (verified) | - |
 | 0x1b | HoldPosition | 0x535d63 | soldiers (class 1..9, jobs 0x37/0x35/0xb0) of a group get flag 0x20 and their position as home (+0x24..+0x2a) | - | - |
 | 0x1c | SetStorehouseGoods | 0x535e8e | storehouse (type 1) of the player: +0x0e = value; ChangePileGood on its six neighbour piles | **ChangePileGood (new)** | - |
 | 0xf1 | RevealMap | 0x53b34e | global 0x7dfd84 = 1 | - | - |

@@ -224,7 +224,7 @@ void UnlinkIdle(CGameData* world, Settler& s) {
     if (s.prev != 0) {
         world->settlers[s.prev].next = s.next;
     } else {
-        world->players[s.owner].settler_lists[s.art] = s.next;
+        world->players[s.owner].settler_lists[Value(s.art)] = s.next;
     }
     if (s.next != 0) {
         world->settlers[s.next].prev = s.prev;
@@ -291,7 +291,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         MapEffects_SpawnArrow(effects, nullptr, tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX,
                               toY, ex, ey);
     };
-    switch (TypeOf(s)) {
+    switch (s.art) {
     case S::Swordsman1: melee(34, 10, 15); break;
     case S::Swordsman2: melee(46, 14, 21); break;
     case S::Swordsman3: melee(58, 20, 30); break;
@@ -306,7 +306,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         break;
     case S::Bowman2:
     case S::Bowman3: {
-        const bool second = TypeOf(s) == S::Bowman2;
+        const bool second = s.art == S::Bowman2;
         damage = second ? 6 : 7;
         CGameData_SetSettlerAnimation(world, nullptr, settler, direction + (second ? 52 : 64));
         if (s.job == Job::BowmanInTower) {
@@ -405,7 +405,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     default:
         break;
     }
-    if (TypeOf(victim) == S::Pioneer || TypeOf(victim) == S::Geologist) {
+    if (victim.art == S::Pioneer || victim.art == S::Geologist) {
         // Free the tile it walked to or worked on.
         if (victim.job == Job::UnitWalk || victim.job == Job::UnitWalkCountdown) {
             TileAt(world, victim.target_x, victim.target_y).flags &= static_cast<std::uint8_t>(~kTileClaimed);
@@ -415,7 +415,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
             TileAt(world, victim.x, victim.y).flags &= static_cast<std::uint8_t>(~kTileClaimed);
         }
     }
-    if (TypeOf(victim) == S::Catapult) {
+    if (victim.art == S::Catapult) {
         // A seven-tile unit: all its parts go.
         CGameData_RemoveSettlerFromLists(world, nullptr, victimNumber);
         static constexpr std::int32_t kParts[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
@@ -432,7 +432,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         return;
     }
     ++g_playerInfo[s.owner].stats.kills;
-    CGameData_QueueEvent(world, nullptr, kEventSettlerDied, victimNumber, victim.art, victim.owner);
+    CGameData_QueueEvent(world, nullptr, kEventSettlerDied, victimNumber, Value(victim.art), victim.owner);
     CGameData_RemoveSettlerFromLists(world, nullptr, victimNumber);
     victim.job = Job::SettlerDies;
     CGameData_SetSettlerAnimation(world, nullptr, victimNumber, kDyingAnimation);
@@ -502,7 +502,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     b.guard = static_cast<std::uint16_t>(guard);
 
     // Re-own the building's land: the layout's second and third lists.
-    const std::uint32_t* item = g_buildingLayouts[kBuildingTypeCount * static_cast<std::uint32_t>(b.race) + b.art] + 1;
+    const std::uint32_t* item = g_buildingLayouts[kBuildingTypeCount * static_cast<std::uint32_t>(Value(b.race)) + Value(b.art)] + 1;
     if (item[-1] != kLayoutEnd1) {
         while (*item++ != kLayoutEnd1) {
         }
@@ -861,7 +861,7 @@ void SetUpWorld(CGameData* w) {
         r.next = static_cast<std::uint16_t>(r.next % kTestSettlers);
         r.prev = static_cast<std::uint16_t>(r.prev % kTestSettlers);
         r.owner = static_cast<std::uint8_t>(s < kTestSettlers ? r.owner % 4 : 1);
-        r.art = static_cast<std::uint8_t>(r.art % 0x40);
+        r.art = Truncated<SettlerType>(Value(r.art) % 0x40);
         r.job = Job::MinerEatCoalMine;  // no attackable job: only the settlers a case places are targets
     }
     for (std::uint32_t b = 0; b <= kTestBuildings; ++b) {
@@ -869,8 +869,8 @@ void SetUpWorld(CGameData* w) {
         r.x = static_cast<std::uint16_t>(30 + r.x % 320);
         r.y = static_cast<std::uint16_t>(30 + r.y % 320);
         // The large tower, mill (no military building) and castle (16..18).
-        r.art = static_cast<std::uint8_t>(Value(BuildingType::LargeTower) + r.art % 3);
-        r.race = static_cast<std::uint8_t>(r.race % 3);
+        r.art = Truncated<BuildingType>(Value(BuildingType::LargeTower) + Value(r.art) % 3);
+        r.race = static_cast<Race>(Value(r.race) % 3);
         r.owner = static_cast<std::uint8_t>(r.owner % 4);
         r.garrison = static_cast<std::uint16_t>(r.garrison % kTestSettlers);
     }
@@ -883,7 +883,7 @@ void SetUpWorld(CGameData* w) {
         Player& r = w->players[p];
         r.team = static_cast<std::int32_t>(p % 3);
         r.active = static_cast<std::int32_t>(1 + (p & 1));
-        r.race = static_cast<std::int32_t>(p % 3);
+        r.race = static_cast<Race>(p % 3);
         r.soldier_strength = static_cast<std::uint32_t>(0xe0 + (p * 37) % 0x60);
     }
     for (auto& row : w->tiles) {
@@ -937,7 +937,7 @@ void SetUpCase(test::Context& ctx, test::WorldPair& worlds, std::uint32_t soldie
     worlds.Both([&](CGameData* w) {
         Settler& s = w->settlers[soldier];
         s.slot = slot;
-        s.art = art;
+        s.art = static_cast<SettlerType>(art);
         s.job = static_cast<SettlerJob>(job);
         s.flags = flags;
         s.owner = owner;
@@ -969,7 +969,7 @@ void SetUpCase(test::Context& ctx, test::WorldPair& worlds, std::uint32_t soldie
         worlds.Both([&](CGameData* w) {
             Settler& r = w->settlers[e];
             w->tiles[r.x][r.y].settler = 0;
-            r.art = eart;
+            r.art = static_cast<SettlerType>(eart);
             r.job = static_cast<SettlerJob>(ejob);
             r.owner = eowner;
             r.health = health;

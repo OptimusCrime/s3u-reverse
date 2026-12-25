@@ -72,8 +72,8 @@ s3re::game::layout::MapEffect* __fastcall MapEffect_DefaultConstruct(MapEffect* 
     self->frame_count = 0;
     self->source_id = 0;
     self->graphic = kUnset32;
-    self->unk34 = kUnset32;
-    self->unk38 = kUnset8;
+    self->sound = kUnset32;
+    self->colour = kUnset8;
     self->brightness = 0;
     self->source_kind = 0;
     return self;
@@ -104,9 +104,9 @@ s3re::game::layout::MapEffect* __fastcall MapEffect_Construct(MapEffect* self, v
     self->graphic = a15;
     self->first_frame = static_cast<std::uint16_t>(a16);
     self->frame_count = static_cast<std::uint16_t>(a17);
-    self->unk38 = static_cast<std::uint8_t>(a18);
+    self->colour = static_cast<std::uint8_t>(a18);
     self->brightness = static_cast<std::uint8_t>(a19);
-    self->unk34 = a20;
+    self->sound = a20;
     self->list = 0;
     self->previous = 0;
     self->next = 0;

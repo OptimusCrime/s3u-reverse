@@ -56,7 +56,6 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/tables.h"
-#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -156,11 +155,11 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
     for (std::uint32_t id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);
         if (building == nullptr || building->owner != g_aiPlayerNumber || building->buildup != 0 ||
-            ai::SiteKindOf(building->art) != kSiteKindField) {
+            ai::SiteKindOf(Value(building->art)) != kSiteKindField) {
             continue;
         }
         std::uint32_t radius = 0;
-        switch (TypeOf(*building)) {
+        switch (building->art) {
         case B::Vineyard: radius = OffsetDistance(kVineyardRadiusOffset) + kFieldMargin; break;
         case B::Farm: radius = OffsetDistance(kFarmRadiusOffset) + kFieldMargin; break;
         case B::RiceFarm: radius = OffsetDistance(kRiceFarmRadiusOffset) + kFieldMargin; break;
@@ -464,7 +463,7 @@ void SetUpGroundWorld(test::Rng& rng, CGameData* world) {
         std::memset(&building, 0, sizeof(building));
         building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(3));
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 1 + rng.Below(255) : 0);
-        building.art = Value(kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))]);
+        building.art = kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))];
         building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.work_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
