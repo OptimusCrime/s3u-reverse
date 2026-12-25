@@ -132,29 +132,25 @@ std::int32_t Truncated(double value) {
 
 // _ftol(pow(base, exponent) * scale + 0.5) with the game's pow and _ftol,
 // in the original's x87 order (fld base; fld g; call pow; fmul; fadd; call
-// _ftol).
+// _ftol). Naked functions: the compiler doesn't know that a `call` inside an
+// __asm block changes the xmm registers (our HostPow does), and in a Release
+// build an inlined block left the callers' constants in them.
 #if S3RE_64BIT()
 std::int32_t PowScaledRounded(double base, double exponent, double scale) {
     return Truncated(msvc6::HostPowDoubles(base, exponent) * scale + 0.5);
 }
 #else
-std::int32_t PowScaledRounded(double base, double exponent, double scale) {
-    const std::uintptr_t powAddress = kPow;
-    const std::uintptr_t ftolAddress = kFtol;
-    const double half = 0.5;
-    std::int32_t result;
+constexpr double kHalf = 0.5;
+__declspec(naked) std::int32_t __cdecl PowScaledRounded(double /*base*/, double /*exponent*/, double /*scale*/) {
     __asm {
-        fld base
-        fld exponent
-        mov eax, powAddress
-        call eax
-        fmul scale
-        fadd half
-        mov eax, ftolAddress
-        call eax
-        mov result, eax
+        fld qword ptr [esp + 4]    // base
+        fld qword ptr [esp + 12]   // exponent
+        call dword ptr [kPow]
+        fmul qword ptr [esp + 20]  // scale
+        fadd qword ptr [kHalf]
+        call dword ptr [kFtol]
+        ret
     }
-    return result;
 }
 #endif
 
@@ -164,21 +160,15 @@ std::int32_t PowScaled(double base, double exponent, double scale) {
     return Truncated(msvc6::HostPowDoubles(base, exponent) * scale);
 }
 #else
-std::int32_t PowScaled(double base, double exponent, double scale) {
-    const std::uintptr_t powAddress = kPow;
-    const std::uintptr_t ftolAddress = kFtol;
-    std::int32_t result;
+__declspec(naked) std::int32_t __cdecl PowScaled(double /*base*/, double /*exponent*/, double /*scale*/) {
     __asm {
-        fld base
-        fld exponent
-        mov eax, powAddress
-        call eax
-        fmul scale
-        mov eax, ftolAddress
-        call eax
-        mov result, eax
+        fld qword ptr [esp + 4]    // base
+        fld qword ptr [esp + 12]   // exponent
+        call dword ptr [kPow]
+        fmul qword ptr [esp + 20]  // scale
+        call dword ptr [kFtol]
+        ret
     }
-    return result;
 }
 #endif
 
