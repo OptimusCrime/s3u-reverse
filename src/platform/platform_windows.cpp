@@ -623,6 +623,7 @@ std::string UserFormat(LCTYPE type) {
 
 std::string DatePattern() { return UserFormat(LOCALE_SSHORTDATE); }
 std::string TimePattern() { return UserFormat(LOCALE_STIMEFORMAT); }
+std::string DecimalSign() { return UserFormat(LOCALE_SDECIMAL); }
 
 Zone LocalZone() {
     _tzset();

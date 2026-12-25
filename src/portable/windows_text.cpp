@@ -143,7 +143,10 @@ const char* LocaleText(LCTYPE type) {
     switch (type) {
     case LOCALE_IDEFAULTANSICODEPAGE: return "1252";
     case LOCALE_IDEFAULTCODEPAGE: return "850";
-    case LOCALE_SDECIMAL: return ".";
+    case LOCALE_SDECIMAL: {
+        static const std::string sign = platform::DecimalSign();
+        return sign.c_str();
+    }
     case LOCALE_STHOUSAND: return ",";
     case LOCALE_SGROUPING: return "3;0";
     case LOCALE_S1159: return "AM";

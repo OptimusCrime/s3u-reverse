@@ -111,7 +111,10 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   place (a null entry of a pointer list), fixed. The lobby scripts: all five to their
   end (our side only), no finding.
 - **Pictures of selected units** (`tools/input_scripts/units.txt`): specialists, mages, soldiers, stored groups, hold position,
-  move orders: 38 of 38 identical to the original on `slot 1.sav`, in the ordinary and the portable program.
+  move orders: 38 of 38 identical to the original on each of slots 1 to 3 in the portable program,
+  slot 1 in the ordinary one too.
+- **Pictures of the statistics** (`statistics_screens.txt`): 32 of 32 identical in both programs. Found on the way: the
+  portable program wrote "0.8" where the original uses the user's decimal sign ("0,8"); now `platform::DecimalSign`.
 
 ### 2026-12-25 (98): the films
 

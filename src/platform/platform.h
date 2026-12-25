@@ -122,6 +122,8 @@ Font* OpenFont(const FontWish& wish);
 // How this user writes a date and a time, as "dd/MM/yyyy" and "HH:mm:ss".
 std::string DatePattern();
 std::string TimePattern();
+// The sign before the decimals: "." or "," (the statistics show it).
+std::string DecimalSign();
 
 // The time here. Winter time is `secondsWest` behind UTC; `daylightBias` is added to that
 // in summer (-3600). names: winter's and summer's, empty when unknown.

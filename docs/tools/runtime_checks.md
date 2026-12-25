@@ -691,7 +691,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   (`--no-cache` makes them again). Scripts: `tools/input_scripts/screens.txt` (default),
   `panels.txt` (every page of the side panel, `--ticks 480`), `resolutions.txt` (all three
   resolutions, `--ticks 760`), `units.txt` (selected units: specialists, mages, soldiers, stored
-  groups, hold position, move orders; `--ticks 660 --save "slot 1.sav"`) and `buildings.txt` (the window of every building type and
+  groups, hold position, move orders; `--ticks 660 --save "slot 1.sav"`), `statistics_screens.txt`
+  (the statistics and area menus, `--ticks 700 --save "slot 1.sav"`) and `buildings.txt` (the window of every building type and
   construction sites, `--ticks 1000 --save "slot N.sav" --runs 3`).
   **Two runs of the original differ too** (2026-12-25, `buildings.txt`: 3 of 61 pictures):
   water and plants move with the clock and only parts of the picture are redrawn, so it
