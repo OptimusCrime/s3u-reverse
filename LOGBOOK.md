@@ -20,9 +20,9 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
    with them (`docs/portable_plan.md`, "SDL and FreeType against Windows").
 2. **The game code's headers, types and functions** (`docs/windows_free_plan.md`, levels 1 and 2): done, every system function
    has a name and a declaration of our own in `src/s3re/system/`.
-3. **The portable program answers these functions itself** (level 3, in progress): texts, languages, settings, display, network
-   and CD music are done; threads, files, clock, program (branch `port/threads-files`) and drawing, windows (branch
-   `port/drawing-windows`) are being moved. Then `src/portable/windows.h` and the import table go there.
+3. **The portable program answers these functions itself** (level 3): done, `src/portable/system/`; no `windows.h`, no import
+   table there. `tools/portable_imports.py` reads it from the compiled objects: 0 functions of Windows called.
+Next: a review of what else ties the code to Windows' compilers (`docs/portable_plan.md`, "What macOS does not have").
 **Rule:** after each step simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program
 build/portable/bin/s3re.exe` the portable one): one may break without the other.
 
@@ -114,8 +114,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - **Level 2:** the 159 Windows functions the game calls have names of our own; each is one line that calls the original's import
   table, so the emulator (303 changed functions, 0 mismatches) and the in-process tests see the same call.
 - **Our C runtime** (`msvc6/host_crt_*`) uses the C++ library for locks, thread data and memory.
-- **Level 3 begun:** the portable program's texts, languages and settings (compared with Windows' again: 0 differences),
-  and our DirectDraw, DirectPlay and CD player (its output is the same as GOG's DLL's) without Windows' types.
+- **Level 3:** the portable program answers all of them itself in `src/portable/system/` (threads, clock, files, memory, program,
+  texts, languages, settings, drawing, windows, films), under the same names. Its `windows.h` is gone (now an `#error`), and so
+  are its import table and the stand-ins of DirectX's headers. Compared again: 12 of 12 simulations, files, texts, settings 0
+  differences, drawing as before (510 of 6,000 with FreeType, 9 of 12,000 with Windows' letters).
+- The checks' tooling uses `tooling/tool_time.h` (C++ library) for clock, pauses and threads in all builds.
+- `tools/portable_headers.py` is gone with the headers it compared; `tools/portable_imports.py` is new.
+- Two files named `environment.cpp` hid a function from `portable_abi.py`; the system one is `environment_variables.cpp` now.
 - **A mistake found late:** `ImageBase` read an environment variable with `getenv` that the program sets itself with Windows'
   function, so the 64-bit Windows program crashed at its start, while the portable one ran. Hence the rule in
   "Current focus".

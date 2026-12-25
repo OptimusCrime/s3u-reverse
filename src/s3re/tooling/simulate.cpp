@@ -37,7 +37,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/c_library.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "system/files.h"
 #include "system/threads.h"
 #include "tooling/shutdown.h"

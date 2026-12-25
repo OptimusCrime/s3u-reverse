@@ -35,7 +35,7 @@
 #include "game/net/net_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 

@@ -1,6 +1,6 @@
-// The launcher's options (system/environment.h).
+// The launcher's options (system/environment_variables.h).
 
-#include "system/environment.h"
+#include "system/environment_variables.h"
 
 #include "system/numbers.h"
 #include "system/program.h"

@@ -76,7 +76,7 @@
 #include "game/fileformats/map_file.h"
 #include "game/call.h"
 #include "system/c_library.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/random_map_start.h"
 
 #include "game/ui/game_settings_new_game.h"

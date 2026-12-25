@@ -65,6 +65,11 @@ def unresolved(env):
             if "s3re::" in text and "s3re::platform::" not in text}
 
 
+def object_name(source: str) -> str:
+    """Of its whole path: src/portable/system has files named as others."""
+    return re.sub(r"[\\/:]+", "_", os.path.relpath(source, ROOT))[:-4] + ".o"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("filter", nargs="*")
@@ -84,7 +89,7 @@ def main():
         # The project's own folders and definitions, as in the real build; its other options are clang-cl's.
         words = re.findall(r"\s(-I|-imsvc|-D)(\S+)", entry["command"])
         options = [o for kind, value in words for o in (("-isystem", value) if kind == "-imsvc" else (kind + value,))]
-        target = os.path.join(OBJECTS, os.path.basename(entry["file"])[:-4] + ".o")
+        target = os.path.join(OBJECTS, object_name(entry["file"]))
         return entry["file"], run([os.path.join(LLVM, "clang++.exe"), *FLAGS, *options,
                                    *[o for i in system for o in ("-isystem", i)], entry["file"], "-o", target], env)
 

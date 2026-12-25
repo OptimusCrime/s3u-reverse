@@ -15,14 +15,14 @@
     },
     {
       "date": "2026-12-25",
-      "files": 1215,
-      "filesLeft": 6,
-      "through": 59,
+      "files": 1193,
+      "filesLeft": 2,
+      "through": 45,
       "functions": 159,
-      "functionsLeft": 137,
-      "uses": 140,
-      "direct": 20,
-      "directFiles": 3
+      "functionsLeft": 0,
+      "uses": 0,
+      "direct": 1,
+      "directFiles": 1
     }
   ],
   "parts": [
@@ -243,7 +243,7 @@
       "status": "replaced",
       "checked": {
         "date": "2026-12-25",
-        "evidence": "12,000 random texts against Windows: 9 differ (words wider than their box)"
+        "evidence": "12,000 random texts with Windows' letter shapes: 9 differ (words wider than their box); with FreeType's, 510 of 6,000 differ in some pixels"
       }
     },
     {
@@ -264,22 +264,28 @@
       "now": "left out",
       "status": "replaced",
       "checked": null
+    },
+    {
+      "name": "The table of Windows functions",
+      "what": "through it the original's code called 159 functions of Windows",
+      "was": "S3.EXE's import table",
+      "now": "functions of our own names (src/portable/system)",
+      "status": "replaced",
+      "checked": {
+        "date": "2026-12-25",
+        "evidence": "12 recorded games and savegames simulated: identical to the original's; a Windows header stops the portable program's build"
+      }
     }
   ],
   "folders": [
     {
-      "name": "system",
-      "files": 29,
-      "left": 3
-    },
-    {
       "name": "host",
-      "files": 38,
-      "left": 2
+      "files": 37,
+      "left": 1
     },
     {
-      "name": "msvc6",
-      "files": 96,
+      "name": "system",
+      "files": 8,
       "left": 1
     },
     {
@@ -378,6 +384,11 @@
       "left": 0
     },
     {
+      "name": "msvc6",
+      "files": 96,
+      "left": 0
+    },
+    {
       "name": "thirdparty",
       "files": 28,
       "left": 0
@@ -392,20 +403,20 @@
     {
       "name": "Files and folders",
       "functions": 24,
-      "left": 21,
-      "uses": 21
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Threads, locks and signals",
       "functions": 22,
-      "left": 21,
-      "uses": 22
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Time",
       "functions": 10,
-      "left": 9,
-      "uses": 10
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Settings (the registry)",
@@ -416,38 +427,38 @@
     {
       "name": "Text and drawing",
       "functions": 28,
-      "left": 28,
-      "uses": 28
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Windows and messages",
       "functions": 26,
-      "left": 26,
-      "uses": 26
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Mouse",
       "functions": 6,
-      "left": 6,
-      "uses": 6
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Music, films, DirectX",
       "functions": 10,
-      "left": 10,
-      "uses": 11
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Memory",
       "functions": 5,
-      "left": 3,
-      "uses": 3
+      "left": 0,
+      "uses": 0
     },
     {
       "name": "Other",
       "functions": 19,
-      "left": 13,
-      "uses": 13
+      "left": 0,
+      "uses": 0
     }
   ],
   "apart": [
@@ -457,14 +468,14 @@
       "left": 45
     },
     {
-      "name": "tooling",
-      "files": 52,
-      "left": 27
+      "name": "left out of the portable program",
+      "files": 46,
+      "left": 17
     },
     {
-      "name": "left out of the portable program",
-      "files": 24,
-      "left": 15
+      "name": "tooling",
+      "files": 54,
+      "left": 8
     },
     {
       "name": "host of the 32-bit build",

@@ -10,7 +10,7 @@
 #include "log.h"
 #include "msvc6/system_c.h"
 #include "system/c_library.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "test/difftest.h"
 #include "tooling/random_map_start.h"
 

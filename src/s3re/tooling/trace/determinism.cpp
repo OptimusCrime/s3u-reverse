@@ -8,7 +8,7 @@
 #include "system/memory.h"
 #include "msvc6/system_c.h"
 #include "msvc6/vtable_tables.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/shutdown.h"
 
 #ifndef S3RE_PORTABLE

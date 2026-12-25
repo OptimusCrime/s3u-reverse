@@ -97,7 +97,7 @@
 // simulation's results; activation changes are logged ("stay-active:").
 
 #include "game/call.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 
 #include "game/framework/connection_shortcut_methods.h"

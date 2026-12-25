@@ -69,7 +69,7 @@
 #include "game/typed_fields.h"
 #include "game/world.h"
 #include "log.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 
 #include <cstdint>
 #include <cstdlib>

@@ -8,7 +8,7 @@
 #include "host/direct_play.h"
 #include "host/display.h"
 #include "log.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 
 #include <cstdint>
 

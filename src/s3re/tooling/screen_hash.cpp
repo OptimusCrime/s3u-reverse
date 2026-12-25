@@ -23,7 +23,7 @@
 #include "game/ui/menus_layout.h"
 #include "log.h"
 #include "msvc6/system_c.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 
 #ifndef S3RE_PORTABLE
 #include <windows.h>

@@ -21,7 +21,7 @@
 // game ends lost (tools/check_menus.py, script game-end).
 
 #include "game/call.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/give_up.h"
 
 #include "game/enums/buildings.h"

@@ -48,7 +48,7 @@
 #include "log.h"
 #include "msvc6/string.h"
 #include "system/c_library.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 #include "tooling/lobby_start.h"
 #include "tooling/menu_script.h"

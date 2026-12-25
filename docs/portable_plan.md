@@ -20,18 +20,15 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   object or a `catch` in 64-bit. A throw is a `throw` of the object's own type
   (`msvc6/class_data.cpp`). New code uses these, never `__try` itself.
 
-- **`src/portable/`: our own `windows.h`**, `mmsystem.h`, `dinput.h`, `shellapi.h` (and stubs
-  that include the first), only what the game uses. On the include path only where the real
-  ones don't exist. `python tools/x64_survey.py --no-windows` compiles with them: 806 of 826
-  files; all game code but four files, the rest is host, tooling and C runtime.
-  `python tools/portable_headers.py` compares every value and structure with the real ones.
+- **`src/portable/`: no Windows headers.** Its `windows.h` and companions only hold an `#error`; the
+  Microsoft C library's own headers (`io.h`, `process.h`, `share.h`, `intrin.h`) have stand-ins there.
+  `python tools/portable_imports.py` reads from the compiled objects that no function of Windows is called.
 - **The portable program** (`python tools/build_clang.py --portable`, `build/portable/bin/s3re.exe`):
   the game compiled and linked without any Windows header or library function; what is left of
-  Windows in it is what Microsoft's C and C++ library use. `src/portable/*.cpp` are the functions of our
-  `windows.h`: files, events, threads and timers with the C++ library, texts in code page 1252,
+  Windows in it is what Microsoft's C and C++ library use. `src/portable/system/` answers the
+  functions of `src/s3re/system` under their own names (`docs/windows_free_plan.md`, level 3): files, events, threads and timers with the C++ library, texts in code page 1252,
   the registry as a text file (`s3re_settings.txt`), windows and messages, GDI texts, the mouse of
-  DirectInput; the crash report is left out. The functions of
-  `src/s3re/system` are answered by `src/portable/system/` under their own names (`docs/windows_free_plan.md`, level 3). It reads the user's S3.EXE as data itself (checksum
+  DirectInput; the crash report is left out. It reads the user's S3.EXE as data itself (checksum
   checked); no launcher, no data file. An exception nobody takes is written to `s3re.log` with the game's
   own error text; `S3RE_PORTABLE_TRACE=1` adds files, waits, settings and the game's debug texts.
 - **The simulation runs alone**, without window, threads, drawing or sound
@@ -42,7 +39,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 | What | Where | Idea |
 |---|---|---|
 | `__try` around accesses that may fault | 8 files (debug log, crash report, surface copy, C runtime) | leave out, or check before |
-| `<windows.h>` | 273 files, 19 of them in the simulation | the game's own declarations of what it uses; most files need only types |
+| `<windows.h>` | none in the portable program (2026-12-25) | done |
 | exception records, return addresses | 56 files | mostly the original's crash report: leave out |
 | `wchar_t` of 2 bytes, `L""` | 60 files | `-fshort-wchar` or `char16_t` |
 | Microsoft's RTTI structures | `msvc6/class_data.cpp` | only names are used there: `typeid` |
@@ -78,9 +75,9 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
      compare the two: "SDL and FreeType against Windows" below.
 
    Above it, in `src/portable/`:
-   - `windows_window.cpp`: window classes, a message queue per thread, events to messages,
+   - `system/windowing.cpp`, `messages.cpp`, `pointer.cpp`: window classes, a message queue per thread, events to messages,
      cursors; "the screen" the game sees is the picture in the window;
-   - `windows_drawing.cpp`: memory bitmaps, fonts, `DrawTextA` with Windows' rules for lines and
+   - `system/drawing.cpp`, `drawing_texts.cpp`: memory bitmaps, fonts, `DrawTextInside` with Windows' rules for lines and
      spaces. `portable_drawing_check.exe` (built with the program) compares it with the real GDI:
      random texts, fonts and formats, every pixel; 9 of 12,000 differ (words wider than their
      rectangle). The letters' shapes come from this computer's fonts, so another system without these

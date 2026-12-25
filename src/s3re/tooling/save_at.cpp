@@ -38,7 +38,7 @@
 // in both modes.
 
 #include "game/call.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "system/files.h"
 #include "tooling/save_at.h"
 

@@ -25,7 +25,7 @@
 #include "hooks.h"
 #include "log.h"
 #include "system/compiler.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 
 #include <cstddef>
 #include <cstdint>

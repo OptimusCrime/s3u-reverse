@@ -36,7 +36,7 @@
 // wait when --fast is on (g_fastLogicTicks, read once when the DLL loads).
 
 #include "game/call.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/fast.h"
 
 #include "hooks.h"

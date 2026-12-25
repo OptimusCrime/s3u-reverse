@@ -82,7 +82,7 @@
 #ifdef S3RE_PORTABLE
 #include "system/start.h"
 #endif
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/menu_script.h"
 
 #include "game/ui/list_box_methods.h"

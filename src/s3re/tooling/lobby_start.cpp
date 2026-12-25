@@ -143,7 +143,7 @@
 // dialog, or a manager error, stops them.
 
 #include "game/call.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/lobby_start.h"
 
 #include "tooling/dialog_class.h"

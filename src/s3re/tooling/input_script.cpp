@@ -86,7 +86,7 @@
 
 #include "game/call.h"
 #include "msvc6/system_c.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/input_script.h"
 
 #include "game/globals.h"
@@ -95,7 +95,7 @@
 #include "game/world.h"
 #include "log.h"
 #include "system/clock.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "system/threads.h"
 #include "tooling/input_codes.h"
 #include "tooling/input_inject.h"

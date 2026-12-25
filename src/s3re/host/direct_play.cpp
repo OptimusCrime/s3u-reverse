@@ -46,7 +46,7 @@
 #include "game/tables.h"
 #include "log.h"
 #include "platform/sockets.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "system/program.h"
 #include "system/threads.h"
 

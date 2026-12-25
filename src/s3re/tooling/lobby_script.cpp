@@ -94,7 +94,7 @@
 // and "lobby-script: done" at the end.
 
 #include "game/call.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/lobby_script.h"
 #include "tooling/dialog_class.h"
 #include "tooling/menu_controls.h"

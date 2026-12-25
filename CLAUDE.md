@@ -260,10 +260,9 @@ C++ code.
   - `src/s3re/system/`: every function, type and number the game takes from the system, under names of
     our own (`Milliseconds`, `NewSignal`, `PixelRect`; `docs/windows_free_plan.md`). Game code includes no
     Windows header and names no Windows type (`tools/windows_names.py --check`); a new system function goes in here.
-  - `src/portable/`: the same functions answered by ourselves, for systems without Windows
-    (`docs/portable_plan.md`, `tools/build_clang.py --portable`): `src/portable/system/`, and what is left of our
-    small `windows.h` (`tools/portable_headers.py`). Microsoft-only C functions go
-    through `msvc6/system_c.h` (`tools/portable_names.py`, `portable_abi.py`).
+  - `src/portable/`: the same functions answered by ourselves (`src/portable/system/`), for systems without
+    Windows (`docs/portable_plan.md`, `tools/build_clang.py --portable`); a Windows header there is an error.
+    Microsoft-only C functions go through `msvc6/system_c.h` (`tools/portable_names.py`, `portable_abi.py`).
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
     (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).

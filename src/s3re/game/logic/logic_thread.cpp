@@ -21,7 +21,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/shutdown.h"
 #include "tooling/give_up.h"
 #include "tooling/input_script.h"

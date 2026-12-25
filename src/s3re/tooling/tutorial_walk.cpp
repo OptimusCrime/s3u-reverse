@@ -23,7 +23,7 @@
 // lines in s3re.log.
 
 #include "game/call.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "tooling/tutorial_walk.h"
 
 #include "game/globals.h"

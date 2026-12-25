@@ -58,7 +58,7 @@ set(S3RE_SOURCES
     system/c_library.cpp
     system/clock.cpp
     system/drawing.cpp
-    system/environment.cpp
+    system/environment_variables.cpp
     system/files.cpp
     system/geometry.cpp
     system/languages.cpp

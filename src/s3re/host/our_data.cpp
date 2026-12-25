@@ -5,7 +5,7 @@
 // filled from it (CopyOurData) before any of our code reads or writes them.
 
 #include "host/components.h"
-#include "system/environment.h"
+#include "system/environment_variables.h"
 #include "host/registry_view.h"
 #include "host/our_data.h"
 
