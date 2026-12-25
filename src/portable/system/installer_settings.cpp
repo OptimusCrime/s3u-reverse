@@ -103,6 +103,25 @@ bool SetData(const std::string& kind, const std::string& text, InstallerSetting*
     return true;
 }
 
+// The serial number stands there as the game itself stores it: four times in a row, to be read with the
+// "Seed" the game writes under HKEY_CLASSES_ROOT\CLSID when it saves its settings. Where the game never ran
+// there is no seed, and it would take all four for one number. So it gets the number once, plain, as
+// GameConfig::ReadSerial 0x40fb40 reads it without a seed; the game checks it and stores it its own way.
+void MakeSerialPlain(InstallerSetting* setting) {
+    constexpr std::size_t kCopies = 4;
+    if (setting->name != "SingleNumber" || setting->type != kText || setting->data.size() % kCopies != 1) {
+        return;
+    }
+    const std::size_t length = setting->data.size() / kCopies;
+    for (std::size_t at = length; at + 1 < setting->data.size(); ++at) {
+        if (setting->data[at] != setting->data[at - length]) {
+            return;
+        }
+    }
+    setting->data.resize(length);
+    setting->data.push_back(0);
+}
+
 }  // namespace
 
 std::vector<InstallerSetting> ReadInstallerSettings(std::istream& script, const std::string& folder) {
@@ -145,6 +164,7 @@ std::vector<InstallerSetting> ReadInstallerSettings(std::istream& script, const 
             }
         }
         if (known && SetData(kind, data, &setting)) {
+            MakeSerialPlain(&setting);
             settings.push_back(setting);
         }
     }

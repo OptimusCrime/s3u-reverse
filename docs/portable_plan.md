@@ -100,7 +100,9 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    `python tools/check_screens.py --portable ...` (see `docs/tools/runtime_checks.md`).
    **Settings and the serial number:** at its first start the program adds what GOG's installer would write into Windows'
    registry, read from the user's own `regs.cmd` in the game folder (`src/portable/system/installer_settings.cpp`), among it
-   the number GOG gives its copies. The game's own check runs as ever and finds it. (Compared with this computer's
+   the number GOG gives its copies (there in the form the game stores it, four times in a row; the game gets it once and
+   stores it its own way, with the seed that belongs to it). The game's own check runs as ever. The menu script `menus` (campaigns, options) gives the original's pictures but for
+   the list of won campaigns, which is the user's own progress. (Compared with this computer's
    registry: 48 values, only the folder and the campaigns' progress differ.) The value is never logged or committed.
 
    On Windows the ordinary program uses the same sound mixer with `S3RE_OWN_SOUND=1`
