@@ -167,6 +167,26 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
 
 Steps 1 to 4 were done and checked on the Windows machine.
 
+## Linux (in WSL, since 2026-12-26)
+
+WSL 2 with Ubuntu (clang 21), Linux user `dev`; root without a password: `wsl -d Ubuntu -u root`.
+
+- **Build:** `wsl -d Ubuntu -u dev -- bash tools/wsl_build.sh` copies the sources to Linux's own disk (`~/s3re`; reading
+  them through `/mnt/c` is several times slower) and builds `~/s3re/build/linux/bin/s3re`. A worktree needs a copy of its own:
+  `S3RE_COPY=~/s3re-NAME`. `S3RE_JOBS` limits the compilers (default 10). A full build takes two minutes, with ccache less.
+- **Game data:** `~/s3game`, a copy of the installation (`S3RE_GAME_DIR=~/s3game`), so no run touches the user's folder.
+- **Start:** `python3 tools/portable_launcher.py --program ~/s3re/build/linux/bin/s3re <options>` takes the
+  launcher's options (those of its tables); `tools/portable_gdb.sh <options>` shows where the program crashes.
+- **Simulation:** `python3 tools/simulate.py` inside WSL, as on Windows. **Result: all 12 runs identical to the original
+  game over their full lengths** (the recorded game: 138,402 ticks).
+- Commands for WSL with variables or quotes go into a script file: `wsl.exe` expands `$` itself. From Git Bash set
+  `MSYS_NO_PATHCONV=1`.
+
+What the first build found: of 1,230 files three did not compile (a `va_list` declared as `char*`, `struct tm`, which has more
+fields there, an option only Microsoft's compiler has). Two errors at run time: a **virtual destructor has two entries in the
+vtable** instead of one, so the two hand-written views of vtables were off by one (`msvc6/destructor_virtuals.h`), and
+files of our own tools were opened with the backslashes in their paths.
+
 ## SDL and FreeType against Windows (2026-12-25)
 
 Two checks compare the two implementations on Windows:

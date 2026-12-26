@@ -40,6 +40,10 @@ import check_save  # noqa: E402
 import game_lock  # noqa: E402
 import trace_cache  # noqa: E402
 
+WINDOWS = sys.platform == "win32"
+# Elsewhere the portable program (tools/wsl_build.sh), started by tools/portable_launcher.py.
+DEFAULT_PROGRAM = (os.path.join(ROOT, "build", "x64", "bin", "Release", "s3re.exe") if WINDOWS else
+                   os.path.expanduser("~/s3re/build/linux/bin/s3re"))
 
 # The settings of the portable program (tools/build_clang.py --portable), which
 # doesn't read the registry: src/portable/system/registry.cpp. Those of the
@@ -102,15 +106,20 @@ def check(args, run):
     label, arguments, reference = run
     ticks = min(reference["ticks"], args.max_ticks or reference["ticks"])
     folder = tempfile.mkdtemp(prefix="s3re-simulate-")
-    shutil.copyfile(args.program, os.path.join(folder, "s3re.exe"))
-    launcher = os.path.join(folder, "s3re_launcher.exe")
-    shutil.copyfile(os.path.join(build_dirs.original_bin_dir("x64/Release"), "s3re_launcher.exe"), launcher)
+    if WINDOWS:
+        shutil.copyfile(args.program, os.path.join(folder, "s3re.exe"))
+        launcher = [os.path.join(folder, "s3re_launcher.exe")]
+        shutil.copyfile(os.path.join(build_dirs.original_bin_dir("x64/Release"), "s3re_launcher.exe"), launcher[0])
+    else:
+        program = os.path.join(folder, "s3re")
+        shutil.copy(args.program, program)
+        launcher = [sys.executable, os.path.join(ROOT, "tools", "portable_launcher.py"), "--program", program]
     with open(os.path.join(folder, "s3re_settings.txt"), "w", encoding="ascii") as f:
         f.write(SETTINGS)
-    command = [launcher, "--host", "--exit-after-ticks", str(ticks), "--timeout", str(args.timeout), *arguments]
+    command = [*launcher, "--host", "--exit-after-ticks", str(ticks), "--timeout", str(args.timeout), *arguments]
     environment = dict(os.environ, S3RE_SIMULATE="1")
     if args.window:
-        command.insert(2, "--windowed")
+        command.insert(len(launcher) + 1, "--windowed")
         environment = dict(os.environ)
     findings = os.path.join(folder, "findings")
     path = findings.replace("\\", "/")
@@ -118,7 +127,8 @@ def check(args, run):
     for dll in glob.glob(os.path.join(os.path.dirname(args.program), "clang_rt.*.dll")):
         shutil.copy(dll, folder)
     started = time.time()
-    code = subprocess.run(command, env=environment, capture_output=True, text=True).returncode
+    result = subprocess.run(command, env=environment, capture_output=True, text=True, errors="replace")
+    code = result.returncode
     seconds = time.time() - started
     traces = glob.glob(os.path.join(folder, "determinism-*.tsv"))
     log = os.path.join(folder, "s3re.log")
@@ -141,7 +151,7 @@ def check(args, run):
     if ok and not args.keep:
         shutil.rmtree(folder)
     else:
-        text += f"\n  exit code {code}\n{report}\n  kept: {folder}"
+        text += f"\n  exit code {code}\n{report}\n{result.stderr.strip()[-2000:]}\n  kept: {folder}"
     return ok, text
 
 
@@ -149,7 +159,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("filter", nargs="*")
     parser.add_argument("--max-ticks", type=int, default=20000)
-    parser.add_argument("--program", default=os.path.join(ROOT, "build", "x64", "bin", "Release", "s3re.exe"))
+    parser.add_argument("--program", default=DEFAULT_PROGRAM)
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--window", action="store_true",

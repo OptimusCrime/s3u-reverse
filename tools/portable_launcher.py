@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Starts the portable program (s3re) with the launcher's options on systems
+without Windows, where s3re_launcher.exe doesn't run (docs/portable_plan.md).
+
+Usage: python3 tools/portable_launcher.py --program FILE [--game-dir DIR]
+           [launcher options] [-- <game arguments>]
+
+The program next to which the log, the settings and the traces are written is
+FILE itself. The options mean what they mean in src/launcher/launcher.cpp, and
+become the same environment variables; one this table doesn't have is an error.
+The exit code is the program's; 1 after --timeout seconds, as the launcher's.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+SWITCHES = {"--trace-determinism": ("S3RE_TRACE", "determinism"), "--fast": ("S3RE_FAST", "1"),
+            "--log-commands": ("S3RE_LOG_COMMANDS", "1"), "--windowed": ("S3RE_WINDOWED", "1"),
+            "--stay-active": ("S3RE_STAY_ACTIVE", "1"), "--trace-skip-local-view": ("S3RE_TRACE_LOCAL_VIEW", "skip")}
+VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds": "S3RE_EXIT_AFTER_SECONDS",
+          "--dump-tick": "S3RE_DUMP_TICK", "--window-pos": "S3RE_WINDOW_POS", "--window-title": "S3RE_WINDOW_TITLE",
+          "--menu-script": "S3RE_MENU_SCRIPT", "--menu-save": "S3RE_MENU_SAVE", "--menu-map": "S3RE_MENU_MAP",
+          "--menu-mission": "S3RE_MENU_MISSION", "--screen-dump": "S3RE_SCREEN_DUMP",
+          "--input-script": "S3RE_INPUT_SCRIPT"}
+GOODS = ["map", "low", "medium", "high"]
+RACES = ["roman", "egyptian", "asian", "amazon"]
+RANDOM_RACE = 0xFF
+SETUP_RANDOM_MAP, SETUP_MAP_OPTIONS = 1, 2  # GameSetup::flags (src/common/recording_format.h)
+SETUP_KEYS = ["size", "symmetry", "field0c", "map-seed", "goods", "race", "computers", "flags"]
+
+
+def fail(text):
+    sys.exit(f"portable_launcher: {text}")
+
+
+def game_dir():
+    """S3RE_GAME_DIR, or the installation in the checkout."""
+    return os.environ.get("S3RE_GAME_DIR") or os.path.join(ROOT, "Settlers3Ultimate")
+
+
+def recording_header(path):
+    """The lines before the first command of a version 4 recording."""
+    header = {}
+    with open(path, encoding="latin-1") as f:
+        if f.readline().strip() != "s3re-recording 4":
+            fail(f"not a text recording (version 4): {path}")
+        for line in f:
+            line = line.split("#")[0].strip()
+            if line and not line[0].isalpha():
+                break
+            if line:
+                key, _, value = line.partition(" ")
+                header[key] = value.strip()
+    return header
+
+
+def parse(arguments):
+    """(options by name, game arguments)"""
+    options, i = {}, 0
+    while i < len(arguments):
+        name = arguments[i]
+        if name == "--":
+            return options, arguments[i + 1:]
+        if name in SWITCHES or name == "--host":
+            options[name] = True
+            i += 1
+            continue
+        if name not in VALUES and name not in ("--program", "--game-dir", "--timeout", "--seed", "--load-save",
+                                               "--random-map", "--goods", "--race", "--computers",
+                                               "--replay-commands"):
+            fail(f"unknown option {name}")
+        if i + 1 == len(arguments):
+            fail(f"{name} needs a value")
+        options[name] = arguments[i + 1]
+        i += 2
+    return options, []
+
+
+def main():
+    options, game_arguments = parse(sys.argv[1:])
+    if "--program" not in options:
+        fail("--program is missing")
+    program = os.path.abspath(options["--program"])
+    folder = os.path.abspath(options.get("--game-dir") or game_dir())
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("S3RE_") or k in (
+        "S3RE_SIMULATE", "S3RE_SETTINGS", "S3RE_SOUND_DUMP", "S3RE_OWN_SOUND")}
+    for name, (variable, value) in SWITCHES.items():
+        if name in options:
+            environment[variable] = value
+    for name, variable in VALUES.items():
+        if name in options:
+            environment[variable] = options[name]
+
+    seed = options.get("--seed")
+    setup = dict.fromkeys(SETUP_KEYS, 0)
+    setup["race"] = RANDOM_RACE
+    chosen = [n for n in ("--random-map", "--goods", "--race", "--computers") if n in options]
+    has_map = any(a.lower() == "-map" for a in game_arguments)
+    if "--replay-commands" in options:
+        if chosen or "--load-save" in options:
+            fail(f"--replay-commands: {', '.join(chosen) or '--load-save'} can't be combined with it")
+        recording = os.path.abspath(options["--replay-commands"])
+        environment["S3RE_REPLAY_COMMANDS"] = recording
+        header = recording_header(recording)
+        if int(header["seed"]) <= 0xFFFF:
+            if seed is not None and int(seed, 0) != int(header["seed"]):
+                fail(f"--seed differs from the recording's seed {header['seed']}")
+            seed = header["seed"]
+        elif seed is None:
+            fail("the recording doesn't know its seed: give --seed")
+        setup.update((k, int(v)) for k, v in (part.split("=") for part in header.get("setup", "").split()))
+        if has_map:
+            given = game_arguments[[a.lower() for a in game_arguments].index("-map") + 1]
+            if given.lower() != header["map"].lower():
+                fail(f"-map differs from the recording's map {header['map']}")
+        elif header["map"]:
+            game_arguments += ["-map", header["map"]]
+            has_map = True
+    elif chosen:
+        setup["flags"] = SETUP_RANDOM_MAP if "--random-map" in options else SETUP_MAP_OPTIONS
+        if "--random-map" in options:
+            values = [int(v, 0) for v in options["--random-map"].split(",")]
+            setup.update(zip(("size", "symmetry", "field0c"), values))
+            if seed is None:
+                fail("--random-map needs --seed here")
+        elif not has_map:
+            fail("--goods, --computers and --race need --random-map or -- -map <file>")
+        if "--goods" in options:
+            setup["goods"] = GOODS.index(options["--goods"])
+        if "--race" in options:
+            setup["race"] = RACES.index(options["--race"])
+        setup["computers"] = int(options.get("--computers", 0))
+
+    if "--load-save" in options:
+        if has_map or chosen:
+            fail("--load-save can't be combined with -map or a game setup")
+        source = options["--load-save"]
+        if not os.path.exists(source):
+            source = os.path.join(folder, "Save", source)
+        # A copy: the user's savegames are never opened by the game.
+        copy = os.path.join(os.path.dirname(program), "s3re-loaded.sav")
+        shutil.copyfile(source, copy)
+        environment["S3RE_LOAD_SAVE"] = copy
+        game_arguments += ["-map", copy.replace("/", "\\")]
+    if setup["flags"] & SETUP_RANDOM_MAP:
+        setup["map-seed"] = int(seed, 0)
+        if not has_map:  # (the player setup comes from this file, the landscape doesn't)
+            game_arguments += ["-map", "Map\\MULTI\\384-2-Lakes.map"]
+    if setup["flags"]:
+        environment["S3RE_RANDOM_MAP"] = ",".join(str(setup[k]) for k in SETUP_KEYS)
+    if seed is not None:
+        environment["S3RE_SEED"] = seed
+    environment["S3RE_HOST_IMAGE"] = os.path.join(folder, "S3.EXE")
+    try:
+        code = subprocess.run([program, *game_arguments], cwd=folder, env=environment,
+                              timeout=int(options["--timeout"]) if "--timeout" in options else None).returncode
+    except subprocess.TimeoutExpired:
+        print("portable_launcher: timeout reached, program killed", file=sys.stderr)
+        return 1
+    if code < 0:
+        print(f"portable_launcher: ended by signal {-code}", file=sys.stderr)
+        return 128 - code
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -7,6 +7,7 @@
 // these views: thread->Virtual().Step().
 
 #include "game/class_types.h"
+#include "msvc6/destructor_virtuals.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -17,9 +18,7 @@ namespace s3re::game::framework { struct WaveFormat; }
 namespace s3re::game::framework {
 
 // Any object whose class has a virtual destructor in slot 0.
-struct DestructorVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00 bit 0: free the memory too
-};
+using msvc6::DestructorVirtuals;
 
 // A standard exception (std::exception).
 struct StdExceptionVirtuals : DestructorVirtuals {

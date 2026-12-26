@@ -20,6 +20,7 @@
 
 #include "common/word_size.h"
 #include "game/call.h"
+#include "msvc6/destructor_virtuals.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/same_container.h"
@@ -33,8 +34,7 @@ namespace s3re::game::lobby { struct StatusMessage; }
 namespace s3re::watcom {
 
 // The vectors' virtual functions, in the order of their vtables.
-struct VectorVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;                        // +0x00
+struct VectorVirtuals : msvc6::DestructorVirtuals {                                            // +0x00
     virtual std::uint32_t LengthChanged(std::uint32_t length) = 0;                            // +0x04
     virtual std::uint32_t Equals(const void* a, const void* b) = 0;                           // +0x08
     virtual std::uint32_t Find(const void* value, std::uint32_t occurrence, void* index) = 0; // +0x0c

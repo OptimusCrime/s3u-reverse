@@ -52,9 +52,6 @@
 
 namespace s3re::msvc6 {
 
-// The MSVC 6 struct tm is msvc6/crt_tm.h's Msvc6Tm.
-static_assert(sizeof(std::tm) == sizeof(Msvc6Tm));
-
 namespace {
 
 // __lc_time_data: the names and formats of a locale (0xac bytes).
@@ -115,7 +112,9 @@ Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer) {
     if (!system_c::LocalTime(*timer, &converted)) {
         return nullptr;
     }
-    std::memcpy(result, &converted, sizeof(Msvc6Tm));
+    // (Field by field: other systems' struct tm has more fields.)
+    *result = {converted.tm_sec,  converted.tm_min,  converted.tm_hour, converted.tm_mday, converted.tm_mon,
+               converted.tm_year, converted.tm_wday, converted.tm_yday, converted.tm_isdst};
     return result;
 }
 

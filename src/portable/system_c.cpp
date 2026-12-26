@@ -10,6 +10,7 @@
 #include "platform/platform.h"
 #include "system/c_library.h"
 #include "system/numbers.h"
+#include "system/texts.h"
 
 #include <algorithm>
 #include <cctype>
@@ -342,7 +343,7 @@ bool Failed(Stream* stream) {
 }
 
 std::FILE* OpenFile(const char* path, const char* mode) {
-    return std::fopen(path, mode);
+    return std::fopen(portable::FileOf(path).string().c_str(), mode);
 }
 
 int CompareIgnoringCase(const char* a, const char* b) {

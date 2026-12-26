@@ -99,7 +99,7 @@ namespace s3re::watcom {
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, char* args);  // msvc6/crt_format.cpp
+std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);  // msvc6/crt_format.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
