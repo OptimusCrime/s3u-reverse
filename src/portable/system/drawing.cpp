@@ -181,8 +181,9 @@ void* NewFont(std::int32_t height, std::int32_t width, std::int32_t, std::int32_
     return NewFontLike(&font);
 }
 
-void* NewPen(std::int32_t, std::int32_t, std::uint32_t colour) {
+void* NewPen(std::int32_t, std::int32_t width, std::uint32_t colour) {
     auto* const pen = new Pen;
+    pen->width = width;
     pen->colour = colour;
     return static_cast<Drawable*>(pen);
 }
@@ -281,7 +282,8 @@ int MovePen(void* dc, std::int32_t x, std::int32_t y, void* point) {
     return 1;
 }
 
-// The end point stays out, as in Windows.
+// As in Windows, the end point stays out with a pen of one pixel; one of two pixels (the text
+// fields' cursor, a line downwards, is the game's only one) also covers the end and the column before.
 int DrawLineTo(void* dc, std::int32_t x, std::int32_t y) {
     Context* const context = ContextOf(dc);
     const PixelPoint from = context->position;
@@ -293,11 +295,15 @@ int DrawLineTo(void* dc, std::int32_t x, std::int32_t y) {
     const std::int32_t dx = x - from.x;
     const std::int32_t dy = y - from.y;
     const std::int32_t steps = (std::max)(dx < 0 ? -dx : dx, dy < 0 ? -dy : dy);
-    for (std::int32_t k = 0; k < steps; ++k) {
-        const std::int32_t px = from.x + dx * k / steps;
+    const std::uint32_t colour = context->pen != nullptr ? context->pen->colour : 0;
+    const bool wide = context->pen != nullptr && context->pen->width == 2 && steps > 0;
+    for (std::int32_t k = 0; k < (wide ? steps + 1 : steps); ++k) {
+        const std::int32_t right = from.x + dx * k / steps;
         const std::int32_t py = from.y + dy * k / steps;
-        if (px >= bounds.left && px < bounds.right && py >= bounds.top && py < bounds.bottom) {
-            Put(context->bitmap, px, py, context->pen != nullptr ? context->pen->colour : 0, 255);
+        for (std::int32_t px = wide ? right - 1 : right; px <= right; ++px) {
+            if (px >= bounds.left && px < bounds.right && py >= bounds.top && py < bounds.bottom) {
+                Put(context->bitmap, px, py, colour, 255);
+            }
         }
     }
     return 1;

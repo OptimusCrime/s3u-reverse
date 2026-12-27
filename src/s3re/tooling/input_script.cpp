@@ -668,6 +668,11 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             // which tick depends on the drawing speed too. So it is drawn again as well.
             world->refresh_ui = 1;
             SyncDrawThread(thread);
+#ifndef _WIN32
+            // The ticks since the last action took long enough on Windows for one more frame
+            // (see kSyncPauseMs); here they are over before the draw thread asks for it.
+            SyncDrawThread(thread);
+#endif
         }
         // The frame's picture is finished a little after its hit areas; the
         // draw thread then waits for new draw data, which only this (the
