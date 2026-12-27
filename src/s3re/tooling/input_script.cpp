@@ -331,6 +331,15 @@ void LogGeometry() {
 
 S3RE_CODE_CONSTANT std::uintptr_t kPrepareDrawData = S3RE_CODE(0x0051f110, CLogicThread_PrepareDrawData);  // CLogicThread::PrepareDrawData(bool force)
 constexpr std::uint32_t kSyncTimeoutMs = 2000;
+#ifdef S3RE_PORTABLE
+// As long as Windows' pause of 1 ms, which lasts until its next clock tick. How many frames are prepared
+// between two actions depends on it (with a shorter one the waits below end before the draw
+// thread is done and has asked for the next), and on their number the marks for good building
+// places (MarkBuildingSite: some tiles per frame) and so where a click places a building.
+constexpr std::uint32_t kSyncPauseMs = 15;
+#else
+constexpr std::uint32_t kSyncPauseMs = 1;
+#endif
 
 void SyncDrawThread(game::CLogicThread* thread) {
     using PrepareFn = void(__fastcall*)(game::CLogicThread* self, void* edx, std::uint32_t force);
@@ -344,28 +353,17 @@ void SyncDrawThread(game::CLogicThread* thread) {
     while (thread->draw_data == before && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         reinterpret_cast<PrepareFn>(kPrepareDrawData)(thread, nullptr, 0);
         if (thread->draw_data == before) {
-            PauseThread(1);
+            PauseThread(kSyncPauseMs);
         }
     }
     void* const published = slot != nullptr ? *slot : nullptr;
     while (slot != nullptr && *slot == published && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
-        PauseThread(1);
+        PauseThread(kSyncPauseMs);
     }
     const bool taken = slot != nullptr && *slot != published;
-#ifdef S3RE_PORTABLE
-    // On Windows a pause of 1 ms lasts until the system's next tick, by when the frame has been
-    // drawn: the wait below then ends with the next one, which the draw thread makes of the same
-    // data after waiting half a second for new ones. Here the pause is short and sometimes ends
-    // before the frame does. How many frames are drawn decides which of the marks for good
-    // building places are worked out (MarkBuildingSite), and so where a click places a building.
-    constexpr std::uint32_t kFrameIsDrawnMs = 50;
-    if (taken) {
-        PauseThread(kFrameIsDrawnMs);
-    }
-#endif
     const std::int32_t half = game::g_hitAreaReadHalf;
     while (taken && game::g_hitAreaReadHalf == half && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
-        PauseThread(1);
+        PauseThread(kSyncPauseMs);
     }
     const bool drawn = taken && game::g_hitAreaReadHalf != half;
     if (!drawn) {

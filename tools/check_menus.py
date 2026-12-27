@@ -212,7 +212,7 @@ def run(launcher, bin_dir, work, name, mode, label, args):
     if args.portable and mode != "original":  # (its own registry, the same at every start)
         os.environ["S3RE_SETTINGS"] = os.path.join(work, "settings.txt")
         with open(os.environ["S3RE_SETTINGS"], "w", encoding="ascii") as f:
-            f.write(simulate.SETTINGS)
+            f.write(simulate.SETTINGS + f'"Playername"="{args.player}"\n')
     started = time.time()
     result = subprocess.run(cmd, capture_output=True, text=True)
     elapsed = time.time() - started
@@ -331,6 +331,8 @@ def main():
     parser.add_argument("--portable", metavar="PROGRAM", nargs="?",
                         const=os.path.join(ROOT, "build", "portable", "bin", "s3re.exe") if WINDOWS else
                         simulate.DEFAULT_PROGRAM, help="ours is the portable program")
+    parser.add_argument("--player", default="Guest",
+                        help="with --portable: the player's name where the original ran (its registry's Playername)")
     parser.add_argument("--kept-original", metavar="DIR", help="the original's results of an earlier run")
     args = parser.parse_args()
 
