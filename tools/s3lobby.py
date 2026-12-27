@@ -46,14 +46,14 @@ def free_port(kind):
 class Server:
     """Started when made; the attributes index, lobby, relay and status are its addresses."""
 
-    def __init__(self, folder, lobby=True, players=()):
+    def __init__(self, folder, lobby=True, players=(), relay_port=None):
         build()
         shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(folder)
         udp, tcp = socket.SOCK_DGRAM, socket.SOCK_STREAM
         self.index = f"127.0.0.1:{free_port(udp)}" if lobby else ""
         self.lobby = f"127.0.0.1:{free_port(udp)}" if lobby else ""
-        self.relay = f"127.0.0.1:{free_port(tcp)}"
+        self.relay = f"127.0.0.1:{relay_port or free_port(tcp)}"
         self.status = f"127.0.0.1:{free_port(tcp)}"
         self.config = os.path.join(folder, "s3lobby.json")
         with open(self.config, "w", encoding="utf-8") as f:
