@@ -4,12 +4,20 @@ build/x86-direct/bin/Release (the direct-call build of standalone stage 3,
 game/call.h; CMake preset x86-direct); `--build x64/Release` is the 64-bit
 one (docs/64bit_plan.md), `--build x64-clang-undefined/` one of tools/build_clang.py's."""
 
+import glob
 import os
 import re
 import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _local(path):
+    """A path git wrote on Windows, as this system spells it (WSL: C:/ is /mnt/c/)."""
+    if sys.platform == "win32":
+        return path
+    return re.sub(r"^([A-Za-z]):", lambda m: "/mnt/" + m[1].lower(), path)
 
 
 def main_checkout():
@@ -19,10 +27,18 @@ def main_checkout():
     if os.path.isdir(link):
         return ROOT
     with open(link, encoding="utf-8") as f:
-        folder = f.read().split(":", 1)[1].strip()
-    if sys.platform != "win32":
-        folder = re.sub(r"^([A-Za-z]):", lambda m: "/mnt/" + m[1].lower(), folder)
+        folder = _local(f.read().split(":", 1)[1].strip())
     return folder.split("/.git/")[0]
+
+
+def checkouts():
+    """This checkout, the main one and its other worktrees."""
+    main = main_checkout()
+    found = [ROOT, main]
+    for link in sorted(glob.glob(os.path.join(main, ".git", "worktrees", "*", "gitdir"))):
+        with open(link, encoding="utf-8") as f:
+            found.append(os.path.dirname(_local(f.read().strip())))
+    return [path for path in dict.fromkeys(map(os.path.normpath, found)) if os.path.isdir(path)]
 
 
 def bin_dir(build):

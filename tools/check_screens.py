@@ -16,8 +16,13 @@ the picture are redrawn, so what is seen depends on which frames were drawn. A r
 difference shows in every run.)
 
 Pictures stay in <bin>/screens-<side>/, the original's also in build/screen_cache (one
-folder per script, game, tooling version and run). Exit code 0: every picture passed and
-no crash.
+folder per script, game, tooling version and run; those of the other worktrees are used
+too). Exit code 0: every picture passed and no crash.
+
+On Linux (in WSL) ours is the portable program, on a screen of its own
+(tools/virtual_screen.py), and the original's pictures are the ones kept on Windows:
+--only-original makes them there. --original-version N takes those of an older tooling
+version.
 """
 import argparse
 import hashlib
@@ -40,6 +45,7 @@ import game_lock  # noqa: E402
 import screen_lines  # noqa: E402
 import simulate  # noqa: E402
 import trace_cache  # noqa: E402
+import virtual_screen  # noqa: E402
 
 # Each tick refreshes one in 64 of the minimap's pixels, the same place in every 8 x 8
 # cell (CopyDirtyMinimapSlices, frame_drawer.cpp), and the side panel's frame is drawn over
@@ -48,7 +54,8 @@ import trace_cache  # noqa: E402
 # may differ when they all belong to at most this many slices.
 MINIMAP_SLICES = 3
 MINIMAP = re.compile(r"\] minimap: (\S+) (-?\d+),(-?\d+) (\d+)")
-CACHE = os.path.join(ROOT, "build", "screen_cache")
+CACHE = os.path.join("build", "screen_cache")
+WINDOWS = sys.platform == "win32"
 
 
 RACES = ["roman", "egyptian", "asian", "amazon"]
@@ -88,12 +95,17 @@ def cache_folder(args, bin_dir, number):
     """Where the pictures of the original's run `number` (from 1) are kept."""
     with open(args.script, encoding="utf-8") as f:
         script = [line.split("#")[0].strip() for line in f if line.split("#")[0].strip()]
-    save = trace_cache.sha256(os.path.join(ROOT, "Settlers3Ultimate", "Save", args.save)) if args.save else ""
-    key = [script, args.map, args.save, save, args.seed, args.ticks, trace_cache.dll_versions(bin_dir)]
+    save = trace_cache.sha256(os.path.join(game_lock.game_dir(), "Save", args.save)) if args.save else ""
+    versions = trace_cache.dll_versions(bin_dir) if WINDOWS else trace_cache.source_versions()
+    if args.original_version:
+        versions = (versions[0], args.original_version)
+    key = [script, args.map, args.save, save, args.seed, args.ticks, versions]
     if game_options(args):
         key.append(game_options(args))
     name = hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()[:20]
-    return os.path.join(CACHE, name if number == 1 else f"{name}-{number}")
+    name = os.path.join(CACHE, name if number == 1 else f"{name}-{number}")
+    kept = [os.path.join(checkout, name) for checkout in build_dirs.checkouts()]
+    return next(filter(os.path.isdir, kept), kept[0])
 
 
 def run_portable(program, folder, args):
@@ -109,6 +121,7 @@ def run_portable(program, folder, args):
     if args.save:  # a copy, given as the map too, as s3re_launcher does
         start = env["S3RE_LOAD_SAVE"] = os.path.join(folder, "loaded.sav")
         shutil.copyfile(os.path.join(game_lock.game_dir(), "Save", args.save), start)
+        start = start.replace("/", "\\")
     command = [program] if args.mission else [program, "-map", start]
     return subprocess.run(command, cwd=game_lock.game_dir(), env=env, capture_output=True, text=True)
 
@@ -121,6 +134,9 @@ def run(side, launcher, bin_dir, args, original, number=1):
             screens = screen_lines.parse(f.read())
         print(f"  {side}: {len(screens)} pictures kept from an earlier run")
         return kept, screens, 0
+    if original and not WINDOWS:
+        print(f"  {side}: no pictures kept on Windows ({os.path.basename(kept)})")
+        return folder, [], 1
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
     command = [launcher, "--windowed", "--window-pos", "0,0", "--fast", "--seed", str(args.seed),
@@ -273,10 +289,18 @@ def main():
     parser.add_argument("--runs", type=int, default=1, help="runs of each side to compare, at most (default 1)")
     parser.add_argument("--only-original", action="store_true", help="only make (and keep) the original's pictures")
     parser.add_argument("--no-cache", action="store_true", help="run the original even when its pictures are kept")
+    parser.add_argument("--original-version", type=int, metavar="N", help="the kept pictures of this tooling version")
     args = parser.parse_args()
     ours, original = build_dirs.launchers(args.build)
+    if not WINDOWS:
+        args.portable = args.portable or simulate.DEFAULT_PROGRAM
     if args.portable:
         ours = (os.path.abspath(args.portable), os.path.dirname(os.path.abspath(args.portable)))
+    if not WINDOWS:  # a folder of its own for each check, so that several can run at once
+        folder = os.path.join(os.path.dirname(ours[1]), "screens", str(os.getpid()))
+        os.makedirs(folder)
+        ours = (shutil.copy(ours[0], folder), folder)
+        print(f"  pictures and log: {folder}")
     originals, open_labels, ok, notes = [], None, True, {}
 
     def add(side, launcher, original, number):
@@ -288,7 +312,7 @@ def main():
             minimaps = {m[1]: tuple(map(int, m.groups()[1:])) for m in MINIMAP.finditer(f.read())}
         return folder, dict(screens), minimaps
 
-    with game_lock.held("check_screens"):
+    with game_lock.held("check_screens"), virtual_screen.shown():
         originals.append(add("original", original, True, 1))
         if args.only_original:
             return 0 if originals[0] else 1

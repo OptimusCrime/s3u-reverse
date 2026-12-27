@@ -63,18 +63,13 @@ def cache_folders():
             [os.path.normpath(g) for g in folders[:i]]]
 
 
-def trace_version():
-    source = open(os.path.join(ROOT, "src", "s3re", "tooling", "trace", "determinism.cpp"), encoding="utf-8").read()
-    return int(re.search(r"s3re determinism trace v(\d+)", source).group(1))
-
-
 def cached_runs():
     """[(name, launcher arguments, cache entry)] of the runs that can be repeated."""
     inputs = {}
     for path in [*check_save.savegames(), *glob.glob(os.path.join(ROOT, "recordings", "*.s3rec"))]:
         inputs["file:" + trace_cache.content_sha256(path)] = path
     exe = trace_cache.sha256(os.path.join(game_lock.game_dir(), "S3.EXE"))
-    version = trace_version()
+    version = trace_cache.source_versions()[0]
     best = {}
     for folder in cache_folders():
         for name in glob.glob(os.path.join(folder, "*.json")):

@@ -120,7 +120,8 @@ const std::vector<FontFile>& Fonts() {
         std::vector<FontFile> found;
         for (const std::filesystem::path& folder : FontFolders()) {
             std::error_code error;
-            for (std::filesystem::recursive_directory_iterator at(folder, error), end; at != end && !error;
+            constexpr auto kLinksToo = std::filesystem::directory_options::follow_directory_symlink;
+            for (std::filesystem::recursive_directory_iterator at(folder, kLinksToo, error), end; at != end && !error;
                  at.increment(error)) {
                 const std::string kind = Small(at->path().extension().string());
                 if (kind == ".ttf" || kind == ".ttc" || kind == ".otf" || kind == ".fon") {
