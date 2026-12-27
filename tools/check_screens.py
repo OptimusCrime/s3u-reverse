@@ -327,7 +327,8 @@ def main():
                 results = {label: verdict(label, mine, originals) for label in open_labels}
                 notes.update({label: text for label, (_, text) in results.items()})
                 failed = [label for label, (passed, _) in results.items() if not passed]
-                if not failed or len(originals) >= args.runs:
+                more_kept = WINDOWS or os.path.isdir(cache_folder(args, original[1], len(originals) + 1))
+                if not failed or len(originals) >= args.runs or not more_kept:
                     break
                 print(f"  {len(failed)} pictures differ: the original once more")
                 more = add(f"original{len(originals) + 1}", original, True, len(originals) + 1)
