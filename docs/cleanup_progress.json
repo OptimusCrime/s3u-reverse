@@ -1,0 +1,269 @@
+{
+  "_comment": "The clean-up phase (docs/cleanup_plan.md), shown on the Clean-up tab of docs/progress.html. points, folders, names: written by `python tools/cleanup.py --record` (seconds, no build). steps: edited by hand; when: now, after macOS; status: todo, in progress or done; result: date and a short result once done, else null.",
+  "points": [
+    {
+      "date": "2026-12-27",
+      "gameLines": 266161,
+      "scaffolding": {
+        "tests": 166975,
+        "hooks": 7417,
+        "generated": 84177,
+        "tooling": 12231,
+        "emulator": 71041,
+        "libraries": 63076
+      },
+      "habits": {
+        "conventions": 11132,
+        "casts": 418,
+        "addresses": 9802,
+        "hooks": 3168,
+        "unknown": 844,
+        "ownership": 389,
+        "layout": 1396
+      },
+      "files": 1005,
+      "filesLeft": 925,
+      "start": true
+    }
+  ],
+  "steps": [
+    {
+      "name": "Old branches and worktrees",
+      "what": "Finished side copies of the project.",
+      "when": "now",
+      "status": "in progress",
+      "result": "2026-12-27: 262 merged branches deleted (66 on GitHub, 196 here); the worktrees are left"
+    },
+    {
+      "name": "Scripts that did their one job",
+      "what": "Tools for moves and rewrites that are over.",
+      "when": "now",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Generated files too large for git",
+      "what": "The data of this page was 43 MB, rewritten with every batch.",
+      "when": "now",
+      "status": "in progress",
+      "result": null
+    },
+    {
+      "name": "Freeze the evidence",
+      "what": "Keep the original's results, so that the whole-game checks need nothing of the original's code.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "The build inside S3.EXE",
+      "what": "Hooks, launcher, function-level tests and emulator specs.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "The original compiler's stubs and tables",
+      "what": "Ordinary C++ objects instead.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Calling conventions and addresses",
+      "what": "Plain member functions.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Containers and texts of 1998",
+      "what": "The C++ standard library instead of Watcom's and Microsoft's.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Picture libraries of 1998",
+      "what": "One current library instead of libpng 1.0.2, zlib 1.1.3 and PaintLib.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Memory with owners",
+      "what": "Nothing freed by hand.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Records free of the original's bytes",
+      "what": "Reading and writing files as code of its own; the formats stay.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Unnamed fields",
+      "what": "Named, or removed when nothing reads them.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    },
+    {
+      "name": "Documents",
+      "what": "One for playing and building, one for the code; the rest archived.",
+      "when": "after macOS",
+      "status": "todo",
+      "result": null
+    }
+  ],
+  "folders": [
+    {
+      "name": "game/ui",
+      "files": 288,
+      "left": 286,
+      "places": 6363
+    },
+    {
+      "name": "game/net",
+      "files": 191,
+      "left": 185,
+      "places": 6152
+    },
+    {
+      "name": "game/framework",
+      "files": 177,
+      "left": 163,
+      "places": 5222
+    },
+    {
+      "name": "game/ai",
+      "files": 68,
+      "left": 68,
+      "places": 2878
+    },
+    {
+      "name": "game/graphics",
+      "files": 60,
+      "left": 58,
+      "places": 1928
+    },
+    {
+      "name": "game",
+      "files": 17,
+      "left": 10,
+      "places": 1054
+    },
+    {
+      "name": "game/logic",
+      "files": 57,
+      "left": 51,
+      "places": 1034
+    },
+    {
+      "name": "host",
+      "files": 35,
+      "left": 17,
+      "places": 572
+    },
+    {
+      "name": "game/settlers",
+      "files": 17,
+      "left": 12,
+      "places": 293
+    },
+    {
+      "name": "game/map",
+      "files": 15,
+      "left": 15,
+      "places": 287
+    },
+    {
+      "name": "game/environment",
+      "files": 7,
+      "left": 7,
+      "places": 277
+    },
+    {
+      "name": "game/fileformats",
+      "files": 8,
+      "left": 8,
+      "places": 213
+    },
+    {
+      "name": "game/world",
+      "files": 17,
+      "left": 16,
+      "places": 175
+    },
+    {
+      "name": "game/spells",
+      "files": 6,
+      "left": 6,
+      "places": 166
+    },
+    {
+      "name": "game/sound",
+      "files": 4,
+      "left": 4,
+      "places": 154
+    },
+    {
+      "name": "game/buildings",
+      "files": 6,
+      "left": 6,
+      "places": 150
+    },
+    {
+      "name": "game/economy",
+      "files": 6,
+      "left": 6,
+      "places": 110
+    },
+    {
+      "name": "game/pathing",
+      "files": 3,
+      "left": 3,
+      "places": 85
+    },
+    {
+      "name": "game/mapgen",
+      "files": 2,
+      "left": 2,
+      "places": 32
+    },
+    {
+      "name": "system",
+      "files": 8,
+      "left": 2,
+      "places": 4
+    },
+    {
+      "name": "game/enums",
+      "files": 13,
+      "left": 0,
+      "places": 0
+    }
+  ],
+  "names": {
+    "scaffolding": {
+      "tests": "Tests that call the original function beside ours",
+      "hooks": "Hooks, launcher and host of the build that runs inside S3.EXE",
+      "generated": "Generated tables and stubs of the original's compiler",
+      "tooling": "Recording, replay and traces",
+      "emulator": "Emulator specs",
+      "libraries": "Copies of 1998's libraries (Microsoft's, Watcom's, libpng, zlib)"
+    },
+    "habits": {
+      "conventions": "Calling conventions of the original",
+      "casts": "Casts between unrelated types",
+      "addresses": "Addresses in S3.EXE",
+      "hooks": "Registrations of replaced functions",
+      "unknown": "Fields nobody has named yet",
+      "ownership": "Memory freed by hand",
+      "layout": "Records pinned to the original's bytes"
+    }
+  }
+}

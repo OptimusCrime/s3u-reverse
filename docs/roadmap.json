@@ -1,6 +1,6 @@
 {
-  "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, windows, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
-  "updated": "2026-12-25",
+  "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, windows, cleanup, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
+  "updated": "2026-12-27",
   "phases": [
     {
       "title": "Phase 1: Windows, inside the original game",
@@ -79,9 +79,32 @@
           "summary": "All Windows-specific code replaced by code for every system: SDL and FreeType for window, input, sound and letters, our own functions for the rest, and nothing left that depends on Windows' compiler. The same program still builds on Windows with Windows' functions, to compare the two (docs/portable_plan.md)."
         },
         {
+          "title": "Linux",
+          "status": "current",
+          "tab": "overview",
+          "summary": "The first build outside Windows. The whole game runs with its window: simulations, menus and films are identical to the original's; memory, ARM and network checks are under way."
+        },
+        {
           "title": "macOS port",
-          "status": "planned",
+          "status": "next",
           "summary": "The game builds and runs natively on macOS."
+        }
+      ]
+    },
+    {
+      "title": "Phase 3: a modern program",
+      "milestones": [
+        {
+          "title": "Freeze the evidence",
+          "status": "planned",
+          "tab": "cleanup",
+          "summary": "The original's traces, pictures and films kept, so that every whole-game check runs without the original's code (docs/cleanup_plan.md)."
+        },
+        {
+          "title": "Clean-up",
+          "status": "planned",
+          "tab": "cleanup",
+          "summary": "Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step."
         }
       ]
     }

@@ -1,0 +1,58 @@
+# The clean-up: from a proven copy to a modern program
+
+Proposed 2026-12-27, after the user's wish: delete what is no longer needed and make the code as pragmatic
+and modern as possible. **The order and the open questions at the end wait for the user's word.** Measured by
+`tools/cleanup.py` (`--record` for the page), shown on the "Clean-up" tab of `docs/progress.html`; the steps
+and their status stand in `docs/cleanup_progress.json`, by hand.
+
+## Why it is mostly last
+
+About 60 % of all lines exist only to compare our code with the original, function by function: tests that
+call both, emulator specs, hooks, the compiler's stubs, the original's calling conventions and record
+layouts. That comparison is what makes "behaves exactly like the original" more than a claim. Once it is
+deleted, a function can't be compared any more; only the whole game can, with what was kept from the
+original: traces, pictures, films, savegames.
+
+So: **first Linux and macOS, then freeze the evidence, then delete.** A new system brings errors to light, and the
+function-level comparison finds them fastest. What doesn't touch the evidence can be done at any time.
+
+## Steps
+
+**Now, any time (nothing is lost):**
+1. Merged branches and finished worktrees.
+2. Scripts that did one job once (moved files, rewrote casts, compared 32 with 64 bits) and that no document
+   or script uses any more.
+3. Generated files that are too large for git (`docs/progress-data.js`).
+
+**After macOS, before anything is deleted:**
+4. Freeze the evidence: the original's traces, pictures and film hashes for every check, complete and stored so
+   that `simulate.py`, `check_screens.py`, `check_menus.py` and `check_films.py` need neither S3.EXE's code nor the
+   32-bit build. Pictures and savegames of the original hold its art: they stay out of the repository.
+   A git tag marks the last version that can be compared function by function.
+
+**Then delete:**
+5. The build that runs inside S3.EXE: hooks, launcher, in-process tests, emulator specs.
+6. The compiler's stubs and tables: ordinary C++ objects instead.
+
+**Then rewrite, one subsystem at a time, each step proven by the frozen checks:**
+7. Member functions without `__fastcall` and its unused second argument; addresses only in comments that help.
+8. Watcom's containers and Microsoft's 1998 string: the standard library's. (Order of iteration and of equal
+   elements is part of the simulation: compare before swapping.)
+9. libpng 1.0.2, zlib 1.1.3, PaintLib: one current library.
+10. Memory with owners (`std::unique_ptr`) instead of new and delete by hand.
+11. Records free of the original's bytes; reading and writing savegames, maps and network messages as code of its
+    own, as their formats stay. The world (`CGameData`) last.
+12. Names for the fields left as `unk`, or their removal when nothing reads them.
+13. Documents: one for playing and building, one for the code; the reversing notes into an archive.
+
+## Rules
+
+- Behaviour stays identical; the simulation's traces are compared after every step.
+- One kind of change per commit, so that a difference is found by bisecting.
+- A count needn't reach zero. A cast where a file is read can be the plainest way; it then says why.
+
+## Open questions for the user
+
+- Clean-up after macOS (recommended), or before it?
+- Is the 32-bit build given up with step 5? Nothing but the comparison needs it.
+- Are savegames and network games of the original to stay readable for good? (Assumed: savegames and maps yes.)

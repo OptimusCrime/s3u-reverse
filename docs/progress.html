@@ -178,20 +178,20 @@
                       max-width: 820px; background: #e8a39b; box-shadow: inset 0 0 0 1px var(--rule); }
   .ordinary .bigbar b { display: block; height: 100%; background: #3d9a50; min-width: 2px; }
   /* Windows code: on a narrow screen each row of the parts becomes a block */
-  #windowsParts td, #windowsParts th { text-align: left; vertical-align: top; white-space: normal; }
-  #windowsParts .what, #windowsParts .proof { color: var(--muted); font-size: 13px; }
-  #windowsParts .what { display: block; }
+  #windowsParts td, #windowsParts th, #cleanupSteps td, #cleanupSteps th { text-align: left; vertical-align: top; white-space: normal; }
+  #windowsParts .what, #windowsParts .proof, #cleanupSteps .what, #cleanupSteps .proof { color: var(--muted); font-size: 13px; }
+  #windowsParts .what, #cleanupSteps .what { display: block; }
   #windowsParts td:nth-child(4), #windowsParts .date { white-space: nowrap; }
   .pill { font-size: 13px; font-weight: 600; border-radius: 3px; padding: 1px 8px; white-space: nowrap; }
   .pill.replaced { background: #3f8f5a; color: #fff; }
   .pill.progress { background: #2f6fb0; color: #fff; }
   .pill.todo { color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule); }
   @media (max-width: 760px) {
-    #windowsParts tr:first-child { display: none; }
-    #windowsParts tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--rule); }
-    #windowsParts td { display: block; border: 0; padding: 2px 0; }
-    #windowsParts td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
-    #windowsParts td.none { display: none; }
+    #windowsParts tr:first-child, #cleanupSteps tr:first-child { display: none; }
+    #windowsParts tr, #cleanupSteps tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    #windowsParts td, #cleanupSteps td { display: block; border: 0; padding: 2px 0; }
+    #windowsParts td[data-label]::before, #cleanupSteps td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+    #windowsParts td.none, #cleanupSteps td.none { display: none; }
   }
   /* roadmap: the milestones from docs/roadmap.json, one row each */
   .roadmap { max-width: 980px; }
@@ -228,6 +228,7 @@
     <a href="#ordinary" data-tab="ordinary">Ordinary C++</a>
     <a href="#x64" data-tab="x64">64-bit</a>
     <a href="#windows" data-tab="windows">Windows code</a>
+    <a href="#cleanup" data-tab="cleanup">Clean-up</a>
     <a href="#history" data-tab="history">History</a>
   </nav>
 
@@ -338,6 +339,25 @@
     <div class="chart" id="windowsChart"></div>
   </div>
 
+  <div class="panel" id="panel-cleanup" data-tab="cleanup" hidden>
+    <h2>Clean-up</h2>
+    <p class="intro">The last phase: once the game runs on every system, what only served to compare it with the original
+      is deleted, and what still looks like the original's machine code becomes C++ of today. Most of it waits for
+      the Mac version, because the comparison finds errors fastest on a new system
+      (plan: <code>docs/cleanup_plan.md</code>).</p>
+    <section class="summary ordinary" id="cleanupBody"></section>
+    <h2>Steps</h2>
+    <section class="summary ordinary"><table id="cleanupSteps"></table></section>
+    <h2>Lines to delete</h2>
+    <section class="summary ordinary"><div class="scroll"><table id="cleanupLines"></table></div></section>
+    <h2>Places to rewrite</h2>
+    <p class="intro">Counted in the code of the game itself. Not every one has to go: a cast can be the plainest way to
+      read a file.</p>
+    <section class="summary ordinary"><div class="scroll"><table id="cleanupHabits"></table></div></section>
+    <h2>Places to rewrite, by folder</h2>
+    <section class="summary ordinary"><div class="scroll"><table id="cleanupFolders"></table></div></section>
+  </div>
+
   <div class="panel" id="panel-history" data-tab="history" hidden>
     <h2>Reimplementation</h2>
     <p class="intro">Share of all code at each commit that changed the inventory.<br>
@@ -391,7 +411,13 @@ if (data && (!data.statuses || data.statuses.join() !== STATUS.map((s) => s.key)
   console.error("progress-data.js has other status codes than this page; regenerate both with tools/progress.py");
 }
 // address -> [largest whole-game call count or null, {source: calls}, [replacements it may run inside]]
-const evidence = new Map(((data && data.evidence) || []).map(([a, calls, sources, via]) => [a, [calls, sources, via]]));
+// Each set of checks is stored once: [index of the check's name, calls, index, calls...].
+const sourceSets = ((data && data.sourceSets) || []).map((flat) => {
+  const set = {};
+  for (let k = 0; k < flat.length; k += 2) set[data.sourceNames[flat[k]]] = flat[k + 1];
+  return set;
+});
+const evidence = new Map(((data && data.evidence) || []).map(([a, calls, set, via]) => [a, [calls, sourceSets[set], via]]));
 const hex = (a) => "0x" + a.toString(16).padStart(8, "0");
 const pct = (part, whole, digits = 2) => (whole ? (100 * part / whole) : 0).toFixed(digits) + "%";
 const fmt = (n) => n.toLocaleString("en-US");
@@ -1045,6 +1071,53 @@ function windowsCode() {
     `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Windows code replaced over time">${out}</svg>`;
 }
 
+// ------------------------------------------------------------ clean-up (docs/cleanup_progress.json)
+function cleanupCounts() {
+  const c = data.cleanup;
+  if (!c || !c.points.length) return null;
+  const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  const start = c.points[0], now = c.points[c.points.length - 1];
+  return { start, now, lines0: sum(start.scaffolding), lines: sum(now.scaffolding),
+           places0: sum(start.habits), places: sum(now.habits),
+           steps: c.steps.length, stepsDone: c.steps.filter((s) => s.status === "done").length };
+}
+function cleanup() {
+  const c = cleanupCounts(), el = document.getElementById("cleanupBody"), d = data.cleanup;
+  if (!c) { el.innerHTML = '<p class="muted">Not in progress-data.js.</p>'; return; }
+  // (more than at the start is possible, as the other work goes on: that is 0 % done)
+  const gone = (was, is) => Math.max(0, was - is);
+  const bar = (n, of, text) => `<p class="headline"><b>${pct(n, of, 1)}</b><span>${text} (${fmt(n)} of ${fmt(of)})</span></p>` +
+    `<div class="bigbar" role="img" aria-label="${fmt(n)} of ${fmt(of)}"><b style="width:${100 * n / of}%"></b></div>`;
+  el.innerHTML =
+    bar(c.stepsDone, c.steps, "of the steps are done") +
+    bar(gone(c.lines0, c.lines), c.lines0, "of the lines to delete are gone") +
+    bar(gone(c.places0, c.places), c.places0, "of the places to rewrite are done") +
+    `<p class="facts">The game itself is ${fmt(c.now.gameLines)} lines; ${fmt(c.lines)} more only served to take the ` +
+    `original apart and to compare with it. ${fmt(c.now.files - c.now.filesLeft)} of ${fmt(c.now.files)} source files of ` +
+    `the game have nothing left to rewrite. Measured ${esc(c.now.date)}, first ${esc(c.start.date)} ` +
+    `(<code>tools/cleanup.py</code>).</p>`;
+  const pill = { "done": "replaced", "in progress": "progress", "todo": "todo" };
+  document.getElementById("cleanupSteps").innerHTML =
+    "<tr><th>Step</th><th>When</th><th>Status</th><th>Result</th></tr>" +
+    d.steps.map((s) => `<tr><td><b>${esc(s.name)}</b><span class="what">${esc(s.what)}</span></td>` +
+      `<td data-label="When">${esc(s.when)}</td><td><span class="pill ${pill[s.status]}">${esc(s.status)}</span></td>` +
+      (s.result ? `<td data-label="Result"><span class="proof">${esc(s.result)}</span></td>` : '<td class="none">–</td>') +
+      "</tr>").join("");
+  const meter = (done, of) => `<td class="share"><div class="meter"><i><b style="width:${of ? 100 * done / of : 100}%"></b></i>` +
+    `<span>${of ? pct(done, of, 0) : "100%"}</span></div></td>`;
+  const table = (id, head, names, was, is) => {
+    document.getElementById(id).innerHTML = `<tr><th>${head}</th><th>Left</th><th>At the start</th><th>Done</th></tr>` +
+      Object.entries(names).map(([key, name]) => `<tr><td>${esc(name)}</td><td>${fmt(is[key])}</td><td>${fmt(was[key])}</td>` +
+        `${meter(gone(was[key], is[key]), was[key])}</tr>`).join("");
+  };
+  table("cleanupLines", "Lines of", d.names.scaffolding, c.start.scaffolding, c.now.scaffolding);
+  table("cleanupHabits", "Places with", d.names.habits, c.start.habits, c.now.habits);
+  document.getElementById("cleanupFolders").innerHTML =
+    "<tr><th>Folder</th><th>Places</th><th>Files left</th><th>Files</th></tr>" +
+    d.folders.filter((f) => f.places).map((f) => `<tr><td><code>${esc(f.name)}</code></td><td>${fmt(f.places)}</td>` +
+      `<td>${fmt(f.left)}</td><td>${fmt(f.files)}</td></tr>`).join("");
+}
+
 // ------------------------------------------------------------ overview
 // One line per part of the project, with its headline figure and a link to its tab.
 function standing() {
@@ -1086,6 +1159,12 @@ function standing() {
                 `use no Windows header, ${fmt(w.now.functionsLeft)} of ${fmt(w.now.functions)} Windows functions are still ` +
                 "called", "windows"]);
   }
+  const cl = cleanupCounts();
+  if (cl) {
+    lines.push([`${fmt(cl.stepsDone)} of ${fmt(cl.steps)}`, "word", "Clean-up",
+                `steps done, most of them planned for after the Mac version; left: ${fmt(cl.lines)} lines to delete, ` +
+                `${fmt(cl.places)} places to rewrite`, "cleanup"]);
+  }
   document.getElementById("standing").innerHTML = lines.map(([figure, cls, part, text, tab]) =>
     `<li><b class="${cls}">${figure}</b><span><span class="part">${part}:</span> ${text}` +
     (tab ? ` · <a href="#${tab}">details</a>` : "") + "</span></li>").join("");
@@ -1093,9 +1172,9 @@ function standing() {
 
 // ------------------------------------------------------------ tabs
 // The URL hash names the shown tab (#overview, #reversing, #ordinary,
-// #x64, #windows, #history); without one, the tab of the last current milestone in
+// #x64, #windows, #cleanup, #history); without one, the tab of the last current milestone in
 // docs/roadmap.json (its "tab"), else DEFAULT_TAB.
-const TABS = ["overview", "reversing", "ordinary", "x64", "windows", "history"];
+const TABS = ["overview", "reversing", "ordinary", "x64", "windows", "cleanup", "history"];
 const DEFAULT_TAB = "windows";
 function defaultTab() {
   const rm = data && data.roadmap;
@@ -1129,6 +1208,7 @@ if (!data) {
   virtualChart();
   x64();
   windowsCode();
+  cleanup();
   roadmap();
   standing();
   evidenceList();

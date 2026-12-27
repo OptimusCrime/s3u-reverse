@@ -36,6 +36,7 @@ it.
 | `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
 | `docs/portable_plan.md` | towards macOS: the portable program, its system layer (SDL, FreeType) and checks |
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
+| `docs/cleanup_plan.md` | the last phase, after macOS (proposed): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
 | `docs/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 
