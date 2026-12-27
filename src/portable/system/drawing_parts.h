@@ -35,6 +35,7 @@ struct Font : Drawable {
 };
 struct Pen : Drawable {
     std::uint32_t colour = 0;
+    std::int32_t width = 1;
 };
 struct Region : Drawable {
     PixelRect rect{};

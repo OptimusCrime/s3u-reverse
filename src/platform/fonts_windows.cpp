@@ -45,6 +45,11 @@ public:
         DeleteObject(font_);
     }
 
+    std::string Name() const override {
+        char name[LF_FACESIZE] = {};
+        GetTextFaceA(dc_, LF_FACESIZE, name);
+        return name;
+    }
     const FontMetrics& Metrics() const override { return metrics_; }
 
     // What DrawTextA makes of the two (GetKerningPairsA scales to the size asked for, up to a

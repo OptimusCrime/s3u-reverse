@@ -7,6 +7,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "tooling/input_codes.h"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace s3re::tooling {
@@ -23,12 +24,19 @@ void InjectClick(int x, int y, bool right) {
 
 namespace {
 
-// The CScreenElement virtual base of a control or group, whatever its class:
-// all have their vbptr right after the vptr.
+// The CScreenElement virtual base of a control or group, whatever its class: where it is stands
+// in the table of virtual bases, whose pointer all have right after the vptr, and with other
+// compilers in the vtable itself, before its address (Itanium C++ ABI, 2.5.2).
 const game::ui::CScreenElement* ElementOf(std::uintptr_t object) {
+#ifdef _WIN32
     const std::uintptr_t place = object + sizeof(void*);
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(place);  // raw-ok: the vbptr
-    return reinterpret_cast<const game::ui::CScreenElement*>(place + vbtable[1]);
+    const std::ptrdiff_t distance = (*reinterpret_cast<const std::int32_t* const*>(place))[1];  // raw-ok: the vbptr
+#else
+    const std::uintptr_t place = object;
+    constexpr int kFirstVirtualBase = -3;
+    const std::ptrdiff_t distance = (*reinterpret_cast<const std::ptrdiff_t* const*>(place))[kFirstVirtualBase];  // raw-ok: the vptr
+#endif
+    return reinterpret_cast<const game::ui::CScreenElement*>(place + distance);
 }
 
 }  // namespace

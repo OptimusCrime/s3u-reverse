@@ -48,8 +48,8 @@ None of it is left in the portable program (2026-12-25); each line has a check t
 | `long` of 4 bytes, `_WIN64` | `std::int32_t`, `S3RE_64BIT()` | `portable_abi.py --long`, `windows_names.py --check` |
 | signed plain `char` | on ARM the option `-fsigned-char` | an assertion in `src/portable/program.cpp` |
 
-**Never compiled yet** (they need another system's headers): the halves without `_WIN32` in `src/portable/system/files.cpp`,
-`src/portable/program.cpp` and `src/platform/sockets.cpp` (about 100 lines), and CMake's branch for other systems.
+The halves without `_WIN32` (`src/portable/system/files.cpp`, `src/portable/program.cpp`, `src/platform/sockets.cpp`) are
+compiled on Linux since 2026-12-26; nothing has been compiled on macOS.
 
 ## What is left of Windows, measured
 
@@ -162,7 +162,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    doesn't exist for Windows: run it on the first other system.
 5. **Another system:** its file in `src/platform` (window, sound, fonts; `sockets.cpp` has an
    untried part for it), CMake without Windows' options. On the Windows machine
-   this takes WSL (Linux) or a toolchain with that ABI (llvm-mingw), neither is installed; macOS
+   this is done in WSL (below); macOS
    itself takes a Mac.
 
 Steps 1 to 4 were done and checked on the Windows machine.
@@ -179,6 +179,14 @@ WSL 2 with Ubuntu (clang 21), Linux user `dev`; root without a password: `wsl -d
   launcher's options (those of its tables); `tools/portable_gdb.sh <options>` shows where the program crashes.
 - **Simulation:** `python3 tools/simulate.py` inside WSL, as on Windows. **Result: all 12 runs identical to the original
   game over their full lengths** (the recorded game: 138,402 ticks).
+- **With window:** `simulate.py --window`, `check_screens.py`, `check_menus.py --portable PROGRAM`, `check_platform.py` and
+  `portable_gdb.sh` open the window on a screen of their own (`tools/virtual_screen.py`: Xvfb, no sound device), so they
+  need neither the game lock nor the desktop; `S3RE_SCREEN=real` shows it. They compare with what earlier runs of the original
+  left in any worktree (`build/screen_cache`, `build/*/bin/*/menu-check`, `build/platform-check`), as the original
+  doesn't run there. `python3 tools/check_films.py --hashes` compares the film decoder of two systems.
+- **As the Windows user's:** those pictures hold the user's formats and fonts. Once:
+  `localedef -i sv_SE -f UTF-8 ~/locales/sv_SE.UTF-8` and `ln -s /mnt/c/Windows/Fonts ~/.local/share/fonts/windows`;
+  then run with `LOCPATH=~/locales LANG=sv_SE.UTF-8` (`TZ=Europe/Stockholm` for `check_platform.py`).
 - Commands for WSL with variables or quotes go into a script file: `wsl.exe` expands `$` itself. From Git Bash set
   `MSYS_NO_PATHCONV=1`.
 
@@ -186,6 +194,27 @@ What the first build found: of 1,230 files three did not compile (a `va_list` de
 fields there, an option only Microsoft's compiler has). Two errors at run time: a **virtual destructor has two entries in the
 vtable** instead of one, so the two hand-written views of vtables were off by one (`msvc6/destructor_virtuals.h`), and
 files of our own tools were opened with the backslashes in their paths.
+
+**Results with window (2026-12-27)**, against the original's kept runs: all 12 simulations identical over their full lengths;
+the 12 menu scripts identical (screens, and the traces of those with a game); 854 of 857 pictures of the scripts without
+player's actions (the other three differ in minimap slices only), a mission 15 of 15, the statistics of two savegames 64 of
+64 (the third not run again since the decimal sign was right), the player's actions 49 to 51 of 60; all 22 films. The 857 were
+compared before the last corrections below. Sound was only heard to play, not compared.
+
+What the first runs with window found:
+- **a virtual base stands in the vtable**, not in a table of its own: reading the vbtable by hand crashed at the first
+  click on any button (`game/ui/functors.h`, `tooling/input_points.cpp`);
+- **the C library's numbers differ**: `LC_ALL` is 0 for the game's C runtime and 6 here, so the user's language was never set
+  (dates and decimal signs). It was the only such name left in the game's code;
+- pens were one pixel wide, on Windows too (the text fields' cursor has two);
+- the input scripts took a frame for not taken when the draw thread was quick, and a pause of 1 ms is shorter than Windows'.
+  The number of frames drawn decides which marks for good building places are worked out, so where a click builds.
+
+What differs: the marks for good places (`place-*`, 9 to 11 of 60 pictures of `player_actions.txt`), which also differ between two
+runs of the original; the won missions in the load menu, the user's own (`check_menus.py` leaves them out: without the
+`Seed` in the registry the original decodes the installer's with a random number too). In `check_platform.py` on Linux: the
+desktop's arrow, what Alt Gr writes (the X layout's affair), an accent followed by another key, and on the full screen
+which of two pixels is taken where a pixel's middle lies between them.
 
 ## SDL and FreeType against Windows (2026-12-25)
 
@@ -219,10 +248,10 @@ fraction of a 64th or a stroke is thinner than a pixel (`a` in bold Times New Ro
 more in lines of 8 to 10 pixels; Small Fonts in sizes the game does not use; made-up italics of
 the fonts of pictures; letters with soft edges. The game uses none of the last three.
 
-**Fonts on other systems** (read, not tried): a font that is missing is replaced by the first there is of Arial, Microsoft
-Sans Serif, Helvetica, Liberation Sans, DejaVu Sans (`kNext` in `fonts_freetype.cpp`). Where only MS Sans Serif and Small Fonts
-are missing, those texts are in Arial; without Arial and Times New Roman, all texts are in one sans-serif font, also those
-in Times New Roman.
+**Fonts on other systems** (tried on Linux): a missing font is replaced by the first there is of a list (`kNext` and, for
+Times New Roman, `kNextWithSerifs` in `fonts_freetype.cpp`): Arial, Liberation, then others, DejaVu last. The log names each
+replacement once. With Liberation alone, or Ubuntu's DejaVu alone, the menus are readable, the letters a little wider.
+Without any font the game says so in a message box and the log, and runs without texts.
 
 **Accepted differences** (`check_platform.py` leaves them out): Alt Gr is only Alt with SDL (Windows adds
 Ctrl); the punctuation keys have the codes of an American keyboard, while Windows' depend on the user's (the game
