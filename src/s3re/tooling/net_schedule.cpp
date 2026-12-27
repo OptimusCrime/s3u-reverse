@@ -167,6 +167,7 @@ std::uint32_t __fastcall OnNetRequestWithTooling(NetThread* self, void* edx, con
     return result;
 }
 
+#if S3RE_WITH_TESTS
 S3RE_TEST(NetSchedule_ExtendsTheWireStep) {
     S3RE_EXPECT_EQ(Extend(40, 17), 40u);
     S3RE_EXPECT_EQ(Extend(65535, 65540), 65535u);   // just below a wrap of the reference
@@ -174,6 +175,7 @@ S3RE_TEST(NetSchedule_ExtendsTheWireStep) {
     S3RE_EXPECT_EQ(Extend(65530, 131080), 131066u); // two wraps up
     S3RE_EXPECT_EQ(Extend(0, 0), 0u);
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::tooling
 
