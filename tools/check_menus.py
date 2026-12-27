@@ -270,6 +270,14 @@ def check(launcher, bin_dir, work, name, args):
     a, b = runs
     ok = a["done"] and b["done"]
     same, report = screen_lines.compare(screen_lines.parse(a["log"]), screen_lines.parse(b["log"]), required)
+    if args.portable:
+        # Which missions were won comes from the coded values "Campaigns" of the user's registry, on the
+        # portable program's first start from the installer's; without their "Seed" the original
+        # decodes those with a random number too (GameConfig::ReadCampaigns 0x410370).
+        others = [line for line in report if "DIFFERENT" in line and "load-game-campaigns:" not in line]
+        if not same and not others and all("DIFFERENT" in line or "same" in line for line in report):
+            same = True
+            print("    (the won missions of load-game-campaigns are the user's own: not compared)")
     print("    screens: " + ("same" if same else "DIFFERENT"))
     for line in report:
         if "same" not in line:
