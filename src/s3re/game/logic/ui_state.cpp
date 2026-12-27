@@ -59,6 +59,7 @@
 #include "game/replacements.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
+#include "game/thread_order.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"

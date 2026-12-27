@@ -41,6 +41,7 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
+#include "game/thread_order.h"
 #include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "system/windowing.h"
@@ -151,7 +152,7 @@ std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const D
             ApplyModeLayout(layout);
             self->SetDisplayMode(static_cast<std::uint32_t>(layout.width), static_cast<std::uint32_t>(layout.height),
                                  kBitsPerPixel, 0, 0);
-            g_logicStartState = kRedoFirstStep;
+            Publish(g_logicStartState, kRedoFirstStep);  // (the logic thread then reads the layout)
         }
     }
     return 1;

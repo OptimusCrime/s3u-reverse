@@ -92,6 +92,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/thread_order.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
@@ -871,8 +872,8 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     DrawMinimapViewRect(self, data);
     DrawSelectionRect(self);
     DrawLabel(self, data);
-    g_hitAreaReadHalf = 1 - g_hitAreaReadHalf;
-    g_hitAreaReadCount = g_hitAreaDrawCount;
+    Publish(g_hitAreaReadHalf, 1 - g_hitAreaReadHalf);
+    Publish(g_hitAreaReadCount, g_hitAreaDrawCount.get());
     for (std::int32_t i = 0; i < kSoundKindObjects; ++i) {
         self->ambient_count[i] = self->ambient_right[i] + self->ambient_left[i];
     }
