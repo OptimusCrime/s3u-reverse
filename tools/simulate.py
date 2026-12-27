@@ -39,6 +39,7 @@ import build_dirs  # noqa: E402
 import check_save  # noqa: E402
 import game_lock  # noqa: E402
 import trace_cache  # noqa: E402
+import virtual_screen  # noqa: E402
 
 WINDOWS = sys.platform == "win32"
 # Elsewhere the portable program (tools/wsl_build.sh), started by tools/portable_launcher.py.
@@ -57,9 +58,7 @@ SETTINGS = "[HKEY_LOCAL_MACHINE\\SOFTWARE\\BlueByte\\Siedler3\\1.0\\General]\n" 
 
 def cache_folders():
     """This checkout's trace cache and, from a worktree, the main one's."""
-    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT,
-                            capture_output=True, text=True).stdout.strip()
-    folders = [trace_cache.CACHE_DIR, os.path.join(os.path.dirname(common), "build", "trace_cache")]
+    folders = [trace_cache.CACHE_DIR, os.path.join(build_dirs.main_checkout(), "build", "trace_cache")]
     return [f for i, f in enumerate(folders) if os.path.isdir(f) and os.path.normpath(f) not in
             [os.path.normpath(g) for g in folders[:i]]]
 
@@ -179,7 +178,8 @@ def main():
     started = time.time()
     good = 0
     lock = game_lock.held("simulate --window") if args.window else contextlib.nullcontext()
-    with lock, concurrent.futures.ThreadPoolExecutor(1 if args.window else args.jobs) as pool:
+    screen = virtual_screen.shown() if args.window else contextlib.nullcontext()
+    with lock, screen, concurrent.futures.ThreadPoolExecutor(1 if args.window else args.jobs) as pool:
         for ok, text in pool.map(lambda r: check(args, r), runs):
             print(text, flush=True)
             good += ok

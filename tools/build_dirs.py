@@ -5,9 +5,24 @@ game/call.h; CMake preset x86-direct); `--build x64/Release` is the 64-bit
 one (docs/64bit_plan.md), `--build x64-clang-undefined/` one of tools/build_clang.py's."""
 
 import os
+import re
 import shutil
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def main_checkout():
+    """The checkout this worktree belongs to (itself, when it is no worktree). Read from
+    the .git file, because git inside WSL doesn't know the Windows path in it."""
+    link = os.path.join(ROOT, ".git")
+    if os.path.isdir(link):
+        return ROOT
+    with open(link, encoding="utf-8") as f:
+        folder = f.read().split(":", 1)[1].strip()
+    if sys.platform != "win32":
+        folder = re.sub(r"^([A-Za-z]):", lambda m: "/mnt/" + m[1].lower(), folder)
+    return folder.split("/.git/")[0]
 
 
 def bin_dir(build):
