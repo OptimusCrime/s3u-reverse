@@ -95,13 +95,19 @@ def cached_runs():
 FINDINGS = collections.Counter()
 
 
-def frames(lines, count):
-    """The first `count` calls of a stack in a check's report."""
+# What every allocation goes through: says nothing about who lost the memory.
+ALLOCATORS = re.compile(r"(calloc|malloc|operator new|HeapAllocate|s3re::msvc6::(HostCrt_\w*|String_\w+)|Game(Operator)?New)\b")
+
+
+def frames(lines, count, skip=None):
+    """The first `count` calls of a stack in a check's report (after those `skip` matches)."""
     found = []
     for line in lines:
         if not re.match(r"\s*#\d+ ", line):
             break
-        found.append(re.sub(r"^\s*#\d+ (0x\w+ (in )?)?| \(BuildId: \w+\)| \(s3re\+0x\w+\)", "", line).strip()[:200])
+        frame = re.sub(r"^\s*#\d+ (0x\w+ (in )?)?| \(BuildId: \w+\)| \(\S*s3re\+0x\w+\)", "", line).strip()
+        if found or not skip or not skip.match(frame):
+            found.append(re.sub(r"\([^()]*(\([^()]*\)[^()]*)*\)(?= )", "", frame)[:200])  # (without the parameters)
     return found[:count]
 
 
@@ -115,7 +121,7 @@ def read_findings(lines):
             where[0] = where[0].split(" at 0x")[0]
             FINDINGS["\n    ".join([what, *where])] += 1
         elif re.match(r"\w+ leak of \d+ byte", line):
-            FINDINGS["\n    ".join(["leak:", *frames(lines[start + 1:], 6)])] += int(re.search(r" (\d+) object", line)[1])
+            FINDINGS["\n    ".join(["leak:", *frames(lines[start + 1:], 5, ALLOCATORS)])] += int(re.search(r" (\d+) object", line)[1])
         elif "WARNING: ThreadSanitizer" in line:
             text = [re.sub(r" \(pid=\d+\)|^WARNING: ", "", line)]
             for at in range(start + 1, len(lines)):
