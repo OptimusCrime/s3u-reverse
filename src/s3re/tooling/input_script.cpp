@@ -356,7 +356,9 @@ void SyncDrawThread(game::CLogicThread* thread) {
             PauseThread(kSyncPauseMs);
         }
     }
-    void* const published = slot != nullptr ? *slot : nullptr;
+    // (What was the logic thread's is now in the slot; read from there, it could be the draw
+    // thread's old data already, which nobody takes.)
+    const void* const published = before;
     while (slot != nullptr && *slot == published && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         PauseThread(kSyncPauseMs);
     }
