@@ -23,10 +23,13 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 3. **The portable program answers these functions itself** (level 3): done, `src/portable/system/`; no `windows.h`, no import
    table there. `tools/portable_imports.py` reads it from the compiled objects: 0 functions of Windows called.
 4. **What ties the code to Windows' compiler** is gone too (table in `docs/portable_plan.md`, "What macOS does not have").
-**So every step before a build on another system is done.** Linux in WSL: the whole game runs with its window (merged
-2026-12-27, `docs/portable_plan.md`, "Linux"); the remaining checks (sanitizers, GCC, ARM64, files, network, threads) are in
-the branch `linux/checks` (worktree `wt-c2`). Then macOS (**once `linux/checks` is merged, tell the user to set up their Mac: `docs/todo/macos.md`**), then network games with the original (`docs/todo/network.md`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things such as unused scripts now).
-**One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load.
+**So every step before a build on another system is done, and Linux is done too** (merged 2026-12-28, `docs/portable_plan.md`, "Linux"):
+the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook
+(M3 Pro, macOS 27.2.1; steps in `docs/todo/macos.md`; what it needs from this PC is packed in `../mac-transfer`), then network
+games with the original (`docs/todo/network.md`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
+such as unused scripts now). **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes
+Windows, probably under load.
+Not run for want of a window on the Windows screen: `check_platform.py` and `check_screens.py` with the Windows portable program.
 **Rule:** after each step simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program
 build/portable/bin/s3re.exe` the portable one): one may break without the other.
 
@@ -110,6 +113,15 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
+- Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:
+  after a crash, look for them first. Windows Update and apt are slowed down on purpose.
+- `linux/window` and `linux/checks` merged (results: `docs/portable_plan.md`, "Linux"). Checked again on the merged code: 12 of 12
+  simulations (-O2 and -O0), 990 pictures, a LAN game on Linux, x86 build, 126 in-process tests, `CLogicThread_ProcessEvents` in the emulator with
+  `--full` (15,856 cases, 0 mismatches). Open: `player_actions.txt` depends on timing (`docs/todo/evidence.md`).
+- `tools/cleanup.py`, `docs/cleanup_plan.md` and the tab "Clean-up"; `docs/progress-data.js` 3 MB instead of 43. 271 merged branches and
+  9 worktrees deleted.
 
 ### 2026-12-25 (103): GOG's settings, the build files for Linux and macOS
 - The portable program reads GOG's `regs.cmd` at its first start; the serial goes to the game once and plain (GOG

@@ -1,6 +1,6 @@
 {
   "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, windows, cleanup, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "phases": [
     {
       "title": "Phase 1: Windows, inside the original game",
@@ -80,13 +80,14 @@
         },
         {
           "title": "Linux",
-          "status": "current",
+          "status": "done",
           "tab": "overview",
-          "summary": "The first build outside Windows. The whole game runs with its window: simulations, menus and films are identical to the original's; memory, ARM and network checks are under way."
+          "summary": "The first build outside Windows, and the whole game with its window: simulations, menus, films, savegames and 990 pictures identical to the original's, also a network game with Windows. Built with two compilers and for ARM, checked for memory and thread errors (docs/portable_plan.md)."
         },
         {
           "title": "macOS port",
-          "status": "next",
+          "status": "current",
+          "tab": "overview",
           "summary": "The game builds and runs natively on macOS."
         },
         {

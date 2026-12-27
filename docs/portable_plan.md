@@ -198,8 +198,9 @@ files of our own tools were opened with the backslashes in their paths.
 **Results with window (2026-12-27)**, against the original's kept runs: all 12 simulations identical over their full lengths;
 the 12 menu scripts identical (screens, and the traces of those with a game); all 990 pictures of the scripts without
 player's actions (single minimap slices can differ in a run: which are new depends on the number of frames drawn, also in
-the original); the player's actions 49 to 52 of 60, when nothing else runs (beside another run a click can miss its frame, and
-the rest of the script differs); all 22 films. Sound was only heard to play; its mix is compared below.
+the original); the player's actions 49 to 52 of 60 when the timing is right. **Open:** on 2026-12-28 the same program gave only 16 to 22, five times
+in a row with nothing else running (the clicked building lands on another tile, and all later pictures differ), while the GCC build of
+the same sources placed it as the original did: the script depends on how many frames are drawn between two actions; all 22 films. Sound was only heard to play; its mix is compared below.
 
 What the first runs with window found:
 - **a virtual base stands in the vtable**, not in a table of its own: reading the vbtable by hand crashed at the first

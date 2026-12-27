@@ -306,3 +306,7 @@ that leave registers"). Earlier rounds may have the same pattern, e.g.
 `String_MaxSize` 0x402260: list the hooked functions of at most ~8 bytes
 with a C++ body and check whether any caller uses a register they change;
 make those naked copies.
+- **`player_actions.txt` depends on timing in the portable program** (2026-12-28; `docs/portable_plan.md`, "Linux"): where
+  its click builds depends on the frames drawn between two actions (`MarkBuildingSite` works some tiles off per frame), so the
+  same program gives 52 or 17 of 60 pictures. Make the script wait for the state (all marks worked out) instead of a time
+  (`tooling/input_script.cpp`, `SyncDrawThread`), in the portable build only, or the original's kept pictures go stale. Matters for the Mac.

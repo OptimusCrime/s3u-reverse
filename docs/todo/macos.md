@@ -1,17 +1,14 @@
 # macOS
 
-Part of the backlog (index: `TODO.md`). Starts when `linux/checks` is merged into main; the plan is in
+Part of the backlog (index: `TODO.md`). The plan is in
 `docs/portable_plan.md`.
 
-- **Tell the user that it is time to set up the Mac** (agreed 2026-12-27; they wait for this). Apple M3 Pro (ARM64),
-  macOS 27.2.1. Give short, exact steps, checked against what the build needs then:
-  1. Apple's command line tools (`xcode-select --install`), about 5 GB free in all.
-  2. CMake and Ninja, then the repository from GitHub.
-  3. The game folder `Settlers3Ultimate` (1.4 GB) from the PC **on a USB stick, not over the PC's Wi-Fi** (its driver
-     crashes Windows, probably under load). Also what the checks compare with: the original's kept traces and pictures.
-  4. Claude Code on the Mac, so that building and testing happens there.
-- **Before that, on the PC:** look at the places that assume memory pages of 4 KB (`src/portable/system/program.cpp`,
-  `src/s3re/host/guard_heap.cpp`; the Mac's are 16 KB). List which kept traces and pictures of the original the Mac needs.
+- **Setting up the Mac** (Apple M3 Pro, ARM64, macOS 27.2.1; the user was told on 2026-12-28). `mac-transfer` beside the checkout on
+  the PC holds `Settlers3Ultimate.tar` (the game) and `original-results.tar.gz` (the original's kept traces, pictures and menu runs,
+  and Windows' results for `check_portable_system.py`); both go over on a USB stick, not over the PC's Wi-Fi. On the Mac: Apple's command line
+  tools, CMake and Ninja (Homebrew), the repository, both archives unpacked inside it, Claude Code. Never commit what is in them.
+- Memory pages of 16 KB don't matter: `guard_heap.cpp` is a tool for Windows, `page_bytes` in `portable/system/program.cpp` only a number the
+  game is told (looked at 2026-12-28).
 - **First on the Mac:** build with the preset `macos`, the simulations without a window, then the thread check (TSan): this is
   the first real ARM processor, and an emulator on an Intel PC doesn't show its looser memory order.
 - **Not on Linux or Windows:** `platform_check`'s input part is for X11 only; fonts, full screen and the pointer need

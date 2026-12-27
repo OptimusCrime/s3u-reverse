@@ -21,5 +21,5 @@ session entry). A new area gets a new file and a line here.
 | `docs/todo/known-differences.md` | known behaviour differences to clean up, libraries and the standalone build (CRT behaviour to copy, third-party identifications), work postponed by decision (network and lobby) |
 | `docs/todo/stage4_cast_patterns.md` | stage 4: the remaining casts by pattern, ranked sweeps, the ceiling (`tools/typing/cast_patterns.py`) |
 | `docs/todo/ui.md` | UI controls of dialog.cpp still to reimplement (Draw functions, CListView, constructors), the member test kit |
-| `docs/todo/macos.md` | the macOS port: setting up the user's Mac (tell them when `linux/checks` is merged), first steps |
+| `docs/todo/macos.md` | the macOS port: setting up the user's Mac, first steps |
 | `docs/todo/network.md` | playing against the original game over the network (DirectPlay's protocol) |
