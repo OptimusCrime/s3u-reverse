@@ -44,6 +44,12 @@ On PASS, the ours run's s3re.log (its "calls" lines) is copied to
 build/coverage-logs/menu-<script>.log (source name menu:<script>); this
 script does not write re/whole_game_calls.csv. Exit code 0 = every script
 passed. Logs: build/x86/bin/<build>/menu-check/<script>-<mode>.log/.tsv.
+
+--portable [PROGRAM]: ours is the portable program (docs/portable_plan.md), started by
+tools/portable_launcher.py; its logs are in menu-check/ next to it. --kept-original DIR
+takes the original's logs, traces and pictures from an earlier run's menu-check folder
+instead of running it. On Linux both are always so (the first folder with the script's
+log in any worktree, newest first, when DIR is not given), on a screen of its own.
 """
 
 import argparse
@@ -62,6 +68,10 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
 import screen_lines  # noqa: E402
+import simulate  # noqa: E402
+import virtual_screen  # noqa: E402
+
+WINDOWS = sys.platform == "win32"
 
 GAME_MAP = "Map\\MULTI\\384-2-Lakes.map"
 
@@ -126,7 +136,7 @@ def save_hashes():
 
 def command(launcher, name, mode, args, screen_dir):
     extra, game, _ = SCRIPTS[name]
-    cmd = [launcher, "--windowed", "--window-pos", "0,0", "--window-title", f"s3re menu check {name} {mode}"]
+    cmd = [*launcher, "--windowed", "--window-pos", "0,0", "--window-title", f"s3re menu check {name} {mode}"]
     if mode == "original":
         cmd.append("--original")
     elif args.host:
@@ -163,10 +173,34 @@ def command(launcher, name, mode, args, screen_dir):
     return cmd
 
 
+def kept_original(name, args):
+    """The menu-check folder with the original's log of an earlier run."""
+    if args.kept_original:
+        return args.kept_original
+    logs = [log for checkout in build_dirs.checkouts()
+            for log in glob.glob(os.path.join(checkout, "build", "*", "bin", "*", "menu-check", f"{name}-original.log"))]
+    return os.path.dirname(max(logs, key=os.path.getmtime)) if logs else None
+
+
+def result_of(log_path, trace):
+    log = open(log_path, encoding="utf-8", errors="replace").read()
+    return {"log": log, "log_path": log_path, "trace": trace if trace and os.path.exists(trace) else None,
+            "done": "menu-script: script '" in log and "' done" in log, "calls": "] calls " in log}
+
+
 def run(launcher, bin_dir, work, name, mode, label, args):
+    if mode == "original" and (args.kept_original or not WINDOWS):
+        folder = kept_original(name, args)
+        path = os.path.join(folder or "", f"{name}-original")
+        if not os.path.exists(path + ".log"):
+            print(f"  {label}: no log of an earlier run on Windows")
+            return None
+        print(f"  {label}: kept in {folder}")
+        return result_of(path + ".log", path + ".tsv")
     if mode == "original":
         # The direct build can't run the original: the normal build does.
         launcher, bin_dir = build_dirs.launchers(args.build)[1]
+        launcher = [launcher]
     screen_dir = None
     if args.screen_dump:
         screen_dir = os.path.join(work, f"{name}-{label}-screens")
@@ -174,7 +208,11 @@ def run(launcher, bin_dir, work, name, mode, label, args):
         os.makedirs(screen_dir)
     cmd = command(launcher, name, mode, args, screen_dir)
     before = set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv")))
-    print(f"  {label}: {' '.join(cmd[1:])}", flush=True)
+    print(f"  {label}: {' '.join(cmd[len(launcher):])}", flush=True)
+    if args.portable and mode != "original":  # (its own registry, the same at every start)
+        os.environ["S3RE_SETTINGS"] = os.path.join(work, "settings.txt")
+        with open(os.environ["S3RE_SETTINGS"], "w", encoding="ascii") as f:
+            f.write(simulate.SETTINGS)
     started = time.time()
     result = subprocess.run(cmd, capture_output=True, text=True)
     elapsed = time.time() - started
@@ -222,6 +260,8 @@ def check(launcher, bin_dir, work, name, args):
     # One lock for the script's runs (two short runs), not one per run.
     with game_lock.held(f"check_menus {name}"):
         runs = [run(launcher, bin_dir, work, name, mode, label, args) for mode, label in modes]
+    if None in runs:
+        return False, runs
     for r, (_, label) in zip(runs, modes):
         for screen, value in screen_lines.parse(r["log"]):
             print(f"    {label} screen {screen}: {value}")
@@ -280,12 +320,24 @@ def main():
                                             "<script>-<label>-world-<tick>.bin next to the logs "
                                             "(compare with tools/diff_world_dumps.py)")
     parser.add_argument("--no-coverage-log", action="store_true")
+    parser.add_argument("--portable", metavar="PROGRAM", nargs="?",
+                        const=os.path.join(ROOT, "build", "portable", "bin", "s3re.exe") if WINDOWS else
+                        simulate.DEFAULT_PROGRAM, help="ours is the portable program")
+    parser.add_argument("--kept-original", metavar="DIR", help="the original's results of an earlier run")
     args = parser.parse_args()
 
-    bin_dir = build_dirs.bin_dir(args.build)
-    launcher = os.path.join(bin_dir, "s3re_launcher.exe")
-    if not os.path.exists(launcher):
-        print(f"launcher not found: {launcher} (build first)")
+    if not WINDOWS:
+        args.portable = args.portable or simulate.DEFAULT_PROGRAM
+    if args.portable:
+        program = os.path.abspath(args.portable)
+        bin_dir = os.path.dirname(program)
+        launcher = [sys.executable, os.path.join(ROOT, "tools", "portable_launcher.py"), "--program", program]
+        args.no_coverage_log = True
+    else:
+        program = os.path.join(build_dirs.bin_dir(args.build), "s3re_launcher.exe")
+        bin_dir, launcher = os.path.dirname(program), [program]
+    if not os.path.exists(program):
+        print(f"program not found: {program} (build first)")
         return 2
     work = os.path.join(bin_dir, "menu-check")
     os.makedirs(work, exist_ok=True)
@@ -299,7 +351,8 @@ def main():
     results = {}
     try:
         for name in names:
-            ok, runs = check(launcher, bin_dir, work, name, args)
+            with virtual_screen.shown():
+                ok, runs = check(launcher, bin_dir, work, name, args)
             results[name] = ok
             if ok and not args.only and not args.original_twice and not args.host and not args.no_coverage_log:
                 out_dir = os.path.join(ROOT, "build", "coverage-logs")

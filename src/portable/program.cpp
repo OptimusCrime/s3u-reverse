@@ -17,6 +17,7 @@
 #include "log.h"
 #include "game/framework/exceptions.h"
 #include "msvc6/catch_match.h"
+#include "platform/platform.h"
 #include "system/start.h"
 #include "system/texts.h"
 #include "tooling/input_inject.h"
@@ -30,6 +31,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <thread>
 #include <typeinfo>
@@ -182,6 +184,16 @@ void SetOption(const char* name, const char* value) {
 #endif
 }
 
+// Without any font the game would run without a single word.
+void CheckFonts() {
+    const std::unique_ptr<s3re::platform::Font> font(s3re::platform::OpenFont({}));
+    if (font->Name().empty()) {
+        S3RE_LOG("no font found on this computer");
+        s3re::platform::Message("Settlers 3", "No fonts were found on this computer, so the game can't show any texts. Please "
+                                        "install some, for example the package \"fonts-liberation\".", false);
+    }
+}
+
 int Fail(const char* what) {
     std::fprintf(stderr, "s3re: %s\n", what);
     return 1;
@@ -220,5 +232,8 @@ int main(int count, char** arguments) {
     }
     s3re::tooling::InstallInputInjection();
     StartExitTimer();
+    if (std::getenv("S3RE_SIMULATE") == nullptr) {
+        CheckFonts();
+    }
     return HostRun();
 }

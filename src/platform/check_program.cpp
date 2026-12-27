@@ -1,6 +1,7 @@
 // What the check programs take of system/program.h (they link single files of ours): the
-// last error's number, and no path of the program (its settings: the current folder).
+// last error's number, no path of the program (its settings: the current folder), no log.
 
+#include "log.h"
 #include "system/c_library.h"
 #include "system/program.h"
 
@@ -16,5 +17,6 @@ bool ProgramPath(char* path, std::uint32_t) {
     *path = '\0';
     return false;
 }
+void log::Write(const char*, ...) {}
 
 }  // namespace s3re

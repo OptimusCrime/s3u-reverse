@@ -51,7 +51,8 @@ std::recursive_mutex& Lock() {  // (of the library and everything made with it)
 // ---------------------------------------------------------------------------
 
 struct FontFile {
-    std::string family;  // in small letters
+    std::string name;    // of the family
+    std::string family;  // the same in small letters
     bool bold = false;
     bool italic = false;
     int pixelHeight = 0;  // of a font of fixed pictures (Windows' .fon), else 0
@@ -94,7 +95,8 @@ void AddFonts(const std::string& path, std::vector<FontFile>* fonts) {
         }
         count = face->num_faces;
         FontFile font;
-        font.family = Small(face->family_name != nullptr ? face->family_name : "");
+        font.name = face->family_name != nullptr ? face->family_name : "";
+        font.family = Small(font.name);
         font.bold = (face->style_flags & FT_STYLE_FLAG_BOLD) != 0;
         font.italic = (face->style_flags & FT_STYLE_FLAG_ITALIC) != 0;
         font.path = path;
@@ -139,7 +141,11 @@ constexpr std::pair<std::string_view, std::string_view> kSubstitutes[] = {
     {"ms shell dlg", "microsoft sans serif"}, {"ms shell dlg 2", "tahoma"}, {"helv", "ms sans serif"},
     {"helvetica", "arial"},                   {"tms rmn", "ms serif"},      {"times", "times new roman"}};
 constexpr std::string_view kNextPictures[] = {"ms sans serif", "small fonts"};
-constexpr std::string_view kNext[] = {"arial", "microsoft sans serif", "helvetica", "liberation sans", "dejavu sans"};
+// The free ones on Linux; the first two of each list have letters as wide as Microsoft's.
+constexpr std::string_view kNextWithSerifs[] = {"liberation serif", "tinos",     "times",
+                                                "nimbus roman",     "freeserif", "dejavu serif"};
+constexpr std::string_view kNext[] = {"arial",     "liberation sans", "arimo",    "microsoft sans serif",
+                                      "helvetica", "nimbus sans",     "freesans", "dejavu sans"};
 
 // How often each pixel of a font of pictures is drawn to come nearest to the wish.
 int TimesFor(const FontFile& font, const FontWish& wish) {
@@ -177,6 +183,13 @@ const FontFile* FindFont(const FontWish& wish) {
     }
     if (const FontFile* const found = FindFont(family, wish)) {
         return found;
+    }
+    if (family == "times new roman" || family == "ms serif") {
+        for (const std::string_view next : kNextWithSerifs) {
+            if (const FontFile* const found = FindFont(next, wish)) {
+                return found;
+            }
+        }
     }
     // For a name that isn't there Windows takes a font of pictures if one has exactly the
     // height (none is bold), else Arial.
@@ -320,6 +333,7 @@ public:
         FT_Done_Face(smooth_);
     }
 
+    std::string Name() const override { return file_ == nullptr ? "" : file_->name; }
     const FontMetrics& Metrics() const override { return metrics_; }
 
     const Glyph& Shape(unsigned char character, bool smooth) override {

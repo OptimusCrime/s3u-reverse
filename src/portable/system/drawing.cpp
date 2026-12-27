@@ -4,12 +4,17 @@
 #include "system/drawing.h"
 
 #include "drawing_parts.h"
+#include "log.h"
 #include "system/objects.h"
 #include "system/texts.h"
 #include "system/fonts.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
+#include <mutex>
+#include <set>
+#include <string>
 #include <utility>
 
 namespace s3re::portable::drawing {
@@ -32,6 +37,20 @@ Font* DefaultFont() {
         return made;
     }();
     return font;
+}
+
+// Which font stands in for one this computer doesn't have: once for each name.
+void LogOtherFont(const std::string& wanted, const std::string& taken) {
+    const bool same = std::equal(wanted.begin(), wanted.end(), taken.begin(), taken.end(), [](char a, char b) {
+        return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+    });
+    static std::mutex lock;
+    static std::set<std::string> told;
+    const std::lock_guard guard(lock);
+    if (!same && told.insert(wanted).second) {
+        S3RE_LOG("font: \"%s\" is not here, %s%s", wanted.c_str(),
+                 taken.empty() ? "nor any other: its texts are missing" : "instead: ", taken.c_str());
+    }
 }
 
 struct Channels {
@@ -139,6 +158,7 @@ void* NewFontLike(const void* logFont) {
     wish.italic = wanted.italic != 0;
     auto* const font = new Font;
     font->shapes.reset(platform::OpenFont(wish));
+    LogOtherFont(wish.face, font->shapes->Name());
     font->smooth = wanted.quality != kSharpLetters;
     font->underline = wanted.underline != 0;
     return static_cast<Drawable*>(font);

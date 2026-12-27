@@ -113,6 +113,8 @@ struct Glyph {
 };
 struct Font {
     virtual ~Font() = default;
+    // The name of the font the system took; empty: it has none, and nothing is drawn.
+    virtual std::string Name() const = 0;
     virtual const FontMetrics& Metrics() const = 0;
     // `character`: of code page 1252. `smooth`: with soft edges, else 0 and 255 only.
     virtual const Glyph& Shape(unsigned char character, bool smooth) = 0;
