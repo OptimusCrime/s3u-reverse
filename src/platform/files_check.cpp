@@ -242,7 +242,10 @@ void Streams(int number) {
 }
 
 void Times(int number) {
-    const std::int64_t seconds = static_cast<std::int64_t>(g_random() & 0x7fffffff);
+    // From 1997 on: Windows applies today's rules for the summer time to every year, other systems
+    // those of that year (Europe's are the same since 1996).
+    constexpr std::int64_t kSince = 852'076'800;
+    const std::int64_t seconds = kSince + static_cast<std::int64_t>(g_random() % (0x7fffffff - kSince));
     std::tm a{}, b{};
     Same("the time", seconds, seconds, number);
     Same("local time", ours::LocalTime(seconds, &a), theirs::LocalTime(seconds, &b), number);

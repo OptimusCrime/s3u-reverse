@@ -501,15 +501,19 @@ int RemoveFile(const char* path) {
 int MoveFileTo(const char* from, const char* to) {
     std::error_code error;
     const fs::path source = FileOf(from);
-    const fs::path target = FileOf(to);
+    fs::path target = FileOf(to);
     if (!fs::exists(source, error)) {
         SetLastSystemError(WhatIsMissing(source));
         return 0;
     }
-    // (a file may be renamed to other capitals)
-    if (fs::exists(target, error) && !fs::equivalent(source, target, error)) {
-        SetLastSystemError(kErrorAlreadyExists);
-        return 0;
+    if (fs::exists(target, error)) {
+        if (!fs::equivalent(source, target, error)) {
+            SetLastSystemError(kErrorAlreadyExists);
+            return 0;
+        }
+        // Itself: it gets other capitals (FileOf gave the name it has).
+        const std::string text(to);
+        target.replace_filename(PathOfUtf8(Utf8Of(text.substr(text.find_last_of("\\/") + 1).c_str())));
     }
     fs::rename(source, target, error);
     return error ? Fail(error, target) : 1;

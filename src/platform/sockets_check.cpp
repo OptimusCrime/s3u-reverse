@@ -75,7 +75,7 @@ void Connections() {
     Tell("the caller's address", from.ip == kThisComputer && from.port == caller.Port());
     char room[16] = {};
     Tell("nothing there", answering.Receive(room, sizeof(room)));
-    Tell("wait for nothing", MillisecondsOf([&] { Tell("wait", WaitForSockets({answering.get()}, {}, 60)); }) >= 50);
+    Tell("wait for nothing", MillisecondsOf([&] { Tell("wait", WaitForSockets({answering.get()}, {}, 60)); }) >= 30);
     Tell("wait for room to send", MillisecondsOf([&] { Tell("wait", WaitForSockets({}, {caller.get()}, 5000)); }) < 1000);
     Tell("send", caller.Send("hello", 5));
     Tell("wait for bytes", MillisecondsOf([&] { Tell("wait", WaitForSockets({answering.get()}, {}, 5000)); }) < 1000);

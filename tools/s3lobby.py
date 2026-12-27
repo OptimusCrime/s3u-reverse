@@ -2,6 +2,8 @@
 
 Everything is on 127.0.0.1, with free ports and its files in a folder of the check. The accounts are
 made anew each time, with a password of its own that is used nowhere else.
+
+In WSL, which has no Go, it is the program `python tools/s3lobby.py` makes for Linux on Windows.
 """
 
 import json
@@ -9,12 +11,15 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "tools", "lobby_server")
-EXE = os.path.join(SOURCE, "bin", "s3lobby.exe")
+WINDOWS = sys.platform == "win32"
+LINUX_EXE = os.path.join(SOURCE, "bin", "s3lobby-linux")
+EXE = os.path.join(SOURCE, "bin", "s3lobby.exe") if WINDOWS else LINUX_EXE
 PASSWORD = "checkpass"
 
 
@@ -24,8 +29,12 @@ def go():
     return found or os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "go", "bin", "go.exe")
 
 
-def build(package="./cmd/s3lobby", exe=EXE):
-    subprocess.run([go(), "build", "-o", exe, package], cwd=SOURCE, check=True)
+def build(package="./cmd/s3lobby", exe=EXE, **settings):
+    if not WINDOWS and not shutil.which("go"):
+        if not os.path.exists(exe):
+            raise RuntimeError("no Go here: run `python tools/s3lobby.py` on Windows first")
+        return
+    subprocess.run([go(), "build", "-o", exe, package], cwd=SOURCE, check=True, env={**os.environ, **settings})
 
 
 def free_port(kind):
@@ -76,3 +85,7 @@ class Server:
         self.process.wait(timeout=10)
         self.output.close()
         return json.dumps(numbers)
+
+
+if __name__ == "__main__":
+    build(exe=LINUX_EXE, GOOS="linux", GOARCH="amd64", CGO_ENABLED="0")

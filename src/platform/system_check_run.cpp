@@ -246,9 +246,17 @@ Lines RUN_FILES(unsigned seed) {
         return anyCase(kNames[upto(15)]);
     };
     const auto folder = [&] { return anyCase(upto(1) != 0 ? "save" : "map\\multi"); };
-    const auto path = [&] {
-        const std::string inside = upto(2) != 0 ? folder() + (upto(5) == 0 ? "/" : "\\") : std::string(upto(5) == 0 ? ".\\" : "");
-        return inside + (upto(12) == 0 ? "missing\\" : "") + name();
+    const auto path = [&] {  // (one random number at a time: compilers differ in the order inside a sum)
+        std::string text;
+        if (upto(2) != 0) {
+            text = folder();
+            text += upto(5) == 0 ? "/" : "\\";
+        } else if (upto(5) == 0) {
+            text = ".\\";
+        }
+        text += upto(12) == 0 ? "missing\\" : "";
+        text += name();
+        return text;
     };
     // The answer of a call: its error only where the game's C library asks for it.
     const auto answer = [&](bool good) { return good ? std::string("yes") : "no " + std::to_string(LastSystemError()); };
