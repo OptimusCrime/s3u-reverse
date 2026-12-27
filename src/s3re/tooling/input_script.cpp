@@ -352,6 +352,17 @@ void SyncDrawThread(game::CLogicThread* thread) {
         PauseThread(1);
     }
     const bool taken = slot != nullptr && *slot != published;
+#ifdef S3RE_PORTABLE
+    // On Windows a pause of 1 ms lasts until the system's next tick, by when the frame has been
+    // drawn: the wait below then ends with the next one, which the draw thread makes of the same
+    // data after waiting half a second for new ones. Here the pause is short and sometimes ends
+    // before the frame does. How many frames are drawn decides which of the marks for good
+    // building places are worked out (MarkBuildingSite), and so where a click places a building.
+    constexpr std::uint32_t kFrameIsDrawnMs = 50;
+    if (taken) {
+        PauseThread(kFrameIsDrawnMs);
+    }
+#endif
     const std::int32_t half = game::g_hitAreaReadHalf;
     while (taken && game::g_hitAreaReadHalf == half && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         PauseThread(1);

@@ -69,11 +69,15 @@ public:
     // (object->*member)(args...). The result is whatever the member leaves in
     // EAX, as in the original (the members return nothing there).
     std::uint32_t Call(Owner* object, Args... args) const {
+#ifdef S3RE_PORTABLE  // (other compilers have no such table; the entry read below leads to the object itself)
+        return MemberFunction<Args...>(code)(object, nullptr, args...);
+#else
         const std::int32_t* const vbtable = RawAt<const std::int32_t*>(object, kVbptrOffset);
         const std::int32_t displacement = RawAt<std::int32_t>(vbtable, static_cast<std::size_t>(vbtable_offset));
         std::uint8_t* const self =
             &RawAt<std::uint8_t>(object, kVbptrOffset + static_cast<std::ptrdiff_t>(displacement + this_delta));
         return MemberFunction<Args...>(code)(self, nullptr, args...);
+#endif
     }
 
 private:

@@ -47,7 +47,7 @@ public:
             return nullptr;
         }
         auto* const manager = new WindowManager(display);
-        if (XGetSelectionOwner(display, manager->Atom("_NET_WM_CM_S0")) != None || manager->IsManaged()) {
+        if (XGetSelectionOwner(display, manager->AtomOf("_NET_WM_CM_S0")) != None || manager->IsManaged()) {
             return nullptr;
         }
         manager->Announce();
@@ -58,7 +58,7 @@ public:
 private:
     explicit WindowManager(Display* display) : display_(display), root_(DefaultRootWindow(display)) {}
 
-    ::Atom Atom(const char* name) { return XInternAtom(display_, name, False); }
+    ::Atom AtomOf(const char* name) { return XInternAtom(display_, name, False); }
 
     bool IsManaged() {
         ::Atom type = None;
@@ -66,7 +66,7 @@ private:
         unsigned long count = 0;
         unsigned long left = 0;
         unsigned char* data = nullptr;
-        XGetWindowProperty(display_, root_, Atom("_NET_SUPPORTING_WM_CHECK"), 0, 1, False, XA_WINDOW, &type, &format,
+        XGetWindowProperty(display_, root_, AtomOf("_NET_SUPPORTING_WM_CHECK"), 0, 1, False, XA_WINDOW, &type, &format,
                            &count, &left, &data);
         XFree(data);
         return count != 0;
@@ -77,12 +77,12 @@ private:
         XSelectInput(display_, root_, SubstructureRedirectMask | SubstructureNotifyMask);
         const Window self = XCreateSimpleWindow(display_, root_, -1, -1, 1, 1, 0, 0, 0);
         for (const Window window : {root_, self}) {
-            XChangeProperty(display_, window, Atom("_NET_SUPPORTING_WM_CHECK"), XA_WINDOW, 32, PropModeReplace,
+            XChangeProperty(display_, window, AtomOf("_NET_SUPPORTING_WM_CHECK"), XA_WINDOW, 32, PropModeReplace,
                             reinterpret_cast<const unsigned char*>(&self), 1);
         }
-        const ::Atom supported[] = {Atom("_NET_SUPPORTING_WM_CHECK"), Atom("_NET_WM_STATE"),
-                                    Atom("_NET_WM_STATE_FULLSCREEN"), Atom("_NET_ACTIVE_WINDOW")};
-        XChangeProperty(display_, root_, Atom("_NET_SUPPORTED"), XA_ATOM, 32, PropModeReplace,
+        const ::Atom supported[] = {AtomOf("_NET_SUPPORTING_WM_CHECK"), AtomOf("_NET_WM_STATE"),
+                                    AtomOf("_NET_WM_STATE_FULLSCREEN"), AtomOf("_NET_ACTIVE_WINDOW")};
+        XChangeProperty(display_, root_, AtomOf("_NET_SUPPORTED"), XA_ATOM, 32, PropModeReplace,
                         reinterpret_cast<const unsigned char*>(supported), static_cast<int>(std::size(supported)));
         XSync(display_, False);
     }
@@ -90,12 +90,12 @@ private:
     void Focus(Window window) {
         XRaiseWindow(display_, window);
         XSetInputFocus(display_, window, RevertToPointerRoot, CurrentTime);
-        XChangeProperty(display_, root_, Atom("_NET_ACTIVE_WINDOW"), XA_WINDOW, 32, PropModeReplace,
+        XChangeProperty(display_, root_, AtomOf("_NET_ACTIVE_WINDOW"), XA_WINDOW, 32, PropModeReplace,
                         reinterpret_cast<const unsigned char*>(&window), 1);
     }
 
     void SetFullScreen(Window window, bool full) {
-        const ::Atom state = Atom("_NET_WM_STATE_FULLSCREEN");
+        const ::Atom state = AtomOf("_NET_WM_STATE_FULLSCREEN");
         if (full && before_.count(window) == 0) {
             XWindowAttributes now{};
             XGetWindowAttributes(display_, window, &now);
@@ -107,15 +107,15 @@ private:
             before_.erase(window);
             XMoveResizeWindow(display_, window, place.x, place.y, place.width, place.height);
         }
-        XChangeProperty(display_, window, Atom("_NET_WM_STATE"), XA_ATOM, 32, PropModeReplace,
+        XChangeProperty(display_, window, AtomOf("_NET_WM_STATE"), XA_ATOM, 32, PropModeReplace,
                         reinterpret_cast<const unsigned char*>(&state), full ? 1 : 0);
     }
 
     void OnMessage(const XClientMessageEvent& message) {
-        if (message.message_type == Atom("_NET_ACTIVE_WINDOW")) {
+        if (message.message_type == AtomOf("_NET_ACTIVE_WINDOW")) {
             Focus(message.window);
-        } else if (message.message_type == Atom("_NET_WM_STATE")) {
-            const auto fullScreen = static_cast<long>(Atom("_NET_WM_STATE_FULLSCREEN"));
+        } else if (message.message_type == AtomOf("_NET_WM_STATE")) {
+            const auto fullScreen = static_cast<long>(AtomOf("_NET_WM_STATE_FULLSCREEN"));
             if (message.data.l[1] == fullScreen || message.data.l[2] == fullScreen) {
                 constexpr long kToggle = 2;
                 const bool isFull = before_.count(message.window) != 0;

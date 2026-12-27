@@ -3,6 +3,8 @@
     with virtual_screen.shown():
         subprocess.run([launcher, ...])
 
+    python3 tools/virtual_screen.py COMMAND [ARGUMENTS]
+
 Starts Xvfb, an X server that draws into memory, so nothing appears on the user's screen
 and no game lock is needed (game_lock.held does nothing there). SDL is told to use it, and
 to play sound to nowhere, at the usual pace. Does nothing on Windows, or where
@@ -62,3 +64,9 @@ def shown(size=SIZE):
                 os.environ[name] = value
         server.terminate()
         server.wait()
+
+
+if __name__ == "__main__":
+    with shown():
+        code = subprocess.run(sys.argv[1:]).returncode
+    sys.exit(code)
