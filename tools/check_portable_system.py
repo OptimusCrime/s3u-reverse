@@ -22,6 +22,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_dirs  # noqa: E402
+import portable_launcher  # noqa: E402
 
 WINDOWS = sys.platform == "win32"
 KEPT = os.path.join("build", "portable-checks")
@@ -53,7 +54,7 @@ def main():
     for name, (program, arguments) in RUNS.items():
         path = os.path.join(os.path.abspath(args.program_dir), program + (".exe" if WINDOWS else ""))
         with tempfile.TemporaryDirectory(prefix="s3re-check-") as folder:  # (they write their files here)
-            result = subprocess.run([path, *arguments, "results.txt"], cwd=folder, capture_output=True,
+            result = subprocess.run([*portable_launcher.command_of(path), *arguments, "results.txt"], cwd=folder, capture_output=True,
                                     text=True, errors="replace")
             with open(os.path.join(folder, "results.txt"), "rb") as f:
                 ours = f.read()

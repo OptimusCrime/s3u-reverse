@@ -42,7 +42,7 @@ set(S3RE_GAME_DIR "${CMAKE_SOURCE_DIR}/Settlers3Ultimate" CACHE PATH
 set(S3RE_CHECK "" CACHE STRING "undefined, address, alignment or thread; empty: none")
 if(S3RE_CHECK)
     set(check_options_undefined -fsanitize=undefined,float-cast-overflow -fno-sanitize=vptr,function,alignment)
-    set(check_options_address -fsanitize=address -fsanitize-recover=address)
+    set(check_options_address -fsanitize=address -fsanitize-recover=address -DS3RE_REPORT_LEAKS=1)
     set(check_options_alignment -fsanitize=alignment)
     set(check_options_thread -fsanitize=thread)
     if(NOT DEFINED check_options_${S3RE_CHECK})

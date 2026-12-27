@@ -12,6 +12,7 @@ The exit code is the program's; 1 after --timeout seconds, as the launcher's.
 """
 
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -36,6 +37,17 @@ RACES = ["roman", "egyptian", "asian", "amazon"]
 RANDOM_RACE = 0xFF
 SETUP_RANDOM_MAP, SETUP_MAP_OPTIONS = 1, 2  # GameSetup::flags (src/common/recording_format.h)
 SETUP_KEYS = ["size", "symmetry", "field0c", "map-seed", "goods", "race", "computers", "flags"]
+
+
+def command_of(program):
+    """The start of the command for a program; one for ARM64 on an Intel computer runs in
+    qemu (tools/wsl_build.sh --arm64)."""
+    arm64 = 0xB7  # e_machine of the ELF header
+    with open(program, "rb") as f:
+        header = f.read(20)
+    if header[:4] == b"\x7fELF" and header[18] == arm64 and platform.machine() != "aarch64":
+        return ["qemu-aarch64", "-L", "/usr/aarch64-linux-gnu", program]
+    return [program]
 
 
 def fail(text):
@@ -164,7 +176,7 @@ def main():
         environment["S3RE_SEED"] = seed
     environment["S3RE_HOST_IMAGE"] = os.path.join(folder, "S3.EXE")
     try:
-        code = subprocess.run([program, *game_arguments], cwd=folder, env=environment,
+        code = subprocess.run([*command_of(program), *game_arguments], cwd=folder, env=environment,
                               timeout=int(options["--timeout"]) if "--timeout" in options else None).returncode
     except subprocess.TimeoutExpired:
         print("portable_launcher: timeout reached, program killed", file=sys.stderr)

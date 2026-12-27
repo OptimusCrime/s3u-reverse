@@ -17,6 +17,11 @@
 #include <random>
 #include <string>
 
+// The memory check on Linux tells what was lost (tools/simulate.py --leaks); it can't at our kind of end by itself.
+#if defined(S3RE_REPORT_LEAKS)
+#include <sanitizer/lsan_interface.h>
+#endif
+
 namespace s3re {
 namespace portable {
 namespace {
@@ -92,6 +97,9 @@ void EndProgram(std::uint32_t code) {
         g_exitHandler();
     }
     std::fflush(nullptr);
+#if defined(S3RE_REPORT_LEAKS)
+    __lsan_do_recoverable_leak_check();
+#endif
     std::_Exit(static_cast<int>(code));  // (other threads may still run: nothing is taken apart)
 }
 

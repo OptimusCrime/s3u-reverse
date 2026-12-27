@@ -97,7 +97,7 @@ std::uint32_t __fastcall String_NotEqualText(const String* self, const char* tex
     }
     const std::uint32_t textLength = detail::Length(text);
     const std::uint32_t common = self->len < textLength ? self->len : textLength;
-    int order = std::memcmp(self->ptr, text, common);
+    int order = common != 0 ? std::memcmp(self->ptr, text, common) : 0;  // (an empty string's ptr may be null)
     if (order == 0) {
         order = self->len < textLength ? -1 : (self->len != textLength ? 1 : 0);
     }
