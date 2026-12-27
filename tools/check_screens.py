@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_dirs  # noqa: E402
 import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
+import portable_launcher  # noqa: E402
 import screen_lines  # noqa: E402
 import simulate  # noqa: E402
 import trace_cache  # noqa: E402
@@ -123,7 +124,9 @@ def run_portable(program, folder, args):
         start = env["S3RE_LOAD_SAVE"] = os.path.join(folder, "loaded.sav")
         shutil.copyfile(os.path.join(game_lock.game_dir(), "Save", args.save), start)
         start = start.replace("/", "\\")
-    command = [program] if args.mission else [program, "-map", start]
+    command = portable_launcher.command_of(program)
+    if not args.mission:
+        command += ["-map", start]
     return subprocess.run(command, cwd=game_lock.game_dir(), env=env, capture_output=True, text=True)
 
 
