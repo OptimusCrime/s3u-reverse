@@ -136,13 +136,14 @@ Where the project stands and what comes next (updated 2026-12-27).
 | 12 | Cross-platform layer | done | All Windows-specific code replaced by code for every system: SDL and FreeType for window, input, sound and letters, our own functions for the rest, and nothing left that depends on Windows' compiler. The same program still builds on Windows with Windows' functions, to compare the two (docs/portable_plan.md). |
 | 13 | Linux | **in progress** | The first build outside Windows. The whole game runs with its window: simulations, menus and films are identical to the original's; memory, ARM and network checks are under way. |
 | 14 | macOS port | **next** | The game builds and runs natively on macOS. |
+| 15 | Network games with the original | planned | Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/todo/network.md). Before the clean-up, as it needs the original to compare with. |
 
 **Phase 3: a modern program**
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 15 | Freeze the evidence | planned | The original's traces, pictures and films kept, so that every whole-game check runs without the original's code (docs/cleanup_plan.md). |
-| 16 | Clean-up | planned | Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step. |
+| 16 | Freeze the evidence | planned | The original's traces, pictures and films kept, so that every whole-game check runs without the original's code (docs/cleanup_plan.md). |
+| 17 | Clean-up | planned | Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step. |
 
 <!-- roadmap:end -->
 

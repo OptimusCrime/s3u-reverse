@@ -25,7 +25,7 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 4. **What ties the code to Windows' compiler** is gone too (table in `docs/portable_plan.md`, "What macOS does not have").
 **So every step before a build on another system is done.** Linux in WSL: the whole game runs with its window (merged
 2026-12-27, `docs/portable_plan.md`, "Linux"); the remaining checks (sanitizers, GCC, ARM64, files, network, threads) are in
-the branch `linux/checks` (worktree `wt-c2`). Then macOS, then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things such as unused scripts now).
+the branch `linux/checks` (worktree `wt-c2`). Then macOS, then network games with the original (`docs/todo/network.md`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things such as unused scripts now).
 **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load.
 **Rule:** after each step simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program
 build/portable/bin/s3re.exe` the portable one): one may break without the other.

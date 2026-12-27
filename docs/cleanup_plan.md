@@ -13,7 +13,8 @@ layouts. That comparison is what makes "behaves exactly like the original" more 
 deleted, a function can't be compared any more; only the whole game can, with what was kept from the
 original: traces, pictures, films, savegames.
 
-So: **first Linux and macOS, then freeze the evidence, then delete.** A new system brings errors to light, and the
+So: **first Linux and macOS, then network games with the original (`docs/todo/network.md`; it needs the original to
+compare with), then freeze the evidence, then delete.** A new system brings errors to light, and the
 function-level comparison finds them fastest. What doesn't touch the evidence can be done at any time.
 
 ## Steps
