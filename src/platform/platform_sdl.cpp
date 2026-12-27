@@ -86,6 +86,13 @@ void ReadScreen() {
     }
 }
 
+// SDL's sound: started once, by the thread that takes the events (Start), as taking events looks at
+// the sound devices too; the CD's sound is opened by a thread of its own.
+bool StartSound() {
+    static const bool started = SDL_InitSubSystem(SDL_INIT_AUDIO);
+    return started;
+}
+
 bool Start() {
     static const bool started = [] {
         SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
@@ -93,7 +100,9 @@ bool Start() {
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_CURSOR_VISIBLE, "1");
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_MODE_CENTER, "0");  // (a held pointer stays where it is)
         SDL_SetMainReady();
-        return SDL_Init(SDL_INIT_VIDEO);
+        const bool screen = SDL_Init(SDL_INIT_VIDEO);
+        StartSound();
+        return screen;
     }();
     return started;
 }
@@ -468,7 +477,7 @@ public:
     explicit SdlSound(FillSound fill) : fill_(std::move(fill)) {}
 
     bool Start() {
-        if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        if (!StartSound()) {
             return false;
         }
         const SDL_AudioSpec format{SDL_AUDIO_S16, 2, 44100};
@@ -478,7 +487,6 @@ public:
 
     ~SdlSound() override {
         SDL_DestroyAudioStream(stream_);  // (waits for More)
-        SDL_QuitSubSystem(SDL_INIT_AUDIO);
     }
 
 private:
