@@ -9,6 +9,7 @@
 #include "system/objects.h"
 #include "system/texts.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -146,6 +147,7 @@ std::uint32_t WaitForObjectsOr(std::uint32_t count, void* const* handles, int al
         for (std::uint32_t k = 0; k < count; ++k) {
             if (auto* const signal = dynamic_cast<Signal*>(objects[k])) {
                 signal->waiting += change;
+                signal->pulsed = std::min(signal->pulsed, signal->waiting);  // (one let go may have left for another reason)
             }
         }
     };
