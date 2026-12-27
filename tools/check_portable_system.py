@@ -5,11 +5,12 @@ the mix of its sounds on this system against Windows' (docs/portable_plan.md, "L
     python tools/check_portable_system.py [--program-dir FOLDER]
 
 Runs portable_files_check and portable_system_check (src/platform/files_check.cpp,
-system_check.cpp, sockets_check.cpp, sound_check.cpp): thousands of random calls, one line for each result. On Windows they compare
-ours with Windows' own functions, and the results are kept in build/portable-checks. On
-another system there is only ours, and its results must be the kept ones (of this checkout or
-another), so run it on Windows first, from the same sources. Local times: give the time zone
-Windows has (TZ=Europe/Stockholm). Exit code 0: all the same.
+system_check.cpp, sockets_check.cpp, sound_check.cpp): thousands of random calls, one line
+for each result. On Windows they compare ours with Windows' own functions, and the results
+are kept in build/portable-checks. On another system there is only ours, and its results must
+be the kept ones (of this checkout or another), so run it on Windows first, from the same
+sources. Local times: give the time zone Windows has (TZ=Europe/Stockholm). Exit code 0: all
+the same.
 """
 
 import argparse
@@ -54,8 +55,8 @@ def main():
     for name, (program, arguments) in RUNS.items():
         path = os.path.join(os.path.abspath(args.program_dir), program + (".exe" if WINDOWS else ""))
         with tempfile.TemporaryDirectory(prefix="s3re-check-") as folder:  # (they write their files here)
-            result = subprocess.run([*portable_launcher.command_of(path), *arguments, "results.txt"], cwd=folder, capture_output=True,
-                                    text=True, errors="replace")
+            result = subprocess.run([*portable_launcher.command_of(path), *arguments, "results.txt"], cwd=folder,
+                                    capture_output=True, text=True, errors="replace")
             with open(os.path.join(folder, "results.txt"), "rb") as f:
                 ours = f.read()
             if WINDOWS:

@@ -100,7 +100,7 @@
 #define S3RE_CODE(address, function) (s3re_code_##address)
 // In the registration macros (hooks.h, host/host_mode.h).
 #define S3RE_EXPORT_CODE(address, pointer) \
-    extern "C" extern const std::uintptr_t s3re_code_##address = reinterpret_cast<std::uintptr_t>(pointer)
+    extern "C" const std::uintptr_t s3re_code_##address = reinterpret_cast<std::uintptr_t>(pointer)
 #define S3RE_CALL(address, function) (&function)
 #define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(&function))
 #else
