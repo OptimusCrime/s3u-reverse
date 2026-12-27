@@ -356,9 +356,15 @@ void SyncDrawThread(game::CLogicThread* thread) {
             PauseThread(kSyncPauseMs);
         }
     }
+#ifdef S3RE_PORTABLE
     // (What was the logic thread's is now in the slot; read from there, it could be the draw
     // thread's old data already, which nobody takes.)
     const void* const published = before;
+#else
+    // (As it was when the kept runs of the original were made: a change here, which also runs in
+    // --original mode, needs a new S3RE_ORIGINAL_TOOLING_VERSION and all of them again.)
+    void* const published = slot != nullptr ? *slot : nullptr;
+#endif
     while (slot != nullptr && *slot == published && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         PauseThread(kSyncPauseMs);
     }

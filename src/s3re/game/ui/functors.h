@@ -69,7 +69,7 @@ public:
     // (object->*member)(args...). The result is whatever the member leaves in
     // EAX, as in the original (the members return nothing there).
     std::uint32_t Call(Owner* object, Args... args) const {
-#ifdef S3RE_PORTABLE  // (other compilers have no such table; the entry read below leads to the object itself)
+#ifndef _WIN32  // (the Itanium C++ ABI has no such table; the entry read below leads to the object itself)
         return MemberFunction<Args...>(code)(object, nullptr, args...);
 #else
         const std::int32_t* const vbtable = RawAt<const std::int32_t*>(object, kVbptrOffset);
