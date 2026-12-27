@@ -1,5 +1,5 @@
-// platform/sockets.h over Winsock, and over the sockets of POSIX systems (that part is not
-// tried yet: no such system here).
+// platform/sockets.h over Winsock, and over the sockets of POSIX systems
+// (sockets_check.cpp compares the two).
 
 #include "platform/sockets.h"
 
@@ -22,7 +22,7 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
-#include <sys/select.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -56,6 +56,20 @@ void OwnPort(Native handle) {
     setsockopt(handle, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const char*>(&exclusive), sizeof(exclusive));
 }
 
+timeval TimeOf(int milliseconds) { return {milliseconds / 1000, milliseconds % 1000 * 1000}; }
+
+// Whether a socket that is connecting has come to an end with it.
+bool Decided(Native handle, int milliseconds) {
+    fd_set writable;
+    fd_set failed;
+    FD_ZERO(&writable);
+    FD_ZERO(&failed);
+    FD_SET(handle, &writable);
+    FD_SET(handle, &failed);
+    const timeval wait = TimeOf(milliseconds);
+    return select(0, nullptr, &writable, &failed, &wait) > 0 && FD_ISSET(handle, &writable);
+}
+
 #else
 
 using Native = int;
@@ -69,6 +83,12 @@ bool Connecting() { return errno == EINPROGRESS; }
 bool Interrupted() { return errno == EINTR; }
 bool NobodyThere() { return errno == ECONNREFUSED; }
 void OwnPort(Native) {}  // (as it is by default)
+
+// (poll: select only knows the first 1,024 files and sockets of a program)
+bool Decided(Native handle, int milliseconds) {
+    pollfd entry{handle, POLLOUT, 0};
+    return poll(&entry, 1, milliseconds) > 0;
+}
 
 #endif
 
@@ -215,20 +235,10 @@ Socket ConnectTo(const NetAddress& address, int milliseconds) {
         if (!Connecting()) {
             return {};
         }
-        fd_set writable;
-        fd_set failed;
-        FD_ZERO(&writable);
-        FD_ZERO(&failed);
-        FD_SET(handle, &writable);
-        FD_SET(handle, &failed);
-        timeval wait{};
-        wait.tv_sec = milliseconds / 1000;
-        wait.tv_usec = milliseconds % 1000 * 1000;
-        if (select(static_cast<int>(handle) + 1, nullptr, &writable, &failed, &wait) <= 0 ||
-            !FD_ISSET(handle, &writable)) {
+        if (!Decided(handle, milliseconds)) {
             return {};
         }
-        // (Elsewhere than on Windows a refused connection is "writable" too.)
+        // (Elsewhere than on Windows a refused connection is "decided" too.)
         int error = 0;
         Size size = sizeof(error);
         getsockopt(handle, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &size);
@@ -240,26 +250,43 @@ Socket ConnectTo(const NetAddress& address, int milliseconds) {
     return socket;
 }
 
+#ifdef _WIN32
+
 bool WaitForSockets(const std::vector<std::intptr_t>& readable, const std::vector<std::intptr_t>& writable,
                     int milliseconds) {
     if (readable.empty() && writable.empty()) {
         return false;
     }
     fd_set sets[2];
-    std::intptr_t highest = 0;
     const std::vector<std::intptr_t>* const wanted[2] = {&readable, &writable};
     for (int k = 0; k < 2; ++k) {
         FD_ZERO(&sets[k]);
         for (const std::intptr_t handle : *wanted[k]) {
             FD_SET(static_cast<Native>(handle), &sets[k]);
-            highest = (std::max)(highest, handle);
         }
     }
-    timeval wait{};
-    wait.tv_sec = milliseconds / 1000;
-    wait.tv_usec = milliseconds % 1000 * 1000;
-    return select(static_cast<int>(highest) + 1, &sets[0], &sets[1], nullptr, &wait) >= 0;
+    const timeval wait = TimeOf(milliseconds);
+    return select(0, &sets[0], &sets[1], nullptr, &wait) >= 0;
 }
+
+#else
+
+bool WaitForSockets(const std::vector<std::intptr_t>& readable, const std::vector<std::intptr_t>& writable,
+                    int milliseconds) {
+    std::vector<pollfd> entries;
+    for (const std::intptr_t handle : readable) {
+        entries.push_back({static_cast<Native>(handle), POLLIN, 0});
+    }
+    for (const std::intptr_t handle : writable) {
+        entries.push_back({static_cast<Native>(handle), POLLOUT, 0});
+    }
+    if (entries.empty() || (poll(entries.data(), static_cast<nfds_t>(entries.size()), milliseconds) < 0 && !Interrupted())) {
+        return false;
+    }
+    return std::none_of(entries.begin(), entries.end(), [](const pollfd& entry) { return (entry.revents & POLLNVAL) != 0; });
+}
+
+#endif
 
 #ifdef _WIN32
 

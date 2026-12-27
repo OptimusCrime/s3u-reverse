@@ -10,6 +10,7 @@ namespace s3re::portable {
 
 constexpr std::uint32_t kErrorNone = 0;
 constexpr std::uint32_t kErrorInvalidHandle = 6;
+constexpr std::uint32_t kErrorInUse = 32;  // another has the file open
 constexpr std::uint32_t kErrorFileExists = 80;
 constexpr std::uint32_t kErrorInvalidParameter = 87;
 constexpr std::uint32_t kErrorRoomTooSmall = 122;

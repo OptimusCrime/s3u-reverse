@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The portable program's files, texts, settings and local times on this system
-against Windows' (docs/portable_plan.md, "Linux").
+"""The portable program's files, texts, settings, local times, sockets and
+the mix of its sounds on this system against Windows' (docs/portable_plan.md, "Linux").
 
     python tools/check_portable_system.py [--program-dir FOLDER]
 
 Runs portable_files_check and portable_system_check (src/platform/files_check.cpp,
-system_check.cpp): thousands of random calls, one line for each result. On Windows they compare
+system_check.cpp, sockets_check.cpp, sound_check.cpp): thousands of random calls, one line for each result. On Windows they compare
 ours with Windows' own functions, and the results are kept in build/portable-checks. On
 another system there is only ours, and its results must be the kept ones (of this checkout or
 another), so run it on Windows first, from the same sources. Local times: give the time zone
@@ -28,7 +28,9 @@ KEPT = os.path.join("build", "portable-checks")
 # name of the results: (program, arguments before the results' file)
 RUNS = {"files-1": ("portable_files_check", ["1", "3000", "-1"]),
         "files-2": ("portable_files_check", ["2", "3000", "-1"]),
-        "system": ("portable_system_check", ["3"])}
+        "system": ("portable_system_check", ["3"]),
+        "sockets": ("portable_sockets_check", []),
+        "sound": ("portable_sound_check", [])}
 DEFAULT_FOLDER = (os.path.join(ROOT, "build", "portable", "bin") if WINDOWS else
                   os.path.expanduser("~/s3re/build/linux/bin"))
 

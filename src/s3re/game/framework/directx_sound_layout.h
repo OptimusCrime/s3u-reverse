@@ -8,6 +8,7 @@
 
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/wave_format.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_skip_list.h"
@@ -16,20 +17,6 @@
 #include <cstdint>
 
 namespace s3re::game::framework {
-
-// WAVEFORMATEX as the game copies it (0x12 bytes, cbSize included).
-#pragma pack(push, 1)
-struct WaveFormat {
-    std::uint16_t formatTag;       // +0x00 1 = PCM
-    std::uint16_t channels;        // +0x02
-    std::uint32_t samplesPerSec;   // +0x04
-    std::uint32_t avgBytesPerSec;  // +0x08
-    std::uint16_t blockAlign;      // +0x0c
-    std::uint16_t bitsPerSample;   // +0x0e
-    std::uint16_t extraSize;       // +0x10 cbSize
-};
-#pragma pack(pop)
-static_assert(sizeof(WaveFormat) == 0x12);
 
 // DirectX::CSoundFile (vtable 0x65cf08: 0 scalar deleting destructor,
 // 1..4 pure: Open, Close, GetFormat, Read): an abstract sound source with

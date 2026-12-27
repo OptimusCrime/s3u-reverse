@@ -529,6 +529,11 @@ int CopyFileTo(const char* from, const char* to, int failIfExists) {
             return 0;
         }
     }
+    if (fs::equivalent(source, target, error)) {
+        SetLastSystemError(kErrorInUse);
+        return 0;
+    }
+    error.clear();  // (no target yet)
     fs::copy_file(source, target, fs::copy_options::overwrite_existing, error);
     return error ? Fail(error, target) : 1;
 }
