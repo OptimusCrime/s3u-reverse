@@ -110,7 +110,8 @@ int __stdcall S3_WinMain(void* instance, void* /*previous*/, char* commandLine, 
         AskUser(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), kBoxOk);
         s3re::host::HostExit(-1);
     }
-    msvc6::HostCrt_Setlocale(LC_ALL, texts::kLocaleAnsiCodePage.c_str());
+    constexpr std::int32_t kAllCategories = 0;  // the game's C runtime's LC_ALL (another number on other systems)
+    msvc6::HostCrt_Setlocale(kAllCategories, texts::kLocaleAnsiCodePage.c_str());
     CConsoleThread application(instance, commandLine, static_cast<std::uint32_t>(showCommand));
     return static_cast<int>(application.Execute());
 }
