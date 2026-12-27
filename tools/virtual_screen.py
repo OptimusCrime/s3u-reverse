@@ -14,6 +14,7 @@ S3RE_SCREEN=real asks for the screen there is.
 import contextlib
 import ctypes
 import os
+import signal
 import subprocess
 import sys
 
@@ -37,6 +38,11 @@ def _provide_socket_folder():
         raise OSError(ctypes.get_errno(), "no folder for Xvfb's socket")
 
 
+def _end_with_parent():
+    set_parent_death_signal = 1  # PR_SET_PDEATHSIG: also when this program is killed
+    ctypes.CDLL(None).prctl(set_parent_death_signal, signal.SIGTERM)
+
+
 @contextlib.contextmanager
 def shown(size=SIZE):
     if sys.platform == "win32" or os.environ.get("S3RE_SCREEN") == "real":
@@ -45,7 +51,7 @@ def shown(size=SIZE):
     _provide_socket_folder()
     read, write = os.pipe()
     server = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", size, "-nolisten", "tcp", "-noreset"],
-                              pass_fds=[write], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                              pass_fds=[write], preexec_fn=_end_with_parent, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     os.close(write)
     before = {name: os.environ.get(name) for name in ("DISPLAY", "SDL_VIDEO_DRIVER", "SDL_AUDIO_DRIVER")}
     try:

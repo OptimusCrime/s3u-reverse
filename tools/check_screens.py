@@ -33,6 +33,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import zlib
 
@@ -297,8 +298,9 @@ def main():
     if args.portable:
         ours = (os.path.abspath(args.portable), os.path.dirname(os.path.abspath(args.portable)))
     if not WINDOWS:  # a folder of its own for each check, so that several can run at once
-        folder = os.path.join(os.path.dirname(ours[1]), "screens", str(os.getpid()))
-        os.makedirs(folder)
+        folder = os.path.join(os.path.dirname(ours[1]), "screens")
+        os.makedirs(folder, exist_ok=True)
+        folder = tempfile.mkdtemp(dir=folder)
         ours = (shutil.copy(ours[0], folder), folder)
         print(f"  pictures and log: {folder}")
     originals, open_labels, ok, notes = [], None, True, {}
