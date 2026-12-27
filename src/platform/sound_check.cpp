@@ -103,5 +103,9 @@ int main(int count, char** arguments) {
         buffer->GetStatus(&status);
         results << block << ": " << digest << ' ' << samples[0] << ' ' << samples[1] << ' ' << status << '\n';
     }
+    for (DirectSoundBuffer* const buffer : buffers) {
+        buffer->Release();
+    }
+    sound->Release();
     return 0;
 }

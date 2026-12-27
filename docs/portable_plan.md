@@ -231,7 +231,12 @@ which of two pixels is taken where a pixel's middle lies between them.
   original's and ours loaded back its traces.
 - **LAN games:** `tools/check_multiplayer.py` on Linux plays two programs against each other
   (`--reference TRACE`: against a trace of the original): both the same as the original over 1,500 ticks.
-  `python tools/check_lan_systems.py [--windows-hosts]` (on Windows, unseen) plays Linux against Windows through the relay.
+  `python tools/check_lan_systems.py [--windows-hosts]` (on Windows, unseen) plays Linux against Windows through the relay:
+  whoever hosts, the original's game again. Not tried: direct connections between the two systems (they would open
+  ports on Windows, and its firewall would ask).
+- **Sound of a whole run:** `S3RE_SOUND_DUMP=file.wav` (without the CD's music) works in the portable
+  program too. When a sound starts depends on real time, so two runs are never equal byte by byte: over 20 s of a savegame the
+  loudness (in steps of 50 ms) of Linux and Windows correlates with 0.94, that of two runs on Windows with 0.97.
 - **Clang's checks** (`simulate.py`): undefined behaviour: one `memcmp` of no bytes with a null pointer, corrected; memory: none; what
   is lost at the end (`--leaks`) belongs to our tooling (a random map's file, `simulate.cpp`'s texts), once per run.
 - **Threads** (`--check thread`; `simulate.py --window`, a LAN game, `player_actions.txt`): the queues, the draw data and the starts and
