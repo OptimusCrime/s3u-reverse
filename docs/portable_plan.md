@@ -195,7 +195,13 @@ fields there, an option only Microsoft's compiler has). Two errors at run time: 
 vtable** instead of one, so the two hand-written views of vtables were off by one (`msvc6/destructor_virtuals.h`), and
 files of our own tools were opened with the backslashes in their paths.
 
-What the first runs with window found (2026-12-27): @RESULTS@
+**Results with window (2026-12-27)**, against the original's kept runs: all 12 simulations identical over their full lengths;
+the 12 menu scripts identical (screens, and the traces of those with a game); 854 of 857 pictures of the scripts without
+player's actions (the other three differ in minimap slices only), a mission 15 of 15, the statistics of two savegames 64 of
+64 (the third not run again since the decimal sign was right), the player's actions 49 to 51 of 60; all 22 films. The 857 were
+compared before the last corrections below. Sound was only heard to play, not compared.
+
+What the first runs with window found:
 - **a virtual base stands in the vtable**, not in a table of its own: reading the vbtable by hand crashed at the first
   click on any button (`game/ui/functors.h`, `tooling/input_points.cpp`);
 - **the C library's numbers differ**: `LC_ALL` is 0 for the game's C runtime and 6 here, so the user's language was never set
