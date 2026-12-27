@@ -30,7 +30,8 @@ VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds":
           "--menu-mission": "S3RE_MENU_MISSION", "--screen-dump": "S3RE_SCREEN_DUMP",
           "--input-script": "S3RE_INPUT_SCRIPT", "--give-up-at": "S3RE_GIVE_UP_AT", "--finish-at": "S3RE_FINISH_AT",
           "--net-fixed-delay": "S3RE_NET_FIXED_DELAY", "--lan-address": "S3RE_LAN_ADDRESS",
-          "--lan-computers": "S3RE_LAN_COMPUTERS", "--lan-humans": "S3RE_LAN_HUMANS"}
+          "--lan-computers": "S3RE_LAN_COMPUTERS", "--lan-humans": "S3RE_LAN_HUMANS",
+          "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
 LAN_ROLES = {"--lan-host": "host", "--lan-join": "join"}  # (their value: the player's name)
 GOODS = ["map", "low", "medium", "high"]
 RACES = ["roman", "egyptian", "asian", "amazon"]
