@@ -104,6 +104,15 @@ def dll_versions(bin_dir):
             int(tooling.group(1)) if tooling else None)
 
 
+def source_versions():
+    """The same from this checkout's sources (where there is no s3re.dll: Linux)."""
+    def read(*path):
+        with open(os.path.join(ROOT, "src", "s3re", "tooling", *path), encoding="utf-8") as f:
+            return f.read()
+    return (int(re.search(r"s3re determinism trace v(\d+)", read("trace", "determinism.cpp"))[1]),
+            int(re.search(r"s3re original-mode tooling version (\d+)", read("version.h"))[1]))
+
+
 def add_arguments(parser):
     group = parser.add_argument_group("reference trace cache (tools/trace_cache.py)")
     group.add_argument("--no-cache", action="store_true",

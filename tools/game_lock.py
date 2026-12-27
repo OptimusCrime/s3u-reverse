@@ -26,7 +26,8 @@ the run ends, also on errors and Ctrl+C (and at exit, as a fallback).
 The game directory is S3RE_GAME_DIR, or Settlers3Ultimate in the repository
 (in a git worktree that is a junction to the main checkout's, so all
 worktrees share one lock). `--test` runs don't open a window and don't need
-the lock.
+the lock. Nor do runs of the portable program on Linux: each has a screen of its
+own (tools/virtual_screen.py), so held() does nothing there.
 
 Usage as a script: python tools/game_lock.py status | release
 """
@@ -273,6 +274,9 @@ def _release_at_exit(owner):
 @contextlib.contextmanager
 def held(owner, max_wait=None):
     """Waits for and holds the game lock for the duration of the block."""
+    if os.name != "nt":
+        yield
+        return
     acquire(owner, max_wait)
     try:
         yield

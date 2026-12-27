@@ -25,7 +25,7 @@ VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds":
           "--dump-tick": "S3RE_DUMP_TICK", "--window-pos": "S3RE_WINDOW_POS", "--window-title": "S3RE_WINDOW_TITLE",
           "--menu-script": "S3RE_MENU_SCRIPT", "--menu-save": "S3RE_MENU_SAVE", "--menu-map": "S3RE_MENU_MAP",
           "--menu-mission": "S3RE_MENU_MISSION", "--screen-dump": "S3RE_SCREEN_DUMP",
-          "--input-script": "S3RE_INPUT_SCRIPT"}
+          "--input-script": "S3RE_INPUT_SCRIPT", "--give-up-at": "S3RE_GIVE_UP_AT", "--finish-at": "S3RE_FINISH_AT"}
 GOODS = ["map", "low", "medium", "high"]
 RACES = ["roman", "egyptian", "asian", "amazon"]
 RANDOM_RACE = 0xFF

@@ -1061,6 +1061,14 @@ if(S3RE_PORTABLE)
         # sign (ARM), and a * b + c is rounded twice (ARM has an instruction that rounds once, which
         # would change the simulation).
         target_compile_options(s3re PRIVATE -fno-strict-aliasing -fsigned-char -ffp-contract=off)
+        # Events, screen and formats, to compare with Windows' (tools/check_platform.py). Not on macOS yet.
+        find_package(X11)
+        if(X11_XTest_FOUND AND X11_Xfixes_FOUND)
+            add_executable(platform_check ../platform/platform_check.cpp ../platform/platform_check.h
+                ../platform/platform_check_input_x11.cpp)
+            target_include_directories(platform_check PRIVATE ..)
+            target_link_libraries(platform_check PRIVATE s3re_platform X11::X11 X11::Xtst X11::Xfixes)
+        endif()
         return()
     endif()
     target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
