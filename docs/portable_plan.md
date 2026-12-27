@@ -196,10 +196,10 @@ vtable** instead of one, so the two hand-written views of vtables were off by on
 files of our own tools were opened with the backslashes in their paths.
 
 **Results with window (2026-12-27)**, against the original's kept runs: all 12 simulations identical over their full lengths;
-the 12 menu scripts identical (screens, and the traces of those with a game); 854 of 857 pictures of the scripts without
-player's actions (the other three differ in minimap slices only), a mission 15 of 15, the statistics of two savegames 64 of
-64 (the third not run again since the decimal sign was right), the player's actions 49 to 51 of 60; all 22 films. The 857 were
-compared before the last corrections below. Sound was only heard to play, not compared.
+the 12 menu scripts identical (screens, and the traces of those with a game); all 990 pictures of the scripts without
+player's actions (single minimap slices can differ in a run: which are new depends on the number of frames drawn, also in
+the original); the player's actions 49 to 52 of 60, when nothing else runs (beside another run a click can miss its frame, and
+the rest of the script differs); all 22 films. Sound was only heard to play; its mix is compared below.
 
 What the first runs with window found:
 - **a virtual base stands in the vtable**, not in a table of its own: reading the vbtable by hand crashed at the first
@@ -215,6 +215,31 @@ runs of the original; the won missions in the load menu, the user's own (`check_
 `Seed` in the registry the original decodes the installer's with a random number too). In `check_platform.py` on Linux: the
 desktop's arrow, what Alt Gr writes (the X layout's affair), an accent followed by another key, and on the full screen
 which of two pixels is taken where a pixel's middle lies between them.
+
+**Further checks (2026-12-27).** All of them run in WSL; the expected results come from Windows or from kept runs of the original.
+
+- **Compilers and processors:** `tools/wsl_build.sh [--gcc] [-O0] [--arm64] [--check undefined|address|alignment|thread]`,
+  each in a build folder of its own. The 12 simulations are identical with clang and GCC, `-O2` and `-O0`, and for **ARM64**
+  (macOS' processor) in `qemu-aarch64`, there also over their full lengths. `-fsigned-char` stays necessary on ARM, whose `char` has no
+  sign. GCC refused `extern "C" extern` and gives `extern "C"` variables in anonymous namespaces names of their own (`game/call.h`).
+- **Files, texts, settings, local times, sockets, mix of the sounds:** `python tools/check_portable_system.py` on Windows keeps some
+  360,000 results of random calls in `build/portable-checks`, `python3 tools/check_portable_system.py --program-dir ~/s3re/build/linux/bin`
+  (`TZ=Europe/Stockholm`) compares: all the same, on ARM too. Found by it: names are sorted by capital letters as NTFS does
+  (the order of the savegames), a missing folder is another error than a missing file, read-only files, a file renamed to other
+  capitals only. Not compared: summer time before 1997, where Windows applies today's rules and Linux those of the year.
+- **Saving and loading:** `tools/check_portable_saves.py`: three games saved during a run give the original's files, and the
+  original's and ours loaded back its traces.
+- **LAN games:** `tools/check_multiplayer.py` on Linux plays two programs against each other
+  (`--reference TRACE`: against a trace of the original): both the same as the original over 1,500 ticks.
+  `python tools/check_lan_systems.py [--windows-hosts]` (on Windows, unseen) plays Linux against Windows through the relay.
+- **Clang's checks** (`simulate.py`): undefined behaviour: one `memcmp` of no bytes with a null pointer, corrected; memory: none; what
+  is lost at the end (`--leaks`) belongs to our tooling (a random map's file, `simulate.cpp`'s texts), once per run.
+- **Threads** (`--check thread`; `simulate.py --window`, a LAN game, `player_actions.txt`): the queues, the draw data and the starts and
+  ends of threads are in order. What is reported are the original's own unguarded variables: the minimap (drawn while it is
+  renewed), numbers that are only shown or looked at (tick, outcome, fast-forward, a queue's length), the skip lists' random
+  bits, and the picture-taking of our scripts. Two variables say that something else is ready, which an ARM processor
+  could show too early: the new screen layout and the places for clicks. They are now written and read in order
+  (`game/thread_order.h`; the same instructions on Intel). SDL's sound is started by the thread that takes the events.
 
 ## SDL and FreeType against Windows (2026-12-25)
 
