@@ -158,8 +158,9 @@ def check(args, run):
     findings = os.path.join(folder, "findings")
     path = findings.replace("\\", "/")
     leaks = f":detect_leaks={int(args.leaks)}" if not WINDOWS else ""  # (what is still there at the end)
+    # (use_unaligned: the game's packed records hold pointers at any address)
     environment.update(UBSAN_OPTIONS=f"log_path='{path}'", ASAN_OPTIONS=f"halt_on_error=0:log_path='{path}'{leaks}",
-                       LSAN_OPTIONS="exitcode=0", TSAN_OPTIONS=f"exitcode=0:log_path='{path}'")
+                       LSAN_OPTIONS="exitcode=0:use_unaligned=1", TSAN_OPTIONS=f"exitcode=0:log_path='{path}'")
     for dll in glob.glob(os.path.join(os.path.dirname(args.program), "clang_rt.*.dll")):
         shutil.copy(dll, folder)
     started = time.time()
