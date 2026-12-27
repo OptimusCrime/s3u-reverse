@@ -37,6 +37,21 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(S3RE_GAME_DIR "${CMAKE_SOURCE_DIR}/Settlers3Ultimate" CACHE PATH
     "Default location of the original game installation (contains S3.EXE)")
 
+# Clang's (or GCC's) checks built into everything, also SDL and FreeType (docs/portable_plan.md,
+# "Linux"; on Windows tools/build_clang.py --check sets the options itself).
+set(S3RE_CHECK "" CACHE STRING "undefined, address, alignment or thread; empty: none")
+if(S3RE_CHECK)
+    set(check_options_undefined -fsanitize=undefined,float-cast-overflow -fno-sanitize=vptr,function,alignment)
+    set(check_options_address -fsanitize=address -fsanitize-recover=address)
+    set(check_options_alignment -fsanitize=alignment)
+    set(check_options_thread -fsanitize=thread)
+    if(NOT DEFINED check_options_${S3RE_CHECK})
+        message(FATAL_ERROR "S3RE_CHECK: ${S3RE_CHECK} is none of undefined, address, alignment, thread")
+    endif()
+    add_compile_options(${check_options_${S3RE_CHECK}} -fno-omit-frame-pointer -g1)
+    add_link_options(${check_options_${S3RE_CHECK}})
+endif()
+
 if(WIN32)
     include(cmake/Detours.cmake)
 endif()
