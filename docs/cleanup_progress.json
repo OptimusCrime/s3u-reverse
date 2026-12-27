@@ -32,7 +32,7 @@
       "what": "Finished side copies of the project.",
       "when": "now",
       "status": "in progress",
-      "result": "2026-12-27: 262 merged branches deleted (66 on GitHub, 196 here); the worktrees are left"
+      "result": "2026-12-27: 271 merged branches (66 on GitHub, 205 here) and 9 worktrees deleted; the worktrees with kept results of the original are left"
     },
     {
       "name": "Scripts that did their one job",

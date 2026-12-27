@@ -1,7 +1,7 @@
 # The clean-up: from a proven copy to a modern program
 
-Proposed 2026-12-27, after the user's wish: delete what is no longer needed and make the code as pragmatic
-and modern as possible. **The order and the open questions at the end wait for the user's word.** Measured by
+The user's wish (2026-12-27): delete what is no longer needed and make the code as pragmatic and modern as
+possible. **Decided by the user the same day: most of it after macOS**, small things now. Measured by
 `tools/cleanup.py` (`--record` for the page), shown on the "Clean-up" tab of `docs/progress.html`; the steps
 and their status stand in `docs/cleanup_progress.json`, by hand.
 
@@ -53,6 +53,5 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 
 ## Open questions for the user
 
-- Clean-up after macOS (recommended), or before it?
 - Is the 32-bit build given up with step 5? Nothing but the comparison needs it.
 - Are savegames and network games of the original to stay readable for good? (Assumed: savegames and maps yes.)
