@@ -66,6 +66,11 @@ Usage: python tools/check_multiplayer.py [--against-original | --original] [--lo
 --relay: our network layer through a relay (docs/network_layer.md): needs --own-network or the 64-bit
 build. --s3lobby (with --lobby): the server for real players instead of the test equipment. Both run
 tools/lobby_server/cmd/s3lobby on this computer (tools/s3lobby.py).
+
+--portable PROGRAM: our instances are the portable program (docs/portable_plan.md), each from a folder of its
+own (build/portable-multiplayer). On Linux always, on a screen of its own (tools/virtual_screen.py); the original
+doesn't run there, so --reference TRACE compares with one it left on Windows
+(build/x86/multiplayer/original-host.tsv of a run with the same options).
 """
 
 import argparse
@@ -87,9 +92,12 @@ import check_lobby  # noqa: E402
 import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
 import s3lobby  # noqa: E402
+import simulate  # noqa: E402
+import virtual_screen  # noqa: E402
 import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe", "s3re.exe")  # the host for --standalone
+WINDOWS = sys.platform == "win32"
 LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|network:|host: our own DirectPlay|NET:|determinism trace:|exit-after)")
 
 
@@ -106,6 +114,8 @@ def game_pids():
 
 def game_windows():
     """(pid, title, texts of the child windows) of each visible S3.EXE window."""
+    if not WINDOWS:
+        return []
     user32 = ctypes.windll.user32
     pids = game_pids()
     proc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
@@ -151,6 +161,23 @@ def host_in_waiting_room(log):
 def guest_roles(args):
     """The guests' role names: guest, guest2, guest3, ..."""
     return ["guest" if k == 1 else f"guest{k}" for k in range(1, args.players)]
+
+
+def launcher(folder, portable):
+    """The start of the command that runs the instance in this folder."""
+    if not portable:
+        return [os.path.join(folder, "s3re_launcher.exe")]
+    return [sys.executable, os.path.join(ROOT, "tools", "portable_launcher.py"),
+            "--program", os.path.join(folder, os.path.basename(portable))]
+
+
+def provide_portable(program, folder):
+    """The portable program in a folder of its own: its log, settings and trace are written there."""
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    shutil.copy(program, folder)
+    with open(os.path.join(folder, "s3re_settings.txt"), "w", encoding="ascii") as f:
+        f.write(simulate.SETTINGS)
 
 
 def run_pair(mode, host_dir, guest_dirs, out_dir, args):
@@ -207,7 +234,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
                        for i, a in enumerate(common)]
     else:
         common_host = common
-    host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common_host + [
+    portable = args.portable if mode == "ours" else None
+    host = launcher(host_dir, portable) + flags + common_host + [
         "--window-pos", "0,0", "--window-title", f"S3 host ({mode})"] + host_role + [
         "--exit-after-seconds", str(args.seconds)]
     if args.computers:
@@ -230,7 +258,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     for k, (role, folder) in enumerate(zip(roles, guest_dirs), start=1):
         name = "Guest" if k == 1 else f"Guest{k}"
         x = k * args.guest_x // len(roles)
-        guests.append([os.path.join(folder, "s3re_launcher.exe")] + flags + common + [
+        guests.append(launcher(folder, portable) + flags + common + [
             "--window-pos", f"{x},{40 * (k - 1)}", "--window-title", f"S3 {role} ({mode})"] + guest_role(name))
         if args.give_up and k == 1:
             guests[-1] += ["--give-up-at", str(args.give_up)]
@@ -464,7 +492,13 @@ def main():
                         help="our instances use our own DirectPlay (host/direct_play.cpp) in a 32-bit direct build "
                              "too (the 64-bit build has no other)")
     parser.add_argument("--build", default="Debug")
+    parser.add_argument("--portable", metavar="PROGRAM", default=None if WINDOWS else simulate.DEFAULT_PROGRAM,
+                        help="our instances are this portable program (docs/portable_plan.md)")
+    parser.add_argument("--reference", metavar="TRACE",
+                        help="compare our host's trace with this one too (the original's, from an earlier run)")
     args = parser.parse_args()
+    if args.portable:
+        args.standalone = True
     if args.lobby and not args.no_go_build:
         check_lobby.build_server()
 
@@ -472,8 +506,17 @@ def main():
     host_dirs = {"ours": build_dirs.bin_dir(args.build), "original": build_dirs.original_bin_dir(args.build)}
     guest_dirs = {mode: [folder + "-" + role for role in guest_roles(args)] for mode, folder in host_dirs.items()}
     out_dir = os.path.join(ROOT, "build", "x86", "multiplayer")
+    if args.portable:
+        out_dir = (os.path.join(ROOT, "build", "portable-multiplayer") if WINDOWS else
+                   os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(args.portable))), "multiplayer"))
+        host_dirs["ours"] = os.path.join(out_dir, "host")
+        guest_dirs["ours"] = [os.path.join(out_dir, role) for role in guest_roles(args)]
+        for folder in [host_dirs["ours"], *guest_dirs["ours"]]:
+            provide_portable(args.portable, folder)
     os.makedirs(out_dir, exist_ok=True)
-    for mode, host_dir in host_dirs.items():
+    for mode, host_dir in host_dirs.items() if WINDOWS else ():
+        if mode == "ours" and args.portable:
+            continue
         for folder in guest_dirs[mode]:
             os.makedirs(folder, exist_ok=True)
             for name in COPIED:
@@ -483,7 +526,7 @@ def main():
 
     results = {}
     # One lock for both instances of each pair: the owner starts and waits for both.
-    with game_lock.held("check_multiplayer"):
+    with game_lock.held("check_multiplayer"), virtual_screen.shown():
         for mode in modes:
             results[mode] = run_pair(mode, host_dirs[mode], guest_dirs[mode], out_dir, args)
 
@@ -493,6 +536,8 @@ def main():
     for mode in modes if not args.kick else []:
         for role in guest_roles(args):
             ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
+    if args.reference:
+        ok &= compare("ours vs the reference (host)", results["ours"]["host"][1], args.reference, args)
     if args.against_original and not args.kick:
         same = compare("ours vs original (host)", results["ours"]["host"][1], results["original"]["host"][1], args)
         if args.computers and not args.fixed_delay:

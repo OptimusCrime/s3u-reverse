@@ -59,6 +59,7 @@
 #include "game/replacements.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
+#include "game/thread_order.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -787,7 +788,7 @@ std::uint32_t __fastcall CGameData_TutorialWaitDone(CGameData* world, void*) {
 // Purpose: Finds the drawn object nearest to a click on the screen (from the
 // hit areas the draw thread recorded) and remembers it.
 std::uint32_t __fastcall CGameData_PickHitArea(CGameData* world, void*, std::int32_t x, std::int32_t y) {
-    const std::int32_t count = g_hitAreaReadCount;
+    const std::int32_t count = Published(g_hitAreaReadCount);
     if (count == 0) {
         return 0;
     }
@@ -795,7 +796,7 @@ std::uint32_t __fastcall CGameData_PickHitArea(CGameData* world, void*, std::int
     std::uint32_t value1 = 0, value2 = 0;
     if (count > 0) {
         // Every second entry, from entry g_hitAreaReadHalf (not checked).
-        const HitArea* area = &g_hitAreas.get()[static_cast<std::uint32_t>(g_hitAreaReadHalf.get())];
+        const HitArea* area = &g_hitAreas.get()[static_cast<std::uint32_t>(Published(g_hitAreaReadHalf))];
         for (std::int32_t n = count; n != 0; --n, area += 2) {
             const std::uint32_t dx = static_cast<std::uint32_t>(x) - static_cast<std::uint32_t>(area->x);
             const std::uint32_t dy = static_cast<std::uint32_t>(y) - static_cast<std::uint32_t>(area->y);

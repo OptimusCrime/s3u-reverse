@@ -91,8 +91,48 @@ def cached_runs():
     return [(label, *best[label]) for label in sorted(best)]
 
 
-# What a program built with checks (tools/build_clang.py --check) complained about.
+# What a program built with checks (tools/build_clang.py --check, tools/wsl_build.sh --check) complained about.
 FINDINGS = collections.Counter()
+
+
+# What every allocation goes through: says nothing about who lost the memory.
+ALLOCATORS = re.compile(r"(calloc|malloc|operator new|HeapAllocate|s3re::msvc6::(HostCrt_\w*|String_\w+)|Game(Operator)?New)\b")
+
+
+def frames(lines, count, skip=None):
+    """The first `count` calls of a stack in a check's report (after those `skip` matches)."""
+    found = []
+    for line in lines:
+        if not re.match(r"\s*#\d+ ", line):
+            break
+        frame = re.sub(r"^\s*#\d+ (0x\w+ (in )?)?| \(BuildId: \w+\)| \(\S*s3re\+0x\w+\)", "", line).strip()
+        if found or not skip or not skip.match(frame):
+            found.append(re.sub(r"\([^()]*(\([^()]*\)[^()]*)*\)(?= )", "", frame)[:200])  # (without the parameters)
+    return found[:count]
+
+
+def read_findings(lines):
+    """Counts the reports of one run's checks, the same ones together."""
+    FINDINGS.update(line for line in lines if "runtime error:" in line)
+    for start, line in enumerate(lines):
+        if "ERROR: AddressSanitizer" in line:
+            what = re.sub(r"==\d+==", "", line).split(" on address")[0].strip()
+            where = [re.sub(r"^\s*#\d+ 0x\w+ ", "", frame)[:200] for frame in lines[start + 1:start + 6]]
+            where[0] = where[0].split(" at 0x")[0]
+            FINDINGS["\n    ".join([what, *where])] += 1
+        elif re.match(r"\w+ leak of \d+ byte", line):
+            FINDINGS["\n    ".join(["leak:", *frames(lines[start + 1:], 5, ALLOCATORS)])] += int(re.search(r" (\d+) object", line)[1])
+        elif "WARNING: ThreadSanitizer" in line:
+            text = [re.sub(r" \(pid=\d+\)|^WARNING: ", "", line)]
+            for at in range(start + 1, len(lines)):
+                if lines[at].startswith("====="):
+                    break
+                if re.match(r"  \S.*:$", lines[at]) and not lines[at].startswith("  Thread "):
+                    head = re.sub(r"0x\w+|T\d+|M\d+", "*", lines[at].strip())
+                    text += [head, *("  " + frame for frame in frames(lines[at + 1:], 4))]
+                elif "Location is" in lines[at]:
+                    text.append(re.sub(r"0x\w+", "*", lines[at].strip()))
+            FINDINGS["\n    ".join(text)] += 1
 
 
 def check(args, run):
@@ -117,7 +157,10 @@ def check(args, run):
         environment = dict(os.environ)
     findings = os.path.join(folder, "findings")
     path = findings.replace("\\", "/")
-    environment.update(UBSAN_OPTIONS=f"log_path='{path}'", ASAN_OPTIONS=f"halt_on_error=0:log_path='{path}'")
+    leaks = f":detect_leaks={int(args.leaks)}" if not WINDOWS else ""  # (what is still there at the end)
+    # (use_unaligned: the game's packed records hold pointers at any address)
+    environment.update(UBSAN_OPTIONS=f"log_path='{path}'", ASAN_OPTIONS=f"halt_on_error=0:log_path='{path}'{leaks}",
+                       LSAN_OPTIONS="exitcode=0:use_unaligned=1", TSAN_OPTIONS=f"exitcode=0:log_path='{path}'")
     for dll in glob.glob(os.path.join(os.path.dirname(args.program), "clang_rt.*.dll")):
         shutil.copy(dll, folder)
     started = time.time()
@@ -135,13 +178,7 @@ def check(args, run):
             f" (the original's trace: tooling version {reference['key']['tooling_version']})")
     said = [line for name in glob.glob(findings + "*")
             for line in open(name, encoding="utf-8", errors="replace").read().splitlines()]
-    FINDINGS.update(line for line in said if "runtime error:" in line)
-    for start, line in enumerate(said):
-        if "ERROR: AddressSanitizer" in line:
-            what = re.sub(r"==\d+==", "", line).split(" on address")[0].strip()
-            where = [re.sub(r"^\s*#\d+ 0x\w+ ", "", frame)[:200] for frame in said[start + 1:start + 6]]
-            where[0] = where[0].split(" at 0x")[0]
-            FINDINGS["\n    ".join([what, *where])] += 1
+    read_findings(said)
     if ok and not args.keep:
         shutil.rmtree(folder)
     else:
@@ -158,6 +195,8 @@ def main():
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--window", action="store_true",
                         help="the whole game instead (window, threads, drawing, sound), one run at a time")
+    parser.add_argument("--leaks", action="store_true",
+                        help="on Linux, with the address check: also the memory still there at the end")
     parser.add_argument("--keep", action="store_true", help="keep the runs' folders (log and trace)")
     parser.add_argument("--list", action="store_true", help="only list the runs")
     args = parser.parse_args()

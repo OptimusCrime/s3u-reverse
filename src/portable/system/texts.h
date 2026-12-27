@@ -14,6 +14,7 @@ char32_t WideOf(char c);
 std::string Utf8Of(const char* text);
 std::string FromUtf8(const std::string& text);
 bool SameLetters(const std::string& a, const std::string& b);  // whatever their case
+std::u32string Capitals(const std::string& text);
 
 // A path of the game's as the file system has it: an existing file is found
 // whatever the case of its letters (files.cpp).

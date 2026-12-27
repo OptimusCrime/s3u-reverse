@@ -1088,6 +1088,7 @@ StartBlocker FirstStartBlocker(const LanPlayerState* players, std::size_t count)
     return StartBlocker::None;
 }
 
+#if S3RE_WITH_TESTS
 // The start check's order is CanStartGame's: per player synchronized, ready,
 // filled; the first failing check of the first failing player wins.
 S3RE_TEST(LanTooling_StartBlockerFollowsCanStartGame) {
@@ -1129,5 +1130,6 @@ S3RE_TEST(LanTooling_OnlyDrawThreadsPauseWhileInactive) {
         S3RE_EXPECT_EQ(reinterpret_cast<const std::uint32_t*>(vtable)[10], static_cast<std::uint32_t>(kBaseOnActivate));
     }
 }
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::tooling

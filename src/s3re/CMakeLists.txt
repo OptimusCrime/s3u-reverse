@@ -1069,6 +1069,21 @@ if(S3RE_PORTABLE)
             target_include_directories(platform_check PRIVATE ..)
             target_link_libraries(platform_check PRIVATE s3re_platform X11::X11 X11::Xtst X11::Xfixes)
         endif()
+        # The results of our files, texts and settings, to compare with Windows' (tools/check_portable_system.py).
+        set(portable_files ../portable/system/files.cpp ../portable/system/threads.cpp ../portable/system/clock.cpp
+            ../portable/system/program.cpp ../portable/system/languages.cpp ../portable/log.cpp)
+        add_executable(portable_files_check ../platform/files_check.cpp ../portable/system_c.cpp ${portable_files})
+        add_executable(portable_system_check ../platform/system_check.cpp ../platform/system_check_run.cpp
+            ../portable/system/registry.cpp ../portable/system/installer_settings.cpp ${portable_files})
+        add_executable(portable_sockets_check ../platform/sockets_check.cpp)
+        add_executable(portable_sound_check ../platform/sound_check.cpp host/sound_mixer.cpp)
+        foreach(check portable_files_check portable_system_check portable_sockets_check portable_sound_check)
+            target_include_directories(${check} BEFORE PRIVATE ../portable)
+            target_include_directories(${check} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+            target_compile_options(${check} PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h
+                -fno-strict-aliasing -fsigned-char -ffp-contract=off)
+            target_link_libraries(${check} PRIVATE s3re_platform)
+        endforeach()
         return()
     endif()
     target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
@@ -1122,6 +1137,16 @@ if(S3RE_PORTABLE)
     target_include_directories(portable_files_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(portable_files_check PRIVATE NOMINMAX)
     target_link_libraries(portable_files_check PRIVATE s3re_platform)
+    # The mix of the sounds, for other systems (platform/sound_check.cpp).
+    add_executable(portable_sound_check ../platform/sound_check.cpp host/sound_mixer.cpp)
+    target_include_directories(portable_sound_check BEFORE PRIVATE ../portable)
+    target_include_directories(portable_sound_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_compile_definitions(portable_sound_check PRIVATE NOMINMAX)
+    # What Winsock's functions answer, for other systems (platform/sockets_check.cpp).
+    add_executable(portable_sockets_check ../platform/sockets_check.cpp)
+    target_include_directories(portable_sockets_check PRIVATE ..)
+    target_compile_definitions(portable_sockets_check PRIVATE NOMINMAX)
+    target_link_libraries(portable_sockets_check PRIVATE s3re_platform)
     # Our text and registry functions against Windows' (platform/system_check.cpp).
     add_library(system_check_windows OBJECT ../platform/system_check_run.cpp ../platform/system_check_windows.cpp
         system/languages.cpp)

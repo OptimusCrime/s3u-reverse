@@ -1,8 +1,12 @@
 // Windows' side of portable_system_check.exe: the settings functions of system/registry.h with
-// the registry itself. (Those on texts are s3re/system/languages.cpp's.) Compiled with the
+// the registry itself, and those on files. (Those on texts are s3re/system/languages.cpp's.) Compiled with the
 // namespace s3re under another name, next to our own functions.
 
+#include "system/c_library.h"
+#include "system/files.h"
+#include "system/program.h"
 #include "system/registry.h"
+#include "system/threads.h"
 
 #include <windows.h>
 
@@ -48,5 +52,33 @@ std::int32_t WriteSetting(RegistryKeyHandle key, const char* name, std::uint32_t
                           std::uint32_t size) {
     return RegSetValueExA(Key(key), name, 0, type, static_cast<const BYTE*>(data), size);
 }
+
+void* OpenFileHandle(const char* name, std::uint32_t access, std::uint32_t share, void*, std::uint32_t disposition,
+                     std::uint32_t flags, void*) {
+    return CreateFileA(name, access, share, nullptr, disposition, flags, nullptr);
+}
+int ReadFromFile(void* file, void* buffer, std::uint32_t size, std::uint32_t* done, void*) {
+    return ReadFile(file, buffer, size, Number(done), nullptr);
+}
+int WriteToFile(void* file, const void* buffer, std::uint32_t size, std::uint32_t* done, void*) {
+    return WriteFile(file, buffer, size, Number(done), nullptr);
+}
+std::uint32_t SizeOfFile(void* file, std::uint32_t* high) { return GetFileSize(file, Number(high)); }
+std::uint32_t MoveInFile(void* file, std::int32_t low, std::int32_t*, std::uint32_t from) {
+    return SetFilePointer(file, low, nullptr, from);
+}
+int CopyFileTo(const char* from, const char* to, int failIfExists) { return CopyFileA(from, to, failIfExists); }
+int MoveFileTo(const char* from, const char* to) { return MoveFileA(from, to); }
+int RemoveFile(const char* path) { return DeleteFileA(path); }
+int SetFileFlags(const char* name, std::uint32_t flags) { return SetFileAttributesA(name, flags); }
+int CreateFolder(const char* path, void*) { return CreateDirectoryA(path, nullptr); }
+void* FindFirst(const char* pattern, void* data) { return FindFirstFileA(pattern, static_cast<WIN32_FIND_DATAA*>(data)); }
+bool FindNextFileLike(void* search, FoundFile* data) {
+    return FindNextFileA(search, reinterpret_cast<WIN32_FIND_DATAA*>(data)) != 0;
+}
+int FindEnd(void* search) { return FindClose(search); }
+std::uint32_t FileAttributes(const char* path) { return GetFileAttributesA(path); }
+int CloseObject(void* handle) { return CloseHandle(handle); }
+std::uint32_t LastSystemError() { return GetLastError(); }
 
 }  // namespace s3re

@@ -12,6 +12,7 @@ The exit code is the program's; 1 after --timeout seconds, as the launcher's.
 """
 
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -20,17 +21,34 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SWITCHES = {"--trace-determinism": ("S3RE_TRACE", "determinism"), "--fast": ("S3RE_FAST", "1"),
             "--log-commands": ("S3RE_LOG_COMMANDS", "1"), "--windowed": ("S3RE_WINDOWED", "1"),
-            "--stay-active": ("S3RE_STAY_ACTIVE", "1"), "--trace-skip-local-view": ("S3RE_TRACE_LOCAL_VIEW", "skip")}
+            "--stay-active": ("S3RE_STAY_ACTIVE", "1"), "--trace-skip-local-view": ("S3RE_TRACE_LOCAL_VIEW", "skip"),
+            **{f"--lan-{name}": (f"S3RE_LAN_{name.upper().replace('-', '_')}", "1")
+               for name in ("cells", "team-switch", "open-slot", "warp", "kick", "clan")}}
 VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds": "S3RE_EXIT_AFTER_SECONDS",
           "--dump-tick": "S3RE_DUMP_TICK", "--window-pos": "S3RE_WINDOW_POS", "--window-title": "S3RE_WINDOW_TITLE",
           "--menu-script": "S3RE_MENU_SCRIPT", "--menu-save": "S3RE_MENU_SAVE", "--menu-map": "S3RE_MENU_MAP",
           "--menu-mission": "S3RE_MENU_MISSION", "--screen-dump": "S3RE_SCREEN_DUMP",
-          "--input-script": "S3RE_INPUT_SCRIPT", "--give-up-at": "S3RE_GIVE_UP_AT", "--finish-at": "S3RE_FINISH_AT"}
+          "--input-script": "S3RE_INPUT_SCRIPT", "--give-up-at": "S3RE_GIVE_UP_AT", "--finish-at": "S3RE_FINISH_AT",
+          "--net-fixed-delay": "S3RE_NET_FIXED_DELAY", "--lan-address": "S3RE_LAN_ADDRESS",
+          "--lan-computers": "S3RE_LAN_COMPUTERS", "--lan-humans": "S3RE_LAN_HUMANS",
+          "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
+LAN_ROLES = {"--lan-host": "host", "--lan-join": "join"}  # (their value: the player's name)
 GOODS = ["map", "low", "medium", "high"]
 RACES = ["roman", "egyptian", "asian", "amazon"]
 RANDOM_RACE = 0xFF
 SETUP_RANDOM_MAP, SETUP_MAP_OPTIONS = 1, 2  # GameSetup::flags (src/common/recording_format.h)
 SETUP_KEYS = ["size", "symmetry", "field0c", "map-seed", "goods", "race", "computers", "flags"]
+
+
+def command_of(program):
+    """The start of the command for a program; one for ARM64 on an Intel computer runs in
+    qemu (tools/wsl_build.sh --arm64)."""
+    arm64 = 0xB7  # e_machine of the ELF header
+    with open(program, "rb") as f:
+        header = f.read(20)
+    if header[:4] == b"\x7fELF" and header[18] == arm64 and platform.machine() != "aarch64":
+        return ["qemu-aarch64", "-L", "/usr/aarch64-linux-gnu", program]
+    return [program]
 
 
 def fail(text):
@@ -69,7 +87,7 @@ def parse(arguments):
             options[name] = True
             i += 1
             continue
-        if name not in VALUES and name not in ("--program", "--game-dir", "--timeout", "--seed", "--load-save",
+        if name not in VALUES and name not in LAN_ROLES and name not in ("--program", "--game-dir", "--timeout", "--seed", "--load-save",
                                                "--random-map", "--goods", "--race", "--computers",
                                                "--replay-commands"):
             fail(f"unknown option {name}")
@@ -87,13 +105,16 @@ def main():
     program = os.path.abspath(options["--program"])
     folder = os.path.abspath(options.get("--game-dir") or game_dir())
     environment = {k: v for k, v in os.environ.items() if not k.startswith("S3RE_") or k in (
-        "S3RE_SIMULATE", "S3RE_SETTINGS", "S3RE_SOUND_DUMP", "S3RE_OWN_SOUND")}
+        "S3RE_SIMULATE", "S3RE_SETTINGS", "S3RE_SOUND_DUMP", "S3RE_OWN_SOUND") or k.startswith("S3RE_NETWORK_")}
     for name, (variable, value) in SWITCHES.items():
         if name in options:
             environment[variable] = value
     for name, variable in VALUES.items():
         if name in options:
             environment[variable] = options[name]
+    for name, role in LAN_ROLES.items():
+        if name in options:
+            environment.update(S3RE_LAN_ROLE=role, S3RE_LAN_NAME=options[name])
 
     seed = options.get("--seed")
     setup = dict.fromkeys(SETUP_KEYS, 0)
@@ -156,7 +177,7 @@ def main():
         environment["S3RE_SEED"] = seed
     environment["S3RE_HOST_IMAGE"] = os.path.join(folder, "S3.EXE")
     try:
-        code = subprocess.run([program, *game_arguments], cwd=folder, env=environment,
+        code = subprocess.run([*command_of(program), *game_arguments], cwd=folder, env=environment,
                               timeout=int(options["--timeout"]) if "--timeout" in options else None).returncode
     except subprocess.TimeoutExpired:
         print("portable_launcher: timeout reached, program killed", file=sys.stderr)

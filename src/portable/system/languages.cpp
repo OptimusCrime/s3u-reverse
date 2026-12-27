@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -334,6 +335,12 @@ std::string FromUtf8(const std::string& text) {
         const int narrow = NarrowOf(c);
         out += narrow < 0 ? '?' : static_cast<char>(narrow);
     }
+    return out;
+}
+
+std::u32string Capitals(const std::string& text) {
+    std::u32string out;
+    std::transform(text.begin(), text.end(), std::back_inserter(out), [](char c) { return Upper(WideOf(c)); });
     return out;
 }
 

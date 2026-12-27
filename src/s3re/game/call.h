@@ -98,9 +98,16 @@
 #define S3RE_CODE_CONSTANT const
 #define S3RE_CODE_PARAM const std::uintptr_t&
 #define S3RE_CODE(address, function) (s3re_code_##address)
-// In the registration macros (hooks.h, host/host_mode.h).
+// In the registration macros (hooks.h, host/host_mode.h). GCC would give one inside an anonymous
+// namespace a name of its own, although it is extern "C": there the name is said.
+#if defined(__GNUC__) && !defined(__clang__)
+#define S3RE_DETAIL_CODE_NAME(address) __asm__("s3re_code_" #address)
+#else
+#define S3RE_DETAIL_CODE_NAME(address)
+#endif
 #define S3RE_EXPORT_CODE(address, pointer) \
-    extern "C" extern const std::uintptr_t s3re_code_##address = reinterpret_cast<std::uintptr_t>(pointer)
+    extern "C" const std::uintptr_t s3re_code_##address S3RE_DETAIL_CODE_NAME(address) = \
+        reinterpret_cast<std::uintptr_t>(pointer)
 #define S3RE_CALL(address, function) (&function)
 #define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(&function))
 #else

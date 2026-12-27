@@ -85,6 +85,7 @@
 #include "game/settlers/jobs/settler_jobs_test.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/thread_order.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
 #include "msvc6/string.h"
@@ -469,7 +470,7 @@ void RunTick(CLogicThread* self) {
 // players, the game end check), and keeps the draw data and the on-screen
 // messages up to date.
 void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
-    if (g_logicStartState == kStartStateReady) {
+    if (Published(g_logicStartState) == kStartStateReady) {
         FirstStepOfGame(self);
     }
     if (self->start_state == kStartFinishInitialising) {

@@ -32,6 +32,7 @@
 //   message) / Mode3 (Alt).
 
 #include "game/logic/logic_thread_layout.h"
+#include "game/thread_order.h"
 #include "game/world.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -437,7 +438,7 @@ struct Selection {
 };
 
 const HitArea& HitAreaAt(std::int32_t k) {
-    return g_hitAreas[g_hitAreaReadHalf + 2 * k];
+    return g_hitAreas[Published(g_hitAreaReadHalf) + 2 * k];
 }
 
 // 0x533c3d: the first building in the box becomes the selected building.
@@ -451,7 +452,7 @@ void NoteBuilding(std::int32_t k) {
 // then any 0x28 / 0x32 / 0x33).
 void SelectClicked(Run& run, Selection& selection, const Box& box) {
     bool added = false;
-    for (std::int32_t k = 0; k < g_hitAreaReadCount; ++k) {
+    for (std::int32_t k = 0; k < Published(g_hitAreaReadCount); ++k) {
         const HitArea& area = HitAreaAt(k);
         if (!box.Contains(area)) {
             continue;
@@ -471,12 +472,12 @@ void SelectClicked(Run& run, Selection& selection, const Box& box) {
 // 0x533c8c: a dragged box: the kind of the highest priority.
 void SelectBoxed(Run& run, Selection& selection, const Box& box) {
     std::uint32_t priority = 0xffff;
-    for (std::int32_t k = 0; k < g_hitAreaReadCount; ++k) {
+    for (std::int32_t k = 0; k < Published(g_hitAreaReadCount); ++k) {
         if (box.Contains(HitAreaAt(k))) {
             priority = KindPriority(HitAreaAt(k).kind, priority);
         }
     }
-    for (std::int32_t k = 0; k < g_hitAreaReadCount; ++k) {
+    for (std::int32_t k = 0; k < Published(g_hitAreaReadCount); ++k) {
         const HitArea& area = HitAreaAt(k);
         if (!box.Contains(area)) {
             continue;
@@ -614,7 +615,7 @@ void LeftUp(Run& run) {
         selection.count = 0;
         g_currentSettlerGroup = 0;
     }
-    if (g_hitAreaReadCount != 0) {
+    if (Published(g_hitAreaReadCount) != 0) {
         if (click) {
             SelectClicked(run, selection, box);
         } else {

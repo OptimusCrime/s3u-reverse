@@ -15,7 +15,7 @@
 #include "host/sound_mixer.h"
 
 #include "game/framework/direct_sound.h"
-#include "game/framework/directx_sound_layout.h"
+#include "game/framework/wave_format.h"
 
 #include <algorithm>
 #include <cmath>
