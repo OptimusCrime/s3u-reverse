@@ -1,8 +1,9 @@
-// portable_files_check.exe [seed [cases [shown case]]]: the portable program's files (portable/system_c.cpp)
+// portable_files_check [seed [cases [shown case [FILE]]]]: the portable program's files (portable/system_c.cpp)
 // against Microsoft's C library (msvc6/system_c.cpp, here in the namespace
 // `microsoft`): the same random calls on two files, comparing every result, everything
 // read, and the files' bytes at the end. Also local times and the zone.
-// Exit code 0 when all is the same.
+// Exit code 0 when all is the same. The results also go into FILE: on another system, where ours is
+// compared with itself, it must be the same as on Windows (tools/check_portable_system.py).
 //
 // Nothing is written after a gap (past the file's end): in a file just written and then emptied,
 // Windows itself now and then leaves the old text there instead of zeros (Microsoft's
@@ -11,6 +12,7 @@
 #include "msvc6/system_c.h"
 
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -20,24 +22,30 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
 // The declarations once more under the other name (files_check_microsoft.cpp has the functions).
 #undef S3RE_MSVC6_SYSTEM_C_H
 #define system_c microsoft
 #include "msvc6/system_c.h"
 #undef system_c
 
-namespace ours = s3re::system_c;
 namespace theirs = s3re::microsoft;
+#else
+namespace theirs = s3re::system_c;
+#endif
+namespace ours = s3re::system_c;
 
 namespace {
 
 std::mt19937 g_random;
+std::ofstream g_results;
 int g_different = 0;
 std::string g_calls;  // this case's
 int g_shown = -1;  // the case whose calls are printed (third argument)
 
+// (Not the library's distributions: every C++ library has other numbers there.)
 int Upto(int last) {
-    return std::uniform_int_distribution<int>(0, last)(g_random);
+    return static_cast<int>(g_random() % static_cast<unsigned>(last + 1));
 }
 
 // Bytes in which line ends are frequent, whole, broken and at block edges; `ends`: Ctrl-Z too.
@@ -62,7 +70,17 @@ std::string BytesOf(const char* name) {
     return {std::istreambuf_iterator<char>(file), {}};
 }
 
+// Bytes as a number for the results.
+long long Digest(const void* bytes, std::size_t size) {
+    std::uint32_t digest = 2166136261;
+    for (std::size_t k = 0; k < size; ++k) {
+        digest = (digest ^ static_cast<const std::uint8_t*>(bytes)[k]) * 16777619;
+    }
+    return digest;
+}
+
 void Same(const char* what, long long a, long long b, int number) {
+    g_results << number << ' ' << what << ' ' << a << '\n';
     g_calls += std::string("  ") + what + ": " + std::to_string(a) + " " + std::to_string(b) + "\n";
     if (number == g_shown) {
         std::printf("  %s: %lld %lld\n", what, a, b);
@@ -92,7 +110,7 @@ void Prepare(bool ends) {
 void CompareFiles(int number) {
     const std::string a = BytesOf(kOurs), b = BytesOf(kTheirs);
     Same("the file's length", static_cast<long long>(a.size()), static_cast<long long>(b.size()), number);
-    Same("the file's bytes", a == b, true, number);
+    Same("the file's bytes", Digest(a.data(), a.size()), Digest(b.data(), b.size()), number);
     if (a != b && a.size() == b.size()) {
         std::printf("%s", g_calls.c_str());
         for (std::size_t k = 0; k < a.size(); ++k) {
@@ -137,7 +155,8 @@ void ByNumber(int number) {
             const int readB = theirs::Read(b, y.data(), static_cast<unsigned>(size));
             Same("read", readA, readB, number);
             if (readA == readB && readA > 0) {
-                Same("what was read", std::memcmp(x.data(), y.data(), static_cast<std::size_t>(readA)), 0, number);
+                const auto length = static_cast<std::size_t>(readA);
+                Same("what was read", Digest(x.data(), length), Digest(y.data(), length), number);
             }
         } else if (action == 2) {
             const std::string text = Text(Upto(30), false);
@@ -197,7 +216,7 @@ void Streams(int number) {
             const std::size_t readA = ours::ReadItems(x.data(), size, count, a);
             const std::size_t readB = theirs::ReadItems(y.data(), size, count, b);
             Same("fread", static_cast<long long>(readA), static_cast<long long>(readB), number);
-            Same("what fread read", std::memcmp(x.data(), y.data(), readB * size), 0, number);
+            Same("what fread read", Digest(x.data(), readB * size), Digest(y.data(), readB * size), number);
         } else if (reads) {
             const int c = ours::ReadCharacter(a);
             Same("fgetc", c, theirs::ReadCharacter(b), number);
@@ -223,10 +242,14 @@ void Streams(int number) {
 }
 
 void Times(int number) {
-    const std::int64_t seconds = std::uniform_int_distribution<std::int64_t>(0, 0x7fffffff)(g_random);
+    const std::int64_t seconds = static_cast<std::int64_t>(g_random() & 0x7fffffff);
     std::tm a{}, b{};
+    Same("the time", seconds, seconds, number);
     Same("local time", ours::LocalTime(seconds, &a), theirs::LocalTime(seconds, &b), number);
-    Same("local time's fields", std::memcmp(&a, &b, sizeof(a)), 0, number);
+    for (const auto field : {&std::tm::tm_year, &std::tm::tm_mon, &std::tm::tm_mday, &std::tm::tm_hour, &std::tm::tm_min,
+                             &std::tm::tm_sec, &std::tm::tm_wday, &std::tm::tm_yday, &std::tm::tm_isdst}) {
+        Same("local time's field", a.*field, b.*field, number);
+    }
     Same("seconds of a date", ours::SecondsOf(a), theirs::SecondsOf(a), number);
     const std::string x = Text(Upto(4), false), y = Text(Upto(4), false);
     const auto sign = [](int value) { return (value > 0) - (value < 0); };
@@ -240,6 +263,9 @@ int main(int argc, char** argv) {
     g_random.seed(argc > 1 ? static_cast<unsigned>(std::atoi(argv[1])) : 1);
     const int cases = argc > 2 ? std::atoi(argv[2]) : 3000;
     g_shown = argc > 3 ? std::atoi(argv[3]) : -1;
+    if (argc > 4) {
+        g_results.open(argv[4], std::ios::binary);
+    }
     const auto& zoneA = ours::LocalZone();
     const auto& zoneB = theirs::LocalZone();
     Same("time zone", zoneA.secondsWest, zoneB.secondsWest, -1);

@@ -11,7 +11,6 @@
 #include "system/times.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -37,6 +36,7 @@ namespace portable {
 namespace {
 
 constexpr std::uint32_t kLongestPath = 260;  // of FoundFile::name
+constexpr std::uint32_t kFolder = 0x10;      // of FoundFile::attributes
 
 std::string NameOf(const fs::path& path) {
     const auto text = path.u8string();
@@ -71,13 +71,18 @@ bool Matches(const char* pattern, const char* name) {
     if (*name == '\0') {
         return false;
     }
-    const auto lower = [](char c) { return std::tolower(static_cast<unsigned char>(c)); };
-    return (*pattern == '?' || lower(*pattern) == lower(*name)) && Matches(pattern + 1, name + 1);
+    return (*pattern == '?' || SameLetters({*pattern}, {*name})) && Matches(pattern + 1, name + 1);
 }
 
-int Fail(const std::error_code& error) {
-    if (error == std::errc::no_such_file_or_directory) {
-        SetLastSystemError(kErrorFileNotFound);
+// The error for a file that isn't there: whether its folder is.
+std::uint32_t WhatIsMissing(const fs::path& path) {
+    std::error_code error;
+    return path.has_parent_path() && !fs::is_directory(path.parent_path(), error) ? kErrorPathNotFound : kErrorFileNotFound;
+}
+
+int Fail(const std::error_code& error, const fs::path& path) {
+    if (error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory) {
+        SetLastSystemError(WhatIsMissing(path));
     } else if (error == std::errc::file_exists) {
         SetLastSystemError(kErrorAlreadyExists);
     } else {
@@ -93,9 +98,8 @@ std::uint32_t AttributesOf(const fs::path& path) {
         return kNoAttributes;
     }
     const std::uint32_t readOnly = (status.permissions() & fs::perms::owner_write) == fs::perms::none ? kFileReadOnly : 0;
-    constexpr std::uint32_t kDirectory = 0x10;
     if (fs::is_directory(status)) {
-        return kDirectory;
+        return kFolder;
     }
     return readOnly != 0 ? readOnly : kFileNormal;
 }
@@ -182,6 +186,7 @@ long long Seek(int number, long long offset, int from) {
 struct File : Object {
     ~File() override { CloseNumber(number); }
     int number = -1;  // open()'s; no FILE*, whose buffer has no use here
+    bool writes = false;  // (a new file is open()ed for writing in any case)
     fs::path path;
 };
 
@@ -242,18 +247,18 @@ void* OpenFileHandle(const char* name, std::uint32_t access, std::uint32_t, void
         return NoFile();
     }
     if (!exists && (disposition == kFileOpenExisting || disposition == kFileEmptyExisting)) {
-        SetLastSystemError(path.has_parent_path() && !fs::exists(path.parent_path(), error) ? kErrorPathNotFound
-                                                                                     : kErrorFileNotFound);
+        SetLastSystemError(WhatIsMissing(path));
         return NoFile();
     }
     const bool make = !exists || disposition == kFileCreateAlways || disposition == kFileEmptyExisting;
     const int number = OpenNumber(path, make || (access & kFileWriteAccess) != 0, make);
     if (number < 0) {
-        SetLastSystemError(kErrorAccessDenied);
+        SetLastSystemError(!exists && WhatIsMissing(path) == kErrorPathNotFound ? kErrorPathNotFound : kErrorAccessDenied);
         return NoFile();
     }
     auto* const file = new File;
     file->number = number;
+    file->writes = (access & kFileWriteAccess) != 0;
     file->path = path;
     SetLastSystemError(exists && (disposition == kFileCreateAlways || disposition == kFileOpenAlways) ? kErrorAlreadyExists
                                                                                        : kErrorNone);
@@ -281,7 +286,7 @@ int WriteToFile(void* handle, const void* buffer, std::uint32_t size, std::uint3
     if (file == nullptr) {
         return 0;
     }
-    const long long written = WriteTo(file->number, buffer, size);
+    const long long written = file->writes ? WriteTo(file->number, buffer, size) : -1;
     if (done != nullptr) {
         *done = written < 0 ? 0 : static_cast<std::uint32_t>(written);
     }
@@ -415,13 +420,7 @@ void* FindFirst(const char* pattern, void* data) {
         return NoFile();
     }
     // Windows' file system gives them in the order of their capital letters.
-    const auto capitals = [](std::string s) {
-        for (char& c : s) {
-            c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-        }
-        return s;
-    };
-    std::sort(names.begin(), names.end(), [&](const auto& a, const auto& b) { return capitals(a.first) < capitals(b.first); });
+    std::sort(names.begin(), names.end(), [&](const auto& a, const auto& b) { return Capitals(a.first) < Capitals(b.first); });
     auto search = std::make_unique<Search>();
     for (const auto& [entry, where] : names) {
         if (!Matches(name.c_str(), entry.c_str()) || entry.size() >= kLongestPath) {
@@ -464,27 +463,37 @@ int FindEnd(void* find) { return CloseObject(find); }
 std::uint32_t FileAttributes(const char* path) {
     const std::uint32_t attributes = AttributesOf(FileOf(path));
     if (attributes == kNoAttributes) {
-        SetLastSystemError(kErrorFileNotFound);
+        SetLastSystemError(WhatIsMissing(FileOf(path)));
     }
     return attributes;
 }
 
 int SetFileFlags(const char* path, std::uint32_t attributes) {
     std::error_code error;
-    fs::permissions(FileOf(path), fs::perms::owner_write,
-                    (attributes & kFileReadOnly) != 0 ? fs::perm_options::remove : fs::perm_options::add, error);
-    return error ? Fail(error) : 1;
+    const fs::path file = FileOf(path);
+    if (!fs::exists(file, error)) {
+        SetLastSystemError(WhatIsMissing(file));
+        return 0;
+    }
+    if ((attributes & kFileReadOnly) != 0) {
+        fs::permissions(file, fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write,
+                        fs::perm_options::remove, error);
+    } else {
+        fs::permissions(file, fs::perms::owner_write, fs::perm_options::add, error);
+    }
+    return error ? Fail(error, file) : 1;
 }
 
 int RemoveFile(const char* path) {
     std::error_code error;
     const fs::path file = FileOf(path);
-    if (fs::is_directory(file, error)) {
+    const std::uint32_t attributes = AttributesOf(file);
+    if (attributes != kNoAttributes && (attributes & (kFileReadOnly | kFolder)) != 0) {
         SetLastSystemError(kErrorAccessDenied);
         return 0;
     }
     if (!fs::remove(file, error)) {
-        return Fail(error ? error : std::make_error_code(std::errc::no_such_file_or_directory));
+        return Fail(error ? error : std::make_error_code(std::errc::no_such_file_or_directory), file);
     }
     return 1;
 }
@@ -493,26 +502,42 @@ int MoveFileTo(const char* from, const char* to) {
     std::error_code error;
     const fs::path source = FileOf(from);
     const fs::path target = FileOf(to);
+    if (!fs::exists(source, error)) {
+        SetLastSystemError(WhatIsMissing(source));
+        return 0;
+    }
     // (a file may be renamed to other capitals)
     if (fs::exists(target, error) && !fs::equivalent(source, target, error)) {
         SetLastSystemError(kErrorAlreadyExists);
         return 0;
     }
     fs::rename(source, target, error);
-    return error ? Fail(error) : 1;
+    return error ? Fail(error, target) : 1;
 }
 
 int CopyFileTo(const char* from, const char* to, int failIfExists) {
     std::error_code error;
-    fs::copy_file(FileOf(from), FileOf(to),
-                  failIfExists != 0 ? fs::copy_options::none : fs::copy_options::overwrite_existing, error);
-    return error ? Fail(error) : 1;
+    const fs::path source = FileOf(from);
+    const fs::path target = FileOf(to);
+    if (!fs::exists(source, error)) {
+        SetLastSystemError(WhatIsMissing(source));
+        return 0;
+    }
+    if (const std::uint32_t there = AttributesOf(target); there != kNoAttributes) {
+        if (failIfExists != 0 || (there & kFileReadOnly) != 0) {
+            SetLastSystemError(failIfExists != 0 ? kErrorFileExists : kErrorAccessDenied);
+            return 0;
+        }
+    }
+    fs::copy_file(source, target, fs::copy_options::overwrite_existing, error);
+    return error ? Fail(error, target) : 1;
 }
 
 int CreateFolder(const char* path, void*) {
     std::error_code error;
-    if (!fs::create_directory(FileOf(path), error)) {
-        return Fail(error ? error : std::make_error_code(std::errc::file_exists));
+    const fs::path folder = FileOf(path);
+    if (!fs::create_directory(folder, error)) {
+        return Fail(error ? error : std::make_error_code(std::errc::file_exists), folder);
     }
     return 1;
 }
@@ -524,8 +549,9 @@ std::uint32_t WorkingFolder(std::uint32_t size, char* buffer) {
 
 int SetWorkingFolder(const char* path) {
     std::error_code error;
-    fs::current_path(FileOf(path), error);
-    return error ? Fail(error) : 1;
+    const fs::path folder = FileOf(path);
+    fs::current_path(folder, error);
+    return error ? Fail(error, folder) : 1;
 }
 
 std::uint32_t KindOfDrive(const char* root) {

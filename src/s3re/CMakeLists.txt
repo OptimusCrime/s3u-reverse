@@ -1069,6 +1069,19 @@ if(S3RE_PORTABLE)
             target_include_directories(platform_check PRIVATE ..)
             target_link_libraries(platform_check PRIVATE s3re_platform X11::X11 X11::Xtst X11::Xfixes)
         endif()
+        # The results of our files, texts and settings, to compare with Windows' (tools/check_portable_system.py).
+        set(portable_files ../portable/system/files.cpp ../portable/system/threads.cpp ../portable/system/clock.cpp
+            ../portable/system/program.cpp ../portable/system/languages.cpp ../portable/log.cpp)
+        add_executable(portable_files_check ../platform/files_check.cpp ../portable/system_c.cpp ${portable_files})
+        add_executable(portable_system_check ../platform/system_check.cpp ../platform/system_check_run.cpp
+            ../portable/system/registry.cpp ../portable/system/installer_settings.cpp ${portable_files})
+        foreach(check portable_files_check portable_system_check)
+            target_include_directories(${check} BEFORE PRIVATE ../portable)
+            target_include_directories(${check} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+            target_compile_options(${check} PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h
+                -fno-strict-aliasing -fsigned-char)
+            target_link_libraries(${check} PRIVATE s3re_platform)
+        endforeach()
         return()
     endif()
     target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
