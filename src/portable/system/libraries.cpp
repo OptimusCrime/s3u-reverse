@@ -7,11 +7,13 @@
 #include "host/components.h"
 #include "host/our_data.h"
 #include "host/sound_mixer.h"
+#include "host/wave_file.h"
 #include "platform/platform.h"
 #include "system/numbers.h"
 #include "system/start.h"
 #include "system/texts.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -40,11 +42,22 @@ std::int32_t __stdcall EnumerateDisplays(std::int32_t(__stdcall* callback)(const
 
 class PlatformSound final : public host::SoundOutput {
 public:
-    explicit PlatformSound(host::FillSound fill) : output_(platform::OpenSound(std::move(fill))) {}
+    explicit PlatformSound(host::FillSound fill)
+        : fill_(std::move(fill)), dump_(DumpPath()), output_(platform::OpenSound([this](std::int16_t* samples, std::size_t frames) {
+              fill_(samples, frames);
+              dump_.Add(samples, frames);
+          })) {}
     bool Works() const { return output_ != nullptr; }
 
 private:
-    std::unique_ptr<platform::SoundOutput> output_;
+    static const char* DumpPath() {
+        const char* const path = std::getenv("S3RE_SOUND_DUMP");
+        return path != nullptr ? path : "";
+    }
+
+    host::FillSound fill_;
+    host::WaveFile dump_;
+    std::unique_ptr<platform::SoundOutput> output_;  // (last: it ends first)
 };
 
 std::int32_t __stdcall CreateDirectSound(const void*, void** object, void*) {
