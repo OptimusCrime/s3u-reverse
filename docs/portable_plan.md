@@ -284,7 +284,7 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
   `ScrollMode` 1) at the screen's edges, Cmd+Q (ends at once, without asking). Keys and pointer were sent by a program,
   not by hand.
 - **LAN:** two programs on the Mac play the same game (`check_multiplayer.py`, 1,501 ticks; host against guest, not against the
-  original's trace). **Films:** all 22 decode, none damaged; not compared, as Windows' hashes are not here. **Saving:** not
+  original's trace). **Films:** all 22 the same as with Windows' decoder (`check_films.py --hashes`). **Saving:** not
   checked: the original's files of `check_save_during_run.py` were not in the transfer.
 
 **Two faults real use showed, on every system with the portable program:**
@@ -296,6 +296,9 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
 
 And one on macOS only: the view jumped when a drag began. SDL moves the held pointer to the window's middle and adds the way to
 the first movement, to take back what macOS would report; macOS 27.2 reports nothing. That first movement is dropped (`HoldPointer`).
+The user still saw jumps when playing (2026-12-28): the held pointer's 1x1 rectangle (`SDL_SetWindowMouseRect`) made macOS pull the pointer
+back from the middle, as movement of up to 400 pixels. Without it 177 of 180 movements in 3 drags, sent through the HID system, arrive
+exactly, and the 3 others are the dropped first ones; the place is kept by ourselves (`g_heldAt`). No check covers this: SDL's dummy driver has no such pointer.
 
 The first two are covered by `python3 tools/check_portable_use.py` (macOS and Linux, unseen, 15 seconds): the program quit by SIGTERM at 16
 moments of the film, 8 of the menu, a loading and a running game and 6 of the start, and the right button held while the mouse moves, as events given to SDL
