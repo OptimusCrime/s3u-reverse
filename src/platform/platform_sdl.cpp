@@ -35,6 +35,7 @@ std::thread::id g_mainThread;
 std::deque<Event> g_events;  // (the main thread's)
 std::atomic<bool> g_active{false};
 bool g_held = false;
+bool g_skipMovement = false;  // the next one is not the user's (HoldPointer)
 float g_restX = 0;  // movement smaller than a pixel, kept for the next event
 float g_restY = 0;
 
@@ -285,6 +286,9 @@ void AddButton(const SDL_MouseButtonEvent& button) {
 void Add(SDL_Event native) {
     switch (native.type) {
         case SDL_EVENT_MOUSE_MOTION:
+            if (std::exchange(g_skipMovement, false)) {
+                break;
+            }
             if (g_held) {
                 AddMovement(native.motion);
             } else {  // (then SDL has only the pointer's movement; the game doesn't ask for more)
@@ -451,6 +455,12 @@ void HoldPointer(bool hold) {
         const SDL_Rect here{static_cast<int>(x), static_cast<int>(y), 1, 1};
         SDL_SetWindowMouseRect(g_window, hold ? &here : nullptr);
         SDL_SetWindowRelativeMouseMode(g_window, hold);
+#ifdef __APPLE__
+        // SDL moves the pointer to the window's middle there and adds the way to the first movement
+        // after it (Cocoa_HandleMouseEvent), but macOS doesn't count it: the map would jump.
+        SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);
+        g_skipMovement = hold;
+#endif
     }
 }
 

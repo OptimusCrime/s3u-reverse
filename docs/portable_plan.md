@@ -294,6 +294,9 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
 - The right button did not scroll: the game makes a second mouse device for a moment, and the end of that one cut off the
   movement of the one in use (`direct_input.cpp`). The input scripts send window messages, so no check covers this.
 
+And one on macOS only: the view jumped when a drag began. SDL moves the held pointer to the window's middle and adds the way to
+the first movement, to take back what macOS would report; macOS 27.2 reports nothing. That first movement is dropped (`HoldPointer`).
+
 **The menus' font:** where MS Sans Serif is missing, Microsoft Sans Serif (macOS has it) is taken in the size the font of pictures
 would have had (`WithoutPictures`, `fonts_freetype.cpp`), before it was Arial in the size asked for. Lines break where the
 original's do in the campaign menu; single pixels of the letters differ.
