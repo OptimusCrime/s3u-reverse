@@ -34,6 +34,7 @@ it.
 | `docs/source_layout_plan.md` | history and plan of the source tree layout |
 | `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking), measured by `tools/standalone_deps.py`; stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
 | `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
+| `docs/original_network_plan.md` | plan: network games with the original (Windows' DirectPlay packets): what the game uses, protocol, open questions, stages |
 | `docs/portable_plan.md` | towards macOS: the portable program, its system layer (SDL, FreeType) and checks |
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
 | `docs/cleanup_plan.md` | the last phase, after macOS (decided 2026-12-27): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
