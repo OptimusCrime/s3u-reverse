@@ -99,6 +99,7 @@ bool Start() {
         SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");  // (the click that activates counts, as on Windows)
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_CURSOR_VISIBLE, "1");
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_MODE_CENTER, "0");  // (a held pointer stays where it is)
+        SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");  // (else closing the window is told twice)
         SDL_SetMainReady();
         const bool screen = SDL_Init(SDL_INIT_VIDEO);
         StartSound();
@@ -308,6 +309,7 @@ void Add(SDL_Event native) {
             }
             break;
         }
+        case SDL_EVENT_QUIT:  // (Cmd+Q, or the system ends)
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED: g_events.push_back(Event{EventKind::Close}); break;
         case SDL_EVENT_WINDOW_EXPOSED:
         case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: g_waiting = true; break;

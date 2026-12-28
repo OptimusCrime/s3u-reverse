@@ -1045,6 +1045,10 @@ if(S3RE_PORTABLE)
     add_library(s3re_platform STATIC ../platform/platform.h ../platform/platform_sdl.cpp
         ../platform/fonts_freetype.cpp ../platform/sharp_letters.cpp ../platform/sharp_letters.h
         ../platform/locale_standard.cpp ../platform/sockets.h ../platform/sockets.cpp)
+    if(APPLE)
+        target_sources(s3re_platform PRIVATE ../platform/application.h ../platform/application_mac.cpp
+            ../platform/folder_dialog_sdl.cpp)
+    endif()
     target_include_directories(s3re_platform PRIVATE ..)
     target_compile_definitions(s3re_platform PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     target_link_libraries(s3re_platform PUBLIC SDL3::SDL3-static freetype)

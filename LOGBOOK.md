@@ -25,7 +25,7 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 4. **What ties the code to Windows' compiler** is gone too (table in `docs/portable_plan.md`, "What macOS does not have").
 **So every step before a build on another system is done, and Linux is done too** (merged 2026-12-28, `docs/portable_plan.md`, "Linux"):
 the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook:
-it builds, runs in a window and simulates as the original (2026-12-28, `docs/portable_plan.md`, "macOS"); what is left is in `docs/todo/macos.md`. Then network
+it builds, runs as an application (`tools/mac_app.py`) and simulates as the original (2026-12-28, `docs/portable_plan.md`, "macOS"); what is left is in `docs/todo/macos.md`. Then network
 games with the original (`docs/todo/network.md`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
 such as unused scripts now). **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes
 Windows, probably under load.
@@ -116,10 +116,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ### 2026-12-28 (105): the game runs on macOS
 - First build on the M3 Pro without a change to the game code. 46 of 46 simulations identical over their full lengths, files and
-  sound mix as on Windows, 19 of 21 picture sets identical, thread check without new kinds of reports, a real window with music.
+  sound mix as on Windows, all 21 picture sets identical, thread check without new kinds of reports, a real window with music.
 - `portable_launcher.py` has the four options it lacked; `virtual_screen.py` runs unseen on macOS; Microsoft Sans Serif for the
-  missing MS Sans Serif. No menu script passes its picture comparison, because of that font (traces identical).
-- **Next:** `docs/todo/macos.md`: full screen and real input with the user, the PC's results for films and saving, LAN with another system, then an `.app`.
+  missing MS Sans Serif. With Windows' own two font files (copied by the user) all 12 menu scripts pass.
+- `tools/mac_app.py` makes `Settlers 3.app`: asks for the game's folder once, settings and log in `~/Library`. Tried windowed and full screen.
+- Two faults of the portable layer found by real use, both fixed: a crash when quitting during the intro film (pens freed twice), and
+  the right button did not scroll (`docs/portable_plan.md`, "macOS").
+- **Next:** `docs/todo/macos.md`: a longer game by the user, the PC's results for films and saving, LAN with another system.
 
 ### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
 - Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:

@@ -15,6 +15,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 namespace s3re::portable::drawing {
@@ -63,6 +64,45 @@ Channels ChannelsOf(std::uint32_t colour) {
 }
 
 }  // namespace
+
+// The objects there are, by their handles. The game drops its pens twice when it is closed
+// during the intro (PlayIntroVideo and MenuDrawThread_OnExit both call Dialog_Shutdown);
+// Windows knows that the second handle is of nothing any more, so we have to know it too.
+namespace {
+
+struct Drawables {
+    std::mutex lock;
+    std::uintptr_t last = 0;
+    std::unordered_map<std::uintptr_t, Drawable*> all;
+};
+Drawables& Known() {
+    static auto* const known = new Drawables;  // (used until the very end)
+    return *known;
+}
+
+void* HandleOf(const Drawable* object) { return object == nullptr ? nullptr : reinterpret_cast<void*>(object->handle); }
+
+// Null: nothing has this handle, or nothing any more.
+Drawable* DrawableOf(const void* handle) {
+    Drawables& known = Known();
+    const std::lock_guard guard(known.lock);
+    const auto found = known.all.find(reinterpret_cast<std::uintptr_t>(handle));
+    return found == known.all.end() ? nullptr : found->second;
+}
+
+}  // namespace
+
+Drawable::Drawable() {
+    Drawables& known = Known();
+    const std::lock_guard guard(known.lock);
+    handle = known.last += 4;
+    known.all.emplace(handle, this);
+}
+Drawable::~Drawable() {
+    Drawables& known = Known();
+    const std::lock_guard guard(known.lock);
+    known.all.erase(handle);
+}
 
 PixelRect Bounds(const Context& context) {
     if (context.bitmap == nullptr) {
@@ -146,7 +186,7 @@ void* NewDrawingPicture(void*, const void* info, std::uint32_t, void** bits, voi
     bitmap->pitch = static_cast<std::size_t>((bitmap->width * bitmap->bits + 31) / 32 * 4);
     bitmap->bytes.resize(bitmap->pitch * static_cast<std::size_t>(bitmap->height));
     *bits = bitmap->bytes.data();
-    return static_cast<Drawable*>(bitmap);
+    return HandleOf(bitmap);
 }
 
 void* NewFontLike(const void* logFont) {
@@ -161,7 +201,7 @@ void* NewFontLike(const void* logFont) {
     LogOtherFont(wish.face, font->shapes->Name());
     font->smooth = wanted.quality != kSharpLetters;
     font->underline = wanted.underline != 0;
-    return static_cast<Drawable*>(font);
+    return HandleOf(font);
 }
 
 void* NewFont(std::int32_t height, std::int32_t width, std::int32_t, std::int32_t, std::int32_t weight,
@@ -185,29 +225,29 @@ void* NewPen(std::int32_t, std::int32_t width, std::uint32_t colour) {
     auto* const pen = new Pen;
     pen->width = width;
     pen->colour = colour;
-    return static_cast<Drawable*>(pen);
+    return HandleOf(pen);
 }
 
 void* NewDrawingArea(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
     auto* const region = new Region;
     region->rect = {(std::min)(left, right), (std::min)(top, bottom), (std::max)(left, right), (std::max)(top, bottom)};
-    return static_cast<Drawable*>(region);
+    return HandleOf(region);
 }
 
 void* SystemDrawingObject(std::int32_t object) {
     if (object == kDialogFont) {
-        return static_cast<Drawable*>(DefaultFont());
+        return HandleOf(DefaultFont());
     }
     static Brush* const brush = [] {
         auto* const made = new Brush;
         made->stock = true;
         return made;
     }();
-    return static_cast<Drawable*>(brush);
+    return HandleOf(brush);
 }
 
 int DropDrawingObject(void* object) {
-    auto* const drawable = static_cast<Drawable*>(object);
+    Drawable* const drawable = DrawableOf(object);
     if (drawable == nullptr) {
         return 0;
     }
@@ -219,11 +259,10 @@ int DropDrawingObject(void* object) {
 
 void* UseForDrawing(void* dc, void* object) {
     Context* const context = ContextOf(dc);
-    auto* const drawable = static_cast<Drawable*>(object);
+    Drawable* const drawable = DrawableOf(object);
     // (Nothing selected yet: any object that isn't null, which would be an error.)
     const auto exchange = [](auto*& slot, auto* chosen) -> void* {
-        Drawable* const before = slot != nullptr ? static_cast<Drawable*>(slot)
-                                                 : static_cast<Drawable*>(SystemDrawingObject(kNoBrush));
+        void* const before = slot != nullptr ? HandleOf(slot) : SystemDrawingObject(kNoBrush);
         slot = chosen;
         return before;
     };
@@ -246,21 +285,25 @@ void* UseForDrawing(void* dc, void* object) {
 void* UsedForDrawing(void* dc, std::uint32_t type) {
     const Context* const context = ContextOf(dc);
     switch (type) {
-        case kKindPen: return static_cast<Drawable*>(context->pen);
-        case kKindFont: return static_cast<Drawable*>(context->font);
-        case kKindBitmap: return static_cast<Drawable*>(context->bitmap);
+        case kKindPen: return HandleOf(context->pen);
+        case kKindFont: return HandleOf(context->font);
+        case kKindBitmap: return HandleOf(context->bitmap);
         default: return nullptr;
     }
 }
 
 std::int32_t DrawOnlyInside(void* dc, void* region) {
-    constexpr std::int32_t kNoArea = 1, kOneRectangle = 2;
+    constexpr std::int32_t kFailed = 0, kNoArea = 1, kOneRectangle = 2;
     Context* const context = ContextOf(dc);
     if (region == nullptr) {
         context->clip = Context{}.clip;
         return kOneRectangle;
     }
-    context->clip = static_cast<Region*>(static_cast<Drawable*>(region))->rect;
+    const auto* const area = dynamic_cast<Region*>(DrawableOf(region));
+    if (area == nullptr) {
+        return kFailed;
+    }
+    context->clip = area->rect;
     const PixelRect& clip = context->clip;
     return clip.left >= clip.right || clip.top >= clip.bottom ? kNoArea : kOneRectangle;
 }

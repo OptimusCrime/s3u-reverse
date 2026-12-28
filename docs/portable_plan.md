@@ -256,10 +256,15 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
 
 - **Setting up:** the game in `Settlers3Ultimate/`, the PC's results unpacked in `build/` (`original-results.tar.gz`); remove
   `s3re-game.lock` and `s3re-game.queue` that came with the game folder. `python3 -m venv .venv`, then `.venv/bin/pip install pefile
-  capstone` for `inventory.py check`.
+  capstone` for `inventory.py check`. Windows' `C:\Windows\Fonts\sserife.fon` and `smalle.fon` in `~/Library/Fonts`: without them the
+  game runs, but its menus have other letters (never commit them).
 - **Build:** `cmake --preset macos`, `cmake --build --preset macos` (one minute), `build/macos/bin/s3re`. Thread check:
   `cmake --preset macos -B build/macos-thread -DS3RE_CHECK=thread`, then `ninja -C build/macos-thread s3re`.
 - **Start:** `python3 tools/portable_launcher.py --program build/macos/bin/s3re [--windowed] [--load-save "slot 1.sav"]`.
+- **Application:** `python3 tools/mac_app.py` builds the program and packs it as `build/macos/Settlers 3.app` (28 MB, nothing else
+  needed). It asks for the game's folder at the first start and remembers it; that, the settings and the log are in
+  `~/Library/Application Support/Settlers 3`. Signed for this Mac only, needs at least the macOS it was built on, and its icon is
+  GOG's (the original's have only 32x32 pixels): not to be passed on. Code: `src/portable/application_start.cpp`, `src/platform/application*`.
 - **Checks** take this build by default and run unseen: SDL draws into memory (`tools/virtual_screen.py`; `S3RE_SCREEN=real`
   shows the window). Set `LANG=sv_SE.UTF-8 TZ=Europe/Stockholm`, the settings of the PC the results come from.
 - Commands written for Linux: `xargs -I` replaces only in short commands here, and there is no `timeout`.
@@ -269,18 +274,25 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
   time on a real ARM processor. 17 of them could not start with `portable_launcher.py` before: it lacked `--computer-race`,
   `--spell-test`, `--trade-test` and `--workshop-test`.
 - **Files, texts, settings, times, sockets, sound mix:** the same as Windows (`check_portable_system.py`).
-- **Pictures:** 19 of 21 sets of `check_screens.py` identical (one build before the font rule below; `screens` and `panels` again
-  after it). `player_actions.txt`: 3 `place-*` pictures of 60 left after three runs, the known marks for good places.
-  `mission.txt`: the 11 pictures in the game identical, the 4 of the menus differ by the font.
-- **Menus:** all 12 scripts reach their end and the 9 with a game have identical traces, but **none passes: every menu picture
-  differs**, as macOS has no MS Sans Serif. That the font is the only difference was seen on two menus, not shown for all; with
-  Windows' `sserife.fon` and `smalle.fon` in `~/Library/Fonts` it could be.
+- **Pictures:** all 21 sets of `check_screens.py` identical to the original's (`player_actions.txt`, known to depend on timing, failed
+  in an earlier run by 3 `place-*` pictures). 20 ran without Windows' two fonts, `mission.txt` (its menus) needs them.
+- **Menus:** all 12 scripts of `check_menus.py` pass with the two fonts, pictures and traces (`load-game-campaigns` differs by the
+  user's own won missions and isn't compared). Without them every menu picture differs, by the font only.
 - **Threads** (one savegame of 500 ticks and `player_actions.txt`): the kinds of reports known from Linux, no other.
-- **Real window:** a savegame ran 20 s with picture and CD music, ended by itself. **Not tried yet:** full screen, real keys and
-  mouse.
+- **Real window:** a savegame ran 20 s with picture and CD music, ended by itself. The application, windowed
+  and full screen: first start, folder chooser, intro film, menu, a tutorial, arrow keys, scrolling with the right button and (with
+  `ScrollMode` 1) at the screen's edges, Cmd+Q (ends at once, without asking). Keys and pointer were sent by a program,
+  not by hand.
 - **LAN:** two programs on the Mac play the same game (`check_multiplayer.py`, 1,501 ticks; host against guest, not against the
   original's trace). **Films:** all 22 decode, none damaged; not compared, as Windows' hashes are not here. **Saving:** not
   checked: the original's files of `check_save_during_run.py` were not in the transfer.
+
+**Two faults real use showed, on every system with the portable program:**
+- Quitting during the intro film crashed in half of the tries: the game lets go of the same pens twice, which Windows ignores;
+  our drawing objects were freed twice. Their handles are now numbers never used again (`drawing.cpp`). 12 of 12 tries end well, and
+  the address sanitizer finds nothing in 4.
+- The right button did not scroll: the game makes a second mouse device for a moment, and the end of that one cut off the
+  movement of the one in use (`direct_input.cpp`). The input scripts send window messages, so no check covers this.
 
 **The menus' font:** where MS Sans Serif is missing, Microsoft Sans Serif (macOS has it) is taken in the size the font of pictures
 would have had (`WithoutPictures`, `fonts_freetype.cpp`), before it was Arial in the size asked for. Lines break where the

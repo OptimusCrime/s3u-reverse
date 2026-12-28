@@ -9,6 +9,7 @@
 // The options are the same environment variables as everywhere (S3RE_LOAD_SAVE,
 // S3RE_SEED, S3RE_EXIT_AFTER_TICKS, ...).
 
+#include "application_start.h"
 #include "host/data_relocation.h"
 #include "host/cd_audio.h"
 #include "host/host_mode.h"
@@ -196,12 +197,18 @@ void CheckFonts() {
 
 int Fail(const char* what) {
     std::fprintf(stderr, "s3re: %s\n", what);
+    ShowStartError(std::string("The game can't start: ") + what);
     return 1;
 }
 
 }  // namespace
 
 int main(int count, char** arguments) {
+    std::string program = arguments[0];
+    if (!StartApplication(&program)) {
+        return 1;
+    }
+    arguments[0] = program.data();
     SetCommandLine(count, arguments);
     s3re::log::Open(nullptr);
     SetExitHandler(&AtEnd);

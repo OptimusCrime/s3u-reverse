@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <deque>
 #include <mutex>
+#include <set>
 #include <utility>
 
 namespace s3re::portable {
@@ -40,6 +41,20 @@ constexpr std::int32_t kNotAcquired = static_cast<std::int32_t>(0x8007000c);
 constexpr std::uint32_t kMovedAcross = 0;
 constexpr std::uint32_t kMovedDown = 4;
 
+struct Mouse;
+
+// All devices there are: the game makes one more for a moment to see whether it can, and the one
+// it keeps must go on hearing of the movement.
+struct Mice {
+    std::mutex lock;
+    std::set<Mouse*> all;
+};
+Mice& Living() {
+    static auto* const mice = new Mice;  // (used until the very end)
+    return *mice;
+}
+void TellMice(int x, int y);
+
 struct Mouse final : DirectInputDevice {
     std::uint32_t references = 1;
     std::mutex lock;
@@ -51,9 +66,18 @@ struct Mouse final : DirectInputDevice {
     void* changed = nullptr;
 
     Mouse() {
-        SetMouseMovement([this](int x, int y) { Moved(x, y); });
+        Mice& mice = Living();
+        const std::lock_guard guard(mice.lock);
+        if (mice.all.empty()) {
+            SetMouseMovement(&TellMice);
+        }
+        mice.all.insert(this);
     }
-    virtual ~Mouse() { SetMouseMovement(nullptr); }
+    virtual ~Mouse() {
+        Mice& mice = Living();
+        const std::lock_guard guard(mice.lock);
+        mice.all.erase(this);
+    }
 
     void Moved(int x, int y) {
         {
@@ -142,6 +166,14 @@ struct Mouse final : DirectInputDevice {
     }
     std::int32_t __stdcall SetCooperativeLevel(SystemWindow*, std::uint32_t) override { return kDone; }
 };
+
+void TellMice(int x, int y) {
+    Mice& mice = Living();
+    const std::lock_guard guard(mice.lock);
+    for (Mouse* const mouse : mice.all) {
+        mouse->Moved(x, y);
+    }
+}
 
 struct MouseInput final : game::framework::DirectInput {
     std::uint32_t references = 1;

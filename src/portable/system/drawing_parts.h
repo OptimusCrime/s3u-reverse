@@ -18,7 +18,9 @@ constexpr std::uint32_t kWhite = 0xffffff;     // raw-ok: a colour
 constexpr std::int32_t kFarAway = 0x3fffffff;  // raw-ok: a coordinate no bitmap has
 
 struct Drawable {
-    virtual ~Drawable() = default;
+    Drawable();
+    virtual ~Drawable();
+    std::uintptr_t handle;  // what the game holds instead of a pointer, never used twice
     bool stock = false;
 };
 struct Bitmap : Drawable {
