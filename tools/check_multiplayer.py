@@ -58,7 +58,7 @@ join (from <build>-guest, <build>-guest2, ...); each guest's trace is
 compared with the host's.
 
 Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby] [--players N]
-       [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
+       [--mixed] [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
        [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build Debug|Release|x86-direct/Release|x64/Release]
        [--standalone] [--own-network] [--relay] [--s3lobby]
@@ -180,9 +180,22 @@ def provide_portable(program, folder):
         f.write(simulate.SETTINGS)
 
 
+def sides_of(mode):
+    """Whose code the host and the guests run: "ours" or "original" each (a mixed pair: "original-ours")."""
+    host, _, guests = mode.partition("-")
+    return host, guests or host
+
+
 def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     """Runs the host and its guests once; returns {role: (log copy, trace copy or None)}."""
-    flags = ["--original"] if mode == "original" else ["--host"] if args.standalone else []
+    host_side, guest_side = sides_of(mode)
+
+    def flags(side):
+        return ["--original"] if side == "original" else ["--host"] if args.standalone else []
+
+    def portable(side):
+        return args.portable if side == "ours" else None
+
     common = ["--stay-active", "--seed", str(args.seed), "--trace-determinism", "--trace-skip-local-view",
               "--exit-after-ticks", str(args.ticks)]
     if not args.fullscreen:
@@ -194,7 +207,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     # Our own network layer (host/direct_play.cpp; always in the 64-bit build): everything on
     # this computer, so that Windows' firewall has nothing to ask about.
     environment = dict(os.environ)
-    if mode == "ours":
+    if "ours" in (host_side, guest_side):  # (the original's instances don't look at these)
         environment["S3RE_NETWORK_LOOPBACK"] = "1"
         if args.own_network:
             environment["S3RE_OWN_NETWORK"] = "1"
@@ -234,8 +247,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
                        for i, a in enumerate(common)]
     else:
         common_host = common
-    portable = args.portable if mode == "ours" else None
-    host = launcher(host_dir, portable) + flags + common_host + [
+    host = launcher(host_dir, portable(host_side)) + flags(host_side) + common_host + [
         "--window-pos", "0,0", "--window-title", f"S3 host ({mode})"] + host_role + [
         "--exit-after-seconds", str(args.seconds)]
     if args.computers:
@@ -258,7 +270,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     for k, (role, folder) in enumerate(zip(roles, guest_dirs), start=1):
         name = "Guest" if k == 1 else f"Guest{k}"
         x = k * args.guest_x // len(roles)
-        guests.append(launcher(folder, portable) + flags + common + [
+        guests.append(launcher(folder, portable(guest_side)) + flags(guest_side) + common + [
             "--window-pos", f"{x},{40 * (k - 1)}", "--window-title", f"S3 {role} ({mode})"] + guest_role(name))
         if args.give_up and k == 1:
             guests[-1] += ["--give-up-at", str(args.give_up)]
@@ -411,6 +423,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     which = parser.add_mutually_exclusive_group()
     which.add_argument("--original", action="store_true", help="run only the original pair")
+    which.add_argument("--mixed", action="store_true",
+                       help="one instance of ours with the original's: ours as guest(s), then as host; all four "
+                            "traces must be the same. (Injected build: both over Windows' DirectPlay)")
     which.add_argument("--against-original", action="store_true",
                        help="run our pair and the original pair and compare them too")
     parser.add_argument("--ticks", type=int, default=1500, help="--exit-after-ticks (default 1500)")
@@ -522,13 +537,14 @@ def main():
             for name in COPIED:
                 if os.path.exists(os.path.join(host_dir, name)):
                     shutil.copy2(os.path.join(host_dir, name), folder)
-    modes = ["original"] if args.original else ["ours", "original"] if args.against_original else ["ours"]
+    modes = ["original"] if args.original else ["original-ours", "ours-original"] if args.mixed else ["ours", "original"] if args.against_original else ["ours"]
 
     results = {}
     # One lock for both instances of each pair: the owner starts and waits for both.
     with game_lock.held("check_multiplayer"), virtual_screen.shown():
         for mode in modes:
-            results[mode] = run_pair(mode, host_dirs[mode], guest_dirs[mode], out_dir, args)
+            host_side, guest_side = sides_of(mode)
+            results[mode] = run_pair(mode, host_dirs[host_side], guest_dirs[guest_side], out_dir, args)
 
     ok = True
     if args.kick:
@@ -538,6 +554,9 @@ def main():
             ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
     if args.reference:
         ok &= compare("ours vs the reference (host)", results["ours"]["host"][1], args.reference, args)
+    if args.mixed and not args.kick:
+        ok &= compare("original-ours vs ours-original (host)", results[modes[0]]["host"][1],
+                      results[modes[1]]["host"][1], args)
     if args.against_original and not args.kick:
         same = compare("ours vs original (host)", results["ours"]["host"][1], results["original"]["host"][1], args)
         if args.computers and not args.fixed_delay:

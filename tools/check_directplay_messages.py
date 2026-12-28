@@ -7,8 +7,8 @@ stage 1), read and written. No game, no network, no window.
 
 The first runs portable_directplay_check of the portable program (src/platform/directplay_messages_check.cpp)
 with several seeds. A build with S3RE_CHECK=address or undefined also reports reads outside of a packet
-and wrong calculations. It shows that our code agrees with itself and with our reading of the
-specification, not that Windows does.
+and wrong calculations. Then the packets recorded from Windows' DirectPlay (tools/directplay_packets_recorded)
+are read by portable_directplay_packets and must be written again byte by byte.
 
 --self-test puts one mistake at a time into a copy of the code (a field left out, two swapped, a check of a
 length missing), compiles it with both checks (clang++ or c++) and expects each to be found.
@@ -17,6 +17,7 @@ Exit code 0: all as expected.
 """
 
 import argparse
+import glob
 import os
 import re
 import shutil
@@ -123,6 +124,12 @@ def main():
         print(f"seed {seed}:\n{result.stdout.rstrip()}")
         if reported or result.returncode != 0:
             print(f"exit code {result.returncode}\n{result.stderr[:4000]}")
+            good = False
+    for recorded in sorted(glob.glob(os.path.join(ROOT, "tools", "directplay_packets_recorded", "*.txt"))):
+        result = subprocess.run([program.replace("_check", "_packets"), recorded], capture_output=True, text=True, errors="replace")
+        print(f"recorded from Windows, {os.path.basename(recorded)}: {result.stdout.splitlines()[-1]}")
+        if result.returncode != 0 or SANITIZER.search(result.stderr):
+            print("\n".join(line for line in result.stdout.splitlines() if "REFUSED" in line or "NOT EXACT" in line))
             good = False
     print("CHECK " + ("PASS" if good else "FAILED"))
     return 0 if good else 1
