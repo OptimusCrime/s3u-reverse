@@ -135,7 +135,7 @@ Where the project stands and what comes next (updated 2026-12-28).
 |---|---|---|---|
 | 12 | Cross-platform layer | done | All Windows-specific code replaced by code for every system: SDL and FreeType for window, input, sound and letters, our own functions for the rest, and nothing left that depends on Windows' compiler. The same program still builds on Windows with Windows' functions, to compare the two (docs/portable_plan.md). |
 | 13 | Linux | done | The first build outside Windows, and the whole game with its window: simulations, menus, films, savegames and 990 pictures identical to the original's, also a network game with Windows. Built with two compilers and for ARM, checked for memory and thread errors (docs/portable_plan.md). |
-| 14 | macOS port | **in progress** | The game builds and runs natively on macOS. |
+| 14 | macOS port | **in progress** | The game builds and runs natively on a Mac with Apple's processor: all 46 kept simulations identical to the original's. Left: full screen, real input, the comparison of films and savegames, network games with other systems and an application to double-click (docs/todo/macos.md). |
 | 15 | Network games with the original | planned | Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/todo/network.md). Before the clean-up, as it needs the original to compare with. |
 
 **Phase 3: a modern program**
