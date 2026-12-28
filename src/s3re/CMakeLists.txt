@@ -1088,8 +1088,9 @@ if(S3RE_PORTABLE)
         add_executable(portable_sound_check ../platform/sound_check.cpp host/sound_mixer.cpp)
         # The messages of Windows' DirectPlay (tools/check_directplay_messages.py).
         add_executable(portable_directplay_check ../platform/directplay_messages_check.cpp host/directplay_messages.cpp)
+        add_executable(portable_directplay_packets ../platform/directplay_packets.cpp host/directplay_messages.cpp)
         foreach(check portable_files_check portable_system_check portable_sockets_check portable_sound_check
-                portable_directplay_check)
+                portable_directplay_check portable_directplay_packets)
             target_include_directories(${check} BEFORE PRIVATE ../portable)
             target_include_directories(${check} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
             target_compile_options(${check} PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h
@@ -1157,6 +1158,9 @@ if(S3RE_PORTABLE)
     # The messages of Windows' DirectPlay (tools/check_directplay_messages.py).
     add_executable(portable_directplay_check ../platform/directplay_messages_check.cpp host/directplay_messages.cpp)
     target_include_directories(portable_directplay_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    # Recorded packets shown (tools/directplay_packets.py).
+    add_executable(portable_directplay_packets ../platform/directplay_packets.cpp host/directplay_messages.cpp)
+    target_include_directories(portable_directplay_packets PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     # What Winsock's functions answer, for other systems (platform/sockets_check.cpp).
     add_executable(portable_sockets_check ../platform/sockets_check.cpp)
     target_include_directories(portable_sockets_check PRIVATE ..)
