@@ -99,10 +99,10 @@ using PrepareDrawDataFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* e
 
 // Purpose: The game options' value at +0x74, a player's setting the panel
 // drawing needs (the code of GameSettings::StartGoods 0x412300).
-std::uint32_t __fastcall GameConfig_Dword74(const GameConfig* self, void*) {
-    return self->dwords74[0];
+std::uint32_t __fastcall GameConfig_FogSpeed(const GameConfig* self, void*) {
+    return self->fog_speed;
 }
-S3RE_FOLDED(0x00412300, GameSettings_StartGoods, GameConfig_Dword74);
+S3RE_FOLDED(0x00412300, GameSettings_StartGoods, GameConfig_FogSpeed);
 
 namespace prepare_draw_data {
 
@@ -209,7 +209,7 @@ struct Frame {
     CLogicThread* thread;
     CGameData* world;
     DrawDataView* draw;
-    std::uint32_t config74;
+    std::uint32_t fogSpeed;
     std::int32_t view_x;          // the world's camera (read at 0x51f1c0)
     std::int32_t view_y;
     std::int32_t visible_columns;
@@ -677,8 +677,8 @@ void StorehouseValues(const Frame& f) {
     if (world->offsets[0].distance > 5) {
         // Quirk: x and y are uninitialized locals sharing the stack slot of
         // GameConfig +0x74.
-        x = static_cast<std::int32_t>(f.config74);
-        y = static_cast<std::int32_t>(f.config74);
+        x = static_cast<std::int32_t>(f.fogSpeed);
+        y = static_cast<std::int32_t>(f.fogSpeed);
     } else {
         for (std::uint32_t k = 0;; ++k) {
             y = Add(world->offsets[k].dy, b.y);
@@ -1339,7 +1339,7 @@ void MarkBuildingSite(const Frame& f, std::int32_t x, std::int32_t y) {
     tile.search_mark = world->search_generation;
     const std::uint8_t placed = tile.overlay_value;
     const std::int32_t limit = Add(static_cast<std::int32_t>(world->map_size), -6);
-    if (placed == 0 || x <= 5 || x >= limit || y <= 5 || y >= limit || g_configDword80 == 0) {
+    if (placed == 0 || x <= 5 || x >= limit || y <= 5 || y >= limit || g_buildHelp == 0) {
         return;
     }
     bool best = true;
@@ -1383,7 +1383,7 @@ void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, s
     } else {
         const std::uint32_t mixed = (256 - blend) * level + target * blend;
         light = (mixed * 63 / 7 >> 8) + (flags & 0x40u);
-        if ((f.config74 & (55 - phase)) == 0) {
+        if ((f.fogSpeed & (55 - phase)) == 0) {
             light += kCellRedraw;
         }
     }
@@ -1627,7 +1627,7 @@ std::uint32_t Finish(const Frame& f) {
 // thread asked for a new frame (or when forced).
 void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
     using namespace prepare_draw_data;
-    const std::uint32_t config74 = S3RE_CALL(0x00412300, GameConfig_Dword74)(&g_config.get(), nullptr);
+    const std::uint32_t fogSpeed = S3RE_CALL(0x00412300, GameConfig_FogSpeed)(&g_config.get(), nullptr);
     if (static_cast<std::uint8_t>(force) == 0) {
         const std::uint32_t requested = self->TakeDrawRequest();
         if (requested == 0) {
@@ -1636,7 +1636,7 @@ void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uin
     }
     Frame f{};
     f.thread = self;
-    f.config74 = config74;
+    f.fogSpeed = fogSpeed;
     f.draw = DrawBuffer(self);
     f.world = self->world;
     CGameData* world = f.world;

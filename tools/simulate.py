@@ -58,8 +58,8 @@ SETTINGS = "[HKEY_LOCAL_MACHINE\\SOFTWARE\\BlueByte\\Siedler3\\1.0\\General]\n" 
 
 
 def cache_folders():
-    """This checkout's trace cache and, from a worktree, the main one's."""
-    folders = [trace_cache.CACHE_DIR, os.path.join(build_dirs.main_checkout(), "build", "trace_cache")]
+    """What is kept for good (tools/evidence.py), this checkout's trace cache and, from a worktree, the main one's."""
+    folders = [trace_cache.KEPT_DIR, trace_cache.CACHE_DIR, os.path.join(build_dirs.main_checkout(), "build", "trace_cache")]
     return [f for i, f in enumerate(folders) if os.path.isdir(f) and os.path.normpath(f) not in
             [os.path.normpath(g) for g in folders[:i]]]
 

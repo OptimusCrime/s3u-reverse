@@ -72,6 +72,12 @@ addition: the server's FTP log (role ftp), the "ftp-redirect:" and
 "lobby-patch:" lines of s3re.log, and the files that arrived in
 ftp-<mode> (names and bytes; each must equal the file the server served).
 
+--portable PROGRAM: our side is the portable program (docs/portable_plan.md), which downloads with its own FTP client
+(src/portable/system/download_library.cpp) and gets the game's folder as links (game_links), so that the downloads stay
+out of the real one. Of the FTP log only the files asked for and sent are compared (Windows' client opens the
+second connection the other way round), and with --patch only our side runs: its registration goes into
+a settings file of the run's own.
+
 Each run opens the game window for about N seconds (default 75); don't
 touch mouse or keyboard. Default output folder:
 build/x86/bin/<build>/lobby-check/. Details: docs/tools/runtime_checks.md
@@ -189,6 +195,40 @@ def take_chatlog(before, out, mode):
     return [TIME_STAMP.sub("<time>", line) for line in added.decode("latin-1").splitlines()]
 
 
+def game_links():
+    """A folder with links to everything in the game's folder (build/game-links): what the
+    program adds there is not in the real one. Never deleted as a whole: the links are the real files."""
+    real, links = os.path.join(ROOT, "Settlers3Ultimate"), os.path.join(ROOT, "build", "game-links")
+    os.makedirs(links, exist_ok=True)
+    for name in os.listdir(real):
+        source, target = os.path.join(real, name), os.path.join(links, name)
+        if os.path.exists(target) or name.endswith(".lock"):
+            continue
+        if sys.platform != "win32":
+            os.symlink(source, target)
+        elif os.path.isdir(source):
+            import _winapi
+            _winapi.CreateJunction(source, target)
+        else:
+            os.link(source, target)
+    for name in ("Banner", "Patches"):  # (made by an earlier run; the real folder has none)
+        folder = os.path.join(links, name)
+        if os.path.isdir(folder) and not os.path.exists(os.path.join(real, name)):
+            shutil.rmtree(folder)
+    return links
+
+
+def files_only(lines):
+    """An FTP log's lines about the files themselves."""
+    return [line for line in lines if re.search(r"(<-|--) RETR ", line)]
+
+
+def last_answer(line):
+    """A dump line with only the server's last answer of a failed download: Windows' client also
+    keeps the good ones before it."""
+    return re.sub(r'(status ").*?((?:[45]\d\d [^\\"]*)(?:\\x0d\\x0a)?")', r"\1\2", line)
+
+
 def ftp_files(folder):
     """{relative path: sha256} of the files below folder."""
     files = {}
@@ -268,10 +308,26 @@ def run_mode(mode, args, out, index_port, lobby_port):
         if args.patch:
             launcher.append("--lobby-patch")
         print(f"check_lobby: {mode}: {' '.join(launcher[1:])}", flush=True)
+        environment = dict(os.environ)
+        if mode == "ours" and args.portable:
+            bindir = os.path.dirname(args.portable)
+            links = game_links()
+            k = launcher.index("--ftp-dir") if args.ftp else 0
+            if args.ftp:
+                del launcher[k:k + 2]
+            launcher = [sys.executable, os.path.join(ROOT, "tools", "portable_launcher.py"), "--program", args.portable,
+                        "--game-dir", links] + launcher[1:]
+            environment["S3RE_SETTINGS"] = os.path.join(out, "settings.txt")
+            if os.path.exists(environment["S3RE_SETTINGS"]):
+                os.remove(environment["S3RE_SETTINGS"])
         before = chatlog_size()
         registry_before = registry_snapshot()
         try:
-            result = subprocess.run(launcher, timeout=args.seconds + 240)
+            result = subprocess.run(launcher, timeout=args.seconds + 240, env=environment)
+            if mode == "ours" and args.portable:
+                for name in ("Banner", "Patches"):
+                    if os.path.isdir(os.path.join(links, name)):
+                        shutil.copytree(os.path.join(links, name), os.path.join(ftp_dir, name))
         finally:
             chatlog = take_chatlog(before, out, mode)
         registry_after = registry_snapshot()
@@ -348,7 +404,7 @@ def check_dll_log(mode, out, args):
     # original and ours (seen 2026-12-11, cause not analysed), so the box is
     # the end point.
     want = ("lobby-patch: message box 2 in menu state 6 (one button): 'Windows error #80070005" if args.patch
-            else "lobby-host: the New Game click returned" if args.host_game
+            and not args.portable else "download: " if args.patch else "lobby-host: the New Game click returned" if args.host_game
             else "lobby-chat: sent" if args.chat else "lobby-logon: menu state 7")
     problems = [] if want in text else [f"{mode}: s3re.log has no '{want}'"]
     if args.script and "lobby-script: done" not in text:
@@ -443,6 +499,7 @@ def main():
     parser.add_argument("--all-banners", action="store_true",
                         help="--banner for every picture of tools/lobby_server/testdata/make_banners.py, "
                              "then one the server does not have")
+    parser.add_argument("--portable", metavar="PROGRAM", help="our side is this portable program")
     parser.add_argument("--patch", action="append", default=[],
                         help="a file below --ftp-root offered as a patch download (repeatable, one folder)")
     parser.add_argument("--ftp-root", default=os.path.join(SERVER_DIR, "testdata", "ftp"),
@@ -459,8 +516,13 @@ def main():
     parser.add_argument("--screen-dump", action="store_true",
                         help="FTP runs: also write the banner surface as BMP files (screens-<mode>/)")
     args = parser.parse_args()
-    if args.host:
+    args.out = args.out and os.path.abspath(args.out)
+    if args.host or args.portable:
         args.no_record = True
+    if args.portable:
+        args.portable = os.path.abspath(args.portable)
+        if args.patch:
+            args.only = "ours"
     if args.logon_plan:
         args.registry_guard = True
     if args.all_banners:
@@ -528,6 +590,11 @@ def main():
     if len(modes) == 2:
         for role in ("index", "lobby", "peer", "ftp", "dumps", "chatlog", "files", "registry"):
             a, b = results["original"][role], results["ours"][role]
+            if args.portable and role == "ftp":
+                a, b = files_only(a), files_only(b)
+            if args.portable and role == "dumps":
+                a = [line for line in a if not line.startswith(("ftp-redirect", "registry-guard"))]
+                a, b = [last_answer(line) for line in a], [last_answer(line) for line in b]
             if a == b:
                 print(f"check_lobby: {role}: identical ({len(a)} lines)")
             else:

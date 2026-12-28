@@ -1,7 +1,7 @@
 # In-game pictures for tools/check_screens.py: every tab and page of the side panel.
 # (640x480; X,Y are screen pixels. The mouse leaves the panel in the tick of each click, so
 # that no tooltip shows: when one appears depends on the real time, and the original
-# can crash on its first one, docs/todo/known-differences.md. The first button
+# can crash on its first one, docs/known_differences.md. The first button
 # of the bottom row, save / load, is never pressed.)
 # Written for a new game on Map\MULTI\384-2-Lakes.map. Ticks are relative.
 +12 move map:0,60

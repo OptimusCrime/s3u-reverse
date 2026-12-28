@@ -10,6 +10,7 @@
 
 namespace s3re::game {
 
+std::uint32_t __fastcall GameConfig_BuildHelp(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Byte15A(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Byte24(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Byte39(const s3re::game::GameConfig* self, void* edx);
@@ -25,14 +26,11 @@ std::uint32_t __fastcall GameConfig_Byte6C(const s3re::game::GameConfig* self, v
 std::uint32_t __fastcall GameConfig_CampaignMissionCD(s3re::game::GameConfig* self, void* edx, std::int32_t mission);
 void __fastcall GameConfig_CheckWinsock(s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_ClearStartMap(s3re::game::GameConfig* self, void* edx);
+std::uint32_t __fastcall GameConfig_ColorBits(const s3re::game::GameConfig* self, void* edx);
 s3re::game::GameConfig* __fastcall GameConfig_Construct(s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_Destruct(s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_DetectDirectX(s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Dword28(const s3re::game::GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_Dword78(const s3re::game::GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_Dword7C(const s3re::game::GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_Dword80(const s3re::game::GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_Dword94(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_FindCD(s3re::game::GameConfig* self, void* edx, std::int32_t* which);
 std::uint32_t __fastcall GameConfig_FindCDByValue(s3re::game::GameConfig* self, void* edx, std::int32_t which);
 s3re::msvc6::String* __fastcall GameConfig_FontName(const s3re::game::GameConfig* self, void* edx, s3re::msvc6::String* out);
@@ -53,6 +51,8 @@ const s3re::watcom::VectorBase* __fastcall GameConfig_Object3C(const s3re::game:
 void __fastcall GameConfig_ParseCommandLine(s3re::game::GameConfig* self, void* edx, const s3re::msvc6::String* line);
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(const s3re::game::GameConfig* self, void* edx, std::int32_t kind);
 s3re::msvc6::String* __fastcall GameConfig_PathString(const s3re::game::GameConfig* self, void* edx, s3re::msvc6::String* out, std::uint32_t index);
+std::uint32_t __fastcall GameConfig_ScrollMode(const s3re::game::GameConfig* self, void* edx);
+std::uint32_t __fastcall GameConfig_ScrollSpeed(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_SerialCheckDigit(s3re::game::GameConfig* self, void* edx, const char* text);
 s3re::msvc6::String* __fastcall GameConfig_SerialNumber(const s3re::game::GameConfig* self, void* edx, s3re::msvc6::String* out);
 void __fastcall GameConfig_SetByte189(s3re::game::GameConfig* self, void* edx, std::uint32_t value);
@@ -91,6 +91,9 @@ void __fastcall GameConfig_WriteSettings(s3re::game::GameConfig* self, void* edx
 
 namespace s3re::game {
 
+__forceinline std::uint32_t GameConfig::BuildHelp() const {
+    return S3RE_CALL(0x00412330, GameConfig_BuildHelp)(this, nullptr);
+}
 __forceinline std::uint32_t GameConfig::Byte15A() const {
     return S3RE_CALL(0x00414020, GameConfig_Byte15A)(this, nullptr);
 }
@@ -136,6 +139,9 @@ __forceinline void GameConfig::CheckWinsock() {
 __forceinline void GameConfig::ClearStartMap() {
     return S3RE_CALL(0x00413d50, GameConfig_ClearStartMap)(this, nullptr);
 }
+__forceinline std::uint32_t GameConfig::ColorBits() const {
+    return S3RE_CALL(0x00412370, GameConfig_ColorBits)(this, nullptr);
+}
 __forceinline s3re::game::GameConfig* GameConfig::Construct() {
     return S3RE_CALL(0x0040d170, GameConfig_Construct)(this, nullptr);
 }
@@ -147,18 +153,6 @@ __forceinline void GameConfig::DetectDirectX() {
 }
 __forceinline std::uint32_t GameConfig::Dword28() const {
     return S3RE_CALL(0x004120a0, GameConfig_Dword28)(this, nullptr);
-}
-__forceinline std::uint32_t GameConfig::Dword78() const {
-    return S3RE_CALL(0x00412310, GameConfig_Dword78)(this, nullptr);
-}
-__forceinline std::uint32_t GameConfig::Dword7C() const {
-    return S3RE_CALL(0x00412320, GameConfig_Dword7C)(this, nullptr);
-}
-__forceinline std::uint32_t GameConfig::Dword80() const {
-    return S3RE_CALL(0x00412330, GameConfig_Dword80)(this, nullptr);
-}
-__forceinline std::uint32_t GameConfig::Dword94() const {
-    return S3RE_CALL(0x00412370, GameConfig_Dword94)(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     return S3RE_CALL(0x004131d0, GameConfig_FindCD)(this, nullptr, which);
@@ -225,6 +219,12 @@ __forceinline void GameConfig::ReadCampaigns() {
 }
 __forceinline void GameConfig::ReadSerial() {
     return S3RE_CALL(0x0040fb40, s3re::game::config_registry::GameConfig_ReadSerial)(this, nullptr);
+}
+__forceinline std::uint32_t GameConfig::ScrollMode() const {
+    return S3RE_CALL(0x00412310, GameConfig_ScrollMode)(this, nullptr);
+}
+__forceinline std::uint32_t GameConfig::ScrollSpeed() const {
+    return S3RE_CALL(0x00412320, GameConfig_ScrollSpeed)(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
     return S3RE_CALL(0x00411fd0, GameConfig_SerialCheckDigit)(this, nullptr, text);

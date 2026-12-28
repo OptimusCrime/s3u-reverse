@@ -90,13 +90,13 @@ def run_on_map(launcher, bin_dir, game_map, seed, ticks, extra, label):
 # PlaceBuilding (1) bytes 9..10 (type, player), CastSpell (21) bytes 9..11,
 # SetSettlerGroup (3) with one settler and MoveUnits (9) byte 9.
 USED_TAIL = {0x01: (9, 10), 0x03: (9,), 0x09: (9,), 0x15: (9, 10, 11)}
-# Known difference (docs/todo/known-differences.md, AI::SendPrioritizeSite
+# Known difference (docs/known_differences.md, AI::SendPrioritizeSite
 # 0x58e510): PrioritizeSite (0xf5) bytes 6..7 are stack leftovers of the
 # callers' frames, which are ours; seen 00 00 in the original, 0xcc 0xcc
 # (Debug fill) in ours. Reported, not counted as a failure.
 KNOWN_DIFFERENCES = {0xF5: (6, 7)}
 # Messages without a payload whose bytes the original never writes
-# (docs/todo/known-differences.md, "Message and packet bytes the original
+# (docs/known_differences.md, "Message and packet bytes the original
 # never writes"): CLogicThread::Step's RevealMap (0xf1, sent when the
 # Amazons' RevealMap spell runs out; ExecuteCommands reads no byte of it):
 # bytes 4..7 seen as cc fc ea 07 in the original, zeros in ours.

@@ -6,9 +6,12 @@
 //   s3re [the game's arguments]      in the game's folder; S3RE_HOST_IMAGE names
 //                                    another S3.EXE
 //
+//   s3re --settings [Name=value ...]  shows or changes the settings without a menu (settings_command.h)
+//
 // The options are the same environment variables as everywhere (S3RE_LOAD_SAVE,
 // S3RE_SEED, S3RE_EXIT_AFTER_TICKS, ...).
 
+#include "game/globals.h"
 #include "application_start.h"
 #include "host/data_relocation.h"
 #include "host/cd_audio.h"
@@ -21,6 +24,7 @@
 #include "platform/platform.h"
 #include "system/start.h"
 #include "system/texts.h"
+#include "settings_command.h"
 #include "tooling/input_inject.h"
 #include "tooling/trace/determinism.h"
 
@@ -210,6 +214,10 @@ int main(int count, char** arguments) {
     }
     arguments[0] = program.data();
     SetCommandLine(count, arguments);
+    int settingsCode = 0;
+    if (SettingsCommand(count, arguments, &settingsCode)) {
+        return settingsCode;
+    }
     s3re::log::Open(nullptr);
     SetExitHandler(&AtEnd);
     std::set_terminate(&Uncaught);
@@ -237,6 +245,8 @@ int main(int count, char** arguments) {
     if (!s3re::host::RelocateOurData()) {
         return Fail("the game's data does not fit this program");
     }
+    // An update that a lobby server offers is a Windows program for S3.EXE: as with "-nopatch", it is never started.
+    s3re::game::g_optionNoPatch = 1;
     s3re::tooling::InstallInputInjection();
     StartExitTimer();
     if (std::getenv("S3RE_SIMULATE") == nullptr) {

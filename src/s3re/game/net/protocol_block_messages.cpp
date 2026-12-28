@@ -31,7 +31,7 @@
 // whose construction had begun (0x60a630), the local message (0x602190) and
 // the local vector (0x609940); ours does the same with __finally blocks.
 // The two checks' strings leak in ours (as in the other protocol checks,
-// known-differences.md); the original builds them with its inlined string
+// known_differences.md); the original builds them with its inlined string
 // constructors. The test does not generate those two cases (a block ending
 // with 1..3 bytes after its last message; the second check cannot fail,
 // since a message never extends past the block: the constructor's check

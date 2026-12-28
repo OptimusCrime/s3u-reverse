@@ -839,7 +839,7 @@ don't share a `.cpp` file, except as noted:
 - **`dialog->Element()` after Destroy** re-reads the vbtable pointer and
   crashes: keep the element pointer that came in.
 - **Windows exceptions**: our frames skip the base's destructor on an access
-  violation, MSVC 6's don't: `docs/todo/known-differences.md`.
+  violation, MSVC 6's don't: `docs/known_differences.md`.
 - **Abstract classes** (round 2): the hooked constructor does `::new (self)
   XPart`, a `__declspec(novtable)` class overriding the pure slots; X's own
   vtable stays.

@@ -26,7 +26,7 @@
 // with a plain jmp, which is why the hook is S3RE_HOOK_NAKED, without the
 // counting thunk's frame) and the body starts the message from them. The
 // leftovers themselves come from the callers' frames, which differ
-// wherever a caller up the chain is ours (docs/todo/known-differences.md).
+// wherever a caller up the chain is ours (docs/known_differences.md).
 
 #include "common/word_size.h"
 #include "game/ai/ai_layout.h"
@@ -106,7 +106,7 @@ void __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std:
 // priority (its stonecutter sites during a stone emergency).
 // In 64 bits the original's stack leftovers don't exist: the unwritten
 // bytes are 0, what the original's messages held in the games observed
-// (docs/todo/known-differences.md). So the command names player 0 and does
+// (docs/known_differences.md). So the command names player 0 and does
 // nothing for another player's site.
 #if S3RE_64BIT()
 void __fastcall AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {

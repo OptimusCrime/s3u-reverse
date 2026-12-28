@@ -1086,7 +1086,7 @@ if(S3RE_PORTABLE)
         endif()
         # The results of our files, texts and settings, to compare with Windows' (tools/check_portable_system.py).
         set(portable_files ../portable/system/files.cpp ../portable/system/threads.cpp ../portable/system/clock.cpp
-            ../portable/system/program.cpp ../portable/system/languages.cpp ../portable/log.cpp)
+            ../portable/system/program.cpp ../portable/help_pages.cpp ../portable/system/languages.cpp ../portable/log.cpp)
         add_executable(portable_files_check ../platform/files_check.cpp ../portable/system_c.cpp ${portable_files})
         add_executable(portable_system_check ../platform/system_check.cpp ../platform/system_check_run.cpp
             ../portable/system/registry.cpp ../portable/system/installer_settings.cpp ${portable_files})
@@ -1150,7 +1150,7 @@ if(S3RE_PORTABLE)
     target_include_directories(files_check_microsoft PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_executable(portable_files_check ../platform/files_check.cpp ../portable/system_c.cpp
         ../portable/system/files.cpp ../portable/system/threads.cpp ../portable/system/clock.cpp
-        ../portable/system/program.cpp ../portable/system/languages.cpp ../portable/log.cpp
+        ../portable/system/program.cpp ../portable/help_pages.cpp ../portable/system/languages.cpp ../portable/log.cpp
         $<TARGET_OBJECTS:files_check_microsoft>)
     target_include_directories(portable_files_check BEFORE PRIVATE ../portable)
     target_include_directories(portable_files_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
@@ -1179,7 +1179,7 @@ if(S3RE_PORTABLE)
     target_compile_definitions(system_check_windows PRIVATE NOMINMAX S3RE_CHECK_WINDOWS=1 s3re=s3re_windows)
     add_executable(portable_system_check ../platform/system_check.cpp ../platform/system_check_run.cpp
         ../portable/system/languages.cpp ../portable/system/registry.cpp ../portable/system/installer_settings.cpp ../portable/system/files.cpp
-        ../portable/system/threads.cpp ../portable/system/clock.cpp ../portable/system/program.cpp ../portable/log.cpp
+        ../portable/system/threads.cpp ../portable/system/clock.cpp ../portable/system/program.cpp ../portable/help_pages.cpp ../portable/log.cpp
         $<TARGET_OBJECTS:system_check_windows>)
     target_include_directories(portable_system_check BEFORE PRIVATE ../portable)
     target_include_directories(portable_system_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

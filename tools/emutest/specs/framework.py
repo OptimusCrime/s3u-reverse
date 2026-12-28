@@ -468,10 +468,10 @@ SPECS += [
 # -- wip/ui-gdi: GameConfig field accessors (game_config_fields.cpp); `this` is the world. --
 SPECS += [
     Spec("GameConfig_Dword28", 0x004120a0, "thiscall", []),
-    Spec("GameConfig_Dword78", 0x00412310, "thiscall", []),
-    Spec("GameConfig_Dword7C", 0x00412320, "thiscall", []),
-    Spec("GameConfig_Dword80", 0x00412330, "thiscall", []),
-    Spec("GameConfig_Dword94", 0x00412370, "thiscall", []),
+    Spec("GameConfig_ScrollMode", 0x00412310, "thiscall", []),
+    Spec("GameConfig_ScrollSpeed", 0x00412320, "thiscall", []),
+    Spec("GameConfig_BuildHelp", 0x00412330, "thiscall", []),
+    Spec("GameConfig_ColorBits", 0x00412370, "thiscall", []),
     Spec("GetMemberDword84", 0x00412340, "thiscall", []),
     Spec("GetMemberDword8C", 0x00412350, "thiscall", []),
     Spec("GetMemberDword90", 0x00412360, "thiscall", []),
@@ -4411,7 +4411,7 @@ SPECS += [
 # an index, mostly within 0..length. resize 0x429a00, insertAt 0x428d10,
 # HasMissionCD and SetCampaignId run. The original's value types (ebp-0x48 /
 # ebp-0x4c) are uninitialized locals: a missing value leaves stack garbage
-# there, which ours replaces by 0 (known-differences.md), so the spec zeroes
+# there, which ours replaces by 0 (known_differences.md), so the spec zeroes
 # those two stack slots before each case (the original's frame: entry ESP
 # 0x2feffc, EBP 0x2feff8).
 RC_TYPE_SLOTS = (0x2FEFB0, 0x2FEFAC)

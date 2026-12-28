@@ -17,7 +17,7 @@
 // destroys a result whose construction had begun (0x5de2d0) and the local
 // (0x457a10); ours does the same in a __finally block. The failed check's
 // two strings leak in ours (as in the other protocol checks,
-// known-differences.md); the test does not generate that case.
+// known_differences.md); the test does not generate that case.
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"

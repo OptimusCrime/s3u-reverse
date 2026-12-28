@@ -55,7 +55,11 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_dirs  # noqa: E402
+
 CACHE_DIR = os.path.join(ROOT, "build", "trace_cache")
+KEPT_DIR = os.path.join(build_dirs.main_checkout(), "evidence", "traces")  # tools/evidence.py
 
 _sha_cache = {}
 _content_cache = {}
@@ -96,8 +100,12 @@ def sha256(path):
 
 
 def dll_versions(bin_dir):
-    """(trace format version, original-mode tooling version) from s3re.dll."""
-    data = open(os.path.join(bin_dir, "s3re.dll"), "rb").read()
+    """(trace format version, original-mode tooling version) from s3re.dll, or from the sources
+    where that build doesn't exist (any more)."""
+    if not os.path.exists(os.path.join(bin_dir, "s3re.dll")):
+        return source_versions()
+    with open(os.path.join(bin_dir, "s3re.dll"), "rb") as f:
+        data = f.read()
     trace = re.search(rb"s3re determinism trace v(\d+)", data)
     tooling = re.search(rb"s3re original-mode tooling version (\d+)", data)
     return (int(trace.group(1)) if trace else None,
@@ -168,16 +176,17 @@ def lookup(key, ticks):
     `ticks` ticks, or None."""
     if None in (key["trace_version"], key["tooling_version"]):
         return None
-    stem = os.path.join(CACHE_DIR, _key_hash(key))
-    try:
-        entry = json.load(open(stem + ".json", encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if entry.get("key") != key or entry.get("ticks", 0) < ticks or \
-            not os.path.exists(stem + ".tsv"):
-        return None
-    entry["trace"] = stem + ".tsv"
-    return entry
+    for folder in (KEPT_DIR, CACHE_DIR):
+        stem = os.path.join(folder, _key_hash(key))
+        try:
+            with open(stem + ".json", encoding="utf-8") as f:
+                entry = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if entry.get("key") == key and entry.get("ticks", 0) >= ticks and os.path.exists(stem + ".tsv"):
+            entry["trace"] = stem + ".tsv"
+            return entry
+    return None
 
 
 def store(key, ticks, trace, log_text):

@@ -38,7 +38,7 @@
 //     CStaticText::SetText 0x41c810 with a string by value, a copy of the
 //     text or empty when there is none).
 //
-// Difference from the original (docs/todo/known-differences.md): the
+// Difference from the original (docs/known_differences.md): the
 // label's allocator byte is the low byte of a stack address, as the SetText
 // argument's (never read; ours 0).
 //

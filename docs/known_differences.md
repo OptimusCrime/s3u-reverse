@@ -1,88 +1,24 @@
-# Known differences and postponed work
+# Known differences from the original
 
-Part of the backlog (index: `TODO.md`). Each item: what, why, and
-where to start. Remove an item when it is done (mention it in the
-LOGBOOK session entry).
+Reference (until 2026-12-28 part of the backlog): where our code knowingly does something else than S3.EXE, and why
+that is accepted. None of it changes a game that runs normally: they are bytes nobody reads, the order of clean-up while
+the program ends with an error, and bugs of the original that valid data never reaches. What is still open is in
+`docs/todo/`.
 
-Accepted differences are grouped below by the decided rule they fall
-under (`docs/reimplementation_notes.md`); the details are at each
-function (comment, inventory notes). New ones: add the function to the
-matching group in one line instead of a paragraph of its own, unless it
-needs a decision.
+They are grouped by the decided rule they fall under (`docs/reimplementation_notes.md`); the details are at each
+function (comment, inventory notes). A new one: add the function to the matching group in one line.
+Much of it speaks of the 32-bit build, where our functions are compared one by one with the original's. The 64-bit builds
+unwind with standard C++ (`docs/portable_plan.md`), and with the clean-up (`docs/cleanup_plan.md`) the groups about
+allocator bytes and leftover registers disappear.
 
-## Known differences to clean up
+## Differences with a reason of their own
 
-- **One startup hang in host mode (seen once, 2026-12-19, 0a1365f3):** in
-  `allchkm.sh`'s `saveduring` check our direct build (`--host`, loading
-  `slot 1.sav` copy) stopped after the CD-music MCI open (`mci: device 257
-  message 0x80d`) and was killed by the launcher's timeout; the rerun
-  passed (8 s per run). Not seen before. If it comes back, keep the
-  s3re.log of the hung run and attach a debugger before the timeout.
-
-- **One crash at game launch in host mode (seen once, 2026-12-20, 43484f69):**
-  menu script `input-single-player`, our direct build exited with
-  0xC0000409 (fast fail / stack-cookie) right after the game-setup screen,
-  before game-launch; all screens until then equal to the original's. The
-  rerun passed. Its s3re.log was overwritten by the next check: next time
-  keep it (and a crash dump). With the startup hang above, two one-off
-  host-mode failures in two days: watch for a pattern.
-
-- **Lobby patch check's time limit (2026-12-21, f10cd278):** after the
-  registry error box (the patch key refused by `--ftp-dir`) the game waits
-  3 to 51 s before "Survived" and the logon dialog, in the original and in
-  ours alike; with check_lobby's default 75 s first the original, then ours
-  missed the last step (every other log identical). `build/allchkm.sh` now
-  runs it with `--seconds 120` (passed). What the game waits for there
-  (a thread join with a timeout?) is not looked at; if the patch check
-  fails again at that step, look there before suspecting the code.
-
-- **One lobby-script stall in host mode (seen once, 2026-12-20, 705a2a04):**
-  `allchkm.sh`'s lobby feature check, our direct build stopped at the
-  script's `/s3re invite` step (no 'lobby-script: done'; the server logs end
-  there, the peer bot's private chat never opened), on an idle machine; the
-  original finished. Two reruns alone passed. Same step as the heap bug
-  of 1dbf1136 (fixed by `msvc6/host_crt_heap.cpp`), which failed twice in
-  a row. The log was overwritten; `build/allchkm.sh` now keeps every check's
-  s3re.log as `build/all-<name>.log`. Third one-off host-mode failure in
-  two days.
-
-- **EH audit (2026-12-10):** its two missing catches are done
-  (std::wstring::_Copy 0x4289e0, WString_CopyOutOfMemory_*;
-  CGameThread::CGameThread 0x5b5f60 with its unwind states,
-  GameThreadConstructorThrows_*). The audit's method (S3.EXE's FuncInfo try maps against our
-  replacements; 104 functions with try blocks, 148 catches) and table:
-  the session 69 LOGBOOK entry. Note: an emulator spec's exempted
-  blocks often are catch handlers, so an exemption is no proof; the
-  CloseSession bug hid that way.
-
-- **AI::SendPrioritizeSite 0x58e510 (round 13, ai_prioritize_site.cpp;
-  can change the simulation):** the PrioritizeSite message's bytes 3, 6
-  and 7 are never written by the original, and the handler
-  (ExecuteCommands 0x53a608) reads byte 6 as the player: the command does
-  nothing unless it equals the site's owner. Ours reads the same eight
-  bytes (entry ESP - 0xfc, naked thunk), so it matches the original given
-  the same stack. Static analysis (b1-part5): with the only caller
-  COMP_EmergencyPowersActStone 0x573560 entered at E, byte 6 is E - 0x11a;
-  none of the code that runs between T_ECONOMY_AGENT::
-  UpdateMaterialShortages 0x56aa60 and the send writes there (HasBasicEconomy
-  0x5720b0, GetBuilding 0x58e170 and BuildingArea 0x599610 have no frame;
-  SendSetBuildingWorking 0x58eac0's message covers E - 0x124..E - 0x11d and
-  leaves E - 0x11a unwritten; COMP_EmergencyPowersActWood 0x573670 sends the
-  same way). So the byte is a leftover of whatever deeper call ran earlier
-  in the logic step (or an earlier step), in frames that are ours now:
-  not reproducible by mirroring a few frames. Next step: observe the byte
-  in an original game (a stone emergency with a stonecutter site, never
-  reached in the recorded whole-game checks: 0x58e510 has 0 calls) and,
-  if it is stable (e.g. always some other player number), reproduce that
-  value. Until then a computer player's site prioritization may work in
-  ours where it doesn't in the original, or the other way round.
-  **Observed (2026-12-11, tools/check_spells.py):** in four runs of the
-  original (random map 384, seed 1234, the Asian computer player 1, its
-  stone emergency at step 458) the message was `21 f5 08 00 00 05 00 00`:
-  bytes 3, 6 and 7 were 0, so byte 6 named player 0 and the command did
-  nothing for player 1's site. Ours (Debug) sent 0xcc 0xcc there (also a
-  no-op; the traces stayed identical). One game only: not yet enough to
-  call the 0 stable.
+- **AI::SendPrioritizeSite 0x58e510 (`ai_prioritize_site.cpp`; the only one that could change a game):** a computer
+  player in need of stone asks for priority for its stonecutters' sites with a message of which the original never writes bytes 3,
+  6 and 7; the receiver (ExecuteCommands 0x53a608) takes byte 6 for the player and does nothing unless that is the site's owner. In
+  the original it is a leftover of an earlier call on the stack. Observed 2026-12-11 (`tools/check_spells.py`, four
+  runs, player 1's emergency): 0, so nothing happened. The 64-bit builds always send 0; the 32-bit build sends what lies there.
+  Should another value be common in some situation of the original, the site would get priority there and not in ours.
 
 - **CLogicThread::Step 0x53db30 in the game's own F12 fast-forward
   (wip/logic-r8, logic_step.cpp):** at the step where the countdown reaches
@@ -94,25 +30,8 @@ needs a decision.
   unless such a call reused the slot. Single player only (F12 is refused in
   multiplayer).
 
-- **Game functions still original:** none of the net thread's (CNetThread::
-  OnStart 0x46a710 is verified since t6; its EH
-  states 2/3 around Net_LinkInit call a folded empty function, DebugLog
-  0x428720, for the link while unwinding: ours skips that call). (The lobby members of CLogicThread and PlayEventsFromFile
-  0x46b080 are verified since b2-part2.) CNetBounceThread::Step: see the
-  "net" item below.
-
-- **Win32::CThread::Execute 0x60e2d0 (u1): no difference.** Kept original
-  until u1 (s5's reasoning: typed MSVC 6.0 catches of the game's own
-  exceptions); now replaced without imitating the catches: ours mirrors
-  the original's frame and hands its own copy of the funcinfo (the same
-  five clauses, type descriptors, catch-object offsets and unwind map, our
-  catch blocks) to the game's __CxxFrameHandler 0x61ec26, as the
-  compiler's stub 0x6527aa does. So type matching, rethrows, the SE
-  translator, catch (...) of Windows exceptions (breakpoints excepted),
-  unwinding order and thrown-object lifetimes are the original runtime's.
-  The frame handler is listed in s3re.dll's SafeSEH table through MASM's
-  .SAFESEH (win32_thread_execute_safeseh.asm). The allocator byte of the
-  static copy's message is read from the same never-written frame byte.
+- **Updates from a lobby server (portable program, 2026-12-28):** an update is a Windows program that changes S3.EXE. The original starts it
+  at its next start; our program downloads it as the original does, but never starts it (as with the original's `-nopatch`).
 
 - **ProtectCD_RunEmbeddedCheck 0x5b2f70 (s5):** when GetVersionExA fails
   (never with the correct size) the original reads the platform id from
@@ -126,8 +45,8 @@ needs a decision.
   error report), the original's EH frames destroy the locals and members
   built so far; these replacements have no unwinding, so the blocks leak
   and, for constructors, the half-built object is not destroyed. Harmless
-  today (the game ends or the lobby drops the connection), but to do for
-  the standalone build, with the pattern of the fixed ones (a `__finally`
+  (the game ends or the lobby drops the connection); if one is ever to be
+  done, then with the pattern of the fixed ones (a `__finally`
   per EH state, in the original's order; `framework::ThrowWithMessage` /
   `ConstructThrownObject` in game/framework/exception_strings.h,
   `protocol::CheckFailed`, the scene kit's heap log to compare frees):
@@ -463,151 +382,8 @@ needs a decision.
   constant texts are left out (CMainMenu, CFTPThread::Main,
   CCampaignDialog).
 
-- **Test-side gaps (the evidence backlog has the rest):** the
-  CConnectionDialog constructor 0x47bf20's test doesn't combine a failed
-  allocation with a stub throwing during that unwind (terminate());
-  OpenSelectedMap 0x483760's test fails only the vectors' blocks;
-  CUDPSession::Receive 0x5ee5d0's SOCKET_ERROR case is not tested;
-  ReceivedOpenConnection 0x605e90 and the r19-part7 protocol leftovers
-  (GetMessages, HoldBackMessagesFrom, SendMessage, OnOpenConnection,
-  ReceivedAcknowledge) have no emulator specs; the lobby_frames.h tests
-  never throw from a stub while the function's own exception unwinds.
 
-## Libraries and the standalone build
-- **C runtime functions the game code calls, and which behaviour must be
-  copied exactly (session 51).** In hook mode the game's statically
-  linked MSVC 6.0 CRT keeps running; the standalone build will use
-  today's CRT, which differs in details. List every CRT function
-  (category `crt`, ~0x61e4ef onwards) called from game code, first the
-  simulation range 0x4c0000..0x560000 (`python tools/asm_tools.py
-  callers ADDR`, or a script over build/s3.asm), and mark for each
-  whether its exact behaviour matters: `_ftol` 0x61fe98 (truncation),
-  `qsort` (order of equal elements), `sprintf` formatting, `rand`/`srand`
-  (the simulation uses CGameData::Random instead?), string/memory
-  functions (no difference). The result becomes a short list in `re/` of
-  CRT behaviour our code must reproduce.
-- **PaintLib's identification** (category `thirdparty`): zlib 1.1.3 and
-  libpng 1.0.2 are proven against their published sources (b1-part5,
-  re/picture_code.md); PaintLib rests on its RTTI names and strings. Low
-  value: only the online lobby's banner uses it. Open Watcom's container
-  sources may be read as a reference for the `WC*` classes, but not
-  copied (its licence is not GPLv3-compatible); our layout-compatible
-  versions stay in `src/s3re/watcom/`.
-- **Extract S3.EXE's data into a separate file instead of reading S3.EXE
-  (user request, 2026-12-08).** The standalone build (and macOS) must not
-  need `S3.EXE` at runtime. The data our code reads at fixed addresses
-  (the `GameGlobal` declarations in `game/globals.h`, `tables.h`,
-  `texts.h`, `vtables.h`, recorded in `re/globals.csv`; ~1.6 MB of
-  `.data`/`.rdata` in total, but only what we use is needed) is part of
-  Blue Byte's copyrighted program like its code and assets, so it is not
-  committed or compiled into our executable (ground rule, the repo may go
-  public). Instead: a one-time import step, run on the user's own install
-  (a tool or the game's first start), that checks the SHA-256 of `S3.EXE`,
-  copies the needed ranges into a versioned data file (e.g.
-  `s3data.bin`, gitignored, next to the game data), and our code loads
-  that file. Start with a script that turns `re/globals.csv` into the list
-  of ranges, then switch `GameGlobal` from a fixed address to an offset
-  into the loaded block. Facts we already name in code (enum values,
-  constants, single numbers we understood) stay in the source as they are.
-  Fits the standalone-build plan (LOGBOOK, "Where to pick up").
-
-## Postponed by decision
-- **The "net" group after wip/net-r14** (`python tools/round_groups.py
-  net`: Dirk/Net.cpp, MenuNetThread.cpp, nethelp.cpp; 99 of 166 left):
-  the threads' OnStart / Main / vf09 (the lockstep loops of CNetThread
-  and CNetBounceThread), the event play/record code (0x46b080, 0x46b270,
-  0x46ada0), the combined step 0x46dc60, CNetSession's DirectPlay setup
-  (0x4700e0 GetConnectionSettings + flags, 0x471510 session flags),
-  Menus::CNetThread's session and FTP handling, the running-session vector
-  (0x463510 bare resize and 0x463dd0 copy: 0x60-byte elements with inlined
-  MSVC 6 strings), Dirk::CPlayer's wstring members (0x49f620,
-  0x49f750) and SendSetup 0x49fdf0. Small and medium ones first.
-
-## Standalone stage 3, step 1 (calls): leftovers (rounds d and e, 2026-12-12/14)
-
-The round converted 8,724 calls by address to `S3RE_CALL` /
-`S3RE_CALL_AS` (game/call.h). Left, from the agents' reports:
-- **Untyped sites:** about 1,100 `S3RE_CALL_AS` sites keep the old
-  hand-written type, and about 2,700 helper sites (`Call(k, ...)`,
-  `CallThis`, `CallAddress(S3RE_CALL(...))`, ...) take their type from the
-  helper. Correct (same ABI as before), but not checked against our
-  function's type. Make them typed where the replacement's signature
-  allows it (careful: a change of signedness or width changes behaviour,
-  e.g. `rand() % 8` became unsigned in d5 and the emulator caught it).
-- **Round e (2026-12-14, three agents by folder)** converted 485 of the
-  494 calls by address left after round d (9,229 S3RE_CALL sites);
-  types moved out of anonymous namespaces into headers (TimerFields:
-  framework/win32_timer.h; ui::Message: ui/ui_message.h; the ui control
-  field structs: ui/ui_control_fields.h; DisplayOptions; LogicRecord24;
-  CrtTm; NetThreadBase and the net message structs; GroupRecord;
-  SlotInfo; ...). Byte-returning callees keep `static_cast<uint8>` /
-  `& 0xff` where callers read AL; NewGame and ReadSettings name the real
-  replacement (the tooling hooks stay in the injected build). **Left
-  (8; CButton_OnMouseLeave converted in step 2, 2026-12-14):**
-  - on purpose (tests that run the original): `directx_gamebase_tests`
-    RunOriginalMain, `host_crt_eh` 0x62a9c1, `zlib_inflate_tests`
-    StartStream (and inflate, not counted);
-  - callers that return the callee's EAX while our replacement is void:
-    lobby_player_records.cpp `CallTidy` (`String_Tidy`) and
-    `~CLobbyClientError` (`Win32_CObject_Destroy`);
-  - `WaitFor` 0x463100 in menu_net_thread_step.cpp and
-    net_thread_step.cpp: only the `--fast` tooling hook is registered
-    there (tooling/fast.cpp); name a game replacement first;
-  - console_enter_state.cpp: the CLobbyClient constructor takes
-    `ClientArgs` by value, anonymous in net/lobby_client_construct.cpp;
-- **Step 2 (compiler stubs), 2026-12-14:** callees named (static
-  initializer stubs, deleting destructors, thunks; docs/standalone_plan.md).
-  Left for later: the import thunks (S3.EXE's import table, step 4), the
-  C initializer/terminator tables the host still reads from S3.EXE's data,
-  the anonymous five-word `Message` views outside game/ui (net files have
-  their own `Message`s of other shapes), real static objects and virtual
-  destructors instead of the stubs (after steps 3 and 4).
-- **Step 3 (vtables), mechanical part, 2026-12-14:** our copies of the
-  586 RTTI vtables (docs/standalone_plan.md). Left for later: the
-  vtables `game/vtables.h` doesn't name (our code never stores them; an
-  object that has one, e.g. from S3.EXE's initial data, still works in
-  the host, whose code range jumps from each slot address to its hook;
-  `tools/standalone_deps.py` lists what is left), the
-  vbtables, throw infos and type descriptors (data: steps 4-5), the
-  RTTI locator in slot -1 (S3.EXE's data until step 5), real C++
-  classes with virtual functions instead of the tables.
-- **Step 4 (globals), first part, 2026-12-14:** variables in our copy of
-  .data (docs/standalone_plan.md). Left: (1) poison the original copies
-  of the moved variables in the host (direct build) to catch any reader
-  of the old address, e.g. pointers in S3.EXE's initial data that point
-  at variables; (2) `standalone_deps.py` counts texts in .data (texts.h)
-  and GameGlobal objects kept in our data as "global" references: make
-  it tell them apart; (3) real C++ variables (per variable, typed)
-  instead of offsets into one copy of the section.
-- **Step 5 (constant tables and texts), parts 1 and 2, 2026-12-14:** our
-  copy of .rdata, texts and tables mapped; the pointers inside both
-  copies relocated (tools/data_pointers.py, host/data_relocation.cpp);
-  since 2026-12-15 (step 6) S3.EXE's address range is not used at all
-  (docs/standalone_plan.md). Left:
-  - 8 code pointers keep S3.EXE's address (C runtime startup functions
-    we don't provide; the host skips them);
-  - pointers into the middle of functions (the exception tables' catch
-    blocks, about 12,000 words) are not relocated: dead code;
-  - win32_thread_execute.cpp's `kHandlers` (catch table with type
-    descriptors) is no longer `constinit` and gets a dynamic initializer
-    in the direct build (runs at DLL load, before any game code).
-- **Step 6 (no image range), 2026-12-15.** Left:
-  - about 50 files whose tests are mixed with the code or unmarked are
-    not wrapped in `#if S3RE_WITH_TESTS` (they compile in the direct
-    build, unused): wrap them when a file is touched, or split the tests
-    into `*_tests.cpp`;
-  - not run on the direct build without the image yet: lobby
-    games, the fault and focus-loss checks (`check_scripted.py --host`).
-
-- **Real classes and Windows exceptions (found 2026-12-22, s5/roots).** MSVC
-  6's frames destroy bases and members on every exception that unwinds
-  through them, access violations included; our `/EHsc` code only on C++
-  exceptions. So where a converted constructor or destructor calls something
-  that faults, the base part isn't destroyed. It only matters after a fault
-  that is caught or compared (the game's threads translate faults to
-  CStructuredException, 0x610380, so they can be caught). Fixed by hand
-  (`msvc6::DestroyingBaseOnFault`) in ~CGameRemotePlayer and
-  ~CGameNetSession; the other real classes (about 50 destructors outside
-  headers) were not checked. To try first: building `src/s3re` with `/EHa`,
-  which would cover all of them at once (measure code size and speed, run
-  the full suites; check what the translator then does in our frames).
+- **Windows' exceptions through our real classes** (found 2026-12-22): MSVC 6's frames destroy bases and members on every exception
+  that passes, access violations included; ours only on C++ exceptions. It matters only after a fault that is caught
+  (the threads of the 32-bit build turn faults into CStructuredException, 0x610380). Done by hand
+  (`msvc6::DestroyingBaseOnFault`) in ~CGameRemotePlayer and ~CGameNetSession; about 50 others were not checked.

@@ -1,4 +1,4 @@
-# Stage 4: what the remaining items are (cast patterns)
+# Stage 4: what the remaining items were (cast patterns; done 2026-12-25)
 
 Analysis of 2026-12-19 on ad6a82fc (8210 of 10162 functions clean, 80.8 %),
 made with `python tools/typing/cast_patterns.py` (rerun it; `--show

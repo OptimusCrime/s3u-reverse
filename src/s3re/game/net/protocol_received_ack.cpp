@@ -24,7 +24,7 @@
 // +0xc0, &msgid)) (signed, read twice); then msgid is removed from +0xc0 and
 // +0x20 (0x609c10).
 // The failed check's strings leak in ours (as in the other protocol checks,
-// known-differences.md); the original's unwinding destroys them (FuncInfo
+// known_differences.md); the original's unwinding destroys them (FuncInfo
 // 0x68cf88). The library's empty error-hook call (0x59f200) is left out.
 
 #include "game/call.h"

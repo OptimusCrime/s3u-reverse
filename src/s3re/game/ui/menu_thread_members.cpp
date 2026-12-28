@@ -739,7 +739,7 @@ CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGr
     const GameConfig* const config = &g_config.get();
     width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
     height = static_cast<std::int32_t>(g_config.get().GetDisplayHeight());
-    depth = config->Dword94();
+    depth = config->ColorBits();
     graphics = menuGraphics;
     primary = nullptr;
     back = nullptr;
@@ -905,7 +905,7 @@ constexpr std::uintptr_t kDrawClipped = 0x00415aa0;            // CScreenElement
 
 constexpr std::uintptr_t kConfigByte58 = 0x00412290;           // GameConfig::Byte58 (ours)
 
-constexpr std::uintptr_t kConfigDword94 = 0x00412370;          // GameConfig::Dword94 (ours)
+constexpr std::uintptr_t kConfigDword94 = 0x00412370;          // GameConfig::ColorBits (ours)
 
 constexpr std::uintptr_t kFindCDByValue = 0x004131b0;          // GameConfig::FindCDByValue (ours)
 

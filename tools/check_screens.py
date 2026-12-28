@@ -58,6 +58,7 @@ MINIMAP_SLICES = 3
 MINIMAP = re.compile(r"\] minimap: (\S+) (-?\d+),(-?\d+) (\d+)")
 CACHE = os.path.join("build", "screen_cache")
 WINDOWS = sys.platform == "win32"
+OLDEST_KEPT = 38  # tooling version of the oldest pictures in evidence/
 
 
 RACES = ["roman", "egyptian", "asian", "amazon"]
@@ -101,11 +102,21 @@ def cache_folder(args, bin_dir, number):
     versions = trace_cache.dll_versions(bin_dir) if WINDOWS else trace_cache.source_versions()
     if args.original_version:
         versions = (versions[0], args.original_version)
-    key = [script, args.map, args.save, save, args.seed, args.ticks, versions]
-    if game_options(args):
-        key.append(game_options(args))
-    name = hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()[:20]
-    name = os.path.join(CACHE, name if number == 1 else f"{name}-{number}")
+
+    def name_of(version):
+        key = [script, args.map, args.save, save, args.seed, args.ticks, (versions[0], version)]
+        if game_options(args):
+            key.append(game_options(args))
+        name = hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()[:20]
+        return name if number == 1 else f"{name}-{number}"
+
+    # For good (tools/evidence.py): the newest, also from before a change of the tooling.
+    if not args.original_version and not args.no_cache:
+        for version in range(versions[1], OLDEST_KEPT - 1, -1):
+            for_good = os.path.join(build_dirs.main_checkout(), "evidence", "screens", name_of(version))
+            if os.path.isdir(for_good):
+                return for_good
+    name = os.path.join(CACHE, name_of(versions[1]))
     kept = [os.path.join(checkout, name) for checkout in build_dirs.checkouts()]
     return next(filter(os.path.isdir, kept), kept[0])
 

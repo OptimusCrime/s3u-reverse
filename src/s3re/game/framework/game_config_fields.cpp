@@ -61,30 +61,30 @@ std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*) {
     return self->dword28;
 }
 
-// Purpose: Reads a dword setting of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Dword78(const GameConfig* self, void*) {
-    return self->dwords74[1];
+// Purpose: The setting for scrolling: with the right button (0) or at the screen's edges (1).
+std::uint32_t __fastcall GameConfig_ScrollMode(const GameConfig* self, void*) {
+    return self->scroll_mode;
 }
 
-// Purpose: Reads a dword setting of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Dword7C(const GameConfig* self, void*) {
-    return self->dwords74[2];
+// Purpose: The scrolling speed set by the player.
+std::uint32_t __fastcall GameConfig_ScrollSpeed(const GameConfig* self, void*) {
+    return self->scroll_speed;
 }
 
-// Purpose: Reads a dword setting of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Dword80(const GameConfig* self, void*) {
-    return self->dwords74[3];
+// Purpose: Whether the best building sites are marked (setting "BuildHelp").
+std::uint32_t __fastcall GameConfig_BuildHelp(const GameConfig* self, void*) {
+    return self->build_help;
 }
 
-// Purpose: Reads a dword setting of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Dword94(const GameConfig* self, void*) {
-    return self->dwords74[8];
+// Purpose: The bits per pixel of the menus' display mode.
+std::uint32_t __fastcall GameConfig_ColorBits(const GameConfig* self, void*) {
+    return self->color_bits;
 }
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
 std::uint32_t __fastcall GetMemberDword84(const GameConfig* self, void*) {
-    return self->dwords74[4];  // +0x84
+    return self->sound_format;  // +0x84
 }
 
 // The same function (0x412340) under the types of two of its callers
@@ -92,7 +92,7 @@ std::uint32_t __fastcall GetMemberDword84(const GameConfig* self, void*) {
 // Purpose: The configuration's sound format (registry "SoundFormat": 1, 2 or
 // 4, GameConfig::ReadSettings; CSoundData::Open's format).
 std::uint32_t __fastcall GameConfig_SoundFormat(const GameConfig* self, void*) {
-    return self->dwords74[4];  // +0x84
+    return self->sound_format;  // +0x84
 }
 S3RE_FOLDED(0x00412340, GetMemberDword84, GameConfig_SoundFormat);
 
@@ -105,13 +105,13 @@ S3RE_FOLDED(0x00412340, GetMemberDword84, GameSettings_MapFile);
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
 std::uint32_t __fastcall GetMemberDword8C(const GameConfig* self, void*) {
-    return self->dwords74[6];  // +0x8c
+    return self->window_width;  // +0x8c
 }
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
 std::uint32_t __fastcall GetMemberDword90(const GameConfig* self, void*) {
-    return self->dwords74[7];  // +0x90
+    return self->window_height;  // +0x90
 }
 
 // 0x412350 and 0x412360 under the types of their other callers:
@@ -272,10 +272,10 @@ std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::
 
 
 S3RE_HOOK(0x004120a0, GameConfig_Dword28, decltype(&GameConfig_Dword28), Original_GameConfig_Dword28, GameConfig_Dword28);
-S3RE_HOOK(0x00412310, GameConfig_Dword78, decltype(&GameConfig_Dword78), Original_GameConfig_Dword78, GameConfig_Dword78);
-S3RE_HOOK(0x00412320, GameConfig_Dword7C, decltype(&GameConfig_Dword7C), Original_GameConfig_Dword7C, GameConfig_Dword7C);
-S3RE_HOOK(0x00412330, GameConfig_Dword80, decltype(&GameConfig_Dword80), Original_GameConfig_Dword80, GameConfig_Dword80);
-S3RE_HOOK(0x00412370, GameConfig_Dword94, decltype(&GameConfig_Dword94), Original_GameConfig_Dword94, GameConfig_Dword94);
+S3RE_HOOK(0x00412310, GameConfig_ScrollMode, decltype(&GameConfig_ScrollMode), Original_GameConfig_ScrollMode, GameConfig_ScrollMode);
+S3RE_HOOK(0x00412320, GameConfig_ScrollSpeed, decltype(&GameConfig_ScrollSpeed), Original_GameConfig_ScrollSpeed, GameConfig_ScrollSpeed);
+S3RE_HOOK(0x00412330, GameConfig_BuildHelp, decltype(&GameConfig_BuildHelp), Original_GameConfig_BuildHelp, GameConfig_BuildHelp);
+S3RE_HOOK(0x00412370, GameConfig_ColorBits, decltype(&GameConfig_ColorBits), Original_GameConfig_ColorBits, GameConfig_ColorBits);
 S3RE_HOOK(0x00412340, GetMemberDword84, decltype(&GetMemberDword84), Original_GetMemberDword84, GetMemberDword84);
 S3RE_HOOK(0x00412350, GetMemberDword8C, decltype(&GetMemberDword8C), Original_GetMemberDword8C, GetMemberDword8C);
 S3RE_HOOK(0x00412360, GetMemberDword90, decltype(&GetMemberDword90), Original_GetMemberDword90, GetMemberDword90);
@@ -343,10 +343,10 @@ const void* Fn(T function) {
 std::vector<Accessor> Accessors() {
     return {
         {"GameConfig_Dword28", Kind::Get32, Fn(Original_GameConfig_Dword28), Fn(&GameConfig_Dword28)},
-        {"GameConfig_Dword78", Kind::Get32, Fn(Original_GameConfig_Dword78), Fn(&GameConfig_Dword78)},
-        {"GameConfig_Dword7C", Kind::Get32, Fn(Original_GameConfig_Dword7C), Fn(&GameConfig_Dword7C)},
-        {"GameConfig_Dword80", Kind::Get32, Fn(Original_GameConfig_Dword80), Fn(&GameConfig_Dword80)},
-        {"GameConfig_Dword94", Kind::Get32, Fn(Original_GameConfig_Dword94), Fn(&GameConfig_Dword94)},
+        {"GameConfig_ScrollMode", Kind::Get32, Fn(Original_GameConfig_ScrollMode), Fn(&GameConfig_ScrollMode)},
+        {"GameConfig_ScrollSpeed", Kind::Get32, Fn(Original_GameConfig_ScrollSpeed), Fn(&GameConfig_ScrollSpeed)},
+        {"GameConfig_BuildHelp", Kind::Get32, Fn(Original_GameConfig_BuildHelp), Fn(&GameConfig_BuildHelp)},
+        {"GameConfig_ColorBits", Kind::Get32, Fn(Original_GameConfig_ColorBits), Fn(&GameConfig_ColorBits)},
         {"GetMemberDword84", Kind::Folded, Fn(Original_GetMemberDword84), Fn(&GetMemberDword84)},
         {"GetMemberDword8C", Kind::Folded, Fn(Original_GetMemberDword8C), Fn(&GetMemberDword8C)},
         {"GetMemberDword90", Kind::Folded, Fn(Original_GetMemberDword90), Fn(&GetMemberDword90)},

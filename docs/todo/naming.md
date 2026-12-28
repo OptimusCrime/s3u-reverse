@@ -1,24 +1,13 @@
-# Naming
+# Names and readability
 
-Part of the backlog (index: `TODO.md`). Each item: what, why, and
-where to start. Remove an item when it is done (mention it in the
-LOGBOOK session entry).
+Part of the backlog (index: `TODO.md`). Gone through on 2026-12-28. What only concerns the 32-bit build, its tests or the original's calling
+conventions was struck: the clean-up removes it (`docs/cleanup_plan.md`, steps 5 to 12).
 
-## Naming
-- **Audit provisional names.** Many names were given early from partial
-  evidence (e.g. `CGameData::UpdateSettlers`). The survey names
-  (`Logic_sub_*`, `AI_sub_*`, ...) are gone from the game functions except
-  trivial ones (b2-part5; `UI_sub_418800`, `UI_sub_4289d0` and
-  `Menu_sub_466200` renamed in the final round s3: `AI_sub_55bfe0`,
-  `Lobby_sub_601500`, `Lobby_sub_60b2d0`,
-  `Lobby_sub_5e04c0` (a scalar deleting destructor of a class whose
-  destructor is `DestroyStringMember14_411980`); the CRT keeps 230
-  `CRT_sub_*` / 60 `IOS_sub_*` (status platform). Notes still mention old
-  survey names (`Net_sub_4700e0`, `Lobby_sub_45ae60`, ...): a pass that
-  replaces names in notes by the current ones (functions.csv) would help.
-  Review the rest when the functions are worked on; see the naming rule in
-  `CLAUDE.md`.
-- **WalkSettler whole-game evidence for shooting and boarding:** no check
-  so far calls SpawnProjectile (soldiers shooting from a post) or, probably,
-  boards a ship; a recorded late game with fighting and ships would cover
-  them (settler_walk.cpp; LOGBOOK session 45).
+- **Fields without a name:** about 190 lines with `unk...` in the headers (`grep -rn "unk[0-9a-f]\{3,\}" src/s3re/game --include=*.h`), most of them
+  never read. The clean-up's step 12 names or removes them.
+- **Classes not identified:** `DrawTarget` (`graphics_helpers.cpp`), some small ones in `framework_helpers.cpp`, `framework_small.cpp`,
+  `id_allocators.cpp` and `string_members.cpp`, named after their functions.
+- **Objects and terrain without a name:** objects 0x0d to 0x14 (the map generator puts them on grass), terrain 0x11, 0x21, 0x22, 0x70, 0x71 and the
+  kinds of grass 0x12, 0x13, 0x18. The map editor may name some (`docs/game_folder.md`).
+- **Notes in `re/functions.csv` still use old names** (`Net_sub_4700e0`, ...): a script could replace them by today's.
+- `AiPlayerData`'s offsets are those of the list node (the value starts at +8), as `ai_helpers.cpp` explains.

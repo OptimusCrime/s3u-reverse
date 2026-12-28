@@ -13,13 +13,12 @@ session entry). A new area gets a new file and a line here.
 
 | File | Area |
 |---|---|
-| `docs/todo/readability.md` | style guide rollout, enums and shared constants, lints, typed fields, typed-access leftovers (class layouts still partial) |
-| `docs/todo/computer-players.md` | AI packages A2..A6, naming-pass corrections in the AI code and layouts, original bugs to keep |
-| `docs/todo/file-formats.md` | savegame/map/graphics loaders, naming-pass corrections (globals, world regions, verified names found wrong), missing and false function starts, source-file range fixes |
-| `docs/todo/naming.md` | provisional names to audit, constructors, remaining `unk` fields |
-| `docs/todo/evidence.md` | whole-game evidence gaps (jobs, spells, ExecuteCommands ids), emulator tooling issues, longer and more varied runs, the live-vs-replay hash difference |
-| `docs/todo/known-differences.md` | known behaviour differences to clean up, libraries and the standalone build (CRT behaviour to copy, third-party identifications), work postponed by decision (network and lobby) |
-| `docs/todo/stage4_cast_patterns.md` | stage 4: the remaining casts by pattern, ranked sweeps, the ceiling (`tools/typing/cast_patterns.py`) |
-| `docs/todo/ui.md` | UI controls of dialog.cpp still to reimplement (Draw functions, CListView, constructors), the member test kit |
-| `docs/todo/macos.md` | the macOS port: setting up the user's Mac, first steps |
-| `docs/todo/network.md` | playing against the original game over the network (DirectPlay's protocol) |
+| `docs/todo/evidence.md` | what no check has reached, endings never explained, a long game by hand |
+| `docs/todo/network.md` | network games: two computers, the default protocol |
+| `docs/todo/macos.md` | the Mac: what to try by hand, passing the application on |
+| `docs/todo/ui.md` | pictures still to compare, settings |
+| `docs/todo/naming.md` | fields, classes and terrain without a name |
+| `docs/todo/program.md` | what the finished program still needs |
+
+Accepted differences from the original are not work to do: `docs/known_differences.md`. The larger plans: `docs/cleanup_plan.md`, then
+`docs/enhancements_plan.md`.

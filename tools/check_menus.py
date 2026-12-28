@@ -48,8 +48,8 @@ passed. Logs: build/x86/bin/<build>/menu-check/<script>-<mode>.log/.tsv.
 --portable [PROGRAM]: ours is the portable program (docs/portable_plan.md), started by
 tools/portable_launcher.py; its logs are in menu-check/ next to it. --kept-original DIR
 takes the original's logs, traces and pictures from an earlier run's menu-check folder
-instead of running it. On Linux both are always so (the first folder with the script's
-log in any worktree, newest first, when DIR is not given), on a screen of its own.
+instead of running it; without DIR, --portable takes evidence/menus (tools/evidence.py) or the newest log in any
+worktree, and runs the original only when there is none (on Linux: fails). On Linux always so, on a screen of its own.
 """
 
 import argparse
@@ -177,6 +177,9 @@ def kept_original(name, args):
     """The menu-check folder with the original's log of an earlier run."""
     if args.kept_original:
         return args.kept_original
+    for_good = os.path.join(build_dirs.main_checkout(), "evidence", "menus")
+    if os.path.exists(os.path.join(for_good, f"{name}-original.log")):  # (tools/evidence.py)
+        return for_good
     logs = [log for checkout in build_dirs.checkouts()
             for log in glob.glob(os.path.join(checkout, "build", "*", "bin", "*", "menu-check", f"{name}-original.log"))]
     return os.path.dirname(max(logs, key=os.path.getmtime)) if logs else None
@@ -189,14 +192,15 @@ def result_of(log_path, trace):
 
 
 def run(launcher, bin_dir, work, name, mode, label, args):
-    if mode == "original" and (args.kept_original or not WINDOWS):
+    if mode == "original" and (args.kept_original or args.portable or not WINDOWS):
         folder = kept_original(name, args)
         path = os.path.join(folder or "", f"{name}-original")
-        if not os.path.exists(path + ".log"):
+        if os.path.exists(path + ".log"):
+            print(f"  {label}: kept in {folder}")
+            return result_of(path + ".log", path + ".tsv")
+        if args.kept_original or not WINDOWS:
             print(f"  {label}: no log of an earlier run on Windows")
             return None
-        print(f"  {label}: kept in {folder}")
-        return result_of(path + ".log", path + ".tsv")
     if mode == "original":
         # The direct build can't run the original: the normal build does.
         launcher, bin_dir = build_dirs.launchers(args.build)[1]

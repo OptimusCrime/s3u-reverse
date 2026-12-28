@@ -24,6 +24,29 @@
       "files": 1005,
       "filesLeft": 925,
       "start": true
+    },
+    {
+      "date": "2026-12-28",
+      "gameLines": 271855,
+      "scaffolding": {
+        "tests": 167134,
+        "hooks": 7377,
+        "generated": 84177,
+        "tooling": 12260,
+        "emulator": 71041,
+        "libraries": 63080
+      },
+      "habits": {
+        "conventions": 11132,
+        "casts": 419,
+        "addresses": 9802,
+        "hooks": 3168,
+        "unknown": 844,
+        "ownership": 389,
+        "layout": 1396
+      },
+      "files": 1016,
+      "filesLeft": 927
     }
   ],
   "steps": [
@@ -38,8 +61,8 @@
       "name": "Scripts that did their one job",
       "what": "Tools for moves and rewrites that are over.",
       "when": "now",
-      "status": "todo",
-      "result": null
+      "status": "done",
+      "result": "2026-12-28: 25 scripts, 4,150 lines: the rewriting scripts of stage 4 and three others"
     },
     {
       "name": "Generated files too large for git",
@@ -52,8 +75,8 @@
       "name": "Freeze the evidence",
       "what": "Keep the original's results, so that the whole-game checks need nothing of the original's code.",
       "when": "after macOS",
-      "status": "todo",
-      "result": null
+      "status": "in progress",
+      "result": "2026-12-28: traces of 46 games, all 12 menu scripts and the pictures kept so far in one place (tools/evidence.py); the missing sets of pictures are being made"
     },
     {
       "name": "The build inside S3.EXE",
@@ -134,8 +157,8 @@
     },
     {
       "name": "game/framework",
-      "files": 177,
-      "left": 163,
+      "files": 178,
+      "left": 164,
       "places": 5222
     },
     {
@@ -152,7 +175,7 @@
     },
     {
       "name": "game",
-      "files": 17,
+      "files": 18,
       "left": 10,
       "places": 1054
     },
@@ -164,9 +187,9 @@
     },
     {
       "name": "host",
-      "files": 35,
-      "left": 17,
-      "places": 572
+      "files": 44,
+      "left": 18,
+      "places": 573
     },
     {
       "name": "game/settlers",

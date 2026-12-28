@@ -326,7 +326,7 @@ Findings while reimplementing:
   +0x70..+0x78, hist +0x7c, cHRM floats +0x80..+0x9c, pCAL +0xa0...
 - png_chunk_warning's message buffer is 0x50 bytes but png_format_buffer
   can write 82 (four non-letter chunk name bytes): the original overwrites
-  the low half of its return address (docs/todo/known-differences.md).
+  the low half of its return address (docs/known_differences.md).
 - png_do_read_filler has 1.0.2's bugs (first pixel's filler not written
   with FILLER_AFTER; 16-bit rows addressed as 8-bit; wrong rowbytes and,
   grey before, pixel depth); reproduced.
@@ -428,7 +428,7 @@ the function is assembly with the original's frame layout and the rest are
 C++ helpers; the jump buffer then matches the original's but for the
 return address), CPNGDecoder::DoDecode and CPicDecoder::MakeBmpFromFile
 (thirdparty/paintlib_decode.cpp: their catch (...) blocks as `__finally`,
-docs/todo/known-differences.md). DoDecode does not call setjmp itself (an
+docs/known_differences.md). DoDecode does not call setjmp itself (an
 earlier note said so): only png_create_read_struct does, and PaintLib's
 error callback throws, so png_error's longjmp is never taken in the game.
 DoDecode's "alpha" flag for colour types 1, 5 and 7+ is the interlace

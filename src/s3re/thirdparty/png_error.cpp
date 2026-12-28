@@ -15,7 +15,7 @@
 // png_chunk_error (0x005a9ea0) / png_chunk_warning (0x005a9f80): the message
 //   prefixed by png_format_buffer into a stack buffer, then the body of
 //   png_error / png_warning (inlined in the original; ours shares it).
-//   Known difference (docs/todo/known-differences.md): the original's buffer
+//   Known difference (docs/known_differences.md): the original's buffer
 //   is 0x50 bytes but png_format_buffer writes up to 82 (four non-letter
 //   chunk name bytes give 18 + 64), so the last two bytes overwrite the low
 //   half of the return address; png_chunk_warning then returns to a wrong
@@ -131,8 +131,12 @@ void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message
     }
     buffer[out++] = ':';
     buffer[out++] = ' ';
+#if S3RE_64BIT()
+    std::strncpy(buffer + out, message, kMessageCopy);  // (zeros after a shorter message)
+#else
     // Deliberately reproduced: always 64 bytes, also past a shorter message.
     std::memcpy(buffer + out, message, kMessageCopy);
+#endif
     buffer[out + kMessageCopy - 1] = '\0';
 }
 

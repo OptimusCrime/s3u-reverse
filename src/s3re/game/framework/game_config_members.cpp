@@ -113,9 +113,15 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->game_zone_selection = 0x1ff;
     self->first_logon = 1;
     self->screen_layout = 0;
-    // +0x74..+0x94 (+0x8c / +0x90: 800 x 600).
-    static constexpr std::uint32_t kDwords74[9] = {3, 0, 5, 1, 1, 0, 800, 600, 16};
-    std::memcpy(self->dwords74, kDwords74, sizeof(kDwords74));
+    self->fog_speed = 3;
+    self->scroll_mode = 0;
+    self->scroll_speed = 5;
+    self->build_help = 1;
+    self->sound_format = 1;
+    self->video_format = 0;
+    self->window_width = 800;
+    self->window_height = 600;
+    self->color_bits = 16;
     self->byte98 = 0;
     framework::MakeEmpty(&self->string9c, kFrameAllocator);
     framework::MakeEmpty(&self->stringAC, kFrameAllocator);

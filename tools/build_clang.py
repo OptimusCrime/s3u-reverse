@@ -42,7 +42,9 @@ CHECKS = {
     # (Packed structs are read byte by byte or as ARM allows it; this one finds the pointers into them.)
     "alignment": ("-fsanitize=alignment",
                   ["clang_rt.ubsan_standalone-x86_64.lib", "clang_rt.ubsan_standalone_cxx-x86_64.lib"]),
-    "address": ("-fsanitize=address -fsanitize-recover=address", ["clang_rt.asan_dynamic-x86_64.lib",
+    # (Without its checks of the stack: with them this compiler's `throw;` in a catch (...) inside another
+    # function's frame ends the program in the C++ runtime, also in a program of twenty lines, 2026-12-28.)
+    "address": ("-fsanitize=address -fsanitize-recover=address -mllvm -asan-stack=0", ["clang_rt.asan_dynamic-x86_64.lib",
                                        "/wholearchive:clang_rt.asan_static_runtime_thunk-x86_64.lib"]),
 }
 

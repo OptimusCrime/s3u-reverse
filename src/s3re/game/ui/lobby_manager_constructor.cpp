@@ -29,7 +29,7 @@
 //                String>> (0x457c10 (3, 8)); +0xf28 = -1;
 //              - the vtable 0x657194.
 //
-// Differences from the original (docs/todo/known-differences.md):
+// Differences from the original (docs/known_differences.md):
 // - The allocator bytes of the two member strings (+0x10, +0xdb4) and of
 //   the locals are uninitialized bytes of the original's frame ([esp+3],
 //   [esp+0xe], [esp+0xf]); ours stores 0. The member strings' allocator

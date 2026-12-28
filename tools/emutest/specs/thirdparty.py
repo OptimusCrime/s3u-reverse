@@ -169,7 +169,7 @@ SPECS += [
     tp_spec("png_chunk_error", 0x005a9ea0, [TP_PNG_ARG, TP_MESSAGE]),
     # Chunk names with at least one letter: with four non-letters the
     # original's buffer overflows into its return address (known
-    # difference, docs/todo/known-differences.md).
+    # difference, docs/known_differences.md).
     tp_spec("png_chunk_warning", 0x005a9f80, [TP_PNG_ARG, TP_MESSAGE], presets=tp_letter_presets, eax_mask=0),
     tp_spec("png_set_error_fn", 0x005a9fe0, [TP_PNG_ARG, anything, anything, anything], eax_mask=0),
 
@@ -1613,7 +1613,7 @@ PC_CALLEES[0x006214D6] = (10, "cdecl", "probe", None, pc_fprintf_record)
 def pc_case(rng, name, data_fn):
     """ph_case with the chunk name always set (the real one or its ancillary
     twin): four non-letters overflow png_chunk_warning's buffer in the
-    original (known difference, docs/todo/known-differences.md)."""
+    original (known difference, docs/known_differences.md)."""
     case = ph_case(rng, name, data_fn)
     case["presets"].append((TP_PNG + 0x114, int.from_bytes(name, "little") ^ (0x20 if rng.random() < 0.4 else 0), 4))
     return case

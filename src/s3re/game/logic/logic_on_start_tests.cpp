@@ -256,7 +256,7 @@ struct Outcome {
 
 // The S3.EXE globals OnStart reads or writes.
 struct Globals {
-    std::int32_t scrollMode, scrollSpeed, configDword80, placeOne, minimapMode, minimapBuildings, minimapSettlers,
+    std::int32_t scrollMode, scrollSpeed, buildHelp, placeOne, minimapMode, minimapBuildings, minimapSettlers,
         revealMap, global7deb50, campaignMission, gameOutcome, cdCopy0, installedCd, cdCopy3, cdCopy4;
     std::uint32_t lastSaveTick;
     std::uint8_t worldUpdateDisabled, victoryProtect, showBuildCosts, flag7deb48;
@@ -269,7 +269,7 @@ struct Globals {
         Globals g{};
         g.scrollMode = g_scrollMode;
         g.scrollSpeed = g_scrollSpeed;
-        g.configDword80 = g_configDword80;
+        g.buildHelp = g_buildHelp;
         g.placeOne = g_placeOneBuilding;
         g.minimapMode = g_minimapMode;
         g.minimapBuildings = g_minimapShowBuildings;
@@ -296,7 +296,7 @@ struct Globals {
     void Write() const {
         g_scrollMode = scrollMode;
         g_scrollSpeed = scrollSpeed;
-        g_configDword80 = configDword80;
+        g_buildHelp = buildHelp;
         g_placeOneBuilding = placeOne;
         g_minimapMode = minimapMode;
         g_minimapShowBuildings = minimapBuildings;

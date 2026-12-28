@@ -3,6 +3,7 @@
 
 #include "system/program.h"
 
+#include "help_pages.h"
 #include "platform/platform.h"
 #include "system/c_library.h"
 #include "system/memory.h"
@@ -164,7 +165,7 @@ void DescribeComputer(void* info) {
 int OpenForUser(void* info) {
     const auto* const document = static_cast<const DocumentToOpen*>(info);
     if (g_documentsStayClosed || document->file == nullptr ||
-        !platform::OpenDocument(FileOf(document->file).string())) {
+        !platform::OpenDocument(HelpPage(FileOf(document->file)).string())) {
         SetLastSystemError(kErrorFileNotFound);
         return 0;
     }

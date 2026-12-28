@@ -1827,13 +1827,13 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="674.3" y="346.7" width="3" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::SetByte5C @ 0x004122f0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="677.3" y="346.7" width="3" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::Dword78 @ 0x00412310
+<rect x="677.3" y="346.7" width="3" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ScrollMode @ 0x00412310
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="668.3" y="350" width="3.4" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::Dword7C @ 0x00412320
+<rect x="668.3" y="350" width="3.4" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ScrollSpeed @ 0x00412320
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="668.3" y="353" width="3.4" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::Dword80 @ 0x00412330
+<rect x="668.3" y="353" width="3.4" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::BuildHelp @ 0x00412330
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="668.3" y="355.9" width="3.4" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::Dword94 @ 0x00412370
+<rect x="668.3" y="355.9" width="3.4" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ColorBits @ 0x00412370
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="668.3" y="358.8" width="3.4" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::Byte6C @ 0x00412800
 16 bytes — Verified, and identical in a whole-game check</title></rect>

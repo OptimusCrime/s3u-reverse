@@ -271,29 +271,29 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
         static_cast<std::int32_t>(self->screen_layout) > kMaxResolution) {
         self->screen_layout = 0;
     }
-    std::uint32_t& fogSpeed = self->dwords74[0];  // +0x74
+    std::uint32_t& fogSpeed = self->fog_speed;  // +0x74
     ReadNumber(key, g_fogSpeedValueName.get(), N::Tidy, &fogSpeed);
     if (!IsOneOf(fogSpeed, {1, 3, 7, 15})) {
         fogSpeed = kDefaultFogSpeed;
     }
-    std::uint32_t& scrollMode = self->dwords74[1];  // +0x78
+    std::uint32_t& scrollMode = self->scroll_mode;  // +0x78
     ReadNumber(key, g_scrollModeValueName.get(), N::Tidy, &scrollMode);
     if (!IsOneOf(scrollMode, {0, 1})) {
         scrollMode = 0;
     }
-    std::uint32_t& scrollSpeed = self->dwords74[2];  // +0x7c
+    std::uint32_t& scrollSpeed = self->scroll_speed;  // +0x7c
     ReadNumber(key, g_scrollSpeedValueName.get(), N::Tidy, &scrollSpeed);
     // The original's range check can never be true (below 1 AND above 10).
     if (static_cast<std::int32_t>(scrollSpeed) < kMinScrollSpeed &&
         static_cast<std::int32_t>(scrollSpeed) > kMaxScrollSpeed) {
         scrollSpeed = kDefaultScrollSpeed;
     }
-    std::uint32_t& buildHelp = self->dwords74[3];  // +0x80
+    std::uint32_t& buildHelp = self->build_help;  // +0x80
     ReadNumber(key, g_buildHelpValueName.get(), N::Tidy, &buildHelp);
     if (!IsOneOf(buildHelp, {0, 1})) {
         buildHelp = 1;
     }
-    std::uint32_t& soundFormat = self->dwords74[4];  // +0x84
+    std::uint32_t& soundFormat = self->sound_format;  // +0x84
     ReadNumber(key, g_soundFormatValueName.get(), N::Tidy, &soundFormat);
     if (!IsOneOf(soundFormat, {1, 2, 4})) {
         soundFormat = kDefaultSoundFormat;
@@ -304,7 +304,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
         self->bytes58[7] = value > 1 ? 1 : 0;
     }
     ReadFlag(key, g_introValueName.get(), N::Tidy, &self->unk060[0]);  // +0x60
-    std::uint32_t& videoFormat = self->dwords74[5];  // +0x88
+    std::uint32_t& videoFormat = self->video_format;  // +0x88
     ReadNumber(key, g_videoFormatValueName.get(), N::Tidy, &videoFormat);
     if (!IsOneOf(videoFormat, {0, 1})) {
         videoFormat = 0;

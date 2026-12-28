@@ -20,7 +20,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SWITCHES = {"--trace-determinism": ("S3RE_TRACE", "determinism"), "--fast": ("S3RE_FAST", "1"),
-            "--log-commands": ("S3RE_LOG_COMMANDS", "1"), "--windowed": ("S3RE_WINDOWED", "1"),
+            "--log-commands": ("S3RE_LOG_COMMANDS", "1"), "--lobby-patch": ("S3RE_LOBBY_PATCH", "1"),
+            "--windowed": ("S3RE_WINDOWED", "1"),
             "--stay-active": ("S3RE_STAY_ACTIVE", "1"), "--trace-skip-local-view": ("S3RE_TRACE_LOCAL_VIEW", "skip"),
             **{f"--lan-{name}": (f"S3RE_LAN_{name.upper().replace('-', '_')}", "1")
                for name in ("cells", "team-switch", "open-slot", "warp", "kick", "clan")}}
@@ -33,7 +34,8 @@ VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds":
           "--lan-computers": "S3RE_LAN_COMPUTERS", "--lan-humans": "S3RE_LAN_HUMANS",
           "--spell-test": "S3RE_SPELL_TEST", "--trade-test": "S3RE_TRADE_TEST", "--workshop-test": "S3RE_WORKSHOP_TEST",
           "--lobby-server": "S3RE_LOBBY_SERVER", "--lobby-logon": "S3RE_LOBBY_LOGON",
-          "--lobby-password": "S3RE_LOBBY_PASSWORD", "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
+          "--lobby-password": "S3RE_LOBBY_PASSWORD", "--lobby-chat": "S3RE_LOBBY_CHAT", "--lobby-script": "S3RE_LOBBY_SCRIPT",
+          "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
 LOBBY_ROLES = {"--lobby-host": ("S3RE_LOBBY_HOST", "lobbyhost"), "--lobby-join": ("S3RE_LOBBY_JOIN", "lobbyjoin")}
 LAN_ROLES = {"--lan-host": "host", "--lan-join": "join"}  # (their value: the player's name)
 GOODS = ["map", "low", "medium", "high"]

@@ -256,7 +256,7 @@ on 2026-11-24.
   (0 unless a reproducible source as in (a) above exists) and the
   function can still be `verified`, provided: (1) the difference is
   written at the function (comment), in its inventory row's notes and
-  in `docs/todo/known-differences.md`; (2) the in-process test and the
+  in `docs/known_differences.md`; (2) the in-process test and the
   emulator spec mask exactly those bytes (`Spec.ignore_bytes`) or skip
   exactly the cases whose outcome depends on them, and every other
   path is compared; (3) where the value can steer control flow, the

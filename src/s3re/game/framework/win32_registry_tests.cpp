@@ -177,7 +177,7 @@ struct Fake {
     // terminates the process, in the original as in ours).
     bool closeSucceeds = false;
     // GetValueInfo: no ERROR_NO_MORE_ITEMS from RegEnumValueA (it would go
-    // on with an uninitialized type; docs/todo/known-differences.md).
+    // on with an uninitialized type; docs/known_differences.md).
     bool valueFound = false;
     std::int32_t Result() {
         if (!rng.Chance(1, 3)) {

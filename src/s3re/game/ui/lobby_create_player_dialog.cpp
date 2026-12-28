@@ -29,7 +29,7 @@
 //     three texts, the two buttons' elements;
 //   SetDefaultButton(OK) 0x427920, SetCancelButton(Cancel) 0x427930.
 //
-// Difference from the original (docs/todo/known-differences.md): the
+// Difference from the original (docs/known_differences.md): the
 // labels take their allocator byte from the low byte of their rectangle's
 // address (ui_static_text.cpp), a stack address here; never read.
 //

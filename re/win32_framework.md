@@ -336,15 +336,15 @@ written by `App_sub_40f4a0` (Create + Set):
 | WaitVBlank | dword | yes | yes | wait for vertical blank |
 | GDIMouse | dword | yes | yes | GDI mouse cursor |
 | Resolution | dword | yes | yes | screen resolution |
-| FogSpeed | dword | yes | | |
-| ScrollMode | dword | yes | | |
+| FogSpeed | dword | yes | | 1, 3, 7, 15: mask of the frames in which the fog fades; 1 = smoothest |
+| ScrollMode | dword | yes | | how the map scrolls (`docs/game_folder.md`) |
 | ScrollSpeed | dword | yes | | |
-| BuildHelp | dword | yes | | building help |
-| SoundFormat | dword | yes | | |
+| BuildHelp | dword | yes | | building marks: 0 dots only, 1 also the best sites |
+| SoundFormat | dword | yes | | 1 and 2: 22,050 Hz stereo 16 bit; 4: 11,025 Hz |
 | CDAudio | dword | yes (twice) | | CD music on/off or mode |
 | Intro | dword | yes | yes | play the intro |
 | VideoFormat | dword | yes | | |
-| MessageLevel | dword | yes | | |
+| MessageLevel | dword | yes | | 9: all messages, 0: only the most important |
 | GameZoneSelection | dword | yes | yes | online server choice |
 | FirstLogon | dword | yes | yes | online |
 | Font | string | yes | yes | lobby/chat font |

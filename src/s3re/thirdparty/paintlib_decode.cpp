@@ -58,7 +58,7 @@
 // text.) A filter that never handles notes that a CTextException (matched
 // like the original's catch clause; not another exception, nor a longjmp's
 // unwinding) is on its way. Differs only in when the outer handler is
-// searched for (docs/todo/known-differences.md), e.g. for an exception
+// searched for (docs/known_differences.md), e.g. for an exception
 // nobody catches: the original would run the cleanup before the crash.
 // Known difference: an exception from png_create_read_struct or
 // png_create_info_struct reaches the original's catch with the png / info

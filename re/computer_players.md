@@ -560,7 +560,7 @@ it equals the site's owner. So whether a computer player's site
 prioritization works depends on the original's stack contents (round 13:
 replaced with a naked thunk that reads the same leftovers, entry ESP -
 0xfc, bytes 3, 6, 7; the leftovers themselves come from the callers'
-frames, docs/todo/known-differences.md; the observed value in a game is
+frames, docs/known_differences.md; the observed value in a game is
 still open). The military senders 0x590990..0x590c80 build
 in `g_aiCommandSender` (0x7e5de8) +0xc, so unwritten bytes keep the previous
 command's values (deterministic, reproduced). 0x58e6a0 always sends the

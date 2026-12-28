@@ -50,7 +50,7 @@
 // destroys what was built when a callee throws, as the C++ compiler does
 // for ours.
 //
-// Differences from the original (docs/todo/known-differences.md): the
+// Differences from the original (docs/known_differences.md): the
 // labels take their allocator bytes from stack addresses
 // (ui_static_text.cpp); those of the local strings (copies of whatever the
 // original's argument slot [esp+0x78] holds at that point) are 0 in ours;

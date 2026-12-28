@@ -142,7 +142,7 @@ Where the project stands and what comes next (updated 2026-12-28).
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 16 | Freeze the evidence | planned | The original's traces, pictures and films kept, so that every whole-game check runs without the original's code (docs/cleanup_plan.md). |
+| 16 | Freeze the evidence | **in progress** | The original's traces, pictures and films kept, so that every whole-game check runs without the original's code (docs/cleanup_plan.md). |
 | 17 | Clean-up | planned | Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step. |
 
 <!-- roadmap:end -->

@@ -25,7 +25,7 @@ Verdicts: **needed**, **replaced** (our code does its job), **later** (worth ada
 | `libogg-0.dll`, `libvorbis-0.dll`, `libvorbisfile-3.dll` | the Ogg decoder of `_inmm.dll` | stb_vorbis | replaced |
 | `ir50_32.dll` | Indeo 5, the films' codec, through Windows' MCI (`re/film_format.md`) | `host/films/` | replaced; reference |
 | `ir50_qc.dll`, `ir50_qcx.dll` | Indeo's compressors, two copies of one file; nothing here compresses films | no | noise |
-| `SETUPS3.EXE` | "Basic setup" (Delphi): writes the settings below into the registry | nothing takes its place | later |
+| `SETUPS3.EXE` | "Basic setup" (Delphi): writes the settings below into the registry | `s3re --settings` | replaced |
 | `FileConvert.exe` | makes the RGB555 graphics from the RGB565 ones after an update; S3.EXE starts it through `update.exe` | not needed | noise |
 | `PATCHW32.DLL` | .RTPatch 4.11, for Blue Byte's update files; no program here imports or names it | no | noise |
 | `BGLWINR.DLL`, `NEWTOOLR.DLL` | Blue Byte's window and tool classes (1998); only the first uses the second, nobody the first | no | noise |
@@ -84,8 +84,8 @@ The two buttons work in ours through the system's browser (`OpenDocument`). All 
 
 ## What a Mac or Linux player misses
 
-- **The settings of `SETUPS3.EXE`.** The game itself only stores a few settings; for the rest the player has to edit
-  `s3re_settings.txt` (on the Mac in `~/Library/Application Support/Settlers 3`), section `...\Siedler3\1.0\General`:
+- **The settings of `SETUPS3.EXE`.** The game itself has a menu for few of them. Our program shows and changes them with
+  `s3re --settings` and `s3re --settings ScrollSpeed=8` (run it in the game's folder; `src/portable/settings_command.cpp`):
 
   | Value | Allowed (read at 0x40d700) | GOG's | Meaning (texts of SETUPS3) |
   |---|---|---|---|
@@ -93,10 +93,10 @@ The two buttons work in ours through the system's browser (`OpenDocument`). All 
   | `ScrollSpeed` | 1 to 10 (not enforced) | 5 | |
   | `Resolution` | 0, 1, 2 | 0 | 640x480, 800x600, 1024x768 at the start (F1 to F3 in the game) |
   | `CDAudio` | 0, 1, 2 | 2 | off, music of the own nation, of all |
-  | `SoundFormat` | 1, 2, 4 | 1 | quality; which number is which: not checked |
-  | `FogSpeed` | 1, 3, 7, 15 | 1 | how softly the fog of war fades, four steps; order not checked |
-  | `BuildHelp` | 0, 1 | 1 | building marks: dots only, or buildings and dots; order not checked |
-  | `MessageLevel` | 0 to 9 | 9 | how many messages; not checked |
+  | `SoundFormat` | 1, 2, 4 | 1 | 1 and 2: 22,050 Hz stereo 16 bit; 4: 11,025 Hz |
+  | `FogSpeed` | 1, 3, 7, 15 | 1 | how softly the fog of war fades: 1 the smoothest, 15 the coarsest |
+  | `BuildHelp` | 0, 1 | 1 | building marks: 0 dots only, 1 also the best sites (their mark + 16) |
+  | `MessageLevel` | 0 to 9 | 9 | how many messages: 9 all, 0 only the most important |
   | `Intro`, `NoAlpha` | 0, 1 | 1, 0 | intro film; dithered instead of transparent shadows |
 - **The map editor.** Windows only; probably runs in Wine (not tried). Maps made elsewhere only need to be put in `Map/User`.
   "View Map in Game" starts the game with `-map "<file>"`.
@@ -116,8 +116,8 @@ RGB565 files of `GFX/`, `SND/`, `MUSIC/`, `S3/`, `S3MCD/`, `S3QOTA/`, `Map/`, a 
   the Readme), Ctrl+B (building costs, Readme 1.52), Space, Home, G.
 - **Our names for Ctrl and Alt were swapped** (put right 2026-12-28; only names, the numbers are the original's). The window
   sets bit 2 for Alt and 4 for Ctrl (0x45b370), and the manual agrees: Alt+1..9 stores a group,
-  Alt+right button patrols, Ctrl+right button goes there without heeding the enemy, Ctrl+B shows the costs. The input script `player_actions.txt` still
-  presses `alt+b`, which does nothing, so the building costs are in none of its pictures.
+  Alt+right button patrols, Ctrl+right button goes there without heeding the enemy, Ctrl+B shows the costs. The input script `player_actions.txt`
+  pressed `alt+b` until 2026-12-28, which does nothing.
 - **Version history:** 1.57 is the Gold release, the newest in the list. No known bugs are listed.
 
 ## GOG's list against the disk
@@ -135,16 +135,14 @@ RGB565 files of `GFX/`, `SND/`, `MUSIC/`, `S3/`, `S3MCD/`, `S3QOTA/`, `Map/`, a 
 
 ## Worth doing
 
-1. **Press `ctrl+b` in `player_actions.txt`** instead of `alt+b` (a new picture of the original is needed, `docs/todo/ui.md`).
-2. **Settings for players without `SETUPS3.EXE`:** at least the table above in the user's guide; better a small window or start
-   options. Edge scrolling and scroll speed matter most on a trackpad.
-3. **Use `SOLUTION/` and `MANUAL/` as test plans:** the goals of the missions next to what our missions do (pictures were only compared for mission 1, `docs/todo/ui.md`),
+Done 2026-12-28: `ctrl+b` in `player_actions.txt`, `s3re --settings`, the help pages where capitals matter (a copy with all names and
+links in small letters, `src/portable/help_pages.cpp`).
+
+1. **Use `SOLUTION/` and `MANUAL/` as test plans:** the goals of the missions next to what our missions do (pictures were only compared for mission 1, `docs/todo/ui.md`),
    and the manual's key list for the first long game on the Mac.
-4. **Linux: open the help with the right capitals,** e.g. from a copy with corrected links. Only when a Linux version is given
-   to others.
-5. **The map editor as a source:** it writes the map chunks we call "decoys or editor data" (`re/file_formats.md`) and names
+2. **The map editor as a source:** it writes the map chunks we call "decoys or editor data" (`re/file_formats.md`) and names
    terrain and objects. An editor of our own is a project for after the clean-up, if anyone wants it.
-6. Later, for a smaller copy on the Mac: leave out the RGB555 files, the three double films and `SOLUTION/_vti_*` (175 MB).
+3. Later, for a smaller copy on the Mac: leave out the RGB555 files, the three double films and `SOLUTION/_vti_*` (175 MB).
 
 ## How to check again
 

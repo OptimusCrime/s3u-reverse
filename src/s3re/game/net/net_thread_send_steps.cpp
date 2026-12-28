@@ -26,7 +26,7 @@
 // Known difference (uninitialized stack data): the flag is passed as a
 // dword whose upper three bytes are uninitialized frame bytes in the
 // original (ours 0); 0x46b5d0 reads it as a bool (byte test at 0x46b61e),
-// so they are never used. Masked in the test (docs/todo/known-differences.md).
+// so they are never used. Masked in the test (docs/known_differences.md).
 
 #include "game/call.h"
 #include "game/globals.h"

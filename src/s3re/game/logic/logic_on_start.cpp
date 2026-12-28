@@ -282,9 +282,9 @@ void ResetGameState(CLogicThread* self) {
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }
-    g_scrollMode = static_cast<std::int32_t>(g_config.get().Dword78());
-    g_scrollSpeed = static_cast<std::int32_t>(g_config.get().Dword7C() << 2);
-    g_configDword80 = static_cast<std::int32_t>(g_config.get().Dword80());
+    g_scrollMode = static_cast<std::int32_t>(g_config.get().ScrollMode());
+    g_scrollSpeed = static_cast<std::int32_t>(g_config.get().ScrollSpeed() << 2);
+    g_buildHelp = static_cast<std::int32_t>(g_config.get().BuildHelp());
     g_placeOneBuilding = 1;
     g_minimapMode = 2;
     g_minimapShowBuildings = 1;

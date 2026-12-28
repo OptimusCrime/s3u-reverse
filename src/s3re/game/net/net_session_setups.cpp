@@ -22,7 +22,7 @@
 // EAX: ~DirkPlayer's 0x49ec80.
 //
 // Known difference (docs/reimplementation_notes.md "Uninitialized stack
-// data in general"; docs/todo/known-differences.md): the header's byte 3,
+// data in general"; docs/known_differences.md): the header's byte 3,
 // each entry's byte +0xb and the byte past the last entry are bytes of the
 // original's frame it never writes, sent as they are; ours sends 0. The
 // receiver (CNetSession::ReceiveSetupMessage 0x470e10) reads the entries' defined fields only

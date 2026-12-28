@@ -77,7 +77,7 @@
 //   The original's `type` variables are uninitialized: a value that is
 //   missing (or whose QueryValue throws) leaves stack garbage there, which
 //   decodes the buffer's template text only if it happens to be 3; ours
-//   start at 0 (docs/todo/known-differences.md).
+//   start at 0 (docs/known_differences.md).
 //
 // GameConfig::WriteCampaigns (0x00410910; wip/console-r13, was App_sub_410910
 //   with the false starts App_sub_410acd / App_sub_410d65, two catch

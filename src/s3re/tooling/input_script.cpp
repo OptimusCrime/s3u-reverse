@@ -76,6 +76,9 @@
 //   view-job J[,J...] [N]    on the N-th settler, of any player, with these jobs
 //   view-effect [N]          on the N-th running map effect (shots, spells, smoke)
 //   view-terrain T[,T...] [N]  on the N-th place (of every 16th tile) of these terrains
+//   settle          draws until the marks for good building places are worked out for every
+//                   tile (MarkBuildingSite: one in 16 per frame), so that a picture, or where a click
+//                   builds, doesn't depend on how many frames the time before allowed
 //   make-building T [STAGE]  a building of the local player near its home, which becomes
 //                   the target and is looked at: finished, or a site (1 being levelled,
 //                   2 levelled, more: per cent built; showroom.cpp)
@@ -660,6 +663,13 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return true;
     };
     if (a == "note") {
+        return;
+    }
+    if (a == "settle") {
+        constexpr int kFramesPerRound = 16;  // of draw_call_counter, which starts at 0 with new marks
+        for (int k = 0; k <= kFramesPerRound; ++k) {
+            SyncDrawThread(thread);
+        }
         return;
     }
     if (a == "screen") {

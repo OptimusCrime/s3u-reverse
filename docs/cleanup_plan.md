@@ -52,7 +52,13 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 - One kind of change per commit, so that a difference is found by bisecting.
 - A count needn't reach zero. A cast where a file is read can be the plainest way; it then says why.
 
-## Open questions for the user
+## Decided by the user (2026-12-28)
 
-- Is the 32-bit build given up with step 5? Nothing but the comparison needs it.
+- **The 32-bit build is given up with step 5.** Nothing but the comparison needs it. Until the evidence is frozen and the user's
+  first long game on the Mac is over, it stays: what that game finds is found fastest by comparing functions.
+- **Enhancements are a switch in the one program, off by default**, not a second build (`docs/enhancements_plan.md`).
+- Which protocol direct network games use by default is decided later (`docs/original_network_plan.md`, stage 7).
+
+## Open question for the user
+
 - Are savegames and network games of the original to stay readable for good? (Assumed: savegames and maps yes.)

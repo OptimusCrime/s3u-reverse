@@ -3,6 +3,15 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
+- Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:
+  after a crash, look for them first. Windows Update and apt are slowed down on purpose.
+- `linux/window` and `linux/checks` merged (results: `docs/portable_plan.md`, "Linux"). Checked again on the merged code: 12 of 12
+  simulations (-O2 and -O0), 990 pictures, a LAN game on Linux, x86 build, 126 in-process tests, `CLogicThread_ProcessEvents` in the emulator with
+  `--full` (15,856 cases, 0 mismatches). Open: `player_actions.txt` depends on timing (`docs/todo/evidence.md`).
+- `tools/cleanup.py`, `docs/cleanup_plan.md` and the tab "Clean-up"; `docs/progress-data.js` 3 MB instead of 43. 271 merged branches and
+  9 worktrees deleted.
+
 ### 2026-12-25 (103): GOG's settings, the build files for Linux and macOS
 - The portable program reads GOG's `regs.cmd` at its first start; the serial goes to the game once and plain (GOG
   stores it four times over, readable only with the `Seed` the game writes itself). The menu script passes without a question.
@@ -2137,3 +2146,104 @@ the game (CStructuredException writes errorlog.txt into the game folder,
 CDirectDrawException, ThrowHResult); multi-monitor/overlay code;
 Lobby_ClearSerial (writes the serial). Possible later: the libpng
 grey-16 overflow in the original (re/picture_code.md) is copied on purpose.
+
+### Open questions until 2026-12-28 (moved out)
+
+- **Decided by the user (2026-12-25):** Linux in WSL on this computer first (WSL is installed; **it needs one restart of
+  the computer**, then `wsl --install -d Ubuntu`); the portable program takes the serial from GOG's `regs.cmd`; playing against the
+  original game over the network eventually (`docs/todo/network.md`); servers in Go, one standalone executable.
+
+- `check_menus.py`'s `input-single-player` failed once in our build (2026-12-24, entry
+  92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
+  before it stores g_hitAreaReadCount (as the original does), and the input script's
+  SyncDrawThread goes on at the flip, so a click could use the old count. If it comes
+  back, start from the kept `menu-check/failed-*` folder. Likelier since entry
+  94: the input script overwrote drawing data that was not drawn yet (fixed in tooling
+  version 39), which could corrupt the drawing thread's stack in the same script.
+- Original source files: refine the code ranges (they run from the first
+  to the last voting function; unnamed files sit in the gaps and maybe
+  inside ranges, e.g. `WinMain` lands in LobbyManager.cpp). Does the
+  alphabetical link order of the named files predict the names of unnamed
+  ones? (`re/source_files.md`; corrections in the backlog.)
+- The 128-slot position list at world+0x1195dd4 is changed per logic step
+  (g_recentPositionsCursor, 0x7ace60), not per tick. Does it affect the
+  simulation, and is it in the determinism hash? (found in batch 9)
+- Where does the game seed (`g_gameSettings+0x88`) originally come from?
+  It's copied from the settings struct at `[0x7e2eb0]+0x364` by `0x567910`.
+  Not traced further. Recording the seed is enough for replays.
+- `CLogicThread::Step` stores the RNG state every 256 ticks into
+  `g_syncRandomHistory` (`0x7dfb58`) and sends it via `0x4309c0`. This is
+  probably the multiplayer desync check, more evidence for lockstep.
+- Tick pacing is understood (2026-11-10, see CLAUDE.md "Tick pacing and
+  `--fast`"): a 64 ms CTimer, Step ticks only when it fired. Per-step work
+  (`0x524fa0`, `0x51f110` PrepareDrawData) still runs a timing-dependent
+  number of times; volatile/UI world fields known so far: `+0x2d2c8`,
+  `+0x2d2e4..+0x2d2eb`, `+0x2d301` (skipped by the trace hash). Normal
+  speed and `--fast` gave identical traces on the recording and one save;
+  other saves/longer games may still find more such fields. `+0x2d2d8`
+  (incremented by Step before every ExecuteCommands attempt, also when the
+  network allowance stops it) was identical in those runs but is a
+  candidate.
+- Tile byte 15 is a "visited" stamp shared by the simulation's searches
+  (CGameData::NextSearchGeneration) and the UI overlays. Safe as long as
+  every search bumps the generation before marking; only spot-checked
+  (0x4fd540 compares with 0 but runs only in OnStart).
+- Byte 3 of command messages varies between runs for the same command
+  (seen 3, 4, 0xa, 0xcc); possibly uninitialized like bytes 9..11.
+- Bytes 9..11 of 12-byte command messages are uninitialized stack memory
+  in many commands (vary between runs). Replay feeds the recorded bytes, and
+  no effect on the simulation has been seen, but confirm per command id
+  when decoding them.
+- `ProcessEvents` (`0x524fa0`) does extra work when the game's `-record`
+  flag (`0x7a800a`) is set (mouse positions scaled by `0x7acf84`, pushed
+  somewhere). Not analyzed; we don't use `-record`.
+- The `-record` file header value is the last ExecuteStep + 5; `-play`
+  sends a type 4 message when reaching it (probably "end of movie").
+
+- `0x51f110(0)` (PrepareDrawData) is called between the world update
+  phases when `g_stepCountdown` is 0 (session 50: fills the draw data).
+- Where is the `CGameData` object allocated, and how big is it exactly?
+- 84 virtual functions are shared by unrelated classes (linker folding); only
+  `_purecall`, `DebugLog` and the empty `NoOp_retN` ones are named.
+- The exact boundary between game code and the C runtime in `.text` is
+  unknown (somewhere around `0x61e4ef`).
+- `CThreadData`, `CTrace` and `CTextException` are categorized as game
+  classes by default; they might be library code.
+
+### Focus text until 2026-12-28 (moved out)
+
+**All Windows code is replaced by code for every system, while the program still builds for Windows** (the
+user's order, 2026-12-25; building for macOS and Linux comes after that). Followed on the progress page's tab
+"Windows code" (`tools/windows_code.py`; "parts" in `docs/windows_progress.json` by hand). Three pieces:
+1. **The system layer** (`src/platform/`): SDL 3, FreeType and the C++ library instead of Windows' functions, compared
+   with them (`docs/portable_plan.md`, "SDL and FreeType against Windows").
+2. **The game code's headers, types and functions** (`docs/windows_free_plan.md`, levels 1 and 2): done, every system function
+   has a name and a declaration of our own in `src/s3re/system/`.
+3. **The portable program answers these functions itself** (level 3): done, `src/portable/system/`; no `windows.h`, no import
+   table there. `tools/portable_imports.py` reads it from the compiled objects: 0 functions of Windows called.
+4. **What ties the code to Windows' compiler** is gone too (table in `docs/portable_plan.md`, "What macOS does not have").
+**So every step before a build on another system is done, and Linux is done too** (merged 2026-12-28, `docs/portable_plan.md`, "Linux"):
+the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook:
+it builds, runs as an application (`tools/mac_app.py`) and simulates as the original (2026-12-28, `docs/portable_plan.md`, "macOS"); what is left is in `docs/todo/macos.md`. Then network
+games with the original (plan: `docs/original_network_plan.md`; works on one PC, two computers are next), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
+such as unused scripts now). **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes
+Windows, probably under load.
+Not run for want of a window on the Windows screen: `check_platform.py` and `check_screens.py` with the Windows portable program.
+**Rule:** after each step simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program
+build/portable/bin/s3re.exe` the portable one): one may break without the other.
+
+**Done before it:** the 64-bit build (`docs/64bit_plan.md`; only the direct build, `s3re.exe`, is 64-bit; the
+injected build, emulator specs and in-process tests stay 32-bit), multiplayer over our own network layer
+(`docs/network_layer.md`), films (`re/film_format.md`); the standalone program without S3.EXE's code or
+addresses (`docs/standalone_plan.md`); ordinary C++ (stage 4), the last casts removed 2026-12-25 (`tools/idiomatic.py`); whole-game coverage 92.68% (what is left without evidence, and why:
+the archive, December, "Focus texts of December").
+
+**Standing decisions** (details in `CLAUDE.md` and the archive):
+reimplementation coverage may run ahead of verification
+(`S3RE_HOOK_UNVERIFIED`, 2026-11-09); new code follows
+`docs/coding_style.md`; x87 floating point as `double` in the original's
+order (CLAUDE.md "Floating point"); uninitialized stack data may be
+replaced by a fixed value under documented conditions, the scene kit
+(`test/scene.h`) is the test heap (2026-12-04,
+`docs/reimplementation_notes.md`).
+Backlog: `TODO.md` and `docs/todo/*.md`.

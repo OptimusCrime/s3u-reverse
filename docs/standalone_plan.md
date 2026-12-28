@@ -11,7 +11,7 @@ verified (16,779; the other 418 are C runtime functions with status
   is only read as data: its tables, texts, vtables and the initial
   contents of its globals are Blue Byte's like the code, so they are
   never committed or compiled into our files (ground rule; user request
-  2026-12-08, `docs/todo/known-differences.md`).
+  2026-12-08, `docs/known_differences.md`).
 - The injected build (`s3re_launcher` + `s3re.dll` inside the original)
   stays: it is how we compare against the original (tests, emulator,
   replays). Both builds compile the same game code.
@@ -209,7 +209,7 @@ Remove the fixed addresses one kind at a time, each with a lint in
    original. Round e (2026-12-14, three agents): 9,229 sites, 9 calls by
    address left (each with a reason); game code 3,755 / 25,234; the
    direct build again REPLAY OK and SAVE CHECK OK in the host.
-   Leftovers: `docs/todo/known-differences.md`.
+   Leftovers: `docs/known_differences.md`.
 2. **Compiler stubs:** the table-driven static initializers, atexit
    registrations, thunks and deleting destructors become ordinary C++
    (static objects, virtual functions); they exist only because the
@@ -519,7 +519,7 @@ differently, `--tests` prints the in-process tests of their files. Only
 those need tests and emulator runs. 834 collapsed casts in 215 files: 2 of
 38,738 functions differed.
 
-**Whole-tree conversions (2026-12-17).** The scripts are in `tools/typing/`
+**Whole-tree conversions (2026-12-17).** The scripts were in `tools/typing/` (deleted 2026-12-28, in git before)
 (its README lists them). Done: 834 casts that did nothing, about 850
 declarations typed by following values through the program, real base
 classes for 24 structs (`CSurface : CSimpleSurface`, `NetSession :
@@ -613,7 +613,7 @@ starts: afterwards the original can no longer be compared function by
 function.
 
 **User decisions 2026-12-19** (after the cast-pattern analysis,
-`docs/todo/stage4_cast_patterns.md`):
+`docs/history/stage4_cast_patterns.md`):
 - **Folded functions with several signatures** (the linker merged
   identical code: `NoOp_retN`, `JmpThunk_*`, `AdjustorThunk_*`): one typed
   alias per signature, each mapped to the same original address; in the

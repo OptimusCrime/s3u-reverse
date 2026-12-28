@@ -34,7 +34,7 @@
 //     not added, as in the original);
 //   SetDefaultButton(+0x344) 0x427920, SetCancelButton(+0x3d8) 0x427930.
 //
-// Difference from the original (docs/todo/known-differences.md): the captions'
+// Difference from the original (docs/known_differences.md): the captions'
 // strings take their allocator byte from the low byte of a stack address
 // (ours 0; never read).
 //

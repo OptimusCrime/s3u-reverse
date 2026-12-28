@@ -694,12 +694,17 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   library with Windows' functions (real keys, mouse, screen: about 40 seconds under the game lock);
   `platform_fonts_check.exe`, `portable_drawing_check.exe` (letters, texts), `portable_files_check.exe` (files) and
   `portable_system_check.exe` (text conversion, sorting, the registry) in `build/portable/bin/`.
+- **What the original did, kept for good** (2026-12-28, `docs/cleanup_plan.md` step 4): `evidence/` in the main checkout, not
+  committed (the pictures show the original's art). `python tools/evidence.py collect` copies the original's traces, pictures and
+  menu runs there from every checkout, `check` compares all files with their SHA-256, `pack FILE` makes one archive. `simulate.py`,
+  `check_screens.py` and `check_menus.py` look there first; pictures of an older tooling version count too.
+- **All sets of pictures:** `python tools/check_all_screens.py --portable [NAME...]` (`--list`; `--only-original` makes what is not kept yet).
 - **Pictures of a running game** (2026-12-24): `python tools/check_screens.py [--host]
   [--build x64/Release] [--map M | --save "slot 1.sav"] [--script FILE] [--ticks N]
   [--runs N]` runs an input script with the
   original and with ours and compares the pictures its `screen LABEL` lines take
   (hash in the log, BMP in `<bin>/screens-<side>/`); `--original-twice` shows what
-  depends on the real time. The original's pictures are kept in `build/screen_cache`
+  depends on the real time. The original's pictures are kept in `build/screen_cache`, for good in `evidence/`
   (`--no-cache` makes them again). Scripts: `tools/input_scripts/screens.txt` (default),
   `panels.txt` (every page of the side panel, `--ticks 480`), `resolutions.txt` (all three
   resolutions, `--ticks 760`), `units.txt` (selected units: specialists, mages, soldiers, stored
@@ -714,10 +719,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `--random-map 384,0 --computers 1 --goods high --race R` with `race_R.txt` (every building of the race, its
   sites and side panel, `--ticks 1330`), `race_units.txt` (all settlers, a battle, ships, the fog's edge,
   `--ticks 780`) and, with `--spell-test 300`, `race_spells.txt` (`--ticks 840`); `player_actions.txt` (minimap,
-  placing, work areas, all resolutions, `--ticks 800`; a few of
-  its `place-*` pictures can differ in the marks for good places: MarkBuildingSite works a sixteenth of them out per
-  drawn frame, from the neighbours' marks at that moment, so they depend on which frames were drawn: two runs of the
-  original differ in 4 of the 60 too, 2026-12-26); `trade_routes.txt` (`--seed 1234 --trade-test 100
+  placing, work areas, all resolutions, `--ticks 800`; its `place-*` pictures need the action
+  `settle`, as MarkBuildingSite works out a sixteenth of the marks per drawn frame); `trade_routes.txt` (`--seed 1234 --trade-test 100
   --ticks 2650`); `landscapes.txt` (every terrain; `--map 'Map\MULTI\640-6-Desertstorm.map'` has all of them,
   `--ticks 500`); `mission.txt` with `--mission N` (a campaign mission through the menus, `--ticks 200`).
   **Two runs of the original differ too** (2026-12-25, `buildings.txt`: 3 of 61 pictures):
@@ -726,7 +729,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   original (a pixel must be as in one of them) and repeats ours for the pictures that
   still differ; a real difference shows in every run. The action `screen` first has the whole
   terrain and the side panel drawn anew: otherwise the picture depends on what was drawn
-  when (terrain transitions, the panel's numbers). Move the mouse off the panel
+  when (terrain transitions, the panel's numbers). `settle` waits until the marks for good places
+  are worked out (sixteen drawn frames); put it before a picture or click that depends on them. Move the mouse off the panel
   in the tick of a click: when a tooltip appears depends on the real time.
   `--portable [PROGRAM]` compares the portable program (`docs/portable_plan.md`) instead: it is
   started directly, its settings are a file in the pictures' folder, its options the same

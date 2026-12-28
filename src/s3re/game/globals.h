@@ -144,8 +144,16 @@ struct GameConfig {
     std::uint8_t first_logon;          // +0x6c registry "FirstLogon" (0x412800)
     std::uint8_t unk06d[3];
     std::uint32_t screen_layout;       // +0x70 0/1/2 = 640x480/800x600/1024x768 (CDrawer::ApplyScreenLayout 0x4c6d40)
-    std::uint32_t dwords74[9];         // +0x74..+0x94 (getters 0x412300 .. 0x412370; +0x88 has none;
-                                       //       +0x84 the sound format 1/2/4, GameConfig_SoundFormat)
+    // The player's settings (SETUPS3.EXE; values: docs/game_folder.md). Getters 0x412300 .. 0x412370, none for +0x88.
+    std::uint32_t fog_speed;           // +0x74 mask: in which phases of a fading tile it is drawn again (1, 3, 7, 15)
+    std::uint32_t scroll_mode;         // +0x78 0: with the right button, 1: at the screen's edges
+    std::uint32_t scroll_speed;        // +0x7c 1 to 10
+    std::uint32_t build_help;          // +0x80 1: the best building sites are marked, 0: dots only
+    std::uint32_t sound_format;        // +0x84 1, 2 or 4
+    std::uint32_t video_format;        // +0x88
+    std::uint32_t window_width;        // +0x8c the menus' size
+    std::uint32_t window_height;       // +0x90
+    std::uint32_t color_bits;          // +0x94
     std::uint8_t byte98;               // +0x98 set by 0x412380, returned by 0x4125c0
     std::uint8_t unk099[3];
     msvc6::String string9c;            // +0x9c set by 0x412380 / read by 0x4125c0
@@ -181,6 +189,7 @@ struct GameConfig {
                                        //       (GetMemberByte189; set by 0x414040)
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t BuildHelp() const;
     std::uint32_t Byte15A() const;
     std::uint32_t Byte24() const;
     std::uint32_t Byte39() const;
@@ -196,14 +205,11 @@ struct GameConfig {
     std::uint32_t CampaignMissionCD(std::int32_t mission);
     void CheckWinsock();
     void ClearStartMap();
+    std::uint32_t ColorBits() const;
     s3re::game::GameConfig* Construct();
     void Destruct();
     void DetectDirectX();
     std::uint32_t Dword28() const;
-    std::uint32_t Dword78() const;
-    std::uint32_t Dword7C() const;
-    std::uint32_t Dword80() const;
-    std::uint32_t Dword94() const;
     std::uint32_t FindCD(std::int32_t* which);
     std::uint32_t FindCDByValue(std::int32_t which);
     s3re::msvc6::String* FontName(s3re::msvc6::String* out) const;
@@ -226,6 +232,8 @@ struct GameConfig {
     s3re::msvc6::String* PathString(s3re::msvc6::String* out, std::uint32_t index) const;
     void ReadCampaigns();
     void ReadSerial();
+    std::uint32_t ScrollMode() const;
+    std::uint32_t ScrollSpeed() const;
     std::uint32_t SerialCheckDigit(const char* text);
     s3re::msvc6::String* SerialNumber(s3re::msvc6::String* out) const;
     void SetByte189(std::uint32_t value);
@@ -263,7 +271,7 @@ static_assert(sizeof(void*) != 4 || offsetof(GameConfig, bytes58) == 0x58);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, notification_level) == 0x64);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, game_zone_selection) == 0x68);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, first_logon) == 0x6c);
-static_assert(sizeof(void*) != 4 || offsetof(GameConfig, dwords74) == 0x74);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, fog_speed) == 0x74);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, paths) == 0xc0);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, banner_ids) == 0x148);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, has_mission_cd) == 0x150);
@@ -1031,12 +1039,12 @@ S3RE_GLOBAL(g_onexitEnd, 0x7eaac0, std::uintptr_t*);
 S3RE_GLOBAL(g_onexitBegin, 0x7eaac4, std::uintptr_t*);
 
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
-// The scroll mode from the game config (GameConfig::Dword78, OnStart
+// The scroll mode from the game config (GameConfig::ScrollMode, OnStart
 // 0x53ca52): 0 = scroll by dragging with the right button, 1 = at the
 // screen edges (ProcessEvents' EdgeScroll; RightUp then allows longer
 // clicks).
 S3RE_GLOBAL(g_scrollMode, 0x7dfd80, std::int32_t);
-// The scroll speed: GameConfig::Dword7C * 4 (OnStart 0x53ca64); keys and
+// The scroll speed: GameConfig::ScrollSpeed * 4 (OnStart 0x53ca64); keys and
 // drags move the camera by it.
 S3RE_GLOBAL(g_scrollSpeed, 0x7acf84, std::int32_t);
 // Where the drag selection started (the map click, ProcessEvents 0x533980).
@@ -1089,7 +1097,7 @@ using MoveFileAImport = int(__stdcall*)(const char* existing, const char* target
 S3RE_IMPORT(g_importDeleteFileA, 0x6550a0, DeleteFileAImport);  // KERNEL32.dll
 S3RE_IMPORT(g_importMoveFileA, 0x6550c0, MoveFileAImport);      // KERNEL32.dll
 // CLogicThread::OnStart (0x53c9e0).
-S3RE_GLOBAL(g_configDword80, 0x7acf80, std::int32_t);  // GameConfig::Dword80 at game start (read by PrepareDrawData 0x52233d)
+S3RE_GLOBAL(g_buildHelp, 0x7acf80, std::int32_t);  // GameConfig::BuildHelp at game start (read by PrepareDrawData 0x52233d)
 S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);     // 1 at game start (no other use found)
 S3RE_GLOBAL(g_soundData, 0x7a8014, sound::CSoundData*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):

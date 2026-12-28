@@ -459,7 +459,7 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
     while (*buf != 0) {
         ++buf;
     }
-    char** const params = static_cast<char**>(malloc(png, nparams * 4u));
+    char** const params = static_cast<char**>(malloc(png, nparams * static_cast<std::uint32_t>(sizeof(char*))));
     for (std::int32_t i = 0; i < nparams; ++i) {
         ++buf;  // past the previous string's 0
         params[i] = buf;

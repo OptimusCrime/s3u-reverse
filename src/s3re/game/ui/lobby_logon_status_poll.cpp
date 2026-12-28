@@ -43,7 +43,7 @@
 // 0x407b10, _Tidy(true). A status text: the same string built as the
 // by-value argument of CStaticText::SetText 0x41c810 (+0x114).
 //
-// Differences from the original (docs/todo/known-differences.md): the
+// Differences from the original (docs/known_differences.md): the
 // strings' allocator bytes and Login's result are uninitialized stack in
 // the original (ours 0; never read); the unwinding of the message strings
 // when a callee inside a try block throws is not mirrored (the locals of

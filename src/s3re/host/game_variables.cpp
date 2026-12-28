@@ -189,7 +189,7 @@ constinit const GameVariable<std::uint16_t> g_pileClaimsCursor{0x7ace60};  // ra
 constinit const GameVariable<std::uint16_t> g_simulationPaused{0x7ace62};  // raw-ok
 constinit const GameVariable<std::uint16_t[22]> g_playerColourIndex{0x7ace64};  // raw-ok
 constinit const GameVariable<ColourChannels[20]> g_playerColours{0x7ace90};  // raw-ok
-constinit const GameVariable<std::int32_t> g_configDword80{0x7acf80};  // raw-ok
+constinit const GameVariable<std::int32_t> g_buildHelp{0x7acf80};  // raw-ok
 constinit const GameVariable<std::int32_t> g_scrollSpeed{0x7acf84};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_activePlayerCount{0x7acfa4};  // raw-ok
 constinit const GameVariable<PlayerInfo[20]> g_playerInfo{0x7acfa8};  // raw-ok
@@ -516,8 +516,8 @@ static_assert(sizeof(void*) != 4 || 0x7a9d98 + sizeof(decltype(g_pathPhase.get()
 static_assert(sizeof(void*) != 4 || 0x7ace60 + sizeof(decltype(g_pileClaimsCursor.get())) <= 0x7ace62, "g_pileClaimsCursor overlaps g_simulationPaused");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ace62 + sizeof(decltype(g_simulationPaused.get())) <= 0x7ace64, "g_simulationPaused overlaps g_playerColourIndex");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7ace64 + sizeof(decltype(g_playerColourIndex.get())) <= 0x7ace90, "g_playerColourIndex overlaps g_playerColours");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7ace90 + sizeof(decltype(g_playerColours.get())) <= 0x7acf80, "g_playerColours overlaps g_configDword80");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7acf80 + sizeof(decltype(g_configDword80.get())) <= 0x7acf84, "g_configDword80 overlaps g_scrollSpeed");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ace90 + sizeof(decltype(g_playerColours.get())) <= 0x7acf80, "g_playerColours overlaps g_buildHelp");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7acf80 + sizeof(decltype(g_buildHelp.get())) <= 0x7acf84, "g_buildHelp overlaps g_scrollSpeed");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7acf84 + sizeof(decltype(g_scrollSpeed.get())) <= 0x7acfa4, "g_scrollSpeed overlaps g_activePlayerCount");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7acfa4 + sizeof(decltype(g_activePlayerCount.get())) <= 0x7acfa8, "g_activePlayerCount overlaps g_playerInfo");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7acfa8 + sizeof(decltype(g_playerInfo.get())) <= 0x7ad4f8, "g_playerInfo overlaps g_minimapSliceDirty");  // raw-ok
@@ -991,7 +991,7 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_simulationPaused", g_simulationPaused.original(), reinterpret_cast<std::uint8_t*>(g_simulationPaused.address()), sizeof(decltype(g_simulationPaused.get())), sizeof(decltype(g_simulationPaused.get())), nullptr},
         {"g_playerColourIndex", g_playerColourIndex.original(), reinterpret_cast<std::uint8_t*>(g_playerColourIndex.address()), sizeof(decltype(g_playerColourIndex.get())), sizeof(decltype(g_playerColourIndex.get())), nullptr},
         {"g_playerColours", g_playerColours.original(), reinterpret_cast<std::uint8_t*>(g_playerColours.address()), sizeof(decltype(g_playerColours.get())), sizeof(decltype(g_playerColours.get())), nullptr},
-        {"g_configDword80", g_configDword80.original(), reinterpret_cast<std::uint8_t*>(g_configDword80.address()), sizeof(decltype(g_configDword80.get())), sizeof(decltype(g_configDword80.get())), nullptr},
+        {"g_buildHelp", g_buildHelp.original(), reinterpret_cast<std::uint8_t*>(g_buildHelp.address()), sizeof(decltype(g_buildHelp.get())), sizeof(decltype(g_buildHelp.get())), nullptr},
         {"g_scrollSpeed", g_scrollSpeed.original(), reinterpret_cast<std::uint8_t*>(g_scrollSpeed.address()), sizeof(decltype(g_scrollSpeed.get())), sizeof(decltype(g_scrollSpeed.get())), nullptr},
         {"g_activePlayerCount", g_activePlayerCount.original(), reinterpret_cast<std::uint8_t*>(g_activePlayerCount.address()), sizeof(decltype(g_activePlayerCount.get())), sizeof(decltype(g_activePlayerCount.get())), nullptr},
         {"g_playerInfo", g_playerInfo.original(), reinterpret_cast<std::uint8_t*>(g_playerInfo.address()), sizeof(decltype(g_playerInfo.get())), 1360, WidenOf<decltype(g_playerInfo.get())>()},

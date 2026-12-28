@@ -165,7 +165,7 @@ constexpr std::uintptr_t kWindowHandle = 0x00618250;       // Folded_GetMember4 
 constexpr std::uintptr_t kCDAudioInit = 0x00615520;        // Win32::CCDAudio::Init
 constexpr std::uintptr_t kDirectDraw = 0x005bead0;         // DirectX::CDirectDraw::CDirectDraw
 constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;    // DirectX::ThrowIfDDFailed (stdcall)
-constexpr std::uintptr_t kDisplayBits = 0x00412370;        // GameConfig::Dword94
+constexpr std::uintptr_t kDisplayBits = 0x00412370;        // GameConfig::ColorBits
 constexpr std::uintptr_t kDisplayHeight = 0x00412360;      // GetMemberDword90
 constexpr std::uintptr_t kDisplayWidth = 0x00412350;       // GetMemberDword8C
 constexpr std::uintptr_t kMouse = 0x005ba0d0;              // DirectX::CDIMouse::CDIMouse
@@ -350,7 +350,7 @@ void CreateDirectDraw(CConsoleThread* self) {
     ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);
     const std::uint32_t bits =
-        ConfigAddress()->Dword94();  // called in this order
+        ConfigAddress()->ColorBits();  // called in this order
     const std::uint32_t height = g_config.get().GetDisplayHeight();
     const std::uint32_t width = g_config.get().GetDisplayWidth();
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);

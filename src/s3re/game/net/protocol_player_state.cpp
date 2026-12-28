@@ -923,7 +923,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
         test::scene::Result b = run(op.ours);
         if (std::strcmp(op.name, "ReceivedClose") == 0 && a.caught.threw && b.caught.threw) {
             // The failed check: the original's unwinding frees the two
-            // message strings, ours leaves them (known-differences.md,
+            // message strings, ours leaves them (known_differences.md,
             // "Lobby protocol checks"): the heap and its log not compared.
             a.log.clear();
             b.log.clear();

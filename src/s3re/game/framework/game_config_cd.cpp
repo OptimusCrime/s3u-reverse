@@ -314,7 +314,7 @@ void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind,
 const char* AddOnSuffix(const GameConfig* config) {
     const bool group61 =
         static_cast<std::uint8_t>(config->GfxGroup61()) != 0;
-    const bool secondAddOn = !group61 && config->dwords74[5] != 0;  // +0x88
+    const bool secondAddOn = !group61 && config->video_format != 0;  // +0x88
     return secondAddOn ? texts::kVideoFolderAddOn2.c_str() : texts::kVideoFolderAddOn1.c_str();
 }
 
@@ -440,7 +440,7 @@ int CompareVideo(test::Context& ctx, GetCDVideoDirectoryFn fn, int cases) {
             msvc6::String_AssignChars(&path, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
         }
         if (rng.Chance(1, 2)) {
-            config.dwords74[5] = 0;
+            config.video_format = 0;
         }
         const std::int32_t which = rng.Chance(1, 10) ? static_cast<std::int32_t>(rng.Next32())
                                                      : static_cast<std::int32_t>(rng.Below(4));

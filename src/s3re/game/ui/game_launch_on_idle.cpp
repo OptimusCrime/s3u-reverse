@@ -565,7 +565,7 @@ void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::ui
 // allocator byte is the uninitialized frame byte, docs/
 // reimplementation_notes.md), ThrowAssertmentFailed, the locks. The
 // string code, sprintf and DebugLog (recorded by the scene) run. No stub
-// throws: the unwinding is not mirrored (docs/todo/known-differences.md).
+// throws: the unwinding is not mirrored (docs/known_differences.md).
 // Compared: EAX, the scene, the heap and the calls.
 // ---------------------------------------------------------------------------
 

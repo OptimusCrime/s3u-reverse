@@ -103,7 +103,7 @@
       "milestones": [
         {
           "title": "Freeze the evidence",
-          "status": "planned",
+          "status": "current",
           "tab": "cleanup",
           "summary": "The original's traces, pictures and films kept, so that every whole-game check runs without the original's code (docs/cleanup_plan.md)."
         },

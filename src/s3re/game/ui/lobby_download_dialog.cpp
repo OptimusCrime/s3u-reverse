@@ -36,7 +36,7 @@
 //     the button's +8 = &functor 0xd8, +0x38 = &functor 0xf0;
 //   AddChild 0x416f10: the button's element (null for none), the text.
 //
-// Difference from the original (docs/todo/known-differences.md): the
+// Difference from the original (docs/known_differences.md): the
 // label takes its allocator byte from the low byte of its rectangle's
 // address (ui_static_text.cpp), a stack address here; never read.
 //

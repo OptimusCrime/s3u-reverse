@@ -179,8 +179,8 @@ void __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const Strin
     fileName.allocator = kAllocator;
     fileName.Tidy(0u);
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
-        self->dwords74[6] = kMesseWidth;   // +0x8c
-        self->dwords74[7] = kMesseHeight;  // +0x90
+        self->window_width = kMesseWidth;   // +0x8c
+        self->window_height = kMesseHeight;  // +0x90
         self->bytes58[0] = 1;
     }
     if (Find(line, texts::kOptionMouse, 0) != kNotFound) {

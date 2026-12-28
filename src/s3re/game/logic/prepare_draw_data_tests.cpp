@@ -84,26 +84,26 @@ T Pick(test::Rng& rng, std::initializer_list<T> values) {
 // The globals PrepareDrawData reads (and g_lastDrawnTick, which it
 // writes), saved by the constructor and restored by the destructor.
 struct SavedGlobals {
-    std::uint32_t config74 = g_config->dwords74[0];
+    std::uint32_t fogSpeed = g_config->fog_speed;
     std::uint32_t tick = g_gameTick;
     std::uint32_t lastDrawn = g_lastDrawnTick;
     std::uint32_t startState = g_logicStartState;
     std::uint32_t width = g_screenWidth;
     std::uint32_t height = g_screenHeight;
     std::uint8_t buildCosts = g_showBuildCosts;
-    std::int32_t dword80 = g_configDword80;
+    std::int32_t dword80 = g_buildHelp;
     std::int32_t group = g_currentSettlerGroup;
     std::int32_t selected = g_selectedBuilding;
     SettlerGroups groups = g_settlerGroups;
     ~SavedGlobals() {
-        g_config->dwords74[0] = config74;
+        g_config->fog_speed = fogSpeed;
         g_gameTick = tick;
         g_lastDrawnTick = lastDrawn;
         g_logicStartState = startState;
         g_screenWidth = width;
         g_screenHeight = height;
         g_showBuildCosts = buildCosts;
-        g_configDword80 = dword80;
+        g_buildHelp = dword80;
         g_currentSettlerGroup = group;
         g_selectedBuilding = selected;
         g_settlerGroups = groups;
@@ -111,19 +111,19 @@ struct SavedGlobals {
 };
 
 struct CaseGlobals {
-    std::uint32_t config74, tick, lastDrawn, startState, width, height;
+    std::uint32_t fogSpeed, tick, lastDrawn, startState, width, height;
     std::uint8_t buildCosts;
     std::int32_t dword80, group, selected;
     SettlerGroups groups;
     void Apply() const {
-        g_config->dwords74[0] = config74;
+        g_config->fog_speed = fogSpeed;
         g_gameTick = tick;
         g_lastDrawnTick = lastDrawn;
         g_logicStartState = startState;
         g_screenWidth = width;
         g_screenHeight = height;
         g_showBuildCosts = buildCosts;
-        g_configDword80 = dword80;
+        g_buildHelp = dword80;
         g_currentSettlerGroup = group;
         g_selectedBuilding = selected;
         g_settlerGroups = groups;
@@ -266,7 +266,7 @@ void SetUpCase(test::Rng& rng, std::uint8_t* buffer, CaseGlobals& g, bool withDr
         }
     }
     // The globals.
-    g.config74 = Pick<std::uint32_t>(rng, {0, 1, 2, 3, rng.Below(64)});
+    g.fogSpeed = Pick<std::uint32_t>(rng, {0, 1, 2, 3, rng.Below(64)});
     g.tick = rng.Next32();
     g.lastDrawn = Pick<std::uint32_t>(rng, {g.tick, g.tick ^ rng.Below(32), rng.Next32()});
     g.startState = rng.Next32();
