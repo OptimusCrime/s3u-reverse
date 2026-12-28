@@ -26,6 +26,7 @@
 #include "tooling/shutdown.h"
 #include "tooling/give_up.h"
 #include "tooling/input_script.h"
+#include "tooling/mouse_drag.h"
 #include "tooling/save_at.h"
 #include "tooling/spell_test.h"
 #include "tooling/trade_test.h"
@@ -137,6 +138,9 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     const std::uint32_t base =
         ExitTickBase(g_gameTick);
     tooling::InjectScriptedInput(self);  // --input-script: before the step, which handles it
+#ifdef S3RE_PORTABLE
+    tooling::DragMouseIfDue(self);
+#endif
     if (hooks::OriginalMode()) {
         Original_CLogicThread_Step(self, edx);
     } else {

@@ -294,6 +294,23 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
 - The right button did not scroll: the game makes a second mouse device for a moment, and the end of that one cut off the
   movement of the one in use (`direct_input.cpp`). The input scripts send window messages, so no check covers this.
 
+Both are now covered by `python3 tools/check_portable_use.py` (macOS and Linux, unseen, 15 seconds): the program quit by SIGTERM at 16
+moments of the film and 8 of the menu, a loading and a running game, and the right button held while the mouse moves, as events given to SDL
+(`platform::PretendMouse`, `src/portable/mouse_drag.cpp`). Without the two corrections 12 of the 16 quits in the film crash and the camera
+stays where it is.
+
+**Clang's checks on the Mac** (Apple's clang has all three; `-DS3RE_CHECK=address|undefined|thread` in a build folder of its own):
+- *address* and *undefined*: no report in all 46 simulations over their full lengths, and in 28 runs of the whole program (input
+  scripts, two savegames, maps with up to 15 computer players, random maps, spells, trade, workshops, nine menu scripts, two of them with the
+  end of a game). macOS' address check doesn't look for lost memory.
+- *thread*, the same 28 runs of the whole program: the kinds known from Linux, and three more of the same sort, all in the original's own
+  code: the screen's size read by the logic thread while the draw thread changes the resolution (`prepare_draw_data.cpp`, `CollectEffects`), the
+  settler groups read by the draw thread while a settler is taken out of one (`logic_helpers.cpp`), and our input
+  script's looks at the draw thread's progress.
+- Corrected in our own part: the end of the window during the film cleared a variable the film's thread looked at (`Close`,
+  `platform_sdl.cpp`; only a report of the thread check, never seen to do harm).
+- **Found: quitting in the first tenths of a second crashes** (not corrected, `docs/todo/macos.md`).
+
 **The menus' font:** where MS Sans Serif is missing, Microsoft Sans Serif (macOS has it) is taken in the size the font of pictures
 would have had (`WithoutPictures`, `fonts_freetype.cpp`), before it was Arial in the size asked for. Lines break where the
 original's do in the campaign menu; single pixels of the letters differ.
