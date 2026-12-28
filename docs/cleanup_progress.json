@@ -68,8 +68,8 @@
       "name": "Generated files too large for git",
       "what": "The data of this page was 43 MB, rewritten with every batch.",
       "when": "now",
-      "status": "in progress",
-      "result": null
+      "status": "done",
+      "result": "2026-12-28: this page's data 3 MB instead of 43, the README's picture 0.6 MB instead of 3.9"
     },
     {
       "name": "Freeze the evidence",

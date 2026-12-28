@@ -342,7 +342,7 @@ def svg_treemap(tree, width=1600, height=1000) -> str:
         inner = squarify(group_sizes, cx + 2, cy + header + 1, cw - 4, ch - header - 3)
         for (group, functions), (gx, gy, gw, gh) in zip(ordered, inner):
             gheader = 11 if gh > 30 and gw > 60 else 0
-            out.append(f'<g><title>{esc(group)}: {len(functions)} functions</title>'
+            out.append(f'<g>'
                        f'<rect x="{fmt(gx)}" y="{fmt(gy)}" width="{fmt(gw)}" height="{fmt(gh)}" '
                        f'fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>')
             if gheader:
@@ -352,13 +352,17 @@ def svg_treemap(tree, width=1600, height=1000) -> str:
                            f'fill="#ffffff">{esc(name)}</text>')
             functions = sorted(functions, key=lambda f: -f[3])
             leaves = squarify([f[3] for f in functions], gx + 0.5, gy + gheader + 0.5, gw - 1, gh - gheader - 1)
-            for (address, name, status, size), (lx, ly, lw, lh) in zip(functions, leaves):
+            # One path per look, not one rectangle per function: a fraction of the size.
+            # (No tooltips: a picture in a README has none; docs/progress.html does.)
+            shapes = {}
+            for (_, _, status, _), (lx, ly, lw, lh) in zip(functions, leaves):
                 if lw < 0.05 or lh < 0.05:
                     continue
-                stroke = ' stroke="#ffffff" stroke-width="0.3"' if lw > 2 and lh > 2 else ""
-                out.append(f'<rect x="{fmt(lx)}" y="{fmt(ly)}" width="{fmt(lw)}" height="{fmt(lh)}" '
-                           f'fill="{STATUS_STYLE[status][1]}"{stroke}><title>{esc(name)} @ 0x{address:08x}'
-                           f'\n{size} bytes — {STATUS_STYLE[status][0]}</title></rect>')
+                look = (STATUS_STYLE[status][1], lw > 2 and lh > 2)
+                shapes.setdefault(look, []).append(f"M{fmt(lx)} {fmt(ly)}h{fmt(lw)}v{fmt(lh)}h-{fmt(lw)}z")
+            for (colour, framed), parts in shapes.items():
+                stroke = ' stroke="#ffffff" stroke-width="0.3"' if framed else ""
+                out.append(f'<path fill="{colour}"{stroke} d="{"".join(parts)}"/>')
             out.append("</g>")
         out.append("</g>")
     out.append("</g>")
