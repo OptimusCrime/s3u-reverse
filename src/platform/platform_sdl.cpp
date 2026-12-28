@@ -350,6 +350,7 @@ void Close() {
     SDL_DestroyWindow(g_window);
     g_texture = nullptr;
     g_renderer = nullptr;
+    const std::lock_guard guard(g_pictureLock);  // (a film's thread may still be in Show)
     g_window = nullptr;
 }
 
@@ -473,6 +474,28 @@ void PointerPosition(int* x, int* y) {
     SDL_RenderCoordinatesFromWindow(g_renderer, windowX, windowY, &pictureX, &pictureY);
     *x = std::clamp(static_cast<int>(std::floor(pictureX)), 0, g_picture.width - 1);
     *y = std::clamp(static_cast<int>(std::floor(pictureY)), 0, g_picture.height - 1);
+}
+
+bool PretendMouse(const Event& event) {
+    SDL_Event native{};
+    const SDL_WindowID window = SDL_GetWindowID(g_window);
+    const auto x = static_cast<float>(event.x);
+    const auto y = static_cast<float>(event.y);
+    if (event.kind == EventKind::MouseDelta) {
+        native.motion.type = SDL_EVENT_MOUSE_MOTION;
+        native.motion.windowID = window;
+        native.motion.xrel = x;
+        native.motion.yrel = y;
+    } else {
+        constexpr Uint8 kButtons[] = {SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT, SDL_BUTTON_MIDDLE};
+        native.button.type = event.down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        native.button.windowID = window;
+        native.button.button = kButtons[event.code];
+        native.button.down = event.down;
+        native.button.clicks = 1;
+        SDL_RenderCoordinatesToWindow(g_renderer, x, y, &native.button.x, &native.button.y);
+    }
+    return SDL_PushEvent(&native);
 }
 
 // ---------------------------------------------------------------------------

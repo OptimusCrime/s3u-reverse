@@ -327,6 +327,8 @@ void HoldPointer(bool hold) {
     ClipCursor(hold ? &here : nullptr);
 }
 
+bool PretendMouse(const Event&) { return false; }
+
 void PointerPosition(int* x, int* y) {
     POINT point{};
     GetCursorPos(&point);

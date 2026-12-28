@@ -74,6 +74,10 @@ void SetPointer(bool visible, const PointerPicture* picture);
 void HoldPointer(bool hold);
 // Where the mouse is, in the picture's pixels.
 void PointerPosition(int* x, int* y);
+// For checks: a MouseButton or MouseDelta as if a real mouse had made it, given to the system's
+// own queue of events, from any thread. False when the system has no such way (Windows, where
+// platform_check moves the real one).
+bool PretendMouse(const Event& event);
 
 // Asks for the next frames (16-bit stereo, 44,100 a second) whenever it needs them, on
 // a thread of its own, until it is destroyed.
