@@ -32,7 +32,9 @@ VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds":
           "--net-fixed-delay": "S3RE_NET_FIXED_DELAY", "--lan-address": "S3RE_LAN_ADDRESS",
           "--lan-computers": "S3RE_LAN_COMPUTERS", "--lan-humans": "S3RE_LAN_HUMANS",
           "--spell-test": "S3RE_SPELL_TEST", "--trade-test": "S3RE_TRADE_TEST", "--workshop-test": "S3RE_WORKSHOP_TEST",
-          "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
+          "--lobby-server": "S3RE_LOBBY_SERVER", "--lobby-logon": "S3RE_LOBBY_LOGON",
+          "--lobby-password": "S3RE_LOBBY_PASSWORD", "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
+LOBBY_ROLES = {"--lobby-host": ("S3RE_LOBBY_HOST", "lobbyhost"), "--lobby-join": ("S3RE_LOBBY_JOIN", "lobbyjoin")}
 LAN_ROLES = {"--lan-host": "host", "--lan-join": "join"}  # (their value: the player's name)
 GOODS = ["map", "low", "medium", "high"]
 RACES = ["roman", "egyptian", "asian", "amazon"]
@@ -84,7 +86,7 @@ def parse(arguments):
         name = arguments[i]
         if name == "--":
             return options, arguments[i + 1:]
-        if name in SWITCHES or name == "--host":
+        if name in SWITCHES or name in LOBBY_ROLES or name == "--host":
             options[name] = True
             i += 1
             continue
@@ -116,6 +118,9 @@ def main():
     for name, role in LAN_ROLES.items():
         if name in options:
             environment.update(S3RE_LAN_ROLE=role, S3RE_LAN_NAME=options[name])
+    for name, (variable, role) in LOBBY_ROLES.items():  # (the setup and the waiting room as in a LAN game)
+        if name in options:
+            environment.update({variable: "1", "S3RE_LAN_ROLE": role})
 
     if "--computer-race" in options:
         environment["S3RE_COMPUTER_RACE"] = str(RACES.index(options["--computer-race"]))

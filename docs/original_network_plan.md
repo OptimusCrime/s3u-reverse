@@ -180,7 +180,7 @@ reader without a byte left over; 103 of them are a test now (`tools/directplay_p
 | 3 | Empty password, private sessions | an empty text, not offset 0. Without the password a session that has one answers searches with flag 0x40 only; a private one only the right password |
 | 4 | The last dword of [19] | the session's `Reserved1`, as Wine says |
 | 5 | Connections | one each way, kept and used again; ended about 5 seconds after leaving |
-| 6 | Leaving | [11] for the player, then for its system player. The host leaving two others: 2.5 seconds later [53] from the new host, flags 7 (script "hostleaves"). A killed program: not recorded |
+| 6 | Leaving | [11] for the player, then for its system player. The host leaving two others: 2.5 seconds later [53] from the new host, flags 7 (script "hostleaves"). A killed program: not recorded, but played (stage 6) |
 | 7 | Undefined bytes and flags | names count their closing zero; the 6 bytes behind the player are in [8], not in [56]; the counts of groups and shortcuts are 0; [26] holds stray pointers. Flags: [41] system players 5, the host's f, players 4, the host's own c; [19] 9; [46] 5; [8] 8 |
 | 8 | Dialect | 14 |
 | 9 | Who holds port 47624 | `dplaysvr.exe` (seen with `netstat`). It passes searches on to the host's UDP port, with token 0xCAB and the sender's address filled in, and keeps the port until the host's **program** ends, not only its session |
@@ -231,9 +231,9 @@ end: DirectPlay's for every direct connection, ours only through the relay; a se
 | 1 | `directplay_messages`: write and read each message | **built, see below.** The two examples of CS 4 (70 and 128 bytes), written and read; every message there and back; cut and damaged packets under the address and undefined-behaviour checks (`build_clang.py --check`); later the packets of the captures, byte for byte apart from listed fields | Mac, light |
 | 2 | Split `direct_play.cpp`; the new transport | **built, see below**; the 162 lines of our usual connections unchanged; ours with ours over the new packets the same; a game of 1,500 ticks on Linux, also with losses, identical | any |
 | 3 | **The test's script with mixed objects**, Windows' and ours, in all eight combinations of three computers | **passes, 24 of 24** (three scripts), 2026-12-28 | PC (32-bit build, no game window) |
-| 4 | **passes on one PC, 2026-12-28, except the lobby game (not run).** Whole games: `--mixed` with our protocol against the original, then the 64-bit and the portable build; 3 players; with computer players and `--fixed-delay 40` | identical traces, each side as host once; lobby game once | PC, game lock |
+| 4 | **passes on one PC, 2026-12-28.** Whole games: `--mixed` with our protocol against the original, then the 64-bit and the portable build; 3 players; with computer players and `--fixed-delay 40` | identical traces, each side as host once; lobby game once | PC, game lock |
 | 5 | Two computers: the Mac's program and the original on the PC, host on either side, search by broadcast and by address, a whole game by hand | traces (`--trace-determinism`) identical; the user plays | Mac + PC |
-| 6 | Pings, vanished computers, the host leaving, wrong password, full and closed games | captures B, C, E and the same runs mixed; `check_multiplayer.py --host-ticks`, `--kick`, `--give-up` | Mac with ours, then PC |
+| 6 | **played on one PC, see below.** Pings, vanished computers, the host leaving, wrong password, full and closed games | captures B, C, E and the same runs mixed; `check_multiplayer.py --host-ticks`, `--kick`, `--give-up` | Mac with ours, then PC |
 | 7 | The choice above, ports and firewall in the user's guide, `network_layer.md` | | |
 
 **Stage 1 as built (2026-12-28):** `src/s3re/host/directplay_messages.{h,cpp}`; the check is `src/platform/directplay_messages_check.cpp`.
@@ -252,6 +252,8 @@ Three scripts of `direct_play_tests.cpp` (everything but passwords; passwords; t
 
 - **Next to Windows on one computer:** a port Windows holds for all addresses can still be taken for 127.0.0.1, and then packets go to
   only one of the two. So ours asks for the port on all addresses first.
+- **One network check at a time:** `check_directplay.py` (about ten minutes, mostly waiting for the port), `check_relay.py` and games share
+  ports and `s3re.log`; run together they fail (2026-12-28).
 - On one computer ours can't be found as host while `dplaysvr.exe` runs. Between two computers that doesn't matter.
 - `check_multiplayer.py --directplay` plays whole games over these packets, `--loss 10` with 10 % each of the messages without guarantee
   lost, doubled and delayed.
@@ -267,9 +269,18 @@ Three scripts of `direct_play_tests.cpp` (everything but passwords; passwords; t
 | portable | 2 and 3 | losses 10 | 500 | S3.EXE |
 | portable | 3 | 1 computer player, losses 10, `--fixed-delay 40` | 1,000 | each once |
 
+| portable | 2 | the guest gives up at tick 150, `--fixed-delay 40` | 400 | each once |
+| portable | 2 | the host kicks the guest in the waiting room (`--kick`) | none | each once: the same slots |
+| portable | 2 | set up through our lobby server (`--lobby --seconds 300`) | 500 | each once |
+
 Losses are simulated in our program only (about a third of its messages without guarantee lost, doubled or delayed). `--mixed-host original` (or `ours`)
 plays one direction. A guest whose window opened behind others used to wait for the focus and never joined, which looked like a stalled host:
 `--stay-active` now makes the portable program's window active when it opens.
+
+**Stage 6, played 2026-12-28:** `--kill ROLE:TICK` ends one of three programs without a word to the others. Host or guest killed at tick 224,
+S3.EXE or ours as host: in all four games the two who are left stay identical to tick 500, the new host included. Not played by hand or in a check:
+joining a full or closed game (the test's script covers the refusal). A wrong password can't happen: a LAN game always has an empty one
+(`game_setup_ok.cpp`), a lobby game always the same.
 
 ## Risks
 

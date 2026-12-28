@@ -165,11 +165,11 @@ bool Socket::Bind(const NetAddress& address) const {
     return bind(NativeOf(*this), reinterpret_cast<const sockaddr*>(&native), sizeof(native)) == 0;
 }
 
-std::uint16_t Socket::Port() const {
+NetAddress Socket::Address() const {
     sockaddr_in native{};
     Size size = sizeof(native);
     getsockname(NativeOf(*this), reinterpret_cast<sockaddr*>(&native), &size);
-    return ntohs(native.sin_port);
+    return From(native);
 }
 
 bool Socket::Listen() const { return listen(NativeOf(*this), SOMAXCONN) == 0; }
@@ -202,10 +202,11 @@ void Socket::AllowBroadcast() const {
     setsockopt(NativeOf(*this), SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&on), sizeof(on));
 }
 
-void Socket::SendTo(const NetAddress& to, const void* bytes, std::size_t size) const {
+bool Socket::SendTo(const NetAddress& to, const void* bytes, std::size_t size) const {
     const sockaddr_in native = NativeOf(to);
-    sendto(NativeOf(*this), static_cast<const char*>(bytes), static_cast<int>(size), 0,
-           reinterpret_cast<const sockaddr*>(&native), sizeof(native));
+    return sendto(NativeOf(*this), static_cast<const char*>(bytes), static_cast<int>(size), 0,
+                  reinterpret_cast<const sockaddr*>(&native), sizeof(native)) >= 0 ||
+           WouldBlock() || Interrupted() || NobodyThere();  // (lost on its way, as datagrams may be)
 }
 
 int Socket::ReceiveFrom(NetAddress* from, void* bytes, std::size_t size) const {
@@ -252,6 +253,14 @@ Socket ConnectTo(const NetAddress& address, int milliseconds) {
 
 #ifdef _WIN32
 
+bool Socket::HasSomething(int milliseconds) const {
+    fd_set readable;
+    FD_ZERO(&readable);
+    FD_SET(NativeOf(*this), &readable);
+    const timeval wait = TimeOf(milliseconds);
+    return select(0, &readable, nullptr, nullptr, milliseconds < 0 ? nullptr : &wait) > 0;
+}
+
 bool WaitForSockets(const std::vector<std::intptr_t>& readable, const std::vector<std::intptr_t>& writable,
                     int milliseconds) {
     if (readable.empty() && writable.empty()) {
@@ -270,6 +279,11 @@ bool WaitForSockets(const std::vector<std::intptr_t>& readable, const std::vecto
 }
 
 #else
+
+bool Socket::HasSomething(int milliseconds) const {
+    pollfd entry{NativeOf(*this), POLLIN, 0};
+    return poll(&entry, 1, milliseconds) > 0 && (entry.revents & POLLNVAL) == 0;
+}
 
 bool WaitForSockets(const std::vector<std::intptr_t>& readable, const std::vector<std::intptr_t>& writable,
                     int milliseconds) {

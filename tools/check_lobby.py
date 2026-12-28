@@ -96,7 +96,7 @@ import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
 SERVER_DIR = os.path.join(ROOT, "tools", "lobby_server")
-SERVER_EXE = os.path.join(SERVER_DIR, "bin", "lobbyserver.exe")
+SERVER_EXE = os.path.join(SERVER_DIR, "bin", "lobbyserver.exe" if sys.platform == "win32" else "lobbyserver")
 GO_CANDIDATES = [
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "go", "bin", "go.exe"),
     "go",

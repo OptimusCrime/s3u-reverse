@@ -156,7 +156,11 @@ void Packets() {
     char room[2000] = {};
     NetAddress from;
     Tell("no packet", b.ReceiveFrom(&from, room, sizeof(room)));
-    a.SendTo(toB, "one", 3);
+    Tell("nothing there", b.HasSomething(0));
+    Tell("waited for nothing", MillisecondsOf([&] { b.HasSomething(200); }) >= 180);
+    Tell("own address", b.Address().ip == kThisComputer && b.Address().port == b.Port());
+    Tell("sent", a.SendTo(toB, "one", 3));
+    Tell("something there", b.HasSomething(1000));
     a.SendTo(toB, "", 0);
     a.SendTo(toB, std::string(1400, 'x').data(), 1400);
     for (int k = 0; k < 3; ++k) {

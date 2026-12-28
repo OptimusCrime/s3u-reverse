@@ -51,10 +51,13 @@ public:
     void Close();
     bool valid() const { return handle_ != kNone; }
     std::intptr_t get() const { return handle_; }
+    // The handle, for somebody who closes it himself.
+    std::intptr_t Release() { return std::exchange(handle_, kNone); }
 
     // To a port of its own (two programs never share one; 0: any free one).
     bool Bind(const NetAddress& address) const;
-    std::uint16_t Port() const;
+    std::uint16_t Port() const { return Address().port; }
+    NetAddress Address() const;
     bool Listen() const;
     Socket Accept(NetAddress* from) const;  // not valid: nobody there
 
@@ -65,8 +68,10 @@ public:
 
     // One packet; -1: none there.
     void AllowBroadcast() const;
-    void SendTo(const NetAddress& to, const void* bytes, std::size_t size) const;
+    bool SendTo(const NetAddress& to, const void* bytes, std::size_t size) const;  // false: it can't leave this computer
     int ReceiveFrom(NetAddress* from, void* bytes, std::size_t size) const;
+    // Waits until there is something to receive (milliseconds < 0: for ever). False: nothing came.
+    bool HasSomething(int milliseconds) const;
 
 private:
     std::intptr_t handle_ = kNone;

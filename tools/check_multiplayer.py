@@ -92,6 +92,7 @@ import check_lobby  # noqa: E402
 import check_directplay  # noqa: E402
 import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
+import leftover_processes  # noqa: E402
 import s3lobby  # noqa: E402
 import simulate  # noqa: E402
 import virtual_screen  # noqa: E402
@@ -299,26 +300,43 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     started = time.time()
     last_start = None
     seen = set()
-    while any(p.poll() is None for p in procs) and time.time() - started < args.seconds + 120:
-        time.sleep(5)
-        elapsed = time.time() - started
-        waiting = len(procs) - 1 < len(guests)
-        first = len(procs) == 1 and elapsed >= 10 and (host_in_waiting_room(host_log) or elapsed >= args.join_delay)
-        later = len(procs) > 1 and time.time() - last_start >= args.guest_interval
-        if waiting and (first or later):
-            # The first guest joins once the host's session exists (its waiting
-            # room), at the latest after --join-delay seconds; the others follow
-            # --guest-interval seconds apart.
-            role = roles[len(procs) - 1]
-            run = guests[len(procs) - 1] + ["--exit-after-seconds", str(max(60, int(args.seconds - elapsed)))]
-            print(f"check_multiplayer: {mode}: {role} after {elapsed:.0f} s: {' '.join(run[1:])}", flush=True)
-            procs.append(subprocess.Popen(run, env=environment))
-            last_start = time.time()
-        for window in game_windows():
-            key = repr(window)
-            if key not in seen and not window[1].startswith("S3"):
-                seen.add(key)
-                print(f"check_multiplayer: {time.time() - started:5.0f}s window {window}", flush=True)
+    kill_role, _, kill_tick = (args.kill or "").partition(":")
+    try:
+        while any(p.poll() is None for p in procs) and time.time() - started < args.seconds + 120:
+            time.sleep(1 if kill_role else 5)
+            if kill_role and len(procs) == len(folders):
+                tick = max(last_tick(folder, before[role]) for role, folder in folders.items())  # (all in lockstep)
+                if tick >= int(kill_tick):
+                    kill_game(procs[list(folders).index(kill_role)])
+                    print(f"check_multiplayer: {mode}: {kill_role} killed at tick {tick} or soon after, "
+                          f"{time.time() - started:.0f} s", flush=True)
+                    kill_role = ""
+            elapsed = time.time() - started
+            waiting = len(procs) - 1 < len(guests)
+            first = len(procs) == 1 and elapsed >= 10 and (host_in_waiting_room(host_log) or elapsed >= args.join_delay)
+            later = len(procs) > 1 and time.time() - last_start >= args.guest_interval
+            if waiting and (first or later):
+                # The first guest joins once the host's session exists (its waiting
+                # room), at the latest after --join-delay seconds; the others follow
+                # --guest-interval seconds apart.
+                role = roles[len(procs) - 1]
+                run = guests[len(procs) - 1] + ["--exit-after-seconds", str(max(60, int(args.seconds - elapsed)))]
+                print(f"check_multiplayer: {mode}: {role} after {elapsed:.0f} s: {' '.join(run[1:])}", flush=True)
+                procs.append(subprocess.Popen(run, env=environment))
+                last_start = time.time()
+            for window in game_windows():
+                key = repr(window)
+                if key not in seen and not window[1].startswith("S3"):
+                    seen.add(key)
+                    print(f"check_multiplayer: {time.time() - started:5.0f}s window {window}", flush=True)
+    except BaseException:  # (no game is left running when this script fails)
+        for p in procs:
+            if p.poll() is None:
+                try:
+                    kill_game(p)
+                except (RuntimeError, subprocess.CalledProcessError) as error:
+                    print(f"check_multiplayer: {error}")
+        raise
     codes = []
     for p in procs:
         try:
@@ -354,6 +372,30 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
                     if LOG_LINE.search(line):
                         print(line.rstrip())
     return result
+
+
+def last_tick(folder, before):
+    """The last whole tick in the trace this run's instance writes in this folder (0: none yet, or not readable:
+    the 32-bit DLL shares its trace with nobody while it writes)."""
+    new = traces(folder) - before
+    if not new:
+        return 0
+    try:
+        with open(max(new, key=os.path.getmtime), "rb") as f:
+            f.seek(max(0, os.path.getsize(f.name) - 20000))
+            lines = [line for line in f.read().split(b"\n")[:-1] if line.startswith(b"T\t")]
+    except PermissionError:
+        return 0
+    return int(lines[-1].split(b"\t")[1]) if lines else 0
+
+
+def kill_game(proc):
+    """Ends the game started by one of our launchers, without a word to the others (only that launcher's child)."""
+    children = [p for p in leftover_processes.processes()
+                if p["ParentProcessId"] == proc.pid and p["Name"] in ("S3.EXE", "s3re.exe", "s3re_host.exe")]
+    if len(children) != 1:
+        raise RuntimeError(f"the launcher {proc.pid} has {len(children)} game programs")
+    subprocess.run(["taskkill", "/f", "/pid", str(children[0]["ProcessId"])], check=True, capture_output=True)
 
 
 def common_ticks(a, b):
@@ -501,6 +543,9 @@ def main():
     parser.add_argument("--give-up", type=int, metavar="TICK",
                         help="the first guest demolishes its military buildings at this game tick "
                              "(launcher --give-up-at): it loses and the game ends")
+    parser.add_argument("--kill", metavar="ROLE:TICK",
+                        help="end the game of host, guest, guest2 ... at that tick without a word to the others "
+                             "(Windows, 3 players or more: the others must stay identical to --ticks)")
     parser.add_argument("--fixed-delay", type=int, default=0,
                         help="--net-fixed-delay N on both instances: commands execute N steps after they were "
                              "issued, independent of timing (tooling/net_schedule.cpp), so ours vs original "
@@ -540,22 +585,24 @@ def main():
                    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(args.portable))), "multiplayer"))
         host_dirs["ours"] = os.path.join(out_dir, "host")
         guest_dirs["ours"] = [os.path.join(out_dir, role) for role in guest_roles(args)]
-        for folder in [host_dirs["ours"], *guest_dirs["ours"]]:
-            provide_portable(args.portable, folder)
     os.makedirs(out_dir, exist_ok=True)
-    for mode, host_dir in host_dirs.items() if WINDOWS else ():
-        if mode == "ours" and args.portable:
-            continue
-        for folder in guest_dirs[mode]:
-            os.makedirs(folder, exist_ok=True)
-            for name in COPIED:
-                if os.path.exists(os.path.join(host_dir, name)):
-                    shutil.copy2(os.path.join(host_dir, name), folder)
     modes = ["original"] if args.original else [f"{side}-{'original' if side == 'ours' else 'ours'}" for side in args.mixed_host.split(",")] if args.mixed else ["ours", "original"] if args.against_original else ["ours"]
 
     results = {}
     # One lock for both instances of each pair: the owner starts and waits for both.
     with game_lock.held("check_multiplayer"), virtual_screen.shown():
+        # (Inside the lock: a check that waits must not touch the folders of the one that runs.)
+        if args.portable:
+            for folder in [host_dirs["ours"], *guest_dirs["ours"]]:
+                provide_portable(args.portable, folder)
+        for mode, host_dir in host_dirs.items() if WINDOWS else ():
+            if mode == "ours" and args.portable:
+                continue
+            for folder in guest_dirs[mode]:
+                os.makedirs(folder, exist_ok=True)
+                for name in COPIED:
+                    if os.path.exists(os.path.join(host_dir, name)):
+                        shutil.copy2(os.path.join(host_dir, name), folder)
         for mode in modes:
             host_side, guest_side = sides_of(mode)
             results[mode] = run_pair(mode, host_dirs[host_side], guest_dirs[guest_side], out_dir, args)
@@ -563,13 +610,21 @@ def main():
     ok = True
     if args.kick:
         ok = compare_kicks(results)
-    for mode in modes if not args.kick else []:
+    for mode in modes if args.kill else []:
+        left = [role for role in results[mode] if role != args.kill.partition(":")[0]]
+        for role in left[1:]:
+            a, b = results[mode][left[0]][1], results[mode][role][1]
+            ok &= compare(f"{mode}: {left[0]} vs {role}, who are left", a, b, args)
+            if a and b and common_ticks(a, b) < args.ticks:
+                print(f"check_multiplayer: {mode}: FAIL (those left stopped before tick {args.ticks})")
+                ok = False
+    for mode in modes if not args.kick and not args.kill else []:
         for role in guest_roles(args):
             ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
     if args.reference:
         ok &= compare("ours vs the reference (host)", results["ours"]["host"][1], args.reference, args)
-    # (With computer players the two games differ anyway, see below.)
-    if len(modes) == 2 and args.mixed and not args.kick and (args.fixed_delay or not args.computers):
+    # (With computer players or a player who gives up the two games differ anyway, see below.)
+    if len(modes) == 2 and args.mixed and not args.kick and not args.kill and (args.fixed_delay or not (args.computers or args.give_up)):
         ok &= compare("original-ours vs ours-original (host)", results[modes[0]]["host"][1],
                       results[modes[1]]["host"][1], args)
     if args.against_original and not args.kick:

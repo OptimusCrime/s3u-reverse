@@ -1,5 +1,5 @@
 // Libraries and components (system/program.h): the parts of DirectX the game looks up
-// by name are our own; every other library "isn't installed", which the game copes with.
+// by name and the lobby's "wsock32.dll" are our own; every other library "isn't installed", which the game copes with.
 
 #include "system/program.h"
 
@@ -9,6 +9,7 @@
 #include "host/sound_mixer.h"
 #include "host/wave_file.h"
 #include "platform/platform.h"
+#include "system/internet_library.h"
 #include "system/numbers.h"
 #include "system/start.h"
 #include "system/texts.h"
@@ -24,7 +25,7 @@ namespace portable {
 
 namespace {
 
-constexpr const char* kLibraries[] = {"ddraw.dll", "dinput.dll", "dsound.dll"};
+constexpr const char* kLibraries[] = {"ddraw.dll", "dinput.dll", "dsound.dll", "wsock32.dll"};
 
 std::string& GameFile() {
     static std::string path;
@@ -100,6 +101,9 @@ void* FunctionInLibrary(void*, const char* name) {
     }
     if (std::strcmp(name, "DirectSoundCreate") == 0) {
         return reinterpret_cast<void*>(&CreateDirectSound);
+    }
+    if (void* const function = InternetFunction(name)) {
+        return function;
     }
     SetLastSystemError(kErrorFunctionNotFound);
     return nullptr;

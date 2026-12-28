@@ -88,7 +88,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
      random texts, fonts and formats, every pixel. `portable_drawing_check_windows.exe`, the same with
      Windows' letters, shows the layout alone: 0 of 12,000 differ, 3 of 60,000. The letters' shapes come from this computer's fonts, so another system without these
      fonts will look different in the texts, and only there;
-   - `direct_input.cpp` (mouse), `system/libraries.cpp` (DirectX looked up by name), DirectDraw
+   - `direct_input.cpp` (mouse), `system/libraries.cpp` (DirectX looked up by name), `system/internet_library.cpp` (the lobby's "wsock32.dll"), DirectDraw
      (`host/display.cpp`) with its way to the screen in `display_screen.cpp`; DirectSound is
      `host/sound_mixer.cpp`; the CD music `host/cd_audio.cpp` with `cd_audio_tracks.cpp`;
      DirectPlay is `host/direct_play.cpp`, the same as on Windows.
