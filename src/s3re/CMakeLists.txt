@@ -1061,6 +1061,9 @@ if(S3RE_PORTABLE)
         # sign (ARM), and a * b + c is rounded twice (ARM has an instruction that rounds once, which
         # would change the simulation).
         target_compile_options(s3re PRIVATE -fno-strict-aliasing -fsigned-char -ffp-contract=off)
+        # The offset checks of the game's records also cover classes with bases, where the standard
+        # leaves offsetof to the compiler; ours all give the right answer or the build fails.
+        target_compile_options(s3re PRIVATE -Wno-invalid-offsetof)
         # Events, screen and formats, to compare with Windows' (tools/check_platform.py). Not on macOS yet.
         find_package(X11)
         if(X11_XTest_FOUND AND X11_Xfixes_FOUND)

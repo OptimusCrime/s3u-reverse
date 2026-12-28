@@ -174,6 +174,33 @@ const FontFile* FindFont(std::string_view family, const FontWish& wish) {
     return best;
 }
 
+// MS Sans Serif is a font of pictures with these heights, and only Windows has it. Its
+// successor with outlines has nearly the same letters, and macOS has it too: taken where the
+// pictures are missing, in the size the picture would have had.
+struct PictureSize {
+    int height = 0;      // of a line, pixels
+    int pixelsAnEm = 0;  // the height without the room above for accents
+};
+constexpr PictureSize kSansSerifSizes[] = {{13, 11}, {16, 13}, {20, 16}, {24, 20}, {29, 24}, {37, 32}};
+
+FontWish WithoutPictures(FontWish wish) {
+    const std::string family = Small(wish.face);
+    if (wish.systemDefault || (family != "ms sans serif" && family != "helv") || wish.height == 0 ||
+        FindFont("ms sans serif", wish) != nullptr || FindFont("microsoft sans serif", wish) == nullptr) {
+        return wish;
+    }
+    wish.face = "Microsoft Sans Serif";
+    int height = 0;
+    for (const PictureSize& size : kSansSerifSizes) {
+        const int each = wish.height < 0 ? size.pixelsAnEm : size.height;
+        if (each <= std::abs(wish.height) || height == 0) {
+            height = each;
+        }
+    }
+    wish.height = wish.height < 0 ? -height : height;
+    return wish;
+}
+
 const FontFile* FindFont(const FontWish& wish) {
     std::string family = wish.systemDefault ? "ms shell dlg" : Small(wish.face);
     for (const auto& [name, instead] : kSubstitutes) {
@@ -311,8 +338,9 @@ std::vector<FT_Byte> WidthsOfSize(FT_Face face, int size) {
 
 class FreeTypeFont final : public Font {
 public:
-    explicit FreeTypeFont(const FontWish& wish) {
+    explicit FreeTypeFont(const FontWish& asked) {
         const std::lock_guard guard(Lock());
+        const FontWish wish = WithoutPictures(asked);
         file_ = FindFont(wish);
         if (file_ == nullptr) {
             return;

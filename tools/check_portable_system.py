@@ -34,6 +34,7 @@ RUNS = {"files-1": ("portable_files_check", ["1", "3000", "-1"]),
         "sockets": ("portable_sockets_check", []),
         "sound": ("portable_sound_check", [])}
 DEFAULT_FOLDER = (os.path.join(ROOT, "build", "portable", "bin") if WINDOWS else
+                  os.path.join(ROOT, "build", "macos", "bin") if sys.platform == "darwin" else
                   os.path.expanduser("~/s3re/build/linux/bin"))
 
 

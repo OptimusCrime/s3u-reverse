@@ -88,7 +88,7 @@
           "title": "macOS port",
           "status": "current",
           "tab": "overview",
-          "summary": "The game builds and runs natively on macOS."
+          "summary": "The game builds and runs natively on a Mac with Apple's processor: all 46 kept simulations identical to the original's. Left: full screen, real input, the comparison of films and savegames, network games with other systems and an application to double-click (docs/todo/macos.md)."
         },
         {
           "title": "Network games with the original",

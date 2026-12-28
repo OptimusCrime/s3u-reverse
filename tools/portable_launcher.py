@@ -31,6 +31,7 @@ VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds":
           "--input-script": "S3RE_INPUT_SCRIPT", "--give-up-at": "S3RE_GIVE_UP_AT", "--finish-at": "S3RE_FINISH_AT",
           "--net-fixed-delay": "S3RE_NET_FIXED_DELAY", "--lan-address": "S3RE_LAN_ADDRESS",
           "--lan-computers": "S3RE_LAN_COMPUTERS", "--lan-humans": "S3RE_LAN_HUMANS",
+          "--spell-test": "S3RE_SPELL_TEST", "--trade-test": "S3RE_TRADE_TEST", "--workshop-test": "S3RE_WORKSHOP_TEST",
           "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
 LAN_ROLES = {"--lan-host": "host", "--lan-join": "join"}  # (their value: the player's name)
 GOODS = ["map", "low", "medium", "high"]
@@ -88,7 +89,7 @@ def parse(arguments):
             i += 1
             continue
         if name not in VALUES and name not in LAN_ROLES and name not in ("--program", "--game-dir", "--timeout", "--seed", "--load-save",
-                                               "--random-map", "--goods", "--race", "--computers",
+                                               "--random-map", "--goods", "--race", "--computers", "--computer-race",
                                                "--replay-commands"):
             fail(f"unknown option {name}")
         if i + 1 == len(arguments):
@@ -115,6 +116,9 @@ def main():
     for name, role in LAN_ROLES.items():
         if name in options:
             environment.update(S3RE_LAN_ROLE=role, S3RE_LAN_NAME=options[name])
+
+    if "--computer-race" in options:
+        environment["S3RE_COMPUTER_RACE"] = str(RACES.index(options["--computer-race"]))
 
     seed = options.get("--seed")
     setup = dict.fromkeys(SETUP_KEYS, 0)

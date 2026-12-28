@@ -9,6 +9,9 @@ Starts Xvfb, an X server that draws into memory, so nothing appears on the user'
 and no game lock is needed (game_lock.held does nothing there). SDL is told to use it, and
 to play sound to nowhere, at the usual pace. Does nothing on Windows, or where
 S3RE_SCREEN=real asks for the screen there is.
+
+macOS has no Xvfb: there SDL draws into memory itself (its "dummy" driver), without real
+keys and pointer; the input scripts don't need them.
 """
 
 import contextlib
@@ -44,30 +47,43 @@ def _end_with_parent():
 
 
 @contextlib.contextmanager
-def shown(size=SIZE):
-    if sys.platform == "win32" or os.environ.get("S3RE_SCREEN") == "real":
-        yield None
-        return
-    _provide_socket_folder()
-    read, write = os.pipe()
-    server = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", size, "-nolisten", "tcp", "-noreset"],
-                              pass_fds=[write], preexec_fn=_end_with_parent, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    os.close(write)
-    before = {name: os.environ.get(name) for name in ("DISPLAY", "SDL_VIDEO_DRIVER", "SDL_AUDIO_DRIVER")}
+def _environment(values):
+    """These environment variables for the duration of the block."""
+    before = {name: os.environ.get(name) for name in values}
+    os.environ.update(values)
     try:
-        with os.fdopen(read) as answer:
-            number = answer.readline().strip()  # (empty: it ended without starting)
-        if not number:
-            raise RuntimeError("Xvfb did not start")
-        os.environ.update(DISPLAY=":" + number, SDL_VIDEO_DRIVER="x11")
-        os.environ.setdefault("SDL_AUDIO_DRIVER", "dummy")
-        yield ":" + number
+        yield
     finally:
         for name, value in before.items():
             if value is None:
                 os.environ.pop(name, None)
             else:
                 os.environ[name] = value
+
+
+@contextlib.contextmanager
+def shown(size=SIZE):
+    if sys.platform == "win32" or os.environ.get("S3RE_SCREEN") == "real":
+        yield None
+        return
+    if sys.platform == "darwin":
+        with _environment({"SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": os.environ.get("SDL_AUDIO_DRIVER", "dummy")}):
+            yield None
+        return
+    _provide_socket_folder()
+    read, write = os.pipe()
+    server = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", size, "-nolisten", "tcp", "-noreset"],
+                              pass_fds=[write], preexec_fn=_end_with_parent, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.close(write)
+    try:
+        with os.fdopen(read) as answer:
+            number = answer.readline().strip()  # (empty: it ended without starting)
+        if not number:
+            raise RuntimeError("Xvfb did not start")
+        with _environment({"DISPLAY": ":" + number, "SDL_VIDEO_DRIVER": "x11",
+                           "SDL_AUDIO_DRIVER": os.environ.get("SDL_AUDIO_DRIVER", "dummy")}):
+            yield ":" + number
+    finally:
         server.terminate()
         server.wait()
 

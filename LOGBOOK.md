@@ -24,8 +24,8 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
    table there. `tools/portable_imports.py` reads it from the compiled objects: 0 functions of Windows called.
 4. **What ties the code to Windows' compiler** is gone too (table in `docs/portable_plan.md`, "What macOS does not have").
 **So every step before a build on another system is done, and Linux is done too** (merged 2026-12-28, `docs/portable_plan.md`, "Linux"):
-the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook
-(M3 Pro, macOS 27.2.1; steps in `docs/todo/macos.md`; what it needs from this PC is packed in `../mac-transfer`), then network
+the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook:
+it builds, runs in a window and simulates as the original (2026-12-28, `docs/portable_plan.md`, "macOS"); what is left is in `docs/todo/macos.md`. Then network
 games with the original (`docs/todo/network.md`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
 such as unused scripts now). **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes
 Windows, probably under load.
@@ -114,6 +114,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-28 (105): the game runs on macOS
+- First build on the M3 Pro without a change to the game code. 46 of 46 simulations identical over their full lengths, files and
+  sound mix as on Windows, 19 of 21 picture sets identical, thread check without new kinds of reports, a real window with music.
+- `portable_launcher.py` has the four options it lacked; `virtual_screen.py` runs unseen on macOS; Microsoft Sans Serif for the
+  missing MS Sans Serif. No menu script passes its picture comparison, because of that font (traces identical).
+- **Next:** `docs/todo/macos.md`: full screen and real input with the user, the PC's results for films and saving, LAN with another system, then an `.app`.
+
 ### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
 - Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:
   after a crash, look for them first. Windows Update and apt are slowed down on purpose.
@@ -155,68 +162,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   `place-*` pictures of `player_actions.txt` differ between two runs of the original too (4 of 60): timing.
 - **Next:** the new picture scripts with the portable program (list in `docs/todo/ui.md`); after the user's restart of
   the computer Ubuntu in WSL and the first Linux build (`cmake --preset linux`).
-
-### 2026-12-25 (102): nothing depends on Windows' compiler
-
-- **Wide texts are `char16_t`**, Microsoft's compiler words are in `system/compiler.h`, the calling conventions can be
-  defined away in one header (`src/portable/compiler_words.h`). Checks: `portable_names.py --all`, `portable_abi.py --extensions`.
-- The structs `CConsoleThread`, `lobby::CHelperThread` and `CSiedlerMainWindow` carry their original class names.
-- `S3RE_64BIT()` (`src/common/word_size.h`) instead of `_WIN64`; records and containers without `long` (8 bytes on macOS
-  and Linux). `tools/portable_abi.py --long` reads all files with a `long` of 8 bytes and without `_WIN32`: 0 errors.
-- The portable program reads GOG's settings from the user's `regs.cmd` at its first start, so nothing is behind the serial
-  question any more. Our notes were wrong: `S3.EXE`'s `SingleNumber` exists, GOG's installer writes it.
-- Build `release` before the emulator tests: `emutest/run.py` doesn't always rebuild that DLL.
-
-### 2026-12-25 (101): the game code without Windows' names
-
-- **Level 1:** 1,193 files name no Windows header or type any more; records and numbers in `src/s3re/system/*.h`.
-- **Level 2:** the 159 Windows functions the game calls have names of our own; each is one line that calls the original's import
-  table, so the emulator (303 changed functions, 0 mismatches) and the in-process tests see the same call.
-- **Our C runtime** (`msvc6/host_crt_*`) uses the C++ library for locks, thread data and memory.
-- **Level 3:** the portable program answers all of them itself in `src/portable/system/` (threads, clock, files, memory, program,
-  texts, languages, settings, drawing, windows, films), under the same names. Its `windows.h` is gone (now an `#error`), and so
-  are its import table and the stand-ins of DirectX's headers. Compared again: 12 of 12 simulations, files, texts, settings 0
-  differences, drawing as before (510 of 6,000 with FreeType, 9 of 12,000 with Windows' letters).
-- **Whole-game checks afterwards:** all 12 of the 64-bit Windows program and 5 multiplayer games (menus, saving during a run,
-  lobby and LAN again after the last merge), 180 of 183 pictures of the SDL program (3 with known letter differences).
-- The checks' tooling uses `tooling/tool_time.h` (C++ library) for clock, pauses and threads in all builds.
-- `tools/portable_headers.py` is gone with the headers it compared; `tools/portable_imports.py` is new.
-- Two files named `environment.cpp` hid a function from `portable_abi.py`; the system one is `environment_variables.cpp` now.
-- **A mistake found late:** `ImageBase` read an environment variable with `getenv` that the program sets itself with Windows'
-  function, so the 64-bit Windows program crashed at its start, while the portable one ran. Hence the rule in
-  "Current focus".
-- Eight in-process tests fail with the *Release* DLL only, also before these changes (they pass in Debug): judge those there.
-
-### 2026-12-25 (100): SDL and FreeType instead of Windows' functions
-
-- **The user's order:** all Windows code goes first, with the Windows build kept to compare; macOS and Linux builds after
-  that. New tab "Windows code" on the progress page (`tools/windows_code.py`).
-- **The portable program (`s3re.exe`) now runs on SDL 3 and FreeType**; `s3re_windows.exe` is the same program on
-  Windows' functions. Compared (`docs/portable_plan.md`, "SDL and FreeType against Windows"):
-  - `tools/check_platform.py` (new): real keys, mouse, messages, whole-screen pictures, sound pace, dates and time zone.
-    It found, all fixed: the held pointer moved to the middle, its place after a change of size was
-    not told, our own messages counted as a loss of focus.
-  - letters: Windows' last step from outline to pixels rebuilt (`sharp_letters.cpp`), and two roundings
-    in FreeType changed while downloading (`cmake/freetype_rounding.cmake`; found by trying: Windows rounds halves up,
-    and the two products of a projection one by one). Arial and Times New Roman are the same from 10 pixels on.
-  - in-game pictures: 332 of 335 identical to the original's (buildings, panels, units, resolutions, statistics); the other three, at
-    1024x768, differ in 2 to 4 pixels of one letter.
-  - `simulate.py`: 12 of 12 identical.
-- **Our text and registry functions against Windows'** (`portable_system_check.exe`, new; Windows' registry in a file of
-  its own): fixed the order of keys, the longest sizes, the kinds of some signs and the sorting of accented letters
-  and hyphens; now 10 rounds without a difference.
-
-### 2026-12-25 (99): clang's checks for undefined behaviour and memory errors
-
-- `tools/build_clang.py --portable --check undefined|address|alignment`, findings by `tools/simulate.py`: twelve runs to their
-  ends, the whole game, menus, intro and pictures. Five places found and fixed (`StrNCount`, `CreatePile`,
-  `ClearBuildingFootprint` twice, settler group -1: `SettlersInGroup`), none of which changed a result (`docs/portable_plan.md`, step 4).
-- Argument lists of `Crt_Output` / `Crt_Input` no longer assume a pointer (`msvc6/argument_list.h`).
-- The same check over multiplayer games (LAN, lobby, three players, computers, the host leaving): one more
-  place (a null entry of a pointer list), fixed. The lobby scripts: all five to their
-  end (our side only), no finding.
-- **Pictures of selected units** (`tools/input_scripts/units.txt`): specialists, mages, soldiers, stored groups, hold position,
-  move orders: 38 of 38 identical to the original on each of slots 1 to 3 in the portable program,
-  slot 1 in the ordinary one too.
-- **Pictures of the statistics** (`statistics_screens.txt`): 32 of 32 identical in both programs. Found on the way: the
-  portable program wrote "0.8" where the original uses the user's decimal sign ("0,8"); now `platform::DecimalSign`.

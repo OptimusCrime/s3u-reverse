@@ -49,7 +49,7 @@ None of it is left in the portable program (2026-12-25); each line has a check t
 | signed plain `char` | on ARM the option `-fsigned-char` | an assertion in `src/portable/program.cpp` |
 
 The halves without `_WIN32` (`src/portable/system/files.cpp`, `src/portable/program.cpp`, `src/platform/sockets.cpp`) are
-compiled on Linux since 2026-12-26; nothing has been compiled on macOS.
+compiled on Linux since 2026-12-26 and on macOS since 2026-12-28.
 
 ## What is left of Windows, measured
 
@@ -249,6 +249,42 @@ which of two pixels is taken where a pixel's middle lies between them.
   (`game/thread_order.h`; the same instructions on Intel). Still reported and
   harmless: the plain look at the start state before a tick (`logic_step.cpp`, compared with 0 only; the next step reads it in order).
   SDL's sound is started by the thread that takes the events.
+
+## macOS (since 2026-12-28)
+
+Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compiled without a change to the game code.
+
+- **Setting up:** the game in `Settlers3Ultimate/`, the PC's results unpacked in `build/` (`original-results.tar.gz`); remove
+  `s3re-game.lock` and `s3re-game.queue` that came with the game folder. `python3 -m venv .venv`, then `.venv/bin/pip install pefile
+  capstone` for `inventory.py check`.
+- **Build:** `cmake --preset macos`, `cmake --build --preset macos` (one minute), `build/macos/bin/s3re`. Thread check:
+  `cmake --preset macos -B build/macos-thread -DS3RE_CHECK=thread`, then `ninja -C build/macos-thread s3re`.
+- **Start:** `python3 tools/portable_launcher.py --program build/macos/bin/s3re [--windowed] [--load-save "slot 1.sav"]`.
+- **Checks** take this build by default and run unseen: SDL draws into memory (`tools/virtual_screen.py`; `S3RE_SCREEN=real`
+  shows the window). Set `LANG=sv_SE.UTF-8 TZ=Europe/Stockholm`, the settings of the PC the results come from.
+- Commands written for Linux: `xargs -I` replaces only in short commands here, and there is no `timeout`.
+
+**Results (2026-12-28):**
+- **Simulation: all 46 kept runs of the original identical over their full lengths** (the recorded game: 138,402 ticks), the first
+  time on a real ARM processor. 17 of them could not start with `portable_launcher.py` before: it lacked `--computer-race`,
+  `--spell-test`, `--trade-test` and `--workshop-test`.
+- **Files, texts, settings, times, sockets, sound mix:** the same as Windows (`check_portable_system.py`).
+- **Pictures:** 19 of 21 sets of `check_screens.py` identical (one build before the font rule below; `screens` and `panels` again
+  after it). `player_actions.txt`: 3 `place-*` pictures of 60 left after three runs, the known marks for good places.
+  `mission.txt`: the 11 pictures in the game identical, the 4 of the menus differ by the font.
+- **Menus:** all 12 scripts reach their end and the 9 with a game have identical traces, but **none passes: every menu picture
+  differs**, as macOS has no MS Sans Serif. That the font is the only difference was seen on two menus, not shown for all; with
+  Windows' `sserife.fon` and `smalle.fon` in `~/Library/Fonts` it could be.
+- **Threads** (one savegame of 500 ticks and `player_actions.txt`): the kinds of reports known from Linux, no other.
+- **Real window:** a savegame ran 20 s with picture and CD music, ended by itself. **Not tried yet:** full screen, real keys and
+  mouse.
+- **LAN:** two programs on the Mac play the same game (`check_multiplayer.py`, 1,501 ticks; host against guest, not against the
+  original's trace). **Films:** all 22 decode, none damaged; not compared, as Windows' hashes are not here. **Saving:** not
+  checked: the original's files of `check_save_during_run.py` were not in the transfer.
+
+**The menus' font:** where MS Sans Serif is missing, Microsoft Sans Serif (macOS has it) is taken in the size the font of pictures
+would have had (`WithoutPictures`, `fonts_freetype.cpp`), before it was Arial in the size asked for. Lines break where the
+original's do in the campaign menu; single pixels of the letters differ.
 
 ## SDL and FreeType against Windows (2026-12-25)
 

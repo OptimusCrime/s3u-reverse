@@ -44,6 +44,7 @@ import virtual_screen  # noqa: E402
 WINDOWS = sys.platform == "win32"
 # Elsewhere the portable program (tools/wsl_build.sh), started by tools/portable_launcher.py.
 DEFAULT_PROGRAM = (os.path.join(ROOT, "build", "x64", "bin", "Release", "s3re.exe") if WINDOWS else
+                   os.path.join(ROOT, "build", "macos", "bin", "s3re") if sys.platform == "darwin" else
                    os.path.expanduser("~/s3re/build/linux/bin/s3re"))
 
 # The settings of the portable program (tools/build_clang.py --portable), which
