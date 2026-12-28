@@ -42,7 +42,7 @@
 //   for gamma_16_to_1 (+0x170) and gamma_16_from_1 (+0x16c).
 //
 // The game never sets PNG_GAMMA (its DoDecode asks for no gamma), so this
-// is unreachable in the game (docs/todo/evidence.md).
+// is unreachable in the game.
 //
 // Evidence (t7): the in-process tests PngGamma_* below and the emulator
 // specs png_build_gamma_table / png_init_read_transformations

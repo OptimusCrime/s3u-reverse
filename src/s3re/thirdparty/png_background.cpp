@@ -20,7 +20,7 @@
 //   (colour type, channels, pixel depth, row bytes).
 //
 // Only reached under PNG_BACKGROUND (0x80), which the game's DoDecode never
-// sets (docs/todo/evidence.md).
+// sets.
 
 #include "hooks.h"
 #include "test/difftest.h"

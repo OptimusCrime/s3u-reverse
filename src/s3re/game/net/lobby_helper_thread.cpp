@@ -12,10 +12,6 @@
 // Main (0x005c4510, was Sound_sub_5c4510): Win32::CMessageQueue::
 //   RunWithIdle (0x60d6d0) on the virtual base CMessageQueue (vbtable
 //   entry 2), as a tail jump. EAX: RunWithIdle's.
-//
-// Left: the constructor 0x5c43c0 and destructor 0x5c44a0 (virtual bases,
-// constructor flags) and the message handler 0x5c4520 (a loop with a
-// catch (...) and a 64 KB frame buffer): docs/todo/evidence.md.
 
 #include "game/framework/thread_layout.h"
 #include "game/call.h"

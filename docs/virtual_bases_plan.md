@@ -591,8 +591,7 @@ All controls and CDialog are real. Two findings about specs:
 - **A throwing member constructor:** our object already has its own vtable words
   then, the original's still its base's. The emulator stops at the throw and
   sees the difference; after unwinding both are equal (in-process tests compare
-  that). `CDropdown_Construct` ignores those 16 bytes in every case for now;
-  see docs/todo/evidence.md.
+  that). `CDropdown_Construct` ignores those 16 bytes in every case.
 
 The dialogs (vb12) still build by hand and are recognized by vtable word in
 `tooling/menu_script.cpp`, `lobby_script.cpp`, `lobby_start.cpp` and

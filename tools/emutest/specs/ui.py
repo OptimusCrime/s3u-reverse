@@ -10121,8 +10121,7 @@ SPECS += [
 # setups' checks (each failing now and then), TextAddress (a text in
 # S3.EXE, the constant "" or null), ShowMessageBox (its string by
 # contents). The string code runs. Exempt blocks: none known yet.
-# CLoadGameDialog::FillSaveGameList has in-process tests only (its spec:
-# backlog, docs/todo/ui.md); CGameSetupDialog::Validate's spec is above.
+# CLoadGameDialog::FillSaveGameList has in-process tests only; CGameSetupDialog::Validate's spec is above.
 B3P7_CAN_START_CALLEES = {
     0x0049e8f0: (0, "thiscall", "probe"),
     0x0049ec80: (0, "thiscall", "probe"), 0x0049edf0: (1, "thiscall", "probe"),

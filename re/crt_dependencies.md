@@ -87,11 +87,6 @@ other three crt rows of that round were verified instead:
 and the eh vector iterators' __finally blocks 0x61ffe9 / 0x61f1f2
 (msvc6/crt_eh_vector.cpp).
 
-**Left to do** (backlog `docs/todo/evidence.md`): name the unnamed
-candidates, verify the list (some, e.g. the file-search wrappers around
-FindFirstFile or the thread start around CreateThread, may turn out to be
-platform after all), and verify the remaining candidates.
-
 **Verified so far:** libs-r10 (2026-11-29): strlen, strcmp, strncmp,
 strncpy, strchr, strrchr, memset, memchr, memmove (msvc6/crt_strings.cpp,
 specs Crt_* in specs/msvc6.py, in-process CrtStrings_MatchOriginal); the

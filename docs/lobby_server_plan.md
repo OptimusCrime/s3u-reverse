@@ -229,8 +229,7 @@ build run the same script.
      DPERR_NOSESSIONS occured at CDirectPlay::DPClose" and a Debug CRT
      "Run-Time Check Failure #0 (ESP not saved)" from s3re.dll, and never
      reaches the setup dialog: a reimplementation on that path calls
-     through a wrongly declared function pointer (backlog:
-     docs/todo/ui.md "LAN game").
+     through a wrongly declared function pointer (fixed since).
    - **Guest:** after "Search for games" with 127.0.0.1 no session was
      listed (no host session existed yet: the host never got past the
      setup dialog).

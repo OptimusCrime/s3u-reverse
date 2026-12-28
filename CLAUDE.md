@@ -23,6 +23,7 @@ it.
 |---|---|
 | `LOGBOOK.md` | current focus, open questions, last three sessions (older: `docs/history/`) |
 | `TODO.md` -> `docs/todo/*.md` | the backlog, one file per area |
+| `docs/known_differences.md` | where our code knowingly differs from S3.EXE, and why that is accepted |
 | `docs/coding_style.md` | the style guide, typed access to the world and globals |
 | `docs/reimplementation_notes.md` | decided special cases (MSVC 6 string allocator bytes, Detours on tiny functions) |
 | `docs/tools/emulator.md` | the emulator differential tests (`tools/emutest`): specs, presets, parallel/selective/quick runs, policy |
@@ -368,7 +369,8 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   `--random-map`, `--record-commands`/`--replay-commands`,
   `--trace-determinism`, `--skip-hooks`, `--unverified`, `--original`),
   `tools/simulate.py` compares the simulation alone with every cached
-  trace in half a minute, without the screen, and `tools/check_replay.py`, `check_save.py`, `check_random_map.py`,
+  trace in under a minute, without the screen, `tools/check_all_screens.py --portable` all sets of pictures
+  (the original's results are kept in `evidence/`, `tools/evidence.py`, not committed), and `tools/check_replay.py`, `check_save.py`, `check_random_map.py`,
   `check_determinism.py` and `play_game.py` build on it:
   `docs/tools/runtime_checks.md`. **Take the game lock before any run
   that opens the game window** (`docs/tools/game_lock.md`; the check

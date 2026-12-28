@@ -2,12 +2,14 @@
 """What the original did, kept for good (docs/cleanup_plan.md, step 4).
 
     python tools/evidence.py collect     copy it together from all checkouts into evidence/
+    python tools/evidence.py keep-programs   also the launcher and DLL that run S3.EXE (from build/x86/bin/Release)
     python tools/evidence.py check       every file is there and as it was
     python tools/evidence.py pack FILE   one archive (.tar.gz) for another disk or the Mac
 
 evidence/traces    the simulation's traces (tools/trace_cache.py; of today's trace format)
 evidence/screens   pictures of the game (tools/check_screens.py)
 evidence/menus     logs, traces and pictures of the menu scripts (tools/check_menus.py)
+evidence/programs  what starts S3.EXE for a comparison (network and lobby games need it running)
 evidence/list.json SHA-256 and size of every file
 
 The checks look here first, so they work without the build that runs inside S3.EXE and
@@ -42,6 +44,12 @@ def read_list():
         return {}
     with open(LIST, encoding="utf-8") as f:
         return json.load(f)
+
+
+def write_list(known):
+    os.makedirs(FOLDER, exist_ok=True)
+    with open(LIST, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dict(sorted(known.items())), f, indent=0)
 
 
 def candidates():
@@ -87,15 +95,28 @@ def collect():
         shutil.copy2(source, target)
         known[place] = {"sha256": digest(target), "size": os.path.getsize(target)}
         added += 1
-    os.makedirs(FOLDER, exist_ok=True)
-    with open(LIST, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(dict(sorted(known.items())), f, indent=0)
+    write_list(known)
     total = sum(entry["size"] for entry in known.values())
     print(f"evidence: {added} files added, {len(known)} in all, {total / 1e9:.1f} GB")
     for line in other[:20]:
         print(f"  another version, not taken: {line}")
     if other:
         print(f"  {len(other)} files have another version somewhere")
+    return 0
+
+
+def keep_programs():
+    known = read_list()
+    if not known:
+        sys.exit("evidence: nothing collected yet")
+    for name in ("s3re_launcher.exe", "s3re.dll", "s3re.map"):
+        source, place = os.path.join(ROOT, "build", "x86", "bin", "Release", name), "programs/" + name
+        target = os.path.join(FOLDER, "programs", name)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copy2(source, target)  # (the newest: these are ours, not results)
+        known[place] = {"sha256": digest(target), "size": os.path.getsize(target)}
+        print(f"evidence: kept {place}")
+    write_list(known)
     return 0
 
 
@@ -118,14 +139,14 @@ def pack(target):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=["collect", "check", "pack"])
+    parser.add_argument("command", choices=["collect", "keep-programs", "check", "pack"])
     parser.add_argument("file", nargs="?")
     args = parser.parse_args()
     if args.command == "pack":
         if not args.file:
             parser.error("pack needs a file")
         return pack(args.file)
-    return collect() if args.command == "collect" else check()
+    return {"collect": collect, "keep-programs": keep_programs, "check": check}[args.command]()
 
 
 if __name__ == "__main__":
