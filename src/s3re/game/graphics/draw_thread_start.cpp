@@ -227,7 +227,7 @@ S3RE_HOOK(0x0042c390, CDrawThread_OnStart, decltype(&CDrawThread_OnStart), Origi
 
 namespace {
 
-const msvc6::ThrowInfo* const kIntThrowInfo = throw_info::kInt;
+const msvc6::ThrowInfo* const& kIntThrowInfo = throw_info::kInt;
 
 struct Fake {
     void* const* vtable;

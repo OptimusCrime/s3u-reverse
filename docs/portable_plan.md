@@ -296,8 +296,9 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
 
 And one on macOS only: the view jumped when a drag began. SDL moves the held pointer to the window's middle and adds the way to
 the first movement, to take back what macOS would report; macOS 27.2 reports nothing. That first movement is dropped (`HoldPointer`).
-Both are now covered by `python3 tools/check_portable_use.py` (macOS and Linux, unseen, 15 seconds): the program quit by SIGTERM at 16
-moments of the film and 8 of the menu, a loading and a running game, and the right button held while the mouse moves, as events given to SDL
+
+The first two are covered by `python3 tools/check_portable_use.py` (macOS and Linux, unseen, 15 seconds): the program quit by SIGTERM at 16
+moments of the film, 8 of the menu, a loading and a running game and 6 of the start, and the right button held while the mouse moves, as events given to SDL
 (`platform::PretendMouse`, `src/portable/mouse_drag.cpp`). Without the two corrections 12 of the 16 quits in the film crash and the camera
 stays where it is.
 
@@ -314,7 +315,11 @@ stays where it is.
 - *address*, a LAN game of two programs: joining read the game's name after it was freed, as the dialog keeps the description of
   a list while the next one is made (reported in one run, and the guest ended at the same place in another; three runs after are clean). Corrected in our DirectPlay (`listed_names_`, `direct_play.cpp`),
   so for every system.
-- **Found: quitting in the first tenths of a second crashes** (not corrected, `docs/todo/macos.md`).
+- Quitting in the first tenths of a second crashed (5 of 6 tries): the draw thread rightly ends with a `CTimeout`, which
+  `CWindowedApp::OnException` throws again, with a null record. A file's own `const ThrowInfo* const kX = throw_info::kY` is copied at the
+  start, or taken as 0 by the compiler, before `kY` has its value; as a reference (`const& kX`) it is right. Corrected in
+  `win32_app_start.cpp`, `lobby_get_lobby_server.cpp` (an error of the lobby would have crashed the same way) and `draw_thread_start.cpp`
+  (tests). The program now ends with the game's own -1. Not looked at in the Linux and Windows builds.
 
 **The menus' font:** where MS Sans Serif is missing, Microsoft Sans Serif (macOS has it) is taken in the size the font of pictures
 would have had (`WithoutPictures`, `fonts_freetype.cpp`), before it was Arial in the size asked for. Lines break where the

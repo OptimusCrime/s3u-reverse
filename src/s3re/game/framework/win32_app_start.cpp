@@ -94,9 +94,9 @@ constexpr std::uintptr_t kMessageQueueRun = 0x0060d6b0;   // Win32::CMessageQueu
 constexpr std::uintptr_t kChecksumModuleCode = 0x0061b6e0;  // Win32::ChecksumModuleCode (ECX = HMODULE)
 
 // ThrowInfo of the rethrown objects.
-const msvc6::ThrowInfo* const kThrowExceptionPointer = throw_info::kCExceptionPointer;
-const msvc6::ThrowInfo* const kThrowInt = throw_info::kInt;
-const msvc6::ThrowInfo* const kThrowChar = throw_info::kChar;
+const msvc6::ThrowInfo* const& kThrowExceptionPointer = throw_info::kCExceptionPointer;
+const msvc6::ThrowInfo* const& kThrowInt = throw_info::kInt;
+const msvc6::ThrowInfo* const& kThrowChar = throw_info::kChar;
 
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE

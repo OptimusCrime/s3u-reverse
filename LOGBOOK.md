@@ -26,7 +26,7 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 **So every step before a build on another system is done, and Linux is done too** (merged 2026-12-28, `docs/portable_plan.md`, "Linux"):
 the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook:
 it builds, runs as an application (`tools/mac_app.py`) and simulates as the original (2026-12-28, `docs/portable_plan.md`, "macOS"); what is left is in `docs/todo/macos.md`. Then network
-games with the original (`docs/todo/network.md`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
+games with the original (plan: `docs/original_network_plan.md`; stage 1 begun on branch `network/messages`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
 such as unused scripts now). **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes
 Windows, probably under load.
 Not run for want of a window on the Windows screen: `check_platform.py` and `check_screens.py` with the Windows portable program.
@@ -122,7 +122,18 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - `tools/mac_app.py` makes `Settlers 3.app`: asks for the game's folder once, settings and log in `~/Library`. Tried windowed and full screen.
 - Two faults of the portable layer found by real use, both fixed: a crash when quitting during the intro film (pens freed twice), and
   the right button did not scroll (`docs/portable_plan.md`, "macOS").
-- **Next:** `docs/todo/macos.md`: a longer game by the user, the PC's results for films and saving, LAN with another system.
+- Then four more faults, found by tests and Clang's checkers, all fixed: the view jumped when a drag began (macOS), quitting in the first tenths
+  of a second crashed (a null throw record), joining a LAN game read a freed name (every system), a race when the window closes during
+  the film. `tools/check_portable_use.py` (new, 18 s) quits at 30 moments and scrolls with an SDL mouse.
+- Address and undefined checkers: no report in 46 simulations and 28 runs of the whole program.
+- `docs/original_network_plan.md`: 17 of DirectPlay's 49 messages are needed; every player needs open ports, not only the host.
+- **Next, for the user:** play `build/macos/Settlers 3.app` for 15 to 20 minutes (folder: the checkout's `Settlers3Ultimate`): dragging with
+  the right button, building and selecting, a savegame named with å, ø, æ, save, quit and load, sound and music, Cmd+Tab and back. The log is
+  `~/Library/Application Support/Settlers 3/s3re.log`, written anew at each start: look at it before starting again.
+- **Next, on the PC:** `python tools/check_films.py --hashes` (its output) and `python tools/check_save_during_run.py` (its saved games) for the
+  Mac; captures A to E of the network plan (30 minutes).
+- **Next, without the user:** stage 2 of the network plan, after stage 1 is merged; the Linux and Windows builds with the day's fixes (nothing
+  but macOS was built).
 
 ### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
 - Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:

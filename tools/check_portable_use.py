@@ -2,13 +2,13 @@
 """What a user does and no script of the original's checks covers: the portable program quit
 at any moment, and the map scrolled with the right button (docs/portable_plan.md, "macOS").
 
-    python3 tools/check_portable_use.py [--program FILE] [--only quit|scroll] [--quits N] [--start] [--jobs N]
+    python3 tools/check_portable_use.py [--program FILE] [--only quit|scroll] [--quits N] [--starts N] [--jobs N]
 
 quit: SIGTERM, which SDL makes the same event as Cmd+Q, at N different moments of the intro
-film and some of the main menu, a loading and a running game. The program must end by itself with
-exit code 0, without a signal or a complaint of the address or undefined checker (S3RE_CHECK; what the
-thread checker says is only listed). --start adds the tenths of a second in which
-the window is there and the menus' draw thread is not ready, a known fault (docs/todo/macos.md).
+film, some of the main menu, a loading and a running game, and in the first tenths of a second, when
+the window is there but the menus' draw thread is not ready. The program must end by itself with
+exit code 0 (at the start also the game's own -1), without a signal or a complaint of the address or undefined checker (S3RE_CHECK; what the
+thread checker says is only listed).
 scroll: "slot 1.sav" with S3RE_MOUSE_DRAG (src/portable/mouse_drag.cpp): the right button held
 and the mouse moved, as events of SDL. The camera must follow, there and back, and must
 not without the button. (The input scripts send window messages, which leave out SDL
@@ -149,7 +149,7 @@ def main():
     parser.add_argument("--program", default=simulate.DEFAULT_PROGRAM)
     parser.add_argument("--only", choices=["quit", "scroll"])
     parser.add_argument("--quits", type=int, default=16, help="moments of the film (default 16), and half as many elsewhere")
-    parser.add_argument("--start", action="store_true", help="also while the program starts (known to fail)")
+    parser.add_argument("--starts", type=int, default=6, help="moments of the start (default 6)")
     parser.add_argument("--jobs", type=int, default=6)
     args = parser.parse_args()
     if sys.platform == "win32":
@@ -162,7 +162,7 @@ def main():
         others = [place for place in PLACES if place not in ("film", "start")]
         moments = [("film", 0.25 * k) for k in range(args.quits)]
         moments += [(others[k % len(others)], 0.3 * (k // len(others))) for k in range(args.quits // 2)]
-        moments += [("start", 0.02 * k) for k in range(6 if args.start else 0)]
+        moments += [("start", 0.02 * k) for k in range(args.starts)]
         tasks += [(f"quit, {place} + {seconds:.2f} s", lambda p=place, s=seconds: quit_at(program, p, s))
                   for place, seconds in moments]
     began, bad = time.monotonic(), 0
