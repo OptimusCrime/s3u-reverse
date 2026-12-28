@@ -27,6 +27,7 @@ SETS = {
     **{f"statistics-{n}": ("statistics_screens", f"--ticks 700 --save 'slot {n}.sav'") for n in (1, 2, 3)},
     **{f"buildings-{n}": ("buildings", f"--ticks 1000 --save 'slot {n}.sav'") for n in (1, 2, 3)},
     "units": ("units", "--ticks 660 --save 'slot 1.sav'"),
+    "modifier-keys": ("modifier_keys", f"{GAME} --race roman --ticks 1610"),
     **{f"place-{race}": ("player_actions", f"{GAME} --race {race} --ticks 800")
        for race in ("asian", "roman", "egyptian", "amazon")},
     **{f"race-{race}": (f"race_{race}", f"{GAME} --race {race} --ticks 1330")

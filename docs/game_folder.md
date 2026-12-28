@@ -111,7 +111,7 @@ RGB565 files of `GFX/`, `SND/`, `MUSIC/`, `S3/`, `S3MCD/`, `S3QOTA/`, `Map/`, a 
 - **Command line:** no text mentions any. The options in the code: `-map X`, `-mouse`, `-blit`, `-noalpha`, `-messe`, `-version
   X`, `-debug`, `-netmon`, `-record`, `-play`, `-demo`, `-detach`, `-nodetach`, `-nopatch`, `-help` (0x405e50, 0x410da0).
 - **Keys:** every key of the manual's list (`MANUAL/in_keyb/keyb.htm`) has a place in the code (`logic/events/`), as read there,
-  not tried. Two behave otherwise than the manual says: Esc leaves the game only when it is over (`events_mouse.cpp`), and F5
+  and pressed in both programs with the same result (scripts of `check_menus.py` and `tools/check_all_screens.py`; those held with the mouse, Tab and F12 in the set `modifier-keys`). Two behave otherwise than the manual says: Esc leaves the game only when it is over (`events_mouse.cpp`), and F5
   only acts after a use of the players menu (`re/process_events.md`), both as in the original. Not in that list: T (clock, in
   the Readme), Ctrl+B (building costs, Readme 1.52), Space, Home, G.
 - **Our names for Ctrl and Alt were swapped** (put right 2026-12-28; only names, the numbers are the original's). The window
@@ -138,8 +138,8 @@ RGB565 files of `GFX/`, `SND/`, `MUSIC/`, `S3/`, `S3MCD/`, `S3QOTA/`, `Map/`, a 
 Done 2026-12-28: `ctrl+b` in `player_actions.txt`, `s3re --settings`, the help pages where capitals matter (a copy with all names and
 links in small letters, `src/portable/help_pages.cpp`).
 
-1. **Use `SOLUTION/` and `MANUAL/` as test plans:** the goals of the missions next to what our missions do (pictures were only compared for mission 1, `docs/todo/ui.md`),
-   and the manual's key list for the first long game on the Mac.
+1. **`SOLUTION/` and `MANUAL/` as test plans:** the manual's keys are done (2026-12-28, "Keys" above). `SOLUTION/` says how to win each
+   mission: for games by hand (`docs/todo/ui.md`).
 2. **The map editor as a source:** it writes the map chunks we call "decoys or editor data" (`re/file_formats.md`) and names
    terrain and objects. An editor of our own is a project for after the clean-up, if anyone wants it.
 3. Later, for a smaller copy on the Mac: leave out the RGB555 files, the three double films and `SOLUTION/_vti_*` (175 MB).

@@ -1,0 +1,74 @@
+# In-game pictures for tools/check_screens.py, a new game of any race: the manual's keys that are held while the mouse is used
+# (MANUAL/in_keyb/keyb.htm): selecting with Shift, Ctrl and Alt; orders with Shift (waypoints), Alt (patrol) and
+# Ctrl (ignoring the enemy); Tab; F12 (one minute of the game at once). Ticks are relative.
++4 view-building 15
++6 make-unit 33 4
++6 make-unit 35 3
++12 view-settler 33
++12 move map:0,60
++20 screen before
++22 click-settler
++24 move map:0,60
++30 screen one
++32 note Alt: all of the kind nearby
++32 keydown alt
++32 click-settler
++32 keyup alt
++34 move map:0,60
++40 screen alt-click
++42 click map:0,-190
++44 note Ctrl: the same with the other modifier
++44 keydown ctrl
++44 click-settler
++44 keyup ctrl
++46 move map:0,60
++52 screen ctrl-click
++54 note Shift adds to the selection
++54 click-settler
++56 keydown shift
++56 drag map:-200,-150 map:200,150
++56 keyup shift
++58 move map:0,60
++64 screen shift-box
++66 key alt+3
++68 note three waypoints
++68 rclick map:60,0
++70 keydown shift
++70 rclick map:60,80
++72 rclick map:-60,80
++74 rclick map:-60,0
++76 keyup shift
++78 move map:0,60
++100 screen waypoints-1
++200 move map:0,60
++208 screen waypoints-2
++320 move map:0,60
++328 screen waypoints-3
++330 note patrol
++330 keydown alt
++330 rclick map:120,60
++332 keyup alt
++334 move map:0,60
++400 screen patrol-1
++500 move map:0,60
++508 screen patrol-2
++600 move map:0,60
++608 screen patrol-3
++610 note a move that ignores the enemy
++610 keydown ctrl
++610 rclick map:-120,-60
++612 keyup ctrl
++614 move map:0,60
++660 screen ignoring
++662 key tab
++664 move map:0,60
++670 screen wounded
++672 key 3
++674 key 3
++676 move map:0,60
++682 screen group-3
++690 note a minute at once: 882 steps
++690 key f12
++1580 key home
++1582 move map:0,60
++1590 screen a-minute-later

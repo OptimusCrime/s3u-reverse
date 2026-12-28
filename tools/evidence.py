@@ -2,6 +2,7 @@
 """What the original did, kept for good (docs/cleanup_plan.md, step 4).
 
     python tools/evidence.py collect     copy it together from all checkouts into evidence/
+    python tools/evidence.py replace PLACE FILE   a kept result that turned out wrong, by a newer run
     python tools/evidence.py keep-programs   also the launcher and DLL that run S3.EXE (from build/x86/bin/Release)
     python tools/evidence.py check       every file is there and as it was
     python tools/evidence.py pack FILE   one archive (.tar.gz) for another disk or the Mac
@@ -14,8 +15,8 @@ evidence/list.json SHA-256 and size of every file
 
 The checks look here first, so they work without the build that runs inside S3.EXE and
 without the worktrees the results were made in. The pictures show the original's art:
-the folder is not committed. A file that is there already is never overwritten: if a checkout has another
-version of it, collect names it and keeps the old one.
+the folder is not committed. A file that is there already is never overwritten by collect: if a checkout has another
+version of it, it is named and the old one kept.
 """
 import argparse
 import glob
@@ -105,6 +106,19 @@ def collect():
     return 0
 
 
+def replace(place, source):
+    """A kept result that turned out wrong (made with other options, say), by a newer run of the original."""
+    known = read_list()
+    if place not in known:
+        sys.exit(f"evidence: {place} isn't kept")
+    target = os.path.join(FOLDER, *place.split("/"))
+    shutil.copy2(source, target)
+    known[place] = {"sha256": digest(target), "size": os.path.getsize(target)}
+    write_list(known)
+    print(f"evidence: replaced {place}")
+    return 0
+
+
 def keep_programs():
     known = read_list()
     if not known:
@@ -139,13 +153,18 @@ def pack(target):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=["collect", "keep-programs", "check", "pack"])
+    parser.add_argument("command", choices=["collect", "replace", "keep-programs", "check", "pack"])
     parser.add_argument("file", nargs="?")
+    parser.add_argument("source", nargs="?", help="replace: the new file")
     args = parser.parse_args()
     if args.command == "pack":
         if not args.file:
             parser.error("pack needs a file")
         return pack(args.file)
+    if args.command == "replace":
+        if not args.source:
+            parser.error("replace needs a kept file's place and the new file")
+        return replace(args.file, args.source)
     return {"collect": collect, "keep-programs": keep_programs, "check": check}[args.command]()
 
 

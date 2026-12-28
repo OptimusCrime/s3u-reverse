@@ -75,8 +75,8 @@
       "name": "Freeze the evidence",
       "what": "Keep the original's results, so that the whole-game checks need nothing of the original's code.",
       "when": "after macOS",
-      "status": "in progress",
-      "result": "2026-12-28: traces of 46 games, all 12 menu scripts and the pictures kept so far in one place (tools/evidence.py); the missing sets of pictures are being made"
+      "status": "done",
+      "result": "2026-12-28: traces of 46 games, 12 menu scripts and 38 sets of pictures (1,585) of the original in one place (tools/evidence.py); our program gives the same in all of them"
     },
     {
       "name": "The build inside S3.EXE",

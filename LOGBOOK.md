@@ -19,9 +19,9 @@ the clean-up, and the enhancements as the very last thing.
    the default protocol is decided later (stage 7: ask again).
 2. **macOS:** runs, simulates and draws as the original. The user plays a long game and writes down what they find; what to try is in `docs/todo/macos.md`.
 3. **Backlog:** gone through on 2026-12-28, short now (`TODO.md`).
-4. **The game's folder:** done but for the test plans (`docs/game_folder.md`, "Worth doing").
-5. **Clean-up** (`docs/cleanup_plan.md`): step 4, freezing the evidence, is under way (`tools/evidence.py`). **Nothing is deleted before it is
-   complete, tagged, and the user's long game on the Mac is over.** Then the 32-bit build goes (decided).
+4. **The game's folder:** done (`docs/game_folder.md`).
+5. **Clean-up** (`docs/cleanup_plan.md`): step 4, freezing the evidence, is complete (`tools/evidence.py`; **only on this PC, a copy elsewhere is the user's to make**).
+   **Nothing is deleted before the user's long game on the Mac is over;** then the tag, then step 5. Then the 32-bit build goes (decided).
 6. **Enhancements** (`docs/enhancements_plan.md`): a switch in the one program, off by default. With a tab on the progress page. Last.
 
 **Rules for now:** one agent at a time, no large downloads (the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load). After each step
@@ -48,7 +48,11 @@ Linux) in their documents and the archive.
 - The settings' real names in `GameConfig` (`fog_speed`, `scroll_mode`, `build_help`, ...).
 - **The backlog is short now** (`TODO.md`): most of it was outdated. Accepted differences are a reference now, `docs/known_differences.md`.
 - **`evidence/`** (`tools/evidence.py`): what the original did, from eight checkouts in one place, not committed. `simulate.py` finds 46 games there instead of 12: all
-  identical. `tools/check_all_screens.py` runs all 37 sets of pictures; 22 of them were never made with the original.
+  identical. `tools/check_all_screens.py` runs all 38 sets of pictures (1,585; 22 sets were never made
+  with the original before): **all the same in the portable program.** New: `modifier-keys`, the manual's keys that are held with the mouse (waypoints, patrol,
+  "all of this kind"), Tab and F12. Its first version passed without testing anything, as nothing was selected: read the log of a new script, not only the result.
+- **All 12 menu scripts pass in the portable program.** Two failed at first (`game-end`, `single-player-end`): the kept originals of 11 December were traced without
+  `--trace-skip-local-view`, so they could never match. Made again with S3.EXE, put in with `evidence.py replace`. Checksums don't show such a fault, a run of every check does.
 - 25 scripts that had done their one job deleted (`tools/typing/`, in git before).
 
 ### 2026-12-28 (106): the original and our program in one network game
