@@ -3,6 +3,39 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-25 (103): GOG's settings, the build files for Linux and macOS
+- The portable program reads GOG's `regs.cmd` at its first start; the serial goes to the game once and plain (GOG
+  stores it four times over, readable only with the `Seed` the game writes itself). The menu script passes without a question.
+- CMake presets `linux` and `macos` (clang, Ninja; `-fsigned-char`, `-ffp-contract=off`, `-fno-strict-aliasing`): written,
+  not yet run, they need WSL's Ubuntu.
+- `port/last-casts` merged: last casts; `test/same_stack.h` for the in-process tests that failed only in Release.
+
+- `port/letters`: random texts that differ from Windows 1062 -> 16 of 12,000 (no size the game uses).
+- `work/readable`: category fields typed themselves, `LoadAmmunition` (was `LoadShip`), names for unnamed fields.
+- All in-process tests pass in Release for the first time (`tools/all_tests.py`); one of the failures was ours: the
+  32-bit Release build's PNG gamma tables (the game uses none).
+
+- Runs that stalled until their time limit (menu scripts, original and ours alike): our `--windowed` posted "you are
+  active" to a game whose window was not in front; it then failed to acquire the mouse and showed its error box. Now
+  sent before the mouse exists (tooling version 43).
+- `work/lobby-server`: `s3lobby`, one Go program for real players (index, lobby, relay; `tools/lobby_server/OPERATING.md`,
+  `docs/lobby_server_plan.md`). Nothing is hosted; the user decides on address, registration, chat and relay key first.
+- `work/evidence`: whole-game coverage 92.45 -> 92.68% (915 functions left with tests only, `docs/todo/evidence.md`);
+  `check_maps.py`, `--workshop-test`, `--desync-test`. No difference in game code.
+- `work/pictures`: seven new picture scripts identical (Romans, Amazons, landscapes, mission 1). **A bug of ours:** the
+  direct build's copy of `g_raceAnimations` ended at slot 401 of 446; a finished small temple crashed the draw thread.
+  The other 32 tables without a fixed length were compared with what follows them: no second case.
+- Common check of the merged state: five builds, three simulations 12/12, in-process tests 2299/2299 in Release and Debug,
+  whole-game checks of the 64-bit program. The full emulator suite found one mismatch, in the spec, not the game code:
+  ProcessEvents with group -1 reads the word before the group counts, which the spec filled with 0..2 and the game only
+  ever has as 0 (ours has counted on that since b5e7d60d). `lobby` failed once: the *original's* run hung from script
+  step 9 on (its steps didn't return, as with an open message box; cause unknown, it runs full screen); rerun identical.
+  In the end all 16,636 emulator specs passed in full, and the five network checks.
+- Pictures, portable program against the original with the new letters: all 183 identical (`build/sdlpics.sh`). The
+  `place-*` pictures of `player_actions.txt` differ between two runs of the original too (4 of 60): timing.
+- **Next:** the new picture scripts with the portable program (list in `docs/todo/ui.md`); after the user's restart of
+  the computer Ubuntu in WSL and the first Linux build (`cmake --preset linux`).
+
 ### 2026-12-25 (102): nothing depends on Windows' compiler
 
 - **Wide texts are `char16_t`**, Microsoft's compiler words are in `system/compiler.h`, the calling conventions can be

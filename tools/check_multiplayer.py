@@ -514,6 +514,8 @@ def main():
     parser.add_argument("--own-network", action="store_true",
                         help="our instances use our own DirectPlay (host/direct_play.cpp) in a 32-bit direct build "
                              "too (the 64-bit build has no other)")
+    parser.add_argument("--mixed-host", default="original,ours", choices=["original,ours", "original", "ours"],
+                        help="with --mixed: whose code hosts (default: both, one after the other)")
     parser.add_argument("--directplay", action="store_true",
                         help="our own network layer speaks as Windows' DirectPlay does (docs/original_network_plan.md)")
     parser.add_argument("--loss", type=int, default=0, metavar="PERCENT",
@@ -549,7 +551,7 @@ def main():
             for name in COPIED:
                 if os.path.exists(os.path.join(host_dir, name)):
                     shutil.copy2(os.path.join(host_dir, name), folder)
-    modes = ["original"] if args.original else ["original-ours", "ours-original"] if args.mixed else ["ours", "original"] if args.against_original else ["ours"]
+    modes = ["original"] if args.original else [f"{side}-{'original' if side == 'ours' else 'ours'}" for side in args.mixed_host.split(",")] if args.mixed else ["ours", "original"] if args.against_original else ["ours"]
 
     results = {}
     # One lock for both instances of each pair: the owner starts and waits for both.
@@ -566,7 +568,8 @@ def main():
             ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
     if args.reference:
         ok &= compare("ours vs the reference (host)", results["ours"]["host"][1], args.reference, args)
-    if args.mixed and not args.kick:
+    # (With computer players the two games differ anyway, see below.)
+    if len(modes) == 2 and args.mixed and not args.kick and (args.fixed_delay or not args.computers):
         ok &= compare("original-ours vs ours-original (host)", results[modes[0]]["host"][1],
                       results[modes[1]]["host"][1], args)
     if args.against_original and not args.kick:

@@ -26,7 +26,7 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 **So every step before a build on another system is done, and Linux is done too** (merged 2026-12-28, `docs/portable_plan.md`, "Linux"):
 the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook:
 it builds, runs as an application (`tools/mac_app.py`) and simulates as the original (2026-12-28, `docs/portable_plan.md`, "macOS"); what is left is in `docs/todo/macos.md`. Then network
-games with the original (plan: `docs/original_network_plan.md`; stage 1, the messages, is written; stage 2 is next), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
+games with the original (plan: `docs/original_network_plan.md`; works on one PC, two computers are next), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
 such as unused scripts now). **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes
 Windows, probably under load.
 Not run for want of a window on the Windows screen: `check_platform.py` and `check_screens.py` with the Windows portable program.
@@ -114,6 +114,26 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-28 (106): the original and our program in one network game
+- **Our network layer speaks Windows' DirectPlay packets** (`S3RE_NETWORK_PROTOCOL=directplay`; stages 0 to 3 of `docs/original_network_plan.md`):
+  `direct_play.cpp` is split into calls, session and transport; `check_directplay.py` passes in all combinations with Windows' objects.
+- **`check_multiplayer.py --mixed --directplay --portable ...`: S3.EXE and the portable program, traces identical over 1,500 ticks, each as host once.**
+  Also the 64-bit program, three players, a computer player, and with a third of our messages lost, doubled or delayed. Not run: a lobby game.
+  A "stalled" S3.EXE as host was the check's fault: a guest's window without focus never began its menus (`--stay-active` in `platform_sdl.cpp`).
+- `--fixed-delay` crashed 64-bit programs (32-bit pointers in `net_schedule.cpp`, a test option only): put right.
+- **`docs/enhancements_plan.md`** (user's wish: widescreen, zoom, History Edition, Settlers United): research and plan, **the very last phase**.
+- **A plan of everything left was drafted for the user's review**: network, Mac, backlog, what the game's folder still offers, clean-up, enhancements.
+  Its later steps wait for their word. Open: one program with a switch or two builds for the enhancements.
+- `capture_packets.py` records without Wireshark, `directplay_packets.py` shows the packets; all of them are read without a byte left over.
+- The Mac's fixes built everywhere: in-process tests 2299 of 2299, simulations 12 of 12 (64-bit, portable, Linux).
+  `check_portable_use.py` failed on Linux only because its windows shared a screen: one at a time there now.
+- **`docs/game_folder.md`:** every file of the original's folder (user's question). Found by it: our names of Ctrl and Alt were swapped (put right,
+  names only); `0.dat` of the Amazons is used; what `SETUPS3.EXE` sets has no place on a Mac (`docs/todo/ui.md`).
+- For the Mac: `build/mac-saves.tar.gz` on the PC (`docs/todo/macos.md`), film hashes in the repository.
+- **Next, for the user:** the Mac's long game (entry 105, keys in `docs/game_folder.md`); then stage 5, the Mac against S3.EXE on the PC, by hand.
+- **Next, without the user:** stage 6 (a killed program, wrong password in real games); `player_actions.txt` with new pictures of the original
+  (`docs/todo/evidence.md`).
+
 ### 2026-12-28 (105): the game runs on macOS
 - First build on the M3 Pro without a change to the game code. 46 of 46 simulations identical over their full lengths, files and
   sound mix as on Windows, all 21 picture sets identical, thread check without new kinds of reports, a real window with music.
@@ -135,11 +155,6 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - **Next, for the user:** play `build/macos/Settlers 3.app` for 15 to 20 minutes (folder: the checkout's `Settlers3Ultimate`): dragging with
   the right button, building and selecting, a savegame named with å, ø, æ, save, quit and load, sound and music, Cmd+Tab and back. The log is
   `~/Library/Application Support/Settlers 3/s3re.log`, written anew at each start: look at it before starting again.
-- **Next, on the PC:** `python tools/check_films.py --hashes` (its output) and `python tools/check_save_during_run.py` (its saved games) for the
-  Mac; captures A to E of the network plan (30 minutes).
-- **Next, without the user:** stage 2 of the network plan; `player_actions.txt` made to wait for the state instead of a time.
-- **Not built since the day's fixes: Linux and Windows.** On the PC: every build, and the in-process tests of the three game files changed
-  (`win32_app_start.cpp`, `lobby_get_lobby_server.cpp`, `draw_thread_start.cpp`: `s3re_launcher --test` with `tools/changed_tests.py`'s filter).
 
 ### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
 - Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:
@@ -149,36 +164,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   `--full` (15,856 cases, 0 mismatches). Open: `player_actions.txt` depends on timing (`docs/todo/evidence.md`).
 - `tools/cleanup.py`, `docs/cleanup_plan.md` and the tab "Clean-up"; `docs/progress-data.js` 3 MB instead of 43. 271 merged branches and
   9 worktrees deleted.
-
-### 2026-12-25 (103): GOG's settings, the build files for Linux and macOS
-- The portable program reads GOG's `regs.cmd` at its first start; the serial goes to the game once and plain (GOG
-  stores it four times over, readable only with the `Seed` the game writes itself). The menu script passes without a question.
-- CMake presets `linux` and `macos` (clang, Ninja; `-fsigned-char`, `-ffp-contract=off`, `-fno-strict-aliasing`): written,
-  not yet run, they need WSL's Ubuntu.
-- `port/last-casts` merged: last casts; `test/same_stack.h` for the in-process tests that failed only in Release.
-
-- `port/letters`: random texts that differ from Windows 1062 -> 16 of 12,000 (no size the game uses).
-- `work/readable`: category fields typed themselves, `LoadAmmunition` (was `LoadShip`), names for unnamed fields.
-- All in-process tests pass in Release for the first time (`tools/all_tests.py`); one of the failures was ours: the
-  32-bit Release build's PNG gamma tables (the game uses none).
-
-- Runs that stalled until their time limit (menu scripts, original and ours alike): our `--windowed` posted "you are
-  active" to a game whose window was not in front; it then failed to acquire the mouse and showed its error box. Now
-  sent before the mouse exists (tooling version 43).
-- `work/lobby-server`: `s3lobby`, one Go program for real players (index, lobby, relay; `tools/lobby_server/OPERATING.md`,
-  `docs/lobby_server_plan.md`). Nothing is hosted; the user decides on address, registration, chat and relay key first.
-- `work/evidence`: whole-game coverage 92.45 -> 92.68% (915 functions left with tests only, `docs/todo/evidence.md`);
-  `check_maps.py`, `--workshop-test`, `--desync-test`. No difference in game code.
-- `work/pictures`: seven new picture scripts identical (Romans, Amazons, landscapes, mission 1). **A bug of ours:** the
-  direct build's copy of `g_raceAnimations` ended at slot 401 of 446; a finished small temple crashed the draw thread.
-  The other 32 tables without a fixed length were compared with what follows them: no second case.
-- Common check of the merged state: five builds, three simulations 12/12, in-process tests 2299/2299 in Release and Debug,
-  whole-game checks of the 64-bit program. The full emulator suite found one mismatch, in the spec, not the game code:
-  ProcessEvents with group -1 reads the word before the group counts, which the spec filled with 0..2 and the game only
-  ever has as 0 (ours has counted on that since b5e7d60d). `lobby` failed once: the *original's* run hung from script
-  step 9 on (its steps didn't return, as with an open message box; cause unknown, it runs full screen); rerun identical.
-  In the end all 16,636 emulator specs passed in full, and the five network checks.
-- Pictures, portable program against the original with the new letters: all 183 identical (`build/sdlpics.sh`). The
-  `place-*` pictures of `player_actions.txt` differ between two runs of the original too (4 of 60): timing.
-- **Next:** the new picture scripts with the portable program (list in `docs/todo/ui.md`); after the user's restart of
-  the computer Ubuntu in WSL and the first Linux build (`cmake --preset linux`).

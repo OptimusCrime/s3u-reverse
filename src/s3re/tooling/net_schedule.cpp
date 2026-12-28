@@ -32,6 +32,7 @@
 // last_step's high bits.
 
 #include "game/call.h"
+#include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
@@ -63,7 +64,6 @@ namespace {
 using game::net::NetThread;
 
 S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep() (ours or the original)
-constexpr std::uint32_t kRequestOfType = 4;                  // CRequestType +4: the request
 constexpr std::uint32_t kIssueStepOffset = 6;                // the request's bytes 6..7 (unused by the game)
 constexpr int kLoggedSchedules = 20;
 
@@ -94,10 +94,9 @@ std::uint32_t RunNetRequest(NetThread* self, void* edx, const std::uint8_t* mess
 
 // The request of the vector's last CRequestType gets the issuing step.
 void StampLast(const watcom::VectorBase* vector, std::uint32_t step) {
-    const std::uint32_t type = static_cast<const std::uint32_t*>(vector->data)[vector->length - 1];
-    const std::uint32_t request = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(type + kRequestOfType));
+    const auto* const type = static_cast<game::net::CRequestType* const*>(vector->data)[vector->length - 1];
     const auto stamp = static_cast<std::uint16_t>(step);
-    std::memcpy(reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(request)) + kIssueStepOffset, &stamp, 2);
+    std::memcpy(type->packet + kIssueStepOffset, &stamp, 2);
 }
 
 // The 16-bit step from the wire, extended around `reference`.

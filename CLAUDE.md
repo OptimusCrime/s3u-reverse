@@ -39,6 +39,7 @@ it.
 | `docs/portable_plan.md` | towards macOS: the portable program, its system layer (SDL, FreeType) and checks |
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
 | `docs/cleanup_plan.md` | the last phase, after macOS (decided 2026-12-27): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
+| `docs/enhancements_plan.md` | the very last phase (user, 2026-12-28): widescreen, zoom, ideas of the History Edition and Settlers United; nothing of it is built yet |
 | `docs/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 

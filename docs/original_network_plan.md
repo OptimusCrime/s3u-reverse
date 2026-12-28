@@ -3,10 +3,10 @@
 The goal (`docs/todo/network.md`): people with our program and people with the original S3.EXE in one network
 game. The game's own messages are the same in both; missing is what carries them, the packets of Windows'
 DirectPlay. **Stages 1 to 3 are built (2026-12-28): with `S3RE_NETWORK_PROTOCOL=directplay` ours speaks these packets, also in one session with
-Windows' DirectPlay.** Not yet played: a whole game with S3.EXE (stage 4). Our present network layer: `docs/network_layer.md`.
+Windows' DirectPlay.** Games of S3.EXE with our program on one computer are tick for tick the same (stage 4). Our present network layer: `docs/network_layer.md`.
 
 **In short:** the packets are published by Microsoft and the game needs a small part of them: 17 of the 49 messages
-and the game's own data, over plain TCP and UDP. The "reliable protocol", the hard part, is most likely **not** used over TCP/IP. Reading and
+and the game's own data, over plain TCP and UDP. The "reliable protocol", the hard part, is **not** used over TCP/IP. Reading and
 writing the messages can be tested on every system; whether they are right only Windows can tell.
 
 How sure a statement is: **[spec]** Microsoft's specification, **[code]** our verified source, **[Wine]** Wine's tests
@@ -63,7 +63,7 @@ everybody has connections to everybody, data goes straight to its receiver, and 
 
 **And no reliable protocol over TCP/IP**, provided `GetCaps` reports bit 0x40 there. Wine's test expects it of
 Windows' TCP/IP provider, for guaranteed and other messages [Wine]; the old [SDK text](https://techshelps.github.io/MSDN/DXMEDIA/directx/dxm/help/dplay/dpbu0082.htm) says the bit is set when the provider can guarantee delivery. Our own test never
-compares the capabilities on a connected object, so this is **question 1** below. If it is wrong, R is needed too.
+compares the capabilities on a connected object, but the recorded game answers it: **yes** (question 1 below).
 
 **What it sends:**
 
@@ -175,8 +175,8 @@ reader without a byte left over; 103 of them are a test now (`tools/directplay_p
 
 | | Question | Answer |
 |---|---|---|
-| 1 | Does `GetCaps` report bit 0x40 over TCP/IP? | **not seen yet** (the script sets its own flags); in a real game's search answer |
-| 2 | How a typed address is searched | by UDP **and** by TCP to 47624, each gets an answer. A search without an address (broadcast): not recorded |
+| 1 | Does `GetCaps` report bit 0x40 over TCP/IP? | **yes**: a real game's description has flags 0x44, so the reliable protocol (R) is not used |
+| 2 | How a typed address is searched | by UDP **and** by TCP to 47624, each gets an answer. Without an address: by UDP to 255.255.255.255 |
 | 3 | Empty password, private sessions | an empty text, not offset 0. Without the password a session that has one answers searches with flag 0x40 only; a private one only the right password |
 | 4 | The last dword of [19] | the session's `Reserved1`, as Wine says |
 | 5 | Connections | one each way, kept and used again; ended about 5 seconds after leaving |
@@ -227,11 +227,11 @@ end: DirectPlay's for every direct connection, ours only through the relay; a se
 
 | Stage | What | Check | Where |
 |---|---|---|---|
-| 0 | `check_multiplayer.py --mixed`: one original and one injected 32-bit build of ours, both through *Windows'* DirectPlay | both traces identical over 1,500 ticks, each as host once. This proves that the game's own messages fit, apart from the protocol | PC |
+| 0 | **passes, 2026-12-28.** `check_multiplayer.py --mixed`: one original and one injected 32-bit build of ours, both through *Windows'* DirectPlay | both traces identical over 1,500 ticks, each as host once. This proves that the game's own messages fit, apart from the protocol | PC |
 | 1 | `directplay_messages`: write and read each message | **built, see below.** The two examples of CS 4 (70 and 128 bytes), written and read; every message there and back; cut and damaged packets under the address and undefined-behaviour checks (`build_clang.py --check`); later the packets of the captures, byte for byte apart from listed fields | Mac, light |
 | 2 | Split `direct_play.cpp`; the new transport | **built, see below**; the 162 lines of our usual connections unchanged; ours with ours over the new packets the same; a game of 1,500 ticks on Linux, also with losses, identical | any |
 | 3 | **The test's script with mixed objects**, Windows' and ours, in all eight combinations of three computers | **passes, 24 of 24** (three scripts), 2026-12-28 | PC (32-bit build, no game window) |
-| 4 | Whole games: `--mixed` with our protocol against the original, then the 64-bit and the portable build; 3 players; with computer players and `--fixed-delay 40` | identical traces, each side as host once; lobby game once | PC, game lock |
+| 4 | **passes on one PC, 2026-12-28, except the lobby game (not run).** Whole games: `--mixed` with our protocol against the original, then the 64-bit and the portable build; 3 players; with computer players and `--fixed-delay 40` | identical traces, each side as host once; lobby game once | PC, game lock |
 | 5 | Two computers: the Mac's program and the original on the PC, host on either side, search by broadcast and by address, a whole game by hand | traces (`--trace-determinism`) identical; the user plays | Mac + PC |
 | 6 | Pings, vanished computers, the host leaving, wrong password, full and closed games | captures B, C, E and the same runs mixed; `check_multiplayer.py --host-ticks`, `--kick`, `--give-up` | Mac with ours, then PC |
 | 7 | The choice above, ports and firewall in the user's guide, `network_layer.md` | | |
@@ -256,10 +256,23 @@ Three scripts of `direct_play_tests.cpp` (everything but passwords; passwords; t
 - `check_multiplayer.py --directplay` plays whole games over these packets, `--loss 10` with 10 % each of the messages without guarantee
   lost, doubled and delayed.
 
+**Stage 4, played 2026-12-28** (`--mixed --directplay --portable PROGRAM`; S3.EXE through Windows' DirectPlay, every trace pair identical):
+
+| Program | Players | Extra | Ticks | Host |
+|---|---|---|---|---|
+| portable | 2 | | 1,500 | each once |
+| portable | 3 | the host leaves after 800 ticks (`--host-ticks 800`) | 800 | each once |
+| 64-bit | 2 | | 1,000 | each once |
+| portable | 3 | 1 computer player | 500 | S3.EXE |
+| portable | 2 and 3 | losses 10 | 500 | S3.EXE |
+| portable | 3 | 1 computer player, losses 10, `--fixed-delay 40` | 1,000 | each once |
+
+Losses are simulated in our program only (about a third of its messages without guarantee lost, doubled or delayed). `--mixed-host original` (or `ours`)
+plays one direction. A guest whose window opened behind others used to wait for the focus and never joined, which looked like a stalled host:
+`--stay-active` now makes the portable program's window active when it opens.
+
 ## Risks
 
-- **Question 1 is wrong:** then the reliable protocol (R) is needed: sequence numbers, acknowledgements, resending over UDP. The document is short (three
-  frame types; Windows never sends the third) but its examples contradict its text (numbering from 0 or from 1). One more stage; decide after the first real game.
 - **The specification is wrong in places** (byte order of the header fields, 'play' at 8 or 20, the last dword of [19]). The recordings settled these.
 - **UDP under the game:** all our network evidence with our own layer is over TCP. Loss may bring out errors of ours that no check has seen (or the original's own, to be kept). Stage 2's losses on purpose are for that.
 - **Bytes the original sends uninitialized** (listed in `net_session_setups.cpp`, `net_session_send_alive.cpp`, `net_session_add_player.cpp`) are 0 in ours. The original doesn't read them, by our reading of

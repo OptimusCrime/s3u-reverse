@@ -337,6 +337,13 @@ bool Open(const std::string& title) {
     ReadScreen();
     SDL_StartTextInput(g_window);
     SDL_RaiseWindow(g_window);
+    // For checks with several programs (--stay-active): a window that opens behind another never gets the focus, and
+    // the game waits for it before its menus begin.
+    if (const char* const stay = SDL_getenv("S3RE_STAY_ACTIVE"); stay != nullptr && std::strcmp(stay, "1") == 0) {
+        SDL_Event active{};
+        active.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+        SDL_PushEvent(&active);
+    }
     return true;
 }
 
