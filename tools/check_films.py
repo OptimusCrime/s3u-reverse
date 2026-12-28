@@ -3,7 +3,7 @@ picture, sound sample and colour of all 22 films, a few films at a time.
 
   python tools/check_films.py [filter] [--jobs 3]
   python tools/check_films.py --hashes    what our decoder gives, on any system; kept in build/films/hashes-*.txt
-                                          and compared with every other system's there
+                                          and compared with every other system's there and in tools/indeo
 
 Needs the game's 32-bit ir50_32.dll and Visual Studio (tools/indeo/compare.cpp
 is built first, into build/films). No window.
@@ -47,7 +47,9 @@ def hashes(films, jobs):
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
     wrong = 0
-    for other in glob.glob(os.path.join(OUT, "hashes-*.txt")):
+    # (Windows' are in the repository, tools/indeo, for the systems that have no other's in build/films.)
+    kept = [path for folder in (OUT, os.path.join(ROOT, "tools", "indeo")) for path in glob.glob(os.path.join(folder, "hashes-*.txt"))]
+    for other in kept:
         if other != own:
             theirs = open(other, encoding="utf-8").read().splitlines()
             same = len(set(lines) & set(theirs))
