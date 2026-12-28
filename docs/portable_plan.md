@@ -301,14 +301,17 @@ stays where it is.
 
 **Clang's checks on the Mac** (Apple's clang has all three; `-DS3RE_CHECK=address|undefined|thread` in a build folder of its own):
 - *address* and *undefined*: no report in all 46 simulations over their full lengths, and in 28 runs of the whole program (input
-  scripts, two savegames, maps with up to 15 computer players, random maps, spells, trade, workshops, nine menu scripts, two of them with the
+  scripts, two savegames, maps for up to 16 players, random maps, spells, trade, workshops, ten menu scripts, three of them with the
   end of a game). macOS' address check doesn't look for lost memory.
-- *thread*, the same 28 runs of the whole program: the kinds known from Linux, and three more of the same sort, all in the original's own
+- *thread*, the same 28 runs of the whole program: the kinds known from Linux, and three more of the same sort, two in the original's own
   code: the screen's size read by the logic thread while the draw thread changes the resolution (`prepare_draw_data.cpp`, `CollectEffects`), the
   settler groups read by the draw thread while a settler is taken out of one (`logic_helpers.cpp`), and our input
   script's looks at the draw thread's progress.
 - Corrected in our own part: the end of the window during the film cleared a variable the film's thread looked at (`Close`,
   `platform_sdl.cpp`; only a report of the thread check, never seen to do harm).
+- *address*, a LAN game of two programs: joining read the game's name after it was freed, as the dialog keeps the description of
+  a list while the next one is made (reported in one run, and the guest ended at the same place in another; three runs after are clean). Corrected in our DirectPlay (`listed_names_`, `direct_play.cpp`),
+  so for every system.
 - **Found: quitting in the first tenths of a second crashes** (not corrected, `docs/todo/macos.md`).
 
 **The menus' font:** where MS Sans Serif is missing, Microsoft Sans Serif (macOS has it) is taken in the size the font of pictures

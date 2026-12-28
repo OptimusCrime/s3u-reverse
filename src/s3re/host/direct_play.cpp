@@ -44,6 +44,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -815,7 +816,10 @@ private:
     Clock::time_point last_search_{};
     std::vector<Address> search_targets_;
     std::vector<Found> found_;
-    std::vector<Session> listed_;  // the texts the last list's descriptions point to
+    std::vector<Session> listed_;  // the last list
+    // The names its descriptions point to. The game's dialog keeps a description while its other thread
+    // already asks for the next list, so a name stays as long as this object.
+    std::set<std::string> listed_names_;
 
     // The relay's side.
     std::string relay_host_;  // empty: direct connections
@@ -1102,7 +1106,7 @@ std::int32_t __stdcall OwnDirectPlay::EnumSessions(const SessionDescription* des
         }
         listed_ = std::move(listed);
         for (Session& session : listed_) {
-            session.desc.name = session.name.c_str();
+            session.desc.name = listed_names_.insert(session.name).first->c_str();
             session.desc.password = nullptr;
         }
         listed = {};
