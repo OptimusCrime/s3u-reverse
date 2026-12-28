@@ -2,7 +2,7 @@
 
 The goal (`docs/todo/network.md`): people with our program and people with the original S3.EXE in one network
 game. The game's own messages are the same in both; missing is what carries them, the packets of Windows'
-DirectPlay. **Plan only (2026-12-28), nothing built.** Our present network layer: `docs/network_layer.md`.
+DirectPlay. **Stage 1 (the messages) is built, 2026-12-28; the game doesn't use it yet and nothing was compared with Windows.** Our present network layer: `docs/network_layer.md`.
 
 **In short:** the packets are published by Microsoft and the game needs a small part of them: 17 of the 49 messages
 and the game's own data, over plain TCP and UDP. The "reliable protocol", the hard part, is most likely **not** used over TCP/IP. Reading and
@@ -106,10 +106,11 @@ Low byte first; texts are UTF-16 with a closing zero (the game's calls are ANSI:
 ```
 
 - The address in it is 0.0.0.0: the receiver takes the IP address from the socket and the port from here.
-- CS 2.2.6's picture puts `Version` before `Command`, Wine and Wireshark the other way round: command first.
+- CS 2.2.6 (picture and text) puts `Version` before `Command`, Wine and Wireshark the other way round: command first. CS's own
+  examples (4.1, 4.2) list it first too.
 - **The game's data**: `[u32 from][u32 to][bytes]`; over TCP behind the provider header, **over UDP
   without any header** (CS 2.2.45, 3.1.4.16.2; Wine). `to` = 0 stays 0 for "all", sent to each computer once.
-- Is a packet DirectPlay's or the game's? CS 3.1.5 looks for 'play' at offset 8, CS 3.1.4.16.2 speaks of offset 20;
+- Is a packet DirectPlay's or the game's? CS 3.1.5 looks for 'play' at offset 8, CS 3.1.4.16.2 speaks of offset 20 "into the data";
   20 fits the frame, and Wireshark looks there. Data that would be mistaken for it travels wrapped [25, 2.2.47]; the game's should never be [guess].
 
 ### Call by call
@@ -140,7 +141,9 @@ Numbers in brackets: command, section of CS.
 4. Host to each other computer: [46, 2.2.8] the same packed player, now with the guest's IP address filled in (note 22). Each
    answers [47, 2.2.9] to the host. At most 15 seconds (3.2.6.1).
 5. Host to guest: [41, 2.2.53] description, name, password and all players as "super-packed players" (2.2.3: 16
-   fixed bytes, a mask, then what the mask names). Or [36, 2.2.10] with an error; probably the answer to a wrong password [guess].
+   fixed bytes, the last four of them the mask; always a system player's version or another one's system player; then what the mask names).
+   Sent after 15 seconds also if not everybody answered. The number of records is the sum of three counts, the third "shortcuts"; in the
+   older [3] Windows leaves that one uninitialized (note 9): should it do so here, our reader refuses the message (question 7). Or [36, 2.2.10] with an error; probably the answer to a wrong password [guess].
 6. `Open` returns; then `CreatePlayer`. The guest waits 5 seconds for each answer (3.1.2.2).
 
 A dialect of 13 or more also knows [56, 2.2.22]: "the player I made lately, in case you missed it". Received, treat it as
@@ -155,7 +158,8 @@ DirectPlay a player's computer is its `SystemPlayerID`.
 - Every 35 seconds a computer that said nothing gets a ping [22, 2.2.42] and answers [23] with the same tick count. The host asks all, guests
   only the host; 8 unanswered: gone (3.1.2.5, 3.1.6.2, 3.2.6.2). Over UDP with the provider header [Wine].
   That is nearly five minutes; the game's own time-outs (`net_thread_timeouts.cpp`, `net_thread_left_players.cpp`) act first.
-- A ping from somebody unknown gets "you are dead" [24, 2.2.55]; whoever receives that has lost the session.
+- "You are dead" [24, 2.2.55] comes only from the host: to somebody unknown who sends a ping or an answer to one (3.2.5.10, 3.2.5.11), and to
+  whoever sends the host a [53] (3.1.5.32). Guests ignore unknown pings (3.1.5.30). Whoever receives [24] has lost the session.
 - **The host leaves** (3.1.7.1): the system player with the **lowest id** takes over, announces itself with [53, 2.2.33]
   and its player gets `DPSYS_HOST`. If it isn't us: ping until that comes. The specification itself calls
   this fragile when several leave at once. The game's part: `CNetSession` slots 7 and 11, `CNetThread::OnNetNewHost`.
@@ -173,7 +177,7 @@ DirectPlay a player's computer is its `SystemPlayerID`.
 | 4 | The last dword of [19] | CS and Wine differ | A |
 | 5 | When is a connection opened, kept, closed? The search answer's connection too? | [Wine] kept and used again within a session | A, B |
 | 6 | What leaving, the host's leaving and a killed program look like | [spec] in outline | B, C |
-| 7 | Bytes the specification calls undefined, and flags such as 0x4 on system players | CS and Wine differ | A |
+| 7 | Bytes the specification calls undefined, and flags such as 0x4 on system players; also: whether a name's length in a packed player counts its closing zero (CS doesn't say; we take yes), and whether the 6 "reserved" bytes behind the player in [8] are sent | CS and Wine differ | A |
 | 8 | Which dialect must we claim? | 14 [guess] | stage 3 |
 | 9 | Does the search helper `dplaysvr.exe` hold port 47624 on the PC, and how long? | an old [firewall listing](https://kah731.blogspot.com/2004/06/fighting-robots-on-my-firewall.html) shows it doing so | `netstat` in A |
 
@@ -231,7 +235,7 @@ end: DirectPlay's for every direct connection, ours only through the relay; a se
 | Stage | What | Check | Where |
 |---|---|---|---|
 | 0 | **Before any code:** captures A to E; and `check_multiplayer.py --mixed` (new): one original and one injected 32-bit build of ours, both through *Windows'* DirectPlay | both traces identical over 1,500 ticks, each as host once. This proves that the game's own messages fit, apart from the protocol | PC |
-| 1 | `directplay_messages`: write and read each message | the two examples of CS 4 (70 and 128 bytes), written and read; every message there and back; cut and damaged packets under the address and undefined-behaviour checks (`build_clang.py --check`); later the packets of the captures, byte for byte apart from listed fields | Mac, light |
+| 1 | `directplay_messages`: write and read each message | **built, see below.** The two examples of CS 4 (70 and 128 bytes), written and read; every message there and back; cut and damaged packets under the address and undefined-behaviour checks (`build_clang.py --check`); later the packets of the captures, byte for byte apart from listed fields | Mac, light |
 | 2 | Split `direct_play.cpp`; the new transport for search, host, join, players, data | the script of `direct_play_tests.cpp`, ours with ours on 127.0.0.1, gives the same lines as today. The script uses Windows' events: a small portable program for it is part of this stage. Then loss: drop, double and swap UDP packets on purpose | Mac |
 | 3 | **The same script with mixed objects**: one of Windows', two of ours, then the other way round, with a dialect of 14 | the 162 lines again (the changes of player data by hand need [15, 2.2.44], which the game doesn't use: add it or leave those lines out); a capture of it beside capture A | PC (32-bit build, no game window) |
 | 4 | Whole games: `--mixed` with our protocol against the original, then the 64-bit and the portable build; 3 players; with computer players and `--fixed-delay 40` | identical traces, each side as host once; lobby game once | PC, game lock |
@@ -239,10 +243,21 @@ end: DirectPlay's for every direct connection, ours only through the relay; a se
 | 6 | Pings, vanished computers, the host leaving, wrong password, full and closed games | captures B, C, E and the same runs mixed; `check_multiplayer.py --host-ticks`, `--kick`, `--give-up` | Mac with ours, then PC |
 | 7 | The choice above, ports and firewall in the user's guide, `network_layer.md` | | |
 
+**Stage 1 as built (2026-12-28):** `src/s3re/host/directplay_messages.{h,cpp}`; the check is `src/platform/directplay_messages_check.cpp`.
+
+- `ninja -C build/macos portable_directplay_check`, then `python tools/check_directplay_messages.py`; with
+  `--program-dir build/macos-address/bin` for a build with `-DS3RE_CHECK=address` (or `undefined`). `--self-test` puts mistakes
+  into a copy of the code, one at a time, and expects each to be found.
+- Fields the specification calls undefined or ignored are kept in the records (`undefined_...`, `ignored_...`). A packet that can't be written
+  again from its record, because of bytes no field covers or parts in another order, is read but reported (`Reading::exact`): log those from stage 3 on.
+- **CS 4 gives lists of fields, no bytes.** So the "bytes of the examples" in the check, like the packet of each kind laid out by hand, are our reading of the
+  specification (byte order of port and application id, order of command and dialect). Only the captures and stage 3 can confirm them.
+- Still open for this stage: the captures' packets as tests; a run on Linux and a Windows compiler.
+
 Stage 3 is where most errors should show, without a game and in a minute: make that loop comfortable first. Stage 1 needs no capture and can begin at once;
 stage 2 can too, with question 1 answered "yes".
 
-**The Mac alone can show** that ours is consistent with itself, with the specification's two examples and with recorded packets. **It can't show** that Windows
+**The Mac alone can show** that ours is consistent with itself, with our reading of the specification and its two examples, and with recorded packets. **It can't show** that Windows
 accepts it. No message counts as done before stage 3.
 
 ## Risks

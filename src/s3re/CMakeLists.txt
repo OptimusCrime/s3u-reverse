@@ -19,6 +19,8 @@ set(S3RE_SOURCES
     host/registry_view.cpp
     host/direct_play.cpp
     host/direct_play_tests.cpp
+    host/directplay_messages.cpp
+    host/directplay_messages.h
     host/components.cpp
     host/components.h
     host/display.cpp
@@ -1084,7 +1086,10 @@ if(S3RE_PORTABLE)
             ../portable/system/registry.cpp ../portable/system/installer_settings.cpp ${portable_files})
         add_executable(portable_sockets_check ../platform/sockets_check.cpp)
         add_executable(portable_sound_check ../platform/sound_check.cpp host/sound_mixer.cpp)
-        foreach(check portable_files_check portable_system_check portable_sockets_check portable_sound_check)
+        # The messages of Windows' DirectPlay (tools/check_directplay_messages.py).
+        add_executable(portable_directplay_check ../platform/directplay_messages_check.cpp host/directplay_messages.cpp)
+        foreach(check portable_files_check portable_system_check portable_sockets_check portable_sound_check
+                portable_directplay_check)
             target_include_directories(${check} BEFORE PRIVATE ../portable)
             target_include_directories(${check} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
             target_compile_options(${check} PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h
@@ -1149,6 +1154,9 @@ if(S3RE_PORTABLE)
     target_include_directories(portable_sound_check BEFORE PRIVATE ../portable)
     target_include_directories(portable_sound_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(portable_sound_check PRIVATE NOMINMAX)
+    # The messages of Windows' DirectPlay (tools/check_directplay_messages.py).
+    add_executable(portable_directplay_check ../platform/directplay_messages_check.cpp host/directplay_messages.cpp)
+    target_include_directories(portable_directplay_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     # What Winsock's functions answer, for other systems (platform/sockets_check.cpp).
     add_executable(portable_sockets_check ../platform/sockets_check.cpp)
     target_include_directories(portable_sockets_check PRIVATE ..)
