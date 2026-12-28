@@ -230,6 +230,8 @@ void CheckLayouts() {
     CheckPacket("[2] with an empty password", search.bytes,
                 MessageOf(FindSessions{SampleSession().application, kFindAvailable | kFindPasswordRequired, u""}));
     CheckPacket("[4]", Layout(28).Head(4).bytes, MessageOf(ListPlayers{}));
+    CheckPacket("[15]", Layout(47).Head(15).U32(32, 0x11110001).U32(36, 3).U32(40, 24).Raw(44, {7, 8, 9}).bytes,
+                MessageOf(PlayerDataChanged{0, 0x11110001, {7, 8, 9}}));
     CheckPacket("[5]", Layout(32).Head(5).U32(28, 9).bytes, MessageOf(RequestId{kPlayerSystem | kPlayerLocal}));
     CheckPacket("[7]", Layout(68).Head(7).U32(28, 0x11110001).U32(64, 0x8877014a).bytes,
                 MessageOf(IdAnswer{0x11110001, {}, {}, {}, 0x8877014a}));
@@ -433,6 +435,7 @@ public:
     }
     void Fill(PlayerVerified& x) { Fill(x.created); }
     void Fill(PlayerDeleted& x) { x = {U32(), U32(), U32(), U32(), U32()}; }
+    void Fill(PlayerDataChanged& x) { x = {U32(), U32(), SomeBytes(300)}; }
     void Fill(JoinRequest& x) { x = {U32(), U32(), U32(), Player(), SomeText(), U32()}; }
     void Fill(Ping& x) { x = {U32(), U32()}; }
     void Fill(PingAnswer& x) { x = {U32(), U32()}; }

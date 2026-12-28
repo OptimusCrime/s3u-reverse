@@ -5,8 +5,9 @@ implements what the game uses of `IDirectPlay4A` and `IDirectPlayLobby3A`
 (`game/framework/direct_play.h`) over TCP/IP. The game's own network code above it
 (`CGameNetSession`, the lockstep protocol, the lobby client) is unchanged.
 
-**It does not talk to Windows' DirectPlay**: all players of a game need this layer (a
-choice for now; talking to the original: `docs/todo/network.md`, DirectPlay's own packets).
+**By default it does not talk to Windows' DirectPlay**: all players of a game need this layer.
+With `S3RE_NETWORK_PROTOCOL=directplay` it speaks Windows' packets instead, for games with the original
+(`docs/original_network_plan.md`; in work). Below: the default.
 
 ## When it is used
 

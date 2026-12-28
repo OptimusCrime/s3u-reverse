@@ -2,11 +2,12 @@
 
 The goal (`docs/todo/network.md`): people with our program and people with the original S3.EXE in one network
 game. The game's own messages are the same in both; missing is what carries them, the packets of Windows'
-DirectPlay. **Stage 1 (the messages) is built, 2026-12-28; the game doesn't use it yet and nothing was compared with Windows.** Our present network layer: `docs/network_layer.md`.
+DirectPlay. **Stages 1 to 3 are built (2026-12-28): with `S3RE_NETWORK_PROTOCOL=directplay` ours speaks these packets, also in one session with
+Windows' DirectPlay.** Not yet played: a whole game with S3.EXE (stage 4). Our present network layer: `docs/network_layer.md`.
 
 **In short:** the packets are published by Microsoft and the game needs a small part of them: 17 of the 49 messages
 and the game's own data, over plain TCP and UDP. The "reliable protocol", the hard part, is most likely **not** used over TCP/IP. Reading and
-writing the messages can be built and tested on the Mac; whether they are right only the PC can tell.
+writing the messages can be tested on every system; whether they are right only Windows can tell.
 
 How sure a statement is: **[spec]** Microsoft's specification, **[code]** our verified source, **[Wine]** Wine's tests
 (they speak the protocol with fake packets and are written to pass on Windows too; not run by us), **[guess]** ours.
@@ -167,40 +168,32 @@ DirectPlay a player's computer is its `SystemPlayerID`.
 
 **Messages needed:** 1, 2, 4, 5, 7, 8, 11, 19, 22, 23, 24, 26, 36, 41, 46, 47, 53 and the game's data; 56 only to read. Any other: log and ignore.
 
-## Open questions
+## What the recordings showed (2026-12-28)
 
-| | Question | Now | Settled by |
-|---|---|---|---|
-| 1 | Does `GetCaps` report bit 0x40 over TCP/IP, so that flag 0x2000 stays off? | [Wine] yes | the description's flags in any search answer (capture A), or a line in our in-process test |
-| 2 | A typed address: UDP, TCP 47624 or both? Also a broadcast? | [guess] UDP to it | captures A, D |
-| 3 | An empty password: offset 0 or an empty text? Are private sessions answered? | open | A |
-| 4 | The last dword of [19] | CS and Wine differ | A |
-| 5 | When is a connection opened, kept, closed? The search answer's connection too? | [Wine] kept and used again within a session | A, B |
-| 6 | What leaving, the host's leaving and a killed program look like | [spec] in outline | B, C |
-| 7 | Bytes the specification calls undefined, and flags such as 0x4 on system players; also: whether a name's length in a packed player counts its closing zero (CS doesn't say; we take yes), and whether the 6 "reserved" bytes behind the player in [8] are sent | CS and Wine differ | A |
-| 8 | Which dialect must we claim? | 14 [guess] | stage 3 |
-| 9 | Does the search helper `dplaysvr.exe` hold port 47624 on the PC, and how long? | an old [firewall listing](https://kah731.blogspot.com/2004/06/fighting-robots-on-my-firewall.html) shows it doing so | `netstat` in A |
+Recorded while Windows' own DirectPlay objects played the script of `direct_play_tests.cpp` on 127.0.0.1. All packets are read by our
+reader without a byte left over; 103 of them are a test now (`tools/directplay_packets_recorded/script.txt`).
 
-### The captures (user's Windows PC, about 30 minutes)
-
-Once: install [Wireshark](https://www.wireshark.org/) with **Npcap**, which can record 127.0.0.1. DirectPlay is
-switched on already if `check_multiplayer.py --against-original` works.
-
-For each run: start Wireshark, choose **"Adapter for loopback traffic capture"**, capture filter
-`udp port 47624 or tcp port 47624 or tcp portrange 2300-2400 or udp portrange 2300-2400`, start; run the command in the
-repository's folder; stop; save as `build\captures\<letter>.pcapng`. All runs use the original only (`--original`) and write no call counts; the script takes the game lock.
-
-| | Command | Shows |
+| | Question | Answer |
 |---|---|---|
-| A | `python tools/check_multiplayer.py --original --no-record --ticks 1500` | search, joining, game, leaving |
-| B | `python tools/check_multiplayer.py --original --no-record --players 3 --host-ticks 800 --ticks 2000` | [46]/[47], and the host leaving two guests |
-| C | `python tools/check_multiplayer.py --original --no-record --players 3 --ticks 100000 --seconds 600`; when the game runs, end the **host's** S3.EXE in the Task Manager and leave the guests alone for 5 minutes. The check then fails: expected | a computer that vanishes; pings, if the game's own time-outs don't come first |
-| D | by hand, on the **network card** instead of loopback: S3.EXE, LAN, TCP/IP, Search, once with an empty address and once with another computer's address (nobody needs to answer) | how a search is sent |
-| E | by hand on loopback: host with a password, join with a wrong one, then the right one | refusal |
+| 1 | Does `GetCaps` report bit 0x40 over TCP/IP? | **not seen yet** (the script sets its own flags); in a real game's search answer |
+| 2 | How a typed address is searched | by UDP **and** by TCP to 47624, each gets an answer. A search without an address (broadcast): not recorded |
+| 3 | Empty password, private sessions | an empty text, not offset 0. Without the password a session that has one answers searches with flag 0x40 only; a private one only the right password |
+| 4 | The last dword of [19] | the session's `Reserved1`, as Wine says |
+| 5 | Connections | one each way, kept and used again; ended about 5 seconds after leaving |
+| 6 | Leaving | [11] for the player, then for its system player. The host leaving two others: 2.5 seconds later [53] from the new host, flags 7 (script "hostleaves"). A killed program: not recorded |
+| 7 | Undefined bytes and flags | names count their closing zero; the 6 bytes behind the player are in [8], not in [56]; the counts of groups and shortcuts are 0; [26] holds stray pointers. Flags: [41] system players 5, the host's f, players 4, the host's own c; [19] 9; [46] 5; [8] 8 |
+| 8 | Dialect | 14 |
+| 9 | Who holds port 47624 | `dplaysvr.exe` (seen with `netstat`). It passes searches on to the host's UDP port, with token 0xCAB and the sender's address filled in, and keeps the port until the host's **program** ends, not only its session |
 
-During A, in an administrator's prompt: `netstat -abno > build\captures\ports.txt` (which program holds 47624 and the ports
-from 2300 on), and again a minute after the game. Captures hold the player's and possibly the computer's names and addresses: **they stay in `build/`**, not
-committed; what is learned goes into a document, and single packets, with names replaced, into the tests.
+- A wrong password: the id is still given [7], then [36] with 0x88770154. Joining a closed session sends nothing.
+- Ids: `(uses << 16 | place) ^ Reserved1`, the lowest free place. The host removes a player with [11] to all.
+- `SetPlayerData` without guarantee goes by UDP [15].
+
+### Recording more
+
+As administrator, without Wireshark: `tools/capture_packets.py OUT.pcap -- COMMAND` (127.0.0.1; `--address` for another address of
+this computer); shown by `tools/directplay_packets.py OUT.pcap [--connections]`. Recordings hold the players' and possibly the
+computer's names and addresses: **they stay in `build/`**.
 
 ## Firewalls, home routers, Windows
 
@@ -222,22 +215,22 @@ committed; what is learned goes into a document, and single packets, with names 
 
 ## How to build it
 
-**Where:** `host/direct_play.cpp` mixes two things. Split it, behaviour unchanged:
+**Where** (`src/s3re/host/`):
 
-- the *calls* (queues, events, players, system messages, results), proven by the 162-line comparison with Windows;
-- a *transport* under them: search, host, join, create and remove a player, send, change the description, leave. Ours over TCP and
-  through the relay is the first; the second is new: `host/directplay_messages.{h,cpp}` (bytes to records and back, no sockets) and
-  `host/directplay_transport.cpp`. `platform/sockets.h` has what is needed (TCP, UDP, broadcast).
+- `direct_play.cpp`: the game's *calls*; `play_session.{h,cpp}`: the session as this computer knows it (players, queues, events);
+- `play_transport.h`: what carries it to the others: search, host, join, players, data, description, leave. Two of them:
+  `own_transport.cpp` (ours over TCP and through the relay, unchanged) and `directplay_transport.cpp` (Windows' packets, with
+  `directplay_messages.{h,cpp}`: bytes to records and back, no sockets).
 
 **Which one:** all computers of a session must speak the same. During the work: `S3RE_NETWORK_PROTOCOL=directplay`. Proposal for the
 end: DirectPlay's for every direct connection, ours only through the relay; a search then finds everybody and nobody has to choose. **The user's decision**, after stage 5.
 
 | Stage | What | Check | Where |
 |---|---|---|---|
-| 0 | **Before any code:** captures A to E; and `check_multiplayer.py --mixed` (new): one original and one injected 32-bit build of ours, both through *Windows'* DirectPlay | both traces identical over 1,500 ticks, each as host once. This proves that the game's own messages fit, apart from the protocol | PC |
+| 0 | `check_multiplayer.py --mixed`: one original and one injected 32-bit build of ours, both through *Windows'* DirectPlay | both traces identical over 1,500 ticks, each as host once. This proves that the game's own messages fit, apart from the protocol | PC |
 | 1 | `directplay_messages`: write and read each message | **built, see below.** The two examples of CS 4 (70 and 128 bytes), written and read; every message there and back; cut and damaged packets under the address and undefined-behaviour checks (`build_clang.py --check`); later the packets of the captures, byte for byte apart from listed fields | Mac, light |
-| 2 | Split `direct_play.cpp`; the new transport for search, host, join, players, data | the script of `direct_play_tests.cpp`, ours with ours on 127.0.0.1, gives the same lines as today. The script uses Windows' events: a small portable program for it is part of this stage. Then loss: drop, double and swap UDP packets on purpose | Mac |
-| 3 | **The same script with mixed objects**: one of Windows', two of ours, then the other way round, with a dialect of 14 | the 162 lines again (the changes of player data by hand need [15, 2.2.44], which the game doesn't use: add it or leave those lines out); a capture of it beside capture A | PC (32-bit build, no game window) |
+| 2 | Split `direct_play.cpp`; the new transport | **built, see below**; the 162 lines of our usual connections unchanged; ours with ours over the new packets the same; a game of 1,500 ticks on Linux, also with losses, identical | any |
+| 3 | **The test's script with mixed objects**, Windows' and ours, in all eight combinations of three computers | **passes, 24 of 24** (three scripts), 2026-12-28 | PC (32-bit build, no game window) |
 | 4 | Whole games: `--mixed` with our protocol against the original, then the 64-bit and the portable build; 3 players; with computer players and `--fixed-delay 40` | identical traces, each side as host once; lobby game once | PC, game lock |
 | 5 | Two computers: the Mac's program and the original on the PC, host on either side, search by broadcast and by address, a whole game by hand | traces (`--trace-determinism`) identical; the user plays | Mac + PC |
 | 6 | Pings, vanished computers, the host leaving, wrong password, full and closed games | captures B, C, E and the same runs mixed; `check_multiplayer.py --host-ticks`, `--kick`, `--give-up` | Mac with ours, then PC |
@@ -252,19 +245,22 @@ end: DirectPlay's for every direct connection, ours only through the relay; a se
   again from its record, because of bytes no field covers or parts in another order, is read but reported (`Reading::exact`): log those from stage 3 on.
 - **CS 4 gives lists of fields, no bytes.** So the "bytes of the examples" in the check, like the packet of each kind laid out by hand, are our reading of the
   specification (byte order of port and application id, order of command and dialect). Only the captures and stage 3 can confirm them.
-- Still open for this stage: the captures' packets as tests; a run on Linux and a Windows compiler.
 
-Stage 3 is where most errors should show, without a game and in a minute: make that loop comfortable first. Stage 1 needs no capture and can begin at once;
-stage 2 can too, with question 1 answered "yes".
+**Stages 2 and 3 as built (2026-12-28):** `python tools/check_directplay.py` (Windows, no game window; `--record` keeps the packets).
+Three scripts of `direct_play_tests.cpp` (everything but passwords; passwords; the host leaves two others), each with three computers on
+127.0.0.1 in all combinations of Windows' DirectPlay and ours. The lines must equal those of our usual connections, which equal Windows'.
 
-**The Mac alone can show** that ours is consistent with itself, with our reading of the specification and its two examples, and with recorded packets. **It can't show** that Windows
-accepts it. No message counts as done before stage 3.
+- **Next to Windows on one computer:** a port Windows holds for all addresses can still be taken for 127.0.0.1, and then packets go to
+  only one of the two. So ours asks for the port on all addresses first.
+- On one computer ours can't be found as host while `dplaysvr.exe` runs. Between two computers that doesn't matter.
+- `check_multiplayer.py --directplay` plays whole games over these packets, `--loss 10` with 10 % each of the messages without guarantee
+  lost, doubled and delayed.
 
 ## Risks
 
 - **Question 1 is wrong:** then the reliable protocol (R) is needed: sequence numbers, acknowledgements, resending over UDP. The document is short (three
-  frame types; Windows never sends the third) but its examples contradict its text (numbering from 0 or from 1). One more stage; decide after capture A.
-- **The specification is wrong in places** (byte order of the header fields, 'play' at 8 or 20, the last dword of [19]). Hence the captures first.
+  frame types; Windows never sends the third) but its examples contradict its text (numbering from 0 or from 1). One more stage; decide after the first real game.
+- **The specification is wrong in places** (byte order of the header fields, 'play' at 8 or 20, the last dword of [19]). The recordings settled these.
 - **UDP under the game:** all our network evidence with our own layer is over TCP. Loss may bring out errors of ours that no check has seen (or the original's own, to be kept). Stage 2's losses on purpose are for that.
 - **Bytes the original sends uninitialized** (listed in `net_session_setups.cpp`, `net_session_send_alive.cpp`, `net_session_add_player.cpp`) are 0 in ours. The original doesn't read them, by our reading of
   the code; stage 0 confirms it.

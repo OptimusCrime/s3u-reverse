@@ -44,3 +44,12 @@ All verified (CLobbyDialog::OnIdle 0x4465e0 in t7).
 
 - Written, never compared: `race_egyptian`, `race_asian`, `trade_routes`, units and spells of the other races, missions
   other than 1, `race_*` with the portable program. Some Egyptian buildings find no room with seed 4321.
+
+## From the survey of the game's folder (2026-12-28, docs/game_folder.md)
+
+- `tools/input_scripts/player_actions.txt` presses `alt+b` for the building costs, the game's key is Ctrl+B: change it, and take
+  the original's `build-costs` picture again.
+- The settings only `SETUPS3.EXE` could change (edge scrolling, scroll speed, CD music, fog, messages): a way to change them on
+  the Mac and Linux, first in the user's guide.
+- Linux: 271 links of the help pages have other capitals than their files, so they don't open there.
+- Test plans to use: the missions' goals in `SOLUTION/`, the manual's key list `MANUAL/in_keyb/keyb.htm`.

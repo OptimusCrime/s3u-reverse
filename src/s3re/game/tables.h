@@ -577,7 +577,7 @@ S3RE_CONSTANT(g_missionMapNames, 0x69d7a8, const char* const[72]);
 // r20-part4: the campaign videos of CDrawThread::OnGameEnded 0x496190: after
 // every second mission of the first group (mission m + 1 even: entry m / 2
 // - 1; "02_03_01.dat" ...), and of the Amazons campaign (entries 1..6 after
-// the missions 51, 56, 60, 63, 68, 72; "1.dat" ...; entry 0 "0.dat" unused).
+// the missions 51, 56, 60, 63, 68, 72; "1.dat" ...; entry 0 "0.dat" before the campaign, 0x494aab).
 S3RE_CONSTANT(g_campaignVideos, 0x69d9e8, const char* const[12]);
 S3RE_CONSTANT(g_amazonsCampaignVideos, 0x69da18, const char* const[7]);
 // r19-part3: the known maps of the map checksum check 0x45dff0 (Dirk\mainwindow.cpp):

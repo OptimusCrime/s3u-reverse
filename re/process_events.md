@@ -77,7 +77,7 @@ mouse positions are not otherwise recorded.
 | byte | meaning |
 |---|---|
 | +0 | type (UiEventType) |
-| +1 | modifiers: 1 Shift (add to selection), 2 Ctrl (store group / attack), 4 Alt |
+| +1 | modifiers: 1 Shift (add to selection), 2 Alt (store group / patrol), 4 Ctrl (0x45b370) |
 | +2 | Music: 1 = track ended |
 | +4 | KeyDown: virtual key (signed byte) |
 | +6 | Char: the dword passed to ChatInputChar |
@@ -104,10 +104,10 @@ which is also what the emulator's zeroed stack gives the original):
 ## Keys (events_keys.cpp)
 
 Enter (multiplayer: chat), Tab (drop the settlers at their start health
-from the group), 1..9 (select group, Ctrl: store), Space (oldest
+from the group), 1..9 (select group, Alt: store), Space (oldest
 notification), Home (start position), arrows (scroll 2 * speed), Q W E R
 / A S D F / Y(Z) X C V (pages of menus 1 / 2 / 3), G (objectives menu
-11), Alt+B (build costs), T (g_victoryProtectActive), P (pause, menu 9),
+11), Ctrl+B (build costs), T (g_victoryProtectActive), P (pause, menu 9),
 numpad +/- (volume +0x664, -10000..0), F1..F3 (display mode through the
 draw thread's semaphore), F5/F6 (chat to all / team), F12 (fast-forward
 882 steps, single player). The cheat: O I U J K sets g_cheatMode 9; then
@@ -129,7 +129,7 @@ map: building placement, work area / trade route / dock of the selected
 building, a priest's spell, or the start of a drag selection. Left
 button up selects the settlers in the box (hit areas of the draw
 thread, g_hitAreas); right button up sends the group (MoveUnits 9, 13
-Shift, 14 Ctrl = attack, 15 Alt).
+Shift, 14 Alt = patrol, 15 Ctrl = without heeding the enemy).
 
 ## Menus (the panel handlers, one file each)
 

@@ -82,9 +82,17 @@ const Implementation kWindows = {
 const Implementation kOurs = {"ours", [] { return CreateOwnDirectPlay({.loopback_only = true}); },
                               [] { return CreateOwnDirectPlayLobby(); }};
 
+// (Its ports on all addresses, as in a game: Windows would take a port again that is taken for 127.0.0.1 only, and
+// then packets go to one of the two.)
+const Implementation kPackets = {
+    "ours with DirectPlay's packets",
+    [] { return CreateOwnDirectPlay({.directplay_packets = true}); },
+    [] { return CreateOwnDirectPlayLobby(); }};
+
 // One computer of the script: its object, its player and the message event.
 struct Side {
     const char* name;
+    const Implementation* implementation;
     DirectPlay4* play = nullptr;
     std::uint32_t player = 0;
     HANDLE event = nullptr;
@@ -92,10 +100,15 @@ struct Side {
 
 class Script {
 public:
-    explicit Script(const Implementation& implementation) : implementation_(implementation) {}
-    std::vector<std::string> Run();
+    explicit Script(const Implementation& all) : Script(all, all, all) {}
+    // A opens the sessions, B and C join.
+    Script(const Implementation& a, const Implementation& b, const Implementation& c) : a_(a), b_(b), c_(c) {}
+    std::vector<std::string> Run(bool with_passwords = true);
+    std::vector<std::string> RunPasswords();
+    std::vector<std::string> RunHostLeaves();
 
 private:
+    void Passwords(Side* a, Side* b, Side* c);
     void Line(const std::string& text) { lines_.push_back(text); }
     void Result(const char* step, std::int32_t hr) { Line(Text("%s: %08x", step, static_cast<unsigned>(hr))); }
     std::string PlayerName(std::uint32_t id) const {
@@ -103,7 +116,7 @@ private:
         return known != names_.end() ? known->second : Text("player %u", id == 0 ? 0 : 999);
     }
 
-    std::vector<std::uint8_t> TcpAddress(const char* host);
+    std::vector<std::uint8_t> TcpAddress(const Implementation& implementation, const char* host);
     void Create(Side* side, const char* host);
     void CreatePlayer(Side* side, const char* step, const char* shortName, const char* longName);
     void Messages(Side* side, const char* step, std::size_t expected);
@@ -117,13 +130,15 @@ private:
     void Finish(Side* side);
     std::string Describe(const std::uint8_t* data, std::uint32_t size) const;
 
-    const Implementation& implementation_;
+    const Implementation& a_;
+    const Implementation& b_;
+    const Implementation& c_;
     std::vector<std::string> lines_;
     std::map<std::uint32_t, std::string> names_;
     Guid instance_{};
 };
 
-std::vector<std::uint8_t> Script::TcpAddress(const char* host) {
+std::vector<std::uint8_t> Script::TcpAddress(const Implementation& implementation, const char* host) {
     struct Element {
         Guid type;
         std::uint32_t size;
@@ -135,7 +150,7 @@ std::vector<std::uint8_t> Script::TcpAddress(const char* host) {
     std::memcpy(&elements[1].type, game::g_dpaidINet.get(), sizeof(Guid));
     elements[1].size = static_cast<std::uint32_t>(std::strlen(host) + 1);
     elements[1].data = host;
-    DirectPlayLobby3* const lobby = implementation_.lobby();
+    DirectPlayLobby3* const lobby = implementation.lobby();
     std::uint32_t size = 4;
     std::uint8_t tooShort[4];
     Result("address, small buffer", lobby->CreateCompoundAddress(elements, 2, tooShort, &size));
@@ -151,11 +166,11 @@ std::vector<std::uint8_t> Script::TcpAddress(const char* host) {
 }
 
 void Script::Create(Side* side, const char* host) {
-    side->play = implementation_.play();
+    side->play = side->implementation->play();
     side->event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     std::uint8_t caps[40] = {40};
     Result("caps, no connection", side->play->GetCaps(caps, 0));
-    Result("connection", side->play->InitializeConnection(TcpAddress(host).data(), 0));
+    Result("connection", side->play->InitializeConnection(TcpAddress(*side->implementation, host).data(), 0));
     std::uint32_t count = 0;
     Result("count, no session", side->play->GetMessageCount(0, &count));
     std::uint32_t size = 0;
@@ -372,14 +387,13 @@ void Script::Finish(Side* side) {
     side->event = nullptr;
 }
 
-std::vector<std::string> Script::Run() {
+std::vector<std::string> Script::Run(bool with_passwords) {
     constexpr std::uint32_t kMigrateAndKeepAlive = 0x44;
-    constexpr std::uint32_t kPrivate = 0x200;
     constexpr std::uint32_t kClosed = 0x21;  // no new players, no joining
     constexpr std::uint32_t kGuaranteed = 1;
-    Side a{"A"};
-    Side b{"B"};
-    Side c{"C"};
+    Side a{"A", &a_};
+    Side b{"B", &b_};
+    Side c{"C", &c_};
     Create(&a, "");
     Create(&b, "127.0.0.1");
     Create(&c, "127.0.0.1");
@@ -477,7 +491,7 @@ std::vector<std::string> Script::Run() {
     Result("C to all", c.play->Send(c.player, 0, kGuaranteed, "C here", 7));
     Messages(&a, "C to all", 1);
     Messages(&b, "C to all", 1);
-    Side extra{"X"};
+    Side extra{"X", &c_};
     extra.play = c.play;
     CreatePlayer(&extra, "one player too many", "Dora", "");
     extra.play = nullptr;
@@ -500,24 +514,131 @@ std::vector<std::string> Script::Run() {
     Result("B closes", b.play->Close());
     Result("B closes again", b.play->Close());
 
-    Line("-- passwords");
-    OpenHost(&a, "A opens with a password", "secret", kMigrateAndKeepAlive);
-    CreatePlayer(&a, "A's player", "Anna", "");
-    ListSessions(b, "no password, available", "", 1, false);
-    ListSessions(b, "no password, required", "", 0x41, true);
-    Result("B joins without", Join(b, ""));
-    ListSessions(b, "the password", "secret", 1, true);
-    Result("B joins with", Join(b, "secret"));
-    ShowSession(b, "B's session");
-    Result("B closes", b.play->Close());
-    Result("A closes", a.play->Close());
-    Sleep(500);
-    OpenHost(&a, "A opens a private session", "secret", kMigrateAndKeepAlive | kPrivate);
-    ListSessions(c, "private, no password, required", "", 0x41, false);
-    ListSessions(c, "private, all", "", 0x42, false);
-    ListSessions(c, "private, the password", "secret", 1, true);
-    Result("A closes", a.play->Close());
+    if (with_passwords) Passwords(&a, &b, &c);
+    Finish(&a);
+    Finish(&b);
+    Finish(&c);
+    return std::move(lines_);
+}
 
+std::vector<std::string> Script::RunPasswords() {
+    Side a{"A", &a_};
+    Side b{"B", &b_};
+    Side c{"C", &c_};
+    Create(&a, "");
+    Create(&b, "127.0.0.1");
+    Create(&c, "127.0.0.1");
+    Passwords(&a, &b, &c);
+    Finish(&a);
+    Finish(&b);
+    Finish(&c);
+    return std::move(lines_);
+}
+
+void Script::Passwords(Side* a, Side* b, Side* c) {
+    constexpr std::uint32_t kMigrateAndKeepAlive = 0x44;
+    constexpr std::uint32_t kPrivate = 0x200;
+    Line("-- passwords");
+    OpenHost(a, "A opens with a password", "secret", kMigrateAndKeepAlive);
+    CreatePlayer(a, "A's player", "Anna", "");
+    ListSessions(*b, "no password, available", "", 1, false);
+    ListSessions(*b, "no password, required", "", 0x41, true);
+    Result("B joins without", Join(*b, ""));
+    ListSessions(*b, "the password", "secret", 1, true);
+    Result("B joins with", Join(*b, "secret"));
+    ShowSession(*b, "B's session");
+    Result("B closes", b->play->Close());
+    Result("A closes", a->play->Close());
+    Sleep(500);
+    OpenHost(a, "A opens a private session", "secret", kMigrateAndKeepAlive | kPrivate);
+    ListSessions(*c, "private, no password, required", "", 0x41, false);
+    ListSessions(*c, "private, all", "", 0x42, false);
+    ListSessions(*c, "private, the password", "secret", 1, true);
+    Result("A closes", a->play->Close());
+}
+
+// The host leaves while two others play on: one of them must take over, and both must agree on it. Which one
+// differs (it depends on the ids given out), so the lines speak of "the new host" and "the other".
+std::vector<std::string> Script::RunHostLeaves() {
+    constexpr std::uint32_t kMigrateAndKeepAlive = 0x44;
+    constexpr std::uint32_t kHost = 0x101;
+    Side a{"A", &a_};
+    Side b{"B", &b_};
+    Side c{"C", &c_};
+    Create(&a, "");
+    Create(&b, "127.0.0.1");
+    Create(&c, "127.0.0.1");
+    OpenHost(&a, "A opens", "", kMigrateAndKeepAlive);
+    CreatePlayer(&a, "A's player", "Anna", "");
+    for (Side* const side : {&b, &c}) {
+        ListSessions(*side, "lists", "", 1, true);
+        Result("joins", Join(*side, ""));
+        CreatePlayer(side, "player", side->name, "");
+    }
+    Messages(&a, "all there", 2);
+    Messages(&b, "all there", 1);
+
+    Line("-- not guaranteed");
+    Result("A to all", a.play->Send(a.player, 0, 0, "to all", 7));
+    Result("C to B", c.play->Send(c.player, b.player, 0, "to B", 5));
+    Messages(&b, "without guarantee", 2);
+    Messages(&c, "without guarantee", 1);
+
+    Line("-- the host leaves");
+    Result("A closes", a.play->Close());
+    std::map<const Side*, int> told;
+    const DWORD start = GetTickCount();
+    while (GetTickCount() - start < 8000) {
+        for (Side* const side : {&b, &c}) {
+            alignas(8) std::uint8_t buffer[4096];
+            std::uint32_t from = 0;
+            std::uint32_t to = side->player;
+            std::uint32_t size = sizeof(buffer);
+            if (side->play->Receive(&from, &to, 2, buffer, &size) < 0 || from != 0) continue;
+            std::uint32_t type = 0;
+            std::memcpy(&type, buffer, sizeof(type));
+            if (type == kHost) {
+                ++told[side];
+            } else {
+                Line(Text("%s gets ", side->name) + Describe(buffer, size));
+            }
+        }
+        Sleep(20);
+    }
+    Line(Text("new hosts: %u", static_cast<unsigned>(told.size())));
+    if (told.size() == 1) {
+        Side* const host = told.count(&b) != 0 ? &b : &c;
+        Side* const other = host == &b ? &c : &b;
+        S3RE_LOG("own DirectPlay: the new host is %s", host->name);
+        Result("the other changes the session", SetFlags(*other, kMigrateAndKeepAlive | 0x21));
+        Result("the new host changes the session", SetFlags(*host, kMigrateAndKeepAlive | 0x21));
+        const auto flagsOf = [&](Side* side) {
+            alignas(8) std::uint8_t buffer[4096];
+            std::uint32_t from = 0;
+            std::uint32_t to = side->player;
+            std::uint32_t size = sizeof(buffer);
+            for (int wait = 0; wait < 250; ++wait) {
+                size = sizeof(buffer);
+                if (side->play->Receive(&from, &to, 2, buffer, &size) >= 0) return Describe(buffer, size);
+                Sleep(20);
+            }
+            return std::string("nothing");
+        };
+        Line("the other gets " + flagsOf(other));
+        Result("the new host opens it again", SetFlags(*host, kMigrateAndKeepAlive));
+        Line("the other gets " + flagsOf(other));
+        // Players can still be made: the ids come from the new host.
+        Side extra{"X", other->implementation};
+        extra.play = other->play;
+        CreatePlayer(&extra, "another player at the other", "Xenia", "");
+        flagsOf(host);  // (its own two changes of the session)
+        flagsOf(host);
+        const std::string created = flagsOf(host);
+        Line(std::string("the new host hears of it: ") + (created.rfind("created", 0) == 0 ? created : "no, " + created));
+        Result("the new host removes it", host->play->DestroyPlayer(extra.player));
+        Result("the other closes", other->play->Close());
+        Result("the new host closes", host->play->Close());
+    }
     Finish(&a);
     Finish(&b);
     Finish(&c);
@@ -574,6 +695,37 @@ S3RE_TEST(OwnDirectPlay_ThroughRelay) {
     S3RE_EXPECT(!direct.empty());
     S3RE_EXPECT_EQ(relayed.size(), direct.size());
     S3RE_EXPECT(relayed == direct);
+}
+
+// The same script with the packets of Windows' DirectPlay (host/directplay_transport.cpp): ours alone, then ours and
+// Windows' in one session. They need the ports for themselves, so only with S3RE_TEST_DIRECTPLAY, three letters
+// for A, B and C: w Windows, o ours (tools/check_directplay.py).
+S3RE_TEST(OwnDirectPlay_DirectPlayPackets) {
+    char value[16] = {};
+    const std::uint32_t length = LauncherOption("S3RE_TEST_DIRECTPLAY", value, sizeof(value));
+    if (length != 3) {
+        S3RE_LOG("own DirectPlay: S3RE_TEST_DIRECTPLAY is not set, nothing compared");
+        return;
+    }
+    const HRESULT initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    char script[16] = {};
+    LauncherOption("S3RE_TEST_DIRECTPLAY_SCRIPT", script, sizeof(script));
+    // (The passwords apart: once Windows' DirectPlay was the host, its dplaysvr.exe keeps the port for searches
+    // until this process ends, and ours can't be found on the same computer.)
+    const auto run = [which = std::string(script)](Script&& made) {
+        return which == "hostleaves" ? made.RunHostLeaves() : which == "passwords" ? made.RunPasswords() : made.Run(false);
+    };
+    const auto side = [&value](int k) -> const Implementation& { return value[k] == 'w' ? kWindows : kPackets; };
+    std::vector<std::string> expected;
+    std::thread other([&expected, &run] { expected = run(Script(kOurs)); });
+    const std::vector<std::string> lines = run(Script(side(0), side(1), side(2)));
+    other.join();
+    if (initialized >= 0) CoUninitialize();
+    for (const std::string& line : expected) S3RE_LOG("own DirectPlay: expected: %s", line.c_str());
+    for (const std::string& line : lines) S3RE_LOG("own DirectPlay: %s: %s", value, line.c_str());
+    S3RE_EXPECT(!expected.empty());
+    S3RE_EXPECT_EQ(lines.size(), expected.size());
+    S3RE_EXPECT(lines == expected);
 }
 
 }  // namespace s3re::host

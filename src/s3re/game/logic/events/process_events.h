@@ -60,12 +60,10 @@ enum class UiEventType : std::uint8_t {
     Music = 0x20,        // the music thread: byte 2 == 1 = track ended
 };
 
-// Modifier bits of event byte 1 (from their use with the number keys and
-// the selection: 2 = Ctrl stores a group, 1 = Shift adds to the selection,
-// 4 = probably Alt).
+// Modifier bits of event byte 1, as CSiedlerMainWindow::OnKey (0x45b370) sets them.
 constexpr std::uint8_t kModShift = 1;
-constexpr std::uint8_t kModCtrl = 2;
-constexpr std::uint8_t kModAlt = 4;
+constexpr std::uint8_t kModAlt = 2;
+constexpr std::uint8_t kModCtrl = 4;
 
 // One event as popped (5 dwords, [esp+0x12c] in the original's frame).
 #pragma pack(push, 1)

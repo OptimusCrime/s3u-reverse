@@ -1,8 +1,9 @@
 #pragma once
 
 // The messages of Windows' DirectPlay as records: bytes to records and back, for network games with
-// the original game (docs/original_network_plan.md, stage 1). No sockets, no threads. Not used by
-// the game yet, and never compared with a packet of Windows' DirectPlay.
+// the original game (docs/original_network_plan.md, stage 1). No sockets, no threads; the user is
+// directplay_transport.cpp. Checked with packets recorded from Windows' DirectPlay
+// (tools/check_directplay_messages.py).
 //
 // Written from Microsoft's [MC-DPL4CS], revision 20.0; "CS" with a number is a section of it,
 // "question" with a number an open one of the plan.
@@ -38,6 +39,7 @@ enum class Command : std::uint16_t {
     IdAnswer = 7,             // REQUESTPLAYERREPLY
     PlayerCreated = 8,        // CREATEPLAYER
     PlayerDeleted = 11,       // DELETEPLAYER
+    PlayerDataChanged = 15,   // PLAYERDATACHANGED
     JoinRequest = 19,         // ADDFORWARDREQUEST
     Ping = 22,                // PING
     PingAnswer = 23,          // PINGREPLY
@@ -200,6 +202,13 @@ struct PlayerDeleted {  // [11], CS 2.2.25
     std::uint32_t ignored_password = 0;
     bool operator==(const PlayerDeleted&) const = default;
 };
+struct PlayerDataChanged {  // [15], CS 2.2.44
+    static constexpr Command kCommand = Command::PlayerDataChanged;
+    std::uint32_t ignored_to = 0;
+    std::uint32_t id = 0;
+    Bytes data;
+    bool operator==(const PlayerDataChanged&) const = default;
+};
 struct JoinRequest {  // [19], CS 2.2.11
     static constexpr Command kCommand = Command::JoinRequest;
     std::uint32_t to = 0;
@@ -276,7 +285,7 @@ struct NewHost {  // [53], CS 2.2.33
 
 using Body = std::variant<SessionFound, FindSessions, ListPlayers, RequestId, IdAnswer, PlayerCreated, PlayerDeleted,
                           JoinRequest, Ping, PingAnswer, YouAreDead, SessionChanged, JoinRefused, SessionPlayers,
-                          ComputerJoined, ComputerJoinedSeen, NewHost, PlayerVerified>;
+                          ComputerJoined, ComputerJoinedSeen, NewHost, PlayerVerified, PlayerDataChanged>;
 
 struct Message {
     ProviderHeader header;

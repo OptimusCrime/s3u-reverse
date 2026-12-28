@@ -20,16 +20,16 @@
 //   (current group, or added to it with Shift): for a click every settler
 //   kind, for a real box only the kind of the highest priority present
 //   (soldiers, then 0x32/0x33, 0x0b, 0x15, 0x14, 0x0a); one settler with
-//   Alt / Ctrl selects the settlers of its class (Alt: all soldiers)
+//   Alt / Ctrl selects the settlers of its class (Ctrl: all soldiers)
 //   around it; no settler but a building: the building menu (4) with its
 //   page; nothing: the selection is cleared.
 // RightUp (0x534337..0x5348f5): a right click (released within 15 command
 //   steps, 50 with edge scrolling) closes the building placement or the
 //   building menu and sends the selected group to the clicked tile (or
 //   the minimap point): the group itself first if it changed
-//   (SetSettlerGroup), then MoveUnits / Mode1 (Shift) / Mode2 (Ctrl: an
-//   attack; with a unit of type 0x17 on an allied player's tile only a
-//   message) / Mode3 (Alt).
+//   (SetSettlerGroup), then MoveUnits / Mode1 (Shift) / Mode2 (Alt: a
+//   patrol; with a unit of type 0x17 on an allied player's tile only a
+//   message) / Mode3 (Ctrl: without heeding the enemy).
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/thread_order.h"
@@ -492,14 +492,14 @@ void SelectBoxed(Run& run, Selection& selection, const Box& box) {
 }
 
 // 0x533f42: Alt / Ctrl with one settler: the settlers of its class
-// (Alt with a soldier: every soldier class 1..9) around it.
-void SelectSameClass(Run& run, Selection& selection, bool alt) {
+// (Ctrl with a soldier: every soldier class 1..9) around it.
+void SelectSameClass(Run& run, Selection& selection, bool ctrl) {
     CGameData* world = run.world();
     const Settler& first = SettlerAt(world, GroupEntry(selection.group, 0));
     const std::int32_t firstClass = g_settlerTypeClass[Value(first.art)];
     std::uint32_t low;
     std::uint32_t high;
-    if (alt && firstClass <= 9) {
+    if (ctrl && firstClass <= 9) {
         low = 1;
         high = 9;
     } else {
@@ -622,8 +622,8 @@ void LeftUp(Run& run) {
             SelectBoxed(run, selection, box);
         }
     }
-    if (selection.count == 1 && (modifiers & (kModAlt | kModCtrl)) != 0) {
-        SelectSameClass(run, selection, (modifiers & kModAlt) != 0);
+    if (selection.count == 1 && (modifiers & (kModCtrl | kModAlt)) != 0) {
+        SelectSameClass(run, selection, (modifiers & kModCtrl) != 0);
     }
     if (selection.count == 0) {
         SelectBuildingOrNothing(run);
@@ -709,9 +709,9 @@ void ShowAlliedMessage(Run& run) {
     message.Destroy();
 }
 
-// 0x534613: Ctrl: the attack, unless the target tile belongs to an ally
+// 0x534613: Alt: the patrol, unless the target tile belongs to an ally
 // and the group has a thief.
-void SendAttack(Run& run, std::int32_t group) {
+void SendPatrol(Run& run, std::int32_t group) {
     CGameData* world = run.world();
     const std::uint8_t owner =
         world->tiles[static_cast<std::uint32_t>(world->last_search_x)][static_cast<std::uint32_t>(world->last_search_y)].owner;
@@ -781,14 +781,14 @@ void RightUp(Run& run) {
         group = g_currentSettlerGroup;
     }
     // 0x5345eb: the move by the modifiers (g_gameOutcome read once here,
-    // except for the attack, which reads it again).
+    // except for the patrol, which reads it again).
     const std::uint8_t modifiers = run.event().modifiers;
     const std::int32_t outcome = g_gameOutcome;
     if ((modifiers & kModShift) != 0) {
         SendMove(run, CommandId::MoveUnitsMode1, group, outcome);
-    } else if ((modifiers & kModCtrl) != 0) {
-        SendAttack(run, group);
     } else if ((modifiers & kModAlt) != 0) {
+        SendPatrol(run, group);
+    } else if ((modifiers & kModCtrl) != 0) {
         SendMove(run, CommandId::MoveUnitsMode3, group, outcome);
     } else {
         SendMove(run, CommandId::MoveUnits, group, outcome);

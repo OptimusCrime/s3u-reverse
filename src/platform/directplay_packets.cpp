@@ -87,6 +87,9 @@ std::string Show(const PlayerDeleted& m) {
     return Format("player deleted: to %x id %08x group %x create %x password %x", m.ignored_to, m.id, m.ignored_group,
                   m.ignored_create, m.ignored_password);
 }
+std::string Show(const PlayerDataChanged& m) {
+    return Format("player's data: to %x id %08x ", m.ignored_to, m.id) + Show(m.data);
+}
 std::string Show(const JoinRequest& m) {
     return Format("join request: to %x id %08x group %x last %08x password ", m.to, m.id, m.ignored_group, m.last) +
            Show(m.password) + " " + Show(m.player);

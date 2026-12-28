@@ -89,6 +89,7 @@ from ctypes import wintypes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import check_lobby  # noqa: E402
+import check_directplay  # noqa: E402
 import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
 import s3lobby  # noqa: E402
@@ -207,10 +208,17 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     # Our own network layer (host/direct_play.cpp; always in the 64-bit build): everything on
     # this computer, so that Windows' firewall has nothing to ask about.
     environment = dict(os.environ)
+    if args.directplay and WINDOWS:  # (dplaysvr.exe of a game before keeps the port for searches for a while)
+        check_directplay.wait_for_search_port()
     if "ours" in (host_side, guest_side):  # (the original's instances don't look at these)
-        environment["S3RE_NETWORK_LOOPBACK"] = "1"
+        if mode == "ours" or not args.directplay:  # (Windows would take our ports again: direct_play_tests.cpp)
+            environment["S3RE_NETWORK_LOOPBACK"] = "1"
         if args.own_network:
             environment["S3RE_OWN_NETWORK"] = "1"
+        if args.directplay:
+            environment["S3RE_NETWORK_PROTOCOL"] = "directplay"
+        if args.loss:
+            environment["S3RE_NETWORK_LOSS"] = str(args.loss)
     server = None
     real_server = None
     if (args.relay and mode == "ours") or args.s3lobby:
@@ -506,6 +514,10 @@ def main():
     parser.add_argument("--own-network", action="store_true",
                         help="our instances use our own DirectPlay (host/direct_play.cpp) in a 32-bit direct build "
                              "too (the 64-bit build has no other)")
+    parser.add_argument("--directplay", action="store_true",
+                        help="our own network layer speaks as Windows' DirectPlay does (docs/original_network_plan.md)")
+    parser.add_argument("--loss", type=int, default=0, metavar="PERCENT",
+                        help="with --directplay: of our messages without guarantee, lose, double and delay so many each")
     parser.add_argument("--build", default="Debug")
     parser.add_argument("--portable", metavar="PROGRAM", default=None if WINDOWS else simulate.DEFAULT_PROGRAM,
                         help="our instances are this portable program (docs/portable_plan.md)")

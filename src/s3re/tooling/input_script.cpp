@@ -41,7 +41,7 @@
 //                   default handling would open the window menu; OnKey and
 //                   OnSysKey set the same modifier bit. Note: OnKey sets bit
 //                   4 for Ctrl and 2 for Alt, and ProcessEvents stores a
-//                   settler group on bit 2 (kModCtrl in process_events.h):
+//                   settler group on bit 2 (kModAlt in process_events.h):
 //                   the game stores groups with Alt+digit.)
 //   keydown K, keyup K
 //   type TEXT       WM_CHAR for each character of the rest of the line

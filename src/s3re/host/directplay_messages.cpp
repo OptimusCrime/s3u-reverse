@@ -452,6 +452,22 @@ void Write(Writer& out, const PlayerDeleted& deleted) {
     out.U32(deleted.ignored_password);
 }
 
+void Read(Reader& in, PlayerDataChanged& changed) {
+    constexpr std::uint32_t kDataOffset = 24;
+    changed.ignored_to = in.U32();
+    changed.id = in.U32();
+    const std::uint32_t size = in.U32();
+    in.GoTo(in.U32(), kDataOffset);
+    changed.data = in.Block(size);
+}
+void Write(Writer& out, const PlayerDataChanged& changed) {
+    out.U32(changed.ignored_to);
+    out.U32(changed.id);
+    out.U32(CountOf(changed.data));
+    out.U32(24);
+    out.Raw(changed.data);
+}
+
 void Read(Reader& in, JoinRequest& request) {
     request.to = in.U32();
     request.id = in.U32();

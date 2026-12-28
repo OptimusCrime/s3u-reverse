@@ -11,13 +11,13 @@
 //              the prompt, or send the typed line (a type 6 message to the
 //              players whose chat flag is set) and close it
 //   Tab        drop the settlers at their start health from the current group
-//   1..9       select settler group N (Ctrl: store the selection as group N)
+//   1..9       select settler group N (Alt: store the selection as group N)
 //   Space      jump to the oldest notification of the first non-empty list
 //   Home       centre the camera on the player's start position
 //   arrows     scroll by 2 * g_scrollSpeed
 //   Q W E R    build menu pages 1..4;  A S D F  statistics pages 1..4;
 //   Y/Z X C V  settler menu pages 1..4; G  the objectives menu (11)
-//   B (Alt)    show the build costs;  T  toggle g_victoryProtectActive
+//   B (Ctrl)   show the build costs;  T  toggle g_victoryProtectActive
 //   P          single player: pause (menu 9) / resume
 //   numpad + - the volume (+0x664) in steps of 20 within -10000..0
 //   F1 F2 F3   switch the display mode (through the draw thread)
@@ -450,7 +450,7 @@ void KeyDown(Run& run) {
         }
         break;
     case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': case '9':
-        if ((run.event().modifiers & kModCtrl) != 0) {
+        if ((run.event().modifiers & kModAlt) != 0) {
             thread->StoreSettlerGroup(key - '0');
         } else {
             thread->SelectSettlerGroup(key - '0');
@@ -480,7 +480,7 @@ void KeyDown(Run& run) {
         }
         break;
     case 'B':
-        if ((run.event().modifiers & kModAlt) != 0) {
+        if ((run.event().modifiers & kModCtrl) != 0) {
             g_showBuildCosts = g_showBuildCosts == 0 ? 1 : 0;
             RefreshUi(run);
         }

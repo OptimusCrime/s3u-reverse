@@ -19,6 +19,12 @@ set(S3RE_SOURCES
     host/registry_view.cpp
     host/direct_play.cpp
     host/direct_play_tests.cpp
+    host/network_bytes.h
+    host/play_session.cpp
+    host/play_session.h
+    host/play_transport.h
+    host/own_transport.cpp
+    host/directplay_transport.cpp
     host/directplay_messages.cpp
     host/directplay_messages.h
     host/components.cpp

@@ -15,7 +15,7 @@ not without the button. (The input scripts send window messages, which leave out
 and the game's mouse device.)
 
 Nothing is compared with the original, so no kept results are needed. macOS and Linux, unseen
-(tools/virtual_screen.py). About half a minute. Exit code 0: all as it should be.
+(tools/virtual_screen.py). About half a minute on a Mac, two on Linux. Exit code 0: all as it should be.
 """
 
 import argparse
@@ -40,6 +40,8 @@ import virtual_screen  # noqa: E402
 SAVE = "slot 1.sav"
 AFTER_AN_ERROR = 255  # the game's -1 for a thread that ended by an exception (Win32_CThread_Execute)
 END_SECONDS = 60      # for the program to end after it was told (a checker makes it slow)
+BOX_SECONDS = 8       # the game waits 5 seconds for its draw thread
+ERROR_BOX = "message box: Error!: CTimeout"
 START_SECONDS = 120   # for the line of the log a moment is counted from
 CAMERA = re.compile(r"mouse-drag: (.*): camera (-?\d+),(-?\d+)")
 # The way of the drag is 320 x 160 pixels, times the speed in the settings (5), by 8. The first
@@ -115,6 +117,10 @@ def quit_at(program, place, seconds):
             return "ended before it was told", folder
         process.send_signal(signal.SIGTERM)
         # (At the start the menus' draw thread misses its window: an error for the game, too.)
+        # Then it shows its error box, which on a screen of X11's waits for a click that never comes.
+        if place == "start" and wait_for(process, log, ERROR_BOX, BOX_SECONDS):
+            process.kill()
+            return "", folder
         return ended(process, END_SECONDS, (0, AFTER_AN_ERROR) if place == "start" else (0,)), folder
     finally:
         if process.poll() is None:
@@ -150,7 +156,8 @@ def main():
     parser.add_argument("--only", choices=["quit", "scroll"])
     parser.add_argument("--quits", type=int, default=16, help="moments of the film (default 16), and half as many elsewhere")
     parser.add_argument("--starts", type=int, default=6, help="moments of the start (default 6)")
-    parser.add_argument("--jobs", type=int, default=6)
+    # (On Xvfb there is no window manager: of two windows only one gets the focus, and the game waits without it.)
+    parser.add_argument("--jobs", type=int, default=6 if sys.platform == "darwin" else 1)
     args = parser.parse_args()
     if sys.platform == "win32":
         sys.exit("check_portable_use: for macOS and Linux")
