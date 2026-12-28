@@ -26,7 +26,7 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 **So every step before a build on another system is done, and Linux is done too** (merged 2026-12-28, `docs/portable_plan.md`, "Linux"):
 the whole game with its window, GCC, ARM64 in qemu, sanitizers, files, saves, LAN with Windows. **Now macOS** on the user's MacBook:
 it builds, runs as an application (`tools/mac_app.py`) and simulates as the original (2026-12-28, `docs/portable_plan.md`, "macOS"); what is left is in `docs/todo/macos.md`. Then network
-games with the original (plan: `docs/original_network_plan.md`; stage 1 begun on branch `network/messages`), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
+games with the original (plan: `docs/original_network_plan.md`; stage 1, the messages, is written; stage 2 is next), then the clean-up (`docs/cleanup_plan.md`; after macOS, decided by the user 2026-12-27; small things
 such as unused scripts now). **One agent at a time, no large downloads** (2026-12-27): the PC's Wi-Fi driver `bcmwl63a.sys` crashes
 Windows, probably under load.
 Not run for want of a window on the Windows screen: `check_platform.py` and `check_screens.py` with the Windows portable program.
@@ -127,13 +127,19 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   the film. `tools/check_portable_use.py` (new, 18 s) quits at 30 moments and scrolls with an SDL mouse.
 - Address and undefined checkers: no report in 46 simulations and 28 runs of the whole program.
 - `docs/original_network_plan.md`: 17 of DirectPlay's 49 messages are needed; every player needs open ports, not only the host.
+- Stage 1 of it is written and merged: `host/directplay_messages.cpp`, checked by `tools/check_directplay_messages.py` (`--self-test`: 12
+  mistakes put in, 12 found). The game doesn't use it, and nothing shows yet that Windows accepts these bytes.
+- **State of the checks, on the merged code:** 46 of 46 simulations, 12 of 12 menu scripts, LAN on one Mac, files and system, quits and scrolling:
+  pass. Pictures: 20 of 21 sets at once; `player_actions.txt` failed by 1 picture of 60 beside other work and passed alone (it depends
+  on timing, `docs/todo/evidence.md`). The pictures and menus were taken before stage 1's unused files were added.
 - **Next, for the user:** play `build/macos/Settlers 3.app` for 15 to 20 minutes (folder: the checkout's `Settlers3Ultimate`): dragging with
   the right button, building and selecting, a savegame named with å, ø, æ, save, quit and load, sound and music, Cmd+Tab and back. The log is
   `~/Library/Application Support/Settlers 3/s3re.log`, written anew at each start: look at it before starting again.
 - **Next, on the PC:** `python tools/check_films.py --hashes` (its output) and `python tools/check_save_during_run.py` (its saved games) for the
   Mac; captures A to E of the network plan (30 minutes).
-- **Next, without the user:** stage 2 of the network plan, after stage 1 is merged; the Linux and Windows builds with the day's fixes (nothing
-  but macOS was built).
+- **Next, without the user:** stage 2 of the network plan; `player_actions.txt` made to wait for the state instead of a time.
+- **Not built since the day's fixes: Linux and Windows.** On the PC: every build, and the in-process tests of the three game files changed
+  (`win32_app_start.cpp`, `lobby_get_lobby_server.cpp`, `draw_thread_start.cpp`: `s3re_launcher --test` with `tools/changed_tests.py`'s filter).
 
 ### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
 - Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:

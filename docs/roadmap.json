@@ -94,7 +94,7 @@
           "title": "Network games with the original",
           "status": "planned",
           "tab": "overview",
-          "summary": "Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/todo/network.md). Before the clean-up, as it needs the original to compare with."
+          "summary": "Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/original_network_plan.md). The messages are written, not yet compared with Windows. Before the clean-up, as it needs the original to compare with."
         }
       ]
     },
