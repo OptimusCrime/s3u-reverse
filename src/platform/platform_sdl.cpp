@@ -36,6 +36,7 @@ std::deque<Event> g_events;  // (the main thread's)
 std::atomic<bool> g_active{false};
 bool g_held = false;
 bool g_skipMovement = false;  // the next one is not the user's (HoldPointer)
+SDL_FPoint g_heldAt{};         // in the window
 float g_restX = 0;  // movement smaller than a pixel, kept for the next event
 float g_restY = 0;
 
@@ -298,6 +299,10 @@ void Add(SDL_Event native) {
             break;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (g_held) {  // (SDL's own idea of the place goes on with the movement)
+                native.button.x = g_heldAt.x;
+                native.button.y = g_heldAt.y;
+            }
             SDL_ConvertEventToRenderCoordinates(g_renderer, &native);
             AddButton(native.button);
             break;
@@ -450,25 +455,34 @@ void HoldPointer(bool hold) {
         g_held = hold;
         g_restX = 0;
         g_restY = 0;
-        float x = 0;
-        float y = 0;
-        SDL_GetMouseState(&x, &y);
-        const SDL_Rect here{static_cast<int>(x), static_cast<int>(y), 1, 1};
-        SDL_SetWindowMouseRect(g_window, hold ? &here : nullptr);
-        SDL_SetWindowRelativeMouseMode(g_window, hold);
+        if (hold) {
+            SDL_GetMouseState(&g_heldAt.x, &g_heldAt.y);
+        }
 #ifdef __APPLE__
-        // SDL moves the pointer to the window's middle there and adds the way to the first movement
-        // after it (Cocoa_HandleMouseEvent), but macOS doesn't count it: the map would jump.
+        // No SDL_SetWindowMouseRect: SDL moves the held pointer to the window's middle there, and macOS
+        // pulls it back into the rectangle now and then, which comes as movement: the map would jump.
+        SDL_SetWindowRelativeMouseMode(g_window, hold);
+        if (!hold) {
+            SDL_WarpMouseInWindow(g_window, g_heldAt.x, g_heldAt.y);
+        }
+        // SDL also adds the way to the middle to the first movement after it (Cocoa_HandleMouseEvent),
+        // but macOS doesn't count it.
         SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);
         g_skipMovement = hold;
+#else
+        const SDL_Rect here{static_cast<int>(g_heldAt.x), static_cast<int>(g_heldAt.y), 1, 1};
+        SDL_SetWindowMouseRect(g_window, hold ? &here : nullptr);
+        SDL_SetWindowRelativeMouseMode(g_window, hold);
 #endif
     }
 }
 
 void PointerPosition(int* x, int* y) {
-    float windowX = 0;
-    float windowY = 0;
-    SDL_GetMouseState(&windowX, &windowY);
+    float windowX = g_heldAt.x;
+    float windowY = g_heldAt.y;
+    if (!g_held) {
+        SDL_GetMouseState(&windowX, &windowY);
+    }
     float pictureX = 0;
     float pictureY = 0;
     SDL_RenderCoordinatesFromWindow(g_renderer, windowX, windowY, &pictureX, &pictureY);
