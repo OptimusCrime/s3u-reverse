@@ -48,9 +48,7 @@ too, and its macros would replace them. For the same reason our own classes have
 - **Layouts are checked in one file**, `game/framework/windows_layouts.cpp`: `static_assert`s against
   the real headers, in 32 and in 64 bits. The portable program doesn't have that file.
 - **Plain types:** `std::uint32_t` for `DWORD`, `std::int32_t` for `LONG`, and so on.
-- **Exceptions:** `S3RE_TRY...` and `S3RE_CATCH` stay as they are; their 32-bit half needs the compiler's
-  `<excpt.h>`, which only `msvc6/try_finally.h` and `msvc6/catch_match.h` include. A filter answers
-  `msvc6::kCaught` or `msvc6::kNotCaught`.
+- **Exceptions:** standard C++, no `<excpt.h>`.
 - **Test code** may use Windows: `*_tests.cpp` and test kits include `<windows.h>` themselves, a source file with
   a test section does so under `#if S3RE_WITH_TESTS`. The direct builds, which have no tests, prove
   that the rest doesn't need it.

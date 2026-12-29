@@ -14,11 +14,8 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   the CD audio (`src/host/cd_audio.h`). DirectSound is ours when asked for (step 3).
 - **clang builds the whole program** (still for Windows): `python tools/build_clang.py`, two
   minutes, `build/x64-clang/bin/s3re.exe`. (`x64_survey.py --clang` only compiles.)
-- **Exceptions are standard C++ in the 64-bit build.** `S3RE_TRY` / `S3RE_FINALLY`
-  (`msvc6/try_finally.h`) and `S3RE_TRY_CATCH` / `S3RE_CATCH` (`msvc6/catch_match.h`) are
-  `__try` in 32-bit, where the tests compare the frames with the original's, and a guard
-  object or a `catch` in 64-bit. A throw is a `throw` of the object's own type
-  (`msvc6/class_data.cpp`). New code uses these, never `__try` itself.
+- **Exceptions are standard C++** (`try`, `catch`, destructors; the macros that chose between C++ and `__try` went with the
+  32-bit build).
 
 - **`src/portable/`: no Windows headers.** Its `windows.h` and companions only hold an `#error`; the
   Microsoft C library's own headers (`io.h`, `process.h`, `share.h`) have stand-ins there.

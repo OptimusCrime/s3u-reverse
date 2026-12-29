@@ -125,8 +125,10 @@ The category fields of `layout.h` have their enum types: `settler.art`
 - References to records (`Settler& settler = world->settlers[id];`)
   instead of repeated indexing.
 - `const` wherever a value doesn't change; `constexpr` for compile-time
-  constants; no macros except the registration macros and the
-  exception blocks (`S3RE_TRY`, `S3RE_TRY_CATCH`: standard C++ in 64-bit).
+  constants; no macros except the registration macros.
+- Objects are built by constructors and freed by destructors, also members and globals; locks are taken with
+  `const GameLock locked(section);`. `try` / `catch` only where something else has to happen. A real object is never also
+  released by hand: its destructor would do it twice.
 - No calling conventions (`__fastcall`, ...) and no unused second argument (the original's EDX): everything is
   64-bit, where they mean nothing (removed 2026-12-29).
 - Formatting: 4 spaces, braces on the same line, ~110 columns (as the
@@ -143,8 +145,8 @@ classes: the function by its name.
 the linker merged identical code (`NoOp`, `NoOp_retN`, the jump and
 adjustor thunks, the shared field getters such as 0x412340), each
 signature gets a typed alias, a function of its own with the trivial body
-the shared code amounts to, and is called by its own name: no `S3RE_CALL_AS`,
-no cast at the call; its comment names the address. The Watcom containers' exception hook is
+the shared code amounts to, and is called by its own name, without
+a cast at the call; its comment names the address. The Watcom containers' exception hook is
 `watcom::ErrorHook(&container)`; a shared getter of a class in
 `class_methods.py` gets an alias per class (`GameConfig_SoundFormat`,
 `GameSettings_MapFile`) named in `SHARED_GETTERS`. DebugLog's bare `ret`
@@ -289,8 +291,7 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   `python tools/game_texts.py gen`); give a
   variable the size of the whole object, the direct build has no slack),
   `game/tables.h` (constant tables), `game/texts.h` (strings, `GameText`,
-  passed to `GameDebugLog`) or `game/vtables.h` (vtables, vbtables, throw
-  info), and recorded in `re/globals.csv`. `GameGlobal`
+  passed to `GameDebugLog`), and recorded in `re/globals.csv`. `GameGlobal`
   (`game/global_access.h`) is constant-initialized
   and used like a variable (`g_gameTick & 0x3f`, `g_settlerTypeClass[t]`,
   `g_config->unk189`, `&g_playerTallies`); write `.get()` for variadic or

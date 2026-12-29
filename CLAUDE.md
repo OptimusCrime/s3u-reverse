@@ -190,7 +190,7 @@ C++ code.
     history in `docs/source_layout_plan.md`; the move was made by
     `tools/move_sources.py`). The shared headers stay in `game/` itself
     (`world.h`, `layout.h`, `globals.h`, `global_access.h`, `tables.h`,
-    `texts.h`, `vtables.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
+    `texts.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
     `debug_log.h`, and `enums.h`, an umbrella over the category headers
     in `game/enums/`); everything else is in subsystem folders:
     - simulation (portable): `world/` (CGameData basics: RNG, players,
@@ -308,7 +308,7 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   `re/structs.md`, never into offset constants in `.cpp` files; the only
   raw helper is `RawAt` (`game/raw.h`). Every S3.EXE data address is
   declared once, typed, in `game/globals.h` / `tables.h` / `texts.h` /
-  `vtables.h` (`S3RE_GLOBAL`, `S3RE_CONSTANT`, `S3RE_TEXT`) and recorded in `re/globals.csv`.
+  (`S3RE_GLOBAL`, `S3RE_CONSTANT`, `S3RE_TEXT`) and recorded in `re/globals.csv`.
   `tools/typed_access_lint.py` (part of `inventory.py check`) enforces it;
   a justified exception carries `raw-ok` in a comment.
 - **The simulation's random number generator** is `CGameData::Random`
