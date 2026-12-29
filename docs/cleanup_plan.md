@@ -38,6 +38,7 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 
 **Then delete:**
 5. The build that runs inside S3.EXE: hooks, launcher, in-process tests, emulator specs.
+   **Ready on the branch `cleanup/drop-32bit`** (2026-12-29, with the first parts of 6 and 7); merged after the long game on the Mac (LOGBOOK, entry 108).
 6. The compiler's stubs and tables: ordinary C++ objects instead.
 
 **Then rewrite, one subsystem at a time, each step proven by the frozen checks:**

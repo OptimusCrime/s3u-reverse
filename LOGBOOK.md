@@ -21,7 +21,7 @@ the clean-up, and the enhancements as the very last thing.
 3. **Backlog:** gone through on 2026-12-28, short now (`TODO.md`).
 4. **The game's folder:** done (`docs/game_folder.md`).
 5. **Clean-up** (`docs/cleanup_plan.md`): step 4, freezing the evidence, is complete (`tools/evidence.py`; **only on this PC, a copy elsewhere is the user's to make**).
-   **Nothing is deleted before the user's long game on the Mac is over;** then the tag, then step 5. Then the 32-bit build goes (decided).
+   **Nothing is deleted on `main` before the user's long game on the Mac is over;** steps 5 and part of 7 are ready on the branch `cleanup/drop-32bit` (entry 108). Then the 32-bit build goes (decided).
 6. **Enhancements** (`docs/enhancements_plan.md`): a switch in the one program, off by default. With a tab on the progress page. Last.
 
 **Rules for now:** one agent at a time, no large downloads (the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load). After each step
@@ -37,6 +37,19 @@ Linux) in their documents and the archive.
 - Endings seen once and never explained: `docs/todo/evidence.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-29 (108): the 32-bit build dropped, on a branch; all 72 missions
+- **Branch `cleanup/drop-32bit`** (worktree `../wt-drop32`, pushed, **not merged: waits for the user's long game on the Mac**): step 5 of the clean-up. Tests, hooks'
+  installation, launcher, host, emulator suite and 21 tools deleted (291,000 lines); then the first part of step 7, 20,599 calls by address as plain calls;
+  then the first part of step 6, the start-up stubs of 3,493 objects nothing reads (11,386 functions, 56,000 lines, `re/dropped_functions.txt`).
+  **Proof: up to the plain calls the portable program is byte for byte the same** (also the Linux one after step 5), and the 64-bit one with Windows' functions has the same
+  functions and sizes. The stubs' step took only the stubs and their table out of both; 46 of 46 simulations with each, pictures the same. S3.EXE runs with the launcher kept in `evidence/programs`: pictures and a mixed network game pass.
+- **To merge:** if the Mac's game led to changes on `main`, `git merge main` on the branch first; `python tools/evidence.py check`; tag `main` as the last version comparable
+  function by function; merge; `python tools/progress.py`. Then the rest of step 6: 182 start-up objects and the compiler's tables (`tools/vtable_tables.py gen` no longer runs on the branch; the step removes it).
+- **`build/x64` was built without optimization and without `/EHsc`** (its CMake cache had lost the options, since when is unknown; only that folder). Made anew: 46 of 46
+  simulations. CMake refuses such a cache now.
+- All 72 missions are sets of pictures (`check_all_screens.py --portable mission-`): **all as the original's**, 15 pictures each. Mission 1 made no picture once
+  and passed eight times after that; the log was lost, the cause is unknown (`docs/todo/evidence.md`; logs of failed runs are kept now). Evidence: 5,846 files.
 
 ### 2026-12-28 (107): downloads, settings, the backlog gone through, the evidence in one place
 - **The portable program downloads** (lobby banner, updates): our own FTP client, `src/portable/system/download_library.cpp`. `check_lobby.py --portable ...
@@ -74,28 +87,6 @@ Linux) in their documents and the archive.
 - **`docs/game_folder.md`:** every file of the original's folder (user's question). Found by it: our names of Ctrl and Alt were swapped (put right,
   names only); `0.dat` of the Amazons is used; what `SETUPS3.EXE` sets has no place on a Mac (`docs/todo/ui.md`).
 - For the Mac: `build/mac-saves.tar.gz` on the PC (`docs/todo/macos.md`), film hashes in the repository.
-- **Next, for the user:** the Mac's long game (entry 105, keys in `docs/game_folder.md`); then stage 5, the Mac against S3.EXE on the PC, by hand.
+- **Next, for the user:** the Mac's long game (`docs/todo/macos.md`, keys in `docs/game_folder.md`); then stage 5, the Mac against S3.EXE on the PC, by hand.
 - **Next, without the user:** stage 6 (a killed program, wrong password in real games); `player_actions.txt` with new pictures of the original
   (`docs/todo/evidence.md`).
-
-### 2026-12-28 (105): the game runs on macOS
-- First build on the M3 Pro without a change to the game code. 46 of 46 simulations identical over their full lengths, files and
-  sound mix as on Windows, all 21 picture sets identical, thread check without new kinds of reports, a real window with music.
-- `portable_launcher.py` has the four options it lacked; `virtual_screen.py` runs unseen on macOS; Microsoft Sans Serif for the
-  missing MS Sans Serif. With Windows' own two font files (copied by the user) all 12 menu scripts pass.
-- `tools/mac_app.py` makes `Settlers 3.app`: asks for the game's folder once, settings and log in `~/Library`. Tried windowed and full screen.
-- Two faults of the portable layer found by real use, both fixed: a crash when quitting during the intro film (pens freed twice), and
-  the right button did not scroll (`docs/portable_plan.md`, "macOS").
-- Then four more faults, found by tests and Clang's checkers, all fixed: the view jumped when a drag began (macOS), quitting in the first tenths
-  of a second crashed (a null throw record), joining a LAN game read a freed name (every system), a race when the window closes during
-  the film. `tools/check_portable_use.py` (new, 18 s) quits at 30 moments and scrolls with an SDL mouse.
-- Address and undefined checkers: no report in 46 simulations and 28 runs of the whole program.
-- `docs/original_network_plan.md`: 17 of DirectPlay's 49 messages are needed; every player needs open ports, not only the host.
-- Stage 1 of it is written and merged: `host/directplay_messages.cpp`, checked by `tools/check_directplay_messages.py` (`--self-test`: 12
-  mistakes put in, 12 found). The game doesn't use it, and nothing shows yet that Windows accepts these bytes.
-- **State of the checks, on the merged code:** 46 of 46 simulations, 12 of 12 menu scripts, LAN on one Mac, files and system, quits and scrolling:
-  pass. Pictures: 20 of 21 sets at once; `player_actions.txt` failed by 1 picture of 60 beside other work and passed alone (it depends
-  on timing, `docs/todo/evidence.md`). The pictures and menus were taken before stage 1's unused files were added.
-- **Next, for the user:** play `build/macos/Settlers 3.app` for 15 to 20 minutes (folder: the checkout's `Settlers3Ultimate`): dragging with
-  the right button, building and selecting, a savegame named with å, ø, æ, save, quit and load, sound and music, Cmd+Tab and back. The log is
-  `~/Library/Application Support/Settlers 3/s3re.log`, written anew at each start: look at it before starting again.

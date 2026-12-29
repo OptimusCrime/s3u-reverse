@@ -3,6 +3,28 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-28 (105): the game runs on macOS
+- First build on the M3 Pro without a change to the game code. 46 of 46 simulations identical over their full lengths, files and
+  sound mix as on Windows, all 21 picture sets identical, thread check without new kinds of reports, a real window with music.
+- `portable_launcher.py` has the four options it lacked; `virtual_screen.py` runs unseen on macOS; Microsoft Sans Serif for the
+  missing MS Sans Serif. With Windows' own two font files (copied by the user) all 12 menu scripts pass.
+- `tools/mac_app.py` makes `Settlers 3.app`: asks for the game's folder once, settings and log in `~/Library`. Tried windowed and full screen.
+- Two faults of the portable layer found by real use, both fixed: a crash when quitting during the intro film (pens freed twice), and
+  the right button did not scroll (`docs/portable_plan.md`, "macOS").
+- Then four more faults, found by tests and Clang's checkers, all fixed: the view jumped when a drag began (macOS), quitting in the first tenths
+  of a second crashed (a null throw record), joining a LAN game read a freed name (every system), a race when the window closes during
+  the film. `tools/check_portable_use.py` (new, 18 s) quits at 30 moments and scrolls with an SDL mouse.
+- Address and undefined checkers: no report in 46 simulations and 28 runs of the whole program.
+- `docs/original_network_plan.md`: 17 of DirectPlay's 49 messages are needed; every player needs open ports, not only the host.
+- Stage 1 of it is written and merged: `host/directplay_messages.cpp`, checked by `tools/check_directplay_messages.py` (`--self-test`: 12
+  mistakes put in, 12 found). The game doesn't use it, and nothing shows yet that Windows accepts these bytes.
+- **State of the checks, on the merged code:** 46 of 46 simulations, 12 of 12 menu scripts, LAN on one Mac, files and system, quits and scrolling:
+  pass. Pictures: 20 of 21 sets at once; `player_actions.txt` failed by 1 picture of 60 beside other work and passed alone (it depends
+  on timing, `docs/todo/evidence.md`). The pictures and menus were taken before stage 1's unused files were added.
+- **Next, for the user:** play `build/macos/Settlers 3.app` for 15 to 20 minutes (folder: the checkout's `Settlers3Ultimate`): dragging with
+  the right button, building and selecting, a savegame named with å, ø, æ, save, quit and load, sound and music, Cmd+Tab and back. The log is
+  `~/Library/Application Support/Settlers 3/s3re.log`, written anew at each start: look at it before starting again.
+
 ### 2026-12-27/28 (104): Linux done; the clean-up planned; blue screens
 - Two blue screens (26 and 27 December) from the Wi-Fi driver, not our code. Compiled files written just before were full of zeros:
   after a crash, look for them first. Windows Update and apt are slowed down on purpose.
