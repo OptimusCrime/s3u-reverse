@@ -3,9 +3,7 @@
 // Strings in S3.EXE's data that our replacements pass on: DebugLog format
 // strings, exception texts, source file names. One declaration per string,
 // the only place its address appears (game/global_access.h; German ones
-// translated in re/source_files.md where useful). The original passes these
-// pointers, so our code passes the same ones; the direct build uses the
-// texts written here. After a change: python tools/game_texts.py gen
+// translated in re/source_files.md where useful). After a change: python tools/game_texts.py gen
 // (its check compares every text with S3.EXE).
 
 #include "game/global_access.h"

@@ -3,7 +3,7 @@
 // What Watcom's skip-list dictionaries (watcom/value_skip_list.h) do with
 // their values: DictionaryValue<V>. The classes the game has as values are
 // declared here, so that no file can miss one; each is defined by the file
-// that converts its dictionary (docs/virtual_containers_plan.md).
+// that converts its dictionary (docs/history/virtual_containers_plan.md).
 
 #include "watcom/element_classes.h"
 

@@ -1,7 +1,7 @@
 #pragma once
 
 // Watcom's singly linked list templates as C++ classes
-// (docs/virtual_containers_plan.md). The bases and names are the library's
+// (docs/history/virtual_containers_plan.md). The bases and names are the library's
 // (RTTI, re/classes.json); the original's folded code for all instances is
 // in IsvSList (watcom/isv_slist.h). Slots:
 //

@@ -66,7 +66,7 @@ s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(s3re::gam
                                                              std::uint32_t b, std::uint32_t c);
 std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
 // The shared functions of the getters below.
-void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
+void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp
 
 // ---------------------------------------------------------------------------
 // CPlayer

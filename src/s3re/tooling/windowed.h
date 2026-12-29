@@ -7,7 +7,7 @@
 namespace s3re::tooling {
 
 // Installs the windowed-mode detours when S3RE_WINDOWED is "1" (called once
-// when the DLL loads, after the hooks).
+// at the program's start).
 void InstallWindowedMode();
 
 // --windowed: the same for a DirectDraw object of our own (host/display.cpp),
@@ -15,7 +15,7 @@ void InstallWindowedMode();
 void PatchDirectDraw(void* directDraw);
 
 // --focus-loss (S3RE_FOCUS_LOSS): starts the deactivation / reactivation
-// once the game tick has come (called by the logic step hook after a step).
+// once the game tick has come (called by the logic step after a step).
 void FocusLossIfDue();
 
 }  // namespace s3re::tooling

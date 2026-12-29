@@ -31,7 +31,6 @@
 //   the base copy 0x5e1280 (called), then +0x18 from `from` and length =
 //   from's when there is a block, else 0. EAX = data (+8).
 
-#include "common/word_size.h"
 #include "game/framework/running_session.h"
 #include "game/framework/virtuals.h"
 #include "game/net/lobby_client_layout.h"

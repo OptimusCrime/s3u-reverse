@@ -53,7 +53,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CMapFileStream) == 0x14);
 struct ChunkHeader;  // below
 
 // Dirk::CMapFile (operator new 0x134 bytes; vtable 0x658770): a real C++
-// virtual class (docs/virtual_classes_plan.md). Its vtable has one slot,
+// virtual class (docs/history/virtual_classes_plan.md). Its vtable has one slot,
 // the deleting destructor 0x4a5b20 (re/classes.json).
 struct CMapFile {
     explicit CMapFile(std::uint32_t rethrow);  // 0x4a5a70

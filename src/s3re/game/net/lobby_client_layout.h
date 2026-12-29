@@ -79,7 +79,7 @@ static_assert(sizeof(void*) != 4 || (sizeof(StatusMessageLink) == 0x10 && offset
 // header so that callers can declare those constructors).
 
 // LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230): a real C++ virtual
-// class (docs/virtual_classes_plan.md); its bodies are in
+// class (docs/history/virtual_classes_plan.md); its bodies are in
 // lobby_client_objects.cpp and lobby_player_records.cpp.
 struct Player {
     Player();                          // 0x5d9e20
@@ -170,7 +170,7 @@ struct GameVersion {
 };
 
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
-// class (docs/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
+// class (docs/history/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
 struct Group {
     Group();  // 0x5da750
     // 0x5da8a0: from the server's data
@@ -238,7 +238,7 @@ static_assert(sizeof(void*) != 4 || offsetof(Group, text_ids) == 0xd4);
 static_assert(sizeof(void*) != 4 || offsetof(Group, images) == 0x100);
 
 // LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184): a real C++
-// virtual class (docs/virtual_classes_plan.md); its bodies are in
+// virtual class (docs/history/virtual_classes_plan.md); its bodies are in
 // lobby_chat_message.cpp.
 struct ChatMessage {
     ChatMessage() = default;  // 0x5dc1e0
@@ -269,7 +269,7 @@ static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 
 // LobbyClient::CPrivateChat (0x17c bytes; vtable 0x65d27c): a group, the
 // partner and three fields. A real C++ virtual class
-// (docs/virtual_classes_plan.md); its bodies are in lobby_private_chat.cpp.
+// (docs/history/virtual_classes_plan.md); its bodies are in lobby_private_chat.cpp.
 struct PrivateChat {
     PrivateChat() = default;                // 0x5dc4e0
     PrivateChat(const Group* group, const Player* partner, SocketAddress* address, std::uint8_t flag175);  // 0x5dc570
@@ -378,7 +378,7 @@ static_assert(sizeof(void*) != 4 || sizeof(LobbyClient) == 0xb4);
 struct LobbySession;
 
 // LobbyClient::priv::CLobbySession (the part our code touches).
-// A real C++ virtual class (docs/virtual_classes_plan.md). Bases: +0x00 its UDP
+// A real C++ virtual class (docs/history/virtual_classes_plan.md). Bases: +0x00 its UDP
 // socket (vtable 0x65d0c4), +0x48 the message handler (vtable 0x65d01c),
 // whose slots below are in lobby_session_slots.cpp.
 struct LobbySession : CUDPSession, CLMMessageHandler {

@@ -34,7 +34,6 @@
 // (Init_5ebfb0); it is only assigned from, so nothing keeps it.
 
 #include "game/net/ftp_thread_layout.h"
-#include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"

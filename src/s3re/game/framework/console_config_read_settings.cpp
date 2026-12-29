@@ -321,8 +321,4 @@ void GameConfig_ReadSettings(GameConfig* self) {
     }
 }
 
-// The hook (S3RE_FUNCTION, for --lobby-server) is registered in
-// tooling/lobby_start.cpp: it runs this function, or the original in
-// original mode, and then the tooling.
-
 }  // namespace s3re::game::config_registry

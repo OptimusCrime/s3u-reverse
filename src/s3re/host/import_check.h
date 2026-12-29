@@ -6,8 +6,6 @@
 // every parameter and result must have the same size. (In 32-bit the original's
 // stack layout already checks that.)
 
-#include "common/word_size.h"
-
 #include <cstddef>
 #include <type_traits>
 

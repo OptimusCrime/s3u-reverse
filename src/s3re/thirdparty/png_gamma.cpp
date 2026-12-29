@@ -58,7 +58,6 @@
 // stay bit-identical), and the conversion is the game's _ftol 0x61fe98
 // (64-bit truncation, low dword kept).
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "registration.h"

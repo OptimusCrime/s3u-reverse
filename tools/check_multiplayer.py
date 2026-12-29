@@ -33,7 +33,7 @@ Checks: host vs guest trace of each pair identical on their common ticks
 are announced over the network with a timing-dependent execute step, so
 even two runs of the original differ; then each pair's host = guest is
 the evidence).
-Logs and traces are copied to build/x86/multiplayer/<mode>-<role>.*.
+Logs and traces are copied to build/checks/multiplayer/<mode>-<role>.*.
 When everything passes, our pair's call counts (host and guest merged,
 the largest count per function) go to re/whole_game_calls.csv as source
 lan:<name> (not with --original or --no-record).
@@ -60,7 +60,7 @@ compared with the host's.
 Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby] [--players N]
        [--mixed] [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
-       [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build Debug|Release|x86-direct/Release|x64/Release]
+       [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build x64/Release]
        [--standalone] [--own-network] [--relay] [--s3lobby]
 
 --relay: our network layer through a relay (docs/network_layer.md): needs --own-network or the 64-bit
@@ -70,7 +70,7 @@ tools/lobby_server/cmd/s3lobby on this computer (tools/s3lobby.py).
 --portable PROGRAM: our instances are the portable program (docs/portable_plan.md), each from a folder of its
 own (build/portable-multiplayer). On Linux always, on a screen of its own (tools/virtual_screen.py); the original
 doesn't run there, so --reference TRACE compares with one it left on Windows
-(build/x86/multiplayer/original-host.tsv of a run with the same options).
+(build/checks/multiplayer/original-host.tsv of a run with the same options).
 """
 
 import argparse
@@ -89,7 +89,6 @@ from ctypes import wintypes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import check_lobby  # noqa: E402
-import check_directplay  # noqa: E402
 import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
 import leftover_processes  # noqa: E402
@@ -101,6 +100,18 @@ import whole_game  # noqa: E402
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe", "s3re.exe")  # the host for --standalone
 WINDOWS = sys.platform == "win32"
 LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|network:|host: our own DirectPlay|NET:|determinism trace:|exit-after)")
+
+
+def search_port_users():
+    """The programs that hold port 47624 (Windows' dplaysvr.exe keeps it for a while after a session)."""
+    out = subprocess.run(["netstat", "-ano", "-p", "UDP"], capture_output=True, text=True, errors="replace").stdout
+    return re.findall(r":47624\s+\S+\s+(\d+)", out)
+
+
+def wait_for_search_port(seconds=120):
+    end = time.time() + seconds
+    while search_port_users() and time.time() < end:
+        time.sleep(1)
 
 
 def game_pids():
@@ -210,7 +221,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     # this computer, so that Windows' firewall has nothing to ask about.
     environment = dict(os.environ)
     if args.directplay and WINDOWS:  # (dplaysvr.exe of a game before keeps the port for searches for a while)
-        check_directplay.wait_for_search_port()
+        wait_for_search_port()
     if "ours" in (host_side, guest_side):  # (the original's instances don't look at these)
         if mode == "ours" or not args.directplay:  # (Windows would take our ports again: direct_play_tests.cpp)
             environment["S3RE_NETWORK_LOOPBACK"] = "1"
@@ -489,7 +500,7 @@ def main():
                         help="exclusive full screen as the game normally runs (default: --windowed, "
                              "since a background full-screen instance loses its surfaces)")
     parser.add_argument("--dump-tick", help="--dump-tick N[,N...] for both instances; the dumps are copied "
-                                            "to build/x86/multiplayer/<mode>-<role>-world-<tick>.bin "
+                                            "to build/checks/multiplayer/<mode>-<role>-world-<tick>.bin "
                                             "(compare with tools/diff_world_dumps.py)")
     parser.add_argument("--guest-x", type=int, default=960, help="the guest window's left edge (default 960)")
     parser.add_argument("--min-ticks", type=int, default=200, help="common ticks needed (default 200)")
@@ -553,7 +564,7 @@ def main():
     parser.add_argument("--no-go-build", action="store_true", help="with --lobby: don't rebuild the server")
     parser.add_argument("--standalone", action="store_true", default=True,
                         help="our instances in s3re_host.exe (s3re_launcher --host: none of S3.EXE's code; "
-                             "docs/standalone_plan.md); no call counts are merged")
+                             "docs/history/standalone_plan.md); no call counts are merged")
     parser.add_argument("--relay", action="store_true", help="our network layer through a relay on this computer")
     parser.add_argument("--s3lobby", action="store_true", help="with --lobby: the server for real players")
     parser.add_argument("--own-network", action="store_true",
@@ -579,7 +590,7 @@ def main():
     # The original's instances come from the normal build when ours is the direct one.
     host_dirs = {"ours": build_dirs.bin_dir(args.build), "original": build_dirs.original_bin_dir(args.build)}
     guest_dirs = {mode: [folder + "-" + role for role in guest_roles(args)] for mode, folder in host_dirs.items()}
-    out_dir = os.path.join(ROOT, "build", "x86", "multiplayer")
+    out_dir = os.path.join(ROOT, "build", "checks", "multiplayer")
     if args.portable:
         out_dir = (os.path.join(ROOT, "build", "portable-multiplayer") if WINDOWS else
                    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(args.portable))), "multiplayer"))

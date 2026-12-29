@@ -100,7 +100,7 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `s3re_host.exe` instead of S3.EXE, with the same options (not
   `--original`, `--test`); `check_replay.py --host`, `check_save.py
   --against-original --host` and `check_random_map.py --against-original
-  --host` run our side there (docs/standalone_plan.md). Host runs don't
+  --host` run our side there (docs/history/standalone_plan.md). Host runs don't
   merge call counts into `re/whole_game_calls.csv` (they check the host,
   not the replacements). s3re.log says "host: S3.EXE code reached at
   0x..." when the game reaches a C runtime function the host doesn't

@@ -20,22 +20,15 @@
 // They are used like variables: `g_gameTick & 0x3f`, `g_gameTick = 0`,
 // `g_settlerTypeClass[type]`, `g_aiWorld->tiles`, `&g_playerInfo`.
 //
-// In the injected build each is a GameGlobal: it only holds the address in
-// S3.EXE's memory and is constant-initialized (no dynamic initializer), so
-// it works in code the emulator runs, which never runs the DLL's startup
-// code.
-//
-// In the direct build (s3re.exe; standalone stage 3, steps 8 to 11) each
-// has storage of its own in our program, defined in the generated files
+// Each has storage of its own in our program, defined in the generated files
 // host/game_variables.cpp, game_constants.cpp, game_imports.cpp (`python
 // tools/game_variables.py gen` after a change) and game_texts.cpp (`python
 // tools/game_texts.py gen`), which do not compile if two objects overlap.
 // Variables and constants are filled from the user's own game at startup
 // (host/our_data.cpp): the game's numbers are not in our source. The
-// pointers in them are rewritten when the host starts
-// (host/data_relocation.cpp). Raw data addresses elsewhere (the generated
-// static-initializer stubs) go through S3RE_DATA(address). Nothing reads
-// S3.EXE's address range, which the host keeps inaccessible.
+// pointers in them are rewritten when the program starts
+// (host/data_relocation.cpp). Nothing reads S3.EXE's address range, which is
+// kept inaccessible.
 
 #include <cstddef>
 #include <cstdint>
@@ -59,8 +52,7 @@ bool CopiedAsItIs(std::uintptr_t address);  // host/our_data.cpp
 // Whether `address` (not S3.EXE's) is inside one of those.
 #define S3RE_DATA_CONSTEXPR
 
-// A raw data address of S3.EXE in our code (the generated stubs): ours in
-// the direct build, see above.
+// A raw data address of S3.EXE in our code: where ours is.
 #define S3RE_DATA(address) (::s3re::game::VariableAddress(address))
 
 template <typename T>
@@ -74,11 +66,11 @@ public:
     GameGlobal(const GameGlobal&) = delete;
     GameGlobal& operator=(const GameGlobal&) = delete;
 
-    // The object (in S3.EXE's memory; in the direct build our copy of it).
+    // The object.
     T& get() const { return *reinterpret_cast<T*>(VariableAddress(address_)); }
     operator T&() const { return get(); }
     T* operator&() const { return reinterpret_cast<T*>(VariableAddress(address_)); }
-    // Where the object is (not constexpr in the direct build).
+    // Where the object is.
     S3RE_DATA_CONSTEXPR std::uintptr_t address() const { return VariableAddress(address_); }
     // Its address in S3.EXE.
     constexpr std::uintptr_t original() const { return address_; }
@@ -337,11 +329,8 @@ public:
 //   S3RE_WIDE_TEXT(kWideName, address, u"the text");
 //   S3RE_TEXT_FROM_GAME(kName, address, bytes);
 //
-// In the injected build only the address matters: the game passes these
-// pointers around, and our replacements pass the same pointers. In the
-// direct build the text is ours; tools/game_texts.py compares them with
-// S3.EXE. The last form is for a text that does not belong in our source
-// (the patch server's logon): the direct build reads it from the game.
+// The text is ours; tools/game_texts.py compares them with S3.EXE. The last form is for a text that does not
+// belong in our source (the patch server's logon): it is read from the user's game.
 template <typename Char>
 class BasicGameText {
 public:

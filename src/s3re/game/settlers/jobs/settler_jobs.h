@@ -145,9 +145,7 @@ JobResult RunDrinkJobs(SettlerContext& ctx);     // settler_jobs_drinks.cpp
 JobResult RunSpecialJobs(SettlerContext& ctx);   // settler_jobs_special.cpp
 
 // ---------------------------------------------------------------------------
-// Callees' S3.EXE addresses: the job handlers call them through S3RE_CALL
-// (in the injected build through the address: in the game Detours sends the
-// call to our replacement, which is counted; tests stub them). All are
+// Callees' S3.EXE addresses: of the job handlers. All are
 // thiscall on the world unless noted.
 // ---------------------------------------------------------------------------
 constexpr std::uintptr_t kBuildingDone = 0x004dbc50;                 // (building)

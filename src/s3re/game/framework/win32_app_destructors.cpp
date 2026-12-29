@@ -86,7 +86,7 @@ struct IsvSList;
 // Our replacements called here.
 namespace s3re::msvc6 {
 void AdjustorThunk_5b53c0();  // ../msvc6/thunks_adjustor.cpp
-void HostCrt_Free(void* block);                  // ../msvc6/host_crt_heap.cpp (the host's free, a naked function)
+void HostCrt_Free(void* block);                  // ../msvc6/host_crt_heap.cpp (the host's free)
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

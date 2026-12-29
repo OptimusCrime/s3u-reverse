@@ -1,4 +1,4 @@
-// Host versions (S3RE_HOST_CRT, docs/standalone_plan.md "The host's C
+// Host versions (S3RE_HOST_CRT, docs/history/standalone_plan.md "The host's C
 // runtime") of the MSVC 6.0 C runtime's file system and process functions.
 // The originals are thin layers over Win32; the host calls the same
 // Win32 functions and maps errors with the original's _dosmaperr

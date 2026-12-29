@@ -1,10 +1,9 @@
-// Where the direct build keeps what S3.EXE has in its data sections
+// Where the program keeps what S3.EXE has in its data sections
 // (standalone stage 3, steps 4 to 11; game/global_access.h): variables,
 // constant tables and texts with storage of their own. The host reads
 // S3.EXE's image data file into a block of memory; variables and tables are
 // filled from it (CopyOurData) before any of our code reads or writes them.
 
-#include "common/word_size.h"
 #include "host/components.h"
 #include "system/environment_variables.h"
 #include "host/registry_view.h"

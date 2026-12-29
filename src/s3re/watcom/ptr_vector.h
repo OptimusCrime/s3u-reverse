@@ -31,7 +31,6 @@
 //     inlined in many loops (see screen_element.cpp); all copies behave
 //     like this one.
 
-#include "common/word_size.h"
 #include "game/class_types.h"
 #include "watcom/same_container.h"
 #include <cstdint>

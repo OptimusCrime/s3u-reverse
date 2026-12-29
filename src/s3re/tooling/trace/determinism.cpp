@@ -202,7 +202,7 @@ bool DumpHeadersEnabled() {
 }
 
 // The world's first word, its vtable pointer, as the original's address: in
-// the direct build (S3RE_DIRECT_CALLS) the world is a real C++ object with
+// our program the world is a real C++ object with
 // the compiler's vtable, which a trace of the original can't contain. Only a
 // vtable of CGameData itself is translated (by its type, so a world with a
 // wrong one still shows; the table is searched by the low 32 bits). Unchanged otherwise (original mode included).

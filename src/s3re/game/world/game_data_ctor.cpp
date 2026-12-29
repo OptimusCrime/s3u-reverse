@@ -26,11 +26,6 @@
 // InitStatisticsKernel 0x4ff4c0; g_unk7deb4c = 0 and the 0x1000 bytes from
 // g_syncChecksums 0x7deb58 (the checksum table and what follows it, up to
 // g_syncRandomHistory) = 0.
-//
-// Evidence: in-process test on two full-size worlds (callees stubbed). No
-// emulator spec: the function writes the whole 22 MB world, which the
-// emulator's per-byte write tracking can't hold; every game start runs it,
-// so the whole-game checks cover it.
 
 #include "game/framework/thread_layout.h"
 #include "game/call.h"

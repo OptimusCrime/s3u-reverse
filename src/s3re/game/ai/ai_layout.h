@@ -187,7 +187,7 @@ enum class NoteType : std::uint16_t {
 constexpr std::uint16_t kAgentDone = 100;  // AX of kTakeNote / kWorkOnNote that ends the handler loop (one handler per type anyway)
 constexpr std::uint16_t kNoAgent = 0xffff;
 
-// BLACK_BOARD_AGENT: a real C++ virtual class (docs/virtual_classes_plan.md),
+// BLACK_BOARD_AGENT: a real C++ virtual class (docs/history/virtual_classes_plan.md),
 // slots in the original's order (re/classes.json, vtable 0x65a828). It is
 // abstract: slot 2 is `_purecall`. The derived classes have no destructor of
 // their own in the original (all share the deleting destructor 0x56fad0,

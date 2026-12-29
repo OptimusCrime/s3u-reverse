@@ -4,7 +4,7 @@
 // that tools/check_lobby.py can drive the lobby features the original and
 // our build handle, and compare the results.
 //
-// Tooling, not a reimplementation: it runs in original mode too and only
+// Tooling, not a reimplementation: it only
 // calls the game's own code through its addresses (the lobby dialog's
 // buttons and handlers, the lobby client's calls), as a player would; it
 // reads the lobby session's and the dialog's fields for the dumps.

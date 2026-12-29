@@ -110,7 +110,6 @@
 //   Detours uses). Its one caller is the wstring code at 0x42855a, which
 //   throws std::_Xlen above it.
 
-#include "common/word_size.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"

@@ -113,9 +113,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
 std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player);
 
-// The hook (S3RE_FUNCTION, for --net-fixed-delay) is registered in
-// tooling/net_schedule.cpp: it runs this function, or the original in
-// original mode, with the tooling around it.
+// (With --net-fixed-delay the tooling goes around it: tooling/net_schedule.cpp.)
 
 // Purpose: Another player asks us to announce its command: unless it is
 // already pending, the request is stamped with the step it may execute

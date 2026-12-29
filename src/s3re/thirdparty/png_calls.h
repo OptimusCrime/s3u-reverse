@@ -1,9 +1,7 @@
 #pragma once
 
 // S3.EXE functions that our libpng / zlib replacements call: the statically
-// linked C runtime and the libpng functions themselves. Calls go through the
-// S3.EXE address (they land in our replacement through its hook), so tests
-// can stub them and the counting thunk sees them. All cdecl.
+// linked C runtime and the libpng functions themselves. All cdecl.
 
 #include "game/call.h"
 #include "thirdparty/png_struct.h"

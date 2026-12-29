@@ -21,7 +21,7 @@ rewritten freely. What must stay exactly as the original has it:
   counter in a byte, ours does too (`std::uint8_t`, wrapping); a signed
   compare stays signed. Use the field's own type from `layout.h`; cast
   explicitly where the original truncates. The original's `long` is `std::int32_t`
-  (8 bytes on macOS and Linux); "64-bit build" is `#if S3RE_64BIT()`, never `_WIN64`.
+  (8 bytes on macOS and Linux); every build has 64 bits, so `_WIN64` is never asked for.
 - **Reproduced quirks**: reads past a table, uninitialized values that we
   replicate, the exact rounding of x87 code (`double`, original operation
   order, `_ftol` = truncation). Each gets a short comment saying it is
@@ -250,13 +250,6 @@ workshops), see `re/enums.md`.
   `// noqa-style: <why>` on its line; everything else is decimal or a
   named enum value (`--list RULE` lists the hits).
 
-- `python tools/original_capture_lint.py` (2026-11-28, part of
-  `inventory.py check`): no namespace-scope initializer may copy an
-  `Original_X` pointer. Such tables are built before `hooks::InstallAll`
-  (DllMain) sets the trampolines, so they hold the hooked address and a
-  test "against the original" runs ours twice; 18 test tables did that
-  until wip/small-r9. Use `&Original_X` or a function-local table.
-
 ## Typed access and globals (decided 2026-11-09 / 2026-11-22)
 
 Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
@@ -289,7 +282,7 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   table, also `T[]`: `S3RE_CONSTANT(g_x, 0x..., const std::uint32_t[4]);`,
   then the same gen; a text: `S3RE_TEXT(kX, 0x..., "...");`, then
   `python tools/game_texts.py gen`); give a
-  variable the size of the whole object, the direct build has no slack),
+  variable the size of the whole object, there is no slack),
   `game/tables.h` (constant tables), `game/texts.h` (strings, `GameText`,
   passed to `GameDebugLog`), and recorded in `re/globals.csv`. `GameGlobal`
   (`game/global_access.h`) is constant-initialized
@@ -297,4 +290,4 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   `g_config->unk189`, `&g_playerTallies`); write `.get()` for variadic or
   deducing calls (it is not copyable, so a mistake fails to compile). The
   lint rejects data-address literals anywhere else; code addresses
-  (function calls, hooks) stay allowed.
+  (`S3RE_FUNCTION`) stay allowed.

@@ -14,7 +14,7 @@
 //
 // No class adds a field after logic_error's message.
 //
-// Real C++ virtual classes (docs/virtual_classes_plan.md): the hooked
+// Real C++ virtual classes (docs/history/virtual_classes_plan.md): the hooked
 // functions (Exception_Copy, LogicError_Destroy, ...) call these members.
 // Not today's std::exception: these keep MSVC 6's layout, slots and heap.
 

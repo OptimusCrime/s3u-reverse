@@ -13,5 +13,5 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2026-12-29).
 - **Start-up objects** (`framework/global_objects.cpp`): real global objects.
 - **The C runtime** (`msvc6/host_crt_*`, `crt_*`): the standard library where nothing depends on 1998's behaviour.
 - **Comments:** heads of files that tell of allocator bytes, EH states, `__finally`, traps and stack slots; "Our replacements called here." over nothing.
-- **Documents:** `docs/reimplementation_notes.md` (casts, exception records, the test rules), `docs/virtual_classes_plan.md`,
-  `docs/standalone_plan.md` and most of `docs/tools/` describe the 32-bit build: into the archive (step 13).
+- **Documents:** `docs/reimplementation_notes.md` (casts, exception records, the test rules), `docs/history/virtual_classes_plan.md`,
+  `docs/history/standalone_plan.md` and most of `docs/tools/` describe the 32-bit build: into the archive (step 13).

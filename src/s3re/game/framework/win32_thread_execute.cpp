@@ -53,7 +53,6 @@
 // only then does the runtime hand a Windows exception to the thread's
 // translator and to catch (...) here.
 
-#include "common/word_size.h"
 #include "game/framework/exceptions.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"

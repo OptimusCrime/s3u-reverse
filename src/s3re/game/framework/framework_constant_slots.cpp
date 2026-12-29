@@ -15,7 +15,6 @@
 //   0x5b87c6, 0x5b9096, 0x5e1646, 0x6101d3. HandleUnhandledException asks
 //   it before posting message 0x600 to a thread.
 
-#include "common/word_size.h"
 #include "game/globals.h"
 #include "registration.h"
 

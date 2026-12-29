@@ -2,10 +2,9 @@
 
 // WCExcept and WCIterExcept, the root classes of Watcom's containers and of
 // their iterators, and what every container template shares
-// (docs/virtual_containers_plan.md). The original inlines their
+// (docs/history/virtual_containers_plan.md). The original inlines their
 // constructors and destructors nearly everywhere.
 
-#include "common/word_size.h"
 #include "msvc6/virtual_class.h"
 
 #include <type_traits>
@@ -48,7 +47,7 @@ static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcep
 
 // The destructor of an object whose memory belongs to something else (a
 // member that is msvc6::ObjectBytes, a hooked destructor): a direct call,
-// never a virtual one (docs/virtual_classes_plan.md, section 1).
+// never a virtual one (docs/history/virtual_classes_plan.md, section 1).
 template <typename Container>
 void DestroyInPlace(Container* container) {
     // (A ValueVector is only the bytes of a vector: DestroyVectorOf, watcom/vector_lifetime.h.)

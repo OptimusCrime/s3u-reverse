@@ -1,4 +1,4 @@
-// Host versions (S3RE_HOST_CRT, docs/standalone_plan.md "The host's C
+// Host versions (S3RE_HOST_CRT, docs/history/standalone_plan.md "The host's C
 // runtime") of the MSVC 6.0 C runtime's stdio functions the game uses.
 //
 // A file the host opens is a HostFile: an MSVC 6 FILE header (0x20 bytes,

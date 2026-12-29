@@ -17,7 +17,7 @@
 //
 // It changes the game (the tutorial step, world +0x2d308, and its texts),
 // identically in original and ours mode: it runs on the logic thread after
-// a step (logic step hook), in original mode too, and reads only the
+// a step (the logic step), and reads only the
 // deterministic world, once per game tick (a logic step that does not
 // advance the tick, which depends on timing, is skipped). "tutorial-walk:"
 // lines in s3re.log.

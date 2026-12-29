@@ -1,7 +1,6 @@
 // The start and the end of the program, in place of the original's C runtime (WinMainCRTStartup 0x621bc6 and exit
 // 0x61f097): the parts of the C runtime that ours needs, the game's global objects, WinMain.
 
-#include "common/word_size.h"
 #include "host/host_mode.h"
 
 #include "game/debug_log.h"

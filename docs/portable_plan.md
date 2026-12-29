@@ -1,6 +1,6 @@
 # Towards macOS: the portable layer
 
-Phase 2 of the project. Starts from the 64-bit direct build (`docs/64bit_plan.md`), the only
+Phase 2 of the project. Starts from the 64-bit direct build (`docs/history/64bit_plan.md`), the only
 one that can leave Windows: it uses none of S3.EXE's addresses or code.
 **Survey and order: 2026-12-25. Steps 1 and 2 are done on Windows, step 3 runs there; building on another system is not tried yet.**
 
@@ -42,7 +42,7 @@ None of it is left in the portable program (2026-12-25); each line has a check t
 | Microsoft's additions to the language | standard C++; calling conventions defined away (`compiler_words.h`) | `portable_abi.py --extensions` |
 | Microsoft's class layout and RTTI | the compiler's own | `portable_abi.py` |
 | `wchar_t` of 2 bytes | `char16_t`, `u""` | `portable_names.py --all` |
-| `long` of 4 bytes, `_WIN64` | `std::int32_t`, `S3RE_64BIT()` | `portable_abi.py --long`, `windows_names.py --check` |
+| `long` of 4 bytes, `_WIN64` | `std::int32_t` | `portable_abi.py --long`, `windows_names.py --check` |
 | signed plain `char` | on ARM the option `-fsigned-char` | an assertion in `src/portable/program.cpp` |
 
 The halves without `_WIN32` (`src/portable/system/files.cpp`, `src/portable/program.cpp`, `src/platform/sockets.cpp`) are
@@ -124,10 +124,10 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    copying, `noinline`) is in `src/s3re/system/compiler.h` under our own names: Microsoft's words in the
    Windows builds, GCC's (which clang has too) in the portable program.
 
-   **Sizes (2026-12-25).** "64-bit build" is `#if S3RE_64BIT()` (`src/common/word_size.h`), not `_WIN64`. Nothing depends
+   **Sizes (2026-12-25).** Every build has 64 bits, and `_WIN64` is never asked for. Nothing depends
    on a `long` of 4 bytes: `python tools/portable_abi.py --long` reads every file with one of 8 bytes and without `_WIN32`,
    so layout checks and log formats that need Windows' sizes are errors. `tools/windows_names.py --check` keeps both that way
-   (`_WIN64`, the switch without its brackets or header, `long` in a header). `long` for a local number that stays small,
+   (`_WIN64`, `long` in a header). `long` for a local number that stays small,
    or cast for `%lu`, is fine. The original's containers of `long` have `watcom::Long` as element (`watcom/except.h`).
 
    **Compiler options another system needs:** `-include src/portable/compiler_words.h`, which defines the calling

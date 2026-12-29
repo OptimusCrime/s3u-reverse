@@ -3,7 +3,7 @@
 // game never has, such as every building of every race.
 //
 // They change the game, identically in original and ours mode: they run on
-// the logic thread before a step, in original mode too, read only the
+// the logic thread before a step, read only the
 // deterministic world and use the game's own functions, as the map loader
 // 0x4fd540 does for the buildings and settlers of a map file:
 //   finished building  a place the build menu would allow (CheckBuildingSite

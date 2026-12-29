@@ -24,7 +24,6 @@
 
 #include "tooling/registry_guard.h"
 
-#include "common/word_size.h"
 #include "game/globals.h"
 #include "log.h"
 #include "system/registry.h"

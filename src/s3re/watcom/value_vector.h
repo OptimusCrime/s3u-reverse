@@ -1,6 +1,6 @@
 #pragma once
 
-// Watcom's vector templates as C++ classes (docs/virtual_containers_plan.md),
+// Watcom's vector templates as C++ classes (docs/history/virtual_containers_plan.md),
 // with the library's names and bases (RTTI, re/classes.json):
 //
 //   WCExcept <- WCBareVectorBase<T>            the block: data, capacity, filled

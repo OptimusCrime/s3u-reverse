@@ -38,7 +38,6 @@
 //   insertAt above, growing through PtrVector::resize 0x429a00 (then the
 //   length clamped to the new capacity). EAX = 1, or 0 when it can't grow.
 
-#include "common/word_size.h"
 #include "watcom/vector_base.h"
 
 #include "game/call.h"

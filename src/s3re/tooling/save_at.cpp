@@ -5,7 +5,7 @@
 //
 // At the first logic step that ends with g_gameTick >= <tick> (counted from
 // the savegame's start tick with --load-save, as --exit-after-ticks; on the logic
-// thread, after the step, in original mode too) the tooling does what the
+// thread, after the step) the tooling does what the
 // save menu of ProcessEvents (events_message_menus.cpp) and the multiplayer
 // save commands do, calling the game's functions at their S3.EXE addresses
 // (so ours in ours mode, the original's with --original):

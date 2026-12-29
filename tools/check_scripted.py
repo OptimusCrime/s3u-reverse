@@ -17,7 +17,7 @@ The files under Save\\ are hashed before and after (they must not change).
 On PASS our run's s3re.log is copied to build/coverage-logs/NAME.log (NAME
 with ':' -> '_'), for recording the call counts later (this script never
 writes re/whole_game_calls.csv). Logs and traces:
-build/x86/bin/<build>/scripted-check/NAME-<mode>.log/.tsv.
+<our program's folder>/scripted-check/NAME-<mode>.log/.tsv.
 
 --registry-setup PRESET[,...]: a copy of the game's registry key with the
 presets' values (tools/registry_copy.py), made before each run and removed

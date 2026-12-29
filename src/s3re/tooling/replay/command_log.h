@@ -12,7 +12,7 @@
 // 0x21 and 0x20 messages on that queue fully determines which commands run
 // at which step.
 //
-// Recording (`s3re_launcher --record-commands FILE`, S3RE_RECORD_COMMANDS):
+// Recording (`--record-commands FILE`, S3RE_RECORD_COMMANDS):
 // every 0x21 message is written with its slot (the "step" of the text
 // format), the number of 0x20 messages pushed before it, as one text line
 // that is flushed at once.

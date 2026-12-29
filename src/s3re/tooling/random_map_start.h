@@ -1,6 +1,6 @@
 #pragma once
 
-// The game setup of a game started with `s3re_launcher --random-map`
+// The game setup of a game started with `--random-map`
 // (random_map_start.cpp), for the command recorder (recording version 3).
 
 #include "common/recording_format.h"

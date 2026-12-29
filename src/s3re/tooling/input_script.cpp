@@ -2,7 +2,7 @@
 // in a running game, as real window messages to the game's window
 // procedure (input_inject.cpp), at fixed game ticks.
 //
-// Called by the logic step hook (logic_thread.cpp) before each step, on the
+// Called by the logic step (logic_thread.cpp) before each step, on the
 // logic thread: every script line whose tick has come is sent then. The
 // sends are synchronous, and the main window's handlers push the input
 // messages on the console queue, which in a game is the logic thread's

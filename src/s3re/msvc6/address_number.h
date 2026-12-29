@@ -2,8 +2,6 @@
 
 // An address as a number that is never negative, for the pixel loops that ask whether it is aligned.
 
-#include "common/word_size.h"
-
 #include <cstdint>
 
 namespace s3re::msvc6 {

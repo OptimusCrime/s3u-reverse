@@ -29,13 +29,7 @@
 // original's frame and the stack pointer of every call exactly; a C++
 // function's frame would move them. The in-process test compares the
 // callees' ECX and stack pointers and those leftover bytes.
-//
-// The hook stays installed in every mode (S3RE_FUNCTION): in test mode
-// (s3re_launcher --test) the game is not started and the test suite runs
-// instead (the number of failed tests becomes the exit code); in original
-// mode the original WinMain runs.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"

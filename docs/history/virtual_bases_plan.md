@@ -1,6 +1,6 @@
 # Real C++ classes with virtual bases (stage 4, sweep 10)
 
-The design for the last part of `docs/virtual_classes_plan.md` (its section 2
+The design for the last part of `docs/history/virtual_classes_plan.md` (its section 2
 "Virtual bases", section 7 item 4): the 78 classes with a virtual base.
 Everything of that plan holds here too (placement new, `S3RE_ORIGINAL_VTABLE`,
 `noexcept(false)`, `ObjectBytes`, tests); this file adds what virtual bases

@@ -823,7 +823,7 @@ struct CGameDataFields : framework::CObject {
 // The world object. All fields are in layout::CGameDataFields (same size and
 // offsets); CGameData adds its methods, defined in game/world_methods.h
 // (include game/world.h to call them). A real C++ virtual class
-// (docs/virtual_classes_plan.md) whose bodies are in world/game_data_ctor.cpp
+// (docs/history/virtual_classes_plan.md) whose bodies are in world/game_data_ctor.cpp
 // and world/world_object.cpp. Tests, the emulator harness and copies of a
 // world use raw memory of its size, never a C++ object: building one clears
 // the whole world and the globals that belong to it.

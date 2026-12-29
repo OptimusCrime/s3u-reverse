@@ -93,9 +93,7 @@ void SetEventVerified(const framework::CEvent* event) {
 }  // namespace
 
 S3RE_FUNCTION(0x00430980, MessageQueue_Pop);
-// Push: no hook here; the command recorder's S3RE_FUNCTION on 0x4309c0
-// (tooling/replay/command_log.cpp) calls MessageQueue_Push outside original
-// mode.
+// Push (0x4309c0): with the command recorder around it, tooling/replay/command_log.cpp.
 
 // Purpose: takes the next dword out of a logic/network message queue (the
 // caller reads it through the returned address).

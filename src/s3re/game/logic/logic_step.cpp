@@ -1,9 +1,7 @@
 // CLogicThread::Step (0x0053db30): one iteration of the logic thread; vtable
 // slot 9, called repeatedly by DirectX::CGameThread::Main. thiscall, no
-// stack arguments, plain `ret` (EAX not used by the caller). Reimplemented
-// as CLogicThread_Step_Impl (wip/logic-r8); the hook that runs it is the
-// tooling wrapper in logic_thread.cpp (S3RE_FUNCTION: original code in
-// original mode, ours otherwise).
+// stack arguments, plain `ret` (EAX not used by the caller). Called by the
+// tooling's wrapper in logic_thread.cpp.
 //
 // What it does:
 //   1. g_logicStartState 250 (the first step after a game was built): wait

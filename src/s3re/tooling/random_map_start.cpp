@@ -1,4 +1,4 @@
-// Starting a random-map game without menus (`s3re_launcher --random-map
+// Starting a random-map game without menus (`--random-map
 // SIZE[,SYMMETRY[,FIELD0C]] [--goods G] [--computers N] [--race R]`,
 // S3RE_RANDOM_MAP), for whole-game checks of the random map generator
 // CGameData 0x5166d0 (CGameData::GenerateRandomMap) and for recording whole
@@ -39,10 +39,8 @@
 // 0x14) builds the player setup from a map file (0x4a67c0 reads its chunk 3,
 // which a random map doesn't have: players per party, and computers per
 // party = the same minus one human in party 0) and then calls NewGame with
-// that file (start goods argument 0). This hook on NewGame (S3RE_FUNCTION:
-// it then runs our GameSettings::NewGame, or the original in original mode),
-// only for that call site (return address 0x493a56 in the original Update;
-// with our Update, game::IsStartupMapNewGameCall) and only once:
+// that file (start goods argument 0). The tooling around NewGame,
+// only for that call (game::IsStartupMapNewGameCall) and only once:
 // - builds a random map file exactly like the dialog and passes it instead
 //   of the -map file;
 // - with --goods, passes the start goods like the dialog's goods combo;
@@ -52,9 +50,8 @@
 //   file's own map at most one per party of its team setup;
 // - with --race, passes the human player's race: NewGame gives every player
 //   race 0xFF (random, drawn by OnStart with CGameData::Random) when the
-//   map has no chunk 2; the hook of the player record's setter
-//   (Dirk::CPlayer::Set 0x49f120, game_settings_players.cpp, installed in
-//   original mode too) calls ApplyHumanRaceOverride, which only during this
+//   map has no chunk 2; the player record's setter
+//   (Dirk::CPlayer::Set 0x49f120, game_settings_players.cpp) calls ApplyHumanRaceOverride, which only during this
 //   NewGame call replaces race and race-given flag of the human player's
 //   record, as a chunk 2 race would.
 // Two more options act at that call, also on a plain -map game (no

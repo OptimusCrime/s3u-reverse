@@ -40,7 +40,7 @@ struct CAddress {
 static_assert(sizeof(CAddress) == sizeof(void*));
 
 // Lobby::CSocketAddress (0x24 bytes; vtable 0x65d380): a real C++ virtual
-// class (docs/virtual_classes_plan.md); its constructors are in
+// class (docs/history/virtual_classes_plan.md); its constructors are in
 // lobby_socket_address.cpp and lobby_address_parse.cpp. +0x04..+0x13 is a
 // sockaddr_in. The original's second base Lobby::CWinsockLoader (+0x04) is
 // empty: its constructor is called in ours. The original's destructor (not

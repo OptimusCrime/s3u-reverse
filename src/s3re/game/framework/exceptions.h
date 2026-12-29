@@ -2,7 +2,7 @@
 
 // The framework's exceptions (Win32\Classes.cpp and neighbours, the DirectX
 // wrappers): Win32::CException and the classes below it, real C++ classes
-// with a virtual base (docs/virtual_bases_plan.md). Slot 0 is the
+// with a virtual base (docs/history/virtual_bases_plan.md). Slot 0 is the
 // destructor, slot 1 Describe, the text of the error report. They are thrown
 // as pointers, built with `new`; only CStructuredException
 // (structured_exception.h) is thrown by value.

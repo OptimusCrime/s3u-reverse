@@ -10,7 +10,7 @@
 namespace s3re::game::net {
 
 // A request to send (or our announce that has not come back yet). A real
-// C++ virtual class (docs/virtual_classes_plan.md): its vtable 0x658570
+// C++ virtual class (docs/history/virtual_classes_plan.md): its vtable 0x658570
 // has one slot, the deleting destructor 0x49d790 (re/classes.json).
 struct CRequestType {
     CRequestType(std::uint8_t* packet, std::uint32_t value);  // 0x49d760

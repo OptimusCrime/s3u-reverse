@@ -11,7 +11,7 @@
 // 6, size 8, 0, building (high byte first), player, 0], the layout of
 // AI::SendDestroyBuilding 0x58e5c0, pushed on the logic thread's queue to the
 // network thread (+0x3c4) like the commands of the game's own UI. Runs after
-// the logic step, on the logic thread, in original mode too.
+// the logic step, on the logic thread.
 //
 // --finish-at <tick> (S3RE_FINISH_AT): at that game tick the game is
 // finished as the "yes" of the quit confirmation (menu 7, page 1) does:

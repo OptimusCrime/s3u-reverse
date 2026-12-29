@@ -13,7 +13,7 @@
 
 namespace s3re::game::lobby {
 
-// A real C++ virtual class (docs/virtual_classes_plan.md; vtable 0x65d3a4). The
+// A real C++ virtual class (docs/history/virtual_classes_plan.md; vtable 0x65d3a4). The
 // original's second base Lobby::CWinsockLoader (+0x04) is empty: its
 // constructor is called in ours. The lists and the address are built and
 // destroyed in place, where the original does.

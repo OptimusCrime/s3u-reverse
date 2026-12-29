@@ -3,7 +3,7 @@
   "configurePresets": [
     {
       "name": "x64",
-      "displayName": "Windows x64 (docs/64bit_plan.md)",
+      "displayName": "Windows x64 (docs/history/64bit_plan.md)",
       "generator": "Visual Studio 18 2026",
       "architecture": "x64",
       "binaryDir": "${sourceDir}/build/x64"

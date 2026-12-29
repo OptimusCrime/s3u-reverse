@@ -28,10 +28,10 @@ it.
 | `docs/reimplementation_notes.md` | decided special cases (casts the original's memory forces, x87 as `double`) |
 | `docs/tools/runtime_checks.md` | launcher options (`--fast`, `--seed`, `--load-save`, `--random-map`, `--skip-hooks`, ...), trace cache and its version rules, recording/replay, whole-game checks and evidence |
 | `docs/tools/game_lock.md` | the game lock, its queue, and worktrees (junction rules) |
-| `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `frontier.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |
+| `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |
 | `docs/recording_a_game.md` | the user's guide to recording a game |
-| `docs/source_layout_plan.md` | history and plan of the source tree layout |
-| `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking); stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
+| `docs/history/source_layout_plan.md` | history and plan of the source tree layout |
+| `docs/history/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking); stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
 | `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
 | `docs/game_folder.md` | every file of the original's folder: what it is, who reads it, whether we need it (2026-12-28) |
 | `docs/original_network_plan.md` | plan: network games with the original (Windows' DirectPlay packets): what the game uses, protocol, open questions, stages |
@@ -39,7 +39,7 @@ it.
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
 | `docs/cleanup_plan.md` | the last phase, after macOS (decided 2026-12-27): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
 | `docs/enhancements_plan.md` | the very last phase (user, 2026-12-28): widescreen, zoom, ideas of the History Edition and Settlers United; nothing of it is built yet |
-| `docs/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
+| `docs/history/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 
 ## Session routine
@@ -68,8 +68,7 @@ it.
   at any time, so anything only in the conversation will be lost.
 - **Parallel agents** work in git worktrees made by hand (`git worktree
   add`), never removed with `--force`; read `docs/tools/game_lock.md`
-  first (game lock, the `Settlers3Ultimate` junction). Only one agent at
-  a time runs the full emulator suite.
+  first (game lock, the `Settlers3Ultimate` junction).
 - **Background work (2026-12-11, after 14 shells were left running for
   up to 13 hours):** never poll in the background with `until`/`while`
   sleep loops; run the command itself with `run_in_background` and wait
@@ -187,7 +186,7 @@ C++ code.
   - `src/s3re/`: the game. `S3RE_FUNCTION(address, function)` says which function of ours stands for an address of S3.EXE
     (`registration.h`), `S3RE_METHOD` the same for a member function; calls name the function itself.
     Game code goes under `src/s3re/game/` (decided 2026-11-23, plan and
-    history in `docs/source_layout_plan.md`; the move was made by
+    history in `docs/history/source_layout_plan.md`; the move was made by
     `tools/move_sources.py`). The shared headers stay in `game/` itself
     (`world.h`, `layout.h`, `globals.h`, `global_access.h`, `tables.h`,
     `texts.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
@@ -229,8 +228,8 @@ C++ code.
   - `src/portable/`: the same functions answered by ourselves (`src/portable/system/`), for systems without
     Windows (`docs/portable_plan.md`, `tools/build_clang.py --portable`); a Windows header there is an error.
     Microsoft-only C functions go through `msvc6/system_c.h`, its compiler's words through `system/compiler.h`; wide
-    texts are `char16_t`, never `wchar_t`; a 64-bit build is `#if S3RE_64BIT()` (`src/common/word_size.h`), never
-    `_WIN64`; no `long` in records (`tools/portable_names.py`; `portable_abi.py`, also `--long` and `--extensions`).
+    texts are `char16_t`, never `wchar_t`; every build has 64 bits, `_WIN64` is
+    never asked for; no `long` in records (`tools/portable_names.py`; `portable_abi.py`, also `--long` and `--extensions`).
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
     (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).

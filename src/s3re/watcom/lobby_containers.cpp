@@ -82,7 +82,7 @@ std::uint32_t SocketAddressVector_CopyPart(VectorBase* self,
 namespace s3re::game {
 // Our replacements called here.
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);  // framework/framework_small.cpp
-void NoOp();  // ai/ai_constant_slots.cpp (naked)
+void NoOp();  // ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {

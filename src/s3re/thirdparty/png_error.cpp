@@ -23,7 +23,6 @@
 //   82 bytes. Real chunk names are letters, so a valid PNG never gets there.
 // png_set_error_fn (0x005a9fe0): (png_ptr, error_ptr, error_fn, warning_fn).
 
-#include "common/word_size.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"

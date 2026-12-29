@@ -27,7 +27,7 @@ namespace s3re::msvc6 {
 
 // Our replacements called here.
 void* Crt_OperatorNew(std::uint32_t size);                     // msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);                                             // msvc6/crt_heap.cpp (naked)
+std::uint32_t Crt_OperatorDelete(void* block);                                             // msvc6/crt_heap.cpp
 void* Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
 void Std_Xlen();                                               // msvc6/std_xthrow.cpp
 void Std_Xran();                                               // msvc6/std_xthrow.cpp

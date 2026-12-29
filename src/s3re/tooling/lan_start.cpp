@@ -2,12 +2,12 @@
 // two game instances on one machine into a DirectPlay TCP/IP LAN game, for
 // the multiplayer determinism check (tools/check_multiplayer.py).
 //
-// Tooling, not a reimplementation: runs in original mode too and only calls
+// Tooling, not a reimplementation: it only calls
 // the game's own handlers through their addresses (as lobby_start.cpp).
 //
 // --lan-host NAME / --lan-join NAME [--lan-address A] (S3RE_LAN_ROLE = host
 // | join, S3RE_LAN_NAME, S3RE_LAN_ADDRESS, default 127.0.0.1), from the menu
-// thread's per-frame Update (hook in savegame_start.cpp), each step after
+// thread's per-frame Update (savegame_start.cpp), each step after
 // kSettleFrames idle frames:
 //   0. a video (menu state 10) is skipped (OnVideoFinished 0x497c40);
 //   1. main menu (state 0): Click on the LAN button (CMainMenu +0x440, its

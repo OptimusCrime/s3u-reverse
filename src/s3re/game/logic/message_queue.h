@@ -1,9 +1,8 @@
 #pragma once
 
 // MessageQueue::Pop (0x00430980) and Push (0x004309c0), implemented in
-// message_queue.cpp. Push is installed by the command recorder's hook
-// (tooling/replay/command_log.cpp, S3RE_FUNCTION), which calls ours
-// outside original mode.
+// message_queue.cpp. The command recorder goes around Push
+// (tooling/replay/command_log.cpp).
 
 #include "game/logic/logic_thread_layout.h"
 

@@ -7,8 +7,7 @@ about the game itself, `src/s3re` without `host/`, `test/` and `tooling/`.
 
 **Measured by `python tools/windows_names.py`** (`--groups`, `--imports`, `--files [folder]`;
 `--check` is part of `inventory.py check`: only the files in its list `LEFT` may still use them).
-`python tools/windows_code.py` counts the headers and the calls (the progress page). Test code and the 32-bit
-halves (`#if !S3RE_64BIT()`) don't count: they are compared with a Windows program.
+`python tools/windows_code.py` counts the headers and the calls (the progress page).
 
 **State: level 1 (batches 1 to 5) is done.** `game/`, `watcom/`, `thirdparty/` (but the crash report) and `msvc6/`
 (but `host_crt_*.cpp`, `system_c.cpp`) name nothing of Windows. Next: level 2.
@@ -49,14 +48,10 @@ too, and its macros would replace them. For the same reason our own classes have
   the real headers, in 32 and in 64 bits. The portable program doesn't have that file.
 - **Plain types:** `std::uint32_t` for `DWORD`, `std::int32_t` for `LONG`, and so on.
 - **Exceptions:** standard C++, no `<excpt.h>`.
-- **Test code** may use Windows: `*_tests.cpp` and test kits include `<windows.h>` themselves, a source file with
-  a test section does so under `#if S3RE_WITH_TESTS`. The direct builds, which have no tests, prove
-  that the rest doesn't need it.
 
 **Functions (level 2, done 2026-12-25).** The same headers declare every function the game takes from the
 system, named after what it does (`Milliseconds`, `NewSignal`, `DrawTextInside`), with the parameters the original
-passes. `system/*.cpp` defines each with one line, a call through the original's import table (`game/globals.h`):
-in the injected build the emulator and the tests see the same call as the original's, in the direct builds the table
+passes. `system/*.cpp` defines each with one line, a call through a table like the original's import table (`game/globals.h`), which
 holds Windows' functions (`host/game_imports.cpp`). `system/c_library.*` and `system/languages.*` are what our C runtime
 needs beyond that. No interface classes, no function tables.
 
@@ -66,18 +61,12 @@ defines the functions of `src/s3re/system/<subject>.h` with the C++ library and 
 other stand-ins for Windows' headers and `windows_*.cpp` are gone, and nothing in that program has a Windows name.
 The Windows program (`x64-release`) stays as it is, to compare with.
 
-Where a value is only arithmetic (`Intersect`), the direct builds compute it; the injected build
-calls the original's import, because the emulator compares the calls. `SystemGeometry_MatchesWindows`
-compares the two.
-
 ## What stays by nature
 
-- `test/`, `tooling/`, `*_tests.cpp`, `src/launcher`, the DLL's own files (`dllmain`, `hooks`, logs): they exist to
-  compare with a Windows program.
-- `host/`: Windows' side of the direct build and our stand-ins for DirectX. `display.cpp`, `sound_mixer.cpp` and
+- `tooling/` and the start of the Windows program (`windows_start.cpp`, logs).
+- `host/`: Windows' side of the Windows program and our stand-ins for DirectX. `display.cpp`, `sound_mixer.cpp` and
   `direct_play.cpp` are in the portable program too: their Windows types go last (batch 9).
 - The original's crash report (`thirdparty/exception_report.cpp`): left out of the portable program.
-- The 32-bit halves of `msvc6/` (exception frames): the emulator and the tests compare them with S3.EXE's.
 
 ## Batches, level 1 (headers and types)
 

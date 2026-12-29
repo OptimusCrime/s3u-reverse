@@ -33,7 +33,7 @@ checks the arguments; the address in it goes away with the injected build),
 and generated files (compiler stubs, class data), listed apart.
 
 Virtual classes (user decision 2026-12-21: a separate figure, a sub-goal of
-stage 4; it doesn't change the percentage above; docs/virtual_classes_plan.md
+stage 4; it doesn't change the percentage above; docs/history/virtual_classes_plan.md
 section 7). Each class of re/classes.json with a vtable is one of:
 
   real       its vtable is made by the compiler: the class's S3RE_VTABLE

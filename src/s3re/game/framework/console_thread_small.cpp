@@ -279,8 +279,6 @@ std::uint32_t CConsoleThread::SetGameState(std::uint32_t state,
 std::uint32_t CConsoleThread_OnThreadMessage(framework::QueueOverrideThis<CConsoleThread>* target,
                                              std::uint32_t message, std::uintptr_t wParam,
                                              std::uintptr_t lParam) {
-    [[maybe_unused]] constexpr std::uintptr_t kCountStartupStep = 0x00405d90;  // ours, through its hook
-    [[maybe_unused]] constexpr std::uintptr_t kSetGameState = 0x00405de0;      // ours, through its hook
     CConsoleThread* const thread = framework::ObjectFromQueue(target);
     if (message == kMessageStartupStep) {
         return thread->CountStartupStep(static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address

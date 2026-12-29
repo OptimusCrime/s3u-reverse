@@ -77,10 +77,6 @@ const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
                                      std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
-// Our replacement called here. Its registration is
-// the --lobby tooling hook (tooling/lobby_start.cpp, S3RE_FUNCTION): the
-// injected build still calls the address and so the tooling; the direct
-// build calls the replacement itself.
 namespace s3re::game::config_registry {
 void GameConfig_ReadSettings(GameConfig* self);  // framework/console_config_read_settings.cpp
 }  // namespace s3re::game::config_registry

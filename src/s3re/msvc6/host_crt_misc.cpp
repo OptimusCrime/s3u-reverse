@@ -1,4 +1,4 @@
-// Host versions (S3RE_HOST_CRT, docs/standalone_plan.md "The host's C
+// Host versions (S3RE_HOST_CRT, docs/history/standalone_plan.md "The host's C
 // runtime") of the MSVC 6.0 C runtime's fatal-error paths.
 //
 //   0x0061f061 _purecall(): _amsg_exit(25): the runtime error R6025 ("pure

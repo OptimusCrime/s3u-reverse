@@ -1,4 +1,4 @@
-// Host versions (S3RE_HOST_CRT, docs/standalone_plan.md "The host's C
+// Host versions (S3RE_HOST_CRT, docs/history/standalone_plan.md "The host's C
 // runtime") of the MSVC 6.0 C runtime's heap, on today's C runtime heap.
 // The blocks never meet the original heap in the host: everything that
 // allocates or frees through these entry points (our verified operator
@@ -27,7 +27,6 @@
 // and the 8- vs 16-byte rounding are the library's own (the original's
 // small-block heap for blocks up to 1016 bytes is not reproduced).
 
-#include "common/word_size.h"
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "host/guard_heap.h"

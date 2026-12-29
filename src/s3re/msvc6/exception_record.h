@@ -4,8 +4,6 @@
 // exceptions"): the registers of a CONTEXT are numbers, also those that hold
 // an address. The helper does one conversion and nothing else; tools/idiomatic.py counts their calls as "documented exception".
 
-#include "common/word_size.h"
-
 #include <cstdint>
 
 namespace s3re::msvc6 {

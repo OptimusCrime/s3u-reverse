@@ -3,8 +3,6 @@
 // The system's exceptions (access violation, division by zero, ...): their
 // record, the processor's state at that moment, and their numbers.
 
-#include "common/word_size.h"
-
 #include <cstddef>
 #include <cstdint>
 

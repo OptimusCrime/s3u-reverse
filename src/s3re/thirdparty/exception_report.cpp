@@ -28,7 +28,6 @@
 //
 // The Windows functions are called through S3.EXE's import slots.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"

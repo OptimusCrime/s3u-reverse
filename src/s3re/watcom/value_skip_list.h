@@ -1,7 +1,7 @@
 #pragma once
 
 // Watcom's skip-list dictionaries and their iterators as C++ classes
-// (docs/virtual_containers_plan.md), with the library's names and bases
+// (docs/history/virtual_containers_plan.md), with the library's names and bases
 // (RTTI, re/classes.json):
 //
 //   WCExcept <- WCSkipNonTempBase        the list itself, for any key and value

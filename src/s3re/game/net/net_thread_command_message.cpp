@@ -112,8 +112,7 @@ net::CRequestType* NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
 
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);
 
-// The hook (S3RE_FUNCTION, for --net-fixed-delay) is registered in
-// tooling/net_schedule.cpp.
+// (With --net-fixed-delay the tooling goes around it: tooling/net_schedule.cpp.)
 
 // Purpose: Probably takes a message of the local player, stamps it with the
 // player's slot and a sequence number and queues it for sending (or sends

@@ -44,7 +44,6 @@
 //   that value with its low byte replaced by the flag byte (0).
 
 #include "game/net/lobby_message_classes.h"
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/sound/sound_layout.h"

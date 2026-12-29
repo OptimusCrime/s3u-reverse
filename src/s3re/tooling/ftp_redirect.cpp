@@ -90,13 +90,6 @@ std::string Redirected(const char* path, std::string* relative) {
     if (path == nullptr || g_dir.empty()) {
         return {};
     }
-    constexpr std::size_t kDriveLength = 3, kDumpExtensionLength = 4;
-    const std::size_t length = std::strlen(path);
-    if (length > kDriveLength + kDumpExtensionLength && _strnicmp(path, "d:\\", kDriveLength) == 0 &&
-        _stricmp(path + length - kDumpExtensionLength, ".dmp") == 0 && std::strchr(path + kDriveLength, '\\') == nullptr) {
-        *relative = path + kDriveLength;
-        return RedirectedDump(*relative);
-    }
     const std::string game = GameFolder();
     if (game.empty() || !StartsWithNoCase(path, game)) {
         return {};
@@ -113,12 +106,6 @@ std::string Redirected(const char* path, std::string* relative) {
 }
 
 }  // namespace
-
-// Without S3.EXE's code (host mode, the direct build) the C runtime's fopen is
-// the system's and does not come through the import table.
-bool RedirectsDumps() { return g_realCreateFile != nullptr && !host::Active(); }
-
-std::string RedirectedDump(const std::string& name) { return g_dir + "\\" + name; }
 
 namespace {
 

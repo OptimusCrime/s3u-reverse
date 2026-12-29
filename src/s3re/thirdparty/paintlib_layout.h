@@ -12,7 +12,7 @@ namespace s3re::thirdparty {
 struct CDataSource;
 
 // CBmp (vtable 0x65c124) and CAnyBmp (0x65c0dc): real C++ virtual classes
-// (msvc6/virtual_class.h, docs/virtual_classes_plan.md), slots in the order
+// (msvc6/virtual_class.h, docs/history/virtual_classes_plan.md), slots in the order
 // of re/classes.json: 0 the deleting destructor, 1 Create, 2 GetMemUsed,
 // 3 GetBytesPerLine, 4 InternalCreate, 5 FreeMembers, 6 InitLineArray
 // (2-6 pure in CBmp: _purecall 0x61f061 in the original's vtable). Bodies:
@@ -118,7 +118,7 @@ static_assert(sizeof(void*) != 4 || offsetof(CTextException, code) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CTextException, text) == 0x08);
 
 // CDataSource (vtable 0x65c608) and CFileSource (0x65c1a4): real C++
-// virtual classes (msvc6/virtual_class.h, docs/virtual_classes_plan.md),
+// virtual classes (msvc6/virtual_class.h, docs/history/virtual_classes_plan.md),
 // slots in the order of re/classes.json: 0 the deleting destructor, 1
 // Attach, 2 Close, 3 Open (CFileSource). Bodies: paintlib.cpp and
 // paintlib2.cpp, whose hooked functions (CDataSource_Construct, ...) call

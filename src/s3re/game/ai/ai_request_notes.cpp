@@ -208,8 +208,7 @@ BlackBoardNote::BlackBoardNote() {}
 // Purpose: The base notes' destructor (only the vtable).
 BlackBoardNote::~BlackBoardNote() noexcept(false) {}
 
-// The slots (the injected build calls the shared originals' replacements,
-// ai_small_helpers.cpp).
+// The slots.
 void BlackBoardNote::DeleteThis() { delete this; }
 void BlackBoardNote::Unknown2(std::uint32_t /*value*/) {}
 void BlackBoardNote::Unknown3(std::uint32_t /*value*/) {}

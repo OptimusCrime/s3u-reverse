@@ -1,6 +1,6 @@
 # Real C++ virtual classes (stage 4, sweeps 9 and 10)
 
-User decision 2026-12-21 (`docs/standalone_plan.md`, "virtual classes"):
+User decision 2026-12-21 (`docs/history/standalone_plan.md`, "virtual classes"):
 option (a), our constructors become real C++ constructors and the
 compiler makes the vtables, in the original's slot order. The
 `self->vtable = vtables::kX` stores and the `Virtual()` views go away
@@ -155,12 +155,12 @@ game, 203 Watcom, 16 CRT, 3 STL; 29 game roots):
 - **Virtual bases** (sweep 10; 78 of 472 classes: 40 under CScreenElement,
   22 exceptions with CTrace, 9 threads/applications, 3 surfaces, 7
   iostreams): design, pilot and batches vb1-vb13 are in
-  `docs/virtual_bases_plan.md`. Until its batch comes, such a class's
+  `docs/history/virtual_bases_plan.md`. Until its batch comes, such a class's
   constructors stay free functions with `StoreVtableWord`.
 - **Watcom containers** (203 classes, mostly template instances): the
   lists and their iterators are real C++ class templates since
   2026-12-22; vectors and skip lists are next, split and rules in
-  `docs/virtual_containers_plan.md`.
+  `docs/history/virtual_containers_plan.md`.
 - **CRT/STL classes** (exception, type_info, ios/streambuf): leave them as
   they are (they are the runtime's; `platform` or already modelled in
   msvc6/).
@@ -357,7 +357,7 @@ Order:
    parallel agents.
 3. **Watcom container templates** (by template base), about 5 batches.
 4. **Virtual bases** (sweep 10), batches vb1-vb13 of
-   `docs/virtual_bases_plan.md`. vb2 (iostreams) must prove the technique
+   `docs/history/virtual_bases_plan.md`. vb2 (iostreams) must prove the technique
    in the real direct build before the UI batches start.
 
 **Counting: decided 2026-12-21 (user): a separate figure, a sub-goal of stage 4, which doesn't change the "ordinary C++" percentage; rule in `tools/idiomatic.py` (`--virtual`), shown on the "Ordinary C++" tab of `docs/progress.html`.** The proposal was: Recommended: a

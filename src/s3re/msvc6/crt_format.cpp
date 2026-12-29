@@ -6,18 +6,16 @@
 //   _output (0x624cb0); then the terminator: stored if the count is still
 //   >= 0 after --_cnt, otherwise through _flsbuf (0x624b98).
 // sprintf  (0x0061f27e): (buffer, format, ...): the same with the caller's
-//   arguments. Ours is a naked thunk that passes their address to vsprintf
-//   (any number of arguments; S3RE_HOOK_NAKED, not counted).
+//   arguments.
 // sscanf   (0x00621a4c): (text, format, ...) -> fields assigned: a FILE with
 //   _ptr = _base = text, _cnt = strlen(text) (0x622c50), _flag = _IOREAD |
-//   _IOSTRG | _IOMYBUF, to _input (0x629011). Naked thunk as well.
+//   _IOSTRG | _IOMYBUF, to _input (0x629011).
 //
 // The format engines themselves (_output with the float conversions,
 // _input) stay the original's (re/crt_dependencies.md); the FILE's other
 // fields are never read for string streams and are left uninitialized as
 // in the original.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "registration.h"
 #include "msvc6/argument_list.h"

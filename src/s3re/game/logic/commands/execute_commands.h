@@ -10,8 +10,7 @@
 //   execute_commands_net.cpp    DestroyBuilding (0x06, with its message), the
 //                               multiplayer/UI commands 0xf2, 0xf4, 0xf7..0xff and
 //                               the network messages 3, 4, 5, 6, 8, 0x22
-// The original is one function; it is hooked as one unit (S3RE_HOOK in
-// execute_commands.cpp). Analysis and the list of commands:
+// The original is one function. Analysis and the list of commands:
 // re/execute_commands.md.
 
 #include "game/call.h"

@@ -31,7 +31,6 @@
 //              b, n, __mbcodepage) - 2 (CSTR_LESS_THAN .. CSTR_GREATER_THAN
 //              to -1 .. 1), or 0x7fffffff (_NLSCMPERROR) when it fails.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"

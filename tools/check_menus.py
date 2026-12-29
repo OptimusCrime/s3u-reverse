@@ -43,7 +43,7 @@ before and after (they must not change).
 On PASS, the ours run's s3re.log (its "calls" lines) is copied to
 build/coverage-logs/menu-<script>.log (source name menu:<script>); this
 script does not write re/whole_game_calls.csv. Exit code 0 = every script
-passed. Logs: build/x86/bin/<build>/menu-check/<script>-<mode>.log/.tsv.
+passed. Logs: <our program's folder>/menu-check/<script>-<mode>.log/.tsv.
 
 --portable [PROGRAM]: ours is the portable program (docs/portable_plan.md), started by
 tools/portable_launcher.py; its logs are in menu-check/ next to it. --kept-original DIR

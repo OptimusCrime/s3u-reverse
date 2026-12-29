@@ -21,7 +21,7 @@ struct DirectPlayName;
 // DirectX::CConnectionShortcut (0x40 bytes, vtable 0x65ccb0): one DirectPlay
 // connection (service provider) as EnumConnections reports it, with a copy
 // of its connection data (the DirectPlay address to InitializeConnection
-// with). A real C++ virtual class (docs/virtual_classes_plan.md).
+// with). A real C++ virtual class (docs/history/virtual_classes_plan.md).
 struct CConnectionShortcut {
     CConnectionShortcut();                                  // 0x5ba300
     CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,

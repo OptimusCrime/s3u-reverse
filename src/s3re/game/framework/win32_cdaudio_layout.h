@@ -1,7 +1,7 @@
 #pragma once
 
 // Win32::CCDAudio: the CD music player, a real C++ virtual class
-// (docs/virtual_classes_plan.md).
+// (docs/history/virtual_classes_plan.md).
 
 #include "msvc6/virtual_class.h"
 

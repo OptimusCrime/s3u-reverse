@@ -3,8 +3,7 @@
 // original) with commands give the same game (re/commands_lockstep.md,
 // "Command steps in network games").
 //
-// Tooling, also in original mode. Without the option both hooks just run
-// our function (or the original in original mode).
+// Tooling. Without the option both functions just run.
 //
 // How the game schedules a command: the issuing instance's net thread
 // turns the logic's 0x21 message into a request (CNetThread::OnLogicRequest

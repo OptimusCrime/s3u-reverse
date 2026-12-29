@@ -32,7 +32,6 @@
 // Calls go through the S3.EXE addresses (our replacements behind the hooks;
 // the tests stub some of them).
 
-#include "common/word_size.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "thirdparty/png_calls.h"

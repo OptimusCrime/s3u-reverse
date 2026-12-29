@@ -9,7 +9,6 @@
 // - S3RE_GAME_HEAP_OPERATORS inside the class: `new X` / `delete x` use the game's operator new/delete.
 // - Destructors are noexcept(false): the original (MSVC 6) lets an exception through a destructor.
 
-#include "common/word_size.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -24,7 +23,7 @@ namespace s3re::msvc6 {
 // functions where the original does (a frame's locals whose unwinding is
 // mirrored by hand), and for tests that fill it with random bytes, copy it
 // or compare it as plain data (a T there would run T's constructor and
-// destructor itself; docs/virtual_classes_plan.md, "Tests and
+// destructor itself; docs/history/virtual_classes_plan.md, "Tests and
 // devirtualization").
 // The bytes are 4-aligned as the original's; in 64 bits more when T needs it
 // (CStructuredException holds a CONTEXT, which is copied in 16-byte steps).

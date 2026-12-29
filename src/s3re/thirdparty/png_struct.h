@@ -10,8 +10,6 @@
 // build with the write-flush, user-transform, dither and gamma fields).
 // Everything is plain C (cdecl).
 
-#include "common/word_size.h"
-
 #include <cstddef>
 #include <cstdint>
 #include <csetjmp>

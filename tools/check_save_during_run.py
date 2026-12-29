@@ -18,7 +18,7 @@ Usage: python tools/check_save_during_run.py [--from SAVE | --random-map SIZE,SY
    slots' captions (ReadSaveSlotInfo), the multiplayer save "Multi\\temp.mps"
    committed to "Multi\\<GUID>.mps" (CommitMultiplayerSave), a second one
    discarded (DiscardMultiplayerTempSave). The files go to
-   build/x86/bin/<build>/save-during-run/<run>/ (g_gameFolder redirected for
+   <our program's folder>/save-during-run/<run>/ (g_gameFolder redirected for
    the calls), never to the game's Save folder.
 2. The traces must be identical, the "save-at:" results equal (the slot
    captions' dates are the save time and left out), and the saved files

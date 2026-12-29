@@ -26,7 +26,6 @@
 // Menus::CDrawThread::vf24 (0x00495fa0; the result handler of menu state 8,
 //   re/ui_classes.md): mov al, 1; ret 14h: the event by value, handled.
 
-#include "common/word_size.h"
 #include "game/class_types.h"
 #include "game/ui/ui_message.h"
 #include "registration.h"

@@ -7,12 +7,7 @@ ships, towers being captured, shooting soldiers, the late building types.
 
 ## Before you start
 
-Build once (from the repository root, see the README):
-
-```
-cmake --preset x86
-cmake --build --preset debug
-```
+The original is started by the launcher kept in `evidence/programs` (`tools/evidence.py`): nothing to build.
 
 Close other games and make sure no other check is running
 (`python tools/game_lock.py status` should say "not locked"; the script
@@ -63,7 +58,7 @@ building material and goods you and the computers start with.
 The same game can be started by hand:
 
 ```
-build\x86\bin\Debug\s3re_launcher.exe --original --random-map 768,0 --goods high ^
+evidence\programs\s3re_launcher.exe --original --random-map 768,0 --goods high ^
     --computers 2 --seed 1234 --trace-determinism ^
     --record-commands recordings\fullgame.s3rec
 ```

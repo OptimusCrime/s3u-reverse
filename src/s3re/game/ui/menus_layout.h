@@ -72,7 +72,7 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     framework::CWaitableBag waits;  // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
     s3re::game::CMessageBox* message_box;  // +0x130 the one being shown (ShowMessageBox)
     std::uint8_t unk134;         // +0x134 1 while a message box is shown; 0 when vf13 is about to start the
-                                 //        startup map (checked by our hook)
+                                 //        startup map (checked by us)
     std::uint8_t unk135[0x13c - 0x135];
     std::int32_t modal_depth;    // +0x13c RunModalDialog's nesting
     std::uint8_t exiting;        // +0x140 ExitMenus posted its message

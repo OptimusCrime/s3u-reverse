@@ -12,7 +12,6 @@
 //              (msvc6/game_heap.h, GameOperatorDelete). A C++ function
 //              can't keep EAX, so this one is a naked thunk
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"
@@ -27,7 +26,7 @@ namespace s3re::msvc6 {
 // Our replacement called here (msvc6/host_crt_heap.cpp,
 // the host's _nh_malloc).
 void* HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode);
-// The host's free (msvc6/host_crt_heap.cpp, a naked function).
+// The host's free (msvc6/host_crt_heap.cpp).
 void HostCrt_Free(void* block);
 
 namespace {

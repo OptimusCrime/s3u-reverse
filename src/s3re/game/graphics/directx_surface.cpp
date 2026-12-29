@@ -58,7 +58,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void JmpThunk_54be60();                                             // msvc6/thunks_adjustor.cpp, naked
+void JmpThunk_54be60();                                             // msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

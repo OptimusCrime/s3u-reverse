@@ -19,7 +19,6 @@
 //   both in the per-thread data (+0x68), read and written through two
 //   _getptd calls as in the original.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"

@@ -4,7 +4,7 @@
 // S3.EXE has no relocations; tools/data_pointers.py finds the words of its
 // .rdata and .data that hold pointers (from the compiler's structures,
 // re/functions.csv, re/globals.csv and the strings) and lists them in
-// host/data_pointers.cpp. In the direct build our variables and tables are
+// host/data_pointers.cpp. Our variables and tables are
 // filled from S3.EXE's (host/our_data.cpp); once the host knows our
 // functions, each listed word in them is rewritten:
 //   - the address of a variable, table or text of ours: where that is;
@@ -15,7 +15,6 @@
 //     (map lists, error names, day names), which gets storage of its own.
 
 #include "host/data_relocation.h"
-#include "common/word_size.h"
 #include "host/host_mode.h"
 
 #include "game/global_access.h"
@@ -32,9 +31,6 @@ namespace {
 constexpr std::uintptr_t kCodeBegin = 0x00401000;
 constexpr std::uintptr_t kCodeEnd = 0x00655000;  // raw-ok: end of .text
 constexpr std::uintptr_t kDataEnd = 0x007eaac8;  // raw-ok: end of .data
-// dinput.lib's mouse format: seven object formats and the data format.
-[[maybe_unused]] constexpr std::uintptr_t kMouseFormatBegin = 0x0062eef0;  // raw-ok
-[[maybe_unused]] constexpr std::uintptr_t kMouseFormatEnd = 0x0062ef78;    // raw-ok
 constexpr std::uintptr_t kPreferredBase = 0x00400000;  // raw-ok: S3.EXE's image base
 
 bool InCode(std::uintptr_t address) {

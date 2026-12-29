@@ -9,7 +9,6 @@
 // host/code_targets.cpp uses for the function pointers in the game's tables; the linker leaves out every one
 // that nothing uses. For a function our tooling wraps (tooling/wrapped.h) it names the wrapper.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 

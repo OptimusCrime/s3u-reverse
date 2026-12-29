@@ -1,6 +1,5 @@
 #pragma once
 
-#include "common/word_size.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 

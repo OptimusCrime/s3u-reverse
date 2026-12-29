@@ -16,7 +16,6 @@
 // writes to it, as in the 32-bit programs.
 
 #include "host/registry_view.h"
-#include "common/word_size.h"
 
 #include <windows.h>
 

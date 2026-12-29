@@ -1,12 +1,7 @@
 #pragma once
 
-// Our replacements that other replacements call.
-//
-// When an original function calls another original function that we have
-// already replaced, our version of the caller calls our version of the
-// callee directly (in the game the call would land in it anyway, through the
-// hook). Declarations only; each is defined, documented and tested in the
-// file named next to it.
+// Functions of the game that several files call. Declarations only; each is defined and documented in the file
+// named next to it.
 
 #include "game/world.h"
 

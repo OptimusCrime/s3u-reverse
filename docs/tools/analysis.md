@@ -1,4 +1,4 @@
-# Static analysis: disassembly, inventory, frontier, RTTI, source files
+# Static analysis: disassembly, inventory, RTTI, source files
 
 Moved out of `CLAUDE.md` on 2026-11-24.
 
@@ -11,23 +11,10 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   (whole functions), `leaves` (small call-free functions not yet verified:
   the next candidates), `eax-use ADDR` (do callers use the return value?),
   `xrefs REGEX` (which functions read/write a field), `callers ADDR`.
-- **Picking the next functions:** `python tools/frontier.py` lists READY
-  functions (not verified, every direct callee verified/CRT/DebugLog),
-  ranked by how many others they unblock, then NEAR (one callee missing)
-  and BLOCKERS. Default range `0x4c0000..0x560000` (simulation and logic
-  thread); `--range 401000 61e4ef` for all game code. It hides the ~2,000
-  static-initializer stubs (`mov ecx, global; call ctor; ret`) and lists
-  identified library functions (stl/mfc/watcom/compiler) separately;
-  `--library-done` counts those as done (they are not verified). Batches
-  pick from READY, preferring simulation functions with callers.
 - **False starts** (session 58): `re/false_starts.tsv` lists starts in
   the function lists that are code inside another function (catch
   continuations, epilogues with jump tables, obfuscated junk, e.g.
-  `CLogicThread::ExecuteCommands_tail` 0x53b839). `frontier.py` never
-  lists them and counts them as done when something jumps there. They
-  stay in `re/*_functions.tsv` on purpose: those lists feed the
-  emulator's coverage analysis and fingerprints (`changed.py`), so a
-  change there would invalidate every recorded pass.
+  `CLogicThread::ExecuteCommands_tail` 0x53b839). They stay in `re/*_functions.tsv`.
 - **Trivial functions count as done, proven by their bytes** (user
   decision 2026-11-09). Some bodies are too short for a Detours hook and
   have nothing to reimplement. `python tools/trivial.py list|apply|check`
@@ -70,7 +57,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   to re/globals.csv (types: char/integer arrays are pointer-free),
   re/functions.csv (new function starts) or re/classes.json. Check a
   change with a host run of the direct build (S3.EXE's addresses are
-  inaccessible there: a missed pointer faults; docs/standalone_plan.md,
+  inaccessible there: a missed pointer faults; docs/history/standalone_plan.md,
   step 6).
 
 ## Function inventory
@@ -148,7 +135,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   (`0x4c85a0`–`0x509980`, between DrawBuilding.cpp and GameDataSave.cpp)
   is in unnamed files. The German strings are Latin-1.
 - Our source tree follows subsystems, not these files (decided
-  2026-11-23, `docs/source_layout_plan.md`); the original file of each
+  2026-11-23, `docs/history/source_layout_plan.md`); the original file of each
   function is the `source_file` column of `re/functions.csv`.
 
 ## Class structure (RTTI)

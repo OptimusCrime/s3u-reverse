@@ -36,7 +36,6 @@
 // EAX of Draw and FileData is not used by the callers; Load's AL neither
 // (CreditsView::Init).
 
-#include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/layout.h"

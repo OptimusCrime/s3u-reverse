@@ -7,7 +7,7 @@
 //
 // CScreenGroup and CControl derive virtually from CScreenElement (RTTI): real
 // C++ classes with a virtual base (msvc6/virtual_base.h,
-// docs/virtual_bases_plan.md). An object starts with its own vtable and a
+// docs/history/virtual_bases_plan.md). An object starts with its own vtable and a
 // vbtable pointer; the CScreenElement part sits at the end of the complete
 // object, behind a displacement correction (vtordisp, 4 bytes). The offsets
 // "this-0x.." below count from the CScreenElement part, which the overrides
@@ -34,7 +34,7 @@ struct CStaticText;
 namespace s3re::game::ui {
 
 // CScreenElement (vtable 0x655a68, 32 slots), 0x20 bytes: a real C++ virtual
-// class (docs/virtual_bases_plan.md, vb8). Handlers return AL = handled, all
+// class (docs/history/virtual_bases_plan.md, vb8). Handlers return AL = handled, all
 // of them EAX. The virtual functions with a function of ours are defined by the
 // generated methods; a direct call of this class's version is
 // element->CScreenElement::Invalidate().

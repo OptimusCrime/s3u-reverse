@@ -2,10 +2,10 @@
 
 // Determinism trace.
 //
-// Enabled with `s3re_launcher --trace-determinism` (environment variable
+// Enabled with `--trace-determinism` (environment variable
 // S3RE_TRACE=determinism). After every simulation step it records the game
 // tick and the RNG state, and every kHashInterval ticks it records hashes of
-// world memory regions, in determinism-<date>-<time>.tsv next to s3re.dll.
+// world memory regions, in determinism-<date>-<time>.tsv next to the program.
 // Compare two traces with `python tools/compare_traces.py a.tsv b.tsv`.
 
 namespace s3re::trace {

@@ -1,4 +1,4 @@
-// Host versions (S3RE_HOST_CRT, docs/standalone_plan.md "The host's C
+// Host versions (S3RE_HOST_CRT, docs/history/standalone_plan.md "The host's C
 // runtime") of the MSVC 6.0 C runtime's time functions.
 //
 //   0x0061f6a7 time(timer): the current time as seconds since 1970 (UTC);

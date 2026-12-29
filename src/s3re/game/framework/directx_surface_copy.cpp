@@ -78,7 +78,6 @@
 //   the earlier; the x87 compare is false for NaN). EAX = the chosen
 //   routine's address (BltFast if none, which can't happen).
 
-#include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "game/globals.h"
 #include "game/texts.h"

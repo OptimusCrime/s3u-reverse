@@ -13,7 +13,6 @@
 
 #include "crash_log.h"
 
-#include "common/word_size.h"
 #include "log.h"
 
 #include <windows.h>

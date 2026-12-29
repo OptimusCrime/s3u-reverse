@@ -1,4 +1,4 @@
-// Host versions (S3RE_HOST_CRT, docs/standalone_plan.md "The host's C
+// Host versions (S3RE_HOST_CRT, docs/history/standalone_plan.md "The host's C
 // runtime") of the MSVC 6.0 C runtime's thread support: the per-thread
 // data block (our verified rand, _set_se_translator, the game settings and
 // the time functions read its fields), thread start, std::_Lockit.

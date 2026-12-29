@@ -51,7 +51,6 @@
 //   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
 //   an empty text: 0.
 
-#include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "msvc6/address_number.h"
 #include "game/ui/controls_layout.h"

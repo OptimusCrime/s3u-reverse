@@ -104,11 +104,11 @@ Where the project stands and what comes next (updated 2026-12-28).
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 7 | An image host: no original code runs | done | s3re.exe holds S3.EXE's data at its original addresses, read from the user's own copy, and jumps to our functions wherever the original's code was; our own C runtime startup (plan: docs/standalone_plan.md). |
+| 7 | An image host: no original code runs | done | s3re.exe holds S3.EXE's data at its original addresses, read from the user's own copy, and jumps to our functions wherever the original's code was; our own C runtime startup (plan: docs/history/standalone_plan.md). |
 | 8 | Game data from the user's own copy | done | A one-time import step checks the user's S3.EXE and writes the data our code needs into a separate file (s3re_image.dat, no original code in it); later starts read only that file. |
 | 9 | Our own classes and calls | done | Direct calls instead of original addresses, our own vtables and globals, the compiler stubs as ordinary C++: with S3.EXE's memory made inaccessible, replays, savegames, random maps and menus are identical to the original (December 2026). |
-| 10 | Ordinary C++ | **in progress** | Typed fields, calls and real C++ classes instead of casts and numbers (docs/virtual_classes_plan.md). Nearly finished: the last functions are handled along with the 64-bit work. |
-| 11 | 64-bit build | **in progress** | The standalone executable as a 64-bit program, checked against the original with the same whole-game checks (docs/64bit_plan.md). It simulates and looks like the original; multiplayer runs on our own network layer, because 64-bit Windows has no DirectPlay (docs/network_layer.md). |
+| 10 | Ordinary C++ | **in progress** | Typed fields, calls and real C++ classes instead of casts and numbers (docs/history/virtual_classes_plan.md). Nearly finished: the last functions are handled along with the 64-bit work. |
+| 11 | 64-bit build | **in progress** | The standalone executable as a 64-bit program, checked against the original with the same whole-game checks (docs/history/64bit_plan.md). It simulates and looks like the original; multiplayer runs on our own network layer, because 64-bit Windows has no DirectPlay (docs/network_layer.md). |
 
 **Phase 2: other platforms**
 

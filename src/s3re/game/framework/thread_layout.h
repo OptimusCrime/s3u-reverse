@@ -6,7 +6,6 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
-#include "common/word_size.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "watcom/value_slist.h"

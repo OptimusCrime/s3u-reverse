@@ -8,7 +8,6 @@
 // asserted only where they are known (from operator new sizes or RTTI
 // evidence); the other structs end after the last known field.
 //
-// The DLL is 32-bit like S3.EXE, so pointer fields are 4 bytes.
 
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
@@ -472,7 +471,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CLandscapeSurface) == 0xa8);
 // DirectX::CDirectSound (vtable 0x65ceb8): the
 // DirectSound object. Its constructor registers it in g_directSound
 // (0x7e8c0c), which the buffers use to create themselves. A real C++
-// virtual class (docs/virtual_classes_plan.md), as the buffers below. RTTI
+// virtual class (docs/history/virtual_classes_plan.md), as the buffers below. RTTI
 // base: DirectX::CDirectSoundErrorHandler (empty, no vtable: left out).
 struct CDirectSound {
     CDirectSound();                                // 0x5c1cc0
@@ -578,7 +577,7 @@ namespace s3re::game::framework {
 
 // DirectX::CDirectPlay (0x10 bytes, vtable 0x65ce3c): the DirectPlay and
 // DirectPlayLobby interfaces. A real C++ virtual class
-// (docs/virtual_classes_plan.md).
+// (docs/history/virtual_classes_plan.md).
 struct CDirectPlay {
     CDirectPlay();                          // 0x5c0700
     CDirectPlay(const CDirectPlay&) = delete;
@@ -621,7 +620,7 @@ struct CDirectPlay {
 static_assert(sizeof(void*) != 4 || sizeof(CDirectPlay) == 0x10);
 
 // DirectX::CPlayer (a network player record, 0x2c bytes; vtable 0x65ce44).
-// A real C++ virtual class (docs/virtual_classes_plan.md).
+// A real C++ virtual class (docs/history/virtual_classes_plan.md).
 struct CPlayer {
     CPlayer();                                        // 0x5c0b50
     // Takes over the two strings (by value in the original, which destroys them).
@@ -688,7 +687,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CLobbyServer) == 0x20);
 // ---------------------------------------------------------------------------
 
 // Lobby::CMemoryBlock (0x10 bytes): a growable byte buffer. A real C++
-// virtual class (docs/virtual_classes_plan.md).
+// virtual class (docs/history/virtual_classes_plan.md).
 struct CMemoryBlock {
     CMemoryBlock();                                   // 0x600e00
     CMemoryBlock(const CMemoryBlock& other);          // 0x600e40

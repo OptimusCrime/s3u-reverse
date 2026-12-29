@@ -49,7 +49,7 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here.
-void HostCrt_Free(void* block);  // msvc6/host_crt_heap.cpp, naked
+void HostCrt_Free(void* block);  // msvc6/host_crt_heap.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

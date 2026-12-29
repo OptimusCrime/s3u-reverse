@@ -12,7 +12,7 @@ struct CDrawThread;
 
 namespace s3re::tooling {
 
-// Called by the menu thread's Update hook (savegame_start.cpp) before each
+// Called by the menu thread's Update (savegame_start.cpp) before each
 // Menus::CDrawThread::Update: with --lan-host / --lan-join, clicks through
 // the menus into a DirectPlay TCP/IP LAN game (main menu -> LAN -> the
 // connection dialog -> New Game + OK (host) / Search + Join (join)).

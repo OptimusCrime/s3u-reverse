@@ -69,8 +69,7 @@ BlackBoardAgent::BlackBoardAgent() {}
 // base vtable).
 BlackBoardAgent::~BlackBoardAgent() noexcept(false) {}
 
-// The base class's slots (the injected build calls the shared originals'
-// replacements, ai_constant_slots.cpp and ai_small_helpers.cpp).
+// The base class's slots.
 void BlackBoardAgent::DeleteThis() { delete this; }
 std::uint32_t BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) { return 0; }
 std::uint32_t BlackBoardAgent::WorkOnNote(BlackBoardNote* /*note*/) { return 0; }
@@ -96,7 +95,5 @@ void EconomyAgent::Unknown11(std::uint32_t value) {
     BlackBoardAgent::Unknown11(value);
     unk14[0] = 0;
 }
-
-// ---------------------------------------------------------------- the hooked functions
 
 }  // namespace s3re::game

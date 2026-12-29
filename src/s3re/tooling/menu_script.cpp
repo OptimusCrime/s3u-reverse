@@ -1,7 +1,7 @@
 // Scripted menu runs: --menu-script NAME (S3RE_MENU_SCRIPT), for the menu
 // check tools/check_menus.py (docs/tools/runtime_checks.md, "Menu runs").
 //
-// Tooling, not a reimplementation: runs in original mode too and only calls
+// Tooling, not a reimplementation: it only calls
 // the game's own code through its addresses (CButton::Click 0x41a9b0 on a
 // dialog's button, which runs the button's functor and posts its result as
 // a click does; CLoadGameDialog::OnEntryChosen 0x47a860 as a click on the

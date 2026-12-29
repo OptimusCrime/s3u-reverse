@@ -55,7 +55,7 @@ struct ProtocolRecord {
 static_assert(sizeof(ProtocolRecord) == 0x1c);
 
 // Lobby::priv::CPlayerProtocol (0x2ac bytes).
-// A real C++ virtual class (docs/virtual_classes_plan.md).
+// A real C++ virtual class (docs/history/virtual_classes_plan.md).
 struct PlayerProtocol {
     PlayerProtocol(lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress, lobby::SocketAddress* key,
                    std::uint32_t arg250);                      // 0x603f20

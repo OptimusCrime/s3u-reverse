@@ -43,7 +43,7 @@
 namespace s3re::game {
 // Our replacements called here. The string pairs'
 // destructors take the pair.
-void Lobby_DestroyMessageBlockAt4();  // framework/forwarding_thunks.cpp (naked thunk; called as DestroyMessageBlockPair)
+void Lobby_DestroyMessageBlockAt4();  // framework/forwarding_thunks.cpp (called as DestroyMessageBlockPair)
 }  // namespace s3re::game
 
 namespace s3re::watcom {

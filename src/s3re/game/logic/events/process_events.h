@@ -22,7 +22,7 @@
 //   events_mouse.cpp          mouse moves and right-button drags (scrolling),
 //                             edge scrolling, and the events while
 //                             g_worldUpdateDisabled is set
-// The original is hooked as one unit (process_events.cpp). Analysis and the
+// The original is one function. Analysis and the
 // list of events: re/process_events.md.
 
 #include "game/call.h"

@@ -1,5 +1,5 @@
-// Starting the game directly from a savegame (`s3re_launcher --load-save
-// <file>`, S3RE_LOAD_SAVE), for whole-game checks on late-game states.
+// Starting the game directly from a savegame (`--load-save <file>`,
+// S3RE_LOAD_SAVE), for whole-game checks on late-game states.
 //
 // Tooling, not a reimplementation. The game has no command-line option for
 // loading a savegame, so this drives the game's own code the way the menus
@@ -24,18 +24,13 @@
 //   state comes from the file and --seed has no effect.
 //
 // The launcher passes the save as `-map`, so the menu reaches state 0x14.
-// The hook on Update then, on that first call, loads the savegame instead
+// The tooling around Update then, on that first call, loads the savegame instead
 // and does what the dialog result 10 does (without its 0x497020 check of
 // the installed races), clears the startup map (0x413d50, as Update does
 // after starting a map), and lets Update run on in state 4. If the load
 // fails, the game is ended (exit code 4).
 //
-// Update is reimplemented and verified (game/ui/menu_thread_update.cpp;
-// round c4, verified in the testing round t2), so this hook is an
-// S3RE_FUNCTION (it was an S3RE_PASSTHROUGH, then in round c4 an
-// S3RE_HOOK_UNVERIFIED_ALWAYS): installed in every mode, it runs the
-// tooling and then our Update, or the original in original mode (as
-// before: original mode's behaviour is unchanged). The same hook drives the
+// The same place (before Update, game/ui/menu_thread_update.cpp) drives the
 // lobby logon for --lobby-logon (tooling/lobby_start.cpp) and the LAN game
 // for --lan-host / --lan-join (tooling/lan_start.cpp), and the scripted
 // menu runs of --menu-script (tooling/menu_script.cpp).

@@ -5,8 +5,6 @@
 // nobody may touch, and a freed block's pages are never used again, so the
 // faulting instruction is the bug. The portable program has clang's address check instead.
 
-#include "common/word_size.h"
-
 #include <cstdint>
 
 namespace s3re::host {

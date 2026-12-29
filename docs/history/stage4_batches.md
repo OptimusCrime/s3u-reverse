@@ -3,7 +3,7 @@
 # Doing one stage 4 batch
 
 For an agent (or a session) that makes a part of the code ordinary C++.
-Background: `docs/standalone_plan.md` (stage 4). Finished 2026-12-25; the scripts of `tools/typing/` named here were deleted 2026-12-28 (in git before).
+Background: `docs/history/standalone_plan.md` (stage 4). Finished 2026-12-25; the scripts of `tools/typing/` named here were deleted 2026-12-28 (in git before).
 
 **Goal:** fewer accesses the compiler can't check: `reinterpret_cast`, an
 address kept as a number, calls through hand-written function types, calls
@@ -72,7 +72,7 @@ most casts and change its callers with it.
 - Long commands with `run_in_background`, no unbounded waiting loops. At the
   end stop what you started and run `python tools/leftover_processes.py`.
 - Making a class a real C++ virtual class (sweep 9): follow
-  `docs/virtual_classes_plan.md` (pattern, rules, test changes).
+  `docs/history/virtual_classes_plan.md` (pattern, rules, test changes).
 - Keep output short (`| tail`, `cut -c1-200`), read parts of files, and stop
   after one batch.
 - Don't change `LOGBOOK.md`; report instead: commits, the measure before and
@@ -99,7 +99,7 @@ capped by `S3RE_MP`). What differs from the steps above:
   2>&1` (builds this worktree's Release DLL; no tree id).
 - One commit per finished batch on your branch, with its evidence; **no
   push**, and no change to `LOGBOOK.md`, `docs/progress*`,
-  `docs/virtual_classes_plan.md`, `docs/history/stage4_cast_patterns.md`:
+  `docs/history/virtual_classes_plan.md`, `docs/history/stage4_cast_patterns.md`:
   put notes for them in the report. Skip `tools/progress.py`.
 - Run independent slow steps side by side (the in-process tests and the
   emulator specs after the builds; `--require-coverage` specs by name in

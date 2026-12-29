@@ -9,13 +9,7 @@ implements what the game uses of `IDirectPlay4A` and `IDirectPlayLobby3A`
 With `S3RE_NETWORK_PROTOCOL=directplay` it speaks Windows' packets instead, for games with the original
 (`docs/original_network_plan.md`; in work). Below: the default.
 
-## When it is used
-
-| Build | DirectPlay |
-|---|---|
-| 64-bit | always ours |
-| 32-bit direct build | Windows'; ours with `S3RE_OWN_NETWORK=1` |
-| injected build | Windows' (the original's code runs there too) |
+## For checks
 
 `S3RE_NETWORK_LOOPBACK=1` keeps everything on this computer (127.0.0.1): for the checks that
 run several games here, so that Windows' firewall has nothing to ask about.
@@ -119,11 +113,7 @@ DirectPlay lobby program (`DPERR_NOTLOBBIED` always).
 
 ## Checks
 
-- `s3re_launcher --test OwnDirectPlay`
 - `python tools/check_multiplayer.py --standalone --build x64/Release` (two 64-bit games;
-  `--lobby` through our lobby server, `--players 3`), or `--build x86-direct/Release
-  --own-network` for the 32-bit build; `--against-original` compares with two originals
+  `--lobby` through our lobby server, `--players 3`); `--against-original` compares with two originals
   over Windows' DirectPlay.
-- The relay: `go test ./relay` in `tools/lobby_server`; `python tools/check_relay.py` (the
-  in-process script once directly and once through a relay: the same 162 lines);
-  `check_multiplayer.py ... --relay` (whole games).
+- The relay: `go test ./relay` in `tools/lobby_server`; `check_multiplayer.py ... --relay` (whole games).

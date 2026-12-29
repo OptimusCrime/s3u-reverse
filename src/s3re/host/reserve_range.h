@@ -1,11 +1,11 @@
 #pragma once
 
-// The direct build's guard (docs/standalone_plan.md, stage 3 step 6):
+// The guard (docs/history/standalone_plan.md, stage 3 step 6):
 // S3.EXE's address range 0x400000..0x7ed000 stays inaccessible while
 // s3re.exe runs, so that any use of an original address faults at once.
 // Windows puts heaps and stacks at low addresses before a program's own
-// code runs, so whoever starts s3re.exe (the launcher, or s3re.exe itself
-// when started by hand) creates it suspended and reserves the range in it.
+// code runs, so whoever starts s3re.exe (a check script's launcher, or s3re.exe
+// itself when started by hand) creates it suspended and reserves the range in it.
 
 #include <windows.h>
 

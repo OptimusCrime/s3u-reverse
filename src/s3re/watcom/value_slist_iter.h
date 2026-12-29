@@ -1,7 +1,7 @@
 #pragma once
 
 // Watcom's iterators over pointer lists (WCPtrSList<T>, watcom/value_slist.h)
-// as C++ classes (docs/virtual_containers_plan.md), used on the stack:
+// as C++ classes (docs/history/virtual_containers_plan.md), used on the stack:
 //
 //   WCPtrConstSListIter<CSurface> iterator(list);
 //   while (iterator.Advance(1) != nullptr) { iterator.Current()... }

@@ -2,10 +2,7 @@
 // without a person, for the lobby / multiplayer checks
 // (docs/lobby_server_plan.md, protocol: re/lobby_protocol.md).
 //
-// Tooling, not a reimplementation. Everything here also runs in original
-// mode (`s3re_launcher --original`), and it only calls the game's own code
-// through its addresses, so the original and our build go through the same
-// functions (ours or the original, whichever is installed).
+// Tooling, not a reimplementation. It only calls the game's own code.
 //
 // --lobby-server HOST:PORT (S3RE_LOBBY_SERVER): the client learns its index
 // servers from the value names of HKLM\...\Siedler3\1.0\Index Server, read
@@ -14,8 +11,7 @@
 // siedler3svr.bluebyte.de:3344 when there is none). Its two readers
 // (CMenuSharedData::ConnectToLobby 0x4676e0, which hands the list to
 // CLobbyClient, and the console's enter-state code) only read it later, and
-// nothing writes it back to the registry. So the hook on ReadSettings
-// (S3RE_FUNCTION: our ReadSettings, or the original in original mode)
+// nothing writes it back to the registry. So the tooling around ReadSettings
 // replaces the list after the call with the one given entry, through the
 // game's own vector code (resize(0) 0x40a580, length 0, insertAt 0x4148a0,
 // as ReadSettings fills it). Registry and hosts file stay untouched. The
@@ -24,7 +20,7 @@
 //
 // --lobby-logon NAME [--lobby-password TEXT] (S3RE_LOBBY_LOGON,
 // S3RE_LOBBY_PASSWORD; default password empty): clicks what a player clicks,
-// from the menu thread's per-frame Update (hook in savegame_start.cpp):
+// from the menu thread's per-frame Update (savegame_start.cpp):
 //   0. a video (the intro, menu state 10) is skipped after kSettleFrames
 //      frames with Menus::CDrawThread::OnVideoFinished 0x497c40, what
 //      OnKeyDown 0x494210 does for any key in that state;

@@ -1,7 +1,7 @@
 #pragma once
 
 // The CD music of the standalone host, in place of GOG's _INMM.dll (user
-// decision 2026-12-12, docs/standalone_plan.md "Decisions").
+// decision 2026-12-12, docs/history/standalone_plan.md "Decisions").
 //
 // S3.EXE imports eight functions from _INMM.dll: mciGetErrorStringA,
 // timeGetTime, timeBeginPeriod, timeEndPeriod, timeSetEvent, timeKillEvent,

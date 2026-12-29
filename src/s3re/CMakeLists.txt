@@ -1,14 +1,13 @@
 set(S3RE_SOURCES
     # src/s3re/: start, logs
-    dllmain.cpp
+    windows_start.cpp
     crash_log.cpp
     game/debug_log.cpp
     log.cpp
     pristine_code.cpp
 
-    # host/: s3re.dll inside s3re_host.exe (no S3.EXE code runs;
-    # docs/standalone_plan.md): jumps over int 3, start-up and exit, the
-    # host's C runtime functions
+    # host/: what the game had from S3.EXE and Windows: its data, start-up
+    # and exit, DirectPlay, DirectDraw, films, sound
     host/host_mode.cpp
     host/game_start.cpp
     host/our_data.cpp
@@ -66,8 +65,6 @@ set(S3RE_SOURCES
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/std_xthrow.cpp
     msvc6/deleting_destructors.cpp
-    msvc6/import_thunks.cpp
-    msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_format.cpp
     msvc6/crt_float.cpp
@@ -98,28 +95,18 @@ set(S3RE_SOURCES
     msvc6/wstring_assign_chars.cpp
 
     # watcom/: Watcom container library code
-    watcom/vectors_lobby.cpp
-    watcom/vectors_protocol.cpp
-    watcom/vectors_sessions.cpp
-    watcom/vectors_net_thread.cpp
-    watcom/vectors_framework.cpp
-    watcom/vectors_ui.cpp
-    watcom/vectors_settings.cpp
     watcom/vectors_values.cpp
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
     watcom/lobby_record_vectors.cpp
     watcom/lobby_vector_members.cpp
-    watcom/lobby_image_vectors.cpp
-    watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
     watcom/skiplist_dicts.cpp
     watcom/skiplist_nodes.cpp
     watcom/skiplist_nodes2.cpp
     watcom/skiplist_ops.cpp
-    watcom/sorted_find.cpp
     watcom/ptr_vector.cpp
     watcom/string_vector.cpp
     watcom/ushort_vector.cpp
@@ -193,8 +180,6 @@ set(S3RE_SOURCES
     tooling/simulate.h
     tooling/spell_test.cpp
     tooling/spell_test.h
-    tooling/desync_test.cpp
-    tooling/desync_test.h
     tooling/test_commands.cpp
     tooling/test_commands.h
     tooling/trade_test.cpp
@@ -457,7 +442,6 @@ set(S3RE_SOURCES
     game/ui/game_launch_can_start.cpp
     game/ui/game_setup_validate.cpp
     game/ui/map_preview_draw.cpp
-    game/ui/list_view_functor.cpp
     game/ui/menu_draw_thread_lifetime.cpp
     game/ui/menu_dialog_members.cpp
     game/ui/menu_thread_members.cpp
@@ -663,7 +647,6 @@ set(S3RE_SOURCES
     game/net/lobby_message_readers.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
-    game/net/lobby_reference_bytes.cpp
     game/net/lobby_game_description.cpp
     game/net/lobby_group.cpp
     game/net/lobby_chat_message.cpp
@@ -686,7 +669,6 @@ set(S3RE_SOURCES
     game/net/net_small.cpp
     game/net/net_thread_play_events.cpp
     game/net/net_thread_step.cpp
-    game/net/lobby_handler_constant_slots.cpp
     game/net/net_player_setup.cpp
     game/net/event_file_open.cpp
     game/net/net_thread_on_start.cpp
@@ -888,15 +870,15 @@ set(S3RE_SOURCES
     game/ui/game_launch_race_button.cpp
 )
 
-# Step 2 of docs/portable_plan.md: the direct build without Windows' headers and
+# Step 2 of docs/portable_plan.md: the program without Windows' headers and
 # functions (src/portable has the ones the game uses). So far the simulation
 # alone, built with clang (tools/build_clang.py --portable).
 option(S3RE_PORTABLE "s3re.exe: src/portable instead of Windows' headers" OFF)
 if(S3RE_PORTABLE)
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "\\.asm$")
-    # Only for Windows, the injected build or checks with a window; what others
+    # Only for Windows, or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|dllmain|log|pristine_code|msvc6/system_c)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|windows_start|log|pristine_code|msvc6/system_c)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(game_imports|host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
@@ -1057,7 +1039,7 @@ target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
 target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
 # (Without the UAC part of the manifest Windows takes the program for an old one and keeps its registry
 # writes under HKLM in the VirtualStore, as S3.EXE's.) Until every pointer kept in 32 bits is found the
-# program stays below 2 GB, where such a pointer still works (docs/64bit_plan.md).
+# program stays below 2 GB, where such a pointer still works (docs/history/64bit_plan.md).
 option(S3RE_HIGH_ADDRESSES "allow addresses above 4 GB" OFF)
 if(S3RE_HIGH_ADDRESSES)
     target_link_options(s3re PRIVATE /MANIFESTUAC:NO)

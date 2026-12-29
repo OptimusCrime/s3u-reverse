@@ -20,7 +20,6 @@
 //   stack held there, in practice none, so the paths are relative to the
 //   current directory. Ours leaves it empty.
 
-#include "common/word_size.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"

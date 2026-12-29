@@ -16,7 +16,7 @@ For each class in CLASSES:
   call of the function. The struct's header includes it at its end
   (layout.h: through game/world.h).
 
-A real C++ virtual class (docs/virtual_classes_plan.md) declares its virtual
+A real C++ virtual class (docs/history/virtual_classes_plan.md) declares its virtual
 functions by hand, in the original's slot order (`virtual ...;` or
 `... override;`). A function of ours with such a name gets no declaration
 here, only the definition: the virtual function calls it as the other methods

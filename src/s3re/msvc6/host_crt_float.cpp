@@ -54,7 +54,6 @@
 // _matherr, errno, _87except; only libpng's gamma code calls it, which the
 // game never reaches, re/crt_dependencies.md).
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"

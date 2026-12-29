@@ -10,12 +10,8 @@
 //   block holds, a quirk kept) the value data[i] + i is added to the sum
 //   and xor-ed into the other. Result: (sum << 32) + xor, computed with
 //   __allmul (0x622a60) as sum * 2^32 (the carry added to EDX is 0).
-//   Hooked in every mode (S3RE_FUNCTION): a block in S3.EXE's code
-//   section is read from the copy made before the hooks were installed
-//   (pristine_code.h), in original mode for the original too, so the
-//   checksum is the unmodified game's and not changed by the hooks' jumps
-//   (which differ from instance to instance: two instances on one machine
-//   saw different "versions" and refused each other's LAN game).
+//   For S3.EXE's code section the stored result is used, as its code is not
+//   in our program (pristine_code.h).
 // Win32::ChecksumModuleCode (0x0061b6e0): fastcall (HMODULE in ECX) ->
 //   EDX:EAX. A module <= 0 (signed) throws ThrowHResult("error check",
 //   "Win32\Detach.cpp", line 475, E_INVALIDARG, location ""). Otherwise
@@ -82,14 +78,13 @@ std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::
 
 S3RE_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
 
-// The installed hook: the block as loaded (the copy without the hooks'
-// jumps), then the original (original mode) or ours. The size argument
+// The stored checksum of S3.EXE's code section, or the sum of any other block. The size argument
 // counts bytes; ChecksumBlock reads one dword more than it holds.
 std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
                                                             std::uint32_t seedXor, std::uint32_t seedSum) {
     std::uint64_t stored = 0;
     if (pristine::StoredChecksum(data, size, seedXor, seedSum, &stored)) {
-        return stored;  // the host from its image data file: no code, its checksum
+        return stored;
     }
     const auto* pristine = static_cast<const std::uint32_t*>(pristine::CodeView(data, (size & ~3u) + 4));
     return Win32_ChecksumBlock(pristine, size, seedXor, seedSum);
@@ -145,9 +140,5 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     }
     return checksum;
 }
-
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 }  // namespace s3re::game

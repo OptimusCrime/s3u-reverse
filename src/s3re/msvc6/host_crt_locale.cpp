@@ -1,4 +1,4 @@
-// Host versions (S3RE_HOST_CRT, docs/standalone_plan.md "The host's C
+// Host versions (S3RE_HOST_CRT, docs/history/standalone_plan.md "The host's C
 // runtime") of the MSVC 6.0 C runtime's locale and multi-byte functions.
 // They keep the original's state where the original keeps it, in S3.EXE's
 // static data (game/globals.h): __lc_handle, __lc_id, __lc_codepage,

@@ -2,7 +2,7 @@
 
 How the class templates of Watcom's container library (`src/s3re/watcom/`,
 203 classes with vtables) become C++ class templates. It adds to
-`docs/virtual_classes_plan.md`, which holds for everything not said here.
+`docs/history/virtual_classes_plan.md`, which holds for everything not said here.
 The lists were first (2026-12-22, branch s4/wclists); for the skip lists
 (about 50 classes) and the vectors (about 180) the templates exist and the
 places are converted family by family (last section).
@@ -137,7 +137,7 @@ local copy, which a test with a recording slot shows as another call.
 - Buffers of random bytes are `msvc6::ObjectBytes<X>`; a planted vtable is
   `msvc6::StoreVtableWord`.
 - Abstract classes: the hooked constructor writes the fields itself
-  (`docs/virtual_classes_plan.md`, "Abstract classes").
+  (`docs/history/virtual_classes_plan.md`, "Abstract classes").
 
 ## Tools
 

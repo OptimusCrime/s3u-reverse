@@ -79,7 +79,7 @@ def main() -> int:
     if args.configure or not os.path.exists(os.path.join(build, "build.ninja")):
         commands.append(f'"{cmake}" -S "{ROOT}" -B "{build}" -G Ninja -DCMAKE_MAKE_PROGRAM="{ninja}" '
                         f'-DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="{clang}" -DCMAKE_C_COMPILER="{clang}" '
-                        f"-DS3RE_DIRECT_CALLS=ON {options}")
+                        f"{options}")
     commands.append(f'"{ninja}" -C "{build}" -j {args.jobs} -k 0 {args.target}')
     os.makedirs(build, exist_ok=True)
     script = os.path.join(build, "build.bat")

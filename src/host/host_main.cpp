@@ -1,37 +1,16 @@
-// s3re_host.exe: runs the game without executing S3.EXE's code (stage 1 of
-// docs/standalone_plan.md, "an image host").
+// The main of s3re.exe with Windows' functions: the game without S3.EXE's code.
 //
-// S3.EXE's code expects its image at 0x400000: our code reads its data at
-// fixed addresses (GameGlobal), builds objects with its vtables and calls
-// functions by their original address. This executable provides that
-// address range itself:
+//   1. The user's own S3.EXE (its SHA-256 checked) is read once, into a block of memory laid out as Windows'
+//      loader would do it; what the program needs of it is written into the image data file, which is read at
+//      every later start (host/image_data.h).
+//   2. StartProgram (s3re/windows_start.cpp) fills the game's variables and tables from that block and starts
+//      the tooling; HostRun (s3re/host/game_start.cpp) does the C runtime's startup our way and calls WinMain.
 //
-//   1. The range 0x400000..0x7ed000 belongs to our own image: we are linked
-//      at 0x100000 (fixed) with a 7 MB uninitialized section `.s3img` that
-//      covers it (by the time main runs, Windows has put heaps and stacks
-//      at low addresses, so a VirtualAlloc there fails).
-//   2. The user's own S3.EXE (its SHA-256 checked) is copied into place as
-//      the loader would: headers and every section, the zero-filled tail of
-//      .data included. Its import address table is filled from the system
-//      DLLs (and GOG's _INMM.dll from the game folder).
-//   3. s3re.dll is loaded in host mode (S3RE_HOST=1). It takes its snapshot
-//      of the code section (the game checksums its own code), fills the
-//      code section with `int 3`, and writes a jump to our replacement at
-//      every hooked address; an `int 3` reached anyway is logged with its
-//      address and ends the process. Then its HostRun does the C runtime's
-//      startup our way and calls WinMain.
+// S3.EXE's own address range 0x400000..0x7ed000 is kept inaccessible, so that a stray use of an original
+// address faults at once (s3re/host/reserve_range.h).
 //
-// In the direct build (S3RE_DIRECT_CALLS, docs/standalone_plan.md stage 3)
-// this file is the main of s3re.exe, one program with everything that is
-// s3re.dll otherwise. It needs none of those addresses: the image is a block
-// of memory wherever Windows puts it (S3RE_HOST_BLOCK tells the rest), our
-// functions and data are the program's own, and 0x400000..0x7ed000 is kept
-// inaccessible (s3re/host/reserve_range.h).
-//
-// Started by `s3re_launcher --host` (same options as for S3.EXE); the
-// environment variable S3RE_HOST_IMAGE names the S3.EXE to read. Started by
-// hand (s3re_host.exe [S3.EXE arguments]), it finds the game folder itself
-// (StartFromGameFolder).
+// The environment variable S3RE_HOST_IMAGE names the S3.EXE to read (the check scripts set it). Started by
+// hand, the program finds the game folder itself (StartFromGameFolder).
 
 #include <windows.h>
 #include <bcrypt.h>
@@ -49,7 +28,7 @@
 #include "s3re/host/reserve_range.h"
 
 namespace s3re {
-void StartProgram();  // s3re/dllmain.cpp
+void StartProgram();  // s3re/windows_start.cpp
 }
 extern "C" int HostRun();  // s3re/host/game_start.cpp
 
@@ -61,8 +40,8 @@ constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
 constexpr const wchar_t* kDataFileName = s3re::host::kGameDataFileName;
 std::uint32_t ExpectedContents() { return s3re::host::ContentsStamp(); }
 
-// Where the image goes: its own addresses, or in the direct build a block.
-std::uint8_t* g_image = reinterpret_cast<std::uint8_t*>(kImageBase);
+// The block of memory the image goes into.
+std::uint8_t* g_image = nullptr;
 
 // The place of S3.EXE's address `address` in the image.
 std::uint8_t* InImage(std::uintptr_t address) {
@@ -180,7 +159,7 @@ std::wstring ImageDataPath(const std::wstring& selfDir) {
     return folder + L"\\" + kDataFileName;
 }
 
-// Started by hand (no S3RE_HOST_IMAGE from s3re_launcher --host): the game
+// Started by hand (no S3RE_HOST_IMAGE): the game
 // folder is S3RE_GAME_DIR or the one the build was configured with (as for
 // the launcher); the host starts itself again with the launcher's setup,
 // the game folder as its working directory and the compatibility layer
@@ -221,7 +200,7 @@ int StartFromGameFolder(const std::wstring& selfPath) {
 }
 
 // Maps the image data file (s3re/host/image_data.h) made from the expected
-// S3.EXE and hands its code checksum to s3re.dll. False when there is no
+// S3.EXE and hands its code checksum on. False when there is no
 // such file (or it is from another build or version): then S3.EXE is read.
 bool LoadImageData(const std::wstring& path, const std::string& expectedSha256) {
     const std::vector<std::uint8_t> file = ReadFileBytes(path);
@@ -335,7 +314,7 @@ int main() {
     if (LoadImageData(dataPath, expected)) {
         Log("s3re_host: S3.EXE's image data from %ls", dataPath.c_str());
     } else {
-        // The import run: S3.EXE itself; s3re.dll writes the data file for
+        // The import run: S3.EXE itself; the data file is written for
         // the next start (S3RE_HOST_DATA_OUT).
         const std::vector<std::uint8_t> file = ReadFileBytes(imagePath);
         if (file.empty()) {
@@ -357,7 +336,6 @@ int main() {
     }
     Log("s3re_host: S3.EXE's image is in place at %p", g_image);
 
-    SetEnvironmentVariableW(L"S3RE_HOST", L"1");
     Log("s3re_host: S3.EXE's address range is %s",
         s3re::host::GuardRangeIsReserved() ? "reserved, nothing in it" : "NOT reserved: stray uses may go unnoticed");
     s3re::StartProgram();

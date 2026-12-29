@@ -38,8 +38,8 @@
 // 0x00437050. That value comes from the game settings; its origin (clock?)
 // isn't traced yet.
 //
-// Our hook logs every seed with its caller. If the environment variable
-// S3RE_SEED is set (`s3re_launcher --seed N`), every seed is replaced by N so
+// The tooling logs every seed with its caller. If the environment variable
+// S3RE_SEED is set (`--seed N`), every seed is replaced by N so
 // that two games can start from the same random state.
 
 #include "game/ui/game_settings_layout.h"
@@ -98,10 +98,8 @@ std::uint32_t CGameData::RandomBelow6() {
 
 S3RE_METHOD(0x00503880, CGameData::RandomBelow6);
 
-// The reimplementation, compared against the original by the tests.
 // Purpose: Starts the random number generator from a seed at the beginning of a game (each game gets a
-// different seed). Our hook also lets the launcher force a seed (--seed), so test runs are
-// repeatable.
+// different seed).
 void CGameData_SeedRandom_Impl(CGameData* world, std::uint32_t seed) {
     std::uint16_t* state = world->random_state;
     state[0] = static_cast<std::uint16_t>(seed);
@@ -137,7 +135,7 @@ std::int32_t LastSeed() {
     return g_lastSeed.load();
 }
 
-// The installed hook: logs the seed, applies the override, then seeds.
+// With the tooling: logs the seed, applies the override, then seeds.
 void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     const std::int32_t forced = SeedOverride();
     if (forced >= 0) {
@@ -161,7 +159,6 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     CGameData_SeedRandom_Impl(world, seed);
 }
 
-// Stays installed in original mode, for --seed.
 S3RE_FUNCTION(0x004feb40, CGameData_SeedRandom);
 
 }  // namespace s3re::game

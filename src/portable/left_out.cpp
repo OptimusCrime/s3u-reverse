@@ -1,6 +1,5 @@
 // What the portable program leaves out of the game's surroundings
-// (docs/portable_plan.md): the answers of code that only works in Windows, or
-// that belongs to the injected build.
+// (docs/portable_plan.md): the answers of code that only works in Windows.
 
 #include "system/exceptions.h"
 #include "system/texts.h"
@@ -15,7 +14,6 @@
 #include "registration.h"
 #include "log.h"
 #include "pristine_code.h"
-#include "tooling/ftp_redirect.h"
 #include "tooling/lan_start.h"
 #include "tooling/windowed.h"
 
@@ -23,10 +21,8 @@
 #include <cstdint>
 #include <cstdio>
 
-// The host's own registry and image.
 namespace s3re::host {
 void InstallRegistryView() {}  // (system/registry.cpp is one of our own)
-bool Active() { return true; }
 // An address of S3.EXE's code is a function we have none for.
 bool Provided(std::uintptr_t address) {
     constexpr std::uintptr_t kCodeStart = 0x00401000;  // raw-ok: the bounds of .text, not a function
@@ -49,12 +45,6 @@ const void* CodeView(const void* live, std::size_t) { return live; }
 namespace s3re::tooling {
 void FocusLossIfDue() {}
 void PatchDirectDraw(void*) {}  // (--windowed: S3RE_WINDOWED here)
-}  // namespace s3re::tooling
-
-// The redirection of the world's debug dumps (tooling/ftp_redirect.cpp): none.
-namespace s3re::tooling {
-bool RedirectsDumps() { return false; }
-std::string RedirectedDump(const std::string& name) { return name; }
 }  // namespace s3re::tooling
 
 // The report of a crash (thirdparty/exception_report.cpp): none is written.

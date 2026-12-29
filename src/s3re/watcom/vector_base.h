@@ -18,7 +18,6 @@
 // 0x59f200 (`ret`) in this build, and the destructors call it before
 // freeing a block; we leave that call out.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "msvc6/destructor_virtuals.h"
 #include "msvc6/game_heap.h"

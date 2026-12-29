@@ -1,9 +1,7 @@
-// The direct build has no DLL: s3re.exe's main (src/host/host_main.cpp) calls
-// StartProgram here, and the program's TLS callback does the shutdown.
-//
-// Opens the log, fills the game's variables and starts the tooling before any game code runs.
+// The start of the program with Windows' functions: s3re.exe's main (src/host/host_main.cpp) calls
+// StartProgram, which opens the log, fills the game's variables and starts the tooling before any game code
+// runs. The program's TLS callback does the shutdown.
 
-#include "common/word_size.h"
 #include "crash_log.h"
 #include "host/host_mode.h"
 #include "host/our_data.h"
@@ -19,18 +17,14 @@
 #include "tooling/trace/determinism.h"
 
 #include <windows.h>
-#include <detours.h>
 
 namespace {
 
-// Identity of the S3.EXE build the hook addresses belong to. The launcher
-// already checks the full SHA-256; this is a cheap second check in case the
-// DLL is loaded some other way.
+// The S3.EXE build our addresses belong to (host_main.cpp checks the whole file's SHA-256).
 constexpr DWORD kExpectedTimeDateStamp = 0x38E4B1B0;  // 2000-03-31 14:09:52 UTC
 constexpr DWORD kExpectedSizeOfImage = 0x003ED000;  // raw-ok: PE header value, not a world offset
 
 bool IsExpectedGameBuild() {
-    // S3.EXE's image: the process's own module, or the host's copy.
     const auto* base = reinterpret_cast<const BYTE*>(s3re::host::ImageBase());
     MEMORY_BASIC_INFORMATION region{};
     if (VirtualQuery(base, &region, sizeof(region)) == 0 || region.State != MEM_COMMIT) {
@@ -52,10 +46,10 @@ bool IsExpectedGameBuild() {
 
 void Startup(HMODULE self) {
     s3re::log::Open(self);
-    // The direct build's game variables (game/global_access.h): filled from
+    // The game's variables (game/global_access.h): filled from
     // S3.EXE's .data before anything else reads or writes one.
-    if (s3re::host::Active() && s3re::host::CopyOurData()) {
-        S3RE_LOG("host: S3.EXE's data copied to our own (the direct build's variables and tables)");
+    if (s3re::host::CopyOurData()) {
+        S3RE_LOG("host: S3.EXE's data copied to our own");
     }
 
     char exePath[MAX_PATH] = {};
@@ -65,7 +59,7 @@ void Startup(HMODULE self) {
     s3re::crash::Install();
 
     if (!IsExpectedGameBuild()) {
-        S3RE_LOG("unexpected host executable; the tooling is not started");
+        S3RE_LOG("not the expected S3.EXE; the tooling is not started");
         return;
     }
     s3re::pristine::SnapshotGameCode();
@@ -93,7 +87,7 @@ bool g_started = false;
 }
 
 namespace s3re {
-// Purpose: What loading s3re.dll does in the injected build.
+// Purpose: Everything that has to be ready before the game starts.
 void StartProgram() {
     g_started = true;
     Startup(GetModuleHandleW(nullptr));

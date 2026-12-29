@@ -13,7 +13,7 @@ namespace s3re::tooling {
 // a castle gets mana and two priests, and then casts each of its race's
 // eight spells through CastSpell commands, then fights a catapult battle
 // (spell_test.cpp). Called by the
-// logic step hook after each step, in original mode too.
+// logic step hook after each step.
 void SpellTestIfDue(game::CLogicThread* self);
 
 // The player's home for the scripted tests: its castle, else its first

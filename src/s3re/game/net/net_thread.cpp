@@ -16,10 +16,8 @@
 //   +10 uint16 unknown (0)
 //   +12 ...    command payload (size - 12 bytes)
 //
-// The hook logs every announced packet when S3RE_LOG_COMMANDS is set
-// (`s3re_launcher --log-commands`), then runs our reimplementation
-// (net_thread_announce.cpp; s5, a passthrough before), or the original in
-// original mode (S3RE_FUNCTION).
+// Every announced packet is logged when S3RE_LOG_COMMANDS is set (`--log-commands`); the function itself:
+// net_thread_announce.cpp.
 
 #include "game/globals.h"
 #include "registration.h"

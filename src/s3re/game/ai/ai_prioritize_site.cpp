@@ -28,7 +28,6 @@
 // leftovers themselves come from the callers' frames, which differ
 // wherever a caller up the chain is ours (docs/known_differences.md).
 
-#include "common/word_size.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/logic/message_queue.h"

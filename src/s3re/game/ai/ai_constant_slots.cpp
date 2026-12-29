@@ -28,7 +28,6 @@
 // NoOp (0x0059f200): ret: the empty virtual function without arguments,
 //   shared by 9 vtable slots.
 
-#include "common/word_size.h"
 #include "registration.h"
 
 #include <cstdint>

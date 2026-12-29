@@ -76,10 +76,8 @@
 //   a, b, c, colour) ret 0x24: +0x60 = byte60 (low byte), +0x5c = type,
 //   +0x14 = party, +0x70 = party if it was -1, +0x64 = race, +0x6c = race if
 //   it was -1, +0x68 = raceByte (low byte), +0xa8/+0xac/+0xb0 = a/b/c, +0xb4
-//   = colour. EAX = colour. The installed hook is S3RE_FUNCTION: it first
-//   applies the --race override of the --random-map tooling
-//   (tooling/random_map_start.cpp), then runs ours (the original in
-//   original mode).
+//   = colour. EAX = colour. The --race override of the --random-map
+//   tooling (tooling/random_map_start.cpp) is applied first.
 //
 // Known differences:
 

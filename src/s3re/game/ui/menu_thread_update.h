@@ -1,9 +1,8 @@
 #pragma once
 
 // Menus::CDrawThread::Update (0x00493880), the menu thread's per-frame
-// update (menu_thread_update.cpp). Its hook is installed by the --load-save
-// tooling (tooling/savegame_start.cpp, S3RE_FUNCTION), which calls the
-// original in original mode and this otherwise.
+// update (menu_thread_update.cpp). The --load-save tooling goes around it
+// (tooling/savegame_start.cpp).
 
 #include "game/ui/menus_layout.h"
 
@@ -17,9 +16,8 @@ namespace s3re::game {
 std::uint32_t MenuDrawThread_Update(menus::CDrawThread* self, std::uint32_t redraw);
 
 // True only while our Update makes its `-map` startup NewGame call (the
-// original's call returns to 0x493a56). The --random-map tooling hook on
-// NewGame (tooling/random_map_start.cpp) recognizes the call site by the
-// return address in original mode and by this flag with our Update. Not game
+// original's call returns to 0x493a56). The --random-map tooling around
+// NewGame (tooling/random_map_start.cpp) recognizes the call by it. Not game
 // state: set and cleared around that one call on the menu thread.
 bool IsStartupMapNewGameCall();
 

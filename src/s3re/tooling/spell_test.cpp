@@ -6,7 +6,7 @@
 // way a human player does, with CastSpell (21) commands.
 //
 // It changes the game state, identically in original and ours mode (it runs
-// on the logic thread after a step, in original mode too, and only reads
+// on the logic thread after a step, and only reads
 // the deterministic world): at the first step that ends with g_gameTick >=
 // <tick>, for every active player with a castle:
 //   - mana (Player +0x8c) = 1,000,000, so that every cast is paid for;

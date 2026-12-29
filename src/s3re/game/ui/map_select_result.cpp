@@ -38,7 +38,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_misc.cpp
 std::int32_t Crt_atoi(const char* text);
 // msvc6/thunks_adjustor.cpp
-void AdjustorThunk_422110();  // naked
+void AdjustorThunk_422110();
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

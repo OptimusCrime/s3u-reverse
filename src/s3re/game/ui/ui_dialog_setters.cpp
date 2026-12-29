@@ -116,7 +116,7 @@ namespace s3re::msvc6 {
 void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 // msvc6/thunks_adjustor.cpp
-void AdjustorThunk_422110();  // naked
+void AdjustorThunk_422110();
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {

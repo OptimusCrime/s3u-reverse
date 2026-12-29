@@ -5,7 +5,7 @@
 // commands a player's clicks send.
 //
 // It changes the game, identically in original and ours mode: it runs on
-// the logic thread after a step (logic step hook), in original mode too,
+// the logic thread after a step (the logic step),
 // once per game tick, and reads only the deterministic world. For every
 // active player with a home (spell_test.cpp FindPlayerHome: castle, tower or
 // start position), for a marketplace (BuildingType 34) and a harbour (33):

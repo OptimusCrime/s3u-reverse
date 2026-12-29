@@ -1,7 +1,7 @@
 #pragma once
 
 // The WinINet wrappers: an internet handle, the opened internet and the FTP
-// session, real C++ virtual classes (docs/virtual_classes_plan.md). RTTI
+// session, real C++ virtual classes (docs/history/virtual_classes_plan.md). RTTI
 // base: Win32::priv::CWininetLoader (empty, no vtable, at +4; its
 // constructor is called by CInternetHandle's).
 
