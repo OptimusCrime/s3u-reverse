@@ -46,19 +46,19 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t index);  // game/net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
-int* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void*,
+std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t index);  // game/net/protocol_lists.cpp
+std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
+int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void*,
                                                        const std::uint32_t* key);  // game/net/protocol_lists.cpp
-void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void*,
-                                       const std::uint32_t* key);  // game/net/protocol_players.cpp
-void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void*,
-                                                 const std::uint32_t* key);  // game/net/protocol_players.cpp
+void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void*,
+                            const std::uint32_t* key);  // game/net/protocol_players.cpp
+void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void*,
+                                      const std::uint32_t* key);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -113,12 +113,12 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
 
 }  // namespace
 
-using ReceivedAcknowledgeFn = std::uint32_t(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
+using ReceivedAcknowledgeFn = std::uint32_t (*)(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
 
 // Purpose: Handles the acknowledgement of a sent message block: advances
 // the in-sequence acknowledgement counter, adds the block's sends and bytes
 // to the statistics and forgets the block.
-void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
+void Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
     PlayerProtocol* const p = self;
     if (!RecordAcknowledged(p, &msgid)) {
         return;

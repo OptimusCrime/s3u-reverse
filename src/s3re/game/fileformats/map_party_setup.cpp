@@ -45,8 +45,8 @@
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -55,10 +55,10 @@ using fileformats::CMapFile;
 using watcom::VectorBase;
 
 // Our replacements called here.
-fileformats::ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
+fileformats::ChunkHeader* CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);  // map_file.cpp
-std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void*, std::uint32_t type,
-                                               std::uint32_t subIndex);  // map_file.cpp
+std::uint32_t CMapFile_ReleaseChunk(CMapFile* self, void*, std::uint32_t type,
+                                    std::uint32_t subIndex);  // map_file.cpp
 
 namespace {
 
@@ -67,10 +67,10 @@ constexpr std::uint32_t kPartySetupChunk = 3;   // the team setups (one per subI
 constexpr std::uint8_t kNoParty = 0xff;
 constexpr std::uint8_t kComputerSlot = 2;
 
-using VectorResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using VectorInsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t index,
-                                                    const std::int32_t* value);
-using VectorIndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
+using VectorResizeFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
+using VectorInsertAtFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t index,
+                                           const std::int32_t* value);
+using VectorIndexFn = std::uint32_t (*)(VectorBase* self, void* edx, std::int32_t index);
 
 std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
     return static_cast<std::int32_t*>(vector.data)[index];
@@ -110,9 +110,9 @@ void ResizeInline(VectorBase* vector, std::uint32_t n) {
 
 }  // namespace
 
-std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* edx, std::uint32_t subIndex,
-                                                 VectorBase* parties, VectorBase* computers,
-                                                 std::uint8_t* hasComputer);
+std::uint32_t CMapFile_ReadPartySetup(CMapFile* self, void* edx, std::uint32_t subIndex,
+                                      VectorBase* parties, VectorBase* computers,
+                                      std::uint8_t* hasComputer);
 
 using ReadPartySetupFn = decltype(&CMapFile_ReadPartySetup);
 S3RE_HOOK(0x004a67c0, CMapFile_ReadPartySetup, ReadPartySetupFn, Original_CMapFile_ReadPartySetup,
@@ -121,9 +121,9 @@ S3RE_HOOK(0x004a67c0, CMapFile_ReadPartySetup, ReadPartySetupFn, Original_CMapFi
 // Purpose: Reads a map's team setup: how many player slots each party has
 // and how many of them are computer players, so the game setup can show
 // and fill the teams.
-std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, std::uint32_t subIndex,
-                                                 VectorBase* parties, VectorBase* computers,
-                                                 std::uint8_t* hasComputer) {
+std::uint32_t CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, std::uint32_t subIndex,
+                                      VectorBase* parties, VectorBase* computers,
+                                      std::uint8_t* hasComputer) {
     const auto getChunk = &CMapFile_GetChunk;
     const auto releaseChunk = &CMapFile_ReleaseChunk;
     const auto* const header = static_cast<const fileformats::MapInfoChunk*>(getChunk(self, nullptr, kHeaderChunk, 0));

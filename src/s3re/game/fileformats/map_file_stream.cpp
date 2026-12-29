@@ -56,17 +56,17 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
+s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
+std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_Read(framework::CFile* self, void* edx, void* buffer, std::uint32_t size,
-                                          std::uint32_t* transferred, void* overlapped);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_Write(framework::CFile* self, void* edx, const void* buffer, std::uint32_t size,
-                                           std::uint32_t* transferred, void* overlapped);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CFile* self, void*, std::int32_t low, std::int32_t* high,
-                                          std::uint32_t method);  // framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_Read(framework::CFile* self, void* edx, void* buffer, std::uint32_t size,
+                               std::uint32_t* transferred, void* overlapped);  // framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_Write(framework::CFile* self, void* edx, const void* buffer, std::uint32_t size,
+                                std::uint32_t* transferred, void* overlapped);  // framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, void*, std::int32_t low, std::int32_t* high,
+                               std::uint32_t method);  // framework/win32_mapping.cpp
 
 using fileformats::CMapFileStream;
 
@@ -148,7 +148,7 @@ void FinishCatch(CMapFileStream* stream, const Caught& caught) {
 // The CFile calls (Win32\Mapping.cpp, at their S3.EXE addresses).
 // ---------------------------------------------------------------------------
 
-using FileCloseFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx);
+using FileCloseFn = void (*)(framework::CWin32Handle* self, void* edx);
 S3RE_CODE_CONSTANT std::uintptr_t kFileRead = S3RE_CODE(0x006198d0, Win32_CFile_Read);
 S3RE_CODE_CONSTANT std::uintptr_t kFileWrite = S3RE_CODE(0x00619b10, Win32_CFile_Write);
 
@@ -234,7 +234,7 @@ std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer,
 using namespace fileformats;
 
 // Purpose: sets up the file stream of a map or savegame file object.
-CMapFileStream* __fastcall CMapFileStream_Construct(CMapFileStream* self, void* /*edx*/, std::uint32_t rethrow) {
+CMapFileStream* CMapFileStream_Construct(CMapFileStream* self, void* /*edx*/, std::uint32_t rethrow) {
     self->rethrow = static_cast<std::uint8_t>(rethrow);
     Win32_CFile_Construct(self->file.get(), nullptr);
     self->error = 0;
@@ -243,8 +243,8 @@ CMapFileStream* __fastcall CMapFileStream_Construct(CMapFileStream* self, void* 
 
 // Purpose: opens a map or savegame file for reading (loading, the map and
 // savegame lists) or writing (saving); a missing file becomes error 2.
-std::uint32_t __fastcall CMapFileStream_Open(CMapFileStream* self, void* /*edx*/, const msvc6::String* path,
-                                             std::uint32_t mode) {
+std::uint32_t CMapFileStream_Open(CMapFileStream* self, void* /*edx*/, const msvc6::String* path,
+                                  std::uint32_t mode) {
     if (self->error == 0) {
         std::uint32_t access = 0;
         std::uint32_t creation = 0;
@@ -270,7 +270,7 @@ std::uint32_t __fastcall CMapFileStream_Open(CMapFileStream* self, void* /*edx*/
 
 // Purpose: closes the file of a map or savegame and forgets a pending
 // error.
-std::uint32_t __fastcall CMapFileStream_Close(CMapFileStream* self, void* /*edx*/) {
+std::uint32_t CMapFileStream_Close(CMapFileStream* self, void* /*edx*/) {
     if (self->error == 0) {
         FilterState state{self, false, {}};
         if (!GuardedClose(&state)) {
@@ -284,21 +284,21 @@ std::uint32_t __fastcall CMapFileStream_Close(CMapFileStream* self, void* /*edx*
 
 // Purpose: reads bytes of a map or savegame (chunk headers and chunks,
 // the checksum pass); -1 once an error is pending.
-std::int32_t __fastcall CMapFileStream_Read(CMapFileStream* self, void* /*edx*/, void* buffer, std::uint32_t size) {
+std::int32_t CMapFileStream_Read(CMapFileStream* self, void* /*edx*/, void* buffer, std::uint32_t size) {
     return Transfer(self, Direction::Read, buffer, size);
 }
 
 // Purpose: writes bytes of a savegame (header and chunks); -1 once an
 // error is pending.
-std::int32_t __fastcall CMapFileStream_Write(CMapFileStream* self, void* /*edx*/, const void* buffer,
-                                             std::uint32_t size) {
+std::int32_t CMapFileStream_Write(CMapFileStream* self, void* /*edx*/, const void* buffer,
+                                  std::uint32_t size) {
     return Transfer(self, Direction::Write, const_cast<void*>(buffer), size);
 }
 
 // Purpose: moves within a map or savegame file (over chunk headers and
 // chunks, back to the start for the checksum).
-std::uint32_t __fastcall CMapFileStream_Seek(CMapFileStream* self, void* /*edx*/, std::int32_t offset,
-                                             std::uint32_t origin) {
+std::uint32_t CMapFileStream_Seek(CMapFileStream* self, void* /*edx*/, std::int32_t offset,
+                                  std::uint32_t origin) {
     std::uint32_t position = 0;
     FilterState state{self, false, {}};
     if (!GuardedSeek(&state, offset, origin, &position)) {
@@ -310,7 +310,7 @@ std::uint32_t __fastcall CMapFileStream_Seek(CMapFileStream* self, void* /*edx*/
 
 // Purpose: the size of a map or savegame file, which bounds the checksum
 // pass.
-std::uint32_t __fastcall CMapFileStream_GetSize(CMapFileStream* self, void* /*edx*/) {
+std::uint32_t CMapFileStream_GetSize(CMapFileStream* self, void* /*edx*/) {
     std::uint32_t size = 0;
     FilterState state{self, false, {}};
     if (!GuardedGetSize(&state, &size)) {

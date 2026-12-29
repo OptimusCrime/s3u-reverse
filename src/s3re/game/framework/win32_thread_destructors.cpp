@@ -57,7 +57,7 @@ struct IsvSList;
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
+std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 
 namespace {
 
@@ -73,11 +73,11 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 }  // namespace
 
-using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CCriticalSection* self, void* edx);
+using CriticalSectionDestroyFn = std::uint32_t (*)(s3re::game::framework::CCriticalSection* self, void* edx);
 
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
-void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     self->CWin32Handle::~CWin32Handle();
 }
 
@@ -88,7 +88,7 @@ framework::CWin32Handle::~CWin32Handle() noexcept(false) {
 
 // Purpose: Destroys a waitable object (event, thread...): frees the list
 // of objects waited for together with it, then the handle.
-void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     ObjectOf<framework::CWin32Waitable>(self)->CWin32Waitable::~CWin32Waitable();
 }
 
@@ -105,7 +105,7 @@ framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
 
 // Purpose: Destroys a thread object; destroying a thread that still runs
 // is a programming error (an assertion).
-void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     ObjectOf<framework::CThread>(self)->CThread::~CThread();
 }
 
@@ -114,20 +114,20 @@ framework::CThread::~CThread() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCThread);
     S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
     if ((state & kThreadRunning) != 0) {
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
+        using ThrowFn = void (*)(const char*, const char*, std::uint32_t);
         Win32_ThrowAssertmentFailed(
             texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(), kThreadVerifyLine);
     }
 }
 
 // Purpose: Frees a Windows critical section.
-void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void*) {
+void Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void*) {
     DropLock(self);
 }
 
 // Purpose: Destroys one of the game's threads (logic, draw, network): its
 // helper objects and critical section, then the thread.
-void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     ObjectOf<framework::CGameThread>(self)->CGameThread::~CGameThread();
 }
 

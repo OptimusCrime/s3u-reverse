@@ -198,9 +198,9 @@ S3RE_CONSTRUCT_PART(CConnectionDialog, CConnectionDialog_ConstructPart, gfx::CGr
 // player lists, the join / create / back buttons, the name and address
 // fields and their captions; then signals the network side through the
 // shared data's events.
-CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectionDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
-                                                          menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                          std::uint32_t mostDerived) {
+CConnectionDialog* CConnectionDialog_Construct(CConnectionDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+                                               menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                                               std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CConnectionDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, mostDerived);
     });

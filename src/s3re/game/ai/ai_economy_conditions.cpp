@@ -128,10 +128,10 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_building_queries.cpp
-std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_building_queries.cpp
+std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
+std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -252,38 +252,38 @@ void RequestMine(Agent& agent, B type, std::uint16_t supply, std::int32_t users,
 
 }  // namespace
 
-using ConditionFn = void(__fastcall*)(Agent* agent, void* edx);
+using ConditionFn = void (*)(Agent* agent, void* edx);
 
-void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* edx);
 
 S3RE_HOOK(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter, decltype(&T_ECONOMY_AGENT_ConsiderWoodcutter), Original_T_ECONOMY_AGENT_ConsiderWoodcutter,
           T_ECONOMY_AGENT_ConsiderWoodcutter);
@@ -417,7 +417,7 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
 
 // Purpose: Asks for woodcutters by the population (per race and stage) and
 // by the wood in stock.
-void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* /*edx*/) {
     const CutterCurves curves{g_aiWoodcutterSlopes.get(), &g_aiWantedWoodcutters.get()[0][0],
                               &g_aiWantedWoodStock.get()[0][0], Race::Asian, true};
     ConsiderCutters(*agent, B::Woodcutter, curves, agent->woodcutters, agent->boards + agent->logs);
@@ -425,7 +425,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* /*edx*/) 
 
 // Purpose: Asks for a stonecutter (at once if the area has none), else by
 // the population (per race and stage) and by the stones in stock.
-void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* /*edx*/) {
     if (agent->stonecutters == 0) {
         Request(B::Stonecutter, 65000);
         return;
@@ -438,7 +438,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* /*edx*/)
 
 // Purpose: Asks for a sawmill when the area has none or too few for its
 // woodcutters (one per three).
-void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* /*edx*/) {
     if (agent->sawmills == 0) {
         Request(B::Sawmill, 65000);
         return;
@@ -450,7 +450,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for a forester, the more urgently the more the woodcutters
 // outnumber the foresters (and the less wood is in stock).
-void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
     const std::int32_t woodcutters = agent->woodcutters;
     const std::int32_t foresters = agent->foresters;
     std::int32_t surplus;
@@ -488,7 +488,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for coal mines, the more urgently the fewer there are for
 // the population and the less coal is left for the smelters and smiths.
-void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* /*edx*/) {
     // The gold mine tables serve all mines.
     const std::uint32_t wanted =
         WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
@@ -500,7 +500,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for iron mines, the more urgently the fewer there are for
 // the population and the less iron is left for the smiths.
-void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* /*edx*/) {
     agent->ore = static_cast<std::uint16_t>(GoodsInArea(*agent, Good::Iron));
     const std::uint32_t wanted =
         WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
@@ -511,7 +511,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for iron smelters once coal and iron ore are there: the
 // first at once, more by the population and by the number of smiths.
-void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* /*edx*/) {
     constexpr std::uint16_t kEnoughStock = 10;
     const auto ore = static_cast<std::uint16_t>(GoodsInArea(*agent, Good::IronOre));
     agent->ore = ore;
@@ -547,7 +547,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* /*edx*/)
 
 // Purpose: Asks for the first toolsmith once coal and iron are available
 // (and none is already being built).
-void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* /*edx*/) {
     if (g_aiPlayerData.get()->value.best[kOrderedCandidates + Value(B::Toolsmith)].score != 0 ||
         agent->toolsmiths != 0) {
         return;
@@ -563,7 +563,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for weaponsmiths: the first once coal, iron and a
 // toolsmith are there, more as the population grows.
-void __fastcall T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent, void* /*edx*/) {
     if (agent->coal_mines == 0 && agent->coal == 0) {
         return;
     }
@@ -615,7 +615,7 @@ bool WantsMore(Crowd crowd, std::uint16_t have, const std::uint16_t (&limits)[3]
 }  // namespace
 
 // Purpose: Asks for rice farms (Asian) as the population grows: up to 6.
-void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* /*edx*/) {
     std::size_t level = 0;
     if (WantsMore(CrowdOf(agent->population), agent->rice_farms, {6, 4, 2}, &level)) {
         Request(B::RiceFarm, 35000);
@@ -623,7 +623,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for apiaries (Amazon) as the population grows: up to 6.
-void __fastcall T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* /*edx*/) {
     std::size_t level = 0;
     if (WantsMore(CrowdOf(agent->population), agent->apiaries, {6, 4, 2}, &level)) {
         Request(B::Apiary, 35000);
@@ -633,7 +633,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* /*edx*/) {
 // Purpose: Asks for the race's drink building (wine, beer, rice liquor,
 // mead; the offerings for the temples) as the population grows, when the
 // farms that feed it are there.
-void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* /*edx*/) {
     constexpr std::uint32_t kPriorities[3] = {15000, 25000, 35000};
     const Crowd crowd = CrowdOf(agent->population);
     std::size_t level = 0;
@@ -670,7 +670,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* /*edx*
 
 // Purpose: Asks for fisheries (food for the mines): one at least, then one
 // per two mines.
-void __fastcall T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* /*edx*/) {
     if (g_aiPlayerData.get()->value.site_trees[kFishSiteTree].size == 0) {
         return;
     }
@@ -684,7 +684,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for farms (grain for the mines' food): one per three mines.
-void __fastcall T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* /*edx*/) {
     const std::int32_t mines =
         agent->gem_mines + agent->sulfur_mines + agent->gold_mines + agent->iron_mines + agent->coal_mines;
     if ((mines + 1) / 3 - agent->farms > 0) {
@@ -694,7 +694,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for a mill when the area's farms have grain left over
 // (more finished farms than buildings that use grain).
-void __fastcall T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* /*edx*/) {
     const std::int32_t farms = FinishedInArea(*agent, B::Farm);
     if (farms - agent->donkey_farms - agent->breweries - agent->pig_farms - agent->mills > 0) {
         Request(B::Mill, 25000);
@@ -702,7 +702,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for bakeries: two per mill.
-void __fastcall T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* /*edx*/) {
     if (2 * agent->mills - agent->bakeries > 0) {
         Request(B::Bakery, 20000);
     }
@@ -710,7 +710,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for a pig farm when there are iron mines to feed and the
 // area's farms have grain left over (a pig farm counts twice).
-void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* /*edx*/) {
     if (agent->iron_mines == 0) {
         return;
     }
@@ -721,7 +721,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for slaughterhouses: one per two finished pig farms.
-void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* /*edx*/) {
     const std::int32_t pigFarms = FinishedInArea(*agent, B::PigFarm);
     if ((pigFarms + 1) / 2 - agent->slaughterhouses > 0) {
         Request(B::Slaughterhouse, 30000);
@@ -729,7 +729,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* /*edx
 }
 
 // Purpose: Asks for waterworks: one per two buildings that use water.
-void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* /*edx*/) {
     const std::int32_t users =
         agent->meaderies + agent->donkey_farms + agent->breweries + agent->pig_farms + agent->bakeries;
     if ((users + 1) / 2 - agent->waterworks > 0) {
@@ -739,7 +739,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* /*edx*/) 
 
 // Purpose: Asks for barracks: one per three weaponsmiths, or the first one
 // once more than 5 weapons of a kind lie in stock.
-void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* /*edx*/) {
     constexpr std::uint32_t kWeaponsInStock = 5;
     if ((agent->weaponsmiths + 2) / 3 - agent->barracks <= 0) {
         if (agent->barracks != 0) {
@@ -755,7 +755,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for gold mines once the military economy runs (barracks,
 // coal and iron mines), more as the population grows.
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* /*edx*/) {
     if (agent->barracks == 0 || agent->coal_mines == 0 || agent->iron_mines == 0) {
         return;
     }
@@ -775,7 +775,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for gold smelters when iron smelting runs and coal and gold
 // are there: the first, then one per three gold mines.
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* /*edx*/) {
     if (agent->iron_smelters == 0) {
         return;
     }
@@ -800,7 +800,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* /*edx*/)
 // Purpose: Asks for a storehouse: the first one once the economy has
 // valuable goods (gold, gems, weapons), another when the area's
 // storehouses have few piles.
-void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* /*edx*/) {
     constexpr std::uint16_t kFewPiles = 3;
     const std::uint16_t storehouses = g_aiPlayerData.get()->value.building_counts[Value(B::Storehouse)];
     const std::uint16_t finished = FinishedInArea(*agent, B::Storehouse);
@@ -828,7 +828,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* /*edx*/) 
 }
 
 // Purpose: Asks for a hospital once there are barracks.
-void __fastcall T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* /*edx*/) {
     if (agent->hospitals == 0 && agent->barracks != 0) {
         Request(B::Hospital, 20000);
     }
@@ -836,7 +836,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for a gem mine once barracks, coal and iron mines are
 // there.
-void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* /*edx*/) {
     if (agent->barracks != 0 && agent->coal_mines != 0 && agent->iron_mines != 0) {
         Request(B::GemMine, 20000);
     }
@@ -844,7 +844,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for sulfur mines (Asian: two per cannon workshop; Amazon:
 // two per laboratory).
-void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* /*edx*/) {
     switch (agent->race) {
     case Race::Asian:
         if (2 * agent->war_workshops - agent->sulfur_mines > 0) {
@@ -862,7 +862,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* /*edx*/) 
 
 // Purpose: Asks for powder makers (Asian; gunpowder for the cannons): one
 // per two cannon workshops, when sulfur and coal are there.
-void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* /*edx*/) {
     if (agent->race != Race::Asian) {
         return;
     }
@@ -882,7 +882,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* /*edx*/)
 }
 
 // Purpose: Asks for a charcoal burner when logs pile up and coal is short.
-void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* /*edx*/) {
     constexpr std::uint16_t kManyLogs = 50;
     constexpr std::uint16_t kLittleCoal = 20;
     if (agent->logs > kManyLogs && agent->coal < kLittleCoal) {
@@ -892,7 +892,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* /*edx
 
 // Purpose: Asks for the race's small temple: one per drink building (whose
 // drink is its offering).
-void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* /*edx*/) {
     const std::int32_t temples = agent->small_temples;
     switch (agent->race) {
     case Race::Roman:
@@ -919,7 +919,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* /*edx*/)
 }
 
 // Purpose: Asks for the race's large temple once a small one stands.
-void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/) {
     if (agent->small_temples == 0 || agent->large_temples != 0) {
         return;
     }
@@ -939,7 +939,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/)
 // 0x568890: the residences
 // ---------------------------------------------------------------------------
 
-void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* edx);
 
 S3RE_HOOK(0x00568890, T_ECONOMY_AGENT_ConsiderResidences, decltype(&T_ECONOMY_AGENT_ConsiderResidences), Original_T_ECONOMY_AGENT_ConsiderResidences,
           T_ECONOMY_AGENT_ConsiderResidences);
@@ -996,7 +996,7 @@ B ResidenceFor(std::uint16_t population, std::uint32_t draw) {
 // Purpose: Asks for a residence (for more carriers) when the area has fewer
 // carriers than its population wants, or the player has surplus carriers;
 // the size is drawn at random, larger ones as the population grows.
-void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) {
     for (B type : kResidences) {
         if (HasSiteOfType(*agent, type)) {
             return;

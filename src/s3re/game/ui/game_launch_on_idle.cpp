@@ -91,29 +91,29 @@ namespace s3re::game::ui {
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatChars2(String* self, const String* left, const char* right);
+String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
+void String_Destroy(String* self, void*);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // debug_log.cpp
-void __cdecl Hooked_DebugLog(const char*, ...);
+void Hooked_DebugLog(const char*, ...);
 // framework/directx_input.cpp
-msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
 // ui/game_launch_lobby_check.cpp
@@ -123,7 +123,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // ui/menu_dialog_members.cpp
 // ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -493,7 +493,7 @@ void ShowObjectiveLabel(CGameLaunchDialog* self) {
 
 }  // namespace
 
-void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uintptr_t unused);
+void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uintptr_t unused);
 using OnIdleFn = decltype(&CGameLaunchDialog_OnIdle);
 
 S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, decltype(&CGameLaunchDialog_OnIdle), Original_CGameLaunchDialog_OnIdle,
@@ -503,7 +503,7 @@ S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, decltype(&CGameLaunchDialog_OnId
 // reports net errors (closing the screen when the connection is gone),
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
-void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uintptr_t) {
+void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uintptr_t) {
     String message{};
     message.allocator = 0;
     message.Tidy(0u);

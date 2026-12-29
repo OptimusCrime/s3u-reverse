@@ -45,7 +45,7 @@
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
-std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 using msvc6::String;
 using game::lobby::ServerData;
@@ -54,7 +54,7 @@ namespace {
 
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the inlined copies pass a literal -1
 
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
+using ResizeFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
 
 // The element at index of the vector's block.
 ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {
@@ -82,10 +82,10 @@ void AssignServer(ServerData* to, const ServerData* from) {
 
 }  // namespace
 
-std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
-                                                   const ServerData* value);
-std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* edx, std::int32_t index,
-                                                   const ServerData* value);
+std::uint32_t ServerDataVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
+                                        const ServerData* value);
+std::uint32_t LobbyPairVector_InsertAt2(VectorBase* self, void* edx, std::int32_t index,
+                                        const ServerData* value);
 using ServerInsertFn = decltype(&ServerDataVector_InsertAt);
 S3RE_HOOK(0x005f40f0, ServerDataVector_InsertAt, decltype(&ServerDataVector_InsertAt), Original_ServerDataVector_InsertAt,
           ServerDataVector_InsertAt);
@@ -147,14 +147,14 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
 
 // Purpose: inserts a copy of a server record (two texts) into the lobby
 // server list's vector at a position, growing it when full.
-std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                   const ServerData* value) {
+std::uint32_t ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                        const ServerData* value) {
     return InsertPair(self, index, value, &LobbyPairVector_BareResize);
 }
 
 // Purpose: the same for the second vector of string pairs (0x5e0ea0).
-std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                   const ServerData* value) {
+std::uint32_t LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                        const ServerData* value) {
     return InsertPair(self, index, value, &LobbyPairVector_BareResize);
 }
 

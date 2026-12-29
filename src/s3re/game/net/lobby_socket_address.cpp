@@ -71,14 +71,14 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
-std::uint32_t __fastcall Lobby_Winsock_htonl(std::uint32_t value);
-std::uint32_t __fastcall Lobby_Winsock_htons(std::uint32_t value);
+lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
+std::uint32_t Lobby_Winsock_htonl(std::uint32_t value);
+std::uint32_t Lobby_Winsock_htons(std::uint32_t value);
 
 namespace {
 
@@ -134,37 +134,37 @@ lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
 
 // Purpose: Makes a lobby socket address from an IPv4 address and a port
 // (host order).
-void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address, std::uint32_t port) {
+void* Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address, std::uint32_t port) {
     return ::new (self) SocketAddress(address, port);
 }
 
 // Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
 // sender of a received packet).
-lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void*, const void* sockaddr) {
+lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void*, const void* sockaddr) {
     return ::new (self) SocketAddress(sockaddr);
 }
 
 // Purpose: Copies a lobby socket address (the sockaddr and the host name).
-s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* other) {
+s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* other) {
     return ::new (self) SocketAddress(*other);
 }
 
 // Purpose: Sets the port of a lobby socket address (host order in).
-void __fastcall Lobby_CSocketAddress_SetPortNumber(lobby::SocketAddress* self, void*, std::uint32_t port) {
+void Lobby_CSocketAddress_SetPortNumber(lobby::SocketAddress* self, void*, std::uint32_t port) {
     const std::uint32_t network = Lobby_Winsock_htons(port);
     self->port = static_cast<std::uint16_t>(network);
 }
 
 // Purpose: The address as a WinSock sockaddr, after resolving a pending
 // host name.
-void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void*) {
+void* Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void*) {
     self->Resolve();
     return &self->family;
 }
 
 // Purpose: A copy of the address as a WinSock sockaddr, after resolving a
 // pending host name (the lobby messages that carry an address).
-void* __fastcall Lobby_CSocketAddress_CopySockAddr(lobby::SocketAddress* self, void*, void* result) {
+void* Lobby_CSocketAddress_CopySockAddr(lobby::SocketAddress* self, void*, void* result) {
     self->Resolve();
     std::memcpy(result, &self->family, 16);
     return result;
@@ -172,13 +172,13 @@ void* __fastcall Lobby_CSocketAddress_CopySockAddr(lobby::SocketAddress* self, v
 
 // Purpose: The socket address's virtual slot 0: tells whether two
 // addresses are the same (Equal, 0x5ed220).
-std::uint32_t __fastcall Lobby_CSocketAddress_IsEqual(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a) {
+std::uint32_t Lobby_CSocketAddress_IsEqual(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a) {
     return self->Equal(a);
 }
 
 // Purpose: Constructor of a lobby group description (an empty address,
 // a null GUID).
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*) {
+s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*) {
     Lobby_CSocketAddress_Construct(self->address.get(), nullptr, 0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
@@ -187,7 +187,7 @@ s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game
 
 // Purpose: Constructor of a lobby group entry (a group description with
 // two more values, cleared).
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*) {
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*) {
     Lobby_CSocketAddress_Construct(self->address.get(), nullptr, 0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
@@ -198,7 +198,7 @@ s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::gam
 
 // Purpose: Copy constructor of a lobby group entry (the two extra values
 // are cleared, not copied).
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, void*, const s3re::game::lobby::GroupRecord* other) {
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, void*, const s3re::game::lobby::GroupRecord* other) {
     Lobby_CSocketAddress_Copy(self->address.get(), nullptr, other->address.get());
     std::memcpy(self->guid, other->guid, sizeof(self->guid));
     self->version = other->version;
@@ -218,32 +218,32 @@ constexpr std::int32_t kThirdField = 12;
 }  // namespace
 
 // Purpose (the four readers): a dword field of a received lobby message.
-std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*) {
+std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*) {
     return self->ReadDword(nullptr);
 }
-std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*) {
+std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*) {
     std::int32_t cursor = kFirstField;
     return self->ReadDword(&cursor);
 }
-std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*) {
+std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*) {
     std::int32_t cursor = kSecondField;
     return self->ReadDword(&cursor);
 }
-std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*) {
+std::uint32_t Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*) {
     std::int32_t cursor = kThirdField;
     return self->ReadDword(&cursor);
 }
 
 // Purpose: Appends a block of bytes with its size in front to a lobby
 // message.
-void __fastcall Lobby_AppendSizedBlock(framework::CLMGeneric* self, void*, const void* bytes, std::uint32_t size) {
+void Lobby_AppendSizedBlock(framework::CLMGeneric* self, void*, const void* bytes, std::uint32_t size) {
     self->WriteDword(size);
     self->Write(bytes, size);
 }
 
 // Purpose: Reads a game player's status record (0x18 bytes) from a lobby
 // message.
-void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result) {
+void* Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result) {
     std::uint32_t status[kGamePlayerStatusBytes / 4];
     Lobby_CGamePlayerStatus_Construct(status, nullptr);
     self->Read(status, kGamePlayerStatusBytes,
@@ -253,13 +253,13 @@ void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* s
 }
 
 // Purpose: Compares two lobby image descriptions (their two ids).
-std::uint32_t __fastcall Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*, const lobby::ImageDescription* other) {
+std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*, const lobby::ImageDescription* other) {
     return self->id == other->id && self->second == other->second ? 1 : 0;
 }
 
 // Purpose: Compares two lobby game-player status records (all six values).
-std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self, void*,
-                                                       const lobby::GamePlayerStatus* other) {
+std::uint32_t Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self, void*,
+                                            const lobby::GamePlayerStatus* other) {
     return self->player == other->player && self->lobbyId == other->lobbyId && self->team == other->team &&
                    self->race == other->race && self->unk10 == other->unk10 && self->flags == other->flags
                ? 1
@@ -268,8 +268,8 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerSt
 
 // Purpose: Orders lobby game-player status records (by the first value,
 // then the second; the sorted vector of statuses).
-std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self, void*,
-                                                      const lobby::GamePlayerStatus* other) {
+std::uint32_t Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self, void*,
+                                           const lobby::GamePlayerStatus* other) {
     if (self->player != other->player) {
         const std::uint32_t upper = self->player & 0xFFFFFF00u;  // EAX held this->+0
         return upper | (static_cast<std::int32_t>(self->player) < static_cast<std::int32_t>(other->player) ? 1u : 0u);
@@ -277,9 +277,9 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerSta
     return static_cast<std::int32_t>(self->lobbyId) < static_cast<std::int32_t>(other->lobbyId) ? 1u : 0u;
 }
 
-using ThisFn = void*(__fastcall*)(void*, void*);
-using ReadFn = std::uint32_t(__fastcall*)(framework::CLMGeneric*, void*);
-using BlockFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
+using ThisFn = void* (*)(void*, void*);
+using ReadFn = std::uint32_t (*)(framework::CLMGeneric*, void*);
+using BlockFn = std::uint32_t (*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
 
 using AddressFn = decltype(&Lobby_CSocketAddress_Construct);
 S3RE_HOOK(0x005ec9f0, Lobby_CSocketAddress_Construct, AddressFn, Original_Lobby_CSocketAddress_Construct,

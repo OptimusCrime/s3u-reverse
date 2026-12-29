@@ -41,7 +41,7 @@ S3RE_CONSTRUCT_PART(ui::CImageButton, CImageButton_ConstructPart, const PixelRec
                     std::uint32_t hoverFrame, std::uint32_t mostDerived);
 
 // Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
-s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const PixelRect* rect, std::uint32_t toggle,
+s3re::game::ui::CImageButton* CImageButton_Construct(ui::CImageButton* button, void*, const PixelRect* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived) {
     return CImageButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, file, normal, pressed, hover, mostDerived);

@@ -29,30 +29,30 @@ namespace s3re::game {
 
 using namespace ai;
 
-void __fastcall AI_AreaList_Destruct(AiList* self, void* edx);  // ai/ai_area_records.cpp
+void AI_AreaList_Destruct(AiList* self, void* edx);  // ai/ai_area_records.cpp
 
 namespace {
 
 // std::list<Area>::~list as the array iterator takes it.
-void __fastcall DestroyList(void* element, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(element), nullptr); }
+void DestroyList(void* element, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(element), nullptr); }
 S3RE_FOLDED(0x005591e0, AI_AreaList_Destruct, DestroyList);
 
 }  // namespace
 
 // ai_helpers.cpp (0x554040, AI::CEvaLand::FreeGrid)
-void __fastcall AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
+void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 
-using ThisFn = std::uint32_t(__fastcall*)(s3re::game::ai::AiLandEvaluation* self, void* edx);
-using GlobalFn = std::uint32_t(__cdecl*)();
+using ThisFn = std::uint32_t (*)(s3re::game::ai::AiLandEvaluation* self, void* edx);
+using GlobalFn = std::uint32_t (*)();
 
-void __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __cdecl AI_CEvaLand_Release();
+void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
+std::uint32_t AI_CEvaLand_Release();
 
 S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, decltype(&AI_CEvaLand_Destroy), Original_AI_CEvaLand_Destroy, AI_CEvaLand_Destroy);
 
 // Purpose: Destructor of the computer players' shared land evaluation
 // object (frees its grid and its 20 lists).
-void __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
+void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
     AI_CEvaLand_FreeGrid(self, nullptr);
     g_aiLandEvaluation = nullptr;
     msvc6::EhDestroyObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
@@ -63,7 +63,7 @@ S3RE_HOOK(0x00553dc0, AI_CEvaLand_Release,decltype(&AI_CEvaLand_Release), Origin
 
 // Purpose: Drops one reference to the shared land evaluation object and
 // deletes it with the last one (when the last computer player goes away).
-std::uint32_t __cdecl AI_CEvaLand_Release() {
+std::uint32_t AI_CEvaLand_Release() {
     const std::uint32_t count = --g_aiEvaLandRefCount;
     if (count != 0) {
         return count;

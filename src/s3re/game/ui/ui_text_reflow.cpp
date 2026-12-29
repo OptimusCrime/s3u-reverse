@@ -32,7 +32,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
 // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
@@ -41,9 +41,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/screen_element.cpp
-framework::CSurface* __cdecl Dialog_Surface();
+framework::CSurface* Dialog_Surface();
 // ui/ui_text_reflow.cpp
-void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, DeviceContext dc);
+void DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void*, DeviceContext dc);
 
 namespace {
 
@@ -98,13 +98,13 @@ framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 // Purpose: Releases a surface's GDI device context (repeated once when the
 // surface was lost).
-void __fastcall DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, DeviceContext dc) {
+void DirectX_CSurface_ReleaseDC(framework::CSurface* self, void*, DeviceContext dc) {
     SurfaceReleaseDC(self, dc);
 }
 
 // Purpose: Counts the lines of a text view's text at its width; with a line
 // limit, drops the oldest lines until the text fits it (a log window).
-std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
+std::int32_t CTextView_Reflow(ui::CTextView* self, void*) {
     PixelRect box{self->client.left, 0, self->client.right, kMeasureHeight};
     auto* text = &self->text;
     for (;;) {

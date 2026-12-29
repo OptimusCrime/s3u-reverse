@@ -45,8 +45,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -93,7 +93,7 @@ void LogFlipCrash() {
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void* edx);
+std::uint32_t CDrawer_DoFlip(CDrawer* self, void* edx);
 using DoFlipFn = decltype(&CDrawer_DoFlip);
 
 S3RE_HOOK(0x0042cd70, CDrawer_DoFlip, DoFlipFn, Original_CDrawer_DoFlip, CDrawer_DoFlip);
@@ -101,7 +101,7 @@ S3RE_HOOK(0x0042cd70, CDrawer_DoFlip, DoFlipFn, Original_CDrawer_DoFlip, CDrawer
 // Purpose: puts the finished frame on the screen: flips the primary surface,
 // or copies the drawn picture with the blit function chosen for the pixel
 // format (optionally after waiting for the vertical blank).
-std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void* /*edx*/) {
+std::uint32_t CDrawer_DoFlip(CDrawer* self, void* /*edx*/) {
     std::uint32_t result = 0;
     msvc6::CatchAllCleanUpRethrow([&] { result = Flip(self); }, [] { LogFlipCrash(); });
     return result;

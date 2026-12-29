@@ -62,26 +62,26 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(
+std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(
     watcom::VectorBase* self, void*, std::int32_t index);  // game/net/menu_shared_data.cpp
 void NoOp();             // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(
+std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(
     watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
-void* __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
+void* ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
                                                          const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ConnectionShortcutVector_CopyPart(
+::s3re::watcom::VectorBase* VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
+                                                     std::uint32_t capacity,
+                                                     std::uint32_t grow);  // watcom/vectors_sessions.cpp
+std::uint32_t ConnectionShortcutVector_CopyPart(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ElementVectorDestructor_468420(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_sessions.cpp
+std::uint32_t ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_sessions.cpp
+std::uint32_t ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_sessions.cpp
+std::uint32_t ElementVectorDestructor_468420(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -142,8 +142,8 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
 
 }  // namespace
 
-using GetUsableConnectionsFn = VectorBase*(__fastcall*)(net::NetSession* self, void* edx, VectorBase* result);
-VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void* edx, VectorBase* result);
+using GetUsableConnectionsFn = VectorBase* (*)(net::NetSession* self, void* edx, VectorBase* result);
+VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void* edx, VectorBase* result);
 
 S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, decltype(&CNetSession_GetUsableConnections),
           Original_CNetSession_GetUsableConnections, CNetSession_GetUsableConnections);
@@ -152,7 +152,7 @@ S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, decltype(&CNetSession_Ge
 // multiplayer menu offers: the system's list without modem and serial
 // connections and, without DirectPlay 4's own protocol, without providers
 // that can't send guaranteed messages.
-VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void*, VectorBase* result) {
+VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void*, VectorBase* result) {
     VectorBase list;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1

@@ -51,12 +51,12 @@
 // The throwers (framework/win32_exceptions.cpp; fastcall (condition, file),
 // line; they never return).
 namespace s3re::msvc6 {
-void __cdecl JmpThunk_434680();  // msvc6/thunks_adjustor.cpp
+void JmpThunk_434680();  // msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void __fastcall Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
-void __fastcall Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::game::lobby_frames {
@@ -88,12 +88,12 @@ public:
     // __fastcall with the dummy EDX), named with S3RE_CALL so the original's
     // code runs; the compiler checks that it takes `object`'s class.
     template <class R, class T>
-    void Push(R(__fastcall* destructor)(T*, void*), std::type_identity_t<T>* object) {
+    void Push(R(* destructor)(T*, void*), std::type_identity_t<T>* object) {
         PushIf(destructor, object, nullptr);
     }
     // Destroyed only while (*flag & mask) is non-zero (checked when unwinding).
     template <class R, class T>
-    void PushIf(R(__fastcall* destructor)(T*, void*), std::type_identity_t<T>* object,
+    void PushIf(R(* destructor)(T*, void*), std::type_identity_t<T>* object,
                 const volatile std::uint32_t* flag, std::uint32_t mask = 1) {
         entries_[count_].Set(destructor, object, flag, mask);
         count_ = count_ + 1;
@@ -101,7 +101,7 @@ public:
     void Pop() { count_ = count_ - 1; }
     // The newest object's destructor changes (a state change in place).
     template <class R, class T>
-    void Retarget(R(__fastcall* destructor)(T*, void*)) {
+    void Retarget(R(* destructor)(T*, void*)) {
         Entry& entry = entries_[count_ - 1];
         entry.Set(destructor, static_cast<T*>(entry.object), entry.flag, entry.mask);
     }
@@ -129,7 +129,7 @@ private:
     };
     template <class R, class T>
     struct DestroyerOf final : Destroyer {
-        using Destructor = R(__fastcall*)(T*, void*);
+        using Destructor = R (*)(T*, void*);
         explicit DestroyerOf(Destructor function) : destructor(function) {}
         void Destroy(void* object) const override { destructor(static_cast<T*>(object), nullptr); }
         Destructor destructor;
@@ -137,7 +137,7 @@ private:
 
     struct Entry {
         template <class R, class T>
-        void Set(R(__fastcall* destructor)(T*, void*), T* destroyed, const volatile std::uint32_t* when,
+        void Set(R(* destructor)(T*, void*), T* destroyed, const volatile std::uint32_t* when,
                  std::uint32_t bits) {
             static_assert(sizeof(DestroyerOf<R, T>) <= sizeof(storage) && std::is_trivially_destructible_v<DestroyerOf<R, T>>);
             destroyer = ::new (static_cast<void*>(storage)) DestroyerOf<R, T>(destructor);
@@ -242,7 +242,7 @@ inline void BuildString(Cleanups& c, String* s, const char* text, const StringRe
 
 // The throwers: &Lobby_ThrowDataError or
 // &Lobby_ThrowSyncError.
-using ThrowFn = void(__fastcall*)(const String* condition, const String* file, std::int32_t line);
+using ThrowFn = void (*)(const String* condition, const String* file, std::int32_t line);
 
 struct AssertSite {
     const char* file;
@@ -293,7 +293,7 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
 // ordinary function that gives the body a frame of zeros (RunInFrame), so
 // every byte the original reads without having written it is 0.
 template <std::size_t kFrameBytes = 0, class R, class Self, class Frame, class Args>
-R RunInFrame(R(__fastcall* body)(Self*, Frame*, const Args*), Self* self, std::type_identity_t<Args> args) {
+R RunInFrame(R(* body)(Self*, Frame*, const Args*), Self* self, std::type_identity_t<Args> args) {
     static_assert(sizeof(Frame) > 1 || kFrameBytes > 1, "a frame of bytes: say how many");
     if constexpr (kFrameBytes != 0) {
         alignas(16) std::uint8_t bytes[kFrameBytes] = {};

@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
-std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(s3re::game::framework::CWin32Waitable* self, void* edx, void* other);
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
+std::uint32_t Win32_CWin32Waitable_IsSame(s3re::game::framework::CWin32Waitable* self, void* edx, void* other);
 
 }  // namespace s3re::game
 

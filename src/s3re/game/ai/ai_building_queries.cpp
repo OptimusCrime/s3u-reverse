@@ -50,7 +50,7 @@ using layout::kMapRowTiles;
 using layout::Tile;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -60,12 +60,12 @@ constexpr std::uint32_t kHistoryBits = 16;  // per word of the dig history
 constexpr std::uint32_t kPercent = 100;
 
 const Building* GetBuilding(std::uint32_t id, std::uint32_t* error) {
-    using Fn = const Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
+    using Fn = const Building* (*)(std::uint32_t id, std::uint32_t* error);
     return ai::BuildingOf(id, error);
 }
 
 std::uint16_t BuildingArea(const std::uint32_t* id) {
-    using Fn = std::uint32_t(__fastcall*)(const std::uint32_t* id);
+    using Fn = std::uint32_t (*)(const std::uint32_t* id);
     return static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(*id)));
 }
 
@@ -110,13 +110,13 @@ std::uint32_t CountBits(std::uint16_t bits) {
 
 }  // namespace
 
-using FirstBuildingFn = std::uint32_t(__stdcall*)(std::uint32_t player, std::uint32_t area);
+using FirstBuildingFn = std::uint32_t (*)(std::uint32_t player, std::uint32_t area);
 
-std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type,
-                                             const std::uint16_t* area);
-std::uint32_t __stdcall AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);
-std::uint32_t __stdcall AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);
-std::uint32_t __fastcall AI_MineSuccessPercent(const std::uint16_t* building);
+std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type,
+                                  const std::uint16_t* area);
+std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);
+std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);
+std::uint32_t AI_MineSuccessPercent(const std::uint16_t* building);
 
 using CountSitesOfTypeFn = decltype(&AI_CountSitesOfType);
 S3RE_HOOK(0x0059db30, AI_CountSitesOfType, CountSitesOfTypeFn, Original_AI_CountSitesOfType, AI_CountSitesOfType);
@@ -130,8 +130,8 @@ S3RE_HOOK(0x00573810, AI_MineSuccessPercent, MineSuccessFn, Original_AI_MineSucc
 // Purpose: How many construction sites of a building type a player has
 // (in economy area 0 when asked for area 0, else anywhere: an original
 // quirk), for the economy agent's residence condition.
-std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type,
-                                             const std::uint16_t* area) {
+std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type,
+                                  const std::uint16_t* area) {
     std::uint32_t error = 0;
     std::uint32_t count = 0;
     std::uint32_t id = 0;
@@ -155,20 +155,20 @@ std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const s
 
 // Purpose: A finished building of a computer player in an economy area
 // (the first by id), where its soldiers are assigned to.
-std::uint32_t __stdcall AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area) {
+std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area) {
     return FirstBuildingInArea(player, area, false);
 }
 
 // Purpose: A finished military building (tower or castle) of a computer
 // player in an economy area (the first by id), where its soldiers gather.
-std::uint32_t __stdcall AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area) {
+std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area) {
     return FirstBuildingInArea(player, area, true);
 }
 
 // Purpose: How successful a mine's recent digs were (finds per 100 digs),
 // for the computer players' decision to give a mine up; -1 while there is
 // nothing to judge.
-std::uint32_t __fastcall AI_MineSuccessPercent(const std::uint16_t* id) {
+std::uint32_t AI_MineSuccessPercent(const std::uint16_t* id) {
     const Building& mine = g_aiWorld.get()->buildings[*id];
     if (mine.worker == 0) {
         return kNotFound;

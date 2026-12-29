@@ -44,135 +44,135 @@ namespace s3re::game {
 // Our replacements called by the job handlers; the
 // others are declared in game/replacements.h.
 // economy/area_piles.cpp
-void __fastcall CGameData_AddGoodsToPile(CGameData* world, void*, std::uint32_t pile);
+void CGameData_AddGoodsToPile(CGameData* world, void*, std::uint32_t pile);
 // world/world_tables.cpp
-void __fastcall CGameData_AddPileClaim(CGameData* world, void*, std::uint32_t settler, std::uint32_t pile);
-void __fastcall CGameData_AddStatistic(CGameData* world, void*, std::uint32_t player, std::uint32_t category,
-                                       std::uint32_t amount);  // world/statistics.cpp
+void CGameData_AddPileClaim(CGameData* world, void*, std::uint32_t settler, std::uint32_t pile);
+void CGameData_AddStatistic(CGameData* world, void*, std::uint32_t player, std::uint32_t category,
+                            std::uint32_t amount);  // world/statistics.cpp
 // buildings/building_done.cpp
-void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId);
-std::uint32_t __fastcall CGameData_BuildingPileHasGoods(CGameData* world, void*, std::uint32_t building,
-                                                        std::uint32_t slot);  // economy/goods_piles.cpp
+void CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId);
+std::uint32_t CGameData_BuildingPileHasGoods(CGameData* world, void*, std::uint32_t building,
+                                             std::uint32_t slot);  // economy/goods_piles.cpp
 // settlers/settlers.cpp
-std::uint32_t __fastcall CGameData_CanSettlerEnterTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
-                                                       std::uint32_t player, std::uint32_t settlerType);
+std::uint32_t CGameData_CanSettlerEnterTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+                                            std::uint32_t player, std::uint32_t settlerType);
 // map/area_split.cpp
-void __fastcall CGameData_ClearAreaGoodsSettings1D2(CGameData* world, void*, std::uint32_t area);
-void __fastcall CGameData_ClearBuildingFlag02(CGameData* world, void*,
-                                              std::uint32_t b);  // buildings/building_flags.cpp
-void __fastcall CGameData_ClearBuildingFlag04(CGameData* world, void*,
-                                              std::uint32_t b);  // buildings/building_flags.cpp
-void __fastcall CGameData_ClearBuildingFlag08(CGameData* world, void*,
-                                              std::uint32_t b);  // buildings/building_flags.cpp
-void __fastcall CGameData_ClearBuildingFlag10(CGameData* world, void*,
-                                              std::uint32_t b);  // buildings/building_flags.cpp
+void CGameData_ClearAreaGoodsSettings1D2(CGameData* world, void*, std::uint32_t area);
+void CGameData_ClearBuildingFlag02(CGameData* world, void*,
+                                   std::uint32_t b);  // buildings/building_flags.cpp
+void CGameData_ClearBuildingFlag04(CGameData* world, void*,
+                                   std::uint32_t b);  // buildings/building_flags.cpp
+void CGameData_ClearBuildingFlag08(CGameData* world, void*,
+                                   std::uint32_t b);  // buildings/building_flags.cpp
+void CGameData_ClearBuildingFlag10(CGameData* world, void*,
+                                   std::uint32_t b);  // buildings/building_flags.cpp
 // settlers/settler_records.cpp
-void __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler);
+void CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler);
 // map/territory.cpp
-void __fastcall CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // world/counting.cpp
-std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(CGameData* world, void*, std::uint32_t area);
-std::uint32_t __fastcall CGameData_CountOtherPileClaims(CGameData* world, void*, std::uint32_t settler,
-                                                        std::uint32_t pile);  // economy/economy_helpers.cpp
+std::uint32_t CGameData_CountAreaSettlersOfClass0(CGameData* world, void*, std::uint32_t area);
+std::uint32_t CGameData_CountOtherPileClaims(CGameData* world, void*, std::uint32_t settler,
+                                             std::uint32_t pile);  // economy/economy_helpers.cpp
 // settlers/settler_spawn.cpp
-void __fastcall CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
+void CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
                                                        std::uint32_t player, std::uint32_t x, std::uint32_t y);
 // buildings/building_crush.cpp
-void __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
-void __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
+void CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
                                                 std::uint32_t x, std::uint32_t y);  // economy/pile_goods_moves.cpp
 // settlers/settler_spawn.cpp
-void __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler);
+void CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler);
 // settlers/settler_records.cpp
-std::uint32_t __fastcall CGameData_JobAfter01Or37(CGameData* world, void*, std::uint32_t job);
+std::uint32_t CGameData_JobAfter01Or37(CGameData* world, void*, std::uint32_t job);
 // buildings/building_tiles.cpp
-void __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void*, std::uint32_t settlerId);
+void CGameData_LeaveBuildingSlot(CGameData* world, void*, std::uint32_t settlerId);
 // map/terrain_updates.cpp
-void __fastcall CGameData_MakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void CGameData_MakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // settlers/miner_jobs.cpp
-void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t settler);
+void CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t settler);
 // settlers/miner_jobs.cpp
-void __fastcall CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t settler);
+void CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t settler);
 // settlers/miner_jobs.cpp
-void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t settler);
+void CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t settler);
 // buildings/building_tiles.cpp
-void __fastcall CGameData_MoveSettlerToBuildingTileA(CGameData* world, void*, std::uint32_t settler);
+void CGameData_MoveSettlerToBuildingTileA(CGameData* world, void*, std::uint32_t settler);
 // buildings/building_tiles.cpp
-void __fastcall CGameData_MoveSettlerToBuildingTileB(CGameData* world, void*, std::uint32_t settler);
-std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t player, std::uint32_t type,
-                                                     std::uint32_t x, std::uint32_t y);  // world/notifications.cpp
+void CGameData_MoveSettlerToBuildingTileB(CGameData* world, void*, std::uint32_t settler);
+std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t player, std::uint32_t type,
+                                          std::uint32_t x, std::uint32_t y);  // world/notifications.cpp
 // economy/area_piles.cpp
-void __fastcall CGameData_PileIncAmountComing(CGameData* world, void*, std::uint32_t pile);
+void CGameData_PileIncAmountComing(CGameData* world, void*, std::uint32_t pile);
 // map/territory.cpp
-void __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/area_split.cpp
-void __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building);
+void CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building);
 // settlers/settler_idle.cpp
-void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber);
+void CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber);
 // settlers/settler_records.cpp
-void __fastcall CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t settler);
-void __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+void CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t settler);
+void CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
                                                       std::uint32_t owner);  // map/area_split.cpp
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void*, std::uint32_t settler,
+void CGameData_SetSettlerAnimation(CGameData* world, void*, std::uint32_t settler,
                                                        std::uint32_t kind);  // logic/logic_helpers.cpp
-void __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
+void CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
                                                             std::uint32_t kind);  // settlers/settler_spawn.cpp
 // settlers/settler_spawn.cpp
-void __fastcall CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint32_t settler);
+void CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint32_t settler);
 // settlers/settler_records.cpp
-std::uint32_t __fastcall CGameData_SettlerStartHealth(CGameData* world, void*, std::uint32_t settler);
-void __fastcall CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count, std::uint32_t type,
+std::uint32_t CGameData_SettlerStartHealth(CGameData* world, void*, std::uint32_t settler);
+void CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count, std::uint32_t type,
                                                        std::uint32_t player, std::uint32_t x,
                                                        std::uint32_t y);  // settlers/settler_spawn.cpp
 // economy/pile_goods_moves.cpp
-std::uint32_t __fastcall CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t pile);
+std::uint32_t CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t pile);
 // world/players.cpp
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
+                                              std::uint32_t index, std::uint32_t amount);
 // economy/pile_goods_moves.cpp
-void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile);
+void CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // settlers/miner_jobs.cpp
-std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/terrain_updates.cpp
-void __fastcall CGameData_UpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void CGameData_UpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // settlers/soldier.cpp
-std::uint32_t __fastcall CGameData_UpdateSoldier(CGameData* world, void*, std::uint32_t settler);
+std::uint32_t CGameData_UpdateSoldier(CGameData* world, void*, std::uint32_t settler);
 // settlers/settler_walk.cpp
-std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settler);
+std::uint32_t CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settler);
 // environment/map_effect_spawns.cpp
-std::uint32_t __fastcall MapEffects_SpawnProjectile(layout::MapEffectTable* self, void*, std::uint32_t a1,
-                                                    std::uint32_t kind, std::uint32_t b3, std::uint32_t b4,
-                                                    std::uint32_t b5, std::uint32_t b6, std::uint32_t b7,
-                                                    std::uint32_t b8, std::uint32_t b9, std::uint32_t b10);
-void __fastcall MapEffects_Spawn_544630(layout::MapEffectTable* self, void*, std::uint32_t a1,
+std::uint32_t MapEffects_SpawnProjectile(layout::MapEffectTable* self, void*, std::uint32_t a1,
+                                         std::uint32_t kind, std::uint32_t b3, std::uint32_t b4,
+                                         std::uint32_t b5, std::uint32_t b6, std::uint32_t b7,
+                                         std::uint32_t b8, std::uint32_t b9, std::uint32_t b10);
+void MapEffects_Spawn_544630(layout::MapEffectTable* self, void*, std::uint32_t a1,
                                                  std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                  std::uint32_t a6, std::uint32_t a7,
                                                  std::uint32_t a8);  // environment/map_effect_spawns.cpp
-void __fastcall MapEffects_Spawn_5449f0(layout::MapEffectTable* self, void*, std::uint32_t a1,
+void MapEffects_Spawn_5449f0(layout::MapEffectTable* self, void*, std::uint32_t a1,
                                                  std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                  std::uint32_t a6, std::uint32_t a7,
                                                  std::uint32_t a8);  // environment/map_effect_spawns.cpp
 // environment/map_effects.cpp
-void __fastcall MapEffects_Spawn_544dc0(layout::MapEffectTable* self, void*, std::uint32_t a1,
+void MapEffects_Spawn_544dc0(layout::MapEffectTable* self, void*, std::uint32_t a1,
                                                  std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                                  std::uint32_t a6, std::uint32_t a7);
 // environment/map_effects.cpp
-std::uint32_t __fastcall MapEffects_Spawn_544e70(layout::MapEffectTable* self, void*, std::uint32_t a1,
-                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                                                 std::uint32_t a6, std::uint32_t a7);
+std::uint32_t MapEffects_Spawn_544e70(layout::MapEffectTable* self, void*, std::uint32_t a1,
+                                      std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                                      std::uint32_t a6, std::uint32_t a7);
 // environment/map_effects.cpp
-void __fastcall MapEffects_Spawn_545120(layout::MapEffectTable* self, void*, std::uint32_t a1,
+void MapEffects_Spawn_545120(layout::MapEffectTable* self, void*, std::uint32_t a1,
                                                  std::uint32_t a2, std::uint32_t a3, std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall Pathing_FindPath(CGameData* world, void*, std::uint32_t number);  // pathing/pathing.cpp
-std::uint32_t __stdcall DirectionFromDelta(std::int32_t dx, std::int32_t dy);              // map/map_directions.cpp
-std::uint32_t __stdcall NextDirection(std::uint32_t direction);                            // map/map_directions.cpp
-std::uint32_t __stdcall PreviousDirection(std::uint32_t direction);                        // map/map_directions.cpp
-std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(CGameData* world, void*, std::uint32_t area,
-                                                           std::uint32_t type);  // world/counting.cpp
+std::uint32_t Pathing_FindPath(CGameData* world, void*, std::uint32_t number);  // pathing/pathing.cpp
+std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);              // map/map_directions.cpp
+std::uint32_t NextDirection(std::uint32_t direction);                            // map/map_directions.cpp
+std::uint32_t PreviousDirection(std::uint32_t direction);                        // map/map_directions.cpp
+std::uint32_t CGameData_CountAreaSettlersOfType(CGameData* world, void*, std::uint32_t area,
+                                                std::uint32_t type);  // world/counting.cpp
 // NoOp_ret4 (game/ai/ai_constant_slots.cpp) is a naked function: called
 // through a typed alias (S3RE_FOLDED, game/call.h).
 void NoOp_ret4();

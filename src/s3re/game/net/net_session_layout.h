@@ -110,18 +110,18 @@ namespace s3re::game {
 // Two queries of the game settings (the game calls them with the session in
 // ECX, which they don't read): are we the host, is a player in the game.
 // Typed aliases (S3RE_FOLDED; net_small.cpp). Only AL is defined.
-std::uint32_t __fastcall CNetSession_IsTimeServer(net::NetSession* self, void*);                    // 0x470e00
-std::uint32_t __fastcall CNetSession_IsNetPlayer(net::NetSession* self, void*, std::uint32_t id);  // 0x470440
+std::uint32_t CNetSession_IsTimeServer(net::NetSession* self, void*);                    // 0x470e00
+std::uint32_t CNetSession_IsNetPlayer(net::NetSession* self, void*, std::uint32_t id);  // 0x470440
 
 // The player with a network id (NetPlayerOfId 0x471590, which doesn't read
 // the session either) and our own player (the getter of +0xf8, folded with
 // CListView::GetLineCount 0x424580).
-framework::CPlayer* __fastcall CNetSession_PlayerOfId(net::NetSession* self, void*, std::uint32_t id);
-framework::CLocalPlayer* __fastcall CNetSession_LocalPlayer(net::NetSession* self, void*);
+framework::CPlayer* CNetSession_PlayerOfId(net::NetSession* self, void*, std::uint32_t id);
+framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self, void*);
 
 // The game settings' "we are the host" = 1 (0x5b7160, folded with a flag
 // setter of the drawers; the argument is ignored).
-void __fastcall GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t unused);
+void GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t unused);
 
 inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {
     return CNetSession_PlayerOfId(this, nullptr, id);

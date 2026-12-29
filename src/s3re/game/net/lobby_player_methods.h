@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(s3re::game::lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(s3re::game::lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
-s3re::game::lobby::SocketAddress* __fastcall LobbyClient_CPlayer_GetAddress(s3re::game::lobby::Player* self, void* edx);
-s3re::msvc6::String* __fastcall LobbyClient_CPlayer_GetName(s3re::game::lobby::Player* self, void* edx, s3re::msvc6::String* result);
-std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(s3re::game::lobby::Player* self, void* edx);
+s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(s3re::game::lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
+s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
+s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
+s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(s3re::game::lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
+void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
+s3re::game::lobby::SocketAddress* LobbyClient_CPlayer_GetAddress(s3re::game::lobby::Player* self, void* edx);
+s3re::msvc6::String* LobbyClient_CPlayer_GetName(s3re::game::lobby::Player* self, void* edx, s3re::msvc6::String* result);
+std::uint32_t LobbyClient_CPlayer_GetUnk50(s3re::game::lobby::Player* self, void* edx);
 
 }  // namespace s3re::game
 

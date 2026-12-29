@@ -42,7 +42,7 @@ struct GameConfig;
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*);  // below
+void CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*);  // below
 
 namespace {
 
@@ -92,12 +92,12 @@ void CallPlayNextMusicTrack(CLogicThread* thread) {
 
 }  // namespace
 
-using MusicFn = void(__fastcall*)(CLogicThread* self, void* edx);
+using MusicFn = void (*)(CLogicThread* self, void* edx);
 
 // Purpose: Plays the next track of the CD music: the next one of the
 // current race's playlist, or the first of the next playlist when it has
 // ended (called when a track has finished).
-void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*) {
+void CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*) {
     const MusicCd cd = MusicCdFor(g_installedCd);
     if (!MusicEnabled() || self->music_stopped != 0) {
         return;
@@ -129,7 +129,7 @@ void __fastcall CLogicThread_PlayNextMusicTrack(CLogicThread* self, void*) {
 
 // Purpose: Starts the CD music when a game begins, with the playlist of the
 // local player's race (or all playlists in turn for -1).
-void __fastcall CLogicThread_StartMusic(CLogicThread* self, void*, std::int32_t playlist) {
+void CLogicThread_StartMusic(CLogicThread* self, void*, std::int32_t playlist) {
     if (!MusicEnabled()) {
         return;
     }
@@ -141,7 +141,7 @@ void __fastcall CLogicThread_StartMusic(CLogicThread* self, void*, std::int32_t 
 }
 
 // Purpose: Stops the CD music when the game ends.
-void __fastcall CLogicThread_StopMusic(CLogicThread* self, void*) {
+void CLogicThread_StopMusic(CLogicThread* self, void*) {
     if (!MusicEnabled()) {
         return;
     }

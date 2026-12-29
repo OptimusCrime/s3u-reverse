@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::gfx::Point16* __fastcall Point16_Add(s3re::game::gfx::Point16* self, void* edx, s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* other);
-s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
-s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void* edx, s3re::game::gfx::Point16* out);
+s3re::game::gfx::Point16* Point16_Add(s3re::game::gfx::Point16* self, void* edx, s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* other);
+s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::gfx::Point16* Point16_Negate(s3re::game::gfx::Point16* self, void* edx, s3re::game::gfx::Point16* out);
 
 }  // namespace s3re::game
 

@@ -63,10 +63,10 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
-std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
+std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
 
 namespace {
 
@@ -76,13 +76,13 @@ constexpr std::uint32_t kPlaced = 100;          // HOUSE_REQUEST_AGENT::Execute'
 
 }  // namespace
 
-using ExecuteFn = std::uint32_t(__fastcall*)(void* self, void* edx, BlackBoardNote* note);
+using ExecuteFn = std::uint32_t (*)(void* self, void* edx, BlackBoardNote* note);
 
-std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* edx, BlackBoardNote* note);
 
 using IsAllowedFn = decltype(&AI_IsAllowedBeforeBasicEconomy);
 S3RE_HOOK(0x005721a0, AI_IsAllowedBeforeBasicEconomy, IsAllowedFn, Original_AI_IsAllowedBeforeBasicEconomy,
@@ -101,7 +101,7 @@ S3RE_HOOK(0x005656e0, T_DO_BUILD_HOUSE_AGENT_Execute, decltype(&T_DO_BUILD_HOUSE
 // type: anything once its basic economy stands; before that only its first
 // woodcutter, stonecutter, sawmill and forester and up to four small
 // towers.
-std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /*edx*/) {
+std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /*edx*/) {
     AiAreaNode* data = g_aiPlayerData;
     if (data->value.basic_economy != 0) {
         return 1;
@@ -131,10 +131,10 @@ std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std:
 // Purpose: Places the building a computer player has found ground for, if
 // the place is still its own, a military site has no small tower of its own
 // near, and the type is allowed yet; 1 if the order went out.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* /*edx*/) {
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* /*edx*/) {
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
-    using OwnerFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
+    using OwnerFn = std::uint32_t (*)(const std::uint32_t* x, const std::uint32_t* y);
     if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) != g_aiPlayerNumber) {
         return 0;
     }
@@ -158,14 +158,14 @@ std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
 
 // Purpose: The ground request agent's part of carrying out a request:
 // place the building.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
     return self->HouseGroundRequestAgent::Execute(note);
 }
 
 namespace {
 
 BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) {
-    using Fn = BlackBoardNote*(__fastcall*)(BlackBoardNote* note, void* edx, std::uint32_t type);
+    using Fn = BlackBoardNote* (*)(BlackBoardNote* note, void* edx, std::uint32_t type);
     return note->FindChildOfType(type);
 }
 
@@ -188,7 +188,7 @@ std::uint32_t HouseRequestAgent::Execute(BlackBoardNote* note) {
 
 // Purpose: The house request agent's part: passes the request on to its
 // ground request; 100 if the building was placed.
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
+std::uint32_t HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
     return self->HouseRequestAgent::Execute(note);
 }
 
@@ -203,7 +203,7 @@ std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
 
 // Purpose: The build agent's part: passes the request on to its house
 // request (logs "no child note found" if there is none).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* /*edx*/, BlackBoardNote* note) {
+std::uint32_t T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* /*edx*/, BlackBoardNote* note) {
     return self->DoBuildHouseAgent::Execute(note);
 }
 

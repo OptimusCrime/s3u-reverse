@@ -131,8 +131,8 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
 // Purpose: Creates a chat group in the lobby's current channel: asks the
 // lobby server to create it (one with a password gets the description
 // "(user) description"), then switches the lobby screen to the chat state.
-void __fastcall CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/, const msvc6::String* name,
-                                              const msvc6::String* description, const msvc6::String* password) {
+void CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/, const msvc6::String* name,
+                                   const msvc6::String* description, const msvc6::String* password) {
     msvc6::String title;
     title.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&title, nullptr, 0);
@@ -191,9 +191,9 @@ S3RE_HOOK(0x004542c0, CLobbyManager_CreateChatGroup, decltype(&CLobbyManager_Cre
 namespace s3re::game {
 // Our replacements called here.
 // game/net/lobby_game_description.cpp
-framework::CLMGeneric* __fastcall CLMGameDescription_Construct(framework::CLMGeneric* self, void* edx,
-                                                               const msvc6::String* name, std::uint32_t a,
-                                                               std::uint32_t b, std::uint32_t c);
+framework::CLMGeneric* CLMGameDescription_Construct(framework::CLMGeneric* self, void* edx,
+                                                    const msvc6::String* name, std::uint32_t a,
+                                                    std::uint32_t b, std::uint32_t c);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -324,10 +324,10 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
 // Purpose: Opens the lobby game group of a game the player hosts (with the
 // game's description as its data) from a zone's chat or game list, and
 // switches the lobby screen to the hosting state.
-void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::uint32_t optionMask,
-                                       const msvc6::String* name, const framework::Guid* guid,
-                                       const msvc6::String* map, std::uint32_t humans, std::uint32_t computers,
-                                       std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
+void CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::uint32_t optionMask,
+                            const msvc6::String* name, const framework::Guid* guid,
+                            const msvc6::String* map, std::uint32_t humans, std::uint32_t computers,
+                            std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
     const HostGameArgs args = {optionMask, name, guid, map, humans, computers, teams, mode, amazons};
     HostFrame frame;
     volatile int stage = -1;

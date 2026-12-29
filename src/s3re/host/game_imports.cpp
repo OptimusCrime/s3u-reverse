@@ -187,7 +187,7 @@ namespace s3re::host {
 
 namespace {
 
-LONG __stdcall ExchangeLong(volatile LONG* target, LONG value) {
+LONG ExchangeLong(volatile LONG* target, LONG value) {
     return InterlockedExchange(target, value);
 }
 

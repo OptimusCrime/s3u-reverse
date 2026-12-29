@@ -41,20 +41,20 @@
 
 namespace s3re::thirdparty {
 
-std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush);
-std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t __cdecl zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
-                                       const InflateHuft* td, InflateBlocks* s, ZStream* z);
-std::int32_t __cdecl zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t __cdecl zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
-                                     const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
-                                     std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v);
-std::int32_t __cdecl zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
-                                             ZStream* z);
-std::int32_t __cdecl zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
-                                                std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
-                                                InflateHuft** td, InflateHuft* hp, ZStream* z);
+std::int32_t zlib_inflate(ZStream* z, std::int32_t flush);
+std::int32_t zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r);
+std::int32_t zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r);
+std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
+                               const InflateHuft* td, InflateBlocks* s, ZStream* z);
+std::int32_t zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r);
+std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
+                             const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
+                             std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v);
+std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
+                                     ZStream* z);
+std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
+                                        std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
+                                        InflateHuft** td, InflateHuft* hp, ZStream* z);
 
 using InflateFn = decltype(&zlib_inflate);
 S3RE_HOOK(0x005aa4a0, zlib_inflate, InflateFn, Original_zlib_inflate, zlib_inflate);
@@ -227,7 +227,7 @@ constexpr std::uint32_t kNoSyncMarker = 5;       // sub.marker: can't try inflat
 
 // Purpose: Copies decoded bytes from the sliding window to the caller's
 // output buffer.
-std::int32_t __cdecl zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
+std::int32_t zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
     std::uint8_t* p = z->next_out;
     std::uint8_t* q = s->read;
     const auto copy = [&](std::uint8_t* upTo) {
@@ -264,9 +264,9 @@ std::int32_t __cdecl zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32
 // Purpose: Builds the lookup tables of a canonical Huffman code from its code
 // lengths (the bit length code, or a dynamic block's literal/length and
 // distance codes).
-std::int32_t __cdecl zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
-                                     const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
-                                     std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v) {
+std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
+                             const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
+                             std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v) {
     std::uint32_t c[kMaxBits + 1] = {};  // bit length count table
     std::uint32_t x[kMaxBits + 1];       // bit offsets, then code stack
     InflateHuft* u[kMaxBits];            // table stack
@@ -429,8 +429,8 @@ std::int32_t __cdecl zlib_huft_build(const std::uint32_t* b, std::uint32_t n, st
 }
 
 // Purpose: The decoding table of a dynamic block's code length code.
-std::int32_t __cdecl zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
-                                             ZStream* z) {
+std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
+                                     ZStream* z) {
     std::uint32_t hn = 0;  // hufts used
     auto* const v = static_cast<std::uint32_t*>(Allocate(z, kBitLengthCodes, sizeof(std::uint32_t)));
     if (v == nullptr) {
@@ -450,9 +450,9 @@ std::int32_t __cdecl zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb
 
 // Purpose: The literal/length and distance decoding tables of a dynamic
 // block.
-std::int32_t __cdecl zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
-                                                std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
-                                                InflateHuft** td, InflateHuft* hp, ZStream* z) {
+std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
+                                        std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
+                                        InflateHuft** td, InflateHuft* hp, ZStream* z) {
     std::uint32_t hn = 0;  // hufts used
     auto* const v = static_cast<std::uint32_t*>(Allocate(z, kMaxLengthCodes, sizeof(std::uint32_t)));
     if (v == nullptr) {
@@ -493,8 +493,8 @@ std::int32_t __cdecl zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t 
 // Purpose: Decodes literals and length/distance pairs as fast as possible
 // while the window has room for the longest match and the input holds the
 // longest code.
-std::int32_t __cdecl zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
-                                       const InflateHuft* td, InflateBlocks* s, ZStream* z) {
+std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
+                               const InflateHuft* td, InflateBlocks* s, ZStream* z) {
     Window io(s, z);
     const std::uint32_t ml = Mask(bl);  // mask for the literal/length tree
     const std::uint32_t md = Mask(bd);  // mask for the distance tree
@@ -607,7 +607,7 @@ std::int32_t __cdecl zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const
 
 // Purpose: Decodes the codes of one Huffman block into the window, resuming
 // where the input or output ran out last time.
-std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r) {
+std::int32_t zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r) {
     auto* const c = s->codes;
     Window io(s, z);
 
@@ -754,7 +754,7 @@ std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32
 
 // Purpose: Decodes deflate blocks (stored, fixed or dynamic Huffman) into the
 // sliding window, resuming where the input or output ran out last time.
-std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r) {
+std::int32_t zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r) {
     Window io(s, z);
     // 258 + the numbers of literal/length and distance codes beyond the minimum.
     const auto lengthCount = [s]() { return 258 + (s->table & 0x1f) + ((s->table >> 5) & 0x1f); };
@@ -980,7 +980,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
 }
 
 // Purpose: Decompresses a zlib stream (libpng: a PNG's IDAT and zTXt data).
-std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
+std::int32_t zlib_inflate(ZStream* z, std::int32_t flush) {
     if (z == nullptr || z->state == nullptr || z->next_in == nullptr) {
         return kZStreamError;
     }

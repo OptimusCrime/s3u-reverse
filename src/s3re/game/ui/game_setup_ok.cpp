@@ -66,11 +66,11 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
+String* String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
+String* String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                          const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -78,20 +78,20 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/win32_locks.cpp
 // net/menu_shared_create_tcp.cpp
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
-                                                                 const s3re::msvc6::String* playerName);
+std::uint32_t CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
+                                                      const s3re::msvc6::String* playerName);
 // net/menu_shared_data.cpp
 // net/menu_shared_requests.cpp
-void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const msvc6::String* gameName,
+void CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const msvc6::String* gameName,
                                                               const msvc6::String* password);
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, const msvc6::String* path,
-                                                   std::uint32_t multiplayer);
+std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, void*, const msvc6::String* path,
+                                        std::uint32_t multiplayer);
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_validate.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
+msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
@@ -311,7 +311,7 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
 
 }  // namespace
 
-void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender);
+void CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender);
 using OnOkFn = decltype(&CGameSetupDialog_OnOk);
 
 S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, decltype(&CGameSetupDialog_OnOk), Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
@@ -319,7 +319,7 @@ S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, decltype(&CGameSetupDialog_OnOk), O
 // Purpose: the OK button of the game setup dialog: checks the settings and
 // the CD, then starts the new (or saved) multiplayer game and asks the net
 // thread to host it, and closes the dialog.
-void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, ui::CScreenElement*) {
+void CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, ui::CScreenElement*) {
     const std::uint32_t valid = self->Validate();
     if (static_cast<std::uint8_t>(valid) == 0) {
         return;

@@ -38,7 +38,7 @@
 
 namespace s3re::game {
 // world/player_queries.cpp: 0x4ffd60
-std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good);
+std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);
 }  // namespace s3re::game
 
 namespace s3re::game::events {

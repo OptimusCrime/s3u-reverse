@@ -63,11 +63,11 @@ constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no gr
 
 }  // namespace
 
-using ThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
+using ThreadFn = std::uint32_t (*)(CLogicThread* self, void* edx);
 // Purpose: Hands the logic thread its connections before it starts: the
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
-void __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
+void CLogicThread_Setup(CLogicThread* self, void*, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
                                             s3re::game::MessageQueue* a3, std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6,
                                             s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10) {
     CLogicThread* thread = self;
@@ -85,7 +85,7 @@ void __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::Messag
 
 // Purpose: Removes all messages from the screen (their lines expire at once
 // and are redrawn).
-void __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*) {
+void CLogicThread_ClearMessages(CLogicThread* self, void*) {
     CLogicThread* thread = self;
     for (MessageLine& line : thread->messages) {
         line.lifetime = 0;
@@ -96,7 +96,7 @@ void __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*) {
 
 // Purpose: Counts down the time the on-screen messages stay visible, once per
 // game tick.
-std::uint32_t __fastcall CLogicThread_AgeMessages(CLogicThread* self, void*) {
+std::uint32_t CLogicThread_AgeMessages(CLogicThread* self, void*) {
     for (MessageLine& line : self->messages) {
         if (line.lifetime > 0) {
             line.lifetime = line.lifetime - 1;
@@ -108,7 +108,7 @@ std::uint32_t __fastcall CLogicThread_AgeMessages(CLogicThread* self, void*) {
 
 // Purpose: Deselects everything in the user interface (no settler group, no
 // building) and resets the group's special menu.
-CGameData* __fastcall CLogicThread_ClearSelection(CLogicThread* self, void*) {
+CGameData* CLogicThread_ClearSelection(CLogicThread* self, void*) {
     g_currentSettlerGroup = kNoGroup;
     if (g_selectedBuilding != 0) {
         g_selectedBuilding = 0;
@@ -120,7 +120,7 @@ CGameData* __fastcall CLogicThread_ClearSelection(CLogicThread* self, void*) {
 // Purpose: Stores the settlers of the current selection as settler group
 // `slot` (probably the player's numbered groups), taking them out of the
 // other groups, and shows that group.
-CGameData* __fastcall CLogicThread_StoreSettlerGroup(CLogicThread* self, void*, std::uint32_t slot) {
+CGameData* CLogicThread_StoreSettlerGroup(CLogicThread* self, void*, std::uint32_t slot) {
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::int32_t current = g_currentSettlerGroup.get();
     const std::uint16_t count = SettlersInGroup(current);  // (-1 without a selection)
@@ -143,8 +143,8 @@ CGameData* __fastcall CLogicThread_StoreSettlerGroup(CLogicThread* self, void*, 
 
 // Purpose: Where a good stands in an area's transport order (probably shown
 // by the transport priority menu).
-std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(CLogicThread* self, void*, std::uint32_t area,
-                                                            std::uint32_t good) {
+std::uint32_t CLogicThread_GoodsPriorityPosition(CLogicThread* self, void*, std::uint32_t area,
+                                                 std::uint32_t good) {
     if (area >= kAreaLimit) {
         return 0;
     }
@@ -162,7 +162,7 @@ std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(CLogicThread* self, 
 
 // Purpose: Fills a map-effect draw record (graphic, position, frame and
 // brightness of one visible effect) for the draw thread.
-DrawExtraSprite* __fastcall DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1,
+DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1,
                                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                        std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                        std::uint32_t a8, std::uint32_t a9) {
@@ -229,7 +229,7 @@ void ShowGroup(CLogicThread* thread) {
 
 // Purpose: Selects a numbered settler group (hotkey); pressing it again
 // moves the camera to the group.
-void __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, void*, std::uint32_t group) {
+void CLogicThread_SelectSettlerGroup(CLogicThread* self, void*, std::uint32_t group) {
     CLogicThread* thread = self;
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::uint16_t count = groups.counts[group];
@@ -262,7 +262,7 @@ void __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, void*, std::
 // Purpose: Selects the local player's settlers of one type around the
 // screen centre (probably a double click on a settler: the nearest one, or
 // up to 100 nearby, or on a larger area) as settler group 0.
-void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std::uint32_t type,
+void CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std::uint32_t type,
                                                            std::uint32_t mode) {
     if (mode != 1 && mode != 2 && mode != 3) {
         return;

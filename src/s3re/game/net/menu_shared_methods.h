@@ -10,23 +10,23 @@
 
 namespace s3re::game {
 
-void __fastcall CMenuSharedData_BeginNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
-void __fastcall CMenuSharedData_ConnectToLobby(s3re::game::MenuSharedData* self, void* edx);
-s3re::game::MenuSharedData* __fastcall CMenuSharedData_Construct(s3re::game::MenuSharedData* self, void* edx, s3re::game::lobby::LobbyClient* lobbyClient, s3re::game::CLobbyManager* lobbyManager);
-void __fastcall CMenuSharedData_Destroy(s3re::game::MenuSharedData* self, void* edx);
-void __fastcall CMenuSharedData_DisconnectFromLobby(s3re::game::MenuSharedData* self, void* edx);
-void __fastcall CMenuSharedData_EndNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
-s3re::game::framework::CCriticalSection* __fastcall CMenuSharedData_GetLock(s3re::game::MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const s3re::game::MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_Lock(s3re::game::MenuSharedData* self, void* edx);
-void __fastcall CMenuSharedData_RequestCreateSession(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* playerName);
-void __fastcall CMenuSharedData_RequestJoinLobbyGame(s3re::game::MenuSharedData* self, void* edx, s3re::game::lobby::Group* game, const s3re::msvc6::String* password);
-void __fastcall CMenuSharedData_RequestLeaveSession(s3re::game::MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(s3re::game::MenuSharedData* self, void* edx, std::uint32_t providerIndex, const s3re::msvc6::String* address);
-void __fastcall CMenuSharedData_SetNetError(s3re::game::MenuSharedData* self, void* edx, std::int32_t code);
-void __fastcall CMenuSharedData_UnlinkFromLobbyGame(s3re::game::MenuSharedData* self, void* edx);
-std::uint32_t __fastcall CMenuSharedData_Unlock(s3re::game::MenuSharedData* self, void* edx);
+void CMenuSharedData_BeginNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
+void CMenuSharedData_ConnectToLobby(s3re::game::MenuSharedData* self, void* edx);
+s3re::game::MenuSharedData* CMenuSharedData_Construct(s3re::game::MenuSharedData* self, void* edx, s3re::game::lobby::LobbyClient* lobbyClient, s3re::game::CLobbyManager* lobbyManager);
+void CMenuSharedData_Destroy(s3re::game::MenuSharedData* self, void* edx);
+void CMenuSharedData_DisconnectFromLobby(s3re::game::MenuSharedData* self, void* edx);
+void CMenuSharedData_EndNetOperation(s3re::game::MenuSharedData* self, void* edx, std::uint32_t keep);
+s3re::game::framework::CCriticalSection* CMenuSharedData_GetLock(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t CMenuSharedData_IsRequestSuperseded(const s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t CMenuSharedData_Lock(s3re::game::MenuSharedData* self, void* edx);
+void CMenuSharedData_RequestCreateSession(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
+std::uint32_t CMenuSharedData_RequestCreateSessionTCP(s3re::game::MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName, const s3re::msvc6::String* playerName);
+void CMenuSharedData_RequestJoinLobbyGame(s3re::game::MenuSharedData* self, void* edx, s3re::game::lobby::Group* game, const s3re::msvc6::String* password);
+void CMenuSharedData_RequestLeaveSession(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t CMenuSharedData_RequestOpenConnection(s3re::game::MenuSharedData* self, void* edx, std::uint32_t providerIndex, const s3re::msvc6::String* address);
+void CMenuSharedData_SetNetError(s3re::game::MenuSharedData* self, void* edx, std::int32_t code);
+void CMenuSharedData_UnlinkFromLobbyGame(s3re::game::MenuSharedData* self, void* edx);
+std::uint32_t CMenuSharedData_Unlock(s3re::game::MenuSharedData* self, void* edx);
 
 }  // namespace s3re::game
 

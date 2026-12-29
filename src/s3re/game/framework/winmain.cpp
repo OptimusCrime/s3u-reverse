@@ -54,10 +54,10 @@
 
 namespace s3re::host {
 // Our replacement called here.
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 namespace s3re::msvc6 {
-const char* __cdecl HostCrt_Setlocale(std::int32_t category, const char* locale);  // msvc6/host_crt_locale.cpp
+const char* HostCrt_Setlocale(std::int32_t category, const char* locale);  // msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -70,7 +70,7 @@ namespace s3re::game {
 // In 64 bits (no leftover stack to keep in place) it is the C++ this was
 // compiled from; leaving the block destroys the application's parts in the
 // order given above.
-int __stdcall S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCommand) {
+int S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCommand) {
     constexpr std::uint16_t kLastYearPlusOne = 2038;
     CalendarTime now;
     UniversalTime(&now);
@@ -86,13 +86,13 @@ int __stdcall S3_WinMain(void* instance, void* /*previous*/, char* commandLine, 
 
 namespace {
 
-using WinMainFn = int(__stdcall*)(void*, void*, char*, int);
+using WinMainFn = int (*)(void*, void*, char*, int);
 
-int __stdcall Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand);
+int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand);
 
 S3RE_HOOK_ALWAYS(0x0045a120, WinMain, WinMainFn, Original_WinMain, Hooked_WinMain);
 
-int __stdcall Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand) {
+int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand) {
     S3RE_LOG("WinMain(instance=%p, previous=%p, commandLine=\"%s\", showCommand=%d)", instance, previous,
              commandLine != nullptr ? commandLine : "(null)", showCommand);
 

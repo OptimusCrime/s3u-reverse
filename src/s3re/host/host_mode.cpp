@@ -32,8 +32,8 @@
 
 namespace s3re::game {
 // game/framework/win32_checksum.cpp: one block of the code checksum.
-std::uint64_t __fastcall Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
-                                             std::uint32_t seedSum);
+std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
+                                  std::uint32_t seedSum);
 }  // namespace s3re::game
 
 namespace s3re::host {
@@ -187,14 +187,14 @@ bool IsImage(const void* module) {
     return module == nullptr || reinterpret_cast<std::uintptr_t>(module) == ImageBase();
 }
 
-void* __stdcall HostGetModuleHandleA(const char* name) {
+void* HostGetModuleHandleA(const char* name) {
     return name == nullptr ? reinterpret_cast<void*>(ImageBase()) : GetModuleHandleA(name);
 }
 
 // GetModuleFileNameA's contract: the path truncated to size - 1 characters
 // and terminated, size and ERROR_INSUFFICIENT_BUFFER when it didn't fit,
 // otherwise its length.
-std::uint32_t __stdcall HostGetModuleFileNameA(const void* module, char* buffer, std::uint32_t size) {
+std::uint32_t HostGetModuleFileNameA(const void* module, char* buffer, std::uint32_t size) {
     if (!IsImage(module)) {
         return GetModuleFileNameA(static_cast<HMODULE>(const_cast<void*>(module)), buffer, size);
     }
@@ -213,12 +213,12 @@ std::uint32_t __stdcall HostGetModuleFileNameA(const void* module, char* buffer,
     return static_cast<std::uint32_t>(path.size());
 }
 
-void* __stdcall HostLoadIconA(void* instance, std::uintptr_t name) {
+void* HostLoadIconA(void* instance, std::uintptr_t name) {
     const bool image = instance != nullptr && IsImage(instance);
     return LoadIconA(static_cast<HINSTANCE>(image ? ResourceModule() : instance), reinterpret_cast<LPCSTR>(name));
 }
 
-void* __stdcall HostLoadCursorA(void* instance, const char* name) {
+void* HostLoadCursorA(void* instance, const char* name) {
     const bool image = instance != nullptr && IsImage(instance);
     return LoadCursorA(static_cast<HINSTANCE>(image ? ResourceModule() : instance), name);
 }
@@ -227,18 +227,18 @@ void* __stdcall HostLoadCursorA(void* instance, const char* name) {
 // S3.EXE's image isn't in the host: the game's DirectInput start (CDirectInput,
 // framework/directx_input.cpp, through GetProcAddress) gets this wrapper,
 // which passes the host's own module instead.
-using DirectInputCreateFn = std::int32_t(__stdcall*)(void* instance, std::uint32_t version, void** out,
-                                                     void* outer);
+using DirectInputCreateFn = std::int32_t (*)(void* instance, std::uint32_t version, void** out,
+                                             void* outer);
 DirectInputCreateFn g_directInputCreate = nullptr;
 
-std::int32_t __stdcall HostDirectInputCreateA(void* instance, std::uint32_t version, void** out, void* outer) {
+std::int32_t HostDirectInputCreateA(void* instance, std::uint32_t version, void** out, void* outer) {
     if (IsImage(instance)) {
         instance = GetModuleHandleA(nullptr);
     }
     return g_directInputCreate(instance, version, out, outer);
 }
 
-void* __stdcall HostGetProcAddress(void* module, const char* name) {
+void* HostGetProcAddress(void* module, const char* name) {
     if (reinterpret_cast<std::uintptr_t>(name) > 0xFFFF && std::strcmp(name, "DirectSoundCreate") == 0 &&
         UseOwnDirectSound()) {
         return reinterpret_cast<void*>(&OwnDirectSoundCreate);

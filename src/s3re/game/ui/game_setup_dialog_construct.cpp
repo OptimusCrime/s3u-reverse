@@ -79,7 +79,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -344,9 +344,9 @@ S3RE_CONSTRUCT_PART(CGameSetupDialog, CGameSetupDialog_ConstructPart, gfx::CGrap
 // game name, map choice, goods, timeout, team setup, team counts, the
 // game type and Amazons buttons and the team list, then applies
 // the default team setup and updates the controls.
-CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
-                                                        menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                        std::uint32_t singlePlayer, std::uint32_t mostDerived) {
+CGameSetupDialog* CGameSetupDialog_Construct(CGameSetupDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+                                             menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                                             std::uint32_t singlePlayer, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CGameSetupDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, singlePlayer,
                                               mostDerived);

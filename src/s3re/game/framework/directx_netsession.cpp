@@ -85,15 +85,15 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __cdecl JmpThunk_460110();  // ../msvc6/thunks_adjustor.cpp
+void JmpThunk_460110();  // ../msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);                        // framework/win32_errors.cpp
-void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);                        // framework/win32_errors.cpp
+void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
 
 namespace {
 
@@ -107,7 +107,7 @@ constexpr std::uint32_t kLineCopy = 72;
 constexpr std::uint32_t kLineAssign = 116;
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using ThisFn = std::uint32_t (*)(void* self, void* edx);
 
 CConnectionShortcut* AsShortcut(framework::CConnectionShortcut* self) { return self; }
 CRunningSession* AsSession(framework::CRunningSession* self) { return self; }
@@ -178,12 +178,12 @@ framework::CConnectionShortcut::CConnectionShortcut() {
 }
 
 // Purpose: an empty connection record (no service provider, no data).
-const framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void*) {
+const framework::CConnectionShortcut* DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self, void*) {
     return ::new (self) CConnectionShortcut();
 }
 
 // Purpose: destroys a connection record and frees it when asked.
-framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
+framework::CConnectionShortcut* DirectX_CConnectionShortcut_ScalarDeletingDestructor(framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
     self->Destroy();
     if ((flags & 1) != 0) {
         DeleteBlock(self);
@@ -211,9 +211,9 @@ framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const 
 
 // Purpose: the record of one DirectPlay connection as EnumConnections
 // reports it (service provider, address data, names, flags).
-void* __fastcall DirectX_CConnectionShortcut_Construct(s3re::game::framework::CConnectionShortcut* self, void*, const Guid* provider, const void* data,
-                                                       std::uint32_t size, const framework::DirectPlayName* name,
-                                                       std::uint32_t flags) {
+void* DirectX_CConnectionShortcut_Construct(s3re::game::framework::CConnectionShortcut* self, void*, const Guid* provider, const void* data,
+                                            std::uint32_t size, const framework::DirectPlayName* name,
+                                            std::uint32_t flags) {
     S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kCConnectionShortcut,
                                        ::new (self) CConnectionShortcut(provider, data, size, name, flags));
     return self;
@@ -236,7 +236,7 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
 
 // Purpose: copy constructor of a connection record (with its own copy of
 // the address data).
-framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
+framework::CConnectionShortcut* DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
     S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kCConnectionShortcut, ::new (self) CConnectionShortcut(*other));
     return self;
 }
@@ -250,12 +250,12 @@ framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) {
 
 // Purpose: destructor of a connection record (frees the address data and
 // the names).
-void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*) {
+void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*) {
     self->CConnectionShortcut::~CConnectionShortcut();
 }
 
 // Purpose: whether two connection records hold the same address data.
-bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
+bool DirectX_CConnectionShortcut_SameConnection(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
     const CConnectionShortcut* const shortcut = self;
     if (shortcut->connection == nullptr) {
         return other->connection == nullptr;
@@ -268,7 +268,7 @@ bool __fastcall DirectX_CConnectionShortcut_SameConnection(framework::CConnectio
 
 // Purpose: assignment of a connection record (with its own copy of the
 // address data).
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
+s3re::game::framework::CConnectionShortcut* DirectX_CConnectionShortcut_Assign(framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
     CConnectionShortcut* const shortcut = self;
     if (shortcut == other) {
         return self;
@@ -289,17 +289,17 @@ s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortc
 
 // Purpose: the connection's short name (as shown in the connection list,
 // probably).
-String* __fastcall DirectX_CConnectionShortcut_GetShortName(framework::CConnectionShortcut* self, void*) {
+String* DirectX_CConnectionShortcut_GetShortName(framework::CConnectionShortcut* self, void*) {
     return &self->shortName;
 }
 
 // Purpose: the connection's service provider GUID.
-Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*) {
+Guid* DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void*) {
     return &self->serviceProvider;
 }
 
 // Purpose: destroys a TCP/IP connection record and frees it when asked.
-framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
+framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
     DirectX_CConnectionShortcut_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         DeleteBlock(self);
@@ -335,7 +335,7 @@ S3RE_HOOK(0x005bac90, DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor, d
 // ---------------------------------------------------------------------------
 
 // Purpose: an empty session record for a session instance GUID.
-void* __fastcall DirectX_CRunningSession_Construct(s3re::game::framework::CRunningSession* self, void*, const Guid* instance) {
+void* DirectX_CRunningSession_Construct(s3re::game::framework::CRunningSession* self, void*, const Guid* instance) {
     CRunningSession* const session = self;
     InitString(&session->name, msvc6::AllocatorByteFrom(instance));
     session->desc = {};
@@ -345,7 +345,7 @@ void* __fastcall DirectX_CRunningSession_Construct(s3re::game::framework::CRunni
 }
 
 // Purpose: the session's instance GUID (GUID_NULL for an empty record).
-const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self, void*) {
+const void* DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self, void*) {
     CRunningSession* const session = self;
     if (session->desc.size == 0) {
         return &g_guidNull;
@@ -354,7 +354,7 @@ const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework
 }
 
 // Purpose: a copy of the session's name.
-String* __fastcall DirectX_CRunningSession_GetName(s3re::game::framework::CRunningSession* self, void*, String* out) {
+String* DirectX_CRunningSession_GetName(s3re::game::framework::CRunningSession* self, void*, String* out) {
     InitString(out, msvc6::AllocatorByteFrom(out));
     msvc6::String_AssignSubstr(out, nullptr, &self->name, 0, kWholeString);
     return out;
@@ -362,7 +362,7 @@ String* __fastcall DirectX_CRunningSession_GetName(s3re::game::framework::CRunni
 
 // Purpose: whether two session records describe the same session (same
 // application and instance GUIDs; two empty records are equal).
-bool __fastcall DirectX_CRunningSession_Equals(s3re::game::framework::CRunningSession* self, void*, const CRunningSession* other) {
+bool DirectX_CRunningSession_Equals(s3re::game::framework::CRunningSession* self, void*, const CRunningSession* other) {
     const CRunningSession* const session = self;
     if (session->desc.size == 0) {
         return other->desc.size == 0;
@@ -375,7 +375,7 @@ bool __fastcall DirectX_CRunningSession_Equals(s3re::game::framework::CRunningSe
 }
 
 // Purpose: the order of the session list: by name.
-bool __fastcall DirectX_CRunningSession_Less(s3re::game::framework::CRunningSession* self, void*, const CRunningSession* other) {
+bool DirectX_CRunningSession_Less(s3re::game::framework::CRunningSession* self, void*, const CRunningSession* other) {
     const CRunningSession* const session = self;
     const char* const otherText = msvc6::detail::CStr(&other->name);
     const std::uint32_t common = session->name.len < other->name.len ? session->name.len : other->name.len;
@@ -389,7 +389,7 @@ bool __fastcall DirectX_CRunningSession_Less(s3re::game::framework::CRunningSess
 
 // Purpose: whether the session's connection came from the DirectPlay lobby
 // (probably; set by 0x5bb630).
-std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self, void*) {
+std::uint8_t DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession* self, void*) {
     return self->lobbyConnected;  // the byte as stored
 }
 

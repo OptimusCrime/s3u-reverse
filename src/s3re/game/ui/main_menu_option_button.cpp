@@ -44,23 +44,23 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/game_config_fields.cpp
-void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
+void GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // framework/folded_getters.cpp
 // framework/game_config_fields.cpp
-void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
+void GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self, void*);
 // ui/ui_text_button_text.cpp
-std::uint32_t __fastcall CTextButton_SetText(ui::CTextButton* self, void*, const msvc6::String* text);
+std::uint32_t CTextButton_SetText(ui::CTextButton* self, void*, const msvc6::String* text);
 
 namespace {
 
@@ -116,7 +116,7 @@ const char* Text(const CMainMenu* menu, std::uint32_t id) {
 // Purpose: Toggles a configuration option (GameConfig byte +0x189) from a
 // main menu check button and tells the player about it in a message box,
 // relabelling the button.
-void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     CMainMenu* const menu = self;
     ui::CTextButton* button = &self->option_button;
     GameConfig* config = &g_config.get();
@@ -148,7 +148,7 @@ void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::ui
     Free(&label);
 }
 
-using OnOptionButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+using OnOptionButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uintptr_t sender);
 S3RE_HOOK(0x00475640, CMainMenu_OnOptionButton,decltype(&CMainMenu_OnOptionButton), Original_CMainMenu_OnOptionButton,
           CMainMenu_OnOptionButton);
 

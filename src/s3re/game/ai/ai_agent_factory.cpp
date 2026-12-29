@@ -23,7 +23,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -40,14 +40,14 @@ BlackBoardAgent* NewAgent(std::int32_t line) {
 
 }  // namespace
 
-ai::BlackBoardAgent* __fastcall AI_CreateAgent(std::uint32_t kind);
+ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);
 
 using CreateAgentFn = decltype(&AI_CreateAgent);
 S3RE_HOOK(0x0056f6d0, AI_CreateAgent, CreateAgentFn, Original_AI_CreateAgent, AI_CreateAgent);
 
 // Purpose: Makes a computer player's agent of a kind (economy, attack,
 // safety, map worker, the request handlers, ...).
-ai::BlackBoardAgent* __fastcall AI_CreateAgent(std::uint32_t kind) {
+ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind) {
     switch (static_cast<AgentKind>(static_cast<std::uint16_t>(kind))) {  // jump table 0x56fa68
     case AgentKind::LocalWareRequest: return NewAgent<LocalWareRequestAgent>(169);
     case AgentKind::HouseGroundRequest: return NewAgent<HouseGroundRequestAgent>(177);

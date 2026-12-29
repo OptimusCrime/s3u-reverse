@@ -10,12 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void* edx, const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void* edx, const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-void __fastcall CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void* edx);
-std::int32_t __fastcall CTextButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);
-void __fastcall CTextButton_SetStyle(s3re::game::ui::CTextButton* self, void* edx, std::uint32_t style);
-std::uint32_t __fastcall CTextButton_SetText(s3re::game::ui::CTextButton* self, void* edx, const s3re::msvc6::String* text);
+s3re::game::ui::CTextButton* CTextButton_Construct(s3re::game::ui::CTextButton* self, void* edx, const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+s3re::game::ui::CTextButton* CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void* edx, const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+void CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void* edx);
+std::int32_t CTextButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);
+void CTextButton_SetStyle(s3re::game::ui::CTextButton* self, void* edx, std::uint32_t style);
+std::uint32_t CTextButton_SetText(s3re::game::ui::CTextButton* self, void* edx, const s3re::msvc6::String* text);
 
 }  // namespace s3re::game
 

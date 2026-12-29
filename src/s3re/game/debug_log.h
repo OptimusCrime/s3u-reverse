@@ -15,7 +15,7 @@
 namespace s3re::game {
 
 // Our DebugLog (debug_log.cpp), a naked function.
-void __cdecl Hooked_DebugLog(const char* format, ...);
+void Hooked_DebugLog(const char* format, ...);
 
 template <typename... Args>
 void GameDebugLog(const GameText& format, Args... args) {
@@ -40,8 +40,8 @@ void GameDebugLog(const GameText& format, Args... args) {
 // the injected build calls 0x428720 as the original does, the direct build
 // the empty alias. (S3RE_CALL_FOLDED_RET stays for callers that still hold
 // the object as a number.)
-void __fastcall EmptyDestructor(const void* object, void* edx);
-void __cdecl EmptyCleanup(const void* first, const void* second);
+void EmptyDestructor(const void* object, void* edx);
+void EmptyCleanup(const void* first, const void* second);
 
 // For tests: while a capture is set, every DebugLog call with a format in
 // S3.EXE's data (from original code or ours) is appended to it: the format

@@ -80,12 +80,12 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
+void DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
 // framework/framework_small.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_group.cpp
-void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);
+void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp
@@ -322,10 +322,10 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
-                                                              std::uint32_t row, std::uint32_t unused);
-std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
-                                                           std::uint32_t row, std::uint32_t unused);
+std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
+                                                   std::uint32_t row, std::uint32_t unused);
+std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
+                                                std::uint32_t row, std::uint32_t unused);
 using CellFn = decltype(&CGameLaunchDialog_OnRemovePlayerCell);
 
 S3RE_HOOK(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell, CellFn, Original_CGameLaunchDialog_OnRemovePlayerCell,
@@ -337,8 +337,8 @@ S3RE_HOOK(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell, decltype(&CGameLaunchDi
 // opens the slot of a computer player, or kicks a human player after a
 // confirmation (not oneself; in a ladder game or an economic war an open
 // slot cannot be given a computer player), then tells the lobby.
-std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void*, std::uintptr_t,
-                                                              std::uint32_t row, std::uint32_t) {
+std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void*, std::uintptr_t,
+                                                   std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
@@ -387,8 +387,8 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog*
 // Purpose: The host clicked the "close slot" cell of a player row: closes
 // the slot (a human player after a confirmation) or opens a closed one
 // (not oneself, not in a ladder game), then tells the lobby.
-std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void*, std::uintptr_t,
-                                                           std::uint32_t row, std::uint32_t) {
+std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void*, std::uintptr_t,
+                                                std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;

@@ -21,8 +21,8 @@
 
 namespace s3re::game {
 
-void __fastcall CGameData_Destroy(CGameData* self, void* edx);
-CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void* edx, std::uint32_t flags);
+void CGameData_Destroy(CGameData* self, void* edx);
+CGameData* CGameData_DeletingDestroy(CGameData* self, void* edx, std::uint32_t flags);
 using WorldDestructorFn = decltype(&CGameData_Destroy);
 S3RE_HOOK(0x004fce80, CGameData_Destroy, WorldDestructorFn, Original_CGameData_Destroy, CGameData_Destroy);
 using WorldDeletingDestructorFn = decltype(&CGameData_DeletingDestroy);
@@ -34,12 +34,12 @@ CGameData::~CGameData() noexcept(false) {
 }
 
 // Purpose: Destructor of the world object (when a game ends).
-void __fastcall CGameData_Destroy(CGameData* self, void*) {
+void CGameData_Destroy(CGameData* self, void*) {
     self->CGameData::~CGameData();
 }
 
 // Purpose: The compiler-generated "delete this world" entry of its vtable.
-CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void*, std::uint32_t flags) {
+CGameData* CGameData_DeletingDestroy(CGameData* self, void*, std::uint32_t flags) {
     self->Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

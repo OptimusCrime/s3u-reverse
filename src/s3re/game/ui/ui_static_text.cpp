@@ -52,14 +52,14 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here.
-void __cdecl HostCrt_Free(void* block);  // msvc6/host_crt_heap.cpp, naked
+void HostCrt_Free(void* block);  // msvc6/host_crt_heap.cpp, naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // ui/screen_element.cpp
-void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
+void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 
 // screen_element.cpp
 
@@ -75,14 +75,14 @@ using ui::CStaticText;
 
 }  // namespace
 
-using SetFontTypeFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
+using SetFontTypeFn = std::uint32_t (*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const PixelRect* rect, const String* text,
+ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const PixelRect* rect, const String* text,
                                        std::uint32_t font);
-void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
+void CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-using StaticTextDestroyFn = std::uint32_t(__fastcall*)(s3re::game::ui::CStaticText* self, void* edx);
-void __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
+using StaticTextDestroyFn = std::uint32_t (*)(s3re::game::ui::CStaticText* self, void* edx);
+void CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
 S3RE_HOOK(0x0041c580, CStaticText_Destroy, decltype(&CStaticText_Destroy), Original_CStaticText_Destroy, CStaticText_Destroy);
 
 ui::CStaticText::~CStaticText() noexcept(false) {
@@ -92,7 +92,7 @@ ui::CStaticText::~CStaticText() noexcept(false) {
 
 // Purpose: Destructor of a text label: releases its text, then destroys
 // the element part.
-void __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* /*edx*/) {
+void CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* /*edx*/) {
     self->CStaticText::~CStaticText();
 }
 
@@ -112,7 +112,7 @@ ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::u
 }
 
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
-ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const PixelRect* rect, const String* text,
+ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const PixelRect* rect, const String* text,
                                        std::uint32_t font) {
     return ::new (self) CStaticText(rect, text, font);
 }
@@ -130,7 +130,7 @@ ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::
 }
 
 // Purpose: Builds a text label showing a text from the game's text table.
-ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const PixelRect* rect,
+ui::CStaticText* CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t font) {
     return ::new (self) CStaticText(rect, textId, font);
 }
@@ -143,12 +143,12 @@ S3RE_HOOK(0x0041ca60, CStaticText_SetFontType,decltype(&CStaticText_SetFontType)
 
 // Purpose: Sets a text label's font type (the Dialog font and colour index;
 // the tooltip uses 0xc).
-void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* /*edx*/, std::uint32_t fontType) {
+void CStaticText_SetFontType(ui::CStaticText* self, void* /*edx*/, std::uint32_t fontType) {
     self->font_type = fontType;
 }
 
-using SetTextFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, String text);
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void* edx, String text);
+using SetTextFn = std::uint32_t (*)(ui::CStaticText* self, void* edx, String text);
+void CStaticText_SetText(ui::CStaticText* self, void* edx, String text);
 S3RE_HOOK(0x0041c810, CStaticText_SetText,decltype(&CStaticText_SetText), Original_CStaticText_SetText, CStaticText_SetText);
 
 namespace {
@@ -160,7 +160,7 @@ void Invalidate(ui::CStaticText* self) {
 // Purpose: Changes a text label's text (and redraws it). Used by the menus
 // for every label whose text changes: numbers of spinners and progress bars,
 // list cells, dialog titles.
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void* /*edx*/, String text) {
+void CStaticText_SetText(ui::CStaticText* self, void* /*edx*/, String text) {
     msvc6::String_AssignSubstr(&self->text, nullptr, &text, 0, msvc6::detail::Npos());
     self->Invalidate();
     // The by-value argument's destructor (0x41c93f..0x41c9d7).

@@ -25,8 +25,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void*);  // game/framework/win32_app_start.cpp
-std::uint32_t __fastcall Win32_CThread_SetPriority(
+void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void*);  // game/framework/win32_app_start.cpp
+std::uint32_t Win32_CThread_SetPriority(
     framework::CThread* self, void*, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
@@ -34,8 +34,8 @@ namespace s3re::game {
 
 using lobby::CHelperThread;
 
-void __fastcall LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
+void LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
+std::uint32_t LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
 
 namespace {
 
@@ -48,7 +48,7 @@ S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, decltype(&LobbyClient_C
 
 // Purpose: start-up of the lobby client's worker thread: the messaged
 // thread's start-up, then a high thread priority.
-void __fastcall LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* /*edx*/) {
+void LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* /*edx*/) {
     CHelperThread* const thread = framework::ObjectFromThread(self);
     Win32_CMessagedThread_OnStart(
         framework::ThreadOverridePlace<framework::CMessagedThread>(thread), nullptr);
@@ -62,8 +62,8 @@ S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_L
           LobbyClient_CHelperThread_Main);
 
 // Purpose: the worker thread's body: the message loop of its queue.
-std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self,
-                                                        void* /*edx*/) {
+std::uint32_t LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self,
+                                             void* /*edx*/) {
     return framework::ObjectFromThread(self)->RunWithIdle();
 }
 

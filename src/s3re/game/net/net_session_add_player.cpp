@@ -63,19 +63,19 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall GameSettings_TeamCount(::s3re::game::GameSettings* self,
-                                                void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);  // game/ui/game_settings.cpp
-std::uint32_t __fastcall GameSettings_ValueC8(::s3re::game::GameSettings* self,
-                                              void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_NgoTimeout(const ::s3re::game::GameSettings* self,
-                                                 void*);  // game/ui/game_settings.cpp
-std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
-                                             void*);  // game/ui/game_settings_load.cpp
+std::uint32_t GameSettings_TeamCount(::s3re::game::GameSettings* self,
+                                     void*);  // game/ui/game_settings_access.cpp
+std::uint32_t GameSettings_StartGoods(const GameSettings* self, void*);  // game/ui/game_settings.cpp
+std::uint32_t GameSettings_ValueC8(::s3re::game::GameSettings* self,
+                                   void*);  // game/ui/game_settings_access.cpp
+std::uint32_t GameSettings_NgoTimeout(const ::s3re::game::GameSettings* self,
+                                      void*);  // game/ui/game_settings.cpp
+std::uint32_t GameSettings_IsHost(::s3re::game::GameSettings* self,
+                                  void*);  // game/ui/game_settings_load.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
-fileformats::CMapFile* __fastcall GameSettings_MapFile(const GameSettings* self, void*);  // game/framework/game_config_fields.cpp
+std::uint32_t DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
+fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self, void*);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 }  // namespace s3re::game
@@ -225,12 +225,12 @@ void BuildGameSetup(GameSetupPacket* packet) {
 
 }  // namespace
 
-std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(
+std::uint32_t DirectX_CGameNetSession_OnCreatePlayer(
     framework::CGameNetSession* self, void* edx, const framework::CreatePlayerMessage* message);  // game/framework/directx_netsession_game.cpp
-using OnCreatePlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx,
-                                                    const framework::CreatePlayerMessage* message);
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void* edx,
-                                                    const framework::CreatePlayerMessage* message);
+using OnCreatePlayerFn = std::uint32_t (*)(net::NetSession* self, void* edx,
+                                           const framework::CreatePlayerMessage* message);
+std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, void* edx,
+                                         const framework::CreatePlayerMessage* message);
 
 S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, decltype(&CNetSession_OnCreatePlayer), Original_CNetSession_OnCreatePlayer,
           CNetSession_OnCreatePlayer);
@@ -244,8 +244,8 @@ std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessa
 // gives the player its slot, and the host adds the player to the game
 // settings and sends it the game setup (map, options), or throws it out
 // when the game is full.
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*,
-                                                    const framework::CreatePlayerMessage* message) {
+std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, void*,
+                                         const framework::CreatePlayerMessage* message) {
     const std::uint32_t id = message->id;
     if (self->closed != 0) {
         if (static_cast<std::uint8_t>(GameSettings_IsHost(&g_gameSettings, nullptr)) != 0) {

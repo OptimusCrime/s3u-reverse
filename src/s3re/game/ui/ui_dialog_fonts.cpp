@@ -21,7 +21,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/screen_element.cpp
-framework::CSurface* __cdecl Dialog_Surface();
+framework::CSurface* Dialog_Surface();
 
 namespace {
 
@@ -37,7 +37,7 @@ framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 // Purpose: The height of one line of list box text (rows of text views,
 // list views and the game launch dialog).
-std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t) {
+std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
     if (UseForDrawing(dc, Font(kLineHeightFont)) == nullptr) {

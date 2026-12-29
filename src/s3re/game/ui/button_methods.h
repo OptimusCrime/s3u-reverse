@@ -10,16 +10,16 @@
 
 namespace s3re::game {
 
-void __fastcall CButton_Click(s3re::game::CButton* self, void* edx);
-s3re::game::CButton* __fastcall CButton_Construct(s3re::game::CButton* self, void* edx, s3re::PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived);
-void __fastcall CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx);
-std::uint8_t __fastcall CButton_IsChecked(s3re::game::CButton* self, void* edx);
-std::uint32_t __fastcall CButton_IsPressed(const s3re::game::CButton* self, void* edx);
-std::uint32_t __fastcall CButton_KillFocus(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx);
-std::uint32_t __fastcall CButton_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CButton_OnLButtonUp(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message arg2);
-std::uint32_t __fastcall CButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message message);
-void __fastcall CButton_SetChecked(s3re::game::CButton* self, void* edx, std::uint32_t checked);
+void CButton_Click(s3re::game::CButton* self, void* edx);
+s3re::game::CButton* CButton_Construct(s3re::game::CButton* self, void* edx, s3re::PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived);
+void CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx);
+std::uint8_t CButton_IsChecked(s3re::game::CButton* self, void* edx);
+std::uint32_t CButton_IsPressed(const s3re::game::CButton* self, void* edx);
+std::uint32_t CButton_KillFocus(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx);
+std::uint32_t CButton_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CButton_OnLButtonUp(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message arg2);
+std::uint32_t CButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void* edx, s3re::game::ui::Message message);
+void CButton_SetChecked(s3re::game::CButton* self, void* edx, std::uint32_t checked);
 
 }  // namespace s3re::game
 

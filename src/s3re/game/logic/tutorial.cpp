@@ -57,22 +57,22 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-std::uint32_t __fastcall CGameData_CountBuildings(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t __fastcall CGameData_CountBuildingsWithFlag21Clear(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t __fastcall CGameData_TutorialWaitDone(CGameData* world, void*);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_ScreenCenterTileY(CGameData* world, void*);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_ScreenCenterTileX(CGameData* world, void*);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_IsUiSelectionMode(CGameData* world, void*, std::uint32_t mode);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_IsUiSelectionParam1(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_IsUiSelectionParam2(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_CountBuildingsWithWord8(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t __fastcall CGameData_CountSettlers(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t __fastcall CGameData_CountSettlersWithJob(CGameData* world, void*, std::uint32_t player, std::uint32_t job);  // world/counting.cpp
-std::uint32_t __fastcall CGameData_IsUiSelectionMode4Field298Is2(CGameData* world, void*);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_IsUiField298(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
-std::uint32_t __fastcall CGameData_IsGameOutcome1(CGameData*, void*, std::uint32_t);  // logic/ui_state.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+std::uint32_t CGameData_CountBuildings(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t CGameData_CountBuildingsWithFlag21Clear(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t CGameData_TutorialWaitDone(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t CGameData_ScreenCenterTileY(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t CGameData_ScreenCenterTileX(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t CGameData_IsUiSelectionMode(CGameData* world, void*, std::uint32_t mode);  // logic/ui_state.cpp
+std::uint32_t CGameData_IsUiSelectionParam1(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
+std::uint32_t CGameData_IsUiSelectionParam2(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
+std::uint32_t CGameData_CountBuildingsWithWord8(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t CGameData_CountSettlers(CGameData* world, void*, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
+std::uint32_t CGameData_CountSettlersWithJob(CGameData* world, void*, std::uint32_t player, std::uint32_t job);  // world/counting.cpp
+std::uint32_t CGameData_IsUiSelectionMode4Field298Is2(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t CGameData_IsUiField298(CGameData* world, void*, std::uint32_t value);  // logic/ui_state.cpp
+std::uint32_t CGameData_IsGameOutcome1(CGameData*, void*, std::uint32_t);  // logic/ui_state.cpp
 
 namespace {
 
@@ -87,7 +87,7 @@ constexpr std::int32_t kKindTutorial = 253;   // a text that waits for the playe
 constexpr std::int32_t kKindLastLine = 252;   // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
 
-using AdvanceFn = void(__fastcall*)(CLogicThread* self, void* edx);
+using AdvanceFn = void (*)(CLogicThread* self, void* edx);
 
 // The inlined ~wstring: one reference less of a shared buffer, else freed.
 void DestroyWide(WString* s) {
@@ -106,9 +106,9 @@ void DestroyWide(WString* s) {
 
 }  // namespace
 
-void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* edx, const WString* text, std::int32_t kind);
-void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* edx);
-void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* edx);
+void CLogicThread_ShowTutorialText(CLogicThread* self, void* edx, const WString* text, std::int32_t kind);
+void CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* edx);
+void CLogicThread_UpdateTutorial(CLogicThread* self, void* edx);
 
 using ShowTutorialTextFn = decltype(&CLogicThread_ShowTutorialText);
 S3RE_HOOK(0x00540400, CLogicThread_ShowTutorialText, ShowTutorialTextFn, Original_CLogicThread_ShowTutorialText,
@@ -236,7 +236,7 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
 
 // Purpose: The tutorial's progress: goes on to the next step (and its
 // text) once the player did what the current step asks.
-void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* /*edx*/) {
+void CLogicThread_UpdateTutorial(CLogicThread* self, void* /*edx*/) {
     const std::int32_t step = self->world->tutorial_step;
     if (step == 0 || TutorialGoalReached(self, step)) {
         self->AdvanceTutorialStep();
@@ -245,8 +245,8 @@ void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void* /*edx*/) {
 
 // Purpose: Shows a tutorial text in the message area: cut into lines of at
 // most 75 characters at spaces, the first four lines shown.
-void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/, const WString* text,
-                                              std::int32_t kind) {
+void CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/, const WString* text,
+                                   std::int32_t kind) {
     self->ClearMessages();
     std::uint32_t length = text->len;
     std::int32_t line = 0;
@@ -277,7 +277,7 @@ void __fastcall CLogicThread_ShowTutorialText(CLogicThread* self, void* /*edx*/,
 }
 
 // Purpose: Goes on to the next tutorial step and shows its text.
-void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx*/) {
+void CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx*/) {
     CGameData* world = self->world;
     std::uint32_t index = 0;
     while (g_tutorialSteps[index].step != world->tutorial_step) {
@@ -286,7 +286,7 @@ void __fastcall CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx
     const TutorialStep& entry = g_tutorialSteps[index];
     world->tutorial_step = entry.next;
     self->world->StartTutorialWait();
-    using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
+    using TextFn = const char* (*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
     const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
     String narrow;
     framework::MakeEmpty(&narrow, 0);

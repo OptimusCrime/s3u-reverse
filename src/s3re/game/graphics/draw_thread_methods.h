@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
-void __fastcall CDrawThread_FetchDrawData(s3re::game::gfx::CDrawThread* self, void* edx);
-std::uint32_t __fastcall CDrawThread_Setup(s3re::game::gfx::CDrawThread* self, void* edx, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone, s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby);
-void __fastcall CDrawThread_SignalFrameDone(s3re::game::gfx::CDrawThread* self, void* edx);
+s3re::game::gfx::CDrawThread* CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
+void CDrawThread_FetchDrawData(s3re::game::gfx::CDrawThread* self, void* edx);
+std::uint32_t CDrawThread_Setup(s3re::game::gfx::CDrawThread* self, void* edx, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone, s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby);
+void CDrawThread_SignalFrameDone(s3re::game::gfx::CDrawThread* self, void* edx);
 
 }  // namespace s3re::game
 

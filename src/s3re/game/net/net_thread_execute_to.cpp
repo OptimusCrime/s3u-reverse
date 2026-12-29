@@ -41,11 +41,11 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
-                                               std::int32_t index);    // game/net/net_small.cpp
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
+                                    std::int32_t index);    // game/net/net_small.cpp
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -92,7 +92,7 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
 
 }  // namespace
 
-void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message);
+void CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message);
 using OnNetExecuteToFn = decltype(&CNetThread_OnNetExecuteTo);
 
 S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, decltype(&CNetThread_OnNetExecuteTo), Original_CNetThread_OnNetExecuteTo,
@@ -101,7 +101,7 @@ S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, decltype(&CNetThread_OnNetExecu
 // Purpose: Another player announced how far the game may execute: raises
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
-void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::ExecuteToMessage* message) {
+void CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::ExecuteToMessage* message) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {

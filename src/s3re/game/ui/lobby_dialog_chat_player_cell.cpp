@@ -44,35 +44,35 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/lobby_manager_members.cpp
-msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
+std::int32_t String_CompareText(const String* self, void*, const char* s);
 // msvc6/string_search.cpp
-std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);
+std::uint8_t String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // net/lobby_player_records.cpp
-msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
+std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
@@ -211,8 +211,8 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
-                                                       std::uint32_t index);
+std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
+                                            std::uint32_t index);
 using OnChatPlayerCellFn = decltype(&CLobbyDialog_OnChatPlayerCell);
 
 S3RE_HOOK(0x004440d0, CLobbyDialog_OnChatPlayerCell, OnChatPlayerCellFn, Original_CLobbyDialog_OnChatPlayerCell,
@@ -221,8 +221,8 @@ S3RE_HOOK(0x004440d0, CLobbyDialog_OnChatPlayerCell, OnChatPlayerCellFn, Origina
 // Purpose: A click on a player in the lobby's chat player list: the name is
 // appended to the chat line; after a whisper command ("/whisper ", "/w ",
 // "/msg ") a ": " follows it, so the message can be typed right away.
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*, std::uintptr_t a,
-                                                       std::uint32_t index) {
+std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*, std::uintptr_t a,
+                                            std::uint32_t index) {
     if (index == kNone) {
         return index;
     }

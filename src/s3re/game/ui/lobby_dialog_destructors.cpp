@@ -68,9 +68,9 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -90,7 +90,7 @@ void InlineTidy(msvc6::String& s) {
     if (s.ptr != nullptr) {
         auto* const count = &s.ReferenceCount();
         if (*count == 0 || *count == kFrozen) {
-            using DeleteFn = void(__cdecl*)(void*);
+            using DeleteFn = void (*)(void*);
             msvc6::GameOperatorDelete(count);
         } else {
             --*count;
@@ -112,28 +112,28 @@ void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
 S3RE_DESTROY_PART(ui::ElementThis<CCreatePlayerDialog>, CCreatePlayerDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "create player" dialog.
-void __fastcall CCreatePlayerDialog_Destroy(ui::ElementThis<CCreatePlayerDialog>* self, void*) {
+void CCreatePlayerDialog_Destroy(ui::ElementThis<CCreatePlayerDialog>* self, void*) {
     CCreatePlayerDialog_DestroyPart(self);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CCreateGroupDialog>, CCreateGroupDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "create group" (new game room) dialog.
-void __fastcall CCreateGroupDialog_Destroy(ui::ElementThis<CCreateGroupDialog>* self, void*) {
+void CCreateGroupDialog_Destroy(ui::ElementThis<CCreateGroupDialog>* self, void*) {
     CCreateGroupDialog_DestroyPart(self);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CLogonDialog>, CLogonDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby logon dialog.
-void __fastcall CLogonDialog_Destroy(ui::ElementThis<CLogonDialog>* self, void*) {
+void CLogonDialog_Destroy(ui::ElementThis<CLogonDialog>* self, void*) {
     CLogonDialog_DestroyPart(self);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CLogonStatusDialog>, CLogonStatusDialog_DestroyPart);
 
 // Purpose: Destructor of the lobby's "connecting..." status dialog.
-void __fastcall CLogonStatusDialog_Destroy(ui::ElementThis<CLogonStatusDialog>* self, void*) {
+void CLogonStatusDialog_Destroy(ui::ElementThis<CLogonStatusDialog>* self, void*) {
     CLogonStatusDialog_DestroyPart(self);
 }
 
@@ -141,13 +141,13 @@ S3RE_DESTROY_PART(ui::ElementThis<CDownloadDialog>, CDownloadDialog_DestroyPart)
 
 // Purpose: Destructor of the lobby's download dialog: stops the transfer
 // (waits up to 5 s) and deletes the objects it owns.
-void __fastcall CDownloadDialog_Destroy(ui::ElementThis<CDownloadDialog>* self, void*) {
+void CDownloadDialog_Destroy(ui::ElementThis<CDownloadDialog>* self, void*) {
     CDownloadDialog_DestroyPart(self);
 }
 
 // Purpose: Destructor of the lobby manager (the lobby screens' state:
 // groups, chat messages, lists).
-void __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
+void CLobbyManager_Destroy(CLobbyManager* manager, void*) {
     manager->CLobbyManager::~CLobbyManager();
 }
 
@@ -208,7 +208,7 @@ CLobbyManager::~CLobbyManager() noexcept(false) {
 
 namespace s3re::game::ui {
 
-using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using DestroyFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
 
 S3RE_HOOK(0x0044ec50, CCreatePlayerDialog_Destroy, decltype(&CCreatePlayerDialog_Destroy), Original_CCreatePlayerDialog_Destroy,
           CCreatePlayerDialog_Destroy);

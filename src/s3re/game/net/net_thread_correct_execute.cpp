@@ -61,38 +61,38 @@
 // Our replacements called here.
 namespace s3re::game {
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-net::ExecuteTypesPair* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
+net::ExecuteTypesPair* Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
+s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
-std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_472c10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
+std::uint32_t VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
+                                      void*);  // watcom/vectors_net_thread.cpp
+std::uint32_t VectorDestructor_472c10(::s3re::watcom::VectorBase* self,
+                                      void*);  // watcom/vectors_net_thread.cpp
+SkipListIterBase* SkipListIterConstructor_4726e0(
     SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);  // watcom/list_iterators.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall VectorDestructor_472440(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_473000(::s3re::watcom::VectorBase* self,
-                                                 void*);           // watcom/vectors_net_thread.cpp
-void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // watcom/list_iterators.cpp
+::s3re::watcom::VectorBase* VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
+                                                     std::uint32_t capacity,
+                                                     std::uint32_t grow);  // watcom/vectors_net_thread.cpp
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
+std::uint32_t VectorDestructor_472440(::s3re::watcom::VectorBase* self,
+                                      void*);  // watcom/vectors_net_thread.cpp
+std::uint32_t VectorDestructor_473000(::s3re::watcom::VectorBase* self,
+                                      void*);           // watcom/vectors_net_thread.cpp
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
+s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
                                                                        std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 namespace s3re::tooling {
-std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
-                                                 const std::uint8_t* message,
-                                                 std::uint32_t player);  // tooling/net_schedule.cpp
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
+                                      const std::uint8_t* message,
+                                      std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
 namespace s3re::game {
@@ -155,8 +155,8 @@ void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
 
 }  // namespace
 
-using CorrectExecuteToFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const ExecuteToMessage* message);
-std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void* edx, const ExecuteToMessage* message);
+using CorrectExecuteToFn = std::uint32_t (*)(net::NetThread* self, void* edx, const ExecuteToMessage* message);
+std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, void* edx, const ExecuteToMessage* message);
 
 S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectExecuteTo), Original_CNetThread_CorrectExecuteTo,
           CNetThread_CorrectExecuteTo);
@@ -165,7 +165,7 @@ S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectE
 // (probably after a player joined late or the host changed): executes up to
 // it, forgets the pending packets and every planned execution after it,
 // and sends the queued requests again.
-std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
+std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
     watcom::WCValSkipListDictIter<watcom::UnsignedLong, net::ExecuteTypes> walk(self->execute_types);
     watcom::SkipListIterBase& iterator = *walk.Plain();

@@ -37,12 +37,12 @@
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // below
-msvc6::WString* __fastcall WString_EmptyHighByteAllocator(msvc6::WString* self, void*);  // below (the same code)
-DrawExtraSprite* __fastcall DrawExtraSprite_Construct(DrawExtraSprite* self, void*);  // graphics/graphics_helpers.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);  // below
+msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self, void*);  // below (the same code)
+DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self, void*);  // graphics/graphics_helpers.cpp
 
-DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* edx);
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
+DrawDataView* DrawData_Construct(DrawDataView* self, void* edx);
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
 
 using DrawDataConstructFn = decltype(&DrawData_Construct);
 S3RE_HOOK(0x00523480, DrawData_Construct, DrawDataConstructFn, Original_DrawData_Construct, DrawData_Construct);
@@ -52,7 +52,7 @@ S3RE_HOOK(0x00523540, String_EmptyHighByteAllocator, StringEmptyFn, Original_Str
 
 // Purpose: Makes an empty std::string (the element constructor of string
 // arrays in several classes).
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* /*edx*/) {
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* /*edx*/) {
     self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     self->ptr = nullptr;
     self->len = 0;
@@ -62,7 +62,7 @@ msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, voi
 
 // std::wstring's empty constructor: the same code as std::string's, which
 // the linker folded.
-msvc6::WString* __fastcall WString_EmptyHighByteAllocator(msvc6::WString* self, void* /*edx*/) {
+msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self, void* /*edx*/) {
     self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     self->ptr = nullptr;
     self->len = 0;
@@ -73,7 +73,7 @@ S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, WString_EmptyHighByteAllo
 
 // Purpose: Prepares a new draw-data buffer, which the logic thread fills
 // with what the draw thread shows next (texts, messages, effects).
-DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* /*edx*/) {
+DrawDataView* DrawData_Construct(DrawDataView* self, void* /*edx*/) {
     for (auto& slot : self->panel_captions) {
         for (msvc6::String& caption : slot) {
             String_EmptyHighByteAllocator(&caption, nullptr);
@@ -97,7 +97,7 @@ DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void* /*edx*/) {
 // For the emulator's self-test (and the wrong-implementation check below):
 // leaves the text pointer of the string at +0xc66c0 alone, next to the
 // allocator byte the comparisons leave out.
-DrawDataView* __fastcall WrongDrawDataConstruct(DrawDataView* self, void* edx) {
+DrawDataView* WrongDrawDataConstruct(DrawDataView* self, void* edx) {
     char16_t* const ptr = self->message_header.text.ptr;
     DrawData_Construct(self, edx);
     self->message_header.text.ptr = ptr;

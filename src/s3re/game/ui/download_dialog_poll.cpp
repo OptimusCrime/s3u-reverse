@@ -56,8 +56,8 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
 // msvc6/string.cpp
-String* __fastcall String_ConcatCharsLeft2(String* self, const char* left, const String* right);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+String* String_ConcatCharsLeft2(String* self, const char* left, const String* right);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -66,18 +66,18 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
-const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // net/menu_net_thread_lists.cpp
-msvc6::String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, msvc6::String* result);
+msvc6::String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, msvc6::String* result);
 // net/menu_shared_data.cpp
 // net/net_small.cpp
-std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);
-std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*);
+std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self, void*);
+std::uint32_t Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*);
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -233,7 +233,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
 // Purpose: Updates the lobby's update-download dialog: shows the progress
 // and, when the download has ended, closes the dialog (on an error after
 // showing a message for it).
-std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, std::uintptr_t) {
+std::uint32_t CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, std::uintptr_t) {
     String message;
     Empty(&message);
     framework::CLock lock{};
@@ -255,7 +255,7 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, 
     return 0;  // the original leaves _Tidy's EAX; the only caller, CControl::OnTimer, ignores it
 }
 
-using PollFn = std::uint32_t(__fastcall*)(CDownloadDialog* self, void* edx, std::uint32_t sender);
+using PollFn = std::uint32_t (*)(CDownloadDialog* self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x0043d1e0, CDownloadDialog_OnPoll, decltype(&CDownloadDialog_OnPoll), Original_CDownloadDialog_OnPoll, CDownloadDialog_OnPoll);
 
 }  // namespace s3re::game

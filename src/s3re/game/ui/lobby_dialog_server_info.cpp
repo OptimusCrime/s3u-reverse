@@ -50,32 +50,32 @@
 namespace s3re::game {
 // Our replacements called here.
 // debug_log.cpp
-void __cdecl Hooked_DebugLog(const char*, ...);
+void Hooked_DebugLog(const char*, ...);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);  // framework/string_members.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);  // framework/string_members.cpp
 // framework/win32_thread_members.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-std::uint32_t __fastcall Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*, const lobby::ImageDescription* other);  // net/lobby_socket_address.cpp
+std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
+std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*, const lobby::ImageDescription* other);  // net/lobby_socket_address.cpp
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string_search.cpp
-std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);
+std::uint8_t String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -185,7 +185,7 @@ S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CL
 // Purpose: Shows what the lobby server sent about itself: its six numbers
 // (probably players and games), the message of the day, and starts the
 // download of a new banner picture.
-std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, ServerInfoArgs args) {
+std::uint32_t CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void*, ServerInfoArgs args) {
     SetCells(self, args);
     if ((args.received & 0xff) == 0) {
         self->message_view.Clear();

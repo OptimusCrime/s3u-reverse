@@ -31,50 +31,50 @@ namespace s3re::game {
 // Our replacements called here: the element
 // constructors.
 // ui/ui_group_members.cpp
-ListColumn* __fastcall CColumn_ConstructDefault(ListColumn* self, void*);
+ListColumn* CColumn_ConstructDefault(ListColumn* self, void*);
 // ui/ui_group_members.cpp
-ListLine* __fastcall CLine_ConstructDefault(ListLine* self, void*);
-CTeam* __fastcall CTeam_Construct(CTeam* self, void*);                           // ui/game_teams.cpp
-DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);            // ui/game_settings_players.cpp
+ListLine* CLine_ConstructDefault(ListLine* self, void*);
+CTeam* CTeam_Construct(CTeam* self, void*);                           // ui/game_teams.cpp
+DirkPlayer* DirkPlayer_Construct(DirkPlayer* self, void*);            // ui/game_settings_players.cpp
 // framework/directx_netsession.cpp
-const framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(
+const framework::CConnectionShortcut* DirectX_CConnectionShortcut_ConstructEmpty(
     framework::CConnectionShortcut* self, void*);
-framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(framework::DirectDrawDevice* self,
+framework::DirectDrawDevice* DirectX_CDirectDrawDevice_DefaultConstruct(framework::DirectDrawDevice* self,
                                                                     void*);            // framework/directx_devices.cpp
 // framework/directx_drawer.cpp
-ddraw::SurfaceDesc* __fastcall DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, void*, const void* desc);
+ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, void*, const void* desc);
 // net/lobby_client_records.cpp
-lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_Construct(lobby::ChatMessage* self, void*);
+lobby::ChatMessage* LobbyClient_CChatMessage_Construct(lobby::ChatMessage* self, void*);
 // net/lobby_group.cpp
-lobby::Group* __fastcall LobbyClient_CGroup_Construct(lobby::Group* self, void*);
+lobby::Group* LobbyClient_CGroup_Construct(lobby::Group* self, void*);
 // net/lobby_server.cpp
-void* __fastcall LobbyClient_CLobbyServer_Construct(framework::CLobbyServer* self, void*);
+void* LobbyClient_CLobbyServer_Construct(framework::CLobbyServer* self, void*);
 // net/lobby_client_objects.cpp
-lobby::Player* __fastcall LobbyClient_CPlayer_Construct(lobby::Player* self, void*);
+lobby::Player* LobbyClient_CPlayer_Construct(lobby::Player* self, void*);
 // net/lobby_private_chat.cpp
-lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(lobby::PrivateChat* self, void*);
+lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(lobby::PrivateChat* self, void*);
 // net/protocol_messages.cpp
-framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructEmpty(framework::CLMGeneric* self, void*);
-framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(framework::CLMMessageBlock* self, void*,
+framework::CLMGeneric* Lobby_CLMGeneric_ConstructEmpty(framework::CLMGeneric* self, void*);
+framework::CLMMessageBlock* Lobby_CLMMessageBlock_Construct(framework::CLMMessageBlock* self, void*,
                                                             lobby::SocketAddress* key,
                                                          std::uint32_t messageId);  // net/protocol_messages.cpp
-void* __fastcall Lobby_CSocketAddress_Construct(lobby::SocketAddress* self, void*, std::uint32_t address,
-                                                std::uint32_t port);  // net/lobby_socket_address.cpp
-lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(lobby_protocol::PlayerIndex* self, void*,
+void* Lobby_CSocketAddress_Construct(lobby::SocketAddress* self, void*, std::uint32_t address,
+                                     std::uint32_t port);  // net/lobby_socket_address.cpp
+lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(lobby_protocol::PlayerIndex* self, void*,
                                                       // framework/framework_helpers.cpp
                                                       lobby::SocketAddress* key);
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);             // framework/framework_helpers.cpp
-std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);    // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);             // framework/framework_helpers.cpp
+std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);    // framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
 // framework/framework_helpers.cpp
-framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(framework::CRunningSession* self, void*);
-::s3re::game::framework::SessionPlayerIndex* __fastcall DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(framework::CRunningSession* self, void*);
+::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
         ::s3re::game::framework::CPlayer* player);  // framework/framework_helpers.cpp
-void __fastcall CTeam_Destroy(CTeam* self, void* edx);                           // ui/game_teams.cpp
+void CTeam_Destroy(CTeam* self, void* edx);                           // ui/game_teams.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-s3re::game::framework::DirectDrawDevice* __fastcall ScalarDeletingDestructor_5b8540(
+s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(
     s3re::game::framework::DirectDrawDevice* self, void*, std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -88,7 +88,7 @@ namespace {
 // vtable pointer), the comparison is written out: in 64-bit that field is
 // somewhere else, or 8 bytes long.
 template <typename A, typename B, typename Element>
-std::uint32_t Compare(std::uint32_t(__stdcall* slot)(A, B), const Element* a, const Element* b) {
+std::uint32_t Compare(std::uint32_t(* slot)(A, B), const Element* a, const Element* b) {
     return slot(const_cast<Element*>(a), const_cast<Element*>(b));
 }
 

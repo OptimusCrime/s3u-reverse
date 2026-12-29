@@ -66,7 +66,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 void NoOp();  // ai/ai_constant_slots.cpp
-framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid, const char* description,
+framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid, const char* description,
                                              const char* name);  // framework/string_members.cpp
 
 namespace {
@@ -138,22 +138,22 @@ void Append(watcom::WCValOrderedVector<T>* vector, Resize resize, const T* eleme
 
 }  // namespace
 
-framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx);
-framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
-void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
-framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ModeVector* self, void* edx, std::uint32_t n);
-std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
-                                                                const char* name, void* drawer);
-std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
+framework::DirectDrawDevice* DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx);
+framework::DirectDrawDevice* DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
+void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* edx);
+framework::DirectDrawDevice* DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* edx, const s3re::game::framework::DirectDrawDevice* x);
+std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* self, void* edx, std::uint32_t n);
+std::uint32_t WCValOrderedVector_CDisplayMode_Resize(ModeVector* self, void* edx, std::uint32_t n);
+std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
+                                                      const char* name, void* drawer);
+std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
 
 S3RE_HOOK(0x005b6740, DirectX_CDirectDrawDevice_DefaultConstruct, decltype(&DirectX_CDirectDrawDevice_DefaultConstruct),
           Original_DirectX_CDirectDrawDevice_DefaultConstruct, DirectX_CDirectDrawDevice_DefaultConstruct);
 
 // Purpose: default constructor of a DirectDraw device record (the vector's
 // empty elements): GUID_NULL and two empty strings.
-framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/) {
+framework::DirectDrawDevice* DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/) {
     DirectDrawDevice* const device = self;
     std::memcpy(device->guid, &g_guidNull.get(), sizeof(device->guid));
     // The allocator bytes are read from the byte the prologue's push ecx
@@ -169,7 +169,7 @@ S3RE_HOOK(0x005b69e0, DirectX_CDirectDrawDevice_Assign, decltype(&DirectX_CDirec
 
 // Purpose: assignment of a device record (used when the list shifts its
 // elements).
-framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const s3re::game::framework::DirectDrawDevice* x) {
+framework::DirectDrawDevice* DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const s3re::game::framework::DirectDrawDevice* x) {
     DirectDrawDevice* const device = self;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
@@ -182,7 +182,7 @@ S3RE_HOOK(0x005b7670, DirectX_CDirectDrawDevice_Destroy,decltype(&DirectX_CDirec
           DirectX_CDirectDrawDevice_Destroy);
 
 // Purpose: destructor of a device record (frees its two names).
-void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/) {
+void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/) {
     DirectDrawDevice* const device = self;
     msvc6::detail::Erase(&device->name, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&device->name);
@@ -195,7 +195,7 @@ S3RE_HOOK(0x005b8560, DirectX_CDirectDrawDevice_CopyConstruct, decltype(&DirectX
 
 // Purpose: copy constructor of a device record (places an element in the
 // device list).
-framework::DirectDrawDevice* __fastcall DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const s3re::game::framework::DirectDrawDevice* x) {
+framework::DirectDrawDevice* DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const s3re::game::framework::DirectDrawDevice* x) {
     DirectDrawDevice* const device = self;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
@@ -212,7 +212,7 @@ S3RE_HOOK(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize, decltype(&WCV
 
 // Purpose: reallocates the device list's block to n elements (keeping the
 // first ones).
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* vector, void* /*edx*/, std::uint32_t n) {
+std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* vector, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
                                                                            : static_cast<std::int32_t>(n);
     DirectDrawDevice* block = nullptr;
@@ -252,7 +252,7 @@ S3RE_HOOK(0x005b8330, WCValOrderedVector_CDisplayMode_Resize, decltype(&WCValOrd
 
 // Purpose: reallocates the display-mode list's block to n records (keeping
 // the first ones).
-std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ModeVector* vector, void* /*edx*/, std::uint32_t n) {
+std::uint32_t WCValOrderedVector_CDisplayMode_Resize(ModeVector* vector, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
                                                                            : static_cast<std::int32_t>(n);
     ddraw::SurfaceDesc* block = nullptr;
@@ -279,8 +279,8 @@ S3RE_HOOK(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback, EnumDevicesFn,
 
 // Purpose: DirectDrawEnumerate's callback: adds one DirectDraw driver (GUID,
 // description, name) to the drawer's device list.
-std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
-                                                                const char* name, void* drawer) {
+std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
+                                                      const char* name, void* drawer) {
     // The original copies from its local at entry ESP - 0x3c, and the copy
     // constructor takes the allocator bytes from that address.
     const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kLocalDeviceBelowEntry);
@@ -312,7 +312,7 @@ S3RE_HOOK(0x005b7810, DirectX_CGameDrawer_EnumModesCallback, EnumModesFn,
 
 // Purpose: EnumDisplayModes' callback: adds one display mode (a surface
 // description) to the drawer's mode list.
-std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
+std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
     ddraw::SurfaceDesc mode;
     DirectX_CDisplayMode_Construct(&mode, nullptr, desc);
     const auto copy = [](ddraw::SurfaceDesc* dst, const ddraw::SurfaceDesc* src) {

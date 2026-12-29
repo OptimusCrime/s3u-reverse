@@ -62,8 +62,8 @@
 // Our replacements called here.
 // Our replacements called here.
 namespace s3re::msvc6::old_ios {
-Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 // Our replacements called here.
@@ -74,13 +74,13 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message, std::uintptr_t wParam,
     std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
@@ -184,9 +184,9 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
 
 }  // namespace
 
-void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
-void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self, void* edx, std::uint32_t kind,
-                                                            void* exception);
+void Win32_CThread_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
+void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self, void* edx, std::uint32_t kind,
+                                                 void* exception);
 using HandleUnhandledFn = decltype(&Win32_CThread_HandleUnhandledException);
 
 S3RE_HOOK(0x0060e5e0, Win32_CThread_HandleUnhandledException, HandleUnhandledFn,
@@ -199,8 +199,8 @@ S3RE_HOOK(0x0060f010, Win32_CApplication_HandleUnhandledException, decltype(&Win
 // without one, writes the description to the error stream. A structured
 // exception (a crash) with someone to tell shows an error box and ends the
 // game.
-void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void* /*edx*/, std::uint32_t kind,
-                                                       void* exception) {
+void Win32_CThread_HandleUnhandledException(framework::CThread* self, void* /*edx*/, std::uint32_t kind,
+                                            void* exception) {
     self->CThread::HandleUnhandledException(kind, exception);
 }
 
@@ -235,8 +235,8 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
 
 // Purpose: the application's last resort for an exception nobody caught:
 // shows its description in an error box and ends the process.
-void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, void* /*edx*/, std::uint32_t kind,
-                                                            void* exception) {
+void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, void* /*edx*/, std::uint32_t kind,
+                                                 void* exception) {
     const auto allocator = msvc6::AllocatorByteFrom(exception);
     String message;
     framework::MakeEmpty(&message, allocator);

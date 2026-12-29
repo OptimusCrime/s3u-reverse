@@ -92,13 +92,13 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -111,8 +111,8 @@ constexpr unsigned kCellShift = 3;  // tile -> cell: / 8
 // The callees read words through these pointers; the original passes dword
 // stack copies (same low word).
 using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
-using HasResourceFn = std::uint32_t(__fastcall*)(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                                 std::uint32_t goods);
+using HasResourceFn = std::uint32_t (*)(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                        std::uint32_t goods);
 
 bool OwnedBy(std::int32_t x, std::int32_t y, std::uint16_t player) {
     const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
@@ -140,24 +140,24 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
 
 }  // namespace
 
-using WorkCellFn = std::uint32_t(__fastcall*)(const layout::Building* building);
+using WorkCellFn = std::uint32_t (*)(const layout::Building* building);
 
-std::uint32_t __fastcall AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                                  std::uint32_t goods);
-std::uint32_t __fastcall AI_WorkCellHasTrees(const layout::Building* building);
-std::uint32_t __fastcall AI_WorkCellHasStones(const layout::Building* building);
-std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
-                                                   std::uint32_t goods);
+std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                       std::uint32_t goods);
+std::uint32_t AI_WorkCellHasTrees(const layout::Building* building);
+std::uint32_t AI_WorkCellHasStones(const layout::Building* building);
+std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
+                                        std::uint32_t goods);
 
 S3RE_HOOK(0x00599df0, AI_OwnersLandHasResource, decltype(&AI_OwnersLandHasResource), Original_AI_OwnersLandHasResource,
           AI_OwnersLandHasResource);
 S3RE_HOOK(0x0059a380, AI_WorkCellHasTrees, decltype(&AI_WorkCellHasTrees), Original_AI_WorkCellHasTrees, AI_WorkCellHasTrees);
 S3RE_HOOK(0x0059a8b0, AI_WorkCellHasStones, decltype(&AI_WorkCellHasStones), Original_AI_WorkCellHasStones, AI_WorkCellHasStones);
 
-std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                                      std::uint32_t goods);
-std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
-                                                        const std::uint16_t* player, const std::uint16_t* goods);
+std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                           std::uint32_t goods);
+std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
+                                             const std::uint16_t* player, const std::uint16_t* goods);
 
 S3RE_HOOK(0x00599a30, AI_CountResourceInOwnersLand, decltype(&AI_CountResourceInOwnersLand), Original_AI_CountResourceInOwnersLand,
           AI_CountResourceInOwnersLand);
@@ -171,8 +171,8 @@ S3RE_HOOK(0x0059a120, AI_FindResourceCellAround, FindCellFn, Original_AI_FindRes
 // Purpose: Whether a computer player's land in a grid cell holds stone,
 // trees or water, so that a stonecutter, woodcutter or well placed there
 // would have work.
-std::uint32_t __fastcall AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                                  std::uint32_t goods) {
+std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                       std::uint32_t goods) {
     const std::int32_t left = static_cast<std::int32_t>(cellX & 0xffff) * kCellTiles;
     const std::int32_t top = static_cast<std::int32_t>(cellY & 0xffff) * kCellTiles;
     const auto owner = static_cast<std::uint16_t>(player);
@@ -199,21 +199,21 @@ std::uint32_t WorkCellHas(const layout::Building* building, std::uint32_t goods)
 
 // Purpose: Whether a computer player's woodcutter still has trees on its
 // own land in its work area's cell (before the AI looks for a new area).
-std::uint32_t __fastcall AI_WorkCellHasTrees(const layout::Building* building) {
+std::uint32_t AI_WorkCellHasTrees(const layout::Building* building) {
     return WorkCellHas(building, kGoodsLog);
 }
 
 // Purpose: Whether a computer player's stonecutter still has stone on its
 // own land in its work area's cell.
-std::uint32_t __fastcall AI_WorkCellHasStones(const layout::Building* building) {
+std::uint32_t AI_WorkCellHasStones(const layout::Building* building) {
     return WorkCellHas(building, kGoodsStone);
 }
 
 // Purpose: Finds a grid cell next to a tile where the computer player's land
 // has stone or trees, and moves the tile to that cell's centre (probably a
 // new work area for a stonecutter or woodcutter).
-std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
-                                                   std::uint32_t goods) {
+std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
+                                        std::uint32_t goods) {
     ai::AiLandEvaluation* const land = g_aiLandEvaluation;
     const auto* evaluation = land;
     const std::uint32_t width = evaluation->width, height = evaluation->height;
@@ -313,8 +313,8 @@ std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player,
 // Purpose: How much of a resource (stone, trees, ore, field land, water) a
 // computer player's own land in a grid cell holds, to rate places for the
 // buildings that use it.
-std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                                      std::uint32_t goods) {
+std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                           std::uint32_t goods) {
     const std::int32_t left = static_cast<std::int32_t>(cellX & 0xffff) * kCellTiles;
     const std::int32_t top = static_cast<std::int32_t>(cellY & 0xffff) * kCellTiles;
     const auto owner = static_cast<std::uint16_t>(player);
@@ -358,8 +358,8 @@ const std::uint8_t* PresenceByte(const AiGridCell& cell, std::uint16_t goods) {
 // Purpose: How much of a resource a computer player's land holds in and
 // around a grid cell (the 3 x 3 cells), skipping cells the land evaluation
 // says have none; used to rate building places.
-std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
-                                                        const std::uint16_t* player, const std::uint16_t* goods) {
+std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
+                                             const std::uint16_t* player, const std::uint16_t* goods) {
     const auto* evaluation = g_aiLandEvaluation.get();
     const std::uint32_t width = evaluation->width, height = evaluation->height;
     const auto firstX = static_cast<std::uint16_t>(*cellX - 1);
@@ -411,10 +411,10 @@ std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cel
 //              (AiGridCell::stones_around, a word), the building's owner
 //              byte as the player and goods stone.
 
-using FindNearFieldsFn = std::uint32_t(__fastcall*)(std::uint16_t* x, std::uint16_t* y);
+using FindNearFieldsFn = std::uint32_t (*)(std::uint16_t* x, std::uint16_t* y);
 
-std::uint32_t __fastcall AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
-std::uint32_t __fastcall AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
+std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
+std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
 
 S3RE_HOOK(0x0059a260, AI_FindTreesNearOwnFields, decltype(&AI_FindTreesNearOwnFields), Original_AI_FindTreesNearOwnFields,
           AI_FindTreesNearOwnFields);
@@ -479,12 +479,12 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
 // Purpose: Finds trees next to the computer player's farms, vineyards or
 // rice farms near a tile, as a work area for a woodcutter (probably to
 // clear the trees off the field land).
-std::uint32_t __fastcall AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
+std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
     return FindNearOwnFields(x, y, /*stones=*/false, kTreeSearchDistance);
 }
 
 // Purpose: The same for stones, as a work area for a stonecutter.
-std::uint32_t __fastcall AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
+std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
     return FindNearOwnFields(x, y, /*stones=*/true, kStoneSearchDistance);
 }
 

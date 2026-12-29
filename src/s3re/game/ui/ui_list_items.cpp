@@ -67,33 +67,33 @@
 namespace s3re::watcom {
 struct PtrVector;
 struct VectorBase;
-void __fastcall StringVector_BaseCopy(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x40a380
-std::uint32_t __fastcall StringVector_RemoveAt(s3re::watcom::PtrVector* self, void*, std::int32_t index);  // 0x429750
+void StringVector_BaseCopy(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x40a380
+std::uint32_t StringVector_RemoveAt(s3re::watcom::PtrVector* self, void*, std::int32_t index);  // 0x429750
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Destroy(String* self, void*);
+String* String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+void String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
+std::uint32_t CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -178,14 +178,14 @@ void BuildString(String* result, const char* text) {
 
 }  // namespace
 
-using SetItemsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t items);
-using AddItemFn = std::uint32_t(__fastcall*)(ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
-using Set1Fn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t a);
-using Set2Fn = std::uint32_t(__fastcall*)(s3re::game::ui::CProgressBar* self, void* edx, std::uint32_t a, std::uint32_t b);
+using SetItemsFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uintptr_t items);
+using AddItemFn = std::uint32_t (*)(ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
+using Set1Fn = std::uint32_t (*)(CDropdown* self, void* edx, std::uint32_t a);
+using Set2Fn = std::uint32_t (*)(s3re::game::ui::CProgressBar* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
-void __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom::VectorBase* items) {
+void CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom::VectorBase* items) {
     watcom::VectorBase& own = *self->items.Plain();
     self->selection = static_cast<std::int32_t>(kNoSelection);
     if (&own != items) {
@@ -205,7 +205,7 @@ void __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom:
 
 // Purpose: Appends an item to a list box (chat lines, messages), dropping
 // the oldest beyond its maximum, and optionally scrolls it into view.
-void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo) {
+void CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo) {
     auto index = static_cast<std::int32_t>(self->items.length);
     watcom::StringVector_InsertAt(
         self->items.Plain(), nullptr, static_cast<std::uint32_t>(index), item);
@@ -232,7 +232,7 @@ void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::S
 
 // Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
 // in its field.
-void __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
+void CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t index) {
     self->list.SetSelection(index, 1);
     const std::uint32_t selection = self->list.GetSelection();
     auto& items = *self->list.GetItems();
@@ -242,7 +242,7 @@ void __fastcall CDropdown_SetSelection(CDropdown* self, void*, std::uint32_t ind
 }
 
 // Purpose: Fills a dropdown's list and shows its first entry (or nothing).
-void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items) {
+void CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items) {
     self->list.SetItems(items);
     self->list.listener = &self->list_callback;
     self->arrow.click_functor = &self->arrow_callback;
@@ -271,7 +271,7 @@ void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* i
 
 // Purpose: Shows a progress bar's value (and its number); the bar fills
 // value / maximum.
-void __fastcall CProgressBar_SetProgress(ui::CProgressBar* bar, void*, std::uint32_t maximum,
+void CProgressBar_SetProgress(ui::CProgressBar* bar, void*, std::uint32_t maximum,
                                                   std::uint32_t value) {
     bar->value = value;
     bar->maximum = maximum;

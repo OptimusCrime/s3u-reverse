@@ -85,7 +85,7 @@ S3RE_CONSTRUCT_PART(ui::CTextButton, CTextButton_ConstructTextIdPart, const Pixe
 S3RE_DESTROY_PART(ui::ElementThis<ui::CTextButton>, CTextButton_DestroyPart);
 
 // Purpose: Builds a button with a text label (most menu buttons).
-s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(ui::CTextButton* button, void*, const PixelRect* rect,
+s3re::game::ui::CTextButton* CTextButton_Construct(ui::CTextButton* button, void*, const PixelRect* rect,
                                                 const msvc6::String* text, std::uint32_t toggle, std::uint32_t file,
                                                 std::uint32_t mostDerived) {
     return WithAllocatorByte(button, mostDerived, [&] {
@@ -94,7 +94,7 @@ s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(ui::CTextButton* b
 }
 
 // Purpose: Builds a button labelled with a text from the game's text table.
-s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(ui::CTextButton* button, void*, const PixelRect* rect,
+s3re::game::ui::CTextButton* CTextButton_ConstructTextId(ui::CTextButton* button, void*, const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived) {
     return WithAllocatorByte(button, mostDerived, [&] {
@@ -103,7 +103,7 @@ s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(ui::CTextBut
 }
 
 // Purpose: Destroys a text button (its label, then the button).
-void __fastcall CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*) {
+void CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*) {
     CTextButton_DestroyPart(self);
 }
 

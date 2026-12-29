@@ -50,18 +50,18 @@
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t __fastcall SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value);  // watcom/skiplist_base.cpp
-std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               void* const* value);                 // watcom/skiplist_base.cpp
+std::uint32_t SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
+                                    const std::uint32_t* value);  // watcom/skiplist_base.cpp
+std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
+                                    void* const* value);                 // watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);                          // framework/win32_errors.cpp
-bool __fastcall CMapFileStream_HasError(fileformats::CMapFileStream* self, void*);  // below
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);                          // framework/win32_errors.cpp
+bool CMapFileStream_HasError(fileformats::CMapFileStream* self, void*);  // below
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -156,20 +156,20 @@ ChunkHeader* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
 
 // Purpose: tells whether a read, write or seek of a map or savegame file
 // failed (the chunk scan stops then).
-bool __fastcall CMapFileStream_HasError(CMapFileStream* self, void* /*edx*/) {
+bool CMapFileStream_HasError(CMapFileStream* self, void* /*edx*/) {
     return self->error != 0;
 }
 
 // Purpose: marks a map file as living in memory only (the random map
 // dialog builds its chunks with AddChunk), so chunk lookups never read a
 // file.
-void __fastcall CMapFile_SetMemoryOnly(CMapFile* self, void* /*edx*/) {
+void CMapFile_SetMemoryOnly(CMapFile* self, void* /*edx*/) {
     self->memory_only = 1;
 }
 
 // Purpose: the error code of the last file operation (0 when it worked);
 // the menus and the loaders check it after opening a map or savegame.
-std::uint32_t __fastcall CMapFile_GetError(CMapFile* self, void* /*edx*/) {
+std::uint32_t CMapFile_GetError(CMapFile* self, void* /*edx*/) {
     if (self->memory_only != 0) {
         return 0;
     }
@@ -178,14 +178,14 @@ std::uint32_t __fastcall CMapFile_GetError(CMapFile* self, void* /*edx*/) {
 
 // Purpose: the checksum stored in the file, probably compared between the
 // players of a network game to make sure everyone has the same map.
-std::uint32_t __fastcall CMapFile_GetChecksum(CMapFile* self, void* /*edx*/) {
+std::uint32_t CMapFile_GetChecksum(CMapFile* self, void* /*edx*/) {
     return self->checksum;
 }
 
 // Purpose: gives the loaders one chunk of a map or savegame (terrain,
 // settlers, buildings, ...), decoded, from the cache or from the file.
-ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
-                                          std::uint32_t subIndex) {
+ChunkHeader* CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
+                               std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     if (FindNode(*self->references, key) != nullptr) {
         // 0x4a6132: cached: one more reference.
@@ -207,8 +207,8 @@ ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::ui
 
 // Purpose: the loaders hand a chunk back when they are done with it; the
 // last release frees it.
-std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
-                                               std::uint32_t subIndex) {
+std::uint32_t CMapFile_ReleaseChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
+                                    std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     if (FindNode(*self->references, key) == nullptr) {
         return 0;
@@ -225,8 +225,8 @@ std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* /*edx*/, st
 
 // Purpose: puts a chunk that exists only in memory into the cache (the
 // random map dialog adds its parameters this way).
-void __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t type, std::uint32_t subIndex,
-                                  const ChunkHeader* data) {
+void CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t type, std::uint32_t subIndex,
+                       const ChunkHeader* data) {
     const std::uint32_t size = data->size;
     std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     void* const buffer = msvc6::GameOperatorNew(size);

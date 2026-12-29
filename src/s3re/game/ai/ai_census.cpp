@@ -48,9 +48,9 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-bool __fastcall AI_IsOnMap(std::int32_t v);
-void __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
+bool AI_IsOnMap(std::int32_t v);
+void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
 
 using namespace ai;
 using layout::kPlayers;
@@ -73,19 +73,19 @@ static_assert(offsetof(PtrVector, first) == 4);
 
 }  // namespace
 
-ai::AiAgentData* __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
-std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* edx);
-ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
-std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);
-std::uint32_t __fastcall AI_PtrVector_Size(PtrVector* self, void* edx);
-std::uint32_t* __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
+ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
+std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* edx);
+ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
+std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);
+std::uint32_t AI_PtrVector_Size(PtrVector* self, void* edx);
+std::uint32_t* AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
                                                  std::uint32_t* dest);
-void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* edx);
+void AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* edx);
 
 S3RE_HOOK(0x0055b6b0, AI_Census_Construct, decltype(&AI_Census_Construct), Original_AI_Census_Construct, AI_Census_Construct);
 
 // Purpose: Constructor of the computer players' census of the world.
-ai::AiAgentData* __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
     for (std::uint32_t& value : self->dwords18e4) {
         value = 0;
     }
@@ -97,7 +97,7 @@ S3RE_HOOK(0x0055be00, AI_Census_CountBuildings, decltype(&AI_Census_CountBuildin
 
 // Purpose: Counts every player's finished buildings per type, for the
 // computer players' planning.
-std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
     AiAgentData* census = self;
     std::memset(census->buildings, 0, sizeof(census->buildings));
     census->buildings_counted = 0;
@@ -122,7 +122,7 @@ S3RE_HOOK(0x0055bea0, AI_Census_ComputeTeamStrength, decltype(&AI_Census_Compute
 // Purpose: Rates the military strength of each player's team (soldiers and
 // towers of all players in it), probably for the computer players' attack
 // and defence decisions.
-ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
     AiAgentData* census = self;
     for (std::size_t i = 0; i < kPlayers; ++i) {
         census->team_strength[i] = 0;
@@ -159,7 +159,7 @@ S3RE_HOOK(0x0055b6e0, AI_StartPositionWalkRegion, PlayerFn, Original_AI_StartPos
 // Purpose: The walking region (connected land) of a player's start
 // position, taking the first free tile to its right if it is blocked;
 // probably to tell which players can reach each other on foot.
-std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player) {
+std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     std::int32_t x = record.start_x;
     const std::int32_t y = record.start_y;
@@ -178,7 +178,7 @@ using ThisFn = decltype(&AI_PtrVector_Size);
 S3RE_HOOK(0x0055bfc0, AI_PtrVector_Size, ThisFn, Original_AI_PtrVector_Size, AI_PtrVector_Size);
 
 // Purpose: std::vector::size for a vector of pointers (inlined library code).
-std::uint32_t __fastcall AI_PtrVector_Size(PtrVector* self, void* /*edx*/) {
+std::uint32_t AI_PtrVector_Size(PtrVector* self, void* /*edx*/) {
     const auto* vector = self;
     if (vector->first == 0) {
         return 0;
@@ -191,7 +191,7 @@ S3RE_HOOK(0x0055bff0, AI_UninitializedCopyPtrs, CopyFn, Original_AI_Uninitialize
 
 // Purpose: std::uninitialized_copy for pointers (library code used when a
 // vector of pointers grows).
-std::uint32_t* __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
+std::uint32_t* AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
                                                  std::uint32_t* dest) {
     for (; first != last; ++first, ++dest) {
         if (dest != nullptr) {
@@ -205,7 +205,7 @@ S3RE_HOOK(0x005546c0, AI_CEvaLand_SumAllCells,decltype(&AI_CEvaLand_SumAllCells)
 
 // Purpose: Fills in the neighbourhood sums of every cell of the land
 // evaluation grid.
-void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
+void AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
     const auto* evaluation = self;
     for (std::uint32_t y = 0; y < evaluation->height; ++y) {
         for (std::uint32_t x = 0; x < evaluation->width; ++x) {

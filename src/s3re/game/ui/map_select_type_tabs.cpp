@@ -35,7 +35,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // ui/ui_group_members.cpp
 
 namespace {
@@ -49,7 +49,7 @@ constexpr std::uint32_t kPictureMaps = 0x2000b;           // raw-ok
 
 }  // namespace
 
-void __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void* edx);
+void CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void* edx);
 using UpdateTabsFn = decltype(&CMapSelectDialog_UpdateMapTypeTabs);
 
 S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, decltype(&CMapSelectDialog_UpdateMapTypeTabs), Original_CMapSelectDialog_UpdateMapTypeTabs,
@@ -58,7 +58,7 @@ S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, decltype(&CMapSelectDi
 // Purpose: Shows the map selection dialog's current map type: checks its
 // tab, shows the random-map settings or the saved-game info, names the
 // random map and picks the background picture.
-void __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*) {
+void CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*) {
     CButton* const tabs[] = {&self->tab_random, &self->tab_single, &self->tab_multi, &self->tab_user, &self->tab_saved};
     for (std::uint32_t type = 0; type < 5; ++type) {
         tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == type ? 1 : 0));

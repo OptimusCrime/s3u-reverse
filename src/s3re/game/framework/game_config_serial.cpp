@@ -29,13 +29,13 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl Crt_atoi(const char* text);                                  // ../msvc6/crt_misc.cpp
+std::int32_t Crt_atoi(const char* text);                                  // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall GameConfig_SerialCheckDigit(GameConfig* self, void*, const char* text);  // framework/game_config.cpp
+std::uint32_t GameConfig_SerialCheckDigit(GameConfig* self, void*, const char* text);  // framework/game_config.cpp
 
 namespace {
 
@@ -48,7 +48,7 @@ constexpr std::uint32_t kSecondPart[] = {16, 0, 10, 11, 18, 23, 15, 1, 13};
 constexpr std::uint32_t kFirstCheckPosition = 6;
 constexpr std::uint32_t kSecondCheckPosition = 3;
 
-using CheckDigitFn = std::uint32_t(__fastcall*)(const void* self, void* edx, const char* text);
+using CheckDigitFn = std::uint32_t (*)(const void* self, void* edx, const char* text);
 S3RE_CODE_CONSTANT std::uintptr_t kCheckDigit = S3RE_CODE(0x00411fd0, GameConfig_SerialCheckDigit);   // GameConfig::SerialCheckDigit (verified)
 
 char SerialChar(const msvc6::String* serial, std::uint32_t pos) {
@@ -91,7 +91,7 @@ void CopyPart(const msvc6::String* serial, const std::uint32_t (&positions)[N], 
 
 // Purpose: Checks whether a serial number is well formed and not one of the
 // blacklisted ones (at startup, in the main menu and in the lobby).
-std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial) {
+std::uint32_t GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial) {
     if (serial->len != kSerialLength) {
         return 0;
     }
@@ -121,7 +121,7 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const
     return 1;
 }
 
-using IsValidSerialFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const msvc6::String* serial);
+using IsValidSerialFn = std::uint32_t (*)(GameConfig* self, void* edx, const msvc6::String* serial);
 S3RE_HOOK(0x00411d10, GameConfig_IsValidSerial, decltype(&GameConfig_IsValidSerial), Original_GameConfig_IsValidSerial,
           GameConfig_IsValidSerial);
 

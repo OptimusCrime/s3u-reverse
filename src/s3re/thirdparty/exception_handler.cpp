@@ -20,13 +20,13 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
+char* Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
-const char* __fastcall Win32_GetFilePart(const char* path, void* edx);
-const char* __fastcall Win32_GetExceptionDescription(std::uint32_t code, void* edx);
+const char* Win32_GetFilePart(const char* path, void* edx);
+const char* Win32_GetExceptionDescription(std::uint32_t code, void* edx);
 
 using GetFilePartFn = decltype(&Win32_GetFilePart);
 S3RE_HOOK(0x0061c4a0, Win32_GetFilePart, GetFilePartFn, Original_Win32_GetFilePart, Win32_GetFilePart);
@@ -46,14 +46,14 @@ struct ExceptionName {
 }  // namespace
 
 // Purpose: The file name part of a module's path for the crash report.
-const char* __fastcall Win32_GetFilePart(const char* path, void* /*edx*/) {
+const char* Win32_GetFilePart(const char* path, void* /*edx*/) {
     const char* const last = msvc6::Crt_strrchr(path, kBackslash);
     return last != nullptr ? last + 1 : path;
 }
 
 // Purpose: The crash report's words for an exception code ("an Access
 // Violation", ...).
-const char* __fastcall Win32_GetExceptionDescription(std::uint32_t code, void* /*edx*/) {
+const char* Win32_GetExceptionDescription(std::uint32_t code, void* /*edx*/) {
     namespace t = game::texts;
     // The original's table, in its order (EXCEPTION_* codes, then the
     // Microsoft C++ exception 0xE06D7363).

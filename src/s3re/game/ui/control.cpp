@@ -84,7 +84,7 @@ S3RE_DESTROY_PART(ui::ElementThis<ui::CControl>, CControl_DestroyPart);
 
 // Purpose: Builds a control (the base of buttons, edit fields and dialogs):
 // no tooltip yet, enabled, the movement clock started, placed at `rect`.
-s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
+s3re::game::ui::CControl* CControl_Construct(ui::CControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
     // The text's allocator byte (an empty class, never read): the original's
     // compiler let it share the stack slot of the "most derived" argument.
     const auto storeAllocator = [&] { control->tooltip_text.allocator = static_cast<std::uint8_t>(mostDerived); };
@@ -95,14 +95,14 @@ s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, v
 
 // Purpose: Destroys a control: closes its tooltip and frees the tooltip
 // text.
-void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*) {
+void CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*) {
     CControl_DestroyPart(self);
 }
 
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has
 // rested on it for 600 ms, and runs its timer functor (animations, blinking
 // cursors). Only AL is defined: 1 when a functor ran.
-std::uint32_t __fastcall CControl_OnTimer(ui::ElementThis<ui::CControl>* self, void*) {
+std::uint32_t CControl_OnTimer(ui::ElementThis<ui::CControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CControl>(self);
     if (control->Element()->mouse_inside != 0) {
         const auto offScreen = static_cast<std::uint8_t>(control->Element()->IsOffScreen());

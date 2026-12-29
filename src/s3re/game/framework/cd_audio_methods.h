@@ -10,18 +10,18 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* edx);
-void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* edx);
-void __fastcall Win32_CCDAudio_CreateCallbackWindow(s3re::game::framework::CCDAudio* self, void* edx);
-void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* edx);
-void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
-void __fastcall Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_Init(s3re::game::framework::CCDAudio* self, void* edx, void* instance, void* notifyWindow);
-std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
-std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* edx);
-void __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* edx);
+void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* edx);
+void Win32_CCDAudio_CreateCallbackWindow(s3re::game::framework::CCDAudio* self, void* edx);
+void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* edx);
+void Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
+void Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_Init(s3re::game::framework::CCDAudio* self, void* edx, void* instance, void* notifyWindow);
+std::uint32_t Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
+std::uint32_t Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* edx);
+void Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* edx);
 
 }  // namespace s3re::game
 

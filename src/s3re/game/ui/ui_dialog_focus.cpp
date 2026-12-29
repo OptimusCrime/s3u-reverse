@@ -86,7 +86,7 @@ ui::CControl* AsControl(ui::CScreenElement* element) {
 
 // Purpose: Enables or disables a control group (a list, a dropdown) together
 // with every control in it.
-void __fastcall CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
+void CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
     self->CControl::SetEnabled(enabled);
     for (std::uint32_t i = 0; i < self->children->length; ++i) {
         if (AsControl(ChildCalled(*self->children, i)) != nullptr) {
@@ -144,7 +144,7 @@ void ClickIfSet(CButton* button) {
 // Purpose: A dialog's keys: Tab moves the focus between its controls (Shift
 // probably backwards), Enter presses the default button, Escape the cancel
 // button.
-std::uint32_t __fastcall CDialog_OnKeyDown(ui::ElementThis<ui::CDialog>* self, void*, ui::Message message) {
+std::uint32_t CDialog_OnKeyDown(ui::ElementThis<ui::CDialog>* self, void*, ui::Message message) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     switch (message.key) {
     case kKeyTab:
@@ -161,7 +161,7 @@ std::uint32_t __fastcall CDialog_OnKeyDown(ui::ElementThis<ui::CDialog>* self, v
     }
 }
 
-using SetEnabledFn = void(__fastcall*)(ui::CGroupControl* self, void* edx, std::uint32_t enabled);
+using SetEnabledFn = void (*)(ui::CGroupControl* self, void* edx, std::uint32_t enabled);
 
 S3RE_HOOK(0x0041a680, CGroupControl_SetEnabled, decltype(&CGroupControl_SetEnabled), Original_CGroupControl_SetEnabled,
           CGroupControl_SetEnabled);

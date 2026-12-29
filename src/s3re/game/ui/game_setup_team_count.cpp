@@ -44,15 +44,15 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -146,7 +146,7 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uintptr_t a);
+std::uint32_t CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uintptr_t a);
 using OnTeamCountChangedFn = decltype(&CGameSetupDialog_OnTeamCountChanged);
 
 S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
@@ -155,7 +155,7 @@ S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
 // Purpose: The team count of the game setup dialog changed: the per-team
 // lists get one entry per team (new teams with the default values), then
 // the allowed game settings and the controls are refreshed.
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void*, std::uintptr_t) {
+std::uint32_t CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void*, std::uintptr_t) {
     auto* dialog = self;
     if (dialog->updating != 0) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original

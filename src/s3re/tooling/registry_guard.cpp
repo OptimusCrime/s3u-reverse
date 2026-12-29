@@ -46,22 +46,22 @@ volatile LONG g_refusals = 0;
 
 const char* Text(const char* name) { return name != nullptr ? name : "(default)"; }
 
-std::int32_t __stdcall GuardSetValue(RegistryKeyHandle /*key*/, const char* name, std::uint32_t /*reserved*/,
-                                     std::uint32_t type, const void* /*data*/, std::uint32_t size) {
+std::int32_t GuardSetValue(RegistryKeyHandle /*key*/, const char* name, std::uint32_t /*reserved*/,
+                           std::uint32_t type, const void* /*data*/, std::uint32_t size) {
     const LONG n = InterlockedIncrement(&g_refusals);
     S3RE_LOG("registry-guard: RegSetValueExA %s (type %u, %u bytes) refused (refusal %ld)", Text(name), type, size, n);
     return ERROR_ACCESS_DENIED;
 }
 
-std::int32_t __stdcall GuardDeleteKey(RegistryKeyHandle /*key*/, const char* subKey) {
+std::int32_t GuardDeleteKey(RegistryKeyHandle /*key*/, const char* subKey) {
     const LONG n = InterlockedIncrement(&g_refusals);
     S3RE_LOG("registry-guard: RegDeleteKeyA %s refused (refusal %ld)", Text(subKey), n);
     return ERROR_ACCESS_DENIED;
 }
 
-std::int32_t __stdcall GuardCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
-                                      const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                      const void* security, RegistryKeyHandle* result, std::uint32_t* disposition) {
+std::int32_t GuardCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
+                            const char* keyClass, std::uint32_t options, std::uint32_t sam,
+                            const void* security, RegistryKeyHandle* result, std::uint32_t* disposition) {
     HKEY existing = nullptr;
     // (the game's own imports see the registry as a 32-bit program: host/registry_view.cpp)
     const LONG opened = game::g_importRegOpenKeyExA.get()(key, subKey, 0, KEY_READ,

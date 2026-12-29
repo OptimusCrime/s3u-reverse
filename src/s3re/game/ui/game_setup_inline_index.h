@@ -24,8 +24,8 @@ void NoOp();
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui::setup {

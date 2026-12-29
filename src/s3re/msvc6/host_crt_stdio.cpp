@@ -107,7 +107,7 @@ void SyncFlags(Msvc6File* file, system_c::Stream* stream) {
 
 // Purpose: fopen: opens a file as a stream (the credits text, the sync
 // dump, PaintLib's trace file).
-Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode) {
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode) {
     std::int32_t streamFlag = 0;  // _commode (0x7e96f4) is 0
     std::string today;
     switch (mode[0]) {
@@ -205,7 +205,7 @@ Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode) {
 }
 
 // Purpose: fclose: closes a stream.
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file) {
+std::int32_t HostCrt_Fclose(Msvc6File* file) {
     if ((file->flag & kString) != 0) {
         file->flag = 0;
         return kEndOfFile;
@@ -227,7 +227,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file) {
 }
 
 // Purpose: fread: reads items from a stream.
-std::uint32_t __cdecl HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file) {
+std::uint32_t HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file) {
     system_c::Stream* stream = StreamOf(file);
     if (size == 0 || count == 0 || stream == nullptr) {
         return 0;
@@ -241,7 +241,7 @@ std::uint32_t __cdecl HostCrt_Fread(void* buffer, std::uint32_t size, std::uint3
 }
 
 // Purpose: fseek: moves a stream's position (the credits text's size).
-std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin) {
+std::int32_t HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin) {
     system_c::Stream* stream = StreamOf(file);
     if ((file->flag & (kRead | kWrite | kReadWrite)) == 0 || origin < SEEK_SET || origin > SEEK_END ||
         stream == nullptr) {
@@ -261,7 +261,7 @@ std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::in
 }
 
 // Purpose: ftell: a stream's position.
-std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file) {
+std::int32_t HostCrt_Ftell(Msvc6File* file) {
     system_c::Stream* stream = StreamOf(file);
     if (stream == nullptr) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
@@ -276,7 +276,7 @@ std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file) {
 }
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_output.cpp).
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
+std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
 
 namespace {
 
@@ -289,7 +289,7 @@ constexpr std::uint32_t kFirstFormatSize = 512;
 
 // Purpose: fprintf: formatted text to a stream (the sync dump, PaintLib's
 // trace, libpng's messages on stderr).
-std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...) {
+std::int32_t HostCrt_Fprintf(Msvc6File* file, const char* format, ...) {
     system_c::Stream* stream = StreamOf(file);
     if (stream == nullptr) {
         return -1;
@@ -332,7 +332,7 @@ std::int32_t PutThrough(std::uint32_t character, Msvc6File* file, system_c::Stre
 
 // Purpose: _flsbuf: putc's slow path (sprintf: a full string buffer is an
 // error).
-std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file) {
+std::int32_t HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file) {
     std::int32_t flag = file->flag;
     if ((flag & (kWrite | kReadWrite)) == 0 || (flag & kString) != 0) {
         file->flag = flag | kError;
@@ -359,7 +359,7 @@ std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file) {
 }
 
 // Purpose: _filbuf: getc's slow path (sscanf: the end of the text).
-std::int32_t __cdecl HostCrt_Filbuf(Msvc6File* file) {
+std::int32_t HostCrt_Filbuf(Msvc6File* file) {
     const std::int32_t flag = file->flag;
     if ((flag & (kRead | kWrite | kReadWrite)) == 0 || (flag & kString) != 0) {
         return kEndOfFile;
@@ -404,7 +404,7 @@ void GetBuffer(Msvc6File* file) {
 
 // Purpose: ungetc without the lock: puts a character back (sscanf's look
 // ahead).
-std::int32_t __cdecl HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file) {
+std::int32_t HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file) {
     if (character == kEndOfFile) {
         return kEndOfFile;
     }

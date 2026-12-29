@@ -118,16 +118,16 @@ void OutOfRange::Doraise() const {
     ThrowByValue(copy.get(), game::throw_info::kStdOutOfRange);
 }
 
-void __fastcall Bitset_Xran(const void* self, void* edx);
-void __fastcall Bitset_Xran_58b520(const void* self, void* edx);
-void __fastcall Bitset_Xran_596570(const void* self, void* edx);
-void __fastcall LogicError_Doraise(const LogicError* self, void* edx);
-void __fastcall OutOfRange_Doraise(const OutOfRange* self, void* edx);
+void Bitset_Xran(const void* self, void* edx);
+void Bitset_Xran_58b520(const void* self, void* edx);
+void Bitset_Xran_596570(const void* self, void* edx);
+void LogicError_Doraise(const LogicError* self, void* edx);
+void OutOfRange_Doraise(const OutOfRange* self, void* edx);
 using XranFn = decltype(&Bitset_Xran);
 using LogicDoraiseFn = decltype(&LogicError_Doraise);
 using RangeDoraiseFn = decltype(&OutOfRange_Doraise);
-LogicError* __fastcall LogicError_Copy(LogicError* self, void* edx, const LogicError* x);
-OutOfRange* __fastcall OutOfRange_Copy(OutOfRange* self, void* edx, const OutOfRange* x);
+LogicError* LogicError_Copy(LogicError* self, void* edx, const LogicError* x);
+OutOfRange* OutOfRange_Copy(OutOfRange* self, void* edx, const OutOfRange* x);
 
 S3RE_HOOK(0x00559550, Bitset_Xran, decltype(&Bitset_Xran), Original_Bitset_Xran, Bitset_Xran);
 S3RE_HOOK(0x0058b520, Bitset_Xran_58b520, decltype(&Bitset_Xran_58b520), Original_Bitset_Xran_58b520, Bitset_Xran_58b520);
@@ -136,17 +136,17 @@ S3RE_HOOK(0x00596570, Bitset_Xran_596570, decltype(&Bitset_Xran_596570), Origina
 // Purpose: The error of a std::bitset when a bit position is out of range
 // (the computer players' per-building-type and per-settler bit sets):
 // throws std::out_of_range("invalid bitset<N> position").
-void __fastcall Bitset_Xran(const void* /*self*/, void* /*edx*/) {
+void Bitset_Xran(const void* /*self*/, void* /*edx*/) {
     ThrowInvalidBitsetPosition();
 }
 
 // Purpose: The same bitset error, compiled into another object file.
-void __fastcall Bitset_Xran_58b520(const void* /*self*/, void* /*edx*/) {
+void Bitset_Xran_58b520(const void* /*self*/, void* /*edx*/) {
     ThrowInvalidBitsetPosition();
 }
 
 // Purpose: The same bitset error, compiled into a third object file.
-void __fastcall Bitset_Xran_596570(const void* /*self*/, void* /*edx*/) {
+void Bitset_Xran_596570(const void* /*self*/, void* /*edx*/) {
     ThrowInvalidBitsetPosition();
 }
 
@@ -155,27 +155,27 @@ S3RE_HOOK(0x00559830, OutOfRange_Doraise, decltype(&OutOfRange_Doraise), Origina
 
 // Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
 // copy of the error (throw *this).
-void __fastcall LogicError_Doraise(const LogicError* self, void* /*edx*/) {
+void LogicError_Doraise(const LogicError* self, void* /*edx*/) {
     self->LogicError::Doraise();
 }
 
 // Purpose: out_of_range's _Doraise virtual: throws a copy of the error.
-void __fastcall OutOfRange_Doraise(const OutOfRange* self, void* /*edx*/) {
+void OutOfRange_Doraise(const OutOfRange* self, void* /*edx*/) {
     self->OutOfRange::Doraise();
 }
 
 using CopyFn = decltype(&LogicError_Copy);
 using RangeCopyFn = decltype(&OutOfRange_Copy);
 
-const char* __fastcall LogicError_What(const LogicError* self, void* edx);
-void __fastcall LogicError_Destroy(LogicError* self, void* edx);
-LogicError* __fastcall LogicError_DeletingDestructor(LogicError* self, void* edx, std::uint32_t flags);
+const char* LogicError_What(const LogicError* self, void* edx);
+void LogicError_Destroy(LogicError* self, void* edx);
+LogicError* LogicError_DeletingDestructor(LogicError* self, void* edx, std::uint32_t flags);
 using WhatFn = decltype(&LogicError_What);
 S3RE_HOOK(0x00559630, LogicError_What, WhatFn, Original_LogicError_What, LogicError_What);
 
 // Purpose: The error message of a standard library error (what()), shown
 // when the game reports one.
-const char* __fastcall LogicError_What(const LogicError* self, void* /*edx*/) {
+const char* LogicError_What(const LogicError* self, void* /*edx*/) {
     return self->LogicError::What();
 }
 
@@ -184,7 +184,7 @@ S3RE_HOOK(0x005597e0, LogicError_Destroy, DestroyFn, Original_LogicError_Destroy
 
 // Purpose: Destructor of std::logic_error (and the errors derived from it):
 // releases the message, then runs exception's destructor.
-void __fastcall LogicError_Destroy(LogicError* self, void* /*edx*/) {
+void LogicError_Destroy(LogicError* self, void* /*edx*/) {
     self->LogicError::~LogicError();
 }
 
@@ -194,7 +194,7 @@ S3RE_HOOK(0x005597c0, LogicError_DeletingDestructor, DeletingDestructorFn,
 
 // Purpose: The compiler's deleting destructor of std::logic_error: destroys
 // the object and frees it when bit 0 of flags is set.
-LogicError* __fastcall LogicError_DeletingDestructor(LogicError* self, void* /*edx*/, std::uint32_t flags) {
+LogicError* LogicError_DeletingDestructor(LogicError* self, void* /*edx*/, std::uint32_t flags) {
     LogicError_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
@@ -206,7 +206,7 @@ S3RE_HOOK(0x00559640, LogicError_Copy, decltype(&LogicError_Copy), Original_Logi
 
 // Purpose: Copy constructor of std::logic_error (used when an error is
 // thrown or caught by value).
-LogicError* __fastcall LogicError_Copy(LogicError* self, void* /*edx*/, const LogicError* x) {
+LogicError* LogicError_Copy(LogicError* self, void* /*edx*/, const LogicError* x) {
     return ::new (self) LogicError(*x);
 }
 
@@ -214,7 +214,7 @@ S3RE_HOOK(0x00559850, OutOfRange_Copy, decltype(&OutOfRange_Copy), Original_OutO
 
 // Purpose: Copy constructor of std::out_of_range (the "invalid position"
 // error).
-OutOfRange* __fastcall OutOfRange_Copy(OutOfRange* self, void* /*edx*/, const OutOfRange* x) {
+OutOfRange* OutOfRange_Copy(OutOfRange* self, void* /*edx*/, const OutOfRange* x) {
     return ::new (self) OutOfRange(*x);
 }
 

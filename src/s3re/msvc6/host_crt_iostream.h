@@ -141,8 +141,8 @@ struct Filebuf : Streambuf {
 static_assert(sizeof(void*) != 4 || sizeof(Filebuf) == 0x54);
 static_assert(sizeof(void*) != 4 || offsetof(Filebuf, fd) == 0x4c);
 
-using StrstreamAlloc = void*(__cdecl*)(std::int32_t size);
-using StrstreamFree = void(__cdecl*)(void* block);
+using StrstreamAlloc = void* (*)(std::int32_t size);
+using StrstreamFree = void (*)(void* block);
 
 struct Strstreambuf : Streambuf {
     Strstreambuf(char* text, std::int32_t size, char* putStart);  // 0x61d6ec
@@ -388,8 +388,8 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kIsspace = S3RE_CODE(0x0061f84c, Crt_is
 inline S3RE_CODE_CONSTANT std::uintptr_t kFflush = S3RE_CODE(0x00622ac7, HostCrt_Fflush);  // platform (stdio): only with ios::stdio set
 }  // namespace addr
 
-Istream* __fastcall Host_Istream_Read(Istream* self, void* edx, char* out, std::int32_t count);
-Ostream* __fastcall Host_Ostream_Write(Ostream* self, void* edx, const char* data, std::int32_t count);
+Istream* Host_Istream_Read(Istream* self, void* edx, char* out, std::int32_t count);
+Ostream* Host_Ostream_Write(Ostream* self, void* edx, const char* data, std::int32_t count);
 
 // Read and write a block of memory of any type (istream::read 0x61d500,
 // ostream::write 0x61d34a, which count it in characters).

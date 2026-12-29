@@ -44,14 +44,14 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
                                                       s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
-void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
+void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
+std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -130,13 +130,13 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
 
 }  // namespace
 
-using SendMessageFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMGeneric* message,
-                                                 std::uint32_t direct);
+using SendMessageFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMGeneric* message,
+                                        std::uint32_t direct);
 
 // Purpose: Sends a lobby protocol message to one player (queued in its
 // protocol, or directly as a block through the listener) or to every
 // player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
+std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     block->Construct(key, 0);

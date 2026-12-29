@@ -42,15 +42,15 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
+SLink* WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
+std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::DeviceVector* self, void* /*edx*/,
-                                                                     std::uint32_t n);  // framework/directx_devices.cpp
+std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::DeviceVector* self, void* /*edx*/,
+                                                          std::uint32_t n);  // framework/directx_devices.cpp
 
 namespace {
 
@@ -77,9 +77,9 @@ static_assert(sizeof(BareGameDrawer) == sizeof(CGameDrawer));
 
 }  // namespace
 
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, void* edx, const framework::DirectDrawDevice* other);
-void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* directDraw);
-std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);
+std::uint32_t DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, void* edx, const framework::DirectDrawDevice* other);
+void* DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* directDraw);
+std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);
 
 using IsEqualFn = decltype(&DirectX_CDirectDrawDevice_IsEqual);
 using ConstructFn = decltype(&DirectX_CGameDrawer_Construct);
@@ -93,13 +93,13 @@ S3RE_HOOK(0x005b6f00, DirectX_CGameDrawer_Shutdown, ShutdownFn, Original_DirectX
           DirectX_CGameDrawer_Shutdown);
 
 // Purpose: whether two DirectDraw devices are the same (by their GUID).
-std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, void* /*edx*/, const framework::DirectDrawDevice* other) {
+std::uint32_t DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, void* /*edx*/, const framework::DirectDrawDevice* other) {
     return std::memcmp(self, other, sizeof(framework::Guid)) == 0 ? 1 : 0;
 }
 
 // Purpose: constructor of the framework drawer: its surface and palette
 // lists, the device and display-mode lists, and registration as g_drawer.
-void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* directDraw) {
+void* DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* /*edx*/, const s3re::game::framework::CDirectDraw* directDraw) {
     ::new (self) BareGameDrawer(directDraw);
     return self;
 }
@@ -118,7 +118,7 @@ framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(othe
 
 // Purpose: shuts the framework drawer down: disconnects from DirectDraw
 // and deletes its palettes and the device list.
-std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* /*edx*/) {
+std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* /*edx*/) {
     return self->CGameDrawer::Shutdown();
 }
 

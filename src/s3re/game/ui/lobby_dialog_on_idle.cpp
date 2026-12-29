@@ -87,39 +87,39 @@
 
 // The functions called here.
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_IsSuspended(const CLobbyManager* self, void*);  // 0x451100
+std::uint32_t CLobbyManager_IsSuspended(const CLobbyManager* self, void*);  // 0x451100
 }  // namespace s3re::game::ui
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // 0x5ebfb0
-std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // 0x5ec1e0
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // 0x5ebfb0
+std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // 0x5ec1e0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
-s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
-s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, s3re::game::lobby::ImageDescription* result);  // 0x44c620
-s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce90(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x44ce90
-void* __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
-std::uint32_t __fastcall StringVectorDestructor_44cf50(s3re::watcom::VectorBase* self, void*);  // 0x44cf50
-std::uint32_t __fastcall ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
-std::uint32_t __fastcall LobbyStringVector_Resize_44e340(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x44e340
+s3re::watcom::VectorBase* StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
+s3re::watcom::VectorBase* VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
+s3re::game::lobby::ImageDescription* LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, s3re::game::lobby::ImageDescription* result);  // 0x44c620
+s3re::watcom::VectorBase* VectorConstructor_44ce90(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x44ce90
+void* LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
+std::uint32_t StringVectorDestructor_44cf50(s3re::watcom::VectorBase* self, void*);  // 0x44cf50
+std::uint32_t ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
+std::uint32_t LobbyStringVector_Resize_44e340(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x44e340
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 // Our replacements called here.
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -570,7 +570,7 @@ void ShowPage(CLobbyDialog* self, Locals& l) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void* edx, std::uintptr_t unused);
+std::uint32_t CLobbyDialog_OnIdle(CLobbyDialog* self, void* edx, std::uintptr_t unused);
 using LobbyOnIdleFn = decltype(&CLobbyDialog_OnIdle);
 
 S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_OnIdle, CLobbyDialog_OnIdle);
@@ -579,7 +579,7 @@ S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_
 // the lobby manager collected (server info, zones and channels, chat
 // messages and players, games, group details), reports a lobby error, and
 // refreshes the page of the current lobby state.
-std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uintptr_t) {
+std::uint32_t CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uintptr_t) {
     Locals l;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&l.messages, oi::kInitialCapacity, oi::kGrowBy);
     l.zoneToSelect->Construct();

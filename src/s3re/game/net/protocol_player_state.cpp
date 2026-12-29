@@ -104,40 +104,40 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                       std::int32_t index);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                            std::int32_t index);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self, void*,
-                                                                 std::uint32_t t);  // game/net/protocol_players.cpp
-lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void*,
-                                                std::uint32_t t);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void*,
-                                              std::uint32_t t);  // game/net/protocol_players.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void*,
+lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self, void*,
+                                                      std::uint32_t t);  // game/net/protocol_players.cpp
+lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void*);  // game/net/protocol_players.cpp
+std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void*,
+                                     std::uint32_t t);  // game/net/protocol_players.cpp
+std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void*,
+                                   std::uint32_t t);  // game/net/protocol_players.cpp
+s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, void*,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
-s3re::game::lobby::CReparseError* __fastcall Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, void*, const ::s3re::msvc6::String* msg,
+s3re::game::framework::CLMGeneric* Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self, void*);  // game/net/protocol_messages.cpp
+s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, void*, const ::s3re::msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
-void __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
+void Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
+s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
                                                                 void*);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
+s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void*, const std::uint32_t* key,
-                                                       s3re::game::framework::CLMMessageBlock* value);  // game/net/protocol_index.cpp
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void*,
+std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t x);  // game/net/protocol_players.cpp
+std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
+std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void*, const std::uint32_t* key,
+                                            s3re::game::framework::CLMMessageBlock* value);  // game/net/protocol_index.cpp
+s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_rand();                                           // msvc6/crt_random.cpp
-void __cdecl Crt_srand(std::uint32_t seed);                                 // msvc6/crt_random.cpp
+std::uint32_t Crt_rand();                                           // msvc6/crt_random.cpp
+void Crt_srand(std::uint32_t seed);                                 // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -180,23 +180,23 @@ std::uint8_t Al(std::uint32_t eax) { return static_cast<std::uint8_t>(eax & 0xFF
 
 }  // namespace
 
-void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block,
-                                                            std::uint32_t flag);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* out);
-std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* self, void* edx, s3re::game::lobby_protocol::MessageVector* messages);
-void __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* edx);
-void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* edx);
-void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-void __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t accept, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self, void* edx);
-void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* edx);
-void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value,
+void Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* edx);
+std::uint32_t Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block,
+                                                 std::uint32_t flag);
+std::uint32_t Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* out);
+std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* self, void* edx, s3re::game::lobby_protocol::MessageVector* messages);
+void Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* edx);
+void Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* edx);
+void Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
+void Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t accept, std::uint32_t value);
+std::uint32_t Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self, void* edx);
+void Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* edx);
+void Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value,
                                                                      std::uint32_t flag);
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using ThisFn = std::uint32_t (*)(void* self, void* edx);
+using This1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
+using This2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 S3RE_HOOK(0x006042e0, Lobby_CPlayerProtocol_Reset,decltype(&Lobby_CPlayerProtocol_Reset), Original_Lobby_CPlayerProtocol_Reset,
           Lobby_CPlayerProtocol_Reset);
@@ -224,7 +224,7 @@ S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, decltype(&Lobby_MessagesHa
 // Purpose: Resets a player's protocol state for a new connection: empties
 // its message lists, restarts its timers, picks a new random id and the
 // default timeout.
-void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = self;
     watcom::LobbyMessageVector_BareResize(
         p->sendQueue.Plain(), nullptr, 0);
@@ -309,7 +309,7 @@ void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index,
 
 // Purpose: Opens the connection to a player: resets the state and queues
 // the "open connection" message with the player's random id.
-void __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = self;
     self->Reset();
     p->unk29c = 1;
@@ -329,7 +329,7 @@ void __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self,
 // ("Invalid state", protocol.cpp, 1010). EAX: the state read last.
 // Purpose: Closes the connection to a player (probably): queues the "close
 // connection" message and moves to the matching closed state.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+std::uint32_t Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = self;
     if (p->state != kStateOpen && p->state != kStateClosedByPeer) {
         return static_cast<std::uint32_t>(p->state);
@@ -371,7 +371,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProto
 // Purpose: The player's side of the connection reported an "open
 // connection" (probably): accepts it while opening, otherwise restarts the
 // connection and throws a reparse error so the caller starts over.
-void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value,
+void Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value,
                                                                      std::uint32_t flag) {
     PlayerProtocol* const p = self;
     const auto flagByte = static_cast<std::uint8_t>(flag);
@@ -423,7 +423,7 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::Pla
 // Purpose: The player closed the connection (probably): an open
 // connection waits for the idle check and tells the connection; one this
 // side asked to close is finished.
-void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = self;
     if (p->state != kStateOpen && p->state != kStateCloseMe) {
         protocol::CheckFailed(texts::kStateOpenOrCloseMe, kStateOpenCheckLine);
@@ -444,7 +444,7 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::Pl
 
 // Purpose: Answers a player's request to open a connection (probably):
 // accepting queues the "open connection" message, refusing only records it.
-void __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t accept,
+void Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t accept,
                                                       std::uint32_t value) {
     PlayerProtocol* const p = self;
     if (p->state != kStateIdle) {
@@ -468,7 +468,7 @@ void __fastcall Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* sel
 
 // Purpose: Sends the player a block acknowledging the ids received
 // (probably) and naming the next id expected.
-void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = self;
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;        // Lobby::CLMMessageBlock
     msvc6::ObjectBytes<framework::CLMGeneric> acknowledge;    // Lobby::CLMAcknowledgeMessages
@@ -496,7 +496,7 @@ void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::Playe
 
 // Purpose: Packs the queued messages into one numbered block, keeps the
 // block until it is acknowledged (probably) and empties the queue.
-void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
+void Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
     PlayerProtocol* const p = self;
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     block->Construct(p->key, 0);
@@ -533,8 +533,8 @@ void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerP
 // Purpose: Takes a message block received from a player: answers whether
 // the caller may handle it now; blocks that arrive ahead of their turn are
 // kept in the player's dictionary.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* block,
-                                                            std::uint32_t flag) {
+std::uint32_t Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* block,
+                                                 std::uint32_t flag) {
     PlayerProtocol* const p = self;
     std::uint32_t id = block->FirstMessageId();
     self->SetTimer_6062f0(Now());
@@ -566,7 +566,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::Play
 
 // Purpose: Hands out the next held-back message block when it is the one
 // in sequence (and forgets the held-back state when none is left).
-std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* out) {
+std::uint32_t Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* out) {
     PlayerProtocol* const p = self;
     BlockIterator it(p->blocks);
     std::uint8_t taken = 0;
@@ -598,7 +598,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::Pla
 
 // Purpose: Whether every message of a list has the id 0 or 1 (probably:
 // only connection messages).
-std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, void* /*edx*/, s3re::game::lobby_protocol::MessageVector* messages) {
+std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, void* /*edx*/, s3re::game::lobby_protocol::MessageVector* messages) {
     auto* const list = messages;
     std::uint8_t result = 1;
     const auto resizeOne = [list] {

@@ -49,9 +49,9 @@
 namespace s3re::thirdparty {
 
 // zlib's default allocator and adler32 (thirdparty/zlib_checksums.cpp).
-void* __cdecl zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
-void __cdecl zlib_zcfree(void* opaque, void* block);
-std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
+void* zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
+void zlib_zcfree(void* opaque, void* block);
+std::uint32_t zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
 
 namespace {
 
@@ -124,21 +124,21 @@ std::int32_t ResetStream(ZStream* z) {
 
 }  // namespace
 
-using StreamFn = std::int32_t(__cdecl*)(ZStream* z);
+using StreamFn = std::int32_t (*)(ZStream* z);
 
-std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
-                                              ZStream* z);
-InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
-                                             ZStream* z);
-void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z);
-void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
-InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize);
-std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z);
-std::int32_t __cdecl zlib_inflateReset(ZStream* z);
-std::int32_t __cdecl zlib_inflateEnd(ZStream* z);
-std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
-                                        std::int32_t streamSize);
-std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
+std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
+                                      ZStream* z);
+InflateCodes* zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
+                                     ZStream* z);
+void zlib_inflate_codes_free(void* codes, ZStream* z);
+void zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
+InflateBlocks* zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize);
+std::int32_t zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z);
+std::int32_t zlib_inflateReset(ZStream* z);
+std::int32_t zlib_inflateEnd(ZStream* z);
+std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
+                                std::int32_t streamSize);
+std::int32_t zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
 
 using TreesFixedFn = decltype(&zlib_inflate_trees_fixed);
 S3RE_HOOK(0x005b2a70, zlib_inflate_trees_fixed, TreesFixedFn, Original_zlib_inflate_trees_fixed,
@@ -163,8 +163,8 @@ using InitFn = decltype(&zlib_inflateInit_);
 S3RE_HOOK(0x005aa480, zlib_inflateInit_, InitFn, Original_zlib_inflateInit_, zlib_inflateInit_);
 
 // Purpose: The fixed Huffman tables of a "fixed codes" deflate block.
-std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
-                                              ZStream* /*z*/) {
+std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
+                                      ZStream* /*z*/) {
     *bl = game::g_zlibFixedBl;
     *bd = game::g_zlibFixedBd;
     *tl = &game::g_zlibFixedTl;
@@ -173,8 +173,8 @@ std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* 
 }
 
 // Purpose: Allocates the decoder state of one compressed block.
-InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
-                                             ZStream* z) {
+InflateCodes* zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
+                                     ZStream* z) {
     auto* c = static_cast<InflateCodes*>(Allocate(z, 1, sizeof(InflateCodes)));
     if (c != nullptr) {
         c->mode = 0;  // START
@@ -187,12 +187,12 @@ InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd,
 }
 
 // Purpose: Frees a block's decoder state.
-void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z) {
+void zlib_inflate_codes_free(void* codes, ZStream* z) {
     Release(z, codes);
 }
 
 // Purpose: Resets the block decoder (between streams or on errors).
-void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check) {
+void zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check) {
     if (check != nullptr) {
         *check = s->check;
     }
@@ -202,7 +202,7 @@ void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32
 
 // Purpose: Allocates the block decoder with its Huffman table space and
 // sliding window.
-InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize) {
+InflateBlocks* zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize) {
     auto* s = static_cast<InflateBlocks*>(Allocate(z, 1, sizeof(InflateBlocks)));
     if (s == nullptr) {
         return nullptr;
@@ -225,7 +225,7 @@ InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std
 }
 
 // Purpose: Frees the block decoder.
-std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z) {
+std::int32_t zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z) {
     FreeModeData(s, z);
     ResetWindow(s, z);
     Release(z, s->window);
@@ -235,18 +235,18 @@ std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z) {
 }
 
 // Purpose: Restarts an inflate stream.
-std::int32_t __cdecl zlib_inflateReset(ZStream* z) {
+std::int32_t zlib_inflateReset(ZStream* z) {
     return ResetStream(z);
 }
 
 // Purpose: Frees an inflate stream's state.
-std::int32_t __cdecl zlib_inflateEnd(ZStream* z) {
+std::int32_t zlib_inflateEnd(ZStream* z) {
     return EndStream(z);
 }
 
 // Purpose: Sets up an inflate stream (libpng: one per PNG's image data).
-std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
-                                        std::int32_t streamSize) {
+std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
+                                std::int32_t streamSize) {
     if (version == nullptr || version[0] != game::texts::kZlibVersion.c_str()[0] ||
         streamSize != static_cast<std::int32_t>(kStreamSize)) {
         return kZVersionError;
@@ -289,7 +289,7 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
 }
 
 // Purpose: inflateInit with the default 32 KB window.
-std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize) {
+std::int32_t zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize) {
     return zlib_inflateInit2_(z, kDefaultWindowBits, version, streamSize);
 }
 

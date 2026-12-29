@@ -35,17 +35,17 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
-                                     std::int32_t line);               // game/framework/win32_exceptions.cpp
+void Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                          std::int32_t line);               // game/framework/win32_exceptions.cpp
 // game/net/lobby_message_fields.cpp
-::s3re::msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self, void*);
-::s3re::msvc6::String* __fastcall Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* __fastcall Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-::s3re::msvc6::String* __fastcall Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
-std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self, void*);
+::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+std::uint32_t Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self, void*);
+::s3re::msvc6::String* Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self, void*);
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -140,17 +140,17 @@ const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& la
 
 }  // namespace
 
-using GetterFn = const void*(__fastcall*)(framework::CLMGeneric* self, void* edx);
+using GetterFn = const void* (*)(framework::CLMGeneric* self, void* edx);
 
 // Purpose: The user description bytes of a lobby group update message
 // (after its three texts and fixed fields), or null without any.
-const void* __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return GetUserDescriptionData(self, UpdateGroupLayout());
 }
 
 // Purpose: The same for lobby message 33 (another group/user description
 // message, probably).
-const void* __fastcall Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const void* Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return GetUserDescriptionData(self, Message33Layout());
 }
 

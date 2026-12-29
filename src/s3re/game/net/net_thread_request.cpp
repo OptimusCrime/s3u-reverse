@@ -39,14 +39,14 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
-                                                  const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void*,
+                                       const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -67,8 +67,8 @@ constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
+using Member3 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c);
 
 std::uint32_t AheadStep(NetThread* self) {
     return self->MinActivePlayerStep() + static_cast<std::uint32_t>(self->ping_steps22c);
@@ -116,8 +116,8 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
 
 }  // namespace
 
-std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void* edx, const std::uint8_t* message,
-                                                 std::uint32_t player);
+std::uint32_t CNetThread_OnNetRequest(NetThread* self, void* edx, const std::uint8_t* message,
+                                      std::uint32_t player);
 using OnNetRequestFn = decltype(&CNetThread_OnNetRequest);
 
 // The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
@@ -129,8 +129,8 @@ extern OnNetRequestFn Original_CNetThread_OnNetRequest;
 // already pending, the request is stamped with the step it may execute
 // at, queued for resending until everyone acknowledges it, and handled
 // like an announce.
-std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void*, const std::uint8_t* message,
-                                                 std::uint32_t player) {
+std::uint32_t CNetThread_OnNetRequest(NetThread* self, void*, const std::uint8_t* message,
+                                      std::uint32_t player) {
     net::NetThread* const view = self;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetOnNetRequest, player, static_cast<std::uint32_t>(message[1]),

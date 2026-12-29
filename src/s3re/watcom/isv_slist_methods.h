@@ -10,20 +10,20 @@
 
 namespace s3re::game {
 
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
-s3re::watcom::SLink* __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
+s3re::watcom::SLink* WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
 
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
-s3re::watcom::SLink* __fastcall WCIsvSListBase_BeforeFind(s3re::watcom::IsvSList* self, void* edx, std::int32_t index);
-std::uint32_t __fastcall WCIsvSListBase_Clear(s3re::watcom::IsvSList* self, void* edx);
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(s3re::watcom::IsvSList* self, void* edx);
-s3re::watcom::SLink* __fastcall WCIsvSListBase_Get(s3re::watcom::IsvSList* self, void* edx, std::int32_t index);
-std::int32_t __fastcall WCIsvSListBase_IndexCheck(s3re::watcom::IsvSList* self, void* edx, std::int32_t index);
-s3re::watcom::SLink* __fastcall WCIsvSListBase_Next(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* link, std::uint32_t reset);
+s3re::watcom::SLink* WCIsvSListBase_BeforeFind(s3re::watcom::IsvSList* self, void* edx, std::int32_t index);
+std::uint32_t WCIsvSListBase_Clear(s3re::watcom::IsvSList* self, void* edx);
+std::uint32_t WCIsvSListBase_ClearAndDestroy(s3re::watcom::IsvSList* self, void* edx);
+s3re::watcom::SLink* WCIsvSListBase_Get(s3re::watcom::IsvSList* self, void* edx, std::int32_t index);
+std::int32_t WCIsvSListBase_IndexCheck(s3re::watcom::IsvSList* self, void* edx, std::int32_t index);
+s3re::watcom::SLink* WCIsvSListBase_Next(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* link, std::uint32_t reset);
 
 }  // namespace s3re::watcom
 

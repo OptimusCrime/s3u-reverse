@@ -88,23 +88,23 @@
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::game {
-void __fastcall MenuCNetThread_OpenConnection(
+void MenuCNetThread_OpenConnection(
     menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);  // game/net/menu_net_thread_requests.cpp
-void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx,
+void MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx,
                                                       framework::CRunningSession session);  // menu_net_thread_requests.cpp
-void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, framework::CRunningSession session,
+void MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, framework::CRunningSession session,
                                                     const msvc6::String* playerName, const msvc6::String* password,
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self,
-                                                          void*);  // game/framework/directx_play_players.cpp
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*,
+std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self,
+                                               void*);  // game/framework/directx_play_players.cpp
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*,
                                              const s3re::game::framework::CRunningSession* other);  // game/net/menu_net_thread.cpp
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
+s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
-void __fastcall Menu_LeaveSessionState(s3re::game::menus::CNetThread* self, void*);  // game/net/net_small.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);  // game/framework/framework_helpers.cpp
+void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self, void*);  // game/net/net_small.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -143,7 +143,7 @@ enum SetupMessage : std::uint32_t {
 using Shortcut = msvc6::ObjectBytes<framework::CConnectionShortcut>;
 using RunningSession = framework::CRunningSession;
 
-using BagWaitForFn = framework::CWin32Waitable*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+using BagWaitForFn = framework::CWin32Waitable* (*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
                                                         std::uint32_t throwOnTimeout);
 
 void Assert(const GameText& text, std::uint32_t line) {
@@ -372,8 +372,8 @@ void UpdateSession(menus::CNetThread& thread) {
 
 }  // namespace
 
-void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void* edx);
-using StepFn = void(__fastcall*)(menus::CNetThread* self, void* edx);
+void MenuCNetThread_Step(menus::CNetThread* self, void* edx);
+using StepFn = void (*)(menus::CNetThread* self, void* edx);
 S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Original_MenuCNetThread_Step, MenuCNetThread_Step);
 
 // Purpose: One step of the multiplayer menus' network thread: takes the
@@ -381,7 +381,7 @@ S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Origin
 // the menu dialogs request (refresh the connections, open one, select,
 // join or create a session, or leave), wakes the dialogs, refreshes the
 // session lists and keeps the lobby and the joined session alive.
-void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
+void MenuCNetThread_Step(menus::CNetThread* self, void*) {
     self->CNetThread::Step();
 }
 

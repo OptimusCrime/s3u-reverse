@@ -119,8 +119,8 @@
 
 namespace s3re::replay {
 // Our replacements called here.
-void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+                              std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 
@@ -130,9 +130,9 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -199,44 +199,44 @@ void SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t second, std:
 }  // namespace
 
 // The hooks' types.
-using PtrPtrFn = std::uint32_t(__fastcall*)(const void* a, const void* b);
-using PtrPtrStackFn = std::uint32_t(__fastcall*)(const void* a, const void* b, const void* c);
-using PtrPtrStack2Fn = std::uint32_t(__fastcall*)(const void* a, const void* b, const void* c, const void* d);
-using GarrisonFn = std::uint32_t(__fastcall*)(std::uint32_t op, std::uint32_t building, std::uint32_t third);
-using Sender4Fn = std::uint32_t(__fastcall*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d);
-using Sender3Fn = std::uint32_t(__fastcall*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-using Sender5Fn = std::uint32_t(__fastcall*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c, std::uint32_t d, std::uint32_t e);
+using PtrPtrFn = std::uint32_t (*)(const void* a, const void* b);
+using PtrPtrStackFn = std::uint32_t (*)(const void* a, const void* b, const void* c);
+using PtrPtrStack2Fn = std::uint32_t (*)(const void* a, const void* b, const void* c, const void* d);
+using GarrisonFn = std::uint32_t (*)(std::uint32_t op, std::uint32_t building, std::uint32_t third);
+using Sender4Fn = std::uint32_t (*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                    std::uint32_t c, std::uint32_t d);
+using Sender3Fn = std::uint32_t (*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                    std::uint32_t c);
+using Sender5Fn = std::uint32_t (*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                    std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
-void __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* x, const void* y);
-void __fastcall AI_SendDestroyBuilding(const void* building, const void* player);
-void __fastcall AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);
-void __fastcall AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
-void __fastcall AI_SendChangeToolSettings(const void* player, const void* area, const void* kind,
+void AI_SendSetWorkArea(const void* building, const void* player, const void* x, const void* y);
+void AI_SendDestroyBuilding(const void* building, const void* player);
+void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);
+void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
+void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind,
                                                    const void* value);
-void __fastcall AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);
-void __fastcall AI_SendPromoteSoldiers(const void* player, const void* kind);
-void __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);
-void __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind,
+void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);
+void AI_SendPromoteSoldiers(const void* player, const void* kind);
+void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);
+void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind,
                                                  const void* value);
-void __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);
-void __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value);
-void __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good,
+void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);
+void AI_SendToolSetting10(const void* player, const void* area, const void* value);
+void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good,
                                                      const void* op);
-void __fastcall AI_SendCastSpell(AiCommandSender* self, void* edx, std::uint32_t player,
+void AI_SendCastSpell(AiCommandSender* self, void* edx, std::uint32_t player,
                                           std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
-void __fastcall AI_SendMoveSettler(AiCommandSender* self, void* edx, std::uint32_t player,
+void AI_SendMoveSettler(AiCommandSender* self, void* edx, std::uint32_t player,
                                             std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-void __fastcall AI_SendPatrolSettler(AiCommandSender* self, void* edx, std::uint32_t player,
+void AI_SendPatrolSettler(AiCommandSender* self, void* edx, std::uint32_t player,
                                               std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-void __fastcall AI_QueueChangeGarrison(AiCommandSender* self, void* edx, std::uint32_t player,
+void AI_QueueChangeGarrison(AiCommandSender* self, void* edx, std::uint32_t player,
                                                 std::uint32_t building, std::uint32_t op);
-void __fastcall AI_SendConvertCarriers(AiCommandSender* self, void* edx, std::uint32_t player,
+void AI_SendConvertCarriers(AiCommandSender* self, void* edx, std::uint32_t player,
                                                 std::uint32_t kind, std::uint32_t count, std::uint32_t x,
                                                 std::uint32_t y);
-void __fastcall AI_SendMoveGroup(AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group,
+void AI_SendMoveGroup(AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group,
                                           std::uint32_t x, std::uint32_t y);
 
 S3RE_HOOK(0x0058e220, AI_SendSetWorkArea, decltype(&AI_SendSetWorkArea), Original_AI_SendSetWorkArea, AI_SendSetWorkArea);
@@ -274,12 +274,12 @@ const std::uint16_t& Word(const void* p) { return *static_cast<const std::uint16
 // Purpose: Tells a production building where to work (a forester's or
 // woodcutter's work area), moved into the building's economy area first;
 // sent by the computer players.
-void __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr,
+void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr,
                                             const void* yPtr) {
     std::uint32_t x = Word(xPtr);
     std::uint32_t y = Word(yPtr);
     const std::uint32_t number = Word(building);
-    using AreaFn = std::uint32_t(__fastcall*)(const void* a, const void* b);
+    using AreaFn = std::uint32_t (*)(const void* a, const void* b);
     const auto buildingArea = static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)));
     const auto tileArea = static_cast<std::uint16_t>(AI_AreaAt(&Word(xPtr), &Word(yPtr)));
     if (tileArea != buildingArea) {
@@ -313,7 +313,7 @@ void __fastcall AI_SendSetWorkArea(const void* building, const void* player, con
 }
 
 // Purpose: Tears down a building of a computer player.
-void __fastcall AI_SendDestroyBuilding(const void* building, const void* player) {
+void AI_SendDestroyBuilding(const void* building, const void* player) {
     Message message{};
     Header(message, CommandId::DestroyBuilding, kShortCommand);
     PutWord(&message[4], Word(building));
@@ -324,7 +324,7 @@ void __fastcall AI_SendDestroyBuilding(const void* building, const void* player)
 // Purpose: Changes the soldiers a computer player wants in a tower or
 // castle (probably). Its caller AI::OnBuildingFinished 0x573890 passes
 // (owner, building, 1) for a finished large tower or castle.
-void __fastcall AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third) {
+void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third) {
     Message message{};
     Header(message, CommandId::ChangeGarrison, kShortCommand);
     PutWord(&message[4], building);
@@ -334,7 +334,7 @@ void __fastcall AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, 
 }
 
 // Purpose: Places a new building site for a computer player.
-void __fastcall AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
+void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
     Message message{};
     Header(message, CommandId::PlaceBuilding, kLongCommand);
     PutWord(&message[4], Word(x));
@@ -347,20 +347,20 @@ void __fastcall AI_SendPlaceBuilding(const void* x, const void* y, const void* t
 
 // Purpose: Changes one of the tool-making settings of a computer player's
 // economy area.
-void __fastcall AI_SendChangeToolSettings(const void* player, const void* area, const void* kind,
+void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind,
                                                    const void* value) {
     SendAreaCommand(CommandId::ChangeToolSettings, Byte(kind), Byte(value), Byte(player), Word(area));
 }
 
 // Purpose: Raises the delivery priority of a good in a computer player's
 // economy area by one step.
-void __fastcall AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area) {
+void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area) {
     SendAreaCommand(CommandId::ChangeGoodsPriority, Byte(good), 1, Byte(player), Word(area));
 }
 
 // Purpose: Promotes a computer player's soldiers of a kind (paid with
 // mana).
-void __fastcall AI_SendPromoteSoldiers(const void* player, const void* kind) {
+void AI_SendPromoteSoldiers(const void* player, const void* kind) {
     Message message{};
     Header(message, CommandId::PromoteSoldiers, kShortCommand);
     message[4] = Byte(player);
@@ -370,19 +370,19 @@ void __fastcall AI_SendPromoteSoldiers(const void* player, const void* kind) {
 
 // Purpose: Sets a goods setting of a computer player's economy area to 0
 // (probably: stops a good from being stored or produced there).
-void __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area) {
+void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area) {
     SendAreaCommand(CommandId::SetGoodsSetting, Byte(good), 0, Byte(player), Word(area));
 }
 
 // Purpose: Switches an area condition of a computer player's economy area
 // (e.g. its "force production" switch, 0x572fc0).
-void __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind,
+void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind,
                                                  const void* value) {
     SendAreaCommand(CommandId::SetAreaCondition, Byte(kind), Byte(value), Byte(player), Word(area));
 }
 
 // Purpose: Lets a computer player's building work or stop working.
-void __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working) {
+void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working) {
     Message message{};
     Header(message, CommandId::SetBuildingWorking, kShortCommand);
     PutWord(&message[4], Word(building));
@@ -393,20 +393,20 @@ void __fastcall AI_SendSetBuildingWorking(const void* player, const void* buildi
 
 // Purpose: Sets the tool setting of kind 10 of a computer player's economy
 // area.
-void __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value) {
+void AI_SendToolSetting10(const void* player, const void* area, const void* value) {
     SendAreaCommand(CommandId::ChangeToolSettings, kToolSetting10, Byte(value), Byte(player), Word(area));
 }
 
 // Purpose: Moves a good in the transport order of a computer player's
 // economy area.
-void __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good,
+void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good,
                                                      const void* op) {
     SendAreaCommand(CommandId::ChangeTransportOrder, Byte(good), Byte(op), Byte(player), Word(area));
 }
 
 // Purpose: Has a computer player's priest cast one of its race's battle
 // spells at a place.
-void __fastcall AI_SendCastSpell(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void AI_SendCastSpell(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                           std::uint32_t priest, std::uint32_t slot, std::uint32_t x,
                                           std::uint32_t y) {
     const std::uint32_t race = Value(g_aiMapWorld.get()->settlers[priest].race);  // (not range-checked)
@@ -447,21 +447,21 @@ void MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player,
 
 // Purpose: Sends a single settler of a computer player (e.g. a hunter
 // after an enemy thief) to a place.
-void __fastcall AI_SendMoveSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void AI_SendMoveSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                             std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     MoveOneSettler(self, CommandId::MoveUnits, player, settler, x, y);
 }
 
 // Purpose: The same with the second movement mode (probably patrolling or
 // a forced march).
-void __fastcall AI_SendPatrolSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void AI_SendPatrolSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                               std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     MoveOneSettler(self, CommandId::MoveUnitsMode2, player, settler, x, y);
 }
 
 // Purpose: Changes the soldiers a computer player wants in a tower or
 // castle (from the military AI).
-void __fastcall AI_QueueChangeGarrison(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void AI_QueueChangeGarrison(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                                 std::uint32_t building, std::uint32_t op) {
     std::uint8_t* message = self->message;
     Header(message, CommandId::ChangeGarrison, kShortCommand);
@@ -473,7 +473,7 @@ void __fastcall AI_QueueChangeGarrison(AiCommandSender* self, void* /*edx*/, std
 
 // Purpose: Turns some of a computer player's carriers into specialists
 // (geologists, thieves, pioneers) near a place.
-void __fastcall AI_SendConvertCarriers(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void AI_SendConvertCarriers(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                                 std::uint32_t kind, std::uint32_t count, std::uint32_t x,
                                                 std::uint32_t y) {
     std::uint8_t* message = self->message;
@@ -489,7 +489,7 @@ void __fastcall AI_SendConvertCarriers(AiCommandSender* self, void* /*edx*/, std
 // Purpose: Sends a computer player's unit group to a place, attacking on
 // the way when it goes for a building (or defends); a defending group stays
 // while enemy bowmen are near.
-void __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                           std::uint32_t group, std::uint32_t x, std::uint32_t y) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;  // (not range-checked)

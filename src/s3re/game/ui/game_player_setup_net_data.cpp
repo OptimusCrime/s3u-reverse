@@ -56,20 +56,20 @@ namespace s3re::game {
 // framework/directx_play.cpp
 // net/lobby_memory_block.cpp
 // net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);
 // net/net_help_types.cpp
-std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
-framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
+std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
+framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
                                                          std::uint32_t size);
-std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*);
-msvc6::String* __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, msvc6::String* result);
-std::uint32_t __fastcall CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*);
+msvc6::String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, msvc6::String* result);
+std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*);
+std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*);
 // net/net_player_setup_chat.cpp
 // ui/game_player_setup_net_data.cpp
-void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
+void DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
 // ui/game_settings_local_player.cpp
 
 namespace {
@@ -79,8 +79,8 @@ using msvc6::String;
 constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 
-using Member0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(void* self, void* edx);
+using Member1 = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
 
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.
@@ -137,7 +137,7 @@ void ReadInto(DirkPlayer* setup) {
 
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
-void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
+void DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
     auto* const setup = self;
     if (setup->net_player == nullptr) {
         return;
@@ -145,7 +145,7 @@ void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
     ReadInto(setup);
 }
 
-using ReadNetPlayerDataFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx);
+using ReadNetPlayerDataFn = std::uint32_t (*)(DirkPlayer* self, void* edx);
 S3RE_HOOK(0x0049fbc0, DirkPlayer_ReadNetPlayerData,decltype(&DirkPlayer_ReadNetPlayerData),
           Original_DirkPlayer_ReadNetPlayerData, DirkPlayer_ReadNetPlayerData);
 
@@ -157,7 +157,7 @@ constexpr std::uint32_t kTypeHuman = 0;
 
 // Purpose: moves a player (probably a waiting one) from another setup into
 // this slot: ids, type, race, party, name and the network player's data.
-void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
+void DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
     auto* const setup = self;
     setup->net_player = other->net_player;
     setup->id04 = other->id04;
@@ -187,7 +187,7 @@ void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other
     setup->ReadNetPlayerData();
 }
 
-using TakePlayerFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, DirkPlayer* other);
+using TakePlayerFn = std::uint32_t (*)(DirkPlayer* self, void* edx, DirkPlayer* other);
 S3RE_HOOK(0x0049ff00, DirkPlayer_TakePlayer,decltype(&DirkPlayer_TakePlayer), Original_DirkPlayer_TakePlayer,
           DirkPlayer_TakePlayer);
 

@@ -70,24 +70,24 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // ../watcom/vector_insert.cpp
-VectorBase* __fastcall VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/vectors_values.cpp
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // ../watcom/vector_insert.cpp
+VectorBase* VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity,
+                                     std::uint32_t grow);  // ../watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_rand();  // ../msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/);          // framework/framework_small.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/);          // framework/framework_small.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -154,9 +154,9 @@ std::uint32_t KeyAt(watcom::IntVector* keys, std::uint32_t i) {
 
 }  // namespace
 
-framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
-void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
-                                        std::uint32_t keep);
+framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
+void CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
+                             std::uint32_t keep);
 
 using SndGetEffectFn = decltype(&CSoundData_GetEffect);
 using SndPurgeEffectsFn = decltype(&CSoundData_PurgeEffects);
@@ -167,8 +167,8 @@ S3RE_HOOK(0x005ff700, CSoundData_PurgeEffects, SndPurgeEffectsFn, Original_CSoun
 // Purpose: deletes sound effects that have stopped playing (all of them
 // about once a minute, or the variants of one sound), to free the memory of
 // their DirectSound buffers.
-void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant,
-                                        std::uint32_t keep) {
+void CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant,
+                             std::uint32_t keep) {
     CSoundData* const sound = self;
     const std::uint32_t now = Milliseconds();
     if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
@@ -248,7 +248,7 @@ S3RE_HOOK(0x005ff4f0, CSoundData_GetEffect, SndGetEffectFn, Original_CSoundData_
 
 // Purpose: the sound effect object of a sound (and variant) for playing,
 // created from the SND file on first use and cached.
-framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
+framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
     CSoundEffect* effect = nullptr;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }

@@ -83,8 +83,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall SetStringMember10_4181f0(ui::CControl* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // framework/framework_helpers.cpp
+void SetStringMember10_4181f0(ui::CControl* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // framework/framework_helpers.cpp
 
 namespace {
 
@@ -417,9 +417,9 @@ S3RE_CONSTRUCT_PART(CLobbyDialog, CLobbyDialog_ConstructPart, gfx::CGraphicsData
 // side menu, rooms, chat, games with their filters, private chats) with
 // all their controls, the lobby's lists and the button handlers, then
 // passes the stored lobby options on to the lobby manager.
-s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                            menus::CDrawThread* owner, MenuSharedData* shared,
-                                                            std::uint32_t mostDerived) {
+s3re::game::CLobbyDialog* CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gfx::CGraphicsData* graphics,
+                                                 menus::CDrawThread* owner, MenuSharedData* shared,
+                                                 std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CLobbyDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, shared, mostDerived);
     });

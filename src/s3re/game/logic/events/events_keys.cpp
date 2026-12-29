@@ -48,28 +48,28 @@
 
 namespace s3re::replay {
 // tooling/replay/command_log.cpp (the hook on MessageQueue::Push)
-void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                         std::int32_t signal);
+void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+                              std::int32_t signal);
 }  // namespace s3re::replay
 
 namespace s3re::game {
 // Purpose: Sets the game options' screen layout (F1..F3: the display mode
 // less 1; the code of CEventFile::SetHeaderValue 0x49ded0).
-void __fastcall GameConfig_SetScreenLayout(GameConfig* self, void*, std::uint32_t layout) {
+void GameConfig_SetScreenLayout(GameConfig* self, void*, std::uint32_t layout) {
     self->screen_layout = layout;
 }
 S3RE_FOLDED(0x0049ded0, CEventFile_SetHeaderValue, GameConfig_SetScreenLayout);
 
 // Our replacements called here.
-void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from);  // msvc6/crt_misc.cpp
-std::size_t __cdecl Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
+char16_t* Crt_wcscpy(char16_t* to, const char16_t* from);  // msvc6/crt_misc.cpp
+std::size_t Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::events {

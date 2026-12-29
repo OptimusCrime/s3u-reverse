@@ -62,14 +62,14 @@ namespace s3re::game {
 
 namespace {
 
-using LoadSaveGameFn = int(__fastcall*)(void* settings, void* edx, const msvc6::String* path,
-                                        int multiplayer);
-using DrawThreadPostFn = void(__fastcall*)(menus::CDrawThread* self, void* edx, int arg);
-using ClearStartupMapFn = void(__fastcall*)(void* config, void* edx);
+using LoadSaveGameFn = int (*)(void* settings, void* edx, const msvc6::String* path,
+                               int multiplayer);
+using DrawThreadPostFn = void (*)(menus::CDrawThread* self, void* edx, int arg);
+using ClearStartupMapFn = void (*)(void* config, void* edx);
 
 }  // namespace
 
-std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
                                                          std::uint32_t redraw);
 
 namespace {
@@ -114,7 +114,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
 
 }  // namespace
 
-std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
                                                          std::uint32_t redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
         g_handled = true;

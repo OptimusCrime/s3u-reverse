@@ -10,16 +10,16 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-std::int32_t __fastcall DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, s3re::game::ddraw::DeviceContext* dcOut);
-std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework::CSurface* self, void* edx);
-std::int32_t __fastcall DirectX_CSurface_DDRestore(s3re::game::framework::CSurface* self, void* edx);
-s3re::game::framework::CSurface* __fastcall DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
-void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
-void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, s3re::game::ddraw::DeviceContext dc);
-void __fastcall DirectX_CSurface_SetCaps(s3re::game::framework::CSurface* self, void* edx, std::uint32_t caps);
-void __fastcall DirectX_CSurface_SetPixelFormat(s3re::game::framework::CSurface* self, void* edx, const void* format);
-void __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(s3re::game::framework::CSurface* self, void* edx);
+s3re::game::framework::CSurface* DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
+std::int32_t DirectX_CSurface_DDGetDC(s3re::game::framework::CSurface* self, void* edx, s3re::game::ddraw::DeviceContext* dcOut);
+std::uint32_t DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework::CSurface* self, void* edx);
+std::int32_t DirectX_CSurface_DDRestore(s3re::game::framework::CSurface* self, void* edx);
+s3re::game::framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
+void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
+void DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, s3re::game::ddraw::DeviceContext dc);
+void DirectX_CSurface_SetCaps(s3re::game::framework::CSurface* self, void* edx, std::uint32_t caps);
+void DirectX_CSurface_SetPixelFormat(s3re::game::framework::CSurface* self, void* edx, const void* format);
+void DirectX_CSurface_UseOwnInterfaceForDrawing(s3re::game::framework::CSurface* self, void* edx);
 
 }  // namespace s3re::game
 

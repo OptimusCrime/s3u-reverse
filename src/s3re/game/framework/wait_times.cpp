@@ -37,7 +37,7 @@ constexpr std::uint32_t kWaitKinds = sizeof(kWaitTimes) / sizeof(kWaitTimes[0]);
 
 // Purpose: How long a game thread waits for an event of the given kind
 // before it gives up (ms; INFINITE in some kinds with -debug).
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind) {
+std::uint32_t App_WaitTime(std::uint32_t kind) {
     const WaitTimes& times = kWaitTimes[kind];  // (callers pass 0..8)
     return g_debugSwitch != 0 ? times.debug : times.normal;
 }

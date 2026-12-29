@@ -36,7 +36,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* self, void* edx);
+std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* self, void* edx);
 
 // Builds a control that is also a group.
 ui::CGroupControl::CGroupControl(PixelRect place)
@@ -55,7 +55,7 @@ S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect pl
 
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).
-s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
+s3re::game::ui::CGroupControl* CGroupControl_Construct(ui::CGroupControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CGroupControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
     });
@@ -63,7 +63,7 @@ s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupCont
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
-std::uint32_t __fastcall CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*) {
+std::uint32_t CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
     control->CControl::OnTimer();
     CScreenElement_AcceptsFocus(control->Element(), nullptr);

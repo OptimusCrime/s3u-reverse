@@ -35,8 +35,8 @@
 
 namespace s3re::watcom {
 // watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_427ea0(IsvSList* self, void*);
-std::uint32_t __fastcall SListDestructor_427f10(IsvSList* self, void*);
+std::uint32_t SListDestructor_427ea0(IsvSList* self, void*);
+std::uint32_t SListDestructor_427f10(IsvSList* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -94,7 +94,7 @@ S3RE_CONSTRUCT_PART(ui::CScreenGroup, CScreenGroup_ConstructPart, const PixelRec
 
 // Purpose: Builds a group of UI elements (dialogs, list rows): no children
 // yet, room for ten, placed at `rect`.
-s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(ui::CScreenGroup* group, void*, const PixelRect* rect,
+s3re::game::ui::CScreenGroup* CScreenGroup_Construct(ui::CScreenGroup* group, void*, const PixelRect* rect,
                                                  std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(group, mostDerived, KeptWords::kAll, [&] {
         return CScreenGroup_ConstructPart(group, S3RE_PART_EDX(nullptr) rect, mostDerived);

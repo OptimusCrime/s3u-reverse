@@ -31,34 +31,34 @@ using game::framework::DirectDrawDevice;
 
 // Purpose: Destructors of the vectors of fonts, display modes and mapped
 // views: free the element block.
-std::uint32_t __fastcall VectorDestructor_427de0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_427de0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SystemFont*>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_5b7c10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SurfaceDesc>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_61aab0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_61aab0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<void*>>(self);
 }
 
 // Purpose: Destructor of the drawer's vector of DirectDraw devices: destroy
 // each device's names, then free the block.
-std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5b7ac0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<DirectDrawDevice>>(self);
 }
 
 // Purpose: Constructors of the vectors of fonts, DirectDraw devices and
 // display modes, with room for `capacity` elements and a growth step (the
 // last two: of the abstract WCVectorBase, whose vtable they leave).
-VectorBase* __fastcall VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     return ConstructVectorOf<WCValOrderedVector<SystemFont*>>(self, capacity, grow);
 }
-VectorBase* __fastcall VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<DirectDrawDevice>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CDirectDrawDevice);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<SurfaceDesc>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CDisplayMode);
     return self;

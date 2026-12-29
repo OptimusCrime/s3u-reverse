@@ -38,7 +38,7 @@ struct TypeDescriptor;
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/lobby_manager_members.cpp
-std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
+std::uint32_t Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -70,7 +70,7 @@ void CheckAll(CLobbyDialog* self, std::uint32_t check) {
 // Purpose: Reacts to the lobby dialog's game option check boxes (and the
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
-void __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* element) {
+void CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* element) {
     auto* const button = msvc6::DynamicCast<CButton>(element, ob::kSourceType, ob::kButtonType);
     const auto checked = button->IsChecked();
     bool done = false;
@@ -95,7 +95,7 @@ void __fastcall CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, s3re::game::
     });
 }
 
-using OptionBoxFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t element);
+using OptionBoxFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t element);
 
 S3RE_HOOK(0x00444b40, CLobbyDialog_OnOptionBox, decltype(&CLobbyDialog_OnOptionBox), Original_LobbyDialog_OnOptionBox,
           CLobbyDialog_OnOptionBox);

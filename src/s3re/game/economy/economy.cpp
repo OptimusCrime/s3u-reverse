@@ -116,15 +116,15 @@ bool CountsAsPopulation(SettlerClass settlerClass) {
 
 }  // namespace
 
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+void CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
+using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
 
 // Purpose: Recounts each player's population (civilians and carriers) and the
 // housing limit from the finished residences, and how many carriers are
 // beyond that limit.
-void __fastcall CGameData_RecountPlayerPopulation(CGameData* world, void*) {
+void CGameData_RecountPlayerPopulation(CGameData* world, void*) {
     for (Player& player : world->players) {
         player.population = 0;
         player.population_limit = player.population_limit_base;
@@ -196,7 +196,7 @@ std::uint32_t SoldierAnimationIndex(SettlerType type) {
 
 // Purpose: Gives a soldier who has just entered a military building the
 // animation for his type, the building's type and the building's race.
-void __fastcall CGameData_SetTowerSoldierAnimation(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_SetTowerSoldierAnimation(CGameData* world, void*, std::uint32_t settler) {
     const Settler& soldier = world->settlers[settler];
     std::uint32_t kind = kTowerSoldierAnimation + SoldierAnimationIndex(soldier.art);
     const Building& building = world->buildings[soldier.building];
@@ -356,10 +356,10 @@ std::uint32_t MissingToolNotification(std::uint32_t tool) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_CountAreaSettlersOfClass0(CGameData* world, void* edx, std::uint32_t area);
-std::uint32_t __fastcall CGameData_CountAreaSettlersOfType(CGameData* world, void* edx, std::uint32_t area,
-                                                           std::uint32_t type);
-void __fastcall CGameData_PileIncAmountComing(CGameData* world, void* edx, std::uint32_t pile);
+std::uint32_t CGameData_CountAreaSettlersOfClass0(CGameData* world, void* edx, std::uint32_t area);
+std::uint32_t CGameData_CountAreaSettlersOfType(CGameData* world, void* edx, std::uint32_t area,
+                                                std::uint32_t type);
+void CGameData_PileIncAmountComing(CGameData* world, void* edx, std::uint32_t pile);
 
 namespace {
 
@@ -393,8 +393,8 @@ std::uint32_t NearestToolPile(CGameData* world, const Area& area, const Building
 // (directly, or after fetching the tool the job needs), if enough carriers
 // are left. Notifies the player when carriers or a tool are missing.
 // Returns the settler, or 0.
-std::uint32_t __fastcall CGameData_RequestSettlerForBuilding(CGameData* world, void*, std::uint32_t number,
-                                                             std::uint32_t type) {
+std::uint32_t CGameData_RequestSettlerForBuilding(CGameData* world, void*, std::uint32_t number,
+                                                  std::uint32_t type) {
     Building& b = world->buildings[number];
     const std::uint32_t areaNumber = TileAt(world, b.door_x, b.door_y).area;
     Area& area = world->areas[areaNumber];
@@ -539,7 +539,7 @@ std::uint32_t StorehouseTarget(CGameData* world, const Area& area, const Pile& p
 // of that good with room (fuller ones count as farther), or an empty
 // storehouse place (counted three times as far). Only if the area's setting
 // for that good allows it and at least four carriers are idle.
-void __fastcall CGameData_DispatchPileCarrier(CGameData* world, void*, std::uint32_t number) {
+void CGameData_DispatchPileCarrier(CGameData* world, void*, std::uint32_t number) {
     Pile& pile = world->piles[number];
     const std::uint32_t areaNumber = TileAt(world, pile.x, pile.y).area;
     Area& area = world->areas[areaNumber];

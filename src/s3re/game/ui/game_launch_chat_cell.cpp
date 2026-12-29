@@ -50,11 +50,11 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_misc.cpp
-std::size_t __cdecl Crt_wcslen(const char16_t* text);
+std::size_t Crt_wcslen(const char16_t* text);
 // msvc6/wstring.cpp
-void __fastcall WString_Destroy(WString* self, void* edx);
+void WString_Destroy(WString* self, void* edx);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -131,8 +131,8 @@ const char16_t* TextOrEmpty(const WString& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
-                                                      std::uint32_t row, std::uint32_t cell);
+std::uint32_t CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
+                                           std::uint32_t row, std::uint32_t cell);
 using ChatCellFn = decltype(&CGameLaunchDialog_OnChatCell);
 
 S3RE_HOOK(0x0048d620, CGameLaunchDialog_OnChatCell, ChatCellFn, Original_CGameLaunchDialog_OnChatCell,
@@ -141,8 +141,8 @@ S3RE_HOOK(0x0048d620, CGameLaunchDialog_OnChatCell, ChatCellFn, Original_CGameLa
 // Purpose: The player typed into the chat cell of the game launch list:
 // sends the new characters (or a backspace, or a clear) as chat keys of
 // the local player and puts the resulting chat line back into the cell.
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void*, std::uintptr_t,
-                                                      std::uint32_t row, std::uint32_t cell) {
+std::uint32_t CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void*, std::uintptr_t,
+                                           std::uint32_t row, std::uint32_t cell) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;

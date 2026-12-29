@@ -71,7 +71,7 @@ namespace s3re::game {
 
 // Purpose: How steep the land is at a tile (largest height step across it), e.g. to decide whether a
 // tile can be worked or built on (callers accept up to 7).
-std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     // Unsigned: map size 0 makes the limit 0xffffffff.
     const std::uint32_t limit = world->map_size - 1;
     if (x < 1 || x >= limit || y < 1 || y >= limit) {
@@ -98,18 +98,18 @@ std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint3
     return static_cast<std::uint32_t>(slope);
 }
 
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
+using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
 
-std::uint8_t __fastcall GetMemberByte189(const GameConfig* self, void* edx);
-std::uint32_t __fastcall CGameData_BuildingPileHasGoods(CGameData* world, void* edx, std::uint32_t building,
-                                                        std::uint32_t slot);
-void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+std::uint8_t GetMemberByte189(const GameConfig* self, void* edx);
+std::uint32_t CGameData_BuildingPileHasGoods(CGameData* world, void* edx, std::uint32_t building,
+                                             std::uint32_t slot);
+void CGameData_TakeGoodFromPile(CGameData* world, void* edx, std::uint32_t pile);
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
+                                              std::uint32_t index, std::uint32_t amount);
+void CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
-std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void* edx, std::uint32_t player,
-                                                     std::uint32_t type, std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, void* edx, std::uint32_t player,
+                                          std::uint32_t type, std::uint32_t x, std::uint32_t y);
 
 namespace {
 
@@ -165,7 +165,7 @@ constexpr std::uint8_t kFoodOnEntering = 10;
 // Purpose: A miner going down into his mine eats if he is hungry: one food from the mine's input piles
 // (the preferred food first) fills his food level (+0x17); with food left he starts the dig cycle for
 // the mine type, otherwise he waits.
-void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t settler) {
     layout::Settler& miner = world->settlers[settler];
     // The input slots in the order the miner tries them, and the dig job.
     std::uint8_t slots[3] = {0, 0, 0};
@@ -220,7 +220,7 @@ void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t se
 // Purpose: One dig of a miner: a random tile near the mine is tried; if it holds the mine's resource,
 // a unit may be found (and taken from the tile). The last 32 results are kept in the building; when
 // the mine has been failing for long, the local player is told that it is exhausted.
-void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t settler) {
     layout::Settler& miner = world->settlers[settler];
     // Resource kind (tile +0x11 high nibble), jobs and animation kinds after
     // a failed / successful dig. Other building types leave all but the kind
@@ -318,7 +318,7 @@ S3RE_HOOK(0x004fa220, CGameData_MinerJobDig, decltype(&CGameData_MinerJobDig), O
 
 // Purpose: A miner enters his mine and starts the work cycle that fits the mine type (coal, iron,
 // gold, stone, sulphur...); he disappears from the map while inside.
-void __fastcall CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t settler) {
     layout::Settler& miner = world->settlers[settler];
     switch (world->buildings[miner.building].art) {
     case B::CoalMine: miner.job = Job::MinerEatCoalMine; break;

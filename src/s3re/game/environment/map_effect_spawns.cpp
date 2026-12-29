@@ -57,37 +57,37 @@ using layout::MapEffect;
 using layout::MapEffectTable;
 
 // map_effects.cpp
-std::uint32_t __fastcall MapEffect_SetLinks(MapEffect* self, void* edx, std::uint32_t list, std::uint32_t previous,
-                                            std::uint32_t next);
-std::int32_t __fastcall MapEffects_CellOfPosition(MapEffectTable* self, void* edx, std::int32_t x, std::int32_t y);
-std::uint32_t __fastcall MapEffects_Add(MapEffectTable* self, void* edx, const MapEffect* effect);
-std::uint32_t __fastcall MapEffects_Spawn_545860(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                                 std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                                                 std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
-                                                 std::uint32_t a9);
-layout::MapEffect* __fastcall MapEffect_Make_543930(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+std::uint32_t MapEffect_SetLinks(MapEffect* self, void* edx, std::uint32_t list, std::uint32_t previous,
+                                 std::uint32_t next);
+std::int32_t MapEffects_CellOfPosition(MapEffectTable* self, void* edx, std::int32_t x, std::int32_t y);
+std::uint32_t MapEffects_Add(MapEffectTable* self, void* edx, const MapEffect* effect);
+std::uint32_t MapEffects_Spawn_545860(MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2,
+                                      std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                                      std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
+                                      std::uint32_t a9);
+layout::MapEffect* MapEffect_Make_543930(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543a10(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* MapEffect_Make_543a10(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543aa0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* MapEffect_Make_543aa0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543b40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* MapEffect_Make_543b40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543bc0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* MapEffect_Make_543bc0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543c40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* MapEffect_Make_543c40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543d60(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* MapEffect_Make_543d60(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543df0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
+layout::MapEffect* MapEffect_Make_543df0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* __fastcall MapEffect_Make_543f70(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543f70(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t);
 
 namespace {
 
@@ -209,13 +209,13 @@ void EndEffects(MapEffectTable* self, U tick, U time, U startKind, U endKind, U 
 
 }  // namespace
 
-using RemoveFn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, std::uint32_t kind, std::uint32_t id,
-                                            std::uint32_t x, std::uint32_t y);
-using Spawn8Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, U, U, U, U, U, U, U, U);
-using Spawn9Fn = std::uint32_t(__fastcall*)(MapEffectTable* self, void* edx, U, U, U, U, U, U, U, U, U);
+using RemoveFn = std::uint32_t (*)(MapEffectTable* self, void* edx, std::uint32_t kind, std::uint32_t id,
+                                   std::uint32_t x, std::uint32_t y);
+using Spawn8Fn = std::uint32_t (*)(MapEffectTable* self, void* edx, U, U, U, U, U, U, U, U);
+using Spawn9Fn = std::uint32_t (*)(MapEffectTable* self, void* edx, U, U, U, U, U, U, U, U, U);
 
 // Purpose: Empties a map effect record when its effect is removed (all fields back to "unused").
-std::uint32_t __fastcall MapEffect_Reset(MapEffect* self, void*) {
+std::uint32_t MapEffect_Reset(MapEffect* self, void*) {
     self->start_tick = 0;
     self->duration = 0;
     self->anim_period = 0;
@@ -243,7 +243,7 @@ std::uint32_t __fastcall MapEffect_Reset(MapEffect* self, void*) {
 }
 
 // Purpose: Takes a map effect out of the list of its map block (before the record is freed).
-std::uint32_t __fastcall MapEffects_Unlink(MapEffectTable* self, void*, std::uint32_t slot) {
+std::uint32_t MapEffects_Unlink(MapEffectTable* self, void*, std::uint32_t slot) {
     MapEffect& record = self->records[slot];
     const U previous = record.previous;
     const U next = record.next;
@@ -262,7 +262,7 @@ std::uint32_t __fastcall MapEffects_Unlink(MapEffectTable* self, void*, std::uin
 
 // Purpose: Removes the map effects that belong to something that goes away (matched by kind and id,
 // probably a building being crushed), looking only near its position when one is given.
-void __fastcall MapEffects_RemoveMatching(MapEffectTable* self, void*, std::uint32_t kind, std::uint32_t id,
+void MapEffects_RemoveMatching(MapEffectTable* self, void*, std::uint32_t kind, std::uint32_t id,
                                                    std::uint32_t x, std::uint32_t y) {
     auto matches = [&](const MapEffect& r) {
         return r.source_kind == kind && static_cast<U>(static_cast<std::int32_t>(static_cast<std::int16_t>(r.source_id))) == id;
@@ -293,7 +293,7 @@ void __fastcall MapEffects_RemoveMatching(MapEffectTable* self, void*, std::uint
 
 // Purpose: Shows an arrow flying from a bowman to its target (three flight stages, the graphics
 // chosen by direction); returns how long the flight takes plus 10 ticks.
-void __fastcall MapEffects_SpawnArrow(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
+void MapEffects_SpawnArrow(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
                                                U a8, U a9) {
     const U tick = a1 + 10;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor05);
@@ -302,8 +302,8 @@ void __fastcall MapEffects_SpawnArrow(MapEffectTable* self, void*, U a1, U a2, U
 
 // Purpose: Shows a thrown object (kProjectile1Graphics + direction) flying in three stages, with
 // an effect where it starts and where it lands; returns the flight time plus 3 ticks.
-std::uint32_t __fastcall MapEffects_SpawnProjectile1(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6,
-                                                     U a7, U a8, U a9) {
+std::uint32_t MapEffects_SpawnProjectile1(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6,
+                                          U a7, U a8, U a9) {
     const U tick = a1 + 3;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor05);
     ThreeStages(self, tick, f, DirectionGraphics(f, kProjectile1Graphics), a2, a3, a4, a5, a6, a7, a8, a9);
@@ -313,8 +313,8 @@ std::uint32_t __fastcall MapEffects_SpawnProjectile1(MapEffectTable* self, void*
 
 // Purpose: Shows a thrown object (kProjectile0Graphics) on a high arc in three stages, with start
 // and landing effects; returns the flight time plus 2 ticks.
-std::uint32_t __fastcall MapEffects_SpawnProjectile0(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6,
-                                                     U a7, U a8, U a9) {
+std::uint32_t MapEffects_SpawnProjectile0(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6,
+                                          U a7, U a8, U a9) {
     const U tick = a1 + 2;
     const Flight f = MakeFlight(a2, a3, a6, a7, kHighArcDivisor, g_flightFactor0);
     const U p1x = Div256(f.dx * 64) + a2, p2x = Div256(f.dx * 192) + a2;
@@ -336,8 +336,8 @@ std::uint32_t __fastcall MapEffects_SpawnProjectile0(MapEffectTable* self, void*
 
 // Purpose: Shows a thrown object (kProjectile2Graphics) in one arc, with start and landing effects;
 // returns the flight time plus 8 ticks.
-std::uint32_t __fastcall MapEffects_SpawnProjectile2(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6,
-                                                     U a7, U a8, U a9) {
+std::uint32_t MapEffects_SpawnProjectile2(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6,
+                                          U a7, U a8, U a9) {
     const U tick = a1 + 8;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor2);
     MapEffect effect;
@@ -349,8 +349,8 @@ std::uint32_t __fastcall MapEffects_SpawnProjectile2(MapEffectTable* self, void*
 
 // Purpose: Shows something a settler throws or shoots while walking (kind 0..3 picks the flight
 // shape); returns how long it takes.
-std::uint32_t __fastcall MapEffects_SpawnProjectile(MapEffectTable* self, void*, U a1, U kind, U b3, U b4, U b5, U b6,
-                                                    U b7, U b8, U b9, U b10) {
+std::uint32_t MapEffects_SpawnProjectile(MapEffectTable* self, void*, U a1, U kind, U b3, U b4, U b5, U b6,
+                                         U b7, U b8, U b9, U b10) {
     switch (kind) {
     case 0: return MapEffects_SpawnProjectile0(self, nullptr, a1, b3, b4, b5, b6, b7, b8, b9, b10);
     case 1: return MapEffects_SpawnProjectile1(self, nullptr, a1, b3, b4, b5, b6, b7, b8, b9, b10);
@@ -398,7 +398,7 @@ U AddOffset(U base, std::int32_t offset) {
 
 // Purpose: Shows a worker's tool animation with sparks or chips flying off (graphics by race), e.g. a
 // stonecutter or smith at work; the variant a3 picks one of two motions.
-void __fastcall MapEffects_Spawn_544630(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
+void MapEffects_Spawn_544630(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
                                                  U a8) {
     const U i = a3 + 2 * a2;
     const U frames = kWorkFrames[i], start = kWorkStart[i], graphics = kWorkGraphics[i];
@@ -423,7 +423,7 @@ void __fastcall MapEffects_Spawn_544630(MapEffectTable* self, void*, U a1, U a2,
 
 // Purpose: Shows a worker's tool effect (kToolGraphics, or sparks kSparkGraphics for variants 2
 // and 3) at an offset that depends on the race and the variant.
-void __fastcall MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
+void MapEffects_Spawn_5449f0(MapEffectTable* self, void*, U a1, U a2, U a3, U a4, U a5, U a6, U a7,
                                                  U a8) {
     const U i = a3 + 4 * a2;
     const U x = AddOffset(a5, kToolOffsets[i][0]), y = AddOffset(a6, kToolOffsets[i][1]);

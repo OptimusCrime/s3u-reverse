@@ -74,21 +74,21 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(
+s3re::game::framework::CLMGeneric* Lobby_CLMAdjustConnectionTimeout_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMOpenConnection_Construct(
+s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
-void __fastcall Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
+void Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
-std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                     const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                          const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -124,39 +124,39 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) {
 
 }  // namespace
 
-lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* edx);
-std::uint32_t __fastcall Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void* edx, std::uint32_t t);
-std::uint32_t __fastcall Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* edx, std::uint32_t t);
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(s3re::game::framework::CLMGeneric* self, void* edx, const s3re::game::framework::CLMGeneric* other);
-void __fastcall Lobby_CPlayerProtocol_SetClosed(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_CloseKind(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtocol* self, void* edx, const s3re::game::framework::CLMGeneric* message);
-void __fastcall Lobby_CPlayerProtocol_SetTimer_6062f0(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(lobby_protocol::PlayerProtocol* self, void* edx);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerProtocol* self, void* edx);
-void __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t flags);
-void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* edx);
-void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
+lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* edx);
+std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void* edx, std::uint32_t t);
+std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* edx, std::uint32_t t);
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_CopyConstruct(s3re::game::framework::CLMGeneric* self, void* edx, const s3re::game::framework::CLMGeneric* other);
+void Lobby_CPlayerProtocol_SetClosed(lobby_protocol::PlayerProtocol* self, void* edx);
+std::uint32_t Lobby_CPlayerProtocol_IsClosedOrIdle(lobby_protocol::PlayerProtocol* self, void* edx);
+std::uint32_t Lobby_CPlayerProtocol_CloseKind(lobby_protocol::PlayerProtocol* self, void* edx);
+std::uint32_t Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtocol* self, void* edx, const s3re::game::framework::CLMGeneric* message);
+void Lobby_CPlayerProtocol_SetTimer_6062f0(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
+std::uint32_t Lobby_CPlayerProtocol_IsIdle_606550(lobby_protocol::PlayerProtocol* self, void* edx);
+std::uint32_t Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerProtocol* self, void* edx);
+void Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, std::uint32_t flags);
+void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* edx);
+void Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                            const s3re::game::framework::CLMGeneric* unused);
-void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
+void Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                             s3re::game::framework::CLMGeneric* message);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
-void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* edx, const std::uint32_t* key);
-lobby_protocol::MessageBlockPair* __fastcall Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* edx);
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
-std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
-s3re::watcom::SLink* __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
+std::uint32_t Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
+void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* edx, const std::uint32_t* key);
+lobby_protocol::MessageBlockPair* Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* edx);
+std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
+std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
+s3re::watcom::SLink* WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
 
 // Purpose: Constructor of a time stamp with a given time (0x609900, shared
 // with other one-dword classes: GfxDword's under this type).
-lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self, void* /*edx*/,
-                                                                 std::uint32_t t) {
+lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self, void* /*edx*/,
+                                                      std::uint32_t t) {
     self->ms = t;
     return self;
 }
@@ -165,7 +165,7 @@ S3RE_FOLDED(0x00609900, GfxDword_Construct_609900, Lobby_CTimeStamp_Construct);
 S3RE_HOOK(0x00604410, Lobby_CTimeStamp_Now, decltype(&Lobby_CTimeStamp_Now), Original_Lobby_CTimeStamp_Now, Lobby_CTimeStamp_Now);
 
 // Purpose: Stamps an object with the current time (ms).
-lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* /*edx*/) {
+lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* /*edx*/) {
     self->ms = Milliseconds();
     return self;
 }
@@ -173,14 +173,14 @@ lobby_protocol::TimeStamp* __fastcall Lobby_CTimeStamp_Now(lobby_protocol::TimeS
 S3RE_HOOK(0x00609910, Lobby_CTimeStamp_Since, decltype(&Lobby_CTimeStamp_Since), Original_Lobby_CTimeStamp_Since, Lobby_CTimeStamp_Since);
 
 // Purpose: The time between a stamp and an earlier time (ms).
-std::uint32_t __fastcall Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
+std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
     return self->ms - t;
 }
 
 S3RE_HOOK(0x00609c30, Lobby_CTimeStamp_Set, decltype(&Lobby_CTimeStamp_Set), Original_Lobby_CTimeStamp_Set, Lobby_CTimeStamp_Set);
 
 // Purpose: Sets a time stamp.
-std::uint32_t __fastcall Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
+std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
     self->ms = t;
     return t;
 }
@@ -191,7 +191,7 @@ S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, decltype(&Lobby_CLMGeneric
           Lobby_CLMGeneric_CopyConstruct);
 
 // Purpose: Copy constructor of a protocol message.
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(CLMGeneric* message, void* /*edx*/, const s3re::game::framework::CLMGeneric* other) {
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_CopyConstruct(CLMGeneric* message, void* /*edx*/, const s3re::game::framework::CLMGeneric* other) {
     msvc6::ConstructKeepingVtableWordOnThrow(message, [&] { ::new (message) CLMGeneric(*other); });
     return message;
 }
@@ -211,7 +211,7 @@ S3RE_HOOK(0x00604780, Lobby_CPlayerProtocol_SetClosed,decltype(&Lobby_CPlayerPro
           Lobby_CPlayerProtocol_SetClosed);
 
 // Purpose: Marks a player's protocol connection as closed.
-void __fastcall Lobby_CPlayerProtocol_SetClosed(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+void Lobby_CPlayerProtocol_SetClosed(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     self->state = static_cast<std::int32_t>(ConnectionState::Closed);
 }
 
@@ -220,7 +220,7 @@ S3RE_HOOK(0x00604980, Lobby_CPlayerProtocol_IsClosedOrIdle, decltype(&Lobby_CPla
 
 // Purpose: Whether a player's protocol connection is not active (never
 // opened, or closed by either side).
-std::uint32_t __fastcall Lobby_CPlayerProtocol_IsClosedOrIdle(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+std::uint32_t Lobby_CPlayerProtocol_IsClosedOrIdle(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     const auto state = static_cast<ConnectionState>(State(self));
     return state == ConnectionState::Idle || state == ConnectionState::ClosedByPeer ||
                    state == ConnectionState::Closed
@@ -233,7 +233,7 @@ S3RE_HOOK(0x006049a0, Lobby_CPlayerProtocol_CloseKind, decltype(&Lobby_CPlayerPr
 
 // Purpose: How a player's protocol connection was closed (1 or 2), or 0
 // while it isn't.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_CloseKind(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+std::uint32_t Lobby_CPlayerProtocol_CloseKind(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     switch (static_cast<ConnectionState>(State(self))) {
         case ConnectionState::ClosedByPeer: return 1;
         case ConnectionState::Closed: return 2;
@@ -246,7 +246,7 @@ S3RE_HOOK(0x006051a0, Lobby_CPlayerProtocol_Send, decltype(&Lobby_CPlayerProtoco
 
 // Purpose: Sends a protocol message to a player while the connection is in
 // a sending state.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtocol* self, void* /*edx*/, const s3re::game::framework::CLMGeneric* message) {
+std::uint32_t Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtocol* self, void* /*edx*/, const s3re::game::framework::CLMGeneric* message) {
     const std::int32_t state = State(self);
     if (state < static_cast<std::int32_t>(ConnectionState::FirstSending) ||
         state > static_cast<std::int32_t>(ConnectionState::LastSending)) {
@@ -261,7 +261,7 @@ S3RE_HOOK(0x006062f0, Lobby_CPlayerProtocol_SetTimer_6062f0,decltype(&Lobby_CPla
 
 // Purpose: Sets a value of a player's protocol state and clears the one
 // before it (probably a timer and its start; meaning not known yet).
-void __fastcall Lobby_CPlayerProtocol_SetTimer_6062f0(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
+void Lobby_CPlayerProtocol_SetTimer_6062f0(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
     self->unk24c = 0;
     self->timer = value;
 }
@@ -271,7 +271,7 @@ S3RE_HOOK(0x00606550, Lobby_CPlayerProtocol_IsIdle_606550, decltype(&Lobby_CPlay
 
 // Purpose: A condition on a player's protocol state (+0x170 clear or a
 // message block waiting); meaning not known yet.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_IsIdle_606550(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+std::uint32_t Lobby_CPlayerProtocol_IsIdle_606550(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     return self->receivedAhead.length == 0 || self->pendingBlocks != 0 ? 1 : 0;
 }
 
@@ -279,7 +279,7 @@ S3RE_HOOK(0x00606570, Lobby_CPlayerProtocol_GetState, decltype(&Lobby_CPlayerPro
           Lobby_CPlayerProtocol_GetState);
 
 // Purpose: The state of a player's protocol connection.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
+std::uint32_t Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     return static_cast<std::uint32_t>(State(self));
 }
 
@@ -287,7 +287,7 @@ S3RE_HOOK(0x00606580, Lobby_CPlayerProtocol_AdjustConnectionTimeout,decltype(&Lo
           Original_Lobby_CPlayerProtocol_AdjustConnectionTimeout, Lobby_CPlayerProtocol_AdjustConnectionTimeout);
 
 // Purpose: Tells a player the new connection timeout (and remembers it).
-void __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* /*edx*/,
+void Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* /*edx*/,
                                                                       std::uint32_t value) {
     self->timeout = value;
     msvc6::ObjectBytes<CLMGeneric> message;
@@ -302,7 +302,7 @@ S3RE_HOOK(0x00606950, Lobby_CPlayerIndex_Destroy, decltype(&Lobby_CPlayerIndex_D
           Lobby_CPlayerIndex_Destroy);
 
 // Purpose: Destructor of a player index entry (deletes the object it owns).
-void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* /*edx*/) {
+void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* /*edx*/) {
     self->PlayerIndex::~PlayerIndex();
 }
 
@@ -315,7 +315,7 @@ S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, decltype(&Lob
           Original_Lobby_CPlayerIndex_ScalarDeletingDestructor, Lobby_CPlayerIndex_ScalarDeletingDestructor);
 
 // Purpose: Destroys a player index entry and frees it when asked.
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/,
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/,
                                                                      std::uint32_t flags) {
     static_cast<lobby_protocol::PlayerIndex*>(self)->Destroy();
     if ((flags & kDeleteFlag) != 0) {
@@ -338,7 +338,7 @@ S3RE_HOOK(0x00608ea0, Lobby_CLobbyProtocol_Update_608ea0,decltype(&Lobby_CLobbyP
           Lobby_CLobbyProtocol_Update_608ea0);
 
 // Purpose: Runs a step of one player's protocol (0x604790), found by its address.
-void __fastcall Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
+void Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
     PlayerAt(self, key)->Close();
 }
 
@@ -346,7 +346,7 @@ S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0,decltype(&Lobby_CLobbyP
           Lobby_CLobbyProtocol_Update_608ec0);
 
 // Purpose: Runs a step of one player's protocol (0x606310), found by its address.
-void __fastcall Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
+void Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
     Lobby_CPlayerProtocol_CheckIdle(PlayerAt(self, key), nullptr);
 }
 
@@ -355,7 +355,7 @@ S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection,decltype(&Lobby_CLo
 
 // Purpose: Runs a step of one player's protocol (0x606050), found by its address (the
 // second argument is not used).
-void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                            const s3re::game::framework::CLMGeneric* /*unused*/) {
     PlayerAt(self, key)->ReceivedCloseConnection();
 }
@@ -365,7 +365,7 @@ S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge,decltype(&Lob
 
 // Purpose: Passes the value of a received one-dword message to a player's
 // protocol (0x605d90), if the player exists.
-void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                             s3re::game::framework::CLMGeneric* message) {
     const std::uint32_t found = self->HasPlayer(key);
     if ((found & 0xFF) == 0) {
@@ -380,7 +380,7 @@ S3RE_HOOK(0x00608f70, Lobby_CLobbyProtocol_GetPlayerCount, decltype(&Lobby_CLobb
           Lobby_CLobbyProtocol_GetPlayerCount);
 
 // Purpose: The number of players in the lobby protocol.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
+std::uint32_t Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
     return self->players.length;
 }
 
@@ -390,14 +390,14 @@ S3RE_HOOK(0x00609c10, Lobby_RemoveKey_609c10, decltype(&Lobby_RemoveKey_609c10),
 
 // Purpose: Removes a key from one of the protocol's skip lists (the key is
 // kept in the list object for the call).
-void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* /*edx*/, const std::uint32_t* key) {
+void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* /*edx*/, const std::uint32_t* key) {
     self->last.key = *key;
     self->Plain()->BaseRemove(&self->last.key);
 }
 
 // Purpose: The same for a dictionary of message blocks (the linker merged
 // the two).
-void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void* /*edx*/, const std::uint32_t* key) {
+void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void* /*edx*/, const std::uint32_t* key) {
     self->last.key = *key;
     self->Plain()->BaseRemove(&self->last.key);
 }
@@ -408,7 +408,7 @@ S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, decltype(&Lobby_MessageB
 
 // Purpose: Constructor of a skip-list node holding a message block (the
 // key at +0 is left as it is).
-lobby_protocol::MessageBlockPair* __fastcall Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
+lobby_protocol::MessageBlockPair* Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
     self->value->Construct(0, 0);
     return self;
 }
@@ -433,7 +433,7 @@ S3RE_HOOK(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0, decltype(&Lobby_Message
 
 // Purpose: Resizes a vector of protocol messages (the length is cut to
 // the new size).
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
+std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
     return ResizeVector(self, &watcom::LobbyMessageVector_BareResize, x);
 }
 
@@ -442,14 +442,14 @@ S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, decltype(&Lobby_Pla
 
 // Purpose: Resizes a vector of player index entries (the length is cut to
 // the new size).
-std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
+std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* /*edx*/, std::uint32_t x) {
     return ResizeVector(self, &watcom::LobbyPlayerIndexVector_BareResize, x);
 }
 
 S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, decltype(&WCIsvSListBase_Find), Original_WCIsvSListBase_Find, WCIsvSListBase_Find);
 
 // Purpose: The element at an index of a Watcom intrusive list (null if none).
-s3re::watcom::SLink* __fastcall WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {
+s3re::watcom::SLink* WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {
     const watcom::SLink* const before = self->BeforeFind(index);
     return before != nullptr ? before->next : nullptr;
 }

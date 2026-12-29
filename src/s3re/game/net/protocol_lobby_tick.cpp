@@ -31,16 +31,16 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void*,
-                                                               std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(
+std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void*,
+                                                    std::uint32_t x);  // game/net/protocol_players.cpp
+std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(
     s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                           std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                std::int32_t index);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -54,8 +54,8 @@ using lobby_protocol::LobbyProtocol;
 
 constexpr std::uint32_t kSlotPlayerClosed = 5;         // the listener's +0x14: (key, 1, kind)
 
-using Fn3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c);
+using Fn3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                              std::uint32_t c);
 
 // The inlined checked index whose empty-vector case resizes with 0x60b280
 // and does not clamp the length.
@@ -79,12 +79,12 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
 
 }  // namespace
 
-using UpdatePlayersFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx);
+using UpdatePlayersFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx);
 
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).
-void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
+void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
     lobby_protocol::PlayerIndexVector& players = self->players;
     const std::uint32_t now = Milliseconds();
     std::uint32_t i = 0;

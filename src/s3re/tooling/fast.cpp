@@ -50,8 +50,8 @@
 #include <cstdint>
 
 namespace s3re::game {
-framework::CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, void* edx,
-                                                                      std::uint32_t timeout, std::uint32_t throwOnTimeout);
+framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, void* edx,
+                                                           std::uint32_t timeout, std::uint32_t throwOnTimeout);
 }  // namespace s3re::game
 
 namespace s3re::tooling {
@@ -62,11 +62,11 @@ const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 
 namespace {
 
-using WaitFn = void*(__fastcall*)(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
-                                  int throwOnTimeout);
+using WaitFn = void* (*)(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
+                         int throwOnTimeout);
 
-void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
-                                                  int throwOnTimeout);
+void* Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
+                                       int throwOnTimeout);
 
 // The reimplementation is S3RE_HOOK_ALWAYS because it carries --fast (which
 // also works in original mode); in original mode it runs the original code.
@@ -110,8 +110,8 @@ void* FastLogicWait(CWin32WaitableBag* self, void* edx) {
     return logic->timer;
 }
 
-void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
-                                                  int throwOnTimeout) {
+void* Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
+                                       int throwOnTimeout) {
     if (!FastMode() ||
         reinterpret_cast<std::uintptr_t>(S3RE_RETURN_ADDRESS()) != kStepWaitReturn) {
         return Wait(self, edx, timeoutMs, throwOnTimeout);
@@ -125,7 +125,7 @@ void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, int throw
     if (g_fastLogicTicks) {
         return FastLogicWait(waitSet, nullptr);
     }
-    using Fn = void*(__fastcall*)(CWin32WaitableBag*, void*, unsigned, int);
+    using Fn = void* (*)(CWin32WaitableBag*, void*, unsigned, int);
     return reinterpret_cast<Fn>(S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor))(waitSet, nullptr, timeoutMs, throwOnTimeout);
 }
 

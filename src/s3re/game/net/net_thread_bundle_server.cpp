@@ -38,7 +38,7 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
+s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -61,11 +61,11 @@ std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-using BundleNetDataServerFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t id,
-                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
-                                                         const net::PingInfoMessage* status);
+using BundleNetDataServerFn = std::uint32_t (*)(net::NetThread* self, void* edx, std::uint32_t id,
+                                                const net::ExecuteToMessage* message, std::uint32_t withStatus,
+                                                const net::PingInfoMessage* status);
 
-void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
+void CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
                                                         const net::PingInfoMessage* status);
 
@@ -75,7 +75,7 @@ S3RE_HOOK(0x0046b5d0, CNetThread_BundleNetDataServer,decltype(&CNetThread_Bundle
 // Purpose: The host's packet to one player: the step message, ping
 // information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
-void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std::uint32_t id,
+void CNetThread_BundleNetDataServer(net::NetThread* self, void*, std::uint32_t id,
                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
                                                         const net::PingInfoMessage* status) {
     net::BundlePacket packet;

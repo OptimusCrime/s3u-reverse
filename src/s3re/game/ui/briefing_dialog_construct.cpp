@@ -97,7 +97,7 @@ S3RE_CONSTRUCT_PART(CBriefingDialog, CBriefingDialog_ConstructPart, gfx::CGraphi
 // Purpose: Builds the mission briefing screen: the briefing text and its
 // title in two text views over the briefing background, with two buttons
 // (start and back, probably).
-s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(CBriefingDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CBriefingDialog* CBriefingDialog_Construct(CBriefingDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text,
                                                     const msvc6::String* title, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {

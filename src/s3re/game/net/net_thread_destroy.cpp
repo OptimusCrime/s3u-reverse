@@ -48,22 +48,22 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
+std::uint32_t Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
+s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
                                                                        std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct IsvSList;
 struct SkipListIterBase;
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
+s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
+void Win32_CWin32WaitableBag_Waitable_Destructor(
     s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*);  // game/framework/win32_app_destructors.cpp
-void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
+void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -87,7 +87,7 @@ const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatLogicCurrentSteps,
 };
 
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 // resize(0), then the length 0 (after every element loop).
 template <typename Vector>
@@ -118,14 +118,14 @@ void DeleteExecuteTypes(NetThread* thread) {
 
 }  // namespace
 
-using NetThreadDestroyFn = std::uint32_t(__fastcall*)(framework::CWin32Handle* handle, void* edx);
-void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
+using NetThreadDestroyFn = std::uint32_t (*)(framework::CWin32Handle* handle, void* edx);
+void CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
 
 S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Original_CNetThread_Destroy, CNetThread_Destroy);
 
 // Purpose: destroys the network thread object: frees the queued commands
 // and records, closes the event file and logs the network statistics.
-void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
+void CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
     framework::ObjectOfHandle<NetThread>(handle)->NetThread::~NetThread();
 }
 

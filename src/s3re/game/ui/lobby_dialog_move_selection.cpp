@@ -53,7 +53,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 
@@ -74,7 +74,7 @@ void ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
+void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
 using OnMoveSelectionFn = decltype(&CLobbyDialog_OnMoveSelectionButton);
 
 S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, decltype(&CLobbyDialog_OnMoveSelectionButton),
@@ -84,7 +84,7 @@ S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, decltype(&CLobbyDialog
 // selection (probably the player or group list's) was pressed: the lobby
 // manager makes the move when it is allowed, otherwise a message says it
 // can't be done.
-void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
+void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
     const std::uint32_t mask = sender == self->previous_button.Element() ? 1u
                          : sender == self->next_button.Element()   ? 2u
                          : sender == self->last_button.Element()   ? 4u

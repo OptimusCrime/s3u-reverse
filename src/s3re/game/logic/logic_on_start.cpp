@@ -98,14 +98,14 @@
 
 // The functions called here.
 namespace s3re::game {
-void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
-void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, SecurityAttributes* security, std::uint32_t manualReset, char* name);  // 0x60d040
-std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms);  // 0x60d3a0
+void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
+void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, SecurityAttributes* security, std::uint32_t manualReset, char* name);  // 0x60d040
+std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -115,21 +115,21 @@ namespace s3re::game::ui {
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
-void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
-DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
-DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
-std::uint32_t __fastcall AI_LoadGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
-std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
-void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
-std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
-void __fastcall CGameData_LoadMap(CGameData* world, void*, fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);  // map/load_map.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);  // framework/framework_small.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
+ai::ComputerPlayer* CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
+void CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
+DirkPlayer* DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
+DirkPlayer* GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
+std::uint32_t AI_LoadGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
+std::uint32_t DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
+void NoOp();  // ai/ai_constant_slots.cpp
+void CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
+std::uint16_t GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
+void CGameData_LoadMap(CGameData* world, void*, fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);  // map/load_map.cpp
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);  // framework/framework_small.cpp
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -644,7 +644,7 @@ void RevealWholeMap(CLogicThread* self) {
 
 }  // namespace
 
-void __fastcall CLogicThread_OnStart(CLogicThread* self, void* edx);
+void CLogicThread_OnStart(CLogicThread* self, void* edx);
 
 using OnStartFn = decltype(&CLogicThread_OnStart);
 S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnStart, CLogicThread_OnStart);
@@ -652,7 +652,7 @@ S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnS
 // Purpose: Starts the logic thread: builds the game's world from the
 // savegame, random map or map chosen in the menus, sets up the players and
 // computer players, starts the 64 ms tick timer and the music.
-void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
+void CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
     self->CLogicThread::OnStart();
 }
 

@@ -10,20 +10,20 @@
 
 namespace s3re::game {
 
-void __fastcall CMapFile_AddChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
-void __fastcall CMapFile_Close(s3re::game::fileformats::CMapFile* self, void* edx);
-s3re::game::fileformats::CMapFile* __fastcall CMapFile_Construct(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t rethrow);
-void __fastcall CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void* edx);
-std::uint32_t __fastcall CMapFile_GetChecksum(s3re::game::fileformats::CMapFile* self, void* edx);
-s3re::game::fileformats::ChunkHeader* __fastcall CMapFile_GetChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
-std::uint32_t __fastcall CMapFile_GetError(s3re::game::fileformats::CMapFile* self, void* edx);
-void __fastcall CMapFile_Open(s3re::game::fileformats::CMapFile* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
-std::uint32_t __fastcall CMapFile_ReadPartySetup(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer);
-std::uint32_t __fastcall CMapFile_ReleaseChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
-void __fastcall CMapFile_SetMemoryOnly(s3re::game::fileformats::CMapFile* self, void* edx);
-void __fastcall CMapFile_WriteChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk);
-void __fastcall CMapFile_WriteChunkData(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
-void __fastcall CMapFile_WriteChunkWithTail(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
+void CMapFile_AddChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
+void CMapFile_Close(s3re::game::fileformats::CMapFile* self, void* edx);
+s3re::game::fileformats::CMapFile* CMapFile_Construct(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t rethrow);
+void CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void* edx);
+std::uint32_t CMapFile_GetChecksum(s3re::game::fileformats::CMapFile* self, void* edx);
+s3re::game::fileformats::ChunkHeader* CMapFile_GetChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
+std::uint32_t CMapFile_GetError(s3re::game::fileformats::CMapFile* self, void* edx);
+void CMapFile_Open(s3re::game::fileformats::CMapFile* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
+std::uint32_t CMapFile_ReadPartySetup(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer);
+std::uint32_t CMapFile_ReleaseChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
+void CMapFile_SetMemoryOnly(s3re::game::fileformats::CMapFile* self, void* edx);
+void CMapFile_WriteChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk);
+void CMapFile_WriteChunkData(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
+void CMapFile_WriteChunkWithTail(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
 
 }  // namespace s3re::game
 

@@ -36,15 +36,15 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
+s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
-                                          s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
-::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);   // game/framework/framework_helpers.cpp
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
+                               s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);   // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-SLink* __fastcall StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
+SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
                                             const s3re::game::lobby::StatusMessage* value);                 // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
@@ -53,11 +53,11 @@ namespace s3re::game {
 using lobby::LobbySession;
 using lobby::StatusMessage;
 
-using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using Session1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
 
-void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, framework::CException* error);
-s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
-std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, s3re::game::lobby::StatusMessage* message);
+void LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, framework::CException* error);
+s3re::game::lobby::Player* LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
+std::uint32_t LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, s3re::game::lobby::StatusMessage* message);
 
 namespace {
 
@@ -71,7 +71,7 @@ S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError,decltype(&
 
 // Purpose: marks the session's connection as lost and queues a status
 // message with the error's code for the lobby screens.
-void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* /*edx*/,
+void LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* /*edx*/,
                                                                         framework::CException* error) {
     LobbySession* const session = self;
     session->connectionLost = 1;
@@ -95,7 +95,7 @@ S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyCli
 
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
-s3re::game::lobby::Player* __fastcall LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::Player* result) {
+s3re::game::lobby::Player* LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::Player* result) {
     const lobby::Player* const own = self->ownPlayer;
     if (own != 0) {
         result->Copy(own);
@@ -110,7 +110,7 @@ S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, decltype(&Lob
 
 // Purpose: takes the oldest queued status message (connection errors,
 // server notices) for the lobby screens; false when there is none.
-std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* /*edx*/,
+std::uint32_t LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* /*edx*/,
                                                                     s3re::game::lobby::StatusMessage* message) {
     LobbySession* const session = self;
     StatusMessage* const out = message;

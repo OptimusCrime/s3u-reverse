@@ -72,7 +72,7 @@
 #include <vector>
 
 namespace s3re::game {
-void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
+void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
 // Types of the declarations below.
 struct DrawDataView;
 }  // namespace s3re::game
@@ -84,10 +84,10 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-void* __fastcall CDrawer_Construct(CDrawer* self, void*, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);  // graphics/drawer_lifetime.cpp
-void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
-std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void*, DrawDataView* data, std::uint32_t fullRedraw);  // graphics/frame_drawer.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
+void* CDrawer_Construct(CDrawer* self, void*, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);  // graphics/drawer_lifetime.cpp
+void DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
+std::uint32_t CDrawer_DrawFrame(CDrawer* self, void*, DrawDataView* data, std::uint32_t fullRedraw);  // graphics/frame_drawer.cpp
 
 namespace {
 
@@ -101,8 +101,8 @@ constexpr char kTimeoutName[] = ".PAVCTimeout@Win32@@";
 
 using gfx::CDrawThread;
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
+using MemberFn = std::uint32_t (*)(void* self, void* edx);
+using WaitFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 CDrawThread* AsThread(gfx::CDrawThread* self) { return self; }
 
 void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
@@ -150,14 +150,14 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 
 }  // namespace
 
-s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
-std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
-                                           s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
-                                           std::uint32_t startWParam, std::uint32_t lobby);
-void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
-framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* edx);
-std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
-void __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* edx);
+s3re::game::gfx::CDrawThread* CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* edx);
+std::uint32_t CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
+                                s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
+                                std::uint32_t startWParam, std::uint32_t lobby);
+void CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
+framework::CGameDrawer* CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* edx);
+std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
+void CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* edx);
 
 using ConstructFn = decltype(&CDrawThread_Construct);
 using SetupFn = decltype(&CDrawThread_Setup);
@@ -174,7 +174,7 @@ S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData,decltype(&CDrawThread_FetchDrawD
           CDrawThread_FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
-s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
+s3re::game::gfx::CDrawThread* CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {
     return ::new (self) CDrawThread;
 }
 
@@ -195,9 +195,9 @@ gfx::CDrawThread::CDrawThread()
 
 // Purpose: hands the draw thread the objects it shares with the logic
 // thread (the draw-data slot and the two events) and its options.
-std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
-                                           s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
-                                           std::uint32_t startWParam, std::uint32_t lobby) {
+std::uint32_t CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
+                                s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
+                                std::uint32_t startWParam, std::uint32_t lobby) {
     self->shared_slot = static_cast<DrawDataView**>(slot);
     self->producer = producer;
     self->frame_done = frameDone;
@@ -210,7 +210,7 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/
 
 // Purpose: the draw thread's shutdown: frees its draw data, then the
 // framework part's shutdown (the drawer).
-void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
+void CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
     self->CDrawThread::OnExit();
 }
 
@@ -225,7 +225,7 @@ void gfx::CDrawThread::OnExit() {
 }
 
 // Purpose: creates the thread's drawer (the in-game CDrawer).
-framework::CGameDrawer* __fastcall CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/) {
+framework::CGameDrawer* CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/) {
     return self->CDrawThread::CreateDrawer();
 }
 
@@ -241,7 +241,7 @@ framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {
 
 // Purpose: one frame of the draw thread: takes the newest draw data and
 // draws it (or, without a drawer, only takes it).
-std::uint32_t __fastcall CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/, std::uint32_t fullRedraw) {
+std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, void* /*edx*/, std::uint32_t fullRedraw) {
     return self->CDrawThread::Draw(fullRedraw);
 }
 
@@ -266,7 +266,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
 
 // Purpose: waits (with a timeout) for the logic thread's next draw data
 // and takes it, leaving the old one in the shared slot for refilling.
-void __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* /*edx*/) {
+void CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* /*edx*/) {
     framework::CException* caught = nullptr;
     if (FetchGuarded(self, &caught)) {
         return;

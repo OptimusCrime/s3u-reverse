@@ -31,7 +31,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
 
 namespace {
@@ -69,8 +69,8 @@ Object* NewObject(std::uint32_t size, Construct construct) {
 }  // namespace
 
 // Purpose: Constructs a list view column and its header text.
-ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
-                                                 std::uint32_t type, std::uint32_t width, std::uint32_t image) {
+ListColumn* CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
+                                      std::uint32_t type, std::uint32_t width, std::uint32_t image) {
     self->index = index;
     self->type = type;
     self->width = static_cast<std::int32_t>(width);
@@ -91,8 +91,8 @@ ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::u
 }
 
 // Purpose: Constructs a list view line and the group holding its cells.
-ListLine* __fastcall CListView_CLine_CLine(ListLine* self, void*, std::uint32_t index, std::uint32_t height,
-                                           std::uint32_t hidden) {
+ListLine* CListView_CLine_CLine(ListLine* self, void*, std::uint32_t index, std::uint32_t height,
+                                std::uint32_t hidden) {
     self->index = index;
     self->height = static_cast<std::int32_t>(height);
     self->y = 0;

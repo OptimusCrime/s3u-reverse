@@ -73,7 +73,7 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
+std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 
@@ -142,7 +142,7 @@ constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
 // Purpose: An empty member function of the session, folded into NoOp
 // (0x59f200; S3RE_FOLDED, game/call.h). Does nothing.
-void __fastcall NetSession_EmptyHook(const net::NetSession* /*self*/, void* /*edx*/) {}
+void NetSession_EmptyHook(const net::NetSession* /*self*/, void* /*edx*/) {}
 S3RE_FOLDED(0x0059f200, NoOp, NetSession_EmptyHook);
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -286,8 +286,8 @@ void UpdateWhileOpen(net::NetSession* self) {
 
 }  // namespace
 
-using ReceiveSetupMessageFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx);
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, void* edx);
+using ReceiveSetupMessageFn = std::uint32_t (*)(net::NetSession* self, void* edx);
+std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self, void* edx);
 
 S3RE_HOOK(0x00470e10, CNetSession_ReceiveSetupMessage, decltype(&CNetSession_ReceiveSetupMessage),
           Original_CNetSession_ReceiveSetupMessage, CNetSession_ReceiveSetupMessage);
@@ -295,7 +295,7 @@ S3RE_HOOK(0x00470e10, CNetSession_ReceiveSetupMessage, decltype(&CNetSession_Rec
 // Purpose: In the network game lobby, takes one message of the game setup
 // phase (setup, player lists, kicks, pings, chat keys) and reports to the
 // menu whether the setup is complete, refused or the player was thrown out.
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, void*) {
+std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self, void*) {
     framework::CPlayer* sender = nullptr;
     std::uint32_t size = kBufferBytes;
     std::uint32_t result = 0;

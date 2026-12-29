@@ -47,8 +47,8 @@ std::uintptr_t CodeTarget(std::uintptr_t address) {
 
 namespace {
 
-using InitFn = void(__cdecl*)();
-using WinMainFn = int(__stdcall*)(void*, void*, char*, int);
+using InitFn = void (*)();
+using WinMainFn = int (*)(void*, void*, char*, int);
 using s3re::game::g_crtCInitializers;
 using s3re::game::g_crtFpInit;
 using s3re::game::g_crtPreTerminators;
@@ -115,7 +115,7 @@ namespace s3re::msvc6 {
 
 // _onexit 0x61e794: appends to the table doexit runs backwards; returns
 // the function, or null when the table can't grow.
-std::uintptr_t __cdecl HostOnexit(std::uintptr_t function) {
+std::uintptr_t HostOnexit(std::uintptr_t function) {
     std::lock_guard<std::mutex> lock(g_onexitLock);
     g_onexit.push_back(function);
     return function;
@@ -128,7 +128,7 @@ namespace s3re::host {
 
 // exit 0x61f097 (doexit(code, 0, 0)): the _onexit table backwards, the
 // pre-terminators and terminators, then ExitProcess.
-void __cdecl HostExit(int code) {
+void HostExit(int code) {
     {
         std::lock_guard<std::mutex> lock(g_onexitLock);
         if (g_exiting) {
@@ -143,7 +143,7 @@ void __cdecl HostExit(int code) {
         if (reinterpret_cast<InitFn>(*it) == reinterpret_cast<InitFn>(&s3re::game::Hooked_DebugLog)) {
             continue;
         }
-        reinterpret_cast<InitFn>(*it)();
+        reinterpret_cast<InitFn> (*it)();
     }
     InitTerm(g_crtPreTerminators.get(), "pre-terminators");
     InitTerm(g_crtTerminators.get(), "terminators");
@@ -158,7 +158,7 @@ using s3re::msvc6::HostOnexit;
 
 // __exit 0x61f0a8 (doexit(code, 1, 0)): no _onexit table and no
 // pre-terminators, only the terminators, then ExitProcess.
-[[noreturn]] void __cdecl HostQuickExit(int code) {
+[[noreturn]] void HostQuickExit(int code) {
     S3RE_LOG("host: _exit(%d)", code);
     InitTerm(g_crtTerminators.get(), "terminators");
     s3re::EndProgram(code);
@@ -167,7 +167,7 @@ using s3re::msvc6::HostOnexit;
 // The bare `ret` at 0x61e6e2 (no inventory row: it sits right after
 // AtexitReg_61e6d6, which registers it with atexit as the destructor of a
 // function-local static of the C runtime); exit calls it.
-void __cdecl HostEmptyDestructor() {}
+void HostEmptyDestructor() {}
 
 S3RE_HOST_CRT(0x0061e794, _onexit, HostOnexit);
 S3RE_HOST_CRT(0x0061e6e2, EmptyDestructor_61e6e2, HostEmptyDestructor);
@@ -206,7 +206,7 @@ void QuickExit(std::int32_t code) {
 
 }  // namespace s3re::msvc6::host_crt
 
-extern "C" int __cdecl HostRun() {
+extern "C" int HostRun() {
     const auto fpInit = reinterpret_cast<std::uintptr_t>(g_crtFpInit.get());
     if (fpInit != 0) {
         if (Provided(fpInit)) {

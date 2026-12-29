@@ -57,14 +57,14 @@
 namespace s3re::game {
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -88,7 +88,7 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 // password in the create-group dialog and hands them to the lobby manager;
 // without a valid current group (probably: not in a lobby room) shows a
 // message instead.
-void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
+void CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
     msvc6::String name;
     msvc6::String description;
     msvc6::String password;
@@ -165,7 +165,7 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr
     msvc6::String_Tidy(&name, nullptr, 1);
 }
 
-using CreateGroupFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
+using CreateGroupFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
 
 S3RE_HOOK(0x00442fb0, CLobbyDialog_CreateGroup, decltype(&CLobbyDialog_CreateGroup), Original_LobbyDialog_CreateGroup,
           CLobbyDialog_CreateGroup);

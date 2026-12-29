@@ -46,11 +46,11 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h; the host's C
 // runtime functions in msvc6/host_crt_*.cpp, isspace in msvc6/crt_misc.cpp).
-std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
-std::int32_t __cdecl Crt_isspace(std::int32_t c);
-std::int32_t __cdecl HostCrt_Filbuf(Msvc6File* file);
-std::int32_t __cdecl HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file);
-std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count);
+std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);
+std::int32_t Crt_isspace(std::int32_t c);
+std::int32_t HostCrt_Filbuf(Msvc6File* file);
+std::int32_t HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file);
+std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count);
 
 namespace {
 
@@ -91,11 +91,11 @@ bool IsLeadByte(std::int32_t c) {
 
 }  // namespace
 
-std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c);
-std::int32_t __cdecl Crt_InputInc(Msvc6File* stream);
-void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
-std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);
+std::int32_t Crt_InputHexToDec(std::int32_t c);
+std::int32_t Crt_InputInc(Msvc6File* stream);
+void Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
+std::int32_t Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
+std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);
 
 using HexToDecFn = decltype(&Crt_InputHexToDec);
 S3RE_HOOK(0x00629a36, Crt_InputHexToDec, HexToDecFn, Original_Crt_InputHexToDec, Crt_InputHexToDec);
@@ -120,7 +120,7 @@ const auto WhiteOut = &Crt_InputWhiteOut;
 
 // Purpose: Turns a hex digit into the character whose distance from '0' is
 // its value (scanf's %x).
-std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c) {
+std::int32_t Crt_InputHexToDec(std::int32_t c) {
     if (CharIs(c, kDigit) != 0) {
         return c;
     }
@@ -128,7 +128,7 @@ std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c) {
 }
 
 // Purpose: Reads the next character of scanf's input (getc).
-std::int32_t __cdecl Crt_InputInc(Msvc6File* stream) {
+std::int32_t Crt_InputInc(Msvc6File* stream) {
     if (--stream->cnt >= 0) {
         return static_cast<std::uint8_t>(*stream->ptr++);
     }
@@ -136,7 +136,7 @@ std::int32_t __cdecl Crt_InputInc(Msvc6File* stream) {
 }
 
 // Purpose: Puts a character scanf read too far back into its input.
-void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream) {
+void Crt_InputUnInc(std::int32_t c, Msvc6File* stream) {
     if (c != kEof) {
         CrtUngetcLocked(c, stream);
     }
@@ -144,7 +144,7 @@ void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream) {
 
 // Purpose: Skips white space in scanf's input, counting the characters
 // read; returns the first other character.
-std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream) {
+std::int32_t Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream) {
     std::int32_t c;
     do {
         ++*counter;
@@ -155,7 +155,7 @@ std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream)
 
 // Purpose: The scanf engine: reads fields from a stream by a format and
 // stores them through the argument list (sscanf; the credits text's tags).
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist) {
+std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist) {
     std::int32_t charCount = 0;  // characters read so far (%n)
     std::int32_t count = 0;      // fields stored
     std::int8_t match = 0;       // conversions and literals matched (a byte, as in the original)

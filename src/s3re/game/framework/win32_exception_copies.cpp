@@ -53,13 +53,13 @@ void CopyString(String* target, std::uint8_t allocator, const String* source) {
 
 }  // namespace
 
-using ExceptionCopyFn = void*(__fastcall*)(void* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
+using ExceptionCopyFn = void* (*)(void* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
 
-framework::CException* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
-s3re::game::framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CRunTimeError* self, void* edx, const s3re::game::framework::CRunTimeError* other,
+framework::CException* Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
+s3re::game::framework::CRunTimeError* Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CRunTimeError* self, void* edx, const s3re::game::framework::CRunTimeError* other,
                                                    std::uint32_t mostDerived);
-String* __fastcall GetMemberString1c(const framework::CHResult* self, void* edx, String* result);
-std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void* edx);
+String* GetMemberString1c(const framework::CHResult* self, void* edx, String* result);
+std::uint32_t GetMemberDword18(const framework::CHResult* self, void* edx);
 
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
@@ -80,7 +80,7 @@ using DwordGetterFn = decltype(&GetMemberDword18);
 S3RE_HOOK(0x00613900, GetMemberDword18, DwordGetterFn, Original_GetMemberDword18, GetMemberDword18);
 
 // Purpose: copies a framework exception (its message).
-framework::CException* __fastcall Win32_CException_CopyConstruct(framework::CException* self, void* edx, const framework::CException* other, std::uint32_t mostDerived) {
+framework::CException* Win32_CException_CopyConstruct(framework::CException* self, void* edx, const framework::CException* other, std::uint32_t mostDerived) {
     Win32_CException_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
     self->message.allocator = LowByte(mostDerived);
     return self;
@@ -94,7 +94,7 @@ framework::CException::CException(const CException& other)
 }
 
 // Purpose: copies a run-time error exception (its message).
-framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstruct(framework::CRunTimeError* self, void* edx, const framework::CRunTimeError* other, std::uint32_t mostDerived) {
+framework::CRunTimeError* Win32_CRunTimeError_CopyConstruct(framework::CRunTimeError* self, void* edx, const framework::CRunTimeError* other, std::uint32_t mostDerived) {
     Win32_CRunTimeError_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
     self->message.allocator = LowByte(mostDerived);
     return self;
@@ -108,14 +108,14 @@ framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
 
 // Purpose: returns a copy of an object's string member at +0x1c (a getter
 // shared by several classes).
-String* __fastcall GetMemberString1c(const framework::CHResult* self, void* /*edx*/, String* result) {
+String* GetMemberString1c(const framework::CHResult* self, void* /*edx*/, String* result) {
     CopyString(result, msvc6::AllocatorByteFrom(result), &self->location);
     return result;
 }
 
 // The same function under a lobby player's type (S3RE_FOLDED, game/call.h):
 // Purpose: returns a copy of a lobby player's second text.
-String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, String* result) {
+String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, String* result) {
     CopyString(result, msvc6::AllocatorByteFrom(result), &self->text1c);
     return result;
 }
@@ -123,14 +123,14 @@ S3RE_FOLDED(0x00613910, GetMemberString1c, LobbyPlayer_GetText1c);
 
 // Purpose: returns an object's dword member at +0x18 (a getter shared by
 // several classes).
-std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void* /*edx*/) {
+std::uint32_t GetMemberDword18(const framework::CHResult* self, void* /*edx*/) {
     return self->code;
 }
 
 // The same function for the callers that hold the exception's base class (the
 // caught object is a CHResult, or another class with its code there).
 // Purpose: returns the error code of a caught exception.
-std::uint32_t __fastcall CException_GetCode(const framework::CException* self, void*) {
+std::uint32_t CException_GetCode(const framework::CException* self, void*) {
     return static_cast<const framework::CHResult*>(self)->code;
 }
 S3RE_FOLDED(0x00613900, GetMemberDword18, CException_GetCode);

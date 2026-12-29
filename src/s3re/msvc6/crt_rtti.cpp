@@ -63,10 +63,10 @@ namespace s3re::msvc6 {
 
 using rtti::TypeDescriptor;
 
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
-                               const TypeDescriptor* targetType, std::int32_t isReference);
-const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
-BadTypeid* __fastcall BadTypeid_Construct(BadTypeid* self, void* edx, const char* what);
+void* Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
+                       const TypeDescriptor* targetType, std::int32_t isReference);
+const TypeDescriptor* Rtti_Typeid(const void* inptr);
+BadTypeid* BadTypeid_Construct(BadTypeid* self, void* edx, const char* what);
 
 using DynamicCastFn = decltype(&Rtti_DynamicCast);
 S3RE_HOOK(0x0061f9f0, Rtti_DynamicCast, DynamicCastFn, Original_Rtti_DynamicCast, Rtti_DynamicCast);
@@ -76,10 +76,10 @@ using BadTypeidFn = decltype(&BadTypeid_Construct);
 S3RE_HOOK(0x0061f9d7, BadTypeid_Construct, BadTypeidFn, Original_BadTypeid_Construct, BadTypeid_Construct);
 
 // Our replacements called here.
-int __cdecl Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp
-NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);  // msvc6/exception_classes.cpp
-BadCast* __fastcall BadCast_Construct(BadCast* self, void* edx, const char* const* what);              // msvc6/exception_classes.cpp
-void __fastcall Exception_Destroy(Exception* self, void* edx);                                          // msvc6/exception_classes.cpp
+int Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp
+NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);  // msvc6/exception_classes.cpp
+BadCast* BadCast_Construct(BadCast* self, void* edx, const char* const* what);              // msvc6/exception_classes.cpp
+void Exception_Destroy(Exception* self, void* edx);                                          // msvc6/exception_classes.cpp
 
 namespace {
 
@@ -114,12 +114,12 @@ const auto BadTypeidConstruct = &BadTypeid_Construct;
 // Purpose: dynamic_cast: the pointer to the target type's subobject of the
 // object, null (or bad_cast for a reference) if there is none.
 // (In 64 bits the callers use the compiler's own dynamic_cast and typeid: msvc6/dynamic_cast.h.)
-void* __cdecl Rtti_DynamicCast(void*, std::int32_t, const TypeDescriptor*, const TypeDescriptor*, std::int32_t) {
+void* Rtti_DynamicCast(void*, std::int32_t, const TypeDescriptor*, const TypeDescriptor*, std::int32_t) {
     msvc6::NotIn64Bit("__RTDynamicCast");
 }
 
 // Purpose: typeid of a polymorphic object: its type descriptor.
-const TypeDescriptor* __cdecl Rtti_Typeid(const void*) {
+const TypeDescriptor* Rtti_Typeid(const void*) {
     msvc6::NotIn64Bit("__RTtypeid");
 }
 
@@ -129,7 +129,7 @@ BadTypeid::BadTypeid(const char* text) : Exception(text) {
 
 // Purpose: Constructor of the error typeid of a null pointer throws
 // (bad_typeid).
-BadTypeid* __fastcall BadTypeid_Construct(BadTypeid* self, void* /*edx*/, const char* what) {
+BadTypeid* BadTypeid_Construct(BadTypeid* self, void* /*edx*/, const char* what) {
     return ::new (self) BadTypeid(what);
 }
 

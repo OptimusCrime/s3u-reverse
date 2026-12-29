@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
-void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void* edx);
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(s3re::game::framework::CCriticalSection* self, void* edx);
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(s3re::game::framework::CCriticalSection* self, void* edx);
+void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
+void Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void* edx);
+std::uint32_t Win32_CCriticalSection_Enter(s3re::game::framework::CCriticalSection* self, void* edx);
+std::uint32_t Win32_CCriticalSection_Leave(s3re::game::framework::CCriticalSection* self, void* edx);
 
 }  // namespace s3re::game
 

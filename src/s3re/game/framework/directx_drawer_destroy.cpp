@@ -46,23 +46,23 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct IsvSList;
-std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/vectors_framework.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*);  // ../watcom/vectors_framework.cpp
-std::uint32_t __fastcall SListDestructor_5b7a30(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_5b79c0(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
+std::uint32_t VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/vectors_framework.cpp
+std::uint32_t ElementVectorDestructor_5b7ac0(VectorBase* self, void*);  // ../watcom/vectors_framework.cpp
+std::uint32_t SListDestructor_5b7a30(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_5b79c0(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-s3re::game::framework::DirectDrawDevice* __fastcall ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, void*,
+s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, void*,
                                                           std::uint32_t flags);  // ../msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
-std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);  // directx_drawer_lifetime.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
+std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);  // directx_drawer_lifetime.cpp
+std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -87,7 +87,7 @@ void ShutdownIfConnected(CGameDrawer* drawer) {
 
 }  // namespace
 
-void __fastcall DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* edx);
+void DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* edx);
 using DestroyFn = decltype(&DirectX_CGameDrawer_Destroy);
 
 S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy, decltype(&DirectX_CGameDrawer_Destroy), Original_DirectX_CGameDrawer_Destroy,
@@ -96,7 +96,7 @@ S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy, decltype(&DirectX_CGameDrawer
 // Purpose: destructor of the framework drawer: shuts DirectDraw down if it
 // is still connected, unregisters the drawer and frees its surface and
 // palette lists and its device and display-mode lists.
-void __fastcall DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* /*edx*/) {
+void DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* /*edx*/) {
     self->CGameDrawer::~CGameDrawer();
 }
 

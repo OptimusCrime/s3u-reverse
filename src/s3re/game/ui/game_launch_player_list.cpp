@@ -76,16 +76,16 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 // msvc6/wstring.cpp
-void __fastcall WString_Destroy(WString* self, void* edx);
+void WString_Destroy(WString* self, void* edx);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
+std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -93,10 +93,10 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/wide_strings.cpp
-msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
+msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_group.cpp
@@ -104,7 +104,7 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 // net/net_player_setup.cpp
 // net/net_player_setup_chat.cpp
 // ui/ui_dialog_fonts.cpp
-std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t);
+std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_lines.cpp
@@ -470,7 +470,7 @@ void UpdatePlayerList(CGameLaunchDialog* self) {
 
 }  // namespace
 
-void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
+void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
 using UpdatePlayerListFn = decltype(&CGameLaunchDialog_UpdatePlayerList);
 
 S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, decltype(&CGameLaunchDialog_UpdatePlayerList),
@@ -479,7 +479,7 @@ S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, decltype(&CGameLaunchD
 // Purpose: Refreshes the game launch screen's player list: one row per
 // player slot (grouped by team) with name or slot state, race, colour,
 // connection quality, chat line and the host's buttons.
-void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
+void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
     watcom::WCValSortedVector<int> unused;
     UpdatePlayerList(self);
 }

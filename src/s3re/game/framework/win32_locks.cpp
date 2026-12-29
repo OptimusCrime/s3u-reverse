@@ -23,10 +23,10 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
-s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
-void __fastcall Win32_CLock_Destroy(framework::CLock* self, void* edx);
+std::uint32_t Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* edx);
+std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
+s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
+void Win32_CLock_Destroy(framework::CLock* self, void* edx);
 using SectionFn = decltype(&Win32_CCriticalSection_Enter);
 using LockConstructFn = decltype(&Win32_CLock_Construct);
 
@@ -39,24 +39,24 @@ S3RE_HOOK(0x0060da20, Win32_CLock_Destroy,decltype(&Win32_CLock_Destroy), Origin
 
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* /*edx*/) {
+std::uint32_t Win32_CCriticalSection_Enter(framework::CCriticalSection* self, void* /*edx*/) {
     return EnterLock(self);
 }
 
 // Purpose: leaves a critical section.
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* /*edx*/) {
+std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* /*edx*/) {
     return LeaveLock(self);
 }
 
 // Purpose: a scoped lock: remembers the section and enters it.
-s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
+s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, void* /*edx*/, framework::CCriticalSection* section) {
     self->section = section;
     section->Enter();
     return self;
 }
 
 // Purpose: the scoped lock's end: leaves its section.
-void __fastcall Win32_CLock_Destroy(framework::CLock* self, void* /*edx*/) {
+void Win32_CLock_Destroy(framework::CLock* self, void* /*edx*/) {
     self->section->Leave();
 }
 

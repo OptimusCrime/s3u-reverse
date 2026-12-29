@@ -80,18 +80,18 @@ using namespace ai;
 using msvc6::GameLockit;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-void __fastcall AI_FieldMap_Init(ai::SiteTree* self, void*);  // ai/ai_field_map.cpp
-std::uint32_t __fastcall AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
-ai::SiteTreeInsertResult* __fastcall AI_FieldMap_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_field_map.cpp
-ai::SiteTreeNode** __fastcall AI_FieldMap_erase_range(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_field_map.cpp
-std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
-s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
+void AI_FieldMap_Init(ai::SiteTree* self, void*);  // ai/ai_field_map.cpp
+std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
+ai::SiteTreeInsertResult* AI_FieldMap_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_field_map.cpp
+ai::SiteTreeNode** AI_FieldMap_erase_range(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_field_map.cpp
+std::uint32_t AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
+ai::SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree*, void*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -117,8 +117,8 @@ std::uint32_t CountResourceInOwnersLand(std::int32_t cellX, std::int32_t cellY, 
 }
 
 void TileCentre(std::int32_t cellX, std::int32_t cellY, std::uint16_t* x, std::uint16_t* y) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::int32_t, std::int32_t, std::uint16_t*,
-                                          std::uint16_t*);
+    using Fn = std::uint32_t (*)(std::uint32_t self, void* edx, std::int32_t, std::int32_t, std::uint16_t*,
+                                 std::uint16_t*);
     ai::CellCentre(g_aiLandEvaluation, cellX, cellY, x, y);
 }
 
@@ -183,8 +183,8 @@ FieldScore RiceFarmScore(const FieldCell& cell) {
     std::uint32_t y = static_cast<std::uint32_t>(cell.y);
     std::uint32_t player = cell.owner;
     std::uint32_t goods = Value(Good::Rice);
-    using Fn = std::uint32_t(__fastcall*)(const std::uint32_t*, const std::uint32_t*, const std::uint32_t*,
-                                          const std::uint32_t*);
+    using Fn = std::uint32_t (*)(const std::uint32_t*, const std::uint32_t*, const std::uint32_t*,
+                                 const std::uint32_t*);
     const std::uint32_t rice = AI_CountPlayersResourcesAround(ai::LowWord(x), ai::LowWord(y), ai::LowWord(player), ai::LowWord(goods));
     return {(rice & 0xffff) != 0, static_cast<std::uint8_t>(rice)};
 }
@@ -273,7 +273,7 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
     tree.Init();
     const std::uint32_t area = AI_BuildingRecordArea(building);
     const auto stockGoods = static_cast<std::uint8_t>(Value(goods));
-    using StockFn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint32_t*);
+    using StockFn = std::uint32_t (*)(const std::uint8_t*, const std::uint32_t*);
     const bool plenty = AI_AreaGoodsAmount(&stockGoods, ai::LowWord(area)) > kPlentyOfGoods;
     bool firstFound = false;
     WalkRings(building->x >> kCellShift, building->y >> kCellShift, kCutterRings,
@@ -316,20 +316,20 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
 
 }  // namespace
 
-using WorkAreaFinderFn = std::uint32_t(__fastcall*)(const layout::Building* building, std::uint16_t* x,
-                                                    std::uint16_t* y);
+using WorkAreaFinderFn = std::uint32_t (*)(const layout::Building* building, std::uint16_t* x,
+                                           std::uint16_t* y);
 
-std::uint32_t __fastcall AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-std::uint32_t __fastcall AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                 std::uint16_t* y);
-std::uint32_t __fastcall AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                 std::uint16_t* y);
-std::uint32_t __fastcall AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                   std::uint16_t* y);
-std::uint32_t __fastcall AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                    std::uint16_t* y);
-std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                std::uint16_t* y);
+std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x,
+                                      std::uint16_t* y);
+std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x,
+                                      std::uint16_t* y);
+std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x,
+                                        std::uint16_t* y);
+std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x,
+                                         std::uint16_t* y);
+std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x,
+                                     std::uint16_t* y);
 
 S3RE_HOOK(0x0059ac50, AI_FindFarmWorkArea, decltype(&AI_FindFarmWorkArea), Original_AI_FindFarmWorkArea, AI_FindFarmWorkArea);
 S3RE_HOOK(0x0059b0a0, AI_FindRiceFarmWorkArea, decltype(&AI_FindRiceFarmWorkArea), Original_AI_FindRiceFarmWorkArea,
@@ -346,39 +346,39 @@ S3RE_HOOK(0x0059b780, AI_FindFisheryWorkArea, decltype(&AI_FindFisheryWorkArea),
 // Purpose: Picks the work area (where the farmer sows) of a computer
 // player's new farm: the nearby cell with the most free grain land, not
 // overlapping another farm's.
-std::uint32_t __fastcall AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
+std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &FarmScore, BuildingType::Farm);
 }
 
 // Purpose: The same for a rice farm (the most rice land around the cell).
-std::uint32_t __fastcall AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                 std::uint16_t* y) {
+std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x,
+                                      std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &RiceFarmScore, BuildingType::RiceFarm);
 }
 
 // Purpose: The same for a vineyard (the most wine land).
-std::uint32_t __fastcall AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                 std::uint16_t* y) {
+std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x,
+                                      std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &VineyardScore, BuildingType::Vineyard);
 }
 
 // Purpose: Picks a computer player's woodcutter's work area: a nearby cell
 // with trees on the player's land.
-std::uint32_t __fastcall AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                   std::uint16_t* y) {
+std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x,
+                                        std::uint16_t* y) {
     return FindCutterWorkArea(building, x, y, Good::Log);
 }
 
 // Purpose: The same for a stonecutter (a nearby cell with stones).
-std::uint32_t __fastcall AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                    std::uint16_t* y) {
+std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x,
+                                         std::uint16_t* y) {
     return FindCutterWorkArea(building, x, y, Good::Stone);
 }
 
 // Purpose: Picks a computer player's fishery's work area: the nearest cell
 // of the player's with fish around.
-std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                std::uint16_t* y) {
+std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x,
+                                     std::uint16_t* y) {
     const std::uint16_t owner = building->owner;
     // An unused AI::SiteTree, constructed inline (0x59b7c9..0x59b856).
     SiteTree tree{};

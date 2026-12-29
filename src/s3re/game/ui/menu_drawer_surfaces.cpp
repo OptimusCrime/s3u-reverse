@@ -83,31 +83,31 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/directx_surface.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
+std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
-void __fastcall DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self, void*);
-void __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);
-s3re::game::framework::CPrimarySurface* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, void*, std::uint32_t mostDerived);
+void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self, void*);
+void DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);
+s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
-std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);
+std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 // graphics/directx_surface.cpp
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void*);
-void __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void*, std::uint32_t language);
+std::uint32_t CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void*);
+void CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void*, std::uint32_t language);
 // graphics/gfx_loader.cpp
-void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* format, const msvc6::String* basePath,
-                                   std::uint32_t detachMode, std::uint32_t groupSet);
+void CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* format, const msvc6::String* basePath,
+                        std::uint32_t detachMode, std::uint32_t groupSet);
 // graphics/graphics_helpers.cpp
 // net/net_help_types.cpp
 // sound/sound_data.cpp
@@ -314,7 +314,7 @@ void WaitForMouseType() {
 // Purpose: creates the menus' drawing surfaces (the screen, the back buffer
 // the menus are drawn into, the software mouse cursor), opens the graphics
 // and sound data and shows the wait cursor.
-std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t flag) {
+std::uint32_t MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t flag) {
     return self->CDrawer::CreateSurfaces(flag);
 }
 

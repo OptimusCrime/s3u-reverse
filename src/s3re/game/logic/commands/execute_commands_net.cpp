@@ -53,12 +53,12 @@ struct WString;
 
 namespace s3re::game {
 // Our replacements called here.
-void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+ai::ComputerPlayer* CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -125,7 +125,7 @@ Building& BuildingAt(CGameData* world, std::uint32_t n) {
 
 // The text `id` of the graphics data.
 const char* GfxText(std::uint32_t id) {
-    using Fn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
+    using Fn = const char* (*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
     return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
 }
 
@@ -141,7 +141,7 @@ void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     String text;
-    using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
+    using FromCharsFn = String* (*)(String*, void*, const char*, std::uint32_t);
     text.FromChars(buffer, kWholeString);
     const std::uint32_t colour = ColourOf(colourPlayer);
     WString wide;
@@ -161,7 +161,7 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
     void* setup = g_gameSettings->PlayerSetup(player);
     String name;
-    using NameFn = String*(__fastcall*)(void*, void*, String*);
+    using NameFn = String* (*)(void*, void*, String*);
     String* got = static_cast<lobby::Group*>(setup)->GetText(&name);
     const char* nameText = got->CStr();
     char buffer[2048];

@@ -70,7 +70,7 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
+s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -79,18 +79,18 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
+std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
+s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
-                                              const msvc6::String* name, const msvc6::String* password,
-                                              std::uint32_t isPrivate);  // game/net/net_session_open.cpp
-msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(
+std::uint32_t CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
+                                   const msvc6::String* name, const msvc6::String* password,
+                                   std::uint32_t isPrivate);  // game/net/net_session_open.cpp
+msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(
     msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                                const char* where);  // game/graphics/directx_surface.cpp
+std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
+                                      const char* where);  // game/graphics/directx_surface.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -121,8 +121,8 @@ constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@Direc
 using framework::SessionDescription;
 using RunningSession = framework::CRunningSession;
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 bool Superseded(const menus::CNetThread* thread) {
     return (thread->shared
                 ->IsRequestSuperseded() &
@@ -307,10 +307,10 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
 
 }  // namespace
 
-using OpenSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, RunningSession session,
-                                                 std::uint32_t playerName, const String* password,
-                                                 std::uint32_t lobby);
-void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, RunningSession session,
+using OpenSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, RunningSession session,
+                                        std::uint32_t playerName, const String* password,
+                                        std::uint32_t lobby);
+void MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, RunningSession session,
                                                     const msvc6::String* playerName, const String* password,
                                                     std::uint32_t lobby);
 
@@ -377,7 +377,7 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
 // Purpose: In the network game menu, joins the chosen multiplayer session
 // (checking it first when it comes from the lobby), adds the local player
 // and tells the dialogs and the lobby the outcome.
-void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, RunningSession session,
+void MenuCNetThread_OpenSession(menus::CNetThread* self, void*, RunningSession session,
                                                     const msvc6::String* playerName, const String* password,
                                                     std::uint32_t lobby) {
     JoinSession(self, &session, playerName, password, lobby);

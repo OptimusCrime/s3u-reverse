@@ -48,7 +48,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -102,7 +102,7 @@ const char* Text(CLobbyDialog* self, std::uint32_t id) {
 // Purpose: Joins the lobby group at `index` of the dialog's group list:
 // a full group (probably) only shows a message; a password-protected group
 // asks for the password first.
-std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t /*unused*/,
+std::uint32_t CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t /*unused*/,
                                                  std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     msvc6::String password;

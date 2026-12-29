@@ -63,10 +63,10 @@ using namespace ai;
 using msvc6::GameLockit;
 
 // Our replacements called here.
-void __fastcall AI_FieldMap_iterator_Inc(ai::SiteTreeNode** self, void*);  // below
-void __fastcall AI_FieldMap_iterator_Dec(ai::SiteTreeNode** self, void*);  // below
-ai::SiteTreeInsertResult* __fastcall AI_Pair5_Construct(ai::SiteTreeInsertResult* self, void*, ai::SiteTreeNode* const* where, const std::uint8_t* inserted);  // ai/ai_agents.cpp
-void __fastcall AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
+void AI_FieldMap_iterator_Inc(ai::SiteTreeNode** self, void*);  // below
+void AI_FieldMap_iterator_Dec(ai::SiteTreeNode** self, void*);  // below
+ai::SiteTreeInsertResult* AI_Pair5_Construct(ai::SiteTreeInsertResult* self, void*, ai::SiteTreeNode* const* where, const std::uint8_t* inserted);  // ai/ai_agents.cpp
+void AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -204,22 +204,22 @@ void FixAfterErase(SiteTree* map, SiteTreeNode* x) {
 
 }  // namespace
 
-using FieldMapVoidFn = void(__fastcall*)(SiteTree* self, void* edx);
-using FieldMapIteratorFn = void(__fastcall*)(SiteTreeNode** self, void* edx);
+using FieldMapVoidFn = void (*)(SiteTree* self, void* edx);
+using FieldMapIteratorFn = void (*)(SiteTreeNode** self, void* edx);
 
-void __fastcall AI_FieldMap_Init(SiteTree* self, void* edx);
-SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                    const SiteValue* value);
-SiteTreeNode** __fastcall AI_FieldMap_erase_range(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* first,
-                                                  SiteTreeNode* last);
-SiteTreeNode** __fastcall AI_FieldMap_erase(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* where);
-void __fastcall AI_FieldMap_EraseSubtree(SiteTree* self, void* edx, SiteTreeNode* node);
-SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* x,
-                                                  SiteTreeNode* y, const SiteValue* value);
-SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* self, void* edx, SiteTreeNode* parent, std::uint32_t color);
-void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* edx);
-void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* edx);
-void __fastcall AI_FieldMap_Destruct(SiteTree* self, void* edx);
+void AI_FieldMap_Init(SiteTree* self, void* edx);
+SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, void* edx, SiteTreeInsertResult* out,
+                                         const SiteValue* value);
+SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* first,
+                                       SiteTreeNode* last);
+SiteTreeNode** AI_FieldMap_erase(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* where);
+void AI_FieldMap_EraseSubtree(SiteTree* self, void* edx, SiteTreeNode* node);
+SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* x,
+                                       SiteTreeNode* y, const SiteValue* value);
+SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree* self, void* edx, SiteTreeNode* parent, std::uint32_t color);
+void AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* edx);
+void AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* edx);
+void AI_FieldMap_Destruct(SiteTree* self, void* edx);
 
 S3RE_HOOK(0x0059cb70, AI_FieldMap_Init, decltype(&AI_FieldMap_Init), Original_AI_FieldMap_Init, AI_FieldMap_Init);
 using FieldMapInsertFn = decltype(&AI_FieldMap_insert);
@@ -245,7 +245,7 @@ S3RE_HOOK(0x0059b030, AI_FieldMap_Destruct, decltype(&AI_FieldMap_Destruct), Ori
 
 // Purpose: Gives a work-area finder's field map its head node (and makes
 // the shared nil node on first use).
-void __fastcall AI_FieldMap_Init(SiteTree* self, void* /*edx*/) {
+void AI_FieldMap_Init(SiteTree* self, void* /*edx*/) {
     GameLockit lock;
     if (Nil() == nullptr) {
         SiteTreeNode* nil = NewNode();
@@ -267,8 +267,8 @@ void __fastcall AI_FieldMap_Init(SiteTree* self, void* /*edx*/) {
 
 // Purpose: Adds a scored cell to a work-area finder's map (best score
 // first; std::_Tree::insert).
-SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*/, SiteTreeInsertResult* out,
-                                                    const SiteValue* value) {
+SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, void* /*edx*/, SiteTreeInsertResult* out,
+                                         const SiteValue* value) {
     SiteTreeNode* y = self->head;
     SiteTreeNode* x = Root(self);
     bool goLeft = true;
@@ -317,8 +317,8 @@ SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*
 
 // Purpose: Erases a finder map's entries from first up to last (all at once
 // when the range is the whole map).
-SiteTreeNode** __fastcall AI_FieldMap_erase_range(SiteTree* self, void* /*edx*/, SiteTreeNode** out,
-                                                  SiteTreeNode* first, SiteTreeNode* last) {
+SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, void* /*edx*/, SiteTreeNode** out,
+                                       SiteTreeNode* first, SiteTreeNode* last) {
     if (self->size == 0 || first != Leftmost(self) || last != self->head) {
         while (first != last) {
             SiteTreeNode* where = first;
@@ -352,7 +352,7 @@ SiteTreeNode** __fastcall AI_FieldMap_erase_range(SiteTree* self, void* /*edx*/,
 
 // Purpose: Takes one entry out of a finder map (erase(first, last) erases
 // one by one); returns the next one.
-SiteTreeNode** __fastcall AI_FieldMap_erase(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* where) {
+SiteTreeNode** AI_FieldMap_erase(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* where) {
     SiteTreeNode* const z = where;
     Increment(&where);
     GameLockit lock;
@@ -416,7 +416,7 @@ SiteTreeNode** __fastcall AI_FieldMap_erase(SiteTree* self, void* /*edx*/, SiteT
 
 // Purpose: Frees a subtree of a finder map without rebalancing (the
 // whole-map erase).
-void __fastcall AI_FieldMap_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTreeNode* node) {
+void AI_FieldMap_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTreeNode* node) {
     GameLockit lock;
     while (node != Nil()) {
         AI_FieldMap_EraseSubtree(self, nullptr, node->right);
@@ -428,8 +428,8 @@ void __fastcall AI_FieldMap_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTree
 
 // Purpose: Links a new finder map node with the value below y (insert has
 // found the place) and rebalances the map.
-SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* x,
-                                                  SiteTreeNode* y, const SiteValue* value) {
+SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* x,
+                                       SiteTreeNode* y, const SiteValue* value) {
     GameLockit lock;
     SiteTreeNode* const z = NewNode();
     z->parent = y;
@@ -496,7 +496,7 @@ SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* /*edx*/,
 
 // Purpose: The library's _Buynode: a new tree node with its parent and
 // colour set (the rest is left as the heap gives it).
-SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* /*self*/, void* /*edx*/, SiteTreeNode* parent, std::uint32_t color) {
+SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree* /*self*/, void* /*edx*/, SiteTreeNode* parent, std::uint32_t color) {
     SiteTreeNode* const node = NewNode();
     node->parent = parent;
     node->color = color;
@@ -505,7 +505,7 @@ SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* /*self*/, void* /*edx
 
 // Purpose: Steps a finder map iterator back (from the head: to the last
 // entry).
-void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* /*edx*/) {
+void AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* /*edx*/) {
     GameLockit lock;
     SiteTreeNode* node = *self;
     if (node->color == kTreeRed && node->parent->parent == node) {
@@ -523,7 +523,7 @@ void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* /*edx*/) {
 }
 
 // Purpose: Steps a finder map iterator on to the next entry.
-void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
+void AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
     GameLockit lock;
     SiteTreeNode* node = *self;
     if (node->right != Nil()) {
@@ -542,7 +542,7 @@ void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
 
 // Purpose: Destroys a finder map: frees its nodes and head, and the shared
 // nil node with the last map.
-void __fastcall AI_FieldMap_Destruct(SiteTree* self, void* /*edx*/) {
+void AI_FieldMap_Destruct(SiteTree* self, void* /*edx*/) {
     SiteTreeNode* result;
     AI_FieldMap_erase_range(self, nullptr, &result, Leftmost(self), self->head);
     msvc6::GameOperatorDelete(self->head);

@@ -31,7 +31,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 
@@ -66,7 +66,7 @@ S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const Pi
 
 // Purpose: Builds an animated button (GFX sequences for its states),
 // showing the first sequence's last frame.
-s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const PixelRect* rect,
+s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const PixelRect* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
     return CAnimatedButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, a, b, c, d, mostDerived);

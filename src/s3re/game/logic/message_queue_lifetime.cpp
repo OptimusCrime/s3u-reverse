@@ -39,11 +39,11 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
-s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
-void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
+s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
+void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
+void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -65,7 +65,7 @@ void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
 // throws (the unwind state of the original's new expression). The object
 // is what the constructor returns (EAX).
 template <typename Object, typename Result>
-Object* NewObject(std::uint32_t bytes, Result* (__fastcall* constructor)(Object* self, void* edx)) {
+Object* NewObject(std::uint32_t bytes, Result* (* constructor)(Object* self, void* edx)) {
     void* volatile block = msvc6::GameOperatorNew(bytes);
     if (block == nullptr) {
         return nullptr;
@@ -85,7 +85,7 @@ Object* NewObject(std::uint32_t bytes, Result* (__fastcall* constructor)(Object*
 
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
-MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::uint32_t capacity) {
+MessageQueue* CEventQueue_Construct(MessageQueue* self, void*, std::uint32_t capacity) {
     return ::new (self) MessageQueue(capacity);
 }
 
@@ -114,7 +114,7 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
 
 // Purpose: Destroys a message queue: logs its peak fill, frees the lock,
 // the event and the ring.
-void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
+void CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
     framework::ObjectOfHandle<MessageQueue>(part)->MessageQueue::~MessageQueue();
 }
 
@@ -133,7 +133,7 @@ MessageQueue::~MessageQueue() noexcept(false) {
     msvc6::GameOperatorDelete(buffer);
 }
 
-using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);
+using DestroyFn = std::uint32_t (*)(std::uintptr_t part, void* edx);
 
 using ConstructFn = decltype(&CEventQueue_Construct);
 S3RE_HOOK(0x00430780, CEventQueue_Construct, ConstructFn, Original_CEventQueue_Construct, CEventQueue_Construct);

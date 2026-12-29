@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::CUpDown* __fastcall CUpDown_Construct(s3re::game::CUpDown* self, void* edx, const s3re::PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
-void __fastcall CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void* edx);
-std::int32_t __fastcall CUpDown_GetValue(s3re::game::CUpDown* self, void* edx);
-void __fastcall CUpDown_OnButtonClicked(s3re::game::CUpDown* self, void* edx, s3re::game::ui::CScreenElement* button);
-std::uint32_t __fastcall CUpDown_OnResized(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void* edx, const s3re::PixelRect* rect, const std::int32_t* delta);
-void __fastcall CUpDown_SetRange(s3re::game::CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
-void __fastcall CUpDown_SetValue(s3re::game::CUpDown* self, void* edx, std::int32_t value);
-void __fastcall CUpDown_UpdateText(s3re::game::CUpDown* self, void* edx);
+s3re::game::CUpDown* CUpDown_Construct(s3re::game::CUpDown* self, void* edx, const s3re::PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
+void CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void* edx);
+std::int32_t CUpDown_GetValue(s3re::game::CUpDown* self, void* edx);
+void CUpDown_OnButtonClicked(s3re::game::CUpDown* self, void* edx, s3re::game::ui::CScreenElement* button);
+std::uint32_t CUpDown_OnResized(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void* edx, const s3re::PixelRect* rect, const std::int32_t* delta);
+void CUpDown_SetRange(s3re::game::CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
+void CUpDown_SetValue(s3re::game::CUpDown* self, void* edx, std::int32_t value);
+void CUpDown_UpdateText(s3re::game::CUpDown* self, void* edx);
 
 }  // namespace s3re::game
 

@@ -208,7 +208,7 @@ std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::in
 // Purpose: Decides a game on a map with victory conditions (destroy players or buildings, hold places,
 // protect players for a time, collect goods): won, lost or not yet; without conditions the game is won when
 // only the local player's team has military buildings left, and lost when the local player has none.
-std::int32_t __fastcall CLogicThread_CheckVictoryConditions(CLogicThread* self, void*) {
+std::int32_t CLogicThread_CheckVictoryConditions(CLogicThread* self, void*) {
     MilitaryCounts military;
     std::int32_t result = kWon;
     bool anyCondition = false;

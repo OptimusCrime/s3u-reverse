@@ -15,7 +15,7 @@ namespace s3re::game {
 // Purpose: Whether the computer player's current economy area already has
 // its basic buildings (woodcutter, sawmill, small tower and the race's
 // basics).
-std::uint32_t __cdecl AI_HasBasicEconomy() {
+std::uint32_t AI_HasBasicEconomy() {
     return g_aiPlayerData.get()->value.basic_economy;
 }
 

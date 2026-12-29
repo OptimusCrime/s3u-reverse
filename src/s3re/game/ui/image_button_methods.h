@@ -10,12 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void* edx, const s3re::PixelRect* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
-std::uint32_t __fastcall CImageButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-std::uint32_t __fastcall CImageButton_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CImageButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void* edx, s3re::game::ui::Message message);
-void __fastcall CImageButton_SetGfxFile(s3re::game::ui::CImageButton* self, void* edx, std::uint32_t file);
-std::uint32_t __fastcall CImageButton_SetImages(s3re::game::ui::CImageButton* self, void* edx, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
+s3re::game::ui::CImageButton* CImageButton_Construct(s3re::game::ui::CImageButton* self, void* edx, const s3re::PixelRect* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
+std::uint32_t CImageButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
+std::uint32_t CImageButton_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CImageButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, void* edx, s3re::game::ui::Message message);
+void CImageButton_SetGfxFile(s3re::game::ui::CImageButton* self, void* edx, std::uint32_t file);
+std::uint32_t CImageButton_SetImages(s3re::game::ui::CImageButton* self, void* edx, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
 
 }  // namespace s3re::game
 

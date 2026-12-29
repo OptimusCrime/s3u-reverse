@@ -87,41 +87,41 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 // Our replacements called here.
 // framework/wait_times.cpp
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
-std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void*);  // framework/win32_exception_copies.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);
+std::uint32_t GetMemberDword18(const framework::CHResult* self, void*);  // framework/win32_exception_copies.cpp
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void*, std::uint32_t a0, std::uint32_t a1,
-                                                                std::uint32_t a2, watcom::VectorBase* files, watcom::VectorBase* versions,
-                                                                watcom::VectorBase* ids, std::uint32_t* dword);
+std::uint32_t LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void*, std::uint32_t a0, std::uint32_t a1,
+                                                     std::uint32_t a2, watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                     watcom::VectorBase* ids, std::uint32_t* dword);
 // net/lobby_logon_to_server.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(lobby::LobbyClient* self, void*, const msvc6::String* server,
-                                                                std::uint32_t newPlayer, std::uint32_t remember);
+std::uint32_t LobbyClient_CLobbyClient_LogonToServer(lobby::LobbyClient* self, void*, const msvc6::String* server,
+                                                     std::uint32_t newPlayer, std::uint32_t remember);
 // net/lobby_server_names.cpp
-watcom::VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void*, watcom::VectorBase* result,
-                                                               std::uint32_t);
+watcom::VectorBase* LobbyClient_GetLobbyServerNames(void* selfPtr, void*, watcom::VectorBase* result,
+                                                    std::uint32_t);
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*, std::uint32_t n);  // lobby_record_vectors.cpp
-void* __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, const s3re::watcom::VectorBase* from);
-std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);  // vector_copies.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
-std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*);
+std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self, void*, std::uint32_t n);  // lobby_record_vectors.cpp
+void* LobbyStringVector_Assign_44cf10(VectorBase* self, void*, const s3re::watcom::VectorBase* from);
+std::uint32_t DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);  // vector_copies.cpp
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);  // string_vector.cpp
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_44cf50(VectorBase* self, void*);
 // vectors_*.cpp
-VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*);
+VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+VectorBase* VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+std::uint32_t VectorDestructor_44caa0(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
 // ui/lobby_dialog_members.cpp
-void __fastcall Lobby_ClearSerial(CLogonStatusDialog*, void*);
+void Lobby_ClearSerial(CLogonStatusDialog*, void*);
 
 namespace {
 
@@ -491,7 +491,7 @@ std::uint32_t DestroyLocals(Locals* locals) {
 // when the lobby has one), fetches the server list, connects to the first
 // server, and shows a message and closes the dialog on errors or when it
 // takes too long.
-std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::uintptr_t /*unused*/) {
+std::uint32_t CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::uintptr_t /*unused*/) {
     Locals locals;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(&locals.servers, poll::kVectorCapacity, poll::kVectorGrow);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&locals.files, poll::kVectorCapacity, poll::kVectorGrow);
@@ -511,7 +511,7 @@ std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, voi
     return eax;
 }
 
-using OnPollFn = std::uint32_t(__fastcall*)(CLogonStatusDialog* self, void* edx, std::uint32_t unused);
+using OnPollFn = std::uint32_t (*)(CLogonStatusDialog* self, void* edx, std::uint32_t unused);
 
 S3RE_HOOK(0x0043adb0, CLogonStatusDialog_OnPoll, decltype(&CLogonStatusDialog_OnPoll), Original_CLogonStatusDialog_OnPoll,
           CLogonStatusDialog_OnPoll);

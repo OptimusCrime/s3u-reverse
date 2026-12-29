@@ -38,62 +38,62 @@ using game::net::CRequestType;
 
 // Purpose: Destructors of the network thread's vectors of ids and request
 // types: free the element block.
-std::uint32_t __fastcall VectorDestructor_4721c0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4721c0(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CExecuteType>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_472240(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_472240(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrOrderedVector<CRequestType>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_4722e0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4722e0(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CAnnounceType>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_472360(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_472360(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrOrderedVector<CAcknowledgeType>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_472440(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_472440(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<UnsignedLong>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_472660(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_472660(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<void*>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_472bb0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_472bb0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<void*>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_472c10(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_472c10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<void*>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_472e00(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_472e00(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<void*>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_473000(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_473000(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<UnsignedLong>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_473060(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_473060(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<UnsignedLong>>(self);
 }
 // The network's request-table pairs <key, WCPtrSortedVector<CExecuteType>>:
 // the pair's destructor destroys the vector at +4.
-std::uint32_t __fastcall VectorDestructor_473290(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+std::uint32_t VectorDestructor_473290(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CExecuteType>>(&self->value);
 }
 
 // Purpose: Constructors of the network thread's vectors, with room for
 // `capacity` elements and a growth step (all but 0x4728a0: of an abstract
 // base, whose vtable they leave).
-VectorBase* __fastcall VectorConstructor_472700(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_472700(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<UnsignedLong>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_ulong);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_4727a0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_4727a0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<void*>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_voidp);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_4728a0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_4728a0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     return ConstructVectorOf<WCPtrSortedVector<CExecuteType>>(self, capacity, grow);
 }
-VectorBase* __fastcall VectorConstructor_472920(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_472920(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<UnsignedLong>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_ulong);
     return self;

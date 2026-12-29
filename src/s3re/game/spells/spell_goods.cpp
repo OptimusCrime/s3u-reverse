@@ -65,7 +65,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -78,13 +78,13 @@ namespace s3re::game {
 // map/map.cpp
 // map/map.cpp
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file,
-                                            std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file,
+                                 std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -96,7 +96,7 @@ using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
 
-using SrandFn = void(__cdecl*)(unsigned);
+using SrandFn = void (*)(unsigned);
 
 constexpr U kEffectKindSettler = 9;
 constexpr U kEffectKindChange = 12;
@@ -192,12 +192,12 @@ void SubtractFromOwner(CGameData* world, U pile, U good) {
 
 }  // namespace
 
-using Spell3Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y);
-using Spell4Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y, U a4);
+using Spell3Fn = U (*)(CGameData* world, void* edx, U player, U x, U y);
+using Spell4Fn = U (*)(CGameData* world, void* edx, U player, U x, U y, U a4);
 
 // Purpose: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a
 // more valuable kind (e.g. Roman iron into gold).
-void __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x, U y) {
+void CGameData_SpellConvertGoods(CGameData* world, void*, U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
                                      Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
     const std::int32_t race = Value(world->players[player].race);
@@ -258,7 +258,7 @@ void __fastcall CGameData_SpellConvertGoods(CGameData* world, void*, U player, U
 }
 
 // Purpose: Spells 21, 22, 23 and 26 (one per race): the gods drop four random heaps of goods at a spot.
-void __fastcall CGameData_SpellGodlyGoods(CGameData* world, void*, U player, U x, U y) {
+void CGameData_SpellGodlyGoods(CGameData* world, void*, U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
                                      Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
     const std::int32_t race = Value(world->players[player].race);
@@ -329,7 +329,7 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
 }  // namespace
 
 // Purpose: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
-void __fastcall CGameData_SpellGoodsBan(CGameData* world, void*, U player, U x, U y, U settler) {
+void CGameData_SpellGoodsBan(CGameData* world, void*, U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsBan);
     GameDebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
     if (!HasMana(world, player, kSpell)) {
@@ -365,7 +365,7 @@ void __fastcall CGameData_SpellGoodsBan(CGameData* world, void*, U player, U x, 
 }
 
 // Purpose: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
-void __fastcall CGameData_SpellGoodsSummon(CGameData* world, void*, U player, U x, U y, U settler) {
+void CGameData_SpellGoodsSummon(CGameData* world, void*, U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsSummon);
     if (!HasMana(world, player, kSpell)) {
         return;

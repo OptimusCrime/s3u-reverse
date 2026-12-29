@@ -10,15 +10,15 @@
 
 namespace s3re::game {
 
-s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void* edx, s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
-void __fastcall MenuCNetThread_CreateSession(s3re::game::menus::CNetThread* self, void* edx, const s3re::msvc6::String* playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
-void __fastcall MenuCNetThread_EnterSession(s3re::game::menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_LeaveSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t setRequest);
-void __fastcall MenuCNetThread_PollSession(s3re::game::menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_RefreshConnectionShortcuts(s3re::game::menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_RefreshSessionLists(s3re::game::menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_ResetSessions(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state);
-void __fastcall MenuCNetThread_SendTypedKeys(s3re::game::menus::CNetThread* self, void* edx);
+s3re::game::menus::CNetThread* MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void* edx, s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
+void MenuCNetThread_CreateSession(s3re::game::menus::CNetThread* self, void* edx, const s3re::msvc6::String* playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
+void MenuCNetThread_EnterSession(s3re::game::menus::CNetThread* self, void* edx);
+void MenuCNetThread_LeaveSession(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state, std::uint32_t setRequest);
+void MenuCNetThread_PollSession(s3re::game::menus::CNetThread* self, void* edx);
+void MenuCNetThread_RefreshConnectionShortcuts(s3re::game::menus::CNetThread* self, void* edx);
+void MenuCNetThread_RefreshSessionLists(s3re::game::menus::CNetThread* self, void* edx);
+void MenuCNetThread_ResetSessions(s3re::game::menus::CNetThread* self, void* edx, std::uint32_t state);
+void MenuCNetThread_SendTypedKeys(s3re::game::menus::CNetThread* self, void* edx);
 
 }  // namespace s3re::game
 

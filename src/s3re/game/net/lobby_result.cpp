@@ -69,21 +69,21 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_CLMResult_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e1e30
-std::uint32_t __fastcall Lobby_CLMResult_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e2080
+std::uint32_t Lobby_CLMResult_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e1e30
+std::uint32_t Lobby_CLMResult_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e2080
 }  // namespace s3re::game
 
 namespace s3re::game {
-s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
+s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
+void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // game/net/lobby_private_chat.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
-                                                   const void* value);  // watcom/lobby_containers.cpp
+std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
+std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
+                                        const void* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -307,9 +307,9 @@ void Handle(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::Socke
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                             s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_CLobbySession_OnResult), Original_LobbyClient_CLobbySession_OnResult,
@@ -319,7 +319,7 @@ S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_
 // partner: logon answers set the logon state and make the sender our
 // server; private chat answers accept or refuse the chat; others become
 // status messages for the lobby screen (probably).
-void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                             s3re::game::framework::CLMGeneric* message) {
     Handle(self, sender, message, Options{});
 }

@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CScreen* __fastcall CScreen_Construct(s3re::game::ui::CScreen* self, void* edx, std::uint32_t mostDerived);
-void __fastcall CScreen_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx);
-std::uint32_t __fastcall CScreen_HasQueuedMessages(const s3re::game::ui::CScreen* self, void* edx);
-void* __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void* edx, s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
-std::uintptr_t __fastcall CScreen_OnMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx, s3re::game::ui::Message message);
-void __fastcall CScreen_ProcessQueuedMessage(s3re::game::ui::CScreen* self, void* edx);
-std::uint32_t __fastcall CScreen_QueueMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CScreen_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx, s3re::game::ui::Message message);
+s3re::game::ui::CScreen* CScreen_Construct(s3re::game::ui::CScreen* self, void* edx, std::uint32_t mostDerived);
+void CScreen_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx);
+std::uint32_t CScreen_HasQueuedMessages(const s3re::game::ui::CScreen* self, void* edx);
+void* CScreen_InitDialogs(s3re::game::ui::CScreen* self, void* edx, s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
+std::uintptr_t CScreen_OnMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx, s3re::game::ui::Message message);
+void CScreen_ProcessQueuedMessage(s3re::game::ui::CScreen* self, void* edx);
+std::uint32_t CScreen_QueueMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CScreen_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void* edx, s3re::game::ui::Message message);
 
 }  // namespace s3re::game
 

@@ -77,15 +77,15 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
-std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
+VectorBase* VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+VectorBase* VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
 // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -94,21 +94,21 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/win32_locks.cpp
 // net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*, std::uint32_t index);
+std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*, std::uint32_t index);
 // ui/game_player_setup_net_data.cpp
-void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
+void DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
-std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t index);
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::int32_t TeamVector_Index(TeamVector* self, void*, std::int32_t index);
 // ui/game_team_slots.cpp
 // ui/game_teams.cpp
-watcom::WCValSortedVector<int>* __fastcall CTeam_PlayerIds(const CTeam* self, void*,
+watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self, void*,
                                                           watcom::WCValSortedVector<int>* result);
 
 namespace {
@@ -120,9 +120,9 @@ constexpr std::uint32_t kNoRequest = 0xffffffff;
 constexpr std::uint32_t kOpenSlot = 0;          // a setup of type 0 (human, no player yet)
 constexpr std::uint32_t kTeamBytes = 0x40;      // sizeof(Dirk::CTeam)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t a, std::uintptr_t b);
+using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uintptr_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uintptr_t a, std::uintptr_t b);
 
 using IdVector = watcom::WCValOrderedVector<int>;
 using SortedIdVector = watcom::WCValSortedVector<int>;
@@ -355,8 +355,8 @@ void Resolver::Run() {
 
 }  // namespace
 
-void __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, void* edx);
-using ResolveFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
+void GameSettings_ResolveTeamRequests(GameSettings* self, void* edx);
+using ResolveFn = std::uint32_t (*)(GameSettings* self, void* edx);
 S3RE_HOOK(0x004360e0, GameSettings_ResolveTeamRequests, decltype(&GameSettings_ResolveTeamRequests), Original_GameSettings_ResolveTeamRequests,
           GameSettings_ResolveTeamRequests);
 
@@ -364,7 +364,7 @@ S3RE_HOOK(0x004360e0, GameSettings_ResolveTeamRequests, decltype(&GameSettings_R
 // (party) there, oldest request first, as far as the teams' free slots
 // allow; players without a free slot wait in the team. Then the waiting
 // players get the slots that became free, and the clients are told.
-void __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, void*) {
+void GameSettings_ResolveTeamRequests(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     Resolver resolver(self);
     resolver.Run();

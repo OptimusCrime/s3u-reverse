@@ -16,8 +16,8 @@ namespace rtti {
 struct TypeDescriptor;
 }
 
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
-                               const rtti::TypeDescriptor* targetType, std::int32_t isReference);  // crt_rtti.cpp
+void* Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
+                       const rtti::TypeDescriptor* targetType, std::int32_t isReference);  // crt_rtti.cpp
 
 // The object as a T when it is one, else null (also for null). `source` is
 // the type descriptor of the pointer's class, `target` T's.

@@ -53,13 +53,13 @@ constexpr std::int32_t kAbortExitCode = 3;
 constexpr std::int32_t kRuntimeErrorExitCode = 255;
 
 // __crtMessageBoxA 0x62c25f.
-int __cdecl ShowMessageBox(const char* text, const char* caption, std::uint32_t style) {
+int ShowMessageBox(const char* text, const char* caption, std::uint32_t style) {
     return ShowErrorBox(text, caption, style);
 }
 
 // What the tests replace: the message box, the report of _amsg_exit and
 // abort.
-using MessageBoxFn = int(__cdecl*)(const char* text, const char* caption, std::uint32_t style);
+using MessageBoxFn = int (*)(const char* text, const char* caption, std::uint32_t style);
 using ReportFn = void (*)(std::int32_t code);
 using AbortFn = void (*)();
 MessageBoxFn g_messageBox = &ShowMessageBox;
@@ -73,7 +73,7 @@ void Abort() {
 }
 AbortFn g_abort = &Abort;
 
-using TerminateHandlerFn = void(__cdecl*)();
+using TerminateHandlerFn = void (*)();
 
 // The handler call of terminate: whatever it raises is swallowed.
 void CallTerminateHandler(TerminateHandlerFn handler) {
@@ -94,13 +94,13 @@ void CallTerminateHandler(TerminateHandlerFn handler) {
 
 // Purpose: What a call of a pure virtual function ends in: the runtime
 // error R6025 and the end of the program.
-void __cdecl HostCrt_Purecall() {
+void HostCrt_Purecall() {
     host_crt::RuntimeErrorExit(host_crt::kRuntimeErrorPureVirtual);
 }
 
 // Purpose: std::terminate: the thread's terminate handler, if any, then
 // abort (an unhandled C++ exception ends here).
-void __cdecl HostCrt_Terminate() {
+void HostCrt_Terminate() {
     ThreadData* data = host_crt::CurrentThreadData();
     if (data->terminateHandler != nullptr) {
         CallTerminateHandler(data->terminateHandler);

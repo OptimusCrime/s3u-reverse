@@ -30,16 +30,16 @@
 namespace s3re::game {
 // Our replacements called here.
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
+std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
-std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
-void* __stdcall Dialog_Font(std::uint32_t index);
+std::uint32_t Dialog_Color(std::uint32_t index);
+void* Dialog_Font(std::uint32_t index);
 // ui/ui_text_draws.cpp
-DeviceContext __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
-                                                     std::int32_t top, std::int32_t right, std::int32_t bottom);
+DeviceContext CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
+                                          std::int32_t top, std::int32_t right, std::int32_t bottom);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::gdi {

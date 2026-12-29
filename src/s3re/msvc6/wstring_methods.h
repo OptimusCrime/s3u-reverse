@@ -10,19 +10,19 @@
 
 namespace s3re::msvc6 {
 
-s3re::msvc6::WString* __fastcall WString_AssignChars(s3re::msvc6::WString* self, void* edx, const char16_t* s, std::uint32_t n);
-s3re::msvc6::WString* __fastcall WString_AssignCopy(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x);
-s3re::msvc6::WString* __fastcall WString_AssignRepeat(s3re::msvc6::WString* self, void* edx, std::uint32_t n, std::uint32_t ch);
-s3re::msvc6::WString* __fastcall WString_AssignSubstr(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
-std::int32_t __fastcall WString_CompareChars(const s3re::msvc6::WString* self, void* edx, std::uint32_t pos, std::uint32_t n0, const char16_t* s, std::uint32_t count);
-void __fastcall WString_Copy(s3re::msvc6::WString* self, void* edx, std::uint32_t n);
-s3re::msvc6::WString* __fastcall WString_CopyConstruct(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x);
-s3re::msvc6::WString* __fastcall WString_Erase(s3re::msvc6::WString* self, void* edx, std::uint32_t pos, std::uint32_t n);
-s3re::msvc6::WString* __fastcall WString_FromWcs(s3re::msvc6::WString* self, void* edx, const char16_t* text, const std::uint8_t* allocator);
-bool __fastcall WString_Grow(s3re::msvc6::WString* self, void* edx, std::uint32_t n, std::uint32_t trim);
-void __fastcall WString_Split(s3re::msvc6::WString* self, void* edx);
-s3re::msvc6::WString* __fastcall WString_SubstrConstruct(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-void __fastcall WString_Tidy(s3re::msvc6::WString* self, void* edx, std::uint32_t built);
+s3re::msvc6::WString* WString_AssignChars(s3re::msvc6::WString* self, void* edx, const char16_t* s, std::uint32_t n);
+s3re::msvc6::WString* WString_AssignCopy(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x);
+s3re::msvc6::WString* WString_AssignRepeat(s3re::msvc6::WString* self, void* edx, std::uint32_t n, std::uint32_t ch);
+s3re::msvc6::WString* WString_AssignSubstr(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n);
+std::int32_t WString_CompareChars(const s3re::msvc6::WString* self, void* edx, std::uint32_t pos, std::uint32_t n0, const char16_t* s, std::uint32_t count);
+void WString_Copy(s3re::msvc6::WString* self, void* edx, std::uint32_t n);
+s3re::msvc6::WString* WString_CopyConstruct(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x);
+s3re::msvc6::WString* WString_Erase(s3re::msvc6::WString* self, void* edx, std::uint32_t pos, std::uint32_t n);
+s3re::msvc6::WString* WString_FromWcs(s3re::msvc6::WString* self, void* edx, const char16_t* text, const std::uint8_t* allocator);
+bool WString_Grow(s3re::msvc6::WString* self, void* edx, std::uint32_t n, std::uint32_t trim);
+void WString_Split(s3re::msvc6::WString* self, void* edx);
+s3re::msvc6::WString* WString_SubstrConstruct(s3re::msvc6::WString* self, void* edx, const s3re::msvc6::WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+void WString_Tidy(s3re::msvc6::WString* self, void* edx, std::uint32_t built);
 
 }  // namespace s3re::msvc6
 

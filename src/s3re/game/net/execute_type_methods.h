@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CExecuteType_Equal(s3re::game::net::CExecuteType* self, void* edx, s3re::game::net::CExecuteType* other);
-std::uint32_t __fastcall CExecuteType_Less(s3re::game::net::CExecuteType* self, void* edx, s3re::game::net::CExecuteType* other);
+std::uint32_t CExecuteType_Equal(s3re::game::net::CExecuteType* self, void* edx, s3re::game::net::CExecuteType* other);
+std::uint32_t CExecuteType_Less(s3re::game::net::CExecuteType* self, void* edx, s3re::game::net::CExecuteType* other);
 
 }  // namespace s3re::game
 

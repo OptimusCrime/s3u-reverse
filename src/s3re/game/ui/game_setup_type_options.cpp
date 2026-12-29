@@ -61,7 +61,7 @@ std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom:
 
 }  // namespace
 
-void __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void* edx);
+void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void* edx);
 using UpdateGameTypeOptionsFn = decltype(&CGameSetupDialog_UpdateGameTypeOptions);
 
 S3RE_HOOK(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions, decltype(&CGameSetupDialog_UpdateGameTypeOptions),
@@ -69,7 +69,7 @@ S3RE_HOOK(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions, decltype(&CGameSet
 
 // Purpose: Checks which game types the chosen map's team setup allows and
 // sets the game type flags again where they are still possible.
-void __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void*) {
+void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void*) {
     const bool hadTeams = self->by_clan != 0;
     const bool hadLadder = self->ladder != 0;
     const bool hadCoop = self->goods_objective != 0;

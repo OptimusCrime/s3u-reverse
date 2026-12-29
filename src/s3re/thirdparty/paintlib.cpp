@@ -91,43 +91,43 @@ char* CopyString(const char* text) {
 
 }  // namespace
 
-using VoidThisFn = void(__fastcall*)(void* self, void* edx);
-using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using CalcDestBppFn = std::int32_t(__fastcall*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
-using VoidCreateFn = void(__fastcall*)(void* self, void* edx, std::int32_t width, std::int32_t height,
-                                       std::uint32_t bpp, std::uint32_t alpha);
-using ValueFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using AttachFn = std::uint8_t*(__fastcall*)(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
-                                            std::uint32_t size);
+using VoidThisFn = void (*)(void* self, void* edx);
+using DeletingFn = void* (*)(void* self, void* edx, std::uint32_t flags);
+using CalcDestBppFn = std::int32_t (*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
+using VoidCreateFn = void (*)(void* self, void* edx, std::int32_t width, std::int32_t height,
+                              std::uint32_t bpp, std::uint32_t alpha);
+using ValueFn = std::uint32_t (*)(void* self, void* edx);
+using AttachFn = std::uint8_t* (*)(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
+                                   std::uint32_t size);
 
-CPicDecoder* __fastcall CPicDecoder_Construct(CPicDecoder* self, void* edx);
-CPicDecoder* __fastcall CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
-void __fastcall CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
-std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
-CBmp* __fastcall CBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);
-CBmp* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* edx, std::uint32_t flags);
-void __fastcall CBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);
-std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
-                                     std::uint32_t bpp, std::uint32_t alpha);
-void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
-                                std::uint32_t alpha);
-s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);
-CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* edx, std::uint32_t flags);
-void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);
-std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* edx);
-std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* edx);
-void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* edx, std::int32_t width, std::int32_t height,
-                                       std::uint32_t bpp, std::uint32_t alpha);
-std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* edx);
-void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* edx);
-CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);
-void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);
-CDataSource* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* edx);
-CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* edx, std::uint32_t flags);
-void __fastcall CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void* edx);
-std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
-                                            std::uint32_t size);
-std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void* edx);
+CPicDecoder* CPicDecoder_Construct(CPicDecoder* self, void* edx);
+CPicDecoder* CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
+void CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
+std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
+CBmp* CBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);
+CBmp* CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* edx, std::uint32_t flags);
+void CBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);
+std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
+                          std::uint32_t bpp, std::uint32_t alpha);
+void CBmp_initLocals(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+                     std::uint32_t alpha);
+s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);
+CAnyBmp* CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* edx, std::uint32_t flags);
+void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);
+std::uint32_t CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* edx);
+std::uint32_t CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* edx);
+void CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* edx, std::int32_t width, std::int32_t height,
+                            std::uint32_t bpp, std::uint32_t alpha);
+std::uint32_t CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* edx);
+void CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* edx);
+CTextException* CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);
+void CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);
+CDataSource* CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* edx);
+CDataSource* CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* edx, std::uint32_t flags);
+void CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void* edx);
+std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
+                                 std::uint32_t size);
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void* edx);
 
 using ThisFn = decltype(&CPicDecoder_Construct);
 S3RE_HOOK(0x005a4980, CPicDecoder_Construct, ThisFn, Original_CPicDecoder_Construct, CPicDecoder_Construct);
@@ -173,7 +173,7 @@ CPicDecoder::CPicDecoder() {
 }
 
 // The hooked constructor.
-CPicDecoder* __fastcall CPicDecoder_Construct(CPicDecoder* self, void* /*edx*/) {
+CPicDecoder* CPicDecoder_Construct(CPicDecoder* self, void* /*edx*/) {
     return ::new (self) CPicDecoder();
 }
 
@@ -187,12 +187,12 @@ CPicDecoder::~CPicDecoder() noexcept(false) {
 }
 
 // The hooked destructor.
-void __fastcall CPicDecoder_Destroy(CPicDecoder* self, void* /*edx*/) {
+void CPicDecoder_Destroy(CPicDecoder* self, void* /*edx*/) {
     self->CPicDecoder::~CPicDecoder();
 }
 
 // Purpose: Destroys a decoder and frees it if asked to (delete).
-CPicDecoder* __fastcall CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::uint32_t flags) {
+CPicDecoder* CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::uint32_t flags) {
     self->CPicDecoder::~CPicDecoder();  // inlined in the original
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -213,7 +213,7 @@ std::int32_t CPicDecoder::CalcDestBPP(std::int32_t srcBpp) {
     return dest_bpp;
 }
 
-std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::int32_t srcBpp) {
+std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::int32_t srcBpp) {
     return self->CalcDestBPP(srcBpp);
 }
 
@@ -230,7 +230,7 @@ CBmp::CBmp() {
 // own): this stores the original's vtable as the constructor does in the
 // injected build; no code of ours calls it (CAnyBmp's constructor runs
 // CBmp's directly).
-CBmp* __fastcall CBmp_Construct(s3re::thirdparty::CBmp* self, void* /*edx*/) {
+CBmp* CBmp_Construct(s3re::thirdparty::CBmp* self, void* /*edx*/) {
     S3RE_ORIGINAL_VTABLE(self, kCBmp);
     return self;
 }
@@ -241,12 +241,12 @@ CBmp::~CBmp() noexcept(false) {
 }
 
 // The hooked destructor.
-void __fastcall CBmp_Destroy(s3re::thirdparty::CBmp* self, void* /*edx*/) {
+void CBmp_Destroy(s3re::thirdparty::CBmp* self, void* /*edx*/) {
     self->CBmp::~CBmp();
 }
 
 // Purpose: Destroys a bitmap base object and frees it if asked to.
-CBmp* __fastcall CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*edx*/, std::uint32_t flags) {
+CBmp* CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*edx*/, std::uint32_t flags) {
     self->CBmp::~CBmp();
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -261,8 +261,8 @@ std::uint32_t CBmp::Create(std::int32_t newWidth, std::int32_t newHeight, std::u
     return InternalCreate(newWidth, newHeight, newBpp, newAlpha);
 }
 
-std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
-                                     std::uint32_t bpp, std::uint32_t alpha) {
+std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
+                          std::uint32_t bpp, std::uint32_t alpha) {
     return self->CBmp::Create(width, height, bpp, alpha);
 }
 
@@ -292,8 +292,8 @@ void CBmp::InitLocals(std::int32_t newWidth, std::int32_t newHeight, std::uint32
     }
 }
 
-void __fastcall CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height, std::uint32_t bpp,
-                                std::uint32_t alpha) {
+void CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+                     std::uint32_t alpha) {
     self->InitLocals(width, height, bpp, alpha);
 }
 
@@ -310,7 +310,7 @@ CAnyBmp::CAnyBmp() {
 }
 
 // The hooked constructor (the lobby's banner calls it).
-s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_Construct(CAnyBmp* self, void* /*edx*/) {
+s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(CAnyBmp* self, void* /*edx*/) {
     return ::new (self) CAnyBmp();
 }
 
@@ -326,7 +326,7 @@ void CAnyBmp::FreeMembers() {
     lines = nullptr;
 }
 
-void __fastcall CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+void CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
     self->CAnyBmp::FreeMembers();
 }
 
@@ -337,12 +337,12 @@ CAnyBmp::~CAnyBmp() noexcept(false) {
 }
 
 // The hooked destructor.
-void __fastcall CAnyBmp_Destroy(CAnyBmp* self, void* /*edx*/) {
+void CAnyBmp_Destroy(CAnyBmp* self, void* /*edx*/) {
     self->CAnyBmp::~CAnyBmp();
 }
 
 // Purpose: Destroys an in-memory bitmap and frees it if asked to.
-CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::uint32_t flags) {
+CAnyBmp* CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::uint32_t flags) {
     self->CAnyBmp::~CAnyBmp();
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -361,7 +361,7 @@ std::uint32_t CAnyBmp::GetMemUsed() {
     return pixels + extra + kHeaderBytes;
 }
 
-std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+std::uint32_t CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
     return self->CAnyBmp::GetMemUsed();
 }
 
@@ -370,7 +370,7 @@ std::uint32_t CAnyBmp::GetBytesPerLine() {
     return (static_cast<std::uint32_t>(bpp) >> 3) * static_cast<std::uint32_t>(width);
 }
 
-std::uint32_t __fastcall CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+std::uint32_t CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
     return self->CAnyBmp::GetBytesPerLine();
 }
 
@@ -387,8 +387,8 @@ std::uint32_t CAnyBmp::InternalCreate(std::int32_t newWidth, std::int32_t newHei
     return 0;
 }
 
-void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
-                                       std::uint32_t bpp, std::uint32_t alpha) {
+void CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
+                            std::uint32_t bpp, std::uint32_t alpha) {
     self->CAnyBmp::InternalCreate(width, height, bpp, alpha);
 }
 
@@ -404,7 +404,7 @@ std::uint32_t CAnyBmp::InitLineArray() {
     return bytesPerLine;
 }
 
-std::uint32_t __fastcall CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
+std::uint32_t CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
     return self->CAnyBmp::InitLineArray();
 }
 
@@ -419,12 +419,12 @@ CTextException::~CTextException() noexcept(false) {
 }
 
 // The hooked destructor (the thrown object's, through the throw info).
-void __fastcall CTextException_Destroy(CTextException* exception, void* /*edx*/) {
+void CTextException_Destroy(CTextException* exception, void* /*edx*/) {
     exception->CTextException::~CTextException();
 }
 
 // Purpose: Destroys a PaintLib exception and frees it if asked to.
-CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* /*edx*/, std::uint32_t flags) {
+CTextException* CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* /*edx*/, std::uint32_t flags) {
     self->CTextException::~CTextException();  // inlined in the original
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -446,7 +446,7 @@ CDataSource::CDataSource() {
 
 // The hooked constructor (also called by the original's CFileSource
 // constructor in the injected build).
-CDataSource* __fastcall CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
+CDataSource* CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
     return ::new (self) CDataSource();
 }
 
@@ -463,14 +463,14 @@ CDataSource::~CDataSource() noexcept(false) {
 }
 
 // The hooked destructor.
-void __fastcall CDataSource_Destroy(CDataSource* source, void* /*edx*/) {
+void CDataSource_Destroy(CDataSource* source, void* /*edx*/) {
     source->CDataSource::~CDataSource();
 }
 
 // Purpose: Destroys an input source and frees it if asked to (vtable slot
 // 0; the compiler's own deleting destructor does the same with
 // S3RE_GAME_HEAP_OPERATORS).
-CDataSource* __fastcall CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* /*edx*/, std::uint32_t flags) {
+CDataSource* CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* /*edx*/, std::uint32_t flags) {
     self->CDataSource::~CDataSource();  // inlined in the original
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -487,8 +487,8 @@ std::uint8_t* CDataSource::Attach(const char* sourceName, std::uint8_t* sourceDa
     return sourceData;
 }
 
-std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* /*edx*/, const char* name, std::uint8_t* data,
-                                            std::uint32_t size) {
+std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* /*edx*/, const char* name, std::uint8_t* data,
+                                 std::uint32_t size) {
     return self->CDataSource::Attach(name, data, size);
 }
 
@@ -501,7 +501,7 @@ std::uint32_t CDataSource::Close() {
     return 0;
 }
 
-std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
     return self->CDataSource::Close();
 }
 

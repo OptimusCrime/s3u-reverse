@@ -91,16 +91,16 @@ namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
-s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
+s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, const void* data,
-                                          std::int32_t dwords);  // game/net/net_small.cpp
-void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*,
+std::uint32_t CNetThread_Crc32(net::NetThread* self, void*, const void* data,
+                               std::int32_t dwords);  // game/net/net_small.cpp
+void CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*,
                                                  std::uint32_t player);  // game/net/net_session_small.cpp
-std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
+std::uint32_t Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uint32_t __cdecl StaticInit_7a7a18_470e00();  // msvc6/static_stub_others.cpp
+std::uint32_t StaticInit_7a7a18_470e00();  // msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
@@ -129,10 +129,10 @@ struct NetMessage {
 };
 static_assert(sizeof(NetMessage) == kMessageBytes);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member4 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c, std::uint32_t d);
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
@@ -266,8 +266,8 @@ void TakeOverAsHost(net::NetThread* thread) {
 
 }  // namespace
 
-using UpdatePlayerPresenceFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
-void __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void* edx);
+using UpdatePlayerPresenceFn = std::uint32_t (*)(net::NetThread* self, void* edx);
+void CNetThread_UpdatePlayerPresence(net::NetThread* self, void* edx);
 
 S3RE_HOOK(0x0046e290, CNetThread_UpdatePlayerPresence,decltype(&CNetThread_UpdatePlayerPresence),
           Original_CNetThread_UpdatePlayerPresence, CNetThread_UpdatePlayerPresence);
@@ -277,7 +277,7 @@ S3RE_HOOK(0x0046e290, CNetThread_UpdatePlayerPresence,decltype(&CNetThread_Updat
 // the game, and when the time server (host) was among them, switches to
 // the "no time server" state in which a player may take over as the new
 // host.
-void __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
+void CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         const std::uint8_t wasActive = self->player_active[p];
         // The flag keeps the callee's AL as it is (not only 0 / 1).

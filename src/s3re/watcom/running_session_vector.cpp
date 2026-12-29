@@ -49,7 +49,7 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -102,8 +102,8 @@ void DestroyName(String* s) {
 
 }  // namespace
 
-std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void* edx, const VectorBase* from);
+std::uint32_t RunningSessionVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, void* edx, const VectorBase* from);
 using ResizeFn = decltype(&RunningSessionVector_BareResize);
 S3RE_HOOK(0x00463510, RunningSessionVector_BareResize, ResizeFn, Original_RunningSessionVector_BareResize,
           RunningSessionVector_BareResize);
@@ -139,7 +139,7 @@ void CopyName(String* to, const String* x, std::uint8_t allocator) {
 
 // Purpose: Resizes the multiplayer menu's list of found network sessions
 // (emptied with 0 whenever the list is reset).
-std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t RunningSessionVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     RunningSession* block = nullptr;
     if (n != 0) {
@@ -173,7 +173,7 @@ std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*
 
 // Purpose: Copies the multiplayer menu's session list (the element part of
 // the list's assignment).
-std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
+std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;

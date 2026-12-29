@@ -95,30 +95,30 @@ bool CrcMismatch(PngStruct* png) {
 
 }  // namespace
 
-using PngVoidFn = void(__cdecl*)(PngStruct* png);
+using PngVoidFn = void (*)(PngStruct* png);
 
-std::int32_t __cdecl png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count);
-void __cdecl png_reset_crc(PngStruct* png);
-void __cdecl png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-void* __cdecl png_get_io_ptr(PngStruct* png);
-void __cdecl png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-void __cdecl png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn);
-void __cdecl png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-std::uint32_t __cdecl png_get_uint_32(const std::uint8_t* bytes);
-void __cdecl png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-std::int32_t __cdecl png_crc_error(PngStruct* png);
-std::int32_t __cdecl png_crc_finish(PngStruct* png, std::uint32_t skip);
-void __cdecl png_set_bgr(PngStruct* png);
-void __cdecl png_set_strip_16(PngStruct* png);
-void __cdecl png_set_expand(PngStruct* png);
-void __cdecl png_set_gray_to_rgb(PngStruct* png);
-void __cdecl png_set_packing(PngStruct* png);
-std::int32_t __cdecl png_set_interlace_handling(PngStruct* png);
-void __cdecl png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t location);
-std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uint32_t* width, std::uint32_t* height,
-                                   std::int32_t* bitDepth, std::int32_t* colorType, std::int32_t* interlace,
-                                   std::int32_t* compression, std::int32_t* filter);
-std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, PngColor** palette, std::int32_t* count);
+std::int32_t png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count);
+void png_reset_crc(PngStruct* png);
+void png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+void* png_get_io_ptr(PngStruct* png);
+void png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+void png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn);
+void png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+std::uint32_t png_get_uint_32(const std::uint8_t* bytes);
+void png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+std::int32_t png_crc_error(PngStruct* png);
+std::int32_t png_crc_finish(PngStruct* png, std::uint32_t skip);
+void png_set_bgr(PngStruct* png);
+void png_set_strip_16(PngStruct* png);
+void png_set_expand(PngStruct* png);
+void png_set_gray_to_rgb(PngStruct* png);
+void png_set_packing(PngStruct* png);
+std::int32_t png_set_interlace_handling(PngStruct* png);
+void png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t location);
+std::uint32_t png_get_IHDR(PngStruct* png, const PngInfo* info, std::uint32_t* width, std::uint32_t* height,
+                           std::int32_t* bitDepth, std::int32_t* colorType, std::int32_t* interlace,
+                           std::int32_t* compression, std::int32_t* filter);
+std::uint32_t png_get_PLTE(PngStruct* png, const PngInfo* info, PngColor** palette, std::int32_t* count);
 
 using SigCmpFn = decltype(&png_sig_cmp);
 S3RE_HOOK(0x005a4de0, png_sig_cmp, SigCmpFn, Original_png_sig_cmp, png_sig_cmp);
@@ -153,7 +153,7 @@ using GetPlteFn = decltype(&png_get_PLTE);
 S3RE_HOOK(0x005a9a80, png_get_PLTE, GetPlteFn, Original_png_get_PLTE, png_get_PLTE);
 
 // Purpose: Checks bytes of a file against the PNG signature.
-std::int32_t __cdecl png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count) {
+std::int32_t png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count) {
     if (count > kSignatureBytes) {
         count = kSignatureBytes;
     } else if (count < 1) {
@@ -174,25 +174,25 @@ std::int32_t __cdecl png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, s
 }
 
 // Purpose: Starts the CRC of a new chunk.
-void __cdecl png_reset_crc(PngStruct* png) {
+void png_reset_crc(PngStruct* png) {
     png->crc = zlib_crc32(0, nullptr, 0);
 }
 
 // Purpose: Adds chunk bytes to the running CRC (unless CRCs are ignored for
 // this kind of chunk).
-void __cdecl png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+void png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     if (NeedsCrc(png)) {
         png->crc = zlib_crc32(png->crc, data, length);
     }
 }
 
 // Purpose: The user pointer of the read callback (PaintLib's CDataSource).
-void* __cdecl png_get_io_ptr(PngStruct* png) {
+void* png_get_io_ptr(PngStruct* png) {
     return png->io_ptr;
 }
 
 // Purpose: Reads bytes of the PNG file through the installed read callback.
-void __cdecl png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+void png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     if (png->read_data_fn == nullptr) {
         png_error(png, game::texts::kPngNullReadFn);
         return;
@@ -202,7 +202,7 @@ void __cdecl png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t len
 
 // Purpose: Installs the read callback and its user pointer (PaintLib reads
 // from its CDataSource).
-void __cdecl png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn) {
+void png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn) {
     png->io_ptr = io;
     png->read_data_fn = readFn != nullptr ? readFn : &png_default_read_data;
     if (png->write_data_fn != nullptr) {
@@ -214,7 +214,7 @@ void __cdecl png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn) {
 }
 
 // Purpose: libpng's default read callback, reading from a C FILE.
-void __cdecl png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+void png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     const std::size_t read =
         msvc6::HostCrt_Fread(data, 1, length, static_cast<s3re::msvc6::Msvc6File*>(png->io_ptr));
     if (read != length) {
@@ -223,22 +223,22 @@ void __cdecl png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint
 }
 
 // Purpose: Reads a big-endian dword of the PNG format.
-std::uint32_t __cdecl png_get_uint_32(const std::uint8_t* bytes) {
+std::uint32_t png_get_uint_32(const std::uint8_t* bytes) {
     return BigEndian32(bytes);
 }
 
 // Purpose: Reads chunk data and adds it to the chunk's CRC.
-void __cdecl png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+void png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     ReadAndChecksum(png, data, length);
 }
 
 // Purpose: Reads a chunk's stored CRC and says whether it doesn't match.
-std::int32_t __cdecl png_crc_error(PngStruct* png) {
+std::int32_t png_crc_error(PngStruct* png) {
     return CrcMismatch(png) ? 1 : 0;
 }
 
 // Purpose: Skips the rest of a chunk (still checksummed) and checks its CRC.
-std::int32_t __cdecl png_crc_finish(PngStruct* png, std::uint32_t skip) {
+std::int32_t png_crc_finish(PngStruct* png, std::uint32_t skip) {
     const std::uint32_t step = png->zbuf_size;
     std::uint32_t left = skip;
     for (; left > step; left -= step) {
@@ -261,27 +261,27 @@ std::int32_t __cdecl png_crc_finish(PngStruct* png, std::uint32_t skip) {
 }
 
 // Purpose: Asks for BGR instead of RGB output.
-void __cdecl png_set_bgr(PngStruct* png) {
+void png_set_bgr(PngStruct* png) {
     png->transformations |= kPngBgr;
 }
 
 // Purpose: Asks for 16-bit samples to be cut to 8 bits.
-void __cdecl png_set_strip_16(PngStruct* png) {
+void png_set_strip_16(PngStruct* png) {
     png->transformations |= kPngStrip16;
 }
 
 // Purpose: Asks for palette and low-depth images to be expanded.
-void __cdecl png_set_expand(PngStruct* png) {
+void png_set_expand(PngStruct* png) {
     png->transformations |= kPngExpand;
 }
 
 // Purpose: Asks for grey images to be turned into RGB.
-void __cdecl png_set_gray_to_rgb(PngStruct* png) {
+void png_set_gray_to_rgb(PngStruct* png) {
     png->transformations |= kPngGrayToRgb;
 }
 
 // Purpose: Asks for samples below 8 bits to be unpacked to a byte each.
-void __cdecl png_set_packing(PngStruct* png) {
+void png_set_packing(PngStruct* png) {
     if (png->bit_depth < kPackedDepth) {
         png->transformations |= kPngPack;
         png->usr_bit_depth = kPackedDepth;
@@ -289,7 +289,7 @@ void __cdecl png_set_packing(PngStruct* png) {
 }
 
 // Purpose: Asks libpng to deinterlace; returns how many passes to read.
-std::int32_t __cdecl png_set_interlace_handling(PngStruct* png) {
+std::int32_t png_set_interlace_handling(PngStruct* png) {
     if (png->interlaced == 0) {
         return 1;
     }
@@ -298,7 +298,7 @@ std::int32_t __cdecl png_set_interlace_handling(PngStruct* png) {
 }
 
 // Purpose: Asks for a filler byte to be added to each pixel (RGB to 32 bits).
-void __cdecl png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t location) {
+void png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t location) {
     png->transformations |= kPngFiller;
     png->filler = static_cast<std::uint8_t>(filler);
     if (location == static_cast<std::int32_t>(kFillerAfter)) {
@@ -309,9 +309,9 @@ void __cdecl png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t l
 }
 
 // Purpose: Returns a PNG's header fields (size, depth, colour type...).
-std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uint32_t* width, std::uint32_t* height,
-                                   std::int32_t* bitDepth, std::int32_t* colorType, std::int32_t* interlace,
-                                   std::int32_t* compression, std::int32_t* filter) {
+std::uint32_t png_get_IHDR(PngStruct* png, const PngInfo* info, std::uint32_t* width, std::uint32_t* height,
+                           std::int32_t* bitDepth, std::int32_t* colorType, std::int32_t* interlace,
+                           std::int32_t* compression, std::int32_t* filter) {
     if (png == nullptr || info == nullptr || width == nullptr || height == nullptr || bitDepth == nullptr ||
         colorType == nullptr) {
         return 0;
@@ -345,7 +345,7 @@ std::uint32_t __cdecl png_get_IHDR(PngStruct* png, const PngInfo* info, std::uin
 }
 
 // Purpose: Returns a PNG's palette, if it has one.
-std::uint32_t __cdecl png_get_PLTE(PngStruct* png, const PngInfo* info, PngColor** palette, std::int32_t* count) {
+std::uint32_t png_get_PLTE(PngStruct* png, const PngInfo* info, PngColor** palette, std::int32_t* count) {
     if (png == nullptr || info == nullptr || (info->valid & kPngInfoPlte) == 0 || palette == nullptr) {
         return 0;
     }

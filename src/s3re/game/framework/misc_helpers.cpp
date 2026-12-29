@@ -29,23 +29,23 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __cdecl HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
+void HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-using CopyRectFn = void*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t* out);
+using CopyRectFn = void* (*)(GameSettings* self, void* edx, std::uint32_t* out);
 
-void* __fastcall GameSettings_GameGuid(GameSettings* self, void* edx, std::uint32_t* out);
-const void* __cdecl Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
-std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
-void __cdecl png_free(const void* a, void* b);
+void* GameSettings_GameGuid(GameSettings* self, void* edx, std::uint32_t* out);
+const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
+std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
+void png_free(const void* a, void* b);
 
 S3RE_HOOK(0x00437400, GameSettings_GameGuid, decltype(&GameSettings_GameGuid), Original_GameSettings_GameGuid, GameSettings_GameGuid);
 
 // Purpose: Returns a copy of four values stored at +0xb0 of a settings-like
 // object (probably a rectangle), used by the network session and savegames.
-void* __fastcall GameSettings_GameGuid(GameSettings* self, void* /*edx*/, std::uint32_t* out) {
+void* GameSettings_GameGuid(GameSettings* self, void* /*edx*/, std::uint32_t* out) {
     // Called on g_gameSettings (0x7a7a18).
     const GameSettings* const settings = self;
     for (std::size_t k = 0; k < 4; ++k) {
@@ -59,7 +59,7 @@ S3RE_HOOK(0x004584f0, Watcom_CopyByte, CopyByteFn, Original_Watcom_CopyByte, Wat
 
 // Purpose: Copies one byte (used by the Watcom container code, probably
 // for an empty allocator or a one-byte element).
-const void* __cdecl Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src) {
+const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src) {
     *dst = *src;
     return src;
 }
@@ -69,7 +69,7 @@ S3RE_HOOK(0x00606ac0, Lobby_EqualField4, EqualFn, Original_Lobby_EqualField4, Lo
 
 // Purpose: Whether two lobby objects have the same id (the dword at +4);
 // probably an operator== of the online protocol code.
-std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* /*edx*/, const s3re::game::framework::LobbyIdObject* other) {
+std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* /*edx*/, const s3re::game::framework::LobbyIdObject* other) {
     const std::uint32_t mine = self->id;
     const bool same = mine == other->id;
     return (mine & 0xffffff00u) | (same ? 1u : 0u);
@@ -81,7 +81,7 @@ S3RE_HOOK(0x005aa0a0, png_free, PngFreeFn, Original_png_free, png_free);
 // Purpose: libpng's png_free: frees a block of the PNG decoder's memory
 // (used only for the online lobby's banner image; nothing happens without a
 // png_ptr or a block).
-void __cdecl png_free(const void* a, void* b) {
+void png_free(const void* a, void* b) {
     if (a == nullptr || b == nullptr) {
         return;
     }

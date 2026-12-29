@@ -134,10 +134,10 @@ S3RE_CONSTRUCT_PART(CCreateGroupDialog, CCreateGroupDialog_ConstructPart, gfx::C
 // Purpose: Builds the lobby's "create group" dialog: input lines for the
 // group's name and description (and its password on the larger view) and
 // three buttons: OK, Cancel and the one that switches to the larger view.
-s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*,
-                                                                        gfx::CGraphicsData* graphics,
-                                                                        s3re::game::menus::CDrawThread* owner,
-                                                                        std::uint32_t mostDerived) {
+s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*,
+                                                             gfx::CGraphicsData* graphics,
+                                                             s3re::game::menus::CDrawThread* owner,
+                                                             std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CCreateGroupDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, mostDerived);
     });

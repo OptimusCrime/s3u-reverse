@@ -42,15 +42,15 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 // ui/game_settings_local_player.cpp
 // ui/game_settings_players.cpp
-std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
-                                            std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
-                                            std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
+std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+                                 std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
+                                 std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value);
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::uint32_t TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value);
 // ui/game_teams.cpp
-CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void __fastcall CTeam_Destroy(CTeam* self, void*);
+CTeam* CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
+void CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 
@@ -93,8 +93,8 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
 // Purpose: Applies one player slot's settings received from the network
 // host to the game settings (team, type, race, colour, the net player),
 // probably while the multiplayer game setup is being negotiated.
-std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
-                                                    std::uint32_t isLocal) {
+std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
+                                         std::uint32_t isLocal) {
     const std::uint32_t slot = info.slot;
     const auto index = static_cast<std::int32_t>(slot);
     PlayerSetupVector* setups = Setups(self);

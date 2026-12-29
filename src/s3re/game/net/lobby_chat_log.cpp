@@ -80,50 +80,50 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
+void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct GroupRecord;
 }  // namespace s3re::game::lobby
 
 namespace s3re::msvc6::old_ios {
-::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_PutText(::s3re::msvc6::old_ios::Ostream* self, void*,
-                                                                 const char* text);  // msvc6/host_crt_iostream.cpp
-::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_PutChar(::s3re::msvc6::old_ios::Ostream* self, void*,
-                                                                 std::uint32_t c);  // msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name,
-                                   std::int32_t mode, std::int32_t prot);  // msvc6/host_crt_iostream.cpp
+::s3re::msvc6::old_ios::Ostream* Host_Ostream_PutText(::s3re::msvc6::old_ios::Ostream* self, void*,
+                                                      const char* text);  // msvc6/host_crt_iostream.cpp
+::s3re::msvc6::old_ios::Ostream* Host_Ostream_PutChar(::s3re::msvc6::old_ios::Ostream* self, void*,
+                                                      std::uint32_t c);  // msvc6/host_crt_iostream.cpp
+void Host_Ofstream_Open(Ofstream* self, void*, const char* name,
+                        std::int32_t mode, std::int32_t prot);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-msvc6::old_ios::Filebuf* __fastcall Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self,
-                                                   void*);  // game/net/lobby_client_records.cpp
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);     // game/net/lobby_socket_address.cpp
-msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
+msvc6::old_ios::Filebuf* Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self,
+                                        void*);  // game/net/lobby_client_records.cpp
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);     // game/net/lobby_socket_address.cpp
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
                                                      msvc6::String* result);  // game/net/lobby_player_records.cpp
-void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
-                                                    const lobby::ChatMessage* value);  // game/net/lobby_chat_vector_insert.cpp
+std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
+                                         const lobby::ChatMessage* value);  // game/net/lobby_chat_vector_insert.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyRecordVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
-                                                    std::int32_t index);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyRecordVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
+                                         std::int32_t index);  // watcom/lobby_pair_vectors.cpp
+std::uint32_t LobbyChatMessageVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);                // msvc6/host_crt_time.cpp
+std::int32_t HostCrt_Time(std::int32_t* timer);                // msvc6/host_crt_time.cpp
 struct Msvc6Tm;                                                        // msvc6/host_crt_time.cpp
-Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);         // msvc6/host_crt_time.cpp
-char* __cdecl HostCrt_Asctime(const Msvc6Tm* time);                    // msvc6/host_crt_time.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
+Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);         // msvc6/host_crt_time.cpp
+char* HostCrt_Asctime(const Msvc6Tm* time);                    // msvc6/host_crt_time.cpp
+void* Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -346,8 +346,8 @@ void StartName(Cleanups& c, String* name) {
 // AddChatMessage
 // ---------------------------------------------------------------------------
 
-using AddChatMessageFn = std::uint32_t(__fastcall*)(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message);
-void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void* edx,
+using AddChatMessageFn = std::uint32_t (*)(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message);
+void LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void* edx,
                                                                   s3re::game::lobby::ChatMessage* message);
 
 S3RE_HOOK(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage, decltype(&LobbyClient_CLobbySession_AddChatMessage),
@@ -356,7 +356,7 @@ S3RE_HOOK(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage, decltype(&LobbyC
 // Purpose: keeps a chat line (sent, received or a status text) in the lobby
 // session and writes it to the chat log file when the log is on (otherwise
 // into the backlog of the last 100 lines).
-void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void*, s3re::game::lobby::ChatMessage* message) {
+void LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void*, s3re::game::lobby::ChatMessage* message) {
     LobbySession* const session = self;
     Cleanups c;
     String groupName{};
@@ -457,9 +457,9 @@ struct ToggleChatLogArgs {
     const lobby::Group* group;
 };
 
-void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
+void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
 
-void __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, void*, const lobby::Group* group) {
+void LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, void*, const lobby::Group* group) {
     RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, self, ToggleChatLogArgs{group});
 }
 
@@ -470,7 +470,7 @@ S3RE_HOOK_NAKED(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog, ToggleChatL
 // Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
 // (writing the backlog of lines kept while it was off) or off, and says so
 // in the chat.
-void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args) {
+void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args) {
     static_assert(kToggleFrameBelow == 0xbbc);
     LobbySession* const session = self;
     const lobby::Group* const group = args->group;

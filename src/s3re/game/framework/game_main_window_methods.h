@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CGameMainWindow* __fastcall DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* edx);
-void __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* edx, const s3re::msvc6::String* title);
-void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
-std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+s3re::game::framework::CGameMainWindow* DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* edx);
+void DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* edx, const s3re::msvc6::String* title);
+void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* edx);
+std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+std::uint32_t DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+std::uint32_t DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);
+std::uint32_t DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
+std::uintptr_t DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 
 }  // namespace s3re::game
 

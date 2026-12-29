@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-void __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, void* edx);
-s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CEventFile* self, void* edx);
-void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void* edx);
-std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
-std::uint8_t* __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void* edx);
-void __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void* edx, std::uint32_t value);
-s3re::msvc6::old_ios::Ostream* __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void* edx, const std::uint8_t* packet);
-std::uint32_t __fastcall CEventFile_GetLastStep(const s3re::game::net::CEventFile* self, void* edx);
+void CEventFile_Close(s3re::game::net::CEventFile* self, void* edx);
+s3re::game::net::CEventFile* CEventFile_Construct(s3re::game::net::CEventFile* self, void* edx);
+void CEventFile_Destroy(s3re::game::net::CEventFile* self, void* edx);
+std::uint32_t CEventFile_Open(s3re::game::net::CEventFile* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
+std::uint8_t* CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void* edx);
+void CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void* edx, std::uint32_t value);
+s3re::msvc6::old_ios::Ostream* CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void* edx, const std::uint8_t* packet);
+std::uint32_t CEventFile_GetLastStep(const s3re::game::net::CEventFile* self, void* edx);
 
 }  // namespace s3re::game
 

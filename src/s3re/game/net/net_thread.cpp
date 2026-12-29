@@ -38,14 +38,14 @@ namespace net {
 struct NetThread;
 }  // namespace net
 
-std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void* edx, const std::uint8_t* packet);
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void* edx, const std::uint8_t* packet);
 
 namespace {
 
-using OnNetAnnounceFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* packet);
+using OnNetAnnounceFn = std::uint32_t (*)(net::NetThread* self, void* edx, const std::uint8_t* packet);
 
-std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
-                                                         const std::uint8_t* packet);
+std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
+                                              const std::uint8_t* packet);
 
 S3RE_HOOK_ALWAYS(0x0046cbd0, CNetThread_OnNetAnnounce, OnNetAnnounceFn,
                  Original_CNetThread_OnNetAnnounce, Hooked_CNetThread_OnNetAnnounce);
@@ -73,8 +73,8 @@ bool LogCommands() {
     return value;
 }
 
-std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
-                                                         const std::uint8_t* packet) {
+std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
+                                              const std::uint8_t* packet) {
     if (LogCommands()) {
         AnnounceHeader header;
         std::memcpy(&header, packet, sizeof(header));

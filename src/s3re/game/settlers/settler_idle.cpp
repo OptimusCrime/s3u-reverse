@@ -43,17 +43,17 @@
 
 namespace s3re::game {
 
-void __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
-void __fastcall CGameData_PileDecAmountComing(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, void* edx, std::uint32_t pile);
-void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
-void __fastcall CGameData_SetPileGood(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
-void __fastcall CGameData_DropGoodNear(CGameData* world, void* edx, std::uint32_t good, std::uint32_t amount,
+void CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_PileDecAmountComing(CGameData* world, void* edx, std::uint32_t pile);
+std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_SetPileGood(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
+void CGameData_DropGoodNear(CGameData* world, void* edx, std::uint32_t good, std::uint32_t amount,
                                                 std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
-std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void* edx, std::uint32_t settler,
-                                                    std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
+                                              std::uint32_t index, std::uint32_t amount);
+std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, void* edx, std::uint32_t settler,
+                                         std::uint32_t x, std::uint32_t y);
 
 namespace {
 
@@ -278,12 +278,12 @@ void LogTile(const Tile& tile, std::uint32_t owner) {
 
 }  // namespace
 
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
+using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
 
 // Purpose: Takes a settler off its current job (e.g. when its building is destroyed or the player
 // changes something): reservations of piles and building slots are given back, carried goods are
 // dropped, and the settler becomes idle.
-void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber) {
+void CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber) {
     Settler& settler = world->settlers[settlerNumber];
 
     // 1. Units waiting in their player's idle list (head per settler type;

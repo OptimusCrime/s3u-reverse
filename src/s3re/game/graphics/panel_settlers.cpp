@@ -23,7 +23,7 @@
 
 namespace s3re::game {
 // Our replacements called here.
-std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::panel {

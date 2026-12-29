@@ -152,15 +152,15 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player);  // ai/ai_map_queries.cpp
-void __fastcall AI_Army_SendHunter(ai::AiGroupOrders*, void*, std::uint32_t player, std::uint32_t prey);  // below
-std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
-std::int32_t __fastcall AI_Army_FindSpareGroup(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);  // ai/ai_army_groups.cpp
-std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
-std::uint32_t __fastcall AI_WeakestFrontierMilitaryBuilding(void*, void*, std::uint32_t, std::uint32_t player, std::int32_t region);  // ai/ai_army_orders.cpp
-std::uint32_t __fastcall AI_NearestInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
-void __fastcall AI_Mission56FinalAssault(void*, void*);  // ai/ai_army_orders.cpp
+std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
+std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player);  // ai/ai_map_queries.cpp
+void AI_Army_SendHunter(ai::AiGroupOrders*, void*, std::uint32_t player, std::uint32_t prey);  // below
+std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
+std::int32_t AI_Army_FindSpareGroup(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);  // ai/ai_army_groups.cpp
+std::int32_t AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+std::uint32_t AI_WeakestFrontierMilitaryBuilding(void*, void*, std::uint32_t, std::uint32_t player, std::int32_t region);  // ai/ai_army_orders.cpp
+std::uint32_t AI_NearestInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
+void AI_Mission56FinalAssault(void*, void*);  // ai/ai_army_orders.cpp
 
 namespace {
 
@@ -215,7 +215,7 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
 }
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
+    using Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
     AI_ResetUnitGroup(player, group);
 }
 
@@ -392,7 +392,7 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
             continue;
         }
         if (record.active != kHumanPlayer) {
-            using TeamFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
+            using TeamFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player);
             if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
                 continue;
             }
@@ -430,12 +430,12 @@ std::uint32_t CensusTowers(std::uint32_t player) {
 }
 
 std::uint32_t StartRegion(std::uint32_t player) {
-    using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
+    using Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player);
     return AI_StartPositionWalkRegion(player);
 }
 
 bool TeamHasActivePlayer(std::uint32_t player) {
-    using TeamFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
+    using TeamFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player);
     return (AI_TeamHasActivePlayer(player) & 0xff) != 0;
 }
 
@@ -615,16 +615,16 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
 
 }  // namespace
 
-using CatapultsFn = void(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player);
+using CatapultsFn = void (*)(AiGroupOrders* self, void* edx, std::uint32_t player);
 
-void __fastcall AI_ArmyState_TickAttackDelays(AiArmyState* self, void* edx);
-void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* ecx, void* edx);
-void __fastcall AI_Army_SendHunter(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey);
-void __fastcall AI_Army_HuntEnemyThieves(AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_Army_HuntEnemyMages(AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_ArmyState_TickAttackDelays(AiArmyState* self, void* edx);
+void AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* ecx, void* edx);
+void AI_Army_SendHunter(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey);
+void AI_Army_HuntEnemyThieves(AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_Army_HuntEnemyMages(AiGroupOrders* self, void* edx, std::uint32_t player);
 
-void __fastcall AI_StartAttack(std::uint32_t player, void* edx, float ratio);
+void AI_StartAttack(std::uint32_t player, void* edx, float ratio);
 
 using TickDelaysFn = decltype(&AI_ArmyState_TickAttackDelays);
 S3RE_HOOK(0x00594000, AI_ArmyState_TickAttackDelays, TickDelaysFn, Original_AI_ArmyState_TickAttackDelays,
@@ -644,7 +644,7 @@ S3RE_HOOK(0x00592e60, AI_RecruitGeologistsAndThieves, RecruitFn, Original_AI_Rec
 
 // Purpose: Counts down the computer players' attack delays; a group whose
 // delay runs out gives up its attack (or hunt) and is reset.
-void __fastcall AI_ArmyState_TickAttackDelays(AiArmyState* self, void* /*edx*/) {
+void AI_ArmyState_TickAttackDelays(AiArmyState* self, void* /*edx*/) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             std::uint32_t& delay = self->attack_delays[player][group];
@@ -662,14 +662,14 @@ void __fastcall AI_ArmyState_TickAttackDelays(AiArmyState* self, void* /*edx*/) 
 // Purpose: Sends a computer player's nearest unit group after each enemy
 // catapult that stands in its land (and calls off the hunt for catapults
 // that left it).
-void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const layout::Player& record = g_aiMapWorld.get()->players[other];
         if (record.active == 0 || other == player || record.team == g_aiMapWorld.get()->players[player].team) {
             continue;
         }
         if (record.active != kHumanPlayer) {
-            using TeamFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
+            using TeamFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player);
             if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
                 continue;
             }
@@ -683,7 +683,7 @@ void __fastcall AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* /*edx*/,
 
 // Purpose: Has the computer players turn carriers into geologists and
 // thieves, one of each per 64 settlers, once they have residences.
-void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/, void* /*edx*/) {
+void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/, void* /*edx*/) {
     AiAgentData& census = g_aiCensus.get();
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (g_aiMapWorld.get()->players[player].active != kComputerControlled || census.buildings_counted == 0) {
@@ -702,7 +702,7 @@ void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/, void*
 
 // Purpose: Sends a hunter (a free one, or a soldier taken from a unit
 // group) after an enemy thief or mage in a computer player's land.
-void __fastcall AI_Army_SendHunter(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t prey) {
+void AI_Army_SendHunter(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t prey) {
     AiHunterVector& hunters = g_aiHunterVectors.get()[player];
     std::int32_t nearest = kFarthest;
     std::uint32_t freeHunter = 0;
@@ -770,12 +770,12 @@ void __fastcall AI_Army_SendHunter(AiGroupOrders* /*self*/, void* /*edx*/, std::
 }
 
 // Purpose: Sends hunters after enemy thieves in a computer player's land.
-void __fastcall AI_Army_HuntEnemyThieves(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void AI_Army_HuntEnemyThieves(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     HuntEnemies(self, player, SettlerType::Thief);
 }
 
 // Purpose: Sends hunters after enemy mages in a computer player's land.
-void __fastcall AI_Army_HuntEnemyMages(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void AI_Army_HuntEnemyMages(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     HuntEnemies(self, player, SettlerType::Mage);
 }
 
@@ -783,7 +783,7 @@ void __fastcall AI_Army_HuntEnemyMages(AiGroupOrders* self, void* /*edx*/, std::
 // enemy within reach and, when strong enough, sends its spare unit groups
 // against the enemy's weakest frontier building (gathering first), or else
 // lets a group steal a weakly guarded enemy building.
-void __fastcall AI_StartAttack(std::uint32_t player, void* /*edx*/, float ratio) {
+void AI_StartAttack(std::uint32_t player, void* /*edx*/, float ratio) {
     if (g_campaignMission == kFinalAssaultMission && g_gameTick >= kFinalAssaultTick) {
         AI_Mission56FinalAssault(nullptr, nullptr);
         return;

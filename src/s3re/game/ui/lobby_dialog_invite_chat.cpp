@@ -81,7 +81,7 @@ void StartChat(CLobbyDialog* self) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void* edx, std::uintptr_t unused);
+void CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void* edx, std::uintptr_t unused);
 using OnPrivateChatFn = decltype(&CLobbyDialog_OnPrivateChatButton);
 
 S3RE_HOOK(0x00444f50, CLobbyDialog_OnPrivateChatButton, decltype(&CLobbyDialog_OnPrivateChatButton), Original_CLobbyDialog_OnPrivateChatButton,
@@ -90,7 +90,7 @@ S3RE_HOOK(0x00444f50, CLobbyDialog_OnPrivateChatButton, decltype(&CLobbyDialog_O
 // Purpose: Starts a private chat with the player selected in the lobby's
 // player list (in a free chat slot), or tells the player to pick someone
 // else first.
-void __fastcall CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void*, std::uintptr_t) {
+void CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void*, std::uintptr_t) {
     msvc6::ObjectBytes<Player> own;
     own->Construct();
     WithSharedLock(self->shared, [&] {

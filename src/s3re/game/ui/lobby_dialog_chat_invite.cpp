@@ -60,15 +60,15 @@ namespace s3re::game::ui {
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
-std::uint32_t __fastcall LobbyStatusMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t LobbyStatusMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -77,19 +77,19 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
 // framework/win32_locks.cpp
 // net/lobby_client.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, const s3re::game::lobby::PrivateChat* a0,
-                                                                    std::uint32_t a1);
+std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, const s3re::game::lobby::PrivateChat* a0,
+                                                         std::uint32_t a1);
 // net/lobby_client_objects.cpp
 // net/lobby_player_records.cpp
-msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
 // net/lobby_private_chat.cpp
-s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t id);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void*, std::uint32_t id);
 // net/menu_shared_data.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 
 namespace {
 
@@ -200,7 +200,7 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uintptr_t a);
+void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uintptr_t a);
 using OnPrivateChatInviteFn = decltype(&CLobbyDialog_OnPrivateChatInvite);
 
 S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_OnPrivateChatInvite),
@@ -209,7 +209,7 @@ S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_O
 // Purpose: Another player asked for a private chat: asks the player
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server
 // and opens the chat when accepted.
-void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uintptr_t) {
+void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uintptr_t) {
     lobby::StatusMessage request;
     LobbyClient_CStatusMessage_ConstructEmpty(&request, nullptr);
     if (self->messages.length == 0) {

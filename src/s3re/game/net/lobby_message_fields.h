@@ -23,54 +23,54 @@ struct GroupRecord;
 
 namespace s3re::game {
 
-using ReadMessageDwordFn = std::uint32_t(__fastcall*)(framework::CLMGeneric* message, void* edx);
-using ReadMessageTextFn = msvc6::String*(__fastcall*)(framework::CLMGeneric* message, void* edx,
-                                                      msvc6::String* result);
-using ReadMessageAddressFn = lobby::SocketAddress*(__fastcall*)(framework::CLMGeneric* message, void* edx,
+using ReadMessageDwordFn = std::uint32_t (*)(framework::CLMGeneric* message, void* edx);
+using ReadMessageTextFn = msvc6::String* (*)(framework::CLMGeneric* message, void* edx,
+                                             msvc6::String* result);
+using ReadMessageAddressFn = lobby::SocketAddress* (*)(framework::CLMGeneric* message, void* edx,
                                                                lobby::SocketAddress* result);
-using ReadMessageGroupFn = lobby::GroupRecord*(__fastcall*)(framework::CLMGeneric* message, void* edx,
+using ReadMessageGroupFn = lobby::GroupRecord* (*)(framework::CLMGeneric* message, void* edx,
                                                            lobby::GroupRecord* result);
-using ReadMessageDataFn = const std::uint8_t*(__fastcall*)(framework::CLMGeneric* message, void* edx);
+using ReadMessageDataFn = const std::uint8_t* (*)(framework::CLMGeneric* message, void* edx);
 
 // Lobby::CLMAddGroupToGroup (0x5e2e90 ... 0x5e3880).
-msvc6::String* __fastcall Lobby_CLMAddGroupToGroup_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMAddGroupToGroup_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
-lobby::GroupRecord* __fastcall Lobby_CLMAddGroupToGroup_GetGroup(framework::CLMGeneric* self, void*,
-                                                                 lobby::GroupRecord* result);
-std::uint32_t __fastcall Lobby_CLMAddGroupToGroup_GetValue(framework::CLMGeneric* self, void*);
-const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup_GetData(framework::CLMGeneric* self, void*);
+msvc6::String* Lobby_CLMAddGroupToGroup_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMAddGroupToGroup_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
+lobby::GroupRecord* Lobby_CLMAddGroupToGroup_GetGroup(framework::CLMGeneric* self, void*,
+                                                      lobby::GroupRecord* result);
+std::uint32_t Lobby_CLMAddGroupToGroup_GetValue(framework::CLMGeneric* self, void*);
+const std::uint8_t* Lobby_CLMAddGroupToGroup_GetData(framework::CLMGeneric* self, void*);
 // Lobby::CLMAddGroupToGroup2 (0x5e3cb0 ... 0x5e46e0).
-msvc6::String* __fastcall Lobby_CLMAddGroupToGroup2_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMAddGroupToGroup2_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
-lobby::GroupRecord* __fastcall Lobby_CLMAddGroupToGroup2_GetGroup(framework::CLMGeneric* self, void*,
-                                                                  lobby::GroupRecord* result);
-std::uint32_t __fastcall Lobby_CLMAddGroupToGroup2_GetValue(framework::CLMGeneric* self, void*);
-const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup2_GetData(framework::CLMGeneric* self, void*);
+msvc6::String* Lobby_CLMAddGroupToGroup2_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMAddGroupToGroup2_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
+lobby::GroupRecord* Lobby_CLMAddGroupToGroup2_GetGroup(framework::CLMGeneric* self, void*,
+                                                       lobby::GroupRecord* result);
+std::uint32_t Lobby_CLMAddGroupToGroup2_GetValue(framework::CLMGeneric* self, void*);
+const std::uint8_t* Lobby_CLMAddGroupToGroup2_GetData(framework::CLMGeneric* self, void*);
 // The chat messages (ids 11 and the second chat message class).
-std::uint32_t __fastcall Lobby_CLMMessage11_GetDword4(framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_CLMMessage11_GetDword8(framework::CLMGeneric* self, void*);
-msvc6::String* __fastcall Lobby_CLMMessage11_GetTextC(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMChatMessage2_GetText(framework::CLMGeneric* self, void*, msvc6::String* result);
+std::uint32_t Lobby_CLMMessage11_GetDword4(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMMessage11_GetDword8(framework::CLMGeneric* self, void*);
+msvc6::String* Lobby_CLMMessage11_GetTextC(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMChatMessage2_GetText(framework::CLMGeneric* self, void*, msvc6::String* result);
 // Lobby::CLMAddPlayerToGroup and the messages 37 and 38 (players in groups).
-std::uint32_t __fastcall Lobby_CLMAddPlayerToGroup_GetDword4(framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_CLMAddPlayerToGroup_GetDword8(framework::CLMGeneric* self, void*);
-lobby::SocketAddress* __fastcall Lobby_CLMAddPlayerToGroup_GetAddress(framework::CLMGeneric* self, void*,
-                                                                      lobby::SocketAddress* result);
-msvc6::String* __fastcall Lobby_CLMAddPlayerToGroup_GetText(framework::CLMGeneric* self, void*, msvc6::String* result);
-std::uint32_t __fastcall Lobby_CLMMessage37_GetDword4(framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_CLMMessage37_GetDword8(framework::CLMGeneric* self, void*);
-lobby::SocketAddress* __fastcall Lobby_CLMMessage37_GetAddress(framework::CLMGeneric* self, void*,
-                                                               lobby::SocketAddress* result);
-msvc6::String* __fastcall Lobby_CLMMessage37_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMMessage37_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
-std::uint32_t __fastcall Lobby_CLMMessage37_GetCount(framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_CLMMessage38_GetDword4(framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_CLMMessage38_GetDword8(framework::CLMGeneric* self, void*);
-lobby::SocketAddress* __fastcall Lobby_CLMMessage38_GetAddress(framework::CLMGeneric* self, void*,
-                                                               lobby::SocketAddress* result);
-msvc6::String* __fastcall Lobby_CLMMessage38_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMMessage38_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
-std::uint32_t __fastcall Lobby_CLMMessage38_GetCount(framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_CLMMessage38_GetCount2(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMAddPlayerToGroup_GetDword4(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMAddPlayerToGroup_GetDword8(framework::CLMGeneric* self, void*);
+lobby::SocketAddress* Lobby_CLMAddPlayerToGroup_GetAddress(framework::CLMGeneric* self, void*,
+                                                           lobby::SocketAddress* result);
+msvc6::String* Lobby_CLMAddPlayerToGroup_GetText(framework::CLMGeneric* self, void*, msvc6::String* result);
+std::uint32_t Lobby_CLMMessage37_GetDword4(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMMessage37_GetDword8(framework::CLMGeneric* self, void*);
+lobby::SocketAddress* Lobby_CLMMessage37_GetAddress(framework::CLMGeneric* self, void*,
+                                                    lobby::SocketAddress* result);
+msvc6::String* Lobby_CLMMessage37_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMMessage37_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
+std::uint32_t Lobby_CLMMessage37_GetCount(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMMessage38_GetDword4(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMMessage38_GetDword8(framework::CLMGeneric* self, void*);
+lobby::SocketAddress* Lobby_CLMMessage38_GetAddress(framework::CLMGeneric* self, void*,
+                                                    lobby::SocketAddress* result);
+msvc6::String* Lobby_CLMMessage38_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMMessage38_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
+std::uint32_t Lobby_CLMMessage38_GetCount(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMMessage38_GetCount2(framework::CLMGeneric* self, void*);
 
 }  // namespace s3re::game

@@ -48,22 +48,22 @@
 #include <utility>
 
 namespace s3re::game {
-void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx);  // game/logic/logic_thread.cpp (with the trace)
-void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, net::NetSession* session, MessageQueue* toNetQueue,
-                                              MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
-menus::CDrawThread* __fastcall MenusDrawThread_Construct(menus::CDrawThread* self, void*, MessageQueue* eventQueue,
-                                                         framework::CDirectDraw* a2, MenuSharedData* a3,
-                                                         std::uint32_t startInSetup, std::uint32_t menuState,
-                                                         std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
-std::uint32_t __stdcall Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
-void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void*, SecurityAttributes* security,
-                                         std::uint32_t initial, std::uint32_t maximum,
-                                         const char* name);  // framework/win32_synchronize.cpp
+void Hooked_CLogicThread_Step(CLogicThread* self, void* edx);  // game/logic/logic_thread.cpp (with the trace)
+void CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, net::NetSession* session, MessageQueue* toNetQueue,
+                                   MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
+menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, void*, MessageQueue* eventQueue,
+                                              framework::CDirectDraw* a2, MenuSharedData* a3,
+                                              std::uint32_t startInSetup, std::uint32_t menuState,
+                                              std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
+std::uint32_t Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
+void DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
+void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, void*, SecurityAttributes* security,
+                              std::uint32_t initial, std::uint32_t maximum,
+                              const char* name);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::config_registry {
-void __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
+void GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
 }  // namespace s3re::game::config_registry
 
 namespace s3re::tooling {

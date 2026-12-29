@@ -42,16 +42,16 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
-                                             std::uint32_t n);  // watcom/string_vector.cpp
-void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
-                                      const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
+                                  std::uint32_t n);  // watcom/string_vector.cpp
+void StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+                           const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
-s3re::game::CLobbyManager* __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
+s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
                                              std::uint32_t value,
                                              std::uint32_t offline);  // game/ui/lobby_manager_start.cpp
 }  // namespace s3re::game::ui
@@ -62,7 +62,7 @@ namespace {
 
 constexpr std::uint32_t kStringBytes = 16;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
 using ServerVector = watcom::WCValOrderedVector<msvc6::String>;
 
 // 0x467761..0x4677b4: the inlined operator=.
@@ -105,16 +105,16 @@ void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
 
 }  // namespace
 
-using ConnectToLobbyFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
+using ConnectToLobbyFn = std::uint32_t (*)(MenuSharedData* self, void* edx);
 
-void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void* edx);
+void CMenuSharedData_ConnectToLobby(MenuSharedData* self, void* edx);
 
 S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby,decltype(&CMenuSharedData_ConnectToLobby), Original_CMenuSharedData_ConnectToLobby,
           CMenuSharedData_ConnectToLobby);
 
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.
-void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
+void CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
     ServerVector servers;
     LogOnToLobby(self, servers);
 }

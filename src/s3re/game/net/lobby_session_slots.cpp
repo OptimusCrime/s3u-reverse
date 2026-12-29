@@ -11,54 +11,54 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(lobby::CLMMessageHandler* self, void* edx,
-                                                              framework::CLMMessageBlock* message);
-void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(lobby::CLMMessageHandler* self, void* edx,
-                                                             lobby::SocketAddress* address, std::uint32_t byLocal,
-                                                             std::uint32_t reason);
-void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(lobby::CLMMessageHandler* self, void* edx,
+std::uint32_t LobbyClient_CLobbySession_vf00_sub48(lobby::CLMMessageHandler* self, void* edx,
+                                                   framework::CLMMessageBlock* message);
+void LobbyClient_CLobbySession_OnConnectionClosed(lobby::CLMMessageHandler* self, void* edx,
+                                                  lobby::SocketAddress* address, std::uint32_t byLocal,
+                                                  std::uint32_t reason);
+void LobbyClient_CLobbySession_OnAddGroupToGroup(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnAddGroupToGroup2(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnAddPlayerToGroup(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnMessage37(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnMessage37(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnMessage38(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnMessage38(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnChatMessage(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnChatMessage(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnChatMessage2(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnChatMessage2(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf18_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf18_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf21_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf21_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf22_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf22_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf27_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf27_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf29_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf29_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnResult(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnResult(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf31_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf31_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnMessage14(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnMessage14(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnClanLogon(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnClanLogon(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf34_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf34_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf35_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf35_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf36_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf36_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf37_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf37_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf39_sub48(lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_vf39_sub48(lobby::CLMMessageHandler* self, void* edx,
     lobby::SocketAddress* sender, framework::CLMGeneric* message);
 
 std::uint32_t lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {

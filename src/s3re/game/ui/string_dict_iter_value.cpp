@@ -56,7 +56,7 @@ void Assign(String* to, const String* from, std::uint32_t n) {
 
 // Purpose: Returns a copy of the string the dictionary iterator stands on
 // (an empty string when it stands on nothing).
-String* __fastcall StringDictIter_Value(const watcom::SkipListIterBase* self, void*, String* result) {
+String* StringDictIter_Value(const watcom::SkipListIterBase* self, void*, String* result) {
     const auto allocator = msvc6::AllocatorByteFrom(result);
     if (self->current != nullptr) {
         result->allocator = allocator;

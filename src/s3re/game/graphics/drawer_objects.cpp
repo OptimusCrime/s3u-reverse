@@ -45,10 +45,10 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
 
 namespace {
 
@@ -63,16 +63,16 @@ std::uint32_t AnimationId(std::uint32_t index) {
 
 }  // namespace
 
-void __fastcall CDrawer_QueueCellObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
-                                        std::uint32_t row, std::uint32_t x, std::uint32_t y);
+void CDrawer_QueueCellObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
+                             std::uint32_t row, std::uint32_t x, std::uint32_t y);
 using QueueCellObjectFn = decltype(&CDrawer_QueueCellObject);
 S3RE_HOOK(0x004d5a50, CDrawer_QueueCellObject, QueueCellObjectFn, Original_CDrawer_QueueCellObject,
           CDrawer_QueueCellObject);
 
 // Purpose: Queues the shadow and the sprite of an animated object of a map
 // cell (from the draw data) for drawing in the frame.
-void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
-                                        std::uint32_t row, std::uint32_t x, std::uint32_t y) {
+void CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
+                             std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     // The draw data's cell (32-bit index, as the original).
     const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
     const std::uint32_t frames = cell.pile_or_building & kFrameMask;

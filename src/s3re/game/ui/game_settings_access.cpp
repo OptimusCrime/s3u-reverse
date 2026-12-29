@@ -70,73 +70,73 @@ namespace s3re::game {
 
 // Purpose: The random seed of the game being started (CLogicThread::OnStart
 // seeds the simulation's random generator with it).
-std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*) {
+std::uint16_t GameSettings_GetRandomSeed(const GameSettings* self, void*) {
     return self->seed;
 }
 
 // Purpose: Whether the game being set up is a savegame being loaded.
-std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void*) {
+std::uint8_t GameSettings_IsSavegame(const GameSettings* self, void*) {
     return self->is_savegame;
 }
 
 // Purpose: The second option of the new game (NewGame's argument 2).
-std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*) {
+std::uint8_t GameSettings_Option2A(const GameSettings* self, void*) {
     return self->option2a;
 }
 
 // Purpose: Whether the local player's team is chosen by clan.
-std::uint8_t __fastcall GameSettings_ByClan(const GameSettings* self, void*) {
+std::uint8_t GameSettings_ByClan(const GameSettings* self, void*) {
     return self->by_clan;
 }
 
 // Purpose: Whether random races of this game include the Amazons.
-std::uint8_t __fastcall GameSettings_RandomRaceAmazons(const GameSettings* self, void*) {
+std::uint8_t GameSettings_RandomRaceAmazons(const GameSettings* self, void*) {
     return self->randomRaceAmazons;
 }
 
 // Purpose: Whether the goods objective of the "new game objectives" is on.
-std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*) {
+std::uint8_t GameSettings_GoodsObjective(const GameSettings* self, void*) {
     return self->goods_objective;
 }
 
 // Purpose: Hands the network threads a text of the settings (probably the
 // session or player name).
-msvc6::String* __fastcall GameSettings_String18(GameSettings* self, void*) {
+msvc6::String* GameSettings_String18(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     return &self->string18;
 }
 
 // Purpose: The id of the local player (saved with the setup).
-std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*) {
+std::uint32_t GameSettings_LocalPlayerId(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     return self->local_player_id;
 }
 
 // Purpose: How many teams the game being set up has.
-std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*) {
+std::uint32_t GameSettings_TeamCount(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     return self->teams->length;
 }
 
 // Purpose: Stores a value the console thread hands over at startup
 // (meaning unknown).
-void __fastcall GameSettings_SetValue80(GameSettings* self, void*, net::NetSession* value) {
+void GameSettings_SetValue80(GameSettings* self, void*, net::NetSession* value) {
     GameLock lock(&self->lock);
     self->value80 = value;
 }
 
 // Purpose: Asks the network code to send the slot infos (player slots) again.
-void __fastcall GameSettings_RequestSlotInfos(GameSettings* self, void*) {
+void GameSettings_RequestSlotInfos(GameSettings* self, void*) {
     self->slot_infos_requested = 1;
     GameDebugLog(texts::kNetSendSlotInfosRequested);
 }
 
-std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
+std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
 
 // CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED,
 // game/call.h; the method GameSettings::AreSlotInfosRequested):
 // Purpose: Whether the slot infos were asked for again (+0x8c).
-std::uint8_t __fastcall GameSettings_AreSlotInfosRequested(const GameSettings* self, void*) {
+std::uint8_t GameSettings_AreSlotInfosRequested(const GameSettings* self, void*) {
     return self->slot_infos_requested;
 }
 S3RE_FOLDED(0x004653c0, Menu_FtpByte8C, GameSettings_AreSlotInfosRequested);
@@ -146,9 +146,9 @@ constexpr std::uint32_t kRandomMapChunkType = 5;
 
 // Purpose: Gives the network session the random map's parameters (size,
 // symmetry, seed) and the game's seed.
-void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, std::uint32_t* mapSize,
-                                             std::uint32_t* field0c, std::uint32_t* symmetry,
-                                             std::uint32_t* mapSeed, std::uint32_t* settingsSeed) {
+void GameSettings_RandomMapParams(const GameSettings* self, void*, std::uint32_t* mapSize,
+                                  std::uint32_t* field0c, std::uint32_t* symmetry,
+                                  std::uint32_t* mapSeed, std::uint32_t* settingsSeed) {
     const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(
         self->map_file->GetChunk(kRandomMapChunkType, 0));
     if (chunk != nullptr) {
@@ -166,20 +166,20 @@ void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, st
 }
 
 // Purpose: Frees the map or savegame file once the world has been built from it.
-void __fastcall GameSettings_DeleteMapFile(GameSettings* self, void*) {
+void GameSettings_DeleteMapFile(GameSettings* self, void*) {
     delete self->map_file;  // slot 0, the deleting destructor, with flags 1
     self->map_file = nullptr;
 }
 
 // Purpose: A value of the settings the network code reads (unknown).
-std::uint32_t __fastcall GameSettings_ValueC8(GameSettings* self, void*) {
+std::uint32_t GameSettings_ValueC8(GameSettings* self, void*) {
     return self->valueC8;
 }
 
 // Purpose: Whether the first player of the setup has been given a party
 // (probably: whether the setup has been filled in).
-std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*) {
-    using PartyFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
+std::uint32_t GameSettings_FirstSetupHasParty(GameSettings* self, void*) {
+    using PartyFn = std::uint32_t (*)(const DirkPlayer* self, void* edx);
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(&self->lock);
     const std::uint32_t length = self->player_setups->length;

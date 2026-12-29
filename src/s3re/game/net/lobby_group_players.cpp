@@ -48,7 +48,7 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct SocketAddress;
@@ -57,7 +57,7 @@ struct SocketAddress;
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::game {
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(
+s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(
     s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
     const msvc6::String* text, msvc6::ObjectBytes<lobby::SocketAddress> address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
@@ -184,13 +184,13 @@ void HandlePlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
 S3RE_HOOK(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup, decltype(&LobbyClient_CLobbySession_OnAddPlayerToGroup),
@@ -202,7 +202,7 @@ S3RE_HOOK(0x005d6520, LobbyClient_CLobbySession_OnMessage38, decltype(&LobbyClie
 
 // Purpose: the lobby server added a player to a group: the session's copy
 // of the group gets the player.
-void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message) {
     HandlePlayerToGroup(self, sender, message, AddPlayerReaders());
 }
@@ -210,13 +210,13 @@ void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::
 // Purpose: probably the lobby server's full player record for a group
 // (message 37: a player with two texts and a count) added to the session's
 // copy of the group.
-void __fastcall LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandlePlayerToGroup(self, sender, message, Message37Readers());
 }
 
 // Purpose: as message 37 with one more count (message 38).
-void __fastcall LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message) {
     HandlePlayerToGroup(self, sender, message, Message38Readers());
 }

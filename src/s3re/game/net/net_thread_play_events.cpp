@@ -50,9 +50,9 @@
 // Our replacement called here.
 // The functions called here.
 namespace s3re::game {
-void __cdecl NoOp();  // 0x59f200
-std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
-                                                  const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
+void NoOp();  // 0x59f200
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
+                                       const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -149,9 +149,9 @@ void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
 
 }  // namespace
 
-using PlayEventsFn = void(__fastcall*)(net::NetThread* self, void* edx);
+using PlayEventsFn = void (*)(net::NetThread* self, void* edx);
 
-void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void* edx);
+void CNetThread_PlayEventsFromFile(net::NetThread* self, void* edx);
 
 S3RE_HOOK(0x0046b080, CNetThread_PlayEventsFromFile, decltype(&CNetThread_PlayEventsFromFile), Original_CNetThread_PlayEventsFromFile,
           CNetThread_PlayEventsFromFile);
@@ -159,7 +159,7 @@ S3RE_HOOK(0x0046b080, CNetThread_PlayEventsFromFile, decltype(&CNetThread_PlayEv
 // Purpose: The -play option: replays the packets recorded by -record, each
 // handed to the network code as if it had just arrived, up to 300 steps
 // ahead of the slowest player.
-void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
+void CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
     if (self->playing == 0) {
         return;
     }

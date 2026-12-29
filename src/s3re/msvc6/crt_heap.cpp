@@ -25,9 +25,9 @@ namespace s3re::msvc6 {
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_heap.cpp,
 // the host's _nh_malloc).
-void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode);
+void* HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode);
 // The host's free (msvc6/host_crt_heap.cpp, a naked function).
-void __cdecl HostCrt_Free(void* block);
+void HostCrt_Free(void* block);
 
 namespace {
 
@@ -40,12 +40,12 @@ void* NhMalloc(std::uint32_t size, std::int32_t newMode) {
 
 }  // namespace
 
-using AllocateFn = void*(__cdecl*)(std::uint32_t size);
-using DeleteFn = std::uint32_t(__cdecl*)(void* block);
+using AllocateFn = void* (*)(std::uint32_t size);
+using DeleteFn = std::uint32_t (*)(void* block);
 
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
-void* __cdecl Crt_Malloc(std::uint32_t size);
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
+void* Crt_Malloc(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
 
 S3RE_HOOK(0x0061efb9, Crt_OperatorNew, decltype(&Crt_OperatorNew), Original_Crt_OperatorNew, Crt_OperatorNew);
 S3RE_HOOK(0x00621784, Crt_Malloc, decltype(&Crt_Malloc), Original_Crt_Malloc, Crt_Malloc);
@@ -54,20 +54,20 @@ S3RE_HOOK_NAKED(0x0061e4ef, Crt_OperatorDelete, decltype(&Crt_OperatorDelete), O
 
 // Purpose: The game's operator new: a heap block (null only when the new
 // handler gives up).
-void* __cdecl Crt_OperatorNew(std::uint32_t size) {
+void* Crt_OperatorNew(std::uint32_t size) {
     return NhMalloc(size, kCallNewHandler);
 }
 
 // Purpose: malloc: a heap block, with the new-handler mode the C runtime
 // was set to.
-void* __cdecl Crt_Malloc(std::uint32_t size) {
+void* Crt_Malloc(std::uint32_t size) {
     return NhMalloc(size, game::g_crtNewMode);
 }
 
 // Purpose: The game's operator delete: gives the block back to the heap
 // (free), EAX as free leaves it.
 // (No 64-bit code reads the left-over EAX: 0.)
-std::uint32_t __cdecl Crt_OperatorDelete(void* block) {
+std::uint32_t Crt_OperatorDelete(void* block) {
     HostCrt_Free(block);
     return 0;
 }

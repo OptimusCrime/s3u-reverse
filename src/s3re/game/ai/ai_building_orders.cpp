@@ -51,18 +51,18 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-void __fastcall AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-ai::AiAreaNode** __fastcall AI_FindNode(ai::AiAreaNode** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
-void __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
+void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_commands.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+ai::AiAreaNode** AI_FindNode(ai::AiAreaNode** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
+void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 
 namespace {
 
-using BuildingAreaFn = std::uint32_t(__fastcall*)(const void* building);
-using GetBuildingFn = layout::Building*(__fastcall*)(std::uint32_t id, std::uint32_t* error);
+using BuildingAreaFn = std::uint32_t (*)(const void* building);
+using GetBuildingFn = layout::Building* (*)(std::uint32_t id, std::uint32_t* error);
 
 constexpr std::uint32_t kSmallTowerDistance = 16;  // NoSmallTowerNear
 constexpr std::uint32_t kApiaryDistance = 32;      // SetForestersWorking (Amazons)
@@ -70,13 +70,13 @@ constexpr std::uint32_t kLogsPerWoodcutter = 5;
 
 }  // namespace
 
-using ClearToolsFn = std::uint32_t(__fastcall*)(const std::uint16_t* building);
-using ForestersFn = std::uint32_t(__fastcall*)(const std::uint16_t* area, const std::uint16_t* player);
+using ClearToolsFn = std::uint32_t (*)(const std::uint16_t* building);
+using ForestersFn = std::uint32_t (*)(const std::uint16_t* area, const std::uint16_t* player);
 
-std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
-std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);
-void __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building);
-void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);
+std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
+std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);
+void AI_ClearToolGoodsSettings(const std::uint16_t* building);
+void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);
 
 using OrderPlaceFn = decltype(&AI_OrderPlaceBuilding);
 S3RE_HOOK(0x0058e200, AI_OrderPlaceBuilding, OrderPlaceFn, Original_AI_OrderPlaceBuilding, AI_OrderPlaceBuilding);
@@ -88,14 +88,14 @@ S3RE_HOOK(0x0059c0f0, AI_SetForestersWorking, decltype(&AI_SetForestersWorking),
 
 // Purpose: Sends the command that places a computer player's building site
 // (the last step of a ground request).
-std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
+std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
     AI_SendPlaceBuilding(x, y, type, player);
     return 1;
 }
 
 // Purpose: Whether a place is at least 16 away from all of the computer
 // player's small towers (probably so that new towers spread out).
-std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
+std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
     const std::uint32_t found = AI_HasBuildingNear(
         Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
     return found == 0 ? 1 : 0;
@@ -103,7 +103,7 @@ std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, s
 
 // Purpose: Clears the computer player's goods settings for the tools in a
 // building's area (probably so the toolsmith makes them on demand again).
-void __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building) {
+void AI_ClearToolGoodsSettings(const std::uint16_t* building) {
     const CGameData* world = g_aiWorld;
     const std::uint8_t owner = world->buildings[*building].owner;
     const std::uint32_t area = AI_BuildingArea(building);
@@ -118,7 +118,7 @@ void __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building) {
 // Purpose: Lets a computer player's foresters in an area work only while
 // the area has few logs for its woodcutters (fewer than 5 per woodcutter);
 // an Amazon forester next to an apiary is left alone.
-void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player) {
+void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player) {
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[*player].race);
     const std::uint8_t logs = Value(Good::Log);

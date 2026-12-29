@@ -33,7 +33,7 @@ using IsAudible = std::function<bool(void* window)>;
 game::framework::DirectSound* CreateOwnDirectSound(const OpenOutput& open, IsAudible audible);
 
 // DirectSoundCreate with ours, and whether the game is to use it.
-std::int32_t __stdcall OwnDirectSoundCreate(const void* device, void** sound, void* outer);
+std::int32_t OwnDirectSoundCreate(const void* device, void** sound, void* outer);
 bool UseOwnDirectSound();
 
 }  // namespace s3re::host

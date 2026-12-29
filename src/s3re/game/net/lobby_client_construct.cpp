@@ -44,13 +44,13 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall SocketAddressVector_InsertAt(VectorBase* self, void*, std::uint32_t index,
-                                                      const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
+std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, void*, std::uint32_t index,
+                                           const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const msvc6::String* text);
+lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const msvc6::String* text);
 
 using msvc6::String;
 
@@ -69,7 +69,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 
 }  // namespace
 
-lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, LobbyClientArgs args);
+lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, LobbyClientArgs args);
 using LobbyClientConstructFn = decltype(&LobbyClient_CLobbyClient_Construct);
 S3RE_HOOK(0x005dc870, LobbyClient_CLobbyClient_Construct, LobbyClientConstructFn,
           Original_LobbyClient_CLobbyClient_Construct, LobbyClient_CLobbyClient_Construct);
@@ -105,7 +105,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
 
 // Purpose: builds the lobby client: its address and server lists, the game's
 // GUID, and the lobby server addresses from "host:port" texts.
-lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, LobbyClientArgs args) {
+lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* /*edx*/, LobbyClientArgs args) {
     // The inserted copies' allocator byte: the original local's address.
     const char* const entry = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     ::new (self) lobby::LobbyClient(*args.servers, args.application, msvc6::AllocatorByteFrom(entry - kLocalFromEntry));

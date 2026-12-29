@@ -91,9 +91,9 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
-Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);       // msvc6/host_crt_stdio.cpp
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
+void Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode);       // msvc6/host_crt_stdio.cpp
+std::int32_t HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -103,13 +103,13 @@ void NoOp();  // game/ai/ai_constant_slots.cpp
 namespace s3re::thirdparty {
 
 // Our replacements called here.
-s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
-std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
-CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
-PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
-                                          PngMessageFn warnFn);  // png_create_read.cpp
-void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);  // paintlib2.cpp
-void __cdecl CPNGDecoder_PngError(PngStruct* png, const char* message);  // paintlib_errors.cpp
+s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
+std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
+CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
+PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
+                                  PngMessageFn warnFn);  // png_create_read.cpp
+void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);  // paintlib2.cpp
+void CPNGDecoder_PngError(PngStruct* png, const char* message);  // paintlib_errors.cpp
 
 namespace {
 
@@ -165,8 +165,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kPngReadEnd = S3RE_CODE(0x005a58f0, png_read_e
 S3RE_CODE_CONSTANT std::uintptr_t kPngDestroyReadStruct = S3RE_CODE(0x005a5b00, png_destroy_read_struct);
 // PaintLib's warning callback does nothing (the shared NoOp 0x59f200); its
 // read callback returns a pointer that libpng's type has no place for.
-void __cdecl PaintlibPngWarning(PngStruct*, const char*) {}
-void __cdecl PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+void PaintlibPngWarning(PngStruct*, const char*) {}
+void PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     CPNGDecoder_ReadData(png, data, length);
 }
 S3RE_FOLDED(0x0059f200, game::NoOp, PaintlibPngWarning);
@@ -175,13 +175,13 @@ S3RE_CODE_CONSTANT std::uintptr_t kCFileSourceConstruct = S3RE_CODE(0x005a9b90, 
 S3RE_CODE_CONSTANT std::uintptr_t kCTextExceptionConstruct = S3RE_CODE(0x005a4230, CTextException_Construct);  // thiscall (code, text)
 S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
 
-using SourceOpenFn = std::int32_t(__fastcall*)(CFileSource* self, void* edx, const char* name);
-using SourceVoidFn = void(__fastcall*)(CFileSource* self, void* edx);
-using SourceDeleteFn = void*(__fastcall*)(CFileSource* self, void* edx, std::uint32_t flags);
-using DecoderMakeBmpFn = void(__fastcall*)(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap,
-                                           std::int32_t bppWanted);
-using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
-using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+using SourceOpenFn = std::int32_t (*)(CFileSource* self, void* edx, const char* name);
+using SourceVoidFn = void (*)(CFileSource* self, void* edx);
+using SourceDeleteFn = void* (*)(CFileSource* self, void* edx, std::uint32_t flags);
+using DecoderMakeBmpFn = void (*)(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap,
+                                  std::int32_t bppWanted);
+using ExceptionConstructFn = void* (*)(void* self, void* edx, std::int32_t code, const char* text);
+using ThrowFn = void (*)(void* object, const void* throwInfo);
 
 // The filter standing for the catch (CTextException) blocks: notes a
 // CTextException (the clause's type descriptor 0x69a4b0), handles nothing.
@@ -378,9 +378,9 @@ void DeleteSource(CFileSource* source) {
 
 }  // namespace
 
-void __fastcall CPNGDecoder_DoDecode(CPNGDecoder* self, void* edx);
-void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
-                                            std::int32_t bppWanted);
+void CPNGDecoder_DoDecode(CPNGDecoder* self, void* edx);
+void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
+                                 std::int32_t bppWanted);
 
 using DoDecodeFn = decltype(&CPNGDecoder_DoDecode);
 S3RE_HOOK(0x005a4680, CPNGDecoder_DoDecode, DoDecodeFn, Original_CPNGDecoder_DoDecode, CPNGDecoder_DoDecode);
@@ -406,7 +406,7 @@ void CPNGDecoder::DoDecode() {
     } S3RE_END;
 }
 
-void __fastcall CPNGDecoder_DoDecode(CPNGDecoder* self, void* /*edx*/) {
+void CPNGDecoder_DoDecode(CPNGDecoder* self, void* /*edx*/) {
     self->CPNGDecoder::DoDecode();
 }
 
@@ -431,8 +431,8 @@ void CPicDecoder::MakeBmpFromFile(const char* fileName, CBmp* target, std::int32
     DeleteSource(source);
 }
 
-void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* /*edx*/, const char* fileName, CBmp* bitmap,
-                                            std::int32_t bppWanted) {
+void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* /*edx*/, const char* fileName, CBmp* bitmap,
+                                 std::int32_t bppWanted) {
     self->CPicDecoder::MakeBmpFromFile(fileName, bitmap, bppWanted);
 }
 

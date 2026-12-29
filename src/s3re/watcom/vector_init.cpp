@@ -83,92 +83,92 @@ static_assert(sizeof(void*) != 4 || sizeof(msvc6::String) == 0x10);
 
 }  // namespace
 
-using InitUpToFn = void(__fastcall*)(VectorBase* self, void* edx, std::int32_t n);
+using InitUpToFn = void (*)(VectorBase* self, void* edx, std::int32_t n);
 
 // Purpose: Marks the elements up to n of a vector of plain values as in use
 // (they need no construction).
-void __fastcall InitUpTo_428e50(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_428e50(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<std::uint32_t>(self, n);
 }
 
 // Purpose: Constructs empty strings up to element n of a vector of strings.
-void __fastcall InitUpTo_40a1d0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_40a1d0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<msvc6::String>(self, n);
 }
 
 // Purpose: Constructs the columns / lines of a list view up to element n.
-void __fastcall InitUpTo_429040(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_429040(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::ListColumn>(self, n);
 }
-void __fastcall InitUpTo_4293d0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_4293d0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::ListLine>(self, n);
 }
 
 // Purpose: Constructs player setups / teams of the game settings up to
 // element n.
-void __fastcall InitUpTo_414650(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_414650(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::DirkPlayer>(self, n);
 }
-void __fastcall InitUpTo_414b10(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_414b10(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::CTeam>(self, n);
 }
 
 // Purpose: Constructs network session records up to element n.
-void __fastcall InitUpTo_463350(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_463350(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::framework::CRunningSession>(self, n);
 }
 
 // Purpose: Constructs the lobby's, the network's and the display code's
 // vector elements up to element n.
-void __fastcall InitUpTo_462d70(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_462d70(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::framework::CConnectionShortcut>(self, n);
 }
-void __fastcall InitUpTo_44dee0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_44dee0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::StatusMessage>(self, n);
 }
-void __fastcall InitUpTo_44dc90(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_44dc90(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::ChatMessage>(self, n);
 }
-void __fastcall InitUpTo_44d960(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_44d960(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::PrivateChat>(self, n);
 }
-void __fastcall InitUpTo_44d460(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_44d460(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::Group>(self, n);
 }
-void __fastcall InitUpTo_44d050(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_44d050(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::Player>(self, n);
 }
-void __fastcall InitUpTo_5deae0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_5deae0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::SocketAddress>(self, n);
 }
-void __fastcall InitUpTo_5de4f0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_5de4f0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::ImageDescription>(self, n);
 }
-void __fastcall InitUpTo_60ad90(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_60ad90(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::framework::CLMMessageBlock>(self, n);
 }
-void __fastcall InitUpTo_541710(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_541710(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::GamePlayerStatus>(self, n);
 }
-void __fastcall InitUpTo_60a0f0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_60a0f0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::framework::CLMGeneric>(self, n);
 }
-void __fastcall InitUpTo_5dff30(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_5dff30(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::framework::CLobbyServer>(self, n);
 }
-void __fastcall InitUpTo_5bdc70(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_5bdc70(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::framework::SessionPlayerIndex>(self, n);
 }
-void __fastcall InitUpTo_5b82f0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_5b82f0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::ddraw::SurfaceDesc>(self, n);
 }
-void __fastcall InitUpTo_5b8040(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_5b8040(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::framework::DirectDrawDevice>(self, n);
 }
-void __fastcall InitUpTo_60a7e0(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_60a7e0(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby_protocol::PlayerIndex>(self, n);
 }
-void __fastcall InitUpTo_5df410(VectorBase* self, void*, std::int32_t n) {
+void InitUpTo_5df410(VectorBase* self, void*, std::int32_t n) {
     InitUpTo<game::lobby::ServerData>(self, n);
 }
 

@@ -102,7 +102,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -111,11 +111,11 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -214,14 +214,14 @@ std::uint8_t StoredCount(std::uint32_t count) {
 
 }  // namespace
 
-using EvaluateCellFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-using EvaluationFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx);
-using AroundTileFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+using EvaluateCellFn = std::uint32_t (*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
+using EvaluationFn = std::uint32_t (*)(ai::AiLandEvaluation* self, void* edx);
+using AroundTileFn = std::uint32_t (*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
-void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-void __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* edx);
-void __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* edx);
-void __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
+void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
+void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* edx);
+void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* edx);
+void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
 S3RE_HOOK(0x005540f0, AI_CEvaLand_EvaluateCell,decltype(&AI_CEvaLand_EvaluateCell), Original_AI_CEvaLand_EvaluateCell,
           AI_CEvaLand_EvaluateCell);
@@ -235,7 +235,7 @@ S3RE_HOOK(0x005548b0, AI_CEvaLand_ReevaluateAroundTile,decltype(&AI_CEvaLand_Ree
 // Purpose: Summarises an 8 x 8 tile block of the map for the computer
 // players: whether it has land and water, how much stone, trees, ore and
 // fish it holds, and how much of it suits farms, vineyards and rice fields.
-void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t cellX,
+void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t cellX,
                                                   std::uint32_t cellY) {
     const auto* evaluation = self;
     auto* cell = self->GridCell(cellX, cellY);
@@ -279,7 +279,7 @@ void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx
 
 // Purpose: Evaluates every cell of the land evaluation grid (when the grid
 // is made at the start of a game).
-void __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
+void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
     const auto* evaluation = self;
     for (std::uint32_t x = 0; x < evaluation->width; ++x) {
         for (std::uint32_t y = 0; y < evaluation->height; ++y) {
@@ -291,7 +291,7 @@ void __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /
 
 // Purpose: Keeps the land evaluation up to date a little at a time: each
 // computer player step re-evaluates the next few owned cells of the grid.
-void __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* /*edx*/) {
+void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* /*edx*/) {
     auto* evaluation = self;
     std::uint32_t visited = 0, updated = 0;
     do {
@@ -343,7 +343,7 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // Purpose: Re-evaluates the land around a tile (after a building there was
 // finished or removed, or its work area changed), so the computer players
 // see the changed resources.
-void __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
+void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
                                                           std::uint32_t y) {
     const auto* evaluation = self;
     ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
@@ -438,9 +438,9 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
 
 }  // namespace
 
-using DiscountFn = std::uint32_t(__fastcall*)(std::uint32_t player);
+using DiscountFn = std::uint32_t (*)(std::uint32_t player);
 
-void __fastcall AI_DiscountExploitedResources(std::uint32_t player);
+void AI_DiscountExploitedResources(std::uint32_t player);
 
 S3RE_HOOK(0x0059bc20, AI_DiscountExploitedResources, decltype(&AI_DiscountExploitedResources), Original_AI_DiscountExploitedResources,
           AI_DiscountExploitedResources);
@@ -449,7 +449,7 @@ S3RE_HOOK(0x0059bc20, AI_DiscountExploitedResources, decltype(&AI_DiscountExploi
 // its woodcutters, stonecutters, mines and fisheries already work on as
 // mostly used up (less and less towards the outside), so new buildings of
 // those kinds are placed elsewhere. Called every 71 steps.
-void __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
+void AI_DiscountExploitedResources(std::uint32_t player) {
     const auto owner = static_cast<std::uint16_t>(player);
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
@@ -482,12 +482,12 @@ constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 
 }  // namespace
 
-using CellPointerFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
-using MarkTypesFn = std::uint32_t(__cdecl*)();
+using CellPointerFn = std::uint32_t (*)(const std::uint16_t* x, const std::uint16_t* y);
+using MarkTypesFn = std::uint32_t (*)();
 
-std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();
+std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_MarkBuildingTypesInLandGrid();
 
 S3RE_HOOK(0x0059c200, AI_HasForeignCellAround, decltype(&AI_HasForeignCellAround), Original_AI_HasForeignCellAround,
           AI_HasForeignCellAround);
@@ -499,7 +499,7 @@ S3RE_HOOK(0x005723a0, AI_MarkBuildingTypesInLandGrid,decltype(&AI_MarkBuildingTy
 // Purpose: Whether, next to a tile's cell, there is a cell with land that
 // isn't the computer player's (probably a sign that the place is at the
 // border, where the AI wants to expand).
-std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y) {
     const ai::AiLandEvaluation* land = g_aiLandEvaluation.get();
     const auto* evaluation = land;
     const std::uint32_t width = evaluation->width, height = evaluation->height;
@@ -534,7 +534,7 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
 // always says yes: it counts the 3 x 3 tiles at (x / 8, y / 8) (cell
 // coordinates used as tile coordinates), and 9 tiles never exceed the
 // limit of 19 (original bug, kept).
-std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y) {
     const auto left = static_cast<std::uint16_t>(*x >> kCellShift);
     const auto top = static_cast<std::uint16_t>(*y >> kCellShift);
     const CGameData* world = g_aiWorld;
@@ -554,7 +554,7 @@ std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const st
 // Purpose: Records in the land evaluation grid which building types each
 // player has in each cell (at the start of a game; later the land events
 // keep it up to date).
-std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
+std::uint32_t AI_MarkBuildingTypesInLandGrid() {
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);

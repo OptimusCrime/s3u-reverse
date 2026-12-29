@@ -48,7 +48,7 @@
 
 namespace s3re::game {
 // Our replacement called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -144,7 +144,7 @@ S3RE_CONSTRUCT_PART(CMessageBox, CMessageBox_ConstructPart, gfx::CGraphicsData* 
 // Purpose: Builds the menus' message box: a title text, optionally an OK
 // and a Cancel button and an input field whose text OK writes back into
 // the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
-s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CMessageBox* CMessageBox_Construct(CMessageBox* dialog, void*, gfx::CGraphicsData* graphics,
                                                 const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
                                                 std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {

@@ -147,8 +147,8 @@ constexpr std::uint32_t kRingPiles = 6;
 
 // TileDistance (stdcall) called as a thiscall on the world, as the original
 // does (the world in ECX is unused): S3RE_CALL_AS with this type.
-using TileDistanceThisFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                                      std::uint32_t x1, std::uint32_t y1);
+using TileDistanceThisFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
+                                             std::uint32_t x1, std::uint32_t y1);
 
 // Record access by number (the numbers are not range-checked, as in the
 // original).
@@ -1335,7 +1335,7 @@ void DistributeAreaGoods(CGameData* world) {
 // phases 1..16 each handle a sixteenth of the settlers (military presence)
 // and of the buildings (workers, goods requests, output), phase 17
 // distributes goods in every area.
-std::uint32_t __fastcall CGameData_UpdateEconomy(CGameData* world, void*) {
+std::uint32_t CGameData_UpdateEconomy(CGameData* world, void*) {
     if (world->counter_110a57c == 0) {
         StartEconomyCycle(world);
     }

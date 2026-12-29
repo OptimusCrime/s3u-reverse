@@ -54,11 +54,11 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void* __fastcall Lobby_MessageVector_CopyContents_60a350(
+void* Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
+void Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -77,7 +77,7 @@ constexpr std::int32_t kLineAssignProtocol = 1620;
 // Purpose: Destructor of a pair of the message block dictionary: the block's
 // (0x60b2d0, an adjusting jump to ~CLMMessageBlock; the exceptions' unwinding
 // calls it).
-void __fastcall Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
+void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
     self->value->Destroy();
 }
 S3RE_FOLDED(0x0060b2d0, Lobby_DestroyMessageBlockAt4, Lobby_MessageBlockPair_Destroy);
@@ -137,7 +137,7 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
 // copied).
-lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     return ::new (selfPtr) PlayerIndex(*otherPtr);
 }
 
@@ -155,11 +155,11 @@ lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
     }
 }
 
-using DeletingFn = void*(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t flags);
+using DeletingFn = void* (*)(std::uintptr_t self, void* edx, std::uint32_t flags);
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     const auto* other = otherPtr;
     self->key = other->key;
     delete self->protocol;

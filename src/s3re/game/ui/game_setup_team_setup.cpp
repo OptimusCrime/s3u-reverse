@@ -36,17 +36,17 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -70,8 +70,8 @@ constexpr std::size_t kLocked = 0x3250;
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* element,
-                                                              std::uint32_t unused);
+std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* element,
+                                                   std::uint32_t unused);
 using TeamSetupFn = decltype(&CGameSetupDialog_OnTeamSetupSelected);
 
 S3RE_HOOK(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected, TeamSetupFn,
@@ -81,8 +81,8 @@ S3RE_HOOK(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected, TeamSetupFn,
 // controls into the settings, switches the team mode for the team setup
 // dropdown, applies the team setup and refreshes the controls (not while
 // the dialog is locked).
-std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* element,
-                                                              std::uint32_t) {
+std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* element,
+                                                   std::uint32_t) {
     watcom::WCValOrderedVector<msvc6::String> unused;
     if (self->updating == 0) {
         self->ReadControls();

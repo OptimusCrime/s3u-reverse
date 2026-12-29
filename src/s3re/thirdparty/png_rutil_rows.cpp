@@ -36,15 +36,15 @@
 
 namespace s3re::thirdparty {
 
-using PngRowFn = void(__cdecl*)(PngStruct* png);
+using PngRowFn = void (*)(PngStruct* png);
 
-void __cdecl png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
-                                 std::int32_t filter);
-void __cdecl png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mask);
-void __cdecl png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
-                                   std::uint32_t transformations);
-void __cdecl png_read_finish_row(PngStruct* png);
-void __cdecl png_read_start_row(PngStruct* png);
+void png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
+                         std::int32_t filter);
+void png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mask);
+void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
+                           std::uint32_t transformations);
+void png_read_finish_row(PngStruct* png);
+void png_read_start_row(PngStruct* png);
 
 using FilterRowFn = decltype(&png_read_filter_row);
 S3RE_HOOK(0x005afc40, png_read_filter_row, FilterRowFn, Original_png_read_filter_row, png_read_filter_row);
@@ -101,8 +101,8 @@ std::uint8_t PutSample(std::uint8_t byte, std::uint32_t value, std::int32_t shif
 }  // namespace
 
 // Purpose: Undoes the filter of one decompressed row (PNG filter types 0..4).
-void __cdecl png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
-                                 std::int32_t filter) {
+void png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
+                         std::int32_t filter) {
     switch (filter) {
         case kFilterNone:
             break;
@@ -164,7 +164,7 @@ void __cdecl png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8
 
 // Purpose: Copies the pixels of the row just decoded that the interlace
 // pass's mask selects into the caller's row.
-void __cdecl png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mask) {
+void png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mask) {
     const std::uint8_t* sp = png->row_buf + 1;
     const std::uint8_t depth = png->row_info.pixel_depth;
     if (mask == kMaskAllPixels) {
@@ -208,8 +208,8 @@ void __cdecl png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mas
 }
 
 // Purpose: Expands one interlace pass's row to the full image width.
-void __cdecl png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
-                                   std::uint32_t transformations) {
+void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
+                           std::uint32_t transformations) {
     if (row == nullptr || rowInfo == nullptr) {
         return;
     }
@@ -276,7 +276,7 @@ void __cdecl png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::
 
 // Purpose: Moves on after a decoded row: the next row of the pass, the next
 // non-empty pass, or (after the last row) the end of the image data.
-void __cdecl png_read_finish_row(PngStruct* png) {
+void png_read_finish_row(PngStruct* png) {
     ++png->row_number;
     if (png->row_number < png->num_rows) {
         return;
@@ -356,7 +356,7 @@ void __cdecl png_read_finish_row(PngStruct* png) {
 
 // Purpose: Prepares reading the image rows: transformations, the first
 // pass's row sizes and the row buffers.
-void __cdecl png_read_start_row(PngStruct* png) {
+void png_read_start_row(PngStruct* png) {
     png->zstream.avail_in = 0;
     png_init_read_transformations(png);
     std::uint32_t irowbytes;

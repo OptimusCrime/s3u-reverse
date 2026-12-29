@@ -77,7 +77,7 @@
 // Our replacement called here.
 // The functions called here.
 namespace s3re::game {
-void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CException;
@@ -87,7 +87,7 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -96,21 +96,21 @@ using lobby::Player;
 using lobby::SocketAddress;
 using msvc6::String;
 
-using Record0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx);
-using Record1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a);
+using Record0Fn = std::uint32_t (*)(s3re::game::lobby::CLobbyClientError* self, void* edx);
+using Record1Fn = std::uint32_t (*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a);
 
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
+s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, msvc6::ObjectBytes<SocketAddress> address,
                                                           std::uint32_t unk50);
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
-msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
-s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, msvc6::String* text,
+s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
+void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);
+s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
+s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, msvc6::String* text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
-void __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* edx);
-s3re::msvc6::String* __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* edx, s3re::msvc6::String* result);
+void LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* edx);
+s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* edx, s3re::msvc6::String* result);
 
 namespace {
 
@@ -317,7 +317,7 @@ S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_
 
 // Purpose: constructor of a lobby player record from its fields (id, name,
 // a text, the address and a value).
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
+s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text,
                                                           [[maybe_unused]] msvc6::ObjectBytes<SocketAddress> addressArgument,
@@ -341,7 +341,7 @@ lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const msvc6::Strin
 S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, decltype(&LobbyClient_CPlayer_Copy), Original_LobbyClient_CPlayer_Copy, LobbyClient_CPlayer_Copy);
 
 // Purpose: copy constructor of a lobby player record.
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
+s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
     msvc6::ConstructKeepingVtableWordOnThrow(self, [self, other] { ::new (self) Player(*other); });
     return self;
 }
@@ -358,7 +358,7 @@ S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy,decltype(&LobbyClient_CPlayer_
           LobbyClient_CPlayer_Destroy);
 
 // Purpose: destructor of a lobby player record.
-void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
+void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
     self->Player::~Player();
 }
 
@@ -371,7 +371,7 @@ S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer
           LobbyClient_CPlayer_GetName);
 
 // Purpose: a copy of the player's name.
-msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, msvc6::String* result) {
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, msvc6::String* result) {
     String* const out = result;
     MakeEmpty(out, msvc6::AllocatorByteFrom(result));
     msvc6::String_AssignSubstr(out, nullptr, &self->name, 0, msvc6::detail::Npos());
@@ -382,7 +382,7 @@ S3RE_HOOK(0x005da500, LobbyClient_CPlayer_Assign, decltype(&LobbyClient_CPlayer_
           LobbyClient_CPlayer_Assign);
 
 // Purpose: assignment of a lobby player record.
-s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
+s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
     Player* const player = self;
     const Player* const source = other;
     if (player == source) {
@@ -403,7 +403,7 @@ S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Origin
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) {
+lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) {
     return LobbyClient_CLobbyClientError_ConstructPart(self, S3RE_PART_EDX(edx) text, code, mostDerived);
 }
 
@@ -418,7 +418,7 @@ S3RE_HOOK(0x005d9bc0, LobbyClient_CLobbyClientError_Destroy, decltype(&LobbyClie
           LobbyClient_CLobbyClientError_Destroy);
 
 // Purpose: destructor of the lobby client's exception.
-void __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/) {
+void LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/) {
     self->CLobbyClientError::~CLobbyClientError();
 }
 
@@ -427,7 +427,7 @@ S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyCli
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at
 // <text>".
-String* __fastcall LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, void* /*edx*/, String* result) {
+String* LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, void* /*edx*/, String* result) {
     return self->CLobbyClientError::Describe(result);
 }
 

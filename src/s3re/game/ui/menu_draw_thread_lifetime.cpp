@@ -53,7 +53,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -61,8 +61,8 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 // watcom/isv_slist.cpp
-SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
+SLink* WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);
+std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -71,15 +71,15 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 // framework/win32_classes.cpp
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_timer.cpp
-game::framework::CTimer* __fastcall Win32_CTimer_Construct(game::framework::CTimer* self, void*,
-                                                           std::uint32_t resolution);
+game::framework::CTimer* Win32_CTimer_Construct(game::framework::CTimer* self, void*,
+                                                std::uint32_t resolution);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 
@@ -87,8 +87,8 @@ namespace {
 
 using menus::CDrawThread;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
 constexpr std::uint32_t kScreenVbPtr = 0x58;
@@ -158,7 +158,7 @@ S3RE_DESTROY_PART(CDrawThread, MenusDrawThread_DestroyPart);
 
 // Purpose: Builds the menu thread (the thread that runs the menus and their
 // dialogs) with its timer.
-s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, s3re::game::MessageQueue* eventQueue,
+s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, void*, s3re::game::MessageQueue* eventQueue,
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
     return MenusDrawThread_ConstructPart(self, S3RE_PART_EDX(nullptr) eventQueue, a2, a3, startInSetup, menuState, mostDerived);
@@ -166,7 +166,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
 
 // Purpose: Destroys the menu thread: its timer, the list of objects
 // it waits for and its screen's parts, then the game draw thread.
-void __fastcall MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
+void MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
     MenusDrawThread_DestroyPart(framework::ObjectOfHandle<CDrawThread>(handlePart));
 }
 

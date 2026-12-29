@@ -529,10 +529,10 @@ static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list) == 0x1c8);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, open) == 0x660);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
 
-void __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
-void __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
+void CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
+void CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
                                               std::int32_t page);
-void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*);
+void CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*);
 
 }  // namespace s3re::game
 

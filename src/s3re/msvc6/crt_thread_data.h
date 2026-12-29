@@ -18,9 +18,9 @@ namespace s3re::msvc6 {
 
 // Turns a Windows exception into a C++ one (_set_se_translator).
 // A thread's function, as _beginthreadex takes it.
-using ThreadFunction = std::uint32_t(__stdcall*)(void* argument);
+using ThreadFunction = std::uint32_t (*)(void* argument);
 
-using SeTranslatorFn = void(__cdecl*)(std::uint32_t code, ExceptionPointers* pointers);
+using SeTranslatorFn = void (*)(std::uint32_t code, ExceptionPointers* pointers);
 
 struct ThreadData {
     std::uint32_t threadId;          // +0x00 _tid
@@ -47,7 +47,7 @@ struct ThreadData {
     void* exceptionPointers;         // +0x54
     std::int32_t fpeCode;            // +0x58
     std::uint32_t unknown5c;         // +0x5c
-    void(__cdecl* terminateHandler)();         // +0x60 set_terminate
+    void(* terminateHandler)();         // +0x60 set_terminate
     void* unexpectedHandler;         // +0x64 set_unexpected
     SeTranslatorFn translator;       // +0x68: _set_se_translator's function
     void* currentException;          // +0x6c
@@ -62,11 +62,11 @@ static_assert(sizeof(void*) != 4 || offsetof(ThreadData, terminateHandler) == 0x
 static_assert(sizeof(void*) != 4 || offsetof(ThreadData, translator) == 0x68);
 static_assert(sizeof(void*) != 4 || sizeof(ThreadData) == 0x74);
 
-using GetPtdFn = ThreadData*(__cdecl*)();
+using GetPtdFn = ThreadData* (*)();
 
 // Our replacement (S3RE_CALL, game/call.h; msvc6/host_crt_threads.cpp, the
 // host's _getptd).
-ThreadData* __cdecl HostCrt_GetPtd();
+ThreadData* HostCrt_GetPtd();
 inline const auto CrtGetPtd = &HostCrt_GetPtd;  // _getptd
 
 }  // namespace s3re::msvc6

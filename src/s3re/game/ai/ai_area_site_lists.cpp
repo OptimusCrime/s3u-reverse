@@ -58,12 +58,12 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-ai::SiteTreeNode** __fastcall AI_SiteTree_begin(ai::SiteTree* self, void*, ai::SiteTreeNode** out);  // ai/ai_helpers.cpp
-ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
+ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, void*, ai::SiteTreeNode** out);  // ai/ai_helpers.cpp
+ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
+std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -511,9 +511,9 @@ void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuil
 
 }  // namespace
 
-void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* edx, AiArea* record, std::uint32_t player);
-void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* edx, std::uint32_t player,
-                                               std::uint32_t area, std::uint32_t type);
+void AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* edx, AiArea* record, std::uint32_t player);
+void AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* edx, std::uint32_t player,
+                                    std::uint32_t area, std::uint32_t type);
 
 using FillAreaSiteListsFn = decltype(&AI_CEvaLand_FillAreaSiteLists);
 S3RE_HOOK(0x00556630, AI_CEvaLand_FillAreaSiteLists, FillAreaSiteListsFn, Original_AI_CEvaLand_FillAreaSiteLists,
@@ -526,8 +526,8 @@ S3RE_HOOK(0x005579d0, AI_CEvaLand_RefillAreaSiteList, RefillAreaSiteListFn, Orig
 // place for each building type and keeps the candidates per type, best
 // first, in the area record (for a new area, and when an area changes
 // owner).
-void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* /*edx*/, AiArea* record,
-                                              std::uint32_t player) {
+void AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* /*edx*/, AiArea* record,
+                                   std::uint32_t player) {
     const std::uint16_t area = record->area;
     const std::uint16_t race = RaceOfPlayer(player);
     for (SiteTree& tree : record->site_trees) {
@@ -542,8 +542,8 @@ void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* /*ed
 // Purpose: Re-rates the cells of one economy area for one building type
 // (after a building of a related type was placed there, the candidates
 // change).
-void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*edx*/, std::uint32_t player,
-                                               std::uint32_t area, std::uint32_t type) {
+void AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*edx*/, std::uint32_t player,
+                                    std::uint32_t area, std::uint32_t type) {
     auto* const head = self->lists[player & 0xffff].head;
     AiAreaNode* node = head->next;
     while (node != head && node->value.area != static_cast<std::uint16_t>(area)) {

@@ -93,12 +93,12 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
-s3re::game::CTeam* __fastcall ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, void*, std::uint32_t flags);
+s3re::game::CTeam* ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, void*, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -106,12 +106,12 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/framework_small.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
-void __fastcall PlayerBareVector_CopyContents(PlayerSetupVector* self, void*, const PlayerSetupVector* from);
-CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
-CTeam* __fastcall CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
+std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
+void PlayerBareVector_CopyContents(PlayerSetupVector* self, void*, const PlayerSetupVector* from);
+CTeam* CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
+CTeam* CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
 // ui/game_teams.cpp
-void __fastcall CTeam_Destroy(CTeam* self, void* edx);
+void CTeam_Destroy(CTeam* self, void* edx);
 
 namespace {
 
@@ -258,15 +258,15 @@ void ClearLengthAfterResize(Vector* v, std::uint32_t resized) {
 }  // namespace
 
 
-std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void* edx, std::int32_t index, const DirkPlayer* value);
-std::uint32_t __fastcall TeamVector_InsertAt(TeamVector* self, void* edx, std::int32_t index, const CTeam* value);
-void __fastcall PlayerBareVector_CopyContents(PlayerSetupVector* self, void* edx, const PlayerSetupVector* from);
-CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
-CTeam* __fastcall CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
-std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void* edx, std::int32_t id);
-std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void* edx);
+std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void* edx, std::uint32_t n);
+std::uint32_t TeamVector_Resize(TeamVector* self, void* edx, std::uint32_t n);
+std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void* edx, std::int32_t index, const DirkPlayer* value);
+std::uint32_t TeamVector_InsertAt(TeamVector* self, void* edx, std::int32_t index, const CTeam* value);
+void PlayerBareVector_CopyContents(PlayerSetupVector* self, void* edx, const PlayerSetupVector* from);
+CTeam* CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
+CTeam* CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
+std::uint32_t CTeam_AddPlayerId(CTeam* self, void* edx, std::int32_t id);
+std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self, void* edx);
 
 S3RE_HOOK(0x00437820, PlayerVector_Resize, decltype(&PlayerVector_Resize), Original_PlayerVector_Resize, PlayerVector_Resize);
 S3RE_HOOK(0x00437d00, TeamVector_Resize, decltype(&TeamVector_Resize), Original_TeamVector_Resize, TeamVector_Resize);
@@ -284,30 +284,30 @@ S3RE_HOOK(0x004a01c0, DirkPlayer_LogSlot, LogSlotFn, Original_DirkPlayer_LogSlot
 
 // Purpose: Changes how many player setups a vector of them has room for
 // (the game settings' setup and load code), keeping the ones that fit.
-std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n) {
+std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n) {
     return Reallocate(self, n, kPlayerOps, kPlayerOps.destroy) ? 1 : 0;
 }
 
 // Purpose: The same for a vector of teams.
-std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n) {
+std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n) {
     return Reallocate(self, n, kTeamOps, kTeamOps.destroy) ? 1 : 0;
 }
 
 // Purpose: Inserts a copy of a player setup at a position of a vector of
 // them (NewGame and LoadSaveGame build the settings' list of players with it).
-std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value) {
+std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value) {
     return InsertElement(self, index, value, kPlayerOps);
 }
 
 // Purpose: Inserts a copy of a team at a position of the sorted vector of
 // teams (LoadSaveGame and the lobby).
-std::uint32_t __fastcall TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value) {
+std::uint32_t TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value) {
     return InsertElement(self, index, value, kTeamOps);
 }
 
 // Purpose: Copies the player setups of one team's player vector into
 // another's (the team's copy constructor and operator=).
-void __fastcall PlayerBareVector_CopyContents(PlayerSetupVector* self, void*, const PlayerSetupVector* from) {
+void PlayerBareVector_CopyContents(PlayerSetupVector* self, void*, const PlayerSetupVector* from) {
     self->exceptions = from->exceptions;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -331,7 +331,7 @@ void __fastcall PlayerBareVector_CopyContents(PlayerSetupVector* self, void*, co
 
 // Purpose: Copies a team (its id, player ids and player setups) into a new
 // record, e.g. when the vector of teams grows.
-CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from) {
+CTeam* CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from) {
     self->id = from->id;
     ::new (self->player_ids.get()) watcom::WCValSortedVector<int>(*from->player_ids);
     ::new (self->players.get()) PlayerSetupVector(0, 0);  // (its bare part: 0x4377a0)
@@ -342,7 +342,7 @@ CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from) {
 
 // Purpose: Copies one team over another (the vector of teams moves its
 // elements with it).
-CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from) {
+CTeam* CTeam_Assign(CTeam* self, void*, const CTeam* from) {
     if (self == from) {
         return self;
     }
@@ -357,7 +357,7 @@ CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from) {
 
 // Purpose: Adds a player id to a team's sorted list of player ids (the game
 // settings when they build the teams).
-std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) {
+std::uint32_t CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) {
     VectorBase* ids = self->player_ids->Plain();
     std::int32_t index = 0;
     if (ids->length > 0) {
@@ -398,7 +398,7 @@ std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) 
 
 // Purpose: Writes one player's setup to the debug log ("SLOT: Ids: ...")
 // when the game settings are built or loaded.
-std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*) {
+std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self, void*) {
     std::uint32_t clan;
     clan = self->clan;
     const char* name = self->textBC.ptr != nullptr ? self->textBC.ptr : g_stringNullBuffer.get();
@@ -445,9 +445,9 @@ std::uint32_t GrowPlayerVectorInline(PlayerSetupVector* vector) {
     return 1;
 }
 
-std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void* edx, std::int32_t index);
-std::int32_t __fastcall TeamVector_Index(TeamVector* self, void* edx, std::int32_t index);
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void* edx, std::uint32_t n);
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, void* edx, std::int32_t index);
+std::int32_t TeamVector_Index(TeamVector* self, void* edx, std::int32_t index);
+std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, void* edx, std::uint32_t n);
 
 S3RE_HOOK(0x00437950, PlayerVector_Index, decltype(&PlayerVector_Index), Original_PlayerVector_Index, PlayerVector_Index);
 S3RE_HOOK(0x00437e20, TeamVector_Index, decltype(&TeamVector_Index), Original_TeamVector_Index, TeamVector_Index);
@@ -457,18 +457,18 @@ S3RE_HOOK(0x00438070, PlayerVector_ResizeClampLength, decltype(&PlayerVector_Res
 // Purpose: The bounds check of an access to the settings' player setups:
 // an index outside the vector becomes the nearest valid one, and an empty
 // vector first gets one setup.
-std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index) {
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index) {
     return PlayerVectorIndex(self, index);
 }
 
 // Purpose: The same for the settings' teams.
-std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t index) {
+std::int32_t TeamVector_Index(TeamVector* self, void*, std::int32_t index) {
     return TeamVectorIndex(self, index);
 }
 
 // Purpose: Changes how many player setups the vector has room for and
 // shortens its used length to that (the public resize of the vector).
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n) {
+std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n) {
     const std::uint32_t result =
         PlayerVector_Resize(self, nullptr, n);
     if (result != 0 && self->length > n) {

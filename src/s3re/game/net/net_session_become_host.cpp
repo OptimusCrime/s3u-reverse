@@ -45,7 +45,7 @@ constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType
 
 }  // namespace
 
-void __fastcall CNetSession_BecomeHost(net::NetSession* self, void* edx, const std::uint32_t* message);
+void CNetSession_BecomeHost(net::NetSession* self, void* edx, const std::uint32_t* message);
 using BecomeHostFn = decltype(&CNetSession_BecomeHost);
 
 S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, decltype(&CNetSession_BecomeHost), Original_CNetSession_BecomeHost, CNetSession_BecomeHost);
@@ -55,7 +55,7 @@ void net::NetSession::OnSessionLost(const std::uint32_t* message) { CNetSession_
 // Purpose: Probably called when the local player becomes the session's
 // host while the game runs: marks the game settings as host and every
 // other player as gone (once per session).
-void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, const std::uint32_t* /*message*/) {
+void CNetSession_BecomeHost(net::NetSession* self, void*, const std::uint32_t* /*message*/) {
     watcom::WCValSortedVector<int> ids;
     if (self->closed != 0 && self->became_host == 0) {
         self->remote_player = nullptr;

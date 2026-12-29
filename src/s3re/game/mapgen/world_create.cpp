@@ -70,7 +70,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
+void CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 
 namespace {
 
@@ -1105,13 +1105,13 @@ void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) {
 
 }  // namespace
 
-using GenerateRandomMapFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t seed, std::int32_t mapSize,
+using GenerateRandomMapFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t seed, std::int32_t mapSize,
                                             std::uint32_t symmetry);
 
 // Purpose: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers,
 // landscapes, trees, stones and resources, optionally mirrored for fair multiplayer starts, then the
 // regions and areas.
-void __fastcall CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize,
+void CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, std::int32_t mapSize,
                                           std::uint32_t symmetry) {
     GameDebugLog(texts::kCreatingWorld);
     SeedRandomThroughGame(world, seed);

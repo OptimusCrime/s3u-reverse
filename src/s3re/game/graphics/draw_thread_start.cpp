@@ -56,9 +56,9 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
-void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void*);  // framework/directx_com_start.cpp
-void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void*);  // framework/directx_draw_thread.cpp
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self, void*);  // framework/directx_com_start.cpp
+void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void*);  // framework/directx_draw_thread.cpp
 
 namespace {
 
@@ -74,9 +74,9 @@ constexpr char kWin32ExceptionName[] = ".PAVCException@Win32@@";
 
 using gfx::CDrawThread;
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DescribeFn = msvc6::String*(__fastcall*)(void* self, void* edx, msvc6::String* out);
-using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
+using MemberFn = std::uint32_t (*)(void* self, void* edx);
+using DescribeFn = msvc6::String* (*)(void* self, void* edx, msvc6::String* out);
+using DeleteFn = void* (*)(void* self, void* edx, std::uint32_t flags);
 
 // The try block (0x42c3ba..0x42c3fa).
 void StartDrawing(CDrawThread* self) {
@@ -177,13 +177,13 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
 
 }  // namespace
 
-using OnStartFn = void(__fastcall*)(gfx::CDrawThread* self, void* edx);
+using OnStartFn = void (*)(gfx::CDrawThread* self, void* edx);
 
 // Purpose: Starts the draw thread: the DirectX thread start (with or
 // without the in-game drawer), tells the application thread, signals the
 // first frame; a lost exclusive mode or an inactive application is logged
 // and tolerated.
-void __fastcall CDrawThread_OnStart(gfx::CDrawThread* self, void* /*edx*/) {
+void CDrawThread_OnStart(gfx::CDrawThread* self, void* /*edx*/) {
     self->CDrawThread::OnStart();
 }
 

@@ -135,40 +135,40 @@ void SetRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, st
 
 }  // namespace
 
-using BuildingFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
+using BuildingFn = void (*)(CGameData* world, void* edx, std::uint32_t building);
 
 // Purpose: Withdraws one kind of request a building has made (one of four request bits), keeping the
 // player's request counters right. Names are provisional.
-void __fastcall CGameData_ClearBuildingFlag02(CGameData* world, void*, std::uint32_t b) {
+void CGameData_ClearBuildingFlag02(CGameData* world, void*, std::uint32_t b) {
     ClearRequest(world, b, kRequest02, kCounter02);  // 0x4df490
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void __fastcall CGameData_ClearBuildingFlag04(CGameData* world, void*, std::uint32_t b) {
+void CGameData_ClearBuildingFlag04(CGameData* world, void*, std::uint32_t b) {
     ClearRequest(world, b, kRequest04, kCounter04);  // 0x4df510
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void __fastcall CGameData_ClearBuildingFlag08(CGameData* world, void*, std::uint32_t b) {
+void CGameData_ClearBuildingFlag08(CGameData* world, void*, std::uint32_t b) {
     ClearRequest(world, b, kRequest08, kCounter08);  // 0x4df590
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void __fastcall CGameData_ClearBuildingFlag10(CGameData* world, void*, std::uint32_t b) {
+void CGameData_ClearBuildingFlag10(CGameData* world, void*, std::uint32_t b) {
     ClearRequest(world, b, kRequest10, kCounter10);  // 0x4df610
 }
 // Purpose: Makes one kind of request for a building (e.g. 'needs a worker'), if the player doesn't have too
 // many open already, and counts it. Names are provisional.
-void __fastcall CGameData_SetBuildingFlag02(CGameData* world, void*, std::uint32_t b) {
+void CGameData_SetBuildingFlag02(CGameData* world, void*, std::uint32_t b) {
     SetRequest(world, b, kRequest02, kCounter02, Condition::BoardsMissingDiffer);  // 0x4df690
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void __fastcall CGameData_SetBuildingFlag04(CGameData* world, void*, std::uint32_t b) {
+void CGameData_SetBuildingFlag04(CGameData* world, void*, std::uint32_t b) {
     SetRequest(world, b, kRequest04, kCounter04, Condition::StonesMissingDiffer);  // 0x4df730
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void __fastcall CGameData_SetBuildingFlag08(CGameData* world, void*, std::uint32_t b) {
+void CGameData_SetBuildingFlag08(CGameData* world, void*, std::uint32_t b) {
     SetRequest(world, b, kRequest08, kCounter08, Condition::None);  // 0x4df7d0
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void __fastcall CGameData_SetBuildingFlag10(CGameData* world, void*, std::uint32_t b) {
+void CGameData_SetBuildingFlag10(CGameData* world, void*, std::uint32_t b) {
     SetRequest(world, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
 }
 

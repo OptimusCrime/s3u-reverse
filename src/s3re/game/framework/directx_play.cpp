@@ -104,8 +104,8 @@
 
 // Our replacements called here.
 namespace s3re::game::ui {
-msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
-                                            msvc6::String* result);  // ui/lobby_manager_members.cpp
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*,
+                                 msvc6::String* result);  // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 // Our replacements called here.
@@ -115,7 +115,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -130,7 +130,7 @@ constexpr std::uint32_t kPlayVersion = 4;                 // IDirectPlay4
 CDirectPlay* AsPlay(framework::CDirectPlay* self) { return self; }
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
-    using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
+    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     return DirectX_ThrowIfDPFailed(hr, where);
 }
 
@@ -150,46 +150,46 @@ std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, con
 
 }  // namespace
 
-void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* edx);
-void __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* edx);
-void __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, const framework::Guid* application, std::uintptr_t callback,
-                                                               framework::CGameNetSession* context, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, const void* connection,
-                                                                    std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, framework::SessionDescription* description, std::uint32_t* size);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* edx, const framework::SessionDescription* description, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t player, const void* data,
-                                                             std::uint32_t size, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t player, void* data,
-                                                             std::uint32_t* size, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(framework::CDirectPlay* self, void* edx, void* caps, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* edx, const void* elements,
-                                                                      std::uint32_t count, void* address,
-                                                                      std::uint32_t* size);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t application,
-                                                                      void* settings, std::uint32_t* size);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t flags,
-                                                                      std::uint32_t application, const void* settings);
-framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
-framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
-void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
-void __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
-std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);  // framework/framework_helpers.cpp
-const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t* size,
+void* DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* edx);
+void DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
+std::uint32_t DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* edx);
+void DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* edx);
+std::uint32_t DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* edx, std::uint32_t flags);
+std::uint32_t DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* edx, const framework::Guid* application, std::uintptr_t callback,
+                                                    framework::CGameNetSession* context, std::uint32_t flags);
+std::uint32_t DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, const void* connection,
+                                                         std::uint32_t flags);
+std::uint32_t DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, framework::SessionDescription* description, std::uint32_t* size);
+std::uint32_t DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* edx, const framework::SessionDescription* description, std::uint32_t flags);
+std::uint32_t DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* edx, std::uint32_t id);
+std::uint32_t DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t player, const void* data,
+                                                  std::uint32_t size, std::uint32_t flags);
+std::uint32_t DirectX_CDirectPlay_DPGetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t player, void* data,
+                                                  std::uint32_t* size, std::uint32_t flags);
+std::uint32_t DirectX_CDirectPlay_DPGetCaps(framework::CDirectPlay* self, void* edx, void* caps, std::uint32_t flags);
+std::uint32_t DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* edx, const void* elements,
+                                                           std::uint32_t count, void* address,
+                                                           std::uint32_t* size);
+std::uint32_t DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t application,
+                                                           void* settings, std::uint32_t* size);
+std::uint32_t DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* edx, std::uint32_t flags,
+                                                           std::uint32_t application, const void* settings);
+framework::CPlayer* DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
+framework::CPlayer* DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
+void DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
+void DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
+std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);  // framework/framework_helpers.cpp
+const msvc6::String* DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
+std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t* size,
+                                            std::uint32_t flags);
+void DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, const void* data, std::uint32_t size,
                                                        std::uint32_t flags);
-void __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* edx, const void* data, std::uint32_t size,
-                                                       std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
-std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
+std::uint32_t DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* edx);
+std::uint32_t DirectX_CPlayer_Equals(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
+std::uint32_t DirectX_CPlayer_Less(framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
 
 // ---------------------------------------------------------------------------
 // CDirectPlay
@@ -205,7 +205,7 @@ framework::CDirectPlay::CDirectPlay() : play(nullptr), lobby(nullptr), version(0
 // Purpose: constructor of the DirectPlay object (nothing created yet; the
 // game makes one to check whether DirectPlay is installed and one per
 // network session).
-void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* /*edx*/) {
+void* DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* /*edx*/) {
     return ::new (self) CDirectPlay();
 }
 
@@ -223,7 +223,7 @@ framework::CDirectPlay::~CDirectPlay() noexcept(false) {
 }
 
 // Purpose: destructor of the DirectPlay object (releases both interfaces).
-void __fastcall DirectX_CDirectPlay_Destroy(framework::CDirectPlay* self, void* /*edx*/) {
+void DirectX_CDirectPlay_Destroy(framework::CDirectPlay* self, void* /*edx*/) {
     self->CDirectPlay::~CDirectPlay();
 }
 
@@ -245,7 +245,7 @@ S3RE_HOOK(0x005c0770, DirectX_CDirectPlay_Connect, decltype(&DirectX_CDirectPlay
 // Purpose: creates the DirectPlay and DirectPlayLobby interfaces (at
 // start-up to see whether DirectPlay is installed, and for network play);
 // when the lobby interface fails, the DirectPlay interface is released again.
-std::uint32_t __fastcall DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* /*edx*/) {
+std::uint32_t DirectX_CDirectPlay_Connect(framework::CDirectPlay* self, void* /*edx*/) {
     DirectX_CDirectPlay_DPConnect(self, nullptr);  // outside the try: its exception passes untouched
     std::uint32_t result;
     S3RE_TRY {
@@ -262,7 +262,7 @@ S3RE_HOOK(0x005c07d0, DirectX_CDirectPlay_Disconnect,decltype(&DirectX_CDirectPl
           DirectX_CDirectPlay_Disconnect);
 
 // Purpose: releases the DirectPlayLobby and DirectPlay interfaces.
-void __fastcall DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* /*edx*/) {
+void DirectX_CDirectPlay_Disconnect(framework::CDirectPlay* self, void* /*edx*/) {
     DirectX_CDirectPlay_DPLDisconnect(self, nullptr);
     self->DPDisconnect();
 }
@@ -271,7 +271,7 @@ S3RE_HOOK(0x005c07f0, DirectX_CDirectPlay_DPConnect, decltype(&DirectX_CDirectPl
           DirectX_CDirectPlay_DPConnect);
 
 // Purpose: creates the IDirectPlay4A interface through COM.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* /*edx*/) {
+std::uint32_t DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* /*edx*/) {
     framework::DirectPlay4* created;
     const std::uint32_t result =
         CreateChecked(self, g_clsidDirectPlay.get(), g_iidDirectPlay4A.get(), texts::kDPConnect.c_str(), &created);
@@ -285,7 +285,7 @@ S3RE_HOOK(0x005c0830, DirectX_CDirectPlay_DPLConnect, decltype(&DirectX_CDirectP
 
 // Purpose: creates the IDirectPlayLobby3A interface through COM (lobby
 // launches and connection addresses).
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* /*edx*/) {
+std::uint32_t DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* /*edx*/) {
     framework::DirectPlayLobby3* created;
     const std::uint32_t result =
         CreateChecked(self, g_clsidDirectPlayLobby.get(), g_iidDirectPlayLobby3A.get(), texts::kDPLConnect.c_str(), &created);
@@ -297,7 +297,7 @@ S3RE_HOOK(0x005c0870, DirectX_CDirectPlay_DPLDisconnect, decltype(&DirectX_CDire
           DirectX_CDirectPlay_DPLDisconnect);
 
 // Purpose: releases the IDirectPlayLobby3A interface.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* /*edx*/) {
+std::uint32_t DirectX_CDirectPlay_DPLDisconnect(framework::CDirectPlay* self, void* /*edx*/) {
     const std::uint32_t result = self->lobby->Release();
     self->lobby = nullptr;
     return result;
@@ -308,7 +308,7 @@ S3RE_HOOK(0x005c0af0, DirectX_CDirectPlay_DPLConnectApplication, decltype(&Direc
 
 // Purpose: connects to the session a lobby application launched the game
 // for (IDirectPlayLobby::Connect) and keeps its IDirectPlay4A.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t flags) {
+std::uint32_t DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t flags) {
     CDirectPlay* const play = self;
     // The original receives the IDirectPlay2 in the argument's own slot.
     auto* connection = msvc6::LeftoverAs<framework::IUnknownVirtuals>(flags);
@@ -324,8 +324,8 @@ S3RE_HOOK(0x005c0890, DirectX_CDirectPlay_DPEnumConnections, decltype(&DirectX_C
           DirectX_CDirectPlay_DPEnumConnections);
 
 // Purpose: lists the available connection types (TCP/IP, IPX, modem, ...).
-std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* /*edx*/, const framework::Guid* application,
-                                                               std::uintptr_t callback, framework::CGameNetSession* context, std::uint32_t flags) {
+std::uint32_t DirectX_CDirectPlay_DPEnumConnections(framework::CDirectPlay* self, void* /*edx*/, const framework::Guid* application,
+                                                    std::uintptr_t callback, framework::CGameNetSession* context, std::uint32_t flags) {
     return ThrowIfFailed(self->play->EnumConnections(application, callback, context, flags),
                          texts::kDPEnumConnections.c_str());
 }
@@ -334,8 +334,8 @@ S3RE_HOOK(0x005c08d0, DirectX_CDirectPlay_DPInitializeConnection, decltype(&Dire
           Original_DirectX_CDirectPlay_DPInitializeConnection, DirectX_CDirectPlay_DPInitializeConnection);
 
 // Purpose: binds DirectPlay to the chosen connection.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* /*edx*/, const void* connection,
-                                                                    std::uint32_t flags) {
+std::uint32_t DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* /*edx*/, const void* connection,
+                                                         std::uint32_t flags) {
     return ThrowIfFailed(self->play->InitializeConnection(connection, flags), texts::kDPInitializeConnection.c_str());
 }
 
@@ -343,8 +343,8 @@ S3RE_HOOK(0x005c0900, DirectX_CDirectPlay_DPGetSessionDesc, decltype(&DirectX_CD
           DirectX_CDirectPlay_DPGetSessionDesc);
 
 // Purpose: reads the session description of the open network session.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* /*edx*/, framework::SessionDescription* description,
-                                                              std::uint32_t* size) {
+std::uint32_t DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* /*edx*/, framework::SessionDescription* description,
+                                                   std::uint32_t* size) {
     return ThrowIfFailed(self->play->GetSessionDesc(description, size), texts::kDPGetSessionDesc.c_str());
 }
 
@@ -352,8 +352,8 @@ S3RE_HOOK(0x005c0930, DirectX_CDirectPlay_DPSetSessionDesc, decltype(&DirectX_CD
           DirectX_CDirectPlay_DPSetSessionDesc);
 
 // Purpose: changes the session description (host).
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* /*edx*/, const framework::SessionDescription* description,
-                                                              std::uint32_t flags) {
+std::uint32_t DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* /*edx*/, const framework::SessionDescription* description,
+                                                   std::uint32_t flags) {
     return ThrowIfFailed(self->play->SetSessionDesc(description, flags), texts::kDPSetSessionDesc.c_str());
 }
 
@@ -361,7 +361,7 @@ S3RE_HOOK(0x005c0960, DirectX_CDirectPlay_DPDestroyPlayer, decltype(&DirectX_CDi
           DirectX_CDirectPlay_DPDestroyPlayer);
 
 // Purpose: removes a player from the network session.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t id) {
+std::uint32_t DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t id) {
     GameDebugLog(texts::kDPDestroyPlayerLog, id);
     return ThrowIfFailed(self->play->DestroyPlayer(id), texts::kDPDestroyPlayer.c_str());
 }
@@ -370,8 +370,8 @@ S3RE_HOOK(0x005c09a0, DirectX_CDirectPlay_DPSetPlayerData, decltype(&DirectX_CDi
           DirectX_CDirectPlay_DPSetPlayerData);
 
 // Purpose: stores data with a player of the session.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t player,
-                                                             const void* data, std::uint32_t size, std::uint32_t flags) {
+std::uint32_t DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t player,
+                                                  const void* data, std::uint32_t size, std::uint32_t flags) {
     return ThrowIfFailed(self->play->SetPlayerData(player, data, size, flags), texts::kDPSetPlayerData.c_str());
 }
 
@@ -379,8 +379,8 @@ S3RE_HOOK(0x005c09e0, DirectX_CDirectPlay_DPGetPlayerData, decltype(&DirectX_CDi
           DirectX_CDirectPlay_DPGetPlayerData);
 
 // Purpose: reads the data stored with a player of the session.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t player,
-                                                             void* data, std::uint32_t* size, std::uint32_t flags) {
+std::uint32_t DirectX_CDirectPlay_DPGetPlayerData(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t player,
+                                                  void* data, std::uint32_t* size, std::uint32_t flags) {
     return ThrowIfFailed(self->play->GetPlayerData(player, data, size, flags), texts::kDPGetPlayerData.c_str());
 }
 
@@ -388,7 +388,7 @@ S3RE_HOOK(0x005c0a20, DirectX_CDirectPlay_DPGetCaps, decltype(&DirectX_CDirectPl
           DirectX_CDirectPlay_DPGetCaps);
 
 // Purpose: reads DirectPlay's capabilities (message sizes, latency).
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(framework::CDirectPlay* self, void* /*edx*/, void* caps, std::uint32_t flags) {
+std::uint32_t DirectX_CDirectPlay_DPGetCaps(framework::CDirectPlay* self, void* /*edx*/, void* caps, std::uint32_t flags) {
     return ThrowIfFailed(self->play->GetCaps(caps, flags), texts::kDPGetCaps.c_str());
 }
 
@@ -397,9 +397,9 @@ S3RE_HOOK(0x005c0a50, DirectX_CDirectPlay_DPLCreateCompoundAddress, decltype(&Di
 
 // Purpose: builds a DirectPlay address (e.g. an IP address for TCP/IP)
 // through the lobby interface.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* /*edx*/, const void* elements,
-                                                                      std::uint32_t count, void* address,
-                                                                      std::uint32_t* size) {
+std::uint32_t DirectX_CDirectPlay_DPLCreateCompoundAddress(framework::CDirectPlay* self, void* /*edx*/, const void* elements,
+                                                           std::uint32_t count, void* address,
+                                                           std::uint32_t* size) {
     return ThrowIfFailed(self->lobby->CreateCompoundAddress(elements, count, address, size),
                          texts::kDPLCreateCompoundAddress.c_str());
 }
@@ -408,8 +408,8 @@ S3RE_HOOK(0x005c0a90, DirectX_CDirectPlay_DPLGetConnectionSettings, decltype(&Di
           Original_DirectX_CDirectPlay_DPLGetConnectionSettings, DirectX_CDirectPlay_DPLGetConnectionSettings);
 
 // Purpose: reads the connection settings a lobby launch passed.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t application,
-                                                                      void* settings, std::uint32_t* size) {
+std::uint32_t DirectX_CDirectPlay_DPLGetConnectionSettings(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t application,
+                                                           void* settings, std::uint32_t* size) {
     return ThrowIfFailed(self->lobby->GetConnectionSettings(application, settings, size),
                          texts::kDPLGetConnectionSettings.c_str());
 }
@@ -418,8 +418,8 @@ S3RE_HOOK(0x005c0ac0, DirectX_CDirectPlay_DPLSetConnectionSettings, decltype(&Di
           Original_DirectX_CDirectPlay_DPLSetConnectionSettings, DirectX_CDirectPlay_DPLSetConnectionSettings);
 
 // Purpose: changes the connection settings of a lobby launch.
-std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t flags,
-                                                                      std::uint32_t application, const void* settings) {
+std::uint32_t DirectX_CDirectPlay_DPLSetConnectionSettings(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t flags,
+                                                           std::uint32_t application, const void* settings) {
     return ThrowIfFailed(self->lobby->SetConnectionSettings(flags, application, settings),
                          texts::kDPLSetConnectionSettings.c_str());
 }
@@ -447,7 +447,7 @@ framework::CPlayer::CPlayer() {
 }
 
 // Purpose: constructor of an empty network player record.
-framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* /*edx*/) {
+framework::CPlayer* DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* /*edx*/) {
     return ::new (self) CPlayer();
 }
 
@@ -469,7 +469,7 @@ framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& 
 
 // Purpose: constructor of a network player record from its DirectPlay id
 // and its two names (taken by value and destroyed here).
-framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* /*edx*/, std::uint32_t id, String name0c,
+framework::CPlayer* DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* /*edx*/, std::uint32_t id, String name0c,
                                            String name1c) {
     // (the original stores the vtable after the assignments, which can throw)
     msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CPlayer(id, name0c, name1c); });
@@ -489,7 +489,7 @@ framework::CPlayer::~CPlayer() noexcept(false) {
 
 // Purpose: destructor of a network player record (clears a registered
 // player first, then frees both names).
-void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* /*edx*/) {
+void DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* /*edx*/) {
     self->CPlayer::~CPlayer();
 }
 
@@ -497,14 +497,14 @@ S3RE_HOOK(0x005c0ee0, DirectX_CPlayer_SetDirectPlay,decltype(&DirectX_CPlayer_Se
           DirectX_CPlayer_SetDirectPlay);
 
 // Purpose: attaches the session's DirectPlay object to a player record.
-void __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* /*edx*/, s3re::game::framework::CDirectPlay* directPlay) {
+void DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* /*edx*/, s3re::game::framework::CDirectPlay* directPlay) {
     self->directPlay = directPlay;
 }
 
 S3RE_HOOK(0x005c0f20, DirectX_CPlayer_GetName, decltype(&DirectX_CPlayer_GetName), Original_DirectX_CPlayer_GetName, DirectX_CPlayer_GetName);
 
 // Purpose: the player's name (the string at +0xc).
-const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* /*edx*/) {
+const msvc6::String* DirectX_CPlayer_GetName(framework::CPlayer* self, void* /*edx*/) {
     return &self->name0c;
 }
 
@@ -516,8 +516,8 @@ std::uint32_t framework::CPlayer::GetPlayerData(void* data, std::uint32_t* size,
 }
 
 // Purpose: reads the data DirectPlay keeps for this player.
-std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* /*edx*/, void* data,
-                                                       std::uint32_t* size, std::uint32_t flags) {
+std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* /*edx*/, void* data,
+                                            std::uint32_t* size, std::uint32_t flags) {
     return self->CPlayer::GetPlayerData(data, size, flags);
 }
 
@@ -525,7 +525,7 @@ S3RE_HOOK(0x005c0f50, DirectX_CPlayer_SetPlayerData,decltype(&DirectX_CPlayer_Se
           DirectX_CPlayer_SetPlayerData);
 
 // Purpose: stores data with this player in DirectPlay.
-void __fastcall DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* /*edx*/, const void* data,
+void DirectX_CPlayer_SetPlayerData(framework::CPlayer* self, void* /*edx*/, const void* data,
                                                        std::uint32_t size, std::uint32_t flags) {
     CPlayer* const player = self;
     DirectX_CDirectPlay_DPSetPlayerData(player->directPlay, nullptr, player->id, data, size, flags);
@@ -536,7 +536,7 @@ S3RE_HOOK(0x005c0f70, DirectX_CPlayer_GetDirectPlayVersion, decltype(&DirectX_CP
 
 // Purpose: probably the DirectPlay interface version of the player's
 // session (CDirectPlay +0xc, 4 once connected).
-std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* /*edx*/) {
+std::uint32_t DirectX_CPlayer_GetDirectPlayVersion(framework::CPlayer* self, void* /*edx*/) {
     return self->directPlay->version;
 }
 
@@ -545,7 +545,7 @@ S3RE_HOOK(0x005c0f80, DirectX_CPlayer_Equals, decltype(&DirectX_CPlayer_Equals),
 
 // Purpose: two player records are the same player when their DirectPlay
 // ids match (the Watcom sorted vector of players).
-std::uint32_t __fastcall DirectX_CPlayer_Equals(framework::CPlayer* self, void* /*edx*/, const s3re::game::framework::CPlayer* other) {
+std::uint32_t DirectX_CPlayer_Equals(framework::CPlayer* self, void* /*edx*/, const s3re::game::framework::CPlayer* other) {
     const std::uint32_t id = self->id;
     const bool equal = id == other->id;
     return (id & 0xffffff00u) | (equal ? 1u : 0u);
@@ -573,7 +573,7 @@ S3RE_HOOK(0x005c0fa0, DirectX_CPlayer_Less, decltype(&DirectX_CPlayer_Less), Ori
 // Purpose: the order of the Watcom sorted vector of players: by name
 // (ignoring case), then by the second name, then by DirectPlay id (true
 // as soon as one step says less; the steps don't test "greater").
-std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* /*edx*/, const s3re::game::framework::CPlayer* other) {
+std::uint32_t DirectX_CPlayer_Less(framework::CPlayer* self, void* /*edx*/, const s3re::game::framework::CPlayer* other) {
     const CPlayer* const mine = self;
     const CPlayer* const theirs = other;
     if (NameLess(&mine->name0c, &theirs->name0c)) {

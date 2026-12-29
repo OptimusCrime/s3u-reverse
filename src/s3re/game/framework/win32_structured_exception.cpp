@@ -83,23 +83,23 @@ namespace s3re::msvc6 {
 
 // Our replacements called here.
 namespace s3re::msvc6::old_ios {
-void __cdecl Host_MtLock(void* lock);                                              // ../msvc6/host_crt_streambuf.cpp
-Ostrstream* __fastcall Host_Ostrstream_Ctor(Ostrstream* self, void*, char* text, std::int32_t size, std::int32_t mode,
+void Host_MtLock(void* lock);                                              // ../msvc6/host_crt_streambuf.cpp
+Ostrstream* Host_Ostrstream_Ctor(Ostrstream* self, void*, char* text, std::int32_t size, std::int32_t mode,
                                          std::int32_t mostDerived);  // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutUnsigned(Ostream* self, void*,
-                                             std::uint32_t value);                     // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutPointer(Ostream* self, void*, const void* value);  // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutUnsignedLong(Ostream* self, void*,
-                                                 std::uint32_t value);  // ../msvc6/host_crt_iostream.cpp
-char* __fastcall Host_Strstreambuf_Str(Strstreambuf* self, void*);      // ../msvc6/host_crt_streambuf.cpp
-void __fastcall Host_Ostrstream_Dtor(IosPlaceOf<Ostrstream>* self, void*);  // ../msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ios_Dtor(Ios* self, void*);                        // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutUnsigned(Ostream* self, void*,
+                                  std::uint32_t value);                     // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutPointer(Ostream* self, void*, const void* value);  // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutUnsignedLong(Ostream* self, void*,
+                                      std::uint32_t value);  // ../msvc6/host_crt_iostream.cpp
+char* Host_Strstreambuf_Str(Strstreambuf* self, void*);      // ../msvc6/host_crt_streambuf.cpp
+void Host_Ostrstream_Dtor(IosPlaceOf<Ostrstream>* self, void*);  // ../msvc6/host_crt_iostream.cpp
+void Host_Ios_Dtor(Ios* self, void*);                        // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 // Our replacements called here.
 namespace s3re::thirdparty {
-int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data,
-                                      const char* message);  // ../thirdparty/exception_report.cpp
+int Win32_RecordExceptionInfo(const ExceptionPointers* data,
+                              const char* message);  // ../thirdparty/exception_report.cpp
 }  // namespace s3re::thirdparty
 
 namespace s3re::msvc6 {
@@ -108,10 +108,10 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(
+framework::CStructuredException* Win32_CStructuredException_Construct(
     s3re::game::framework::CStructuredException* self, void* /*edx*/, std::uint32_t code, const ExceptionPointers* pointers,
     std::uint32_t mostDerived);  // framework/win32_structured_exception.cpp
-msvc6::String* __fastcall Win32_CStructuredException_Describe(
+msvc6::String* Win32_CStructuredException_Describe(
     s3re::game::framework::CStructuredException* self, void* /*edx*/, msvc6::String* result);  // framework/win32_structured_exception.cpp
 
 namespace {
@@ -175,15 +175,15 @@ struct DescribeFrame {
 
 }  // namespace
 
-void __cdecl Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
-framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code,
+void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
+framework::CStructuredException* Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code,
                                                       const ExceptionPointers* pointers, std::uint32_t mostDerived);
-framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other,
+framework::CStructuredException* Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived);
-String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* edx, String* result);
-void __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* edx);
-void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
-framework::CTrace* __fastcall CTrace_CopyConstruct(framework::CTrace* self, void* edx, const framework::CTrace* other);
+String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* edx, String* result);
+void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* edx);
+void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
+framework::CTrace* CTrace_CopyConstruct(framework::CTrace* self, void* edx, const framework::CTrace* other);
 
 using TranslatorFn = decltype(&Win32_TranslateStructuredException);
 using StructuredCtorFn = decltype(&Win32_CStructuredException_Construct);
@@ -218,17 +218,17 @@ S3RE_HOOK(0x006103b0, CTrace_CopyConstruct, decltype(&CTrace_CopyConstruct), Ori
 // Purpose: the framework threads' translator of Windows structured
 // exceptions: throws them as a C++ CStructuredException (with the record and
 // the context), which the thread's catch blocks report.
-void __cdecl Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers) {
+void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers) {
     msvc6::ObjectBytes<framework::CStructuredException> object;
     Win32_CStructuredException_Construct(object.get(), nullptr, code, pointers, 1);
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
+    using ThrowFn = void (*)(void* object, std::uintptr_t throwInfo);
     msvc6::ThrowObject(object.get(), throw_info::kCStructuredException);
 }
 
 // Purpose: builds the exception object for a structured exception: message
 // "could not be specified", the code, copies of the record and the context;
 // also writes the crash report (errorlog.txt).
-framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(framework::CStructuredException* self, void* edx, std::uint32_t code, const ExceptionPointers* pointers, std::uint32_t mostDerived) {
+framework::CStructuredException* Win32_CStructuredException_Construct(framework::CStructuredException* self, void* edx, std::uint32_t code, const ExceptionPointers* pointers, std::uint32_t mostDerived) {
     return Win32_CStructuredException_ConstructPart(self, S3RE_PART_EDX(edx) code, pointers, mostDerived);
 }
 
@@ -243,7 +243,7 @@ framework::CStructuredException::CStructuredException(std::uint32_t code_, const
 
 // Purpose: copies a structured exception (the compiler's copy for a catch
 // by value: the message, the code, the record and the context).
-framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(framework::CStructuredException* self, void* edx, const framework::CStructuredException* other, std::uint32_t mostDerived) {
+framework::CStructuredException* Win32_CStructuredException_CopyConstruct(framework::CStructuredException* self, void* edx, const framework::CStructuredException* other, std::uint32_t mostDerived) {
     Win32_CStructuredException_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
     self->message.allocator = msvc6::AllocatorByteFrom(other);  // (the original reads the argument's slot)
     return self;
@@ -320,7 +320,7 @@ String* DescribeStructured(const CStructuredException* self, String* result, [[m
 // Purpose: the error report's text for a structured exception: its code and
 // address, for an access violation the address read or written, else the
 // kind of arithmetic error.
-String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* /*edx*/, String* result) {
+String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* /*edx*/, String* result) {
     return self->CStructuredException::Describe(result);
 }
 
@@ -331,29 +331,29 @@ String* framework::CStructuredException::Describe(String* result) {
 // Emulator self-test pairings (tools/emutest/specs/self_test.py): Describe
 // with a strstreambuf byte just below (+0x0f) or above (+0x30) the pointers
 // the spec ignores changed.
-String* __fastcall WrongStructuredDescribeStreambufLow(CStructuredException* self, void* /*edx*/, String* result) {
+String* WrongStructuredDescribeStreambufLow(CStructuredException* self, void* /*edx*/, String* result) {
     return DescribeStructured(self, result, 0x0f);
 }
-String* __fastcall WrongStructuredDescribeStreambufHigh(CStructuredException* self, void* /*edx*/, String* result) {
+String* WrongStructuredDescribeStreambufHigh(CStructuredException* self, void* /*edx*/, String* result) {
     return DescribeStructured(self, result, 0x30);
 }
 
 // Purpose: destroys Describe's string stream when an exception unwinds it
 // (the stream, then its ios virtual base).
-void __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* /*edx*/) {
+void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* /*edx*/) {
     msvc6::old_ios::DestroyWholeStream(self, &msvc6::old_ios::Host_Ostrstream_Dtor,
                                        &msvc6::old_ios::Host_Ios_Dtor);
 }
 
 // Purpose: copies the root class part of an exception (its vtable; used
 // when a CStructuredException is caught as a CObject by value).
-void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* /*edx*/, const void* other) {
+void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* /*edx*/, const void* other) {
     return ::new (self) framework::CObject(*static_cast<const framework::CObject*>(other));
 }
 
 // Purpose: copies the empty CTrace virtual base of the exception classes
 // (nothing to copy).
-framework::CTrace* __fastcall CTrace_CopyConstruct(framework::CTrace* self, void* /*edx*/, const framework::CTrace* /*other*/) {
+framework::CTrace* CTrace_CopyConstruct(framework::CTrace* self, void* /*edx*/, const framework::CTrace* /*other*/) {
     return self;
 }
 

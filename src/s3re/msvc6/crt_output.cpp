@@ -53,8 +53,8 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_stdio.cpp
 // and msvc6/host_crt_locale.cpp, the host's _flsbuf and wctomb).
-std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
-std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide);
+std::int32_t HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
+std::int32_t HostCrt_Wctomb(char* text, std::uint32_t wide);
 
 // Outside the anonymous namespace: other files call Crt_Output.
 // The CRT's FILE (_iobuf).
@@ -105,15 +105,15 @@ const auto CrtWctomb = &HostCrt_Wctomb;               // wctomb (wchar_t in the 
 
 }  // namespace
 
-using GetIntArgFn = std::uint32_t(__cdecl*)(ArgumentList* argptr);
+using GetIntArgFn = std::uint32_t (*)(ArgumentList* argptr);
 
-std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written);
-void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written);
-void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written);
-std::uint32_t __cdecl Crt_OutputGetIntArg(ArgumentList* argptr);
-std::uint64_t __cdecl Crt_OutputGetInt64Arg(ArgumentList* argptr);
-std::uint32_t __cdecl Crt_OutputGetShortArg(ArgumentList* argptr);
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
+std::int32_t* Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written);
+void Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written);
+void Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written);
+std::uint32_t Crt_OutputGetIntArg(ArgumentList* argptr);
+std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr);
+std::uint32_t Crt_OutputGetShortArg(ArgumentList* argptr);
+std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
 
 using WriteCharFn = decltype(&Crt_OutputWriteChar);
 S3RE_HOOK(0x006253f1, Crt_OutputWriteChar, WriteCharFn, Original_Crt_OutputWriteChar, Crt_OutputWriteChar);
@@ -131,7 +131,7 @@ S3RE_HOOK(0x00624cb0, Crt_Output, OutputFn, Original_Crt_Output, Crt_Output);
 
 // Purpose: printf's output of one character into the stream, counting it
 // (or -1 once a write failed).
-std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written) {
+std::int32_t* Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written) {
     std::int32_t result;
     if (--stream->cnt >= 0) {
         *stream->ptr = static_cast<char>(ch);
@@ -149,7 +149,7 @@ std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, st
 }
 
 // Purpose: printf's padding: a character `num` times.
-void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written) {
+void Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written) {
     while (num-- > 0) {
         Crt_OutputWriteChar(ch, stream, written);
         if (*written == -1) {
@@ -159,7 +159,7 @@ void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6Fi
 }
 
 // Purpose: printf's output of `len` characters of a text.
-void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written) {
+void Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written) {
     while (len-- > 0) {
         Crt_OutputWriteChar(static_cast<signed char>(*string++), stream, written);
         if (*written == -1) {
@@ -169,18 +169,18 @@ void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6Fi
 }
 
 // Purpose: printf's next 32-bit argument.
-std::uint32_t __cdecl Crt_OutputGetIntArg(ArgumentList* argptr) {
+std::uint32_t Crt_OutputGetIntArg(ArgumentList* argptr) {
     return NextArgument<std::uint32_t>(*argptr);
 }
 
 // Purpose: printf's next 64-bit argument (I64).
-std::uint64_t __cdecl Crt_OutputGetInt64Arg(ArgumentList* argptr) {
+std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr) {
     return NextArgument<std::uint64_t>(*argptr);
 }
 
 // Purpose: printf's next 16-bit argument (a wide character); the high half
 // of EAX is the advanced pointer's.
-std::uint32_t __cdecl Crt_OutputGetShortArg(ArgumentList* argptr) {
+std::uint32_t Crt_OutputGetShortArg(ArgumentList* argptr) {
     const std::uint16_t value = NextArgument<std::uint16_t>(*argptr);
 #ifdef S3RE_PORTABLE
     return value;
@@ -427,7 +427,7 @@ void WriteConversion(Conversion& c, Msvc6File* stream, std::int32_t* written) {
 
 // Purpose: The C runtime's printf engine: writes the formatted text into
 // the stream (sprintf: the game's names, numbers and paths).
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr) {
+std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr) {
     std::int32_t written = 0;
     std::int32_t state = kStateNormal;
     Conversion c;

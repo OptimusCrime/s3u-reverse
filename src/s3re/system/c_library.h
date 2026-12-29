@@ -33,7 +33,7 @@ std::vector<std::uint8_t> ReadWholeFile(const std::string& path);
 bool WallClockTime(const FileTime& time, CalendarTime* calendar);
 
 // Threads.
-using ThreadBody = std::uint32_t(__stdcall*)(void* argument);
+using ThreadBody = std::uint32_t (*)(void* argument);
 // Null: see LastSystemError. `flags`: 4 = it waits until it is resumed.
 void* StartThread(void* security, std::uint32_t stackBytes, ThreadBody body, void* argument, std::uint32_t flags,
                   std::uint32_t* threadNumber);

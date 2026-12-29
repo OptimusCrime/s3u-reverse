@@ -67,16 +67,16 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
+void CNetThreadBase_OnStart(net::NetThreadBase* self, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
-s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);  // game/net/net_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
-                                          s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
+s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);  // game/net/net_small.cpp
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
+                               s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uint32_t __cdecl StaticInit_7a7a18_470e00();  // msvc6/static_stub_others.cpp
+std::uint32_t StaticInit_7a7a18_470e00();  // msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
 namespace s3re::game {
 
@@ -176,7 +176,7 @@ std::uint32_t SilenceTimeout() {
 // local player and the time server, resets every player's network times,
 // makes the thread wait on its player and its message queue, opens the
 // -record / -play event file and sets the timeout for silent players.
-void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
+void CNetThread_OnStart(net::NetThread* self, void*) {
     self->NetThread::OnStart();
 }
 

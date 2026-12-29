@@ -141,12 +141,12 @@ bool HasRoomAround(CGameData* world, std::uint32_t tile) {
 
 }  // namespace
 
-using BuildRegionsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using BuildRegionsFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // Purpose: After a map was loaded or generated, numbers its connected walkable regions, splits the
 // players' land into economy areas, numbers the lakes and seas, and numbers the wide open regions used by
 // path finding.
-void __fastcall CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
+void CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
     MarkAllTiles(world);
     ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) {
         std::uint8_t& flags = Flags(world, x, y);

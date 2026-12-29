@@ -34,9 +34,9 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/host_crt_stdio.cpp
 struct Msvc6File;
-Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);
-std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...);
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode);
+std::int32_t HostCrt_Fprintf(Msvc6File* file, const char* format, ...);
+std::int32_t HostCrt_Fclose(Msvc6File* file);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -118,8 +118,8 @@ void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, co
 
 }  // namespace
 
-void __fastcall CGameData_DumpTableToFile(CGameData* world, void* edx, const std::uint8_t* start,
-                                          const std::uint8_t* end, std::uint32_t kind);
+void CGameData_DumpTableToFile(CGameData* world, void* edx, const std::uint8_t* start,
+                               const std::uint8_t* end, std::uint32_t kind);
 
 using DumpTableFn = decltype(&CGameData_DumpTableToFile);
 S3RE_HOOK(0x004ff6d0, CGameData_DumpTableToFile, DumpTableFn, Original_CGameData_DumpTableToFile,
@@ -128,8 +128,8 @@ S3RE_HOOK(0x004ff6d0, CGameData_DumpTableToFile, DumpTableFn, Original_CGameData
 // Purpose: Writes one of the world's tables (tiles, areas, trade, players,
 // piles, settlers, buildings) as text to a debug file on drive D:, to find
 // out why the players' games went out of sync.
-void __fastcall CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const std::uint8_t* start,
-                                          const std::uint8_t* end, std::uint32_t kind) {
+void CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const std::uint8_t* start,
+                               const std::uint8_t* end, std::uint32_t kind) {
     char text[kTextBytes];
     char path[kPathBytes];
     std::memset(text, 0, sizeof(text));

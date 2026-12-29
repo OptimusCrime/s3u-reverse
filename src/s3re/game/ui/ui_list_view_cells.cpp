@@ -69,8 +69,8 @@ struct TypeDescriptor;
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+void* Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                       const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -86,10 +86,10 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-void __fastcall CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void*, std::uint32_t maximum,
+void CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, void*, std::uint32_t maximum,
                                                   std::uint32_t value);
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
+std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -101,16 +101,16 @@ constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, in
 
 }  // namespace
 
-using SetUpDownFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                                      std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value);
-using SetProgressFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                                        std::uint32_t maximum, std::uint32_t value);
-using SetTooltipFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t column, std::uint32_t textId);
-using UpdateFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx);
+using SetUpDownFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
+                             std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value);
+using SetProgressFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
+                               std::uint32_t maximum, std::uint32_t value);
+using SetTooltipFn = void (*)(ui::CListView* self, void* edx, std::uint32_t column, std::uint32_t textId);
+using UpdateFn = std::uint32_t (*)(ui::CListView* self, void* edx);
 
 // Purpose: Sets the range and value of the up-down field in a list view cell.
-void __fastcall CListView_SetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
-                                        std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
+void CListView_SetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+                             std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
     if (ColumnBare(self, column).type != kUpDownColumn) {
         return;
     }
@@ -120,8 +120,8 @@ void __fastcall CListView_SetCellUpDown(ui::CListView* self, void*, std::uint32_
 }
 
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
-void __fastcall CListView_SetCellProgress(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
-                                          std::uint32_t maximum, std::uint32_t value) {
+void CListView_SetCellProgress(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+                               std::uint32_t maximum, std::uint32_t value) {
     if (ColumnBare(self, column).type != kProgressColumn) {
         return;
     }
@@ -129,7 +129,7 @@ void __fastcall CListView_SetCellProgress(ui::CListView* self, void*, std::uint3
 }
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
-void __fastcall CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint32_t column, std::uint32_t textId) {
+void CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint32_t column, std::uint32_t textId) {
     ColumnBare(self, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < self->lines.length; ++line, key += 0x10000) {
@@ -139,7 +139,7 @@ void __fastcall CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint
 
 // Purpose: Shows the list view's scroll bar only when not all lines fit,
 // and sizes the client area to match.
-std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
+std::uint32_t CListView_UpdateScrollBar(ui::CListView* self, void*) {
     const std::int32_t elementTop = self->Element()->rect.top;
     self->scroll_bar.SetRange(self->top_line, static_cast<std::int32_t>(self->lines.length), self->fully_visible_lines);
     std::int32_t y = elementTop;
@@ -172,7 +172,7 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
 }
 
 // Purpose: Places the column headers of a list view left to right.
-void __fastcall CListView_LayoutColumns(ui::CListView* self, void*) {
+void CListView_LayoutColumns(ui::CListView* self, void*) {
     const PixelRect& client = self->client;
     std::int32_t x = client.left;
     if (x > client.right) {
@@ -193,8 +193,8 @@ void __fastcall CListView_LayoutColumns(ui::CListView* self, void*) {
 
 // Purpose: Sets the text colour of a list view cell (not for the column
 // types 2 and 4).
-void __fastcall CListView_SetCellTextColor(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
-                                           std::uint32_t colour) {
+void CListView_SetCellTextColor(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+                                std::uint32_t colour) {
     if (ColumnBare(self, column).type == kTextImageButtonColumn) {
         return;
     }
@@ -204,12 +204,12 @@ void __fastcall CListView_SetCellTextColor(ui::CListView* self, void*, std::uint
     CellAs<ui::CStaticText>(self, CellKey(line, column), type_descriptor::kCStaticText)->SetColor(colour);
 }
 
-using SetColourFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                                      std::uint32_t colour);
+using SetColourFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
+                             std::uint32_t colour);
 S3RE_HOOK(0x00424780, CListView_SetCellTextColor, decltype(&CListView_SetCellTextColor), Original_CListView_SetCellTextColor,
           CListView_SetCellTextColor);
 
-using LayoutFn = void(__fastcall*)(ui::CListView* self, void* edx);
+using LayoutFn = void (*)(ui::CListView* self, void* edx);
 S3RE_HOOK(0x00425150, CListView_LayoutColumns, decltype(&CListView_LayoutColumns), Original_CListView_LayoutColumns, CListView_LayoutColumns);
 S3RE_HOOK(0x00424c70, CListView_SetCellUpDown, decltype(&CListView_SetCellUpDown), Original_CListView_SetCellUpDown, CListView_SetCellUpDown);
 S3RE_HOOK(0x00424d70, CListView_SetCellProgress, decltype(&CListView_SetCellProgress), Original_CListView_SetCellProgress,

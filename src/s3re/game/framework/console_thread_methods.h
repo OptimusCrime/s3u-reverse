@@ -10,24 +10,24 @@
 
 namespace s3re::game {
 
-void* __fastcall CConsoleThread_Construct(s3re::game::CConsoleThread* self, void* edx, void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
-std::uint32_t __fastcall CConsoleThread_CountStartupStep(s3re::game::CConsoleThread* self, void* edx, std::uint32_t value);
-void __fastcall CConsoleThread_DeleteDonePatchKeys(void* self, void* edx, s3re::game::framework::CRegistryKey* key);
-void __fastcall CConsoleThread_EnterGame(s3re::game::CConsoleThread* self, void* edx);
-void __fastcall CConsoleThread_EnterMenus(s3re::game::CConsoleThread* self, void* edx, std::uint32_t flag);
-void __fastcall CConsoleThread_EnterState(s3re::game::CConsoleThread* self, void* edx);
-void __fastcall CConsoleThread_InstallMissionCDGraphics(void* self, void* edx);
-void __fastcall CConsoleThread_LeaveGame(s3re::game::CConsoleThread* self, void* edx);
-void __fastcall CConsoleThread_LeaveMenus(s3re::game::CConsoleThread* self, void* edx);
-void __fastcall CConsoleThread_LeaveState(s3re::game::CConsoleThread* self, void* edx);
-void __fastcall CConsoleThread_ParseCommandLine(s3re::game::CConsoleThread* self, void* edx);
-void __fastcall CConsoleThread_ReleaseDirectDraw(s3re::game::CConsoleThread* self, void* edx);
-void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* self, void* edx);
-void __fastcall CConsoleThread_RunPatches(s3re::game::CConsoleThread* self, void* edx);
-std::uint32_t __fastcall CConsoleThread_SetDisplayMode(s3re::game::CConsoleThread* self, void* edx, std::uint32_t mode);
-std::uint32_t __fastcall CConsoleThread_SetGameState(s3re::game::CConsoleThread* self, void* edx, std::uint32_t state, std::uint32_t flag);
-s3re::game::CSiedlerMainWindow* __fastcall CConsoleThread_vf06(const s3re::game::CConsoleThread* self, void* edx, std::uint8_t* out);
-s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const s3re::game::CConsoleThread* self, void* edx);
+void* CConsoleThread_Construct(s3re::game::CConsoleThread* self, void* edx, void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
+std::uint32_t CConsoleThread_CountStartupStep(s3re::game::CConsoleThread* self, void* edx, std::uint32_t value);
+void CConsoleThread_DeleteDonePatchKeys(void* self, void* edx, s3re::game::framework::CRegistryKey* key);
+void CConsoleThread_EnterGame(s3re::game::CConsoleThread* self, void* edx);
+void CConsoleThread_EnterMenus(s3re::game::CConsoleThread* self, void* edx, std::uint32_t flag);
+void CConsoleThread_EnterState(s3re::game::CConsoleThread* self, void* edx);
+void CConsoleThread_InstallMissionCDGraphics(void* self, void* edx);
+void CConsoleThread_LeaveGame(s3re::game::CConsoleThread* self, void* edx);
+void CConsoleThread_LeaveMenus(s3re::game::CConsoleThread* self, void* edx);
+void CConsoleThread_LeaveState(s3re::game::CConsoleThread* self, void* edx);
+void CConsoleThread_ParseCommandLine(s3re::game::CConsoleThread* self, void* edx);
+void CConsoleThread_ReleaseDirectDraw(s3re::game::CConsoleThread* self, void* edx);
+void CConsoleThread_RenameOldMultiplayerMaps(void* self, void* edx);
+void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self, void* edx);
+std::uint32_t CConsoleThread_SetDisplayMode(s3re::game::CConsoleThread* self, void* edx, std::uint32_t mode);
+std::uint32_t CConsoleThread_SetGameState(s3re::game::CConsoleThread* self, void* edx, std::uint32_t state, std::uint32_t flag);
+s3re::game::CSiedlerMainWindow* CConsoleThread_vf06(const s3re::game::CConsoleThread* self, void* edx, std::uint8_t* out);
+s3re::game::framework::CGameDrawThread* CConsoleThread_vf07(const s3re::game::CConsoleThread* self, void* edx);
 
 }  // namespace s3re::game
 

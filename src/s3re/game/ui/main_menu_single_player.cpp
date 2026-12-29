@@ -21,20 +21,20 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/main_menu_serial.cpp
-std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
+std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self, void*);
 // ui/ui_group_children.cpp
 
 namespace {
 
 constexpr std::uint32_t kCommandSinglePlayer = 6;          // probably the dialog result "single player"
 
-using SerialFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);  // AL; EAX kept as is
+using SerialFn = std::uint32_t (*)(std::uintptr_t self, void* edx);  // AL; EAX kept as is
 
 }  // namespace
 
 // Purpose: Opens the single player menu from the main menu once the serial
 // number has been checked.
-std::uint32_t __fastcall CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /*edx*/,
+std::uint32_t CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /*edx*/,
                                                       std::uintptr_t /*sender*/) {
     const std::uint32_t serial = self->CheckSerialNumber();
     if (static_cast<std::uint8_t>(serial) == 0) {
@@ -43,7 +43,7 @@ std::uint32_t __fastcall CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /
     return self->Element()->PostCommand(kCommandSinglePlayer, 0);
 }
 
-using OnSinglePlayerButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+using OnSinglePlayerButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uintptr_t sender);
 S3RE_HOOK(0x00475e40, CMainMenu_OnSinglePlayerButton, decltype(&CMainMenu_OnSinglePlayerButton), Original_CMainMenu_OnSinglePlayerButton,
           CMainMenu_OnSinglePlayerButton);
 

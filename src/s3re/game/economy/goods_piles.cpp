@@ -59,13 +59,13 @@ constexpr std::uint8_t kLastCountedPileKind = 8;
 
 }  // namespace
 
-using RecountFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using RecountFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // Purpose: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked
 // constantly by settlers deciding what to do next.
-std::uint32_t __fastcall CGameData_BuildingPileHasGoods(CGameData* world, void*,
-                                                        std::uint32_t building,
-                                                        std::uint32_t slot) {
+std::uint32_t CGameData_BuildingPileHasGoods(CGameData* world, void*,
+                                             std::uint32_t building,
+                                             std::uint32_t slot) {
     slot &= 0xff;  // the original compares only the low byte
     if (slot < 1 || slot > kPileSlots) {
         return 0;
@@ -106,15 +106,15 @@ std::uint32_t RecountPlayerGoods(CGameData* world, std::uint8_t lastCountedKind)
 
 // Purpose: Recounts from scratch how much of each kind of goods every player has, by adding up all goods
 // piles on their land. Done once at game start.
-void __fastcall CGameData_RecountPlayerGoods(CGameData* world, void*) {
+void CGameData_RecountPlayerGoods(CGameData* world, void*) {
     RecountPlayerGoods(world, kLastCountedPileKind);
 }
 
 // Purpose: Finds the building next to a goods pile and returns the low byte of its word +0xe: for a
 // storehouse, the goods type its piles hold (TakeGoodFromPile gives an emptied storehouse pile that type
 // back).
-std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, void*,
-                                                              std::uint32_t pile) {
+std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world, void*,
+                                                   std::uint32_t pile) {
     const Pile& p = world->piles[pile];
     std::uint32_t building = 0;
     for (std::uint32_t i = 0; i < kNeighbourCount && building == 0; ++i) {

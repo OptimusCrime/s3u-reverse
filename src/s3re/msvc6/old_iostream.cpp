@@ -30,8 +30,8 @@ namespace s3re::msvc6 {
 namespace old_ios {
 // Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_streambuf.cpp,
 // the host's _mtlock / _mtunlock).
-void __cdecl Host_MtLock(void* lock);
-void __cdecl Host_MtUnlock(void* lock);
+void Host_MtLock(void* lock);
+void Host_MtUnlock(void* lock);
 }  // namespace old_ios
 
 namespace {
@@ -40,18 +40,18 @@ using old_ios::Ios;
 
 }  // namespace
 
-using IosLockFn = void(__cdecl*)(Ios* stream);
+using IosLockFn = void (*)(Ios* stream);
 
 // Purpose: Old iostream: locks a stream's critical section (if the stream
 // locks at all) before its flags are changed.
-void __cdecl Ios_Lock(Ios* stream) {
+void Ios_Lock(Ios* stream) {
     if (stream->lockFlag < 0) {
         old_ios::Host_MtLock(stream->lock);
     }
 }
 
 // Purpose: Old iostream: unlocks a stream again.
-void __cdecl Ios_Unlock(Ios* stream) {
+void Ios_Unlock(Ios* stream) {
     if (stream->lockFlag < 0) {
         old_ios::Host_MtUnlock(stream->lock);
     }
@@ -59,7 +59,7 @@ void __cdecl Ios_Unlock(Ios* stream) {
 
 // Purpose: Old iostream: sets the format flags selected by a mask (e.g. hex
 // output for the crash report), returning the previous ones.
-std::uint32_t __fastcall Ios_Setf(Ios* self, void*, std::uint32_t flags, std::uint32_t mask) {
+std::uint32_t Ios_Setf(Ios* self, void*, std::uint32_t flags, std::uint32_t mask) {
     if (self->lockFlag < 0) {
         old_ios::Host_MtLock(self->lock);
     }

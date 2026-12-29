@@ -97,7 +97,7 @@ void HostNlgNotify() { NotIn64Bit("HostNlgNotify"); }
 
 // Purpose: Tells whether a pointer can be read (the C runtime's check of a
 // jump buffer before longjmp trusts it).
-std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
+std::int32_t HostIsReadable(const std::uint32_t* pointer) {
 #ifdef S3RE_PORTABLE  // (nothing there jumps through such a buffer)
     return pointer != nullptr ? 1 : 0;
 #else
@@ -114,8 +114,8 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
 // The exception classes.
 
 // Our replacements called here.
-void __cdecl HostCrt_Free(void* block);                          // msvc6/host_crt_heap.cpp (naked)
-void __fastcall Exception_Destroy(Exception* self, void* edx);  // msvc6/exception_classes.cpp
+void HostCrt_Free(void* block);                          // msvc6/host_crt_heap.cpp (naked)
+void Exception_Destroy(Exception* self, void* edx);  // msvc6/exception_classes.cpp
 
 namespace {
 
@@ -154,13 +154,13 @@ const char* Exception::What() const {
 
 // Purpose: Destroys a type_info object (frees the readable type name the
 // runtime may have cached for it).
-void __fastcall HostTypeInfoDestroy(TypeInfo* self, void* /*edx*/) {
+void HostTypeInfoDestroy(TypeInfo* self, void* /*edx*/) {
     self->TypeInfo::~TypeInfo();
 }
 
 // Purpose: Destroys a type_info object and frees its memory when asked
 // (the compiler's scalar deleting destructor).
-TypeInfo* __fastcall HostTypeInfoDeletingDestructor(TypeInfo* self, void* /*edx*/, std::uint32_t flags) {
+TypeInfo* HostTypeInfoDeletingDestructor(TypeInfo* self, void* /*edx*/, std::uint32_t flags) {
     HostTypeInfoDestroy(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -170,29 +170,29 @@ TypeInfo* __fastcall HostTypeInfoDeletingDestructor(TypeInfo* self, void* /*edx*
 
 // Purpose: Copies a __non_rtti_object exception (typeid / dynamic_cast on
 // an object without type information), e.g. when it is caught by value.
-NonRttiObject* __fastcall HostNonRttiObjectCopy(NonRttiObject* self, void* /*edx*/, const NonRttiObject* source) {
+NonRttiObject* HostNonRttiObjectCopy(NonRttiObject* self, void* /*edx*/, const NonRttiObject* source) {
     return ::new (self) NonRttiObject(*source);
 }
 
 // Purpose: Copies a bad_typeid exception (typeid of a null pointer).
-BadTypeid* __fastcall HostBadTypeidCopy(BadTypeid* self, void* /*edx*/, const BadTypeid* source) {
+BadTypeid* HostBadTypeidCopy(BadTypeid* self, void* /*edx*/, const BadTypeid* source) {
     return ::new (self) BadTypeid(*source);
 }
 
 // Purpose: Copies a bad_cast exception (a failed dynamic_cast to a reference).
-BadCast* __fastcall HostBadCastCopy(BadCast* self, void* /*edx*/, const BadCast* source) {
+BadCast* HostBadCastCopy(BadCast* self, void* /*edx*/, const BadCast* source) {
     return ::new (self) BadCast(*source);
 }
 
 // Purpose: The destructor of the exception classes above (forwards to
 // exception's destructor).
-void __fastcall HostExceptionDestroyThunk(Exception* self, void* /*edx*/) {
+void HostExceptionDestroyThunk(Exception* self, void* /*edx*/) {
     Exception_Destroy(self, nullptr);
 }
 
 // Purpose: Destroys an exception of the classes above and frees its memory
 // when asked (scalar deleting destructor).
-Exception* __fastcall HostRttiErrorDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
+Exception* HostRttiErrorDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
     HostExceptionDestroyThunk(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -202,7 +202,7 @@ Exception* __fastcall HostRttiErrorDeletingDestructor(Exception* self, void* /*e
 
 // Purpose: Destroys an `exception` and frees its memory when asked (scalar
 // deleting destructor).
-Exception* __fastcall HostExceptionDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
+Exception* HostExceptionDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
     Exception_Destroy(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
@@ -214,7 +214,7 @@ Exception* __fastcall HostExceptionDeletingDestructor(Exception* self, void* /*e
 // exception" when it has none. Exception::What with the original's
 // registers: ECX and EDX are kept and the flags are those of `test`, which
 // the test compares.
-const char* __fastcall HostExceptionWhat(const Exception* self, void* /*edx*/) {
+const char* HostExceptionWhat(const Exception* self, void* /*edx*/) {
     return self->Exception::What();
 }
 

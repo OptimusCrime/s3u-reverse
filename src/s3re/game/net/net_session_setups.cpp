@@ -44,8 +44,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint8_t __fastcall GetMemberByte68(const DirkPlayer* self, void*);       // game/framework/folded_getters.cpp
-void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);                // game/framework/framework_helpers.cpp
+std::uint8_t GetMemberByte68(const DirkPlayer* self, void*);       // game/framework/folded_getters.cpp
+void DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);                // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -118,8 +118,8 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
 
 }  // namespace
 
-using SendPlayerSetupsFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t closed);
-void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
+using SendPlayerSetupsFn = std::uint32_t (*)(net::NetSession* self, void* edx, std::uint32_t closed);
+void CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
 
 S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups,decltype(&CNetSession_SendPlayerSetups), Original_CNetSession_SendPlayerSetups,
           CNetSession_SendPlayerSetups);
@@ -128,7 +128,7 @@ S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups,decltype(&CNetSession_SendPla
 // players in one message, probably so the joined players' game launch
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
-void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
+void CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
     static_assert(sizeof(void*) != 4 || sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
     DirkPlayer* const setup = &frame.setup;

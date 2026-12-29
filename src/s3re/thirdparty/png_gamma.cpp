@@ -73,17 +73,17 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-double __cdecl HostPowDoubles(double base, double exponent);  // msvc6/host_crt_float.cpp
+double HostPowDoubles(double base, double exponent);  // msvc6/host_crt_float.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
 using game::g_pngGammaShift;
 
-using PngBuildGammaTableFn = void(__cdecl*)(PngStruct* png);
+using PngBuildGammaTableFn = void (*)(PngStruct* png);
 
-void __cdecl png_build_gamma_table(PngStruct* png);
-void __cdecl png_init_read_transformations(PngStruct* png);
+void png_build_gamma_table(PngStruct* png);
+void png_init_read_transformations(PngStruct* png);
 
 S3RE_HOOK(0x005a93d0, png_build_gamma_table, decltype(&png_build_gamma_table), Original_png_build_gamma_table,
           png_build_gamma_table);
@@ -366,7 +366,7 @@ void ShiftPalette(PngStruct* png) {
 // row: expands the background colour, builds the gamma tables and applies
 // gamma, background and shift to the palette. The game asks for none of
 // gamma, background or shift, so in play only the background copy runs.
-void __cdecl png_init_read_transformations(PngStruct* png) {
+void png_init_read_transformations(PngStruct* png) {
     const std::uint8_t colorType = png->color_type;
     if ((png->transformations & kPngBackgroundExpand) != 0) {
         ExpandBackground(png, colorType);
@@ -401,7 +401,7 @@ void __cdecl png_init_read_transformations(PngStruct* png) {
 // Purpose: Builds the gamma correction lookup tables (and, for a background
 // colour, the tables to and from linear light) before the rows are decoded.
 // The game never asks for gamma correction, so it is not reached in play.
-void __cdecl png_build_gamma_table(PngStruct* png) {
+void png_build_gamma_table(PngStruct* png) {
     if (png->bit_depth <= 8) {
         const double g = 1.0 / (static_cast<double>(png->gamma) * png->screen_gamma);
         png->gamma_table = BuildEightBitTable(png, g);

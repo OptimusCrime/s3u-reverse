@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-s3re::game::ListLine* __fastcall CLine_Assign(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
-s3re::game::ListLine* __fastcall CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
-s3re::game::ListLine* __fastcall CLine_CopyConstruct(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
-void __fastcall CLine_Destroy(s3re::game::ListLine* self, void* edx);
+s3re::game::ListLine* CLine_Assign(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
+s3re::game::ListLine* CLine_ConstructDefault(s3re::game::ListLine* self, void* edx);
+s3re::game::ListLine* CLine_CopyConstruct(s3re::game::ListLine* self, void* edx, s3re::game::ListLine* other);
+void CLine_Destroy(s3re::game::ListLine* self, void* edx);
 
 }  // namespace s3re::game
 

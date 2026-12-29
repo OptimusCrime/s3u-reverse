@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CStaticImage* __fastcall CStaticImage_Construct(s3re::game::ui::CStaticImage* self, void* edx, const s3re::PixelRect* rect, std::uint32_t image);
-std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-void __fastcall CStaticImage_SetImage(s3re::game::ui::CStaticImage* self, void* edx, std::uint32_t image);
+s3re::game::ui::CStaticImage* CStaticImage_Construct(s3re::game::ui::CStaticImage* self, void* edx, const s3re::PixelRect* rect, std::uint32_t image);
+std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
+void CStaticImage_SetImage(s3re::game::ui::CStaticImage* self, void* edx, std::uint32_t image);
 
 }  // namespace s3re::game
 

@@ -43,7 +43,7 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
+s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 
@@ -69,7 +69,7 @@ static_assert(sizeof(AliveMessage) == kMessageBytes);
 
 }  // namespace
 
-void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
+void CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
 using SendAliveFn = decltype(&CNetSession_SendAliveToPlayers);
 
 S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, decltype(&CNetSession_SendAliveToPlayers), Original_CNetSession_SendAliveToPlayers,
@@ -77,7 +77,7 @@ S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, decltype(&CNetSession_Send
 
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).
-void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
+void CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
     watcom::WCValSortedVector<int> ids;
     AliveMessage message{};
     message.type = kMessageAlive;

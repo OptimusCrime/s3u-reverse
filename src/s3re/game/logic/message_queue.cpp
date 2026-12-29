@@ -56,8 +56,8 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::CEventQueueOverflow* __fastcall CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -131,8 +131,8 @@ void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
 
 }  // namespace
 
-using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                 std::uint32_t signal);
+using PushFn = void (*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+                        std::uint32_t signal);
 
 using PopFn = decltype(&MessageQueue_Pop);
 S3RE_HOOK(0x00430980, MessageQueue_Pop, PopFn, Original_MessageQueue_Pop, MessageQueue_Pop);
@@ -142,7 +142,7 @@ S3RE_HOOK(0x00430980, MessageQueue_Pop, PopFn, Original_MessageQueue_Pop, Messag
 
 // Purpose: takes the next dword out of a logic/network message queue (the
 // caller reads it through the returned address).
-std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
+std::uint32_t* MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
     Enter(self);
     const std::uint32_t index = self->read;
     self->read = (self->capacity - 1) & (index + 1);
@@ -153,8 +153,8 @@ std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
 
 // Purpose: appends a message (a few dwords) to a logic/network message
 // queue and, if asked, wakes the thread waiting for it.
-void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void* data, std::int32_t count,
-                                  std::uint32_t signal) {
+void MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void* data, std::int32_t count,
+                       std::uint32_t signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     Enter(self);
     if (self->count + count > static_cast<std::int32_t>(self->capacity)) {
@@ -187,15 +187,15 @@ void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void*
 // with the flag clear it doesn't wait at all.
 // ---------------------------------------------------------------------------
 
-std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
+std::int32_t CEventQueue_Wait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 
 using WaitFn = decltype(&CEventQueue_Wait);
 S3RE_HOOK(0x00430ca0, CEventQueue_Wait, WaitFn, Original_CEventQueue_Wait, CEventQueue_Wait);
 
 // Purpose: blocks until a message queue holds something (the logic and
 // network threads wait on their queues this way).
-std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout,
-                                         std::uint32_t flag) {
+std::int32_t CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout,
+                              std::uint32_t flag) {
     return self->MessageQueue::WaitForMessage(timeout, flag);
 }
 

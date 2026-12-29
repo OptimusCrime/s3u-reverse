@@ -53,10 +53,10 @@ namespace s3re::game {
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // ui/lobby_logon.cpp
-void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender);
+void CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
@@ -122,7 +122,7 @@ void LogOnNow(CLogonDialog* self) {
 
 }  // namespace
 
-void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uintptr_t a);
+void CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uintptr_t a);
 using OnPollFn = decltype(&CLogonDialog_OnPoll);
 
 S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, decltype(&CLogonDialog_OnPoll), Original_CLogonDialog_OnPoll, CLogonDialog_OnPoll);
@@ -130,7 +130,7 @@ S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, decltype(&CLogonDialog_OnPoll), Origi
 // Purpose: The logon dialog's regular poll: asks whether to log on when a
 // handler asked for that, and logs on (or, when already logged on, stores
 // the new player name) when one was requested.
-void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uintptr_t) {
+void CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uintptr_t) {
     if (self->unk_cc != 0) {
         AskLogOn(self);
     }

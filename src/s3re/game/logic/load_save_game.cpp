@@ -301,7 +301,7 @@ void DropUnusedSectors(CGameData* world) {
 
 // Purpose: loads a savegame: copies its chunks back into the world and the
 // game's globals, so the game continues where it was saved.
-void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMapFile* file) {
+void CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMapFile* file) {
     const auto* header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
     LoadGeneral(self->world, file);
     LoadEvents(self->world, file);

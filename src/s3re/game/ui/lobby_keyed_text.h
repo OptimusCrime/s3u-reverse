@@ -19,7 +19,7 @@ struct LobbyKeyedText {
 static_assert(sizeof(LobbyKeyedText) == sizeof(watcom::KeyValue<msvc6::String>) &&
               offsetof(LobbyKeyedText, text) == offsetof(watcom::KeyValue<msvc6::String>, value));
 
-LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void* edx, const std::uint32_t* key,
-                                                    const msvc6::String* text);
+LobbyKeyedText* LobbyKeyedText_Construct(LobbyKeyedText* self, void* edx, const std::uint32_t* key,
+                                         const msvc6::String* text);
 
 }  // namespace s3re::game::ui

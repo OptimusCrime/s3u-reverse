@@ -138,9 +138,9 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-using Thiscall0 = void(__fastcall*)(void* self, void* edx);
-using LockConstructFn = void*(__fastcall*)(void* self, void* edx, game::framework::CCriticalSection* section);
-using PlayerFromIdFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id);
+using Thiscall0 = void (*)(void* self, void* edx);
+using LockConstructFn = void* (*)(void* self, void* edx, game::framework::CCriticalSection* section);
+using PlayerFromIdFn = void* (*)(void* self, void* edx, std::uint32_t id);
 
 S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);    // Win32::CLock::CLock(section)
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock

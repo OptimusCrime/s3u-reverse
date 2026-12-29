@@ -35,8 +35,8 @@ constexpr std::uint32_t kDeletingDestructorSlot = 1;
 
 }  // namespace
 
-using LobbyClientDestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::LobbyClient* self, void* edx);
-void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* edx);
+using LobbyClientDestroyFn = std::uint32_t (*)(s3re::game::lobby::LobbyClient* self, void* edx);
+void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* edx);
 S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, decltype(&LobbyClient_CLobbyClient_Destroy), Original_LobbyClient_CLobbyClient_Destroy,
           LobbyClient_CLobbyClient_Destroy);
 
@@ -60,7 +60,7 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
 
 // Purpose: tears the lobby client down: logs out and deletes the session,
 // then frees its texts and lists.
-void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
+void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
     self->LobbyClient::~LobbyClient();
 }
 

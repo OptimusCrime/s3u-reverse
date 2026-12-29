@@ -58,15 +58,15 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* __fastcall String_EmptyHighByteAllocator(s3re::msvc6::String* self, void*);  // 0x523540
+s3re::msvc6::String* String_EmptyHighByteAllocator(s3re::msvc6::String* self, void*);  // 0x523540
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct SkipNonTempBase;
-s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t a, std::uint32_t b);  // 0x457c10
-s3re::watcom::SkipNonTempBase* __fastcall SkipListConstructor_458030(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x458030
+s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t a, std::uint32_t b);  // 0x457c10
+s3re::watcom::SkipNonTempBase* SkipListConstructor_458030(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x458030
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -132,7 +132,7 @@ void DestroyString(msvc6::String* string) {
 // Purpose: Builds the lobby manager (the state of the lobby screens: the
 // client, the groups of each lobby state, the chat messages and the
 // selection lists), empty.
-CLobbyManager* __fastcall CLobbyManager_Construct(CLobbyManager* self, void*, lobby::LobbyClient* client) {
+CLobbyManager* CLobbyManager_Construct(CLobbyManager* self, void*, lobby::LobbyClient* client) {
     msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CLobbyManager(client); });
     return self;
 }

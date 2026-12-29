@@ -69,7 +69,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_format.cpp
 // msvc6/crt_rtti.cpp
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
+String* String_ConcatChars2(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -80,22 +80,22 @@ namespace s3re::game {
 // framework/game_config_cd.cpp
 // framework/game_config_fields.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // ui/briefing_dialog_construct.cpp
-s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CBriefingDialog* CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
                                                     std::uint32_t mostDerived);
 // ui/game_settings_load.cpp
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
 // ui/menu_thread_screens.cpp
-void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
+void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         ui::CDialog* screen);
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* element, void*);
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* element, void*);
 
 namespace {
 
@@ -159,11 +159,11 @@ constexpr std::uint32_t kChunkBriefingExtra = 12;
 
 // Dialog sizes (operator new).
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d, std::uint32_t e);
+using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Member5 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 CDrawThread* Thread(menus::CDrawThread* self) {
     return self;
@@ -291,9 +291,9 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
 
 // Purpose: A dialog of the menus ended: passes its result to the handler of
 // the screen being shown (or of the message box / modal dialog on top).
-std::uint32_t __fastcall MenuDrawThread_OnResultMessage(ui::ElementThis<menus::CDrawThread>* element, void*, std::uint32_t m0,
-                                                        std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
-                                                        std::uint32_t m4) {
+std::uint32_t MenuDrawThread_OnResultMessage(ui::ElementThis<menus::CDrawThread>* element, void*, std::uint32_t m0,
+                                             std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
+                                             std::uint32_t m4) {
     CDrawThread* const self = ui::ObjectFromElement(element);
     if (self->unk134 != 0) {
         return self->OnMessageBoxResult(m0, m1, m2, m3, m4);
@@ -316,7 +316,7 @@ std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
 
 // Purpose: Switches the menus to another screen: closes the current one and
 // shows the given one (or the default screen of the new menu state).
-void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
+void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         ui::CDialog* screen) {
     self->menuState = state;
     self->RemoveChild(ui::ElementOrNull(self->current_screen));
@@ -336,9 +336,9 @@ void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, 
 
 // Purpose: The game launch dialog closed: back to where it came from, to the
 // main menu, or start the game (through the map's briefing if it has one).
-std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* self, void*, std::uint32_t,
-                                                           std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                           std::uint32_t) {
+std::uint32_t MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* self, void*, std::uint32_t,
+                                                std::uint32_t, std::uint32_t, std::uint32_t code,
+                                                std::uint32_t) {
     switch (code) {
     case kResultBack:
         if (self->lobby_origin == kOriginMainMenu) {
@@ -520,8 +520,8 @@ void StartIfCD(CDrawThread* self, std::uint32_t cd, std::int32_t mission) {
 
 // Purpose: A main menu button was chosen: quit, the campaigns, the intro
 // video, a new game, network play, loading a game or the credits.
-std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t,
-                                                         std::uint32_t, std::uint32_t code, std::uint32_t) {
+std::uint32_t MenuDrawThread_OnMainMenuResult(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t,
+                                              std::uint32_t, std::uint32_t code, std::uint32_t) {
     switch (code) {
     case kMainQuit:
         self->menuState = kStateQuit;

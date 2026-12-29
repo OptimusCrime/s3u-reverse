@@ -49,22 +49,22 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
+std::int32_t String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CDrawer_PanelString(CDrawer* self, void*, std::int32_t row, std::int32_t lines, msvc6::String text);  // graphics/text_panels.cpp
-s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
-void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-void __fastcall CDrawer_PanelCaption(CDrawer* self, void*, std::int32_t row, const char* text);  // graphics/text_panels.cpp
-void __fastcall Render_DrawValueBar(CDrawer* self, void*, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);  // graphics/value_bar.cpp
-std::uint32_t __fastcall Render_PutPixel16(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
+void CDrawer_PanelString(CDrawer* self, void*, std::int32_t row, std::int32_t lines, msvc6::String text);  // graphics/text_panels.cpp
+s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+void CDrawer_PanelCaption(CDrawer* self, void*, std::int32_t row, const char* text);  // graphics/text_panels.cpp
+void Render_DrawValueBar(CDrawer* self, void*, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);  // graphics/value_bar.cpp
+std::uint32_t Render_PutPixel16(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
 
 namespace panel {
 
@@ -467,7 +467,7 @@ void PanelDrawer::DrawButtonRow() {
 
 }  // namespace panel
 
-void __fastcall CDrawer_DrawPanel(CDrawer* self, void* edx, DrawDataView* data);
+void CDrawer_DrawPanel(CDrawer* self, void* edx, DrawDataView* data);
 
 using DrawPanelFn = decltype(&CDrawer_DrawPanel);
 S3RE_HOOK(0x004b4d00, CDrawer_DrawPanel, DrawPanelFn, Original_CDrawer_DrawPanel, CDrawer_DrawPanel);
@@ -475,7 +475,7 @@ S3RE_HOOK(0x004b4d00, CDrawer_DrawPanel, DrawPanelFn, Original_CDrawer_DrawPanel
 // Purpose: draws the game screen's side panel (menu tabs, the open menu
 // with its pictures, numbers and texts, the buttons below it) each frame
 // when the logic thread asked for it.
-void __fastcall CDrawer_DrawPanel(CDrawer* self, void* /*edx*/, DrawDataView* data) {
+void CDrawer_DrawPanel(CDrawer* self, void* /*edx*/, DrawDataView* data) {
     panel::PanelDrawer drawer(self, data);
     std::uint8_t allocator = 0;
     msvc6::String_Default(&drawer.name_, nullptr, &allocator);

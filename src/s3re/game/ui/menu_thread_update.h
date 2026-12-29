@@ -14,7 +14,7 @@ namespace s3re::game {
 // Purpose: one frame of the menu thread: starts a `-map` startup map or
 // plays the intro video when due, dispatches the menu events and queued
 // screen messages, follows a lobby game that is starting, and redraws.
-std::uint32_t __fastcall MenuDrawThread_Update(menus::CDrawThread* self, void* edx, std::uint32_t redraw);
+std::uint32_t MenuDrawThread_Update(menus::CDrawThread* self, void* edx, std::uint32_t redraw);
 
 // True only while our Update makes its `-map` startup NewGame call (the
 // original's call returns to 0x493a56). The --random-map tooling hook on
@@ -28,7 +28,7 @@ bool IsStartupMapNewGameCall();
 // when the game's CD is missing or the start was refused.
 bool StartGameFromStartMap(menus::CDrawThread* self);
 
-using MenuDrawThreadUpdateFn = std::uint32_t(__fastcall*)(menus::CDrawThread* self, void* edx,
-                                                          std::uint32_t redraw);
+using MenuDrawThreadUpdateFn = std::uint32_t (*)(menus::CDrawThread* self, void* edx,
+                                                 std::uint32_t redraw);
 
 }  // namespace s3re::game

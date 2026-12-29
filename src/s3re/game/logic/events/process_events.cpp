@@ -33,7 +33,7 @@
 #include <cstring>
 
 namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
+void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
 
 namespace s3re::game {
@@ -180,7 +180,7 @@ void Run_(CLogicThread* thread, FrameLocals& frame) {
 // Purpose: handles the player's input for this step: keys, clicks on the
 // panel and the map, mouse moves and the chat input; changes the UI state
 // and sends the resulting commands to the network.
-void __fastcall CLogicThread_ProcessEvents(CLogicThread* self, void*) {
+void CLogicThread_ProcessEvents(CLogicThread* self, void*) {
     events::FrameLocals frame;
     std::memset(&frame, 0, sizeof(frame));
     events::Run_(self, frame);

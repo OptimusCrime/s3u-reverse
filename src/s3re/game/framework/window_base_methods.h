@@ -10,12 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
-void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
-void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __fastcall Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
-s3re::WindowHandle __fastcall CWindowBase_GetHandle(const s3re::game::framework::CWindowBase* self, void* edx);
+s3re::game::framework::CWindowBase* Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
+void Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
+void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
+std::uint32_t Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+void Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
+s3re::WindowHandle CWindowBase_GetHandle(const s3re::game::framework::CWindowBase* self, void* edx);
 
 }  // namespace s3re::game
 

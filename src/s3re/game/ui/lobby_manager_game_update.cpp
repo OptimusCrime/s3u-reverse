@@ -42,7 +42,7 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const s3re::msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
+s3re::game::framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const s3re::msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -72,7 +72,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_
 // Purpose: Sends the lobby server an update of the hosted game's group with
 // a new game description (after a player was removed or a slot closed in
 // the game launch dialog).
-void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const msvc6::String* name,
+void CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const msvc6::String* name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     msvc6::ObjectBytes<framework::CLMGeneric> description;
@@ -101,9 +101,9 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const 
     description->Destroy();
 }
 
-using UpdateGameGroupFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t name,
-                                                     std::uint32_t value, std::uint32_t b, std::uint32_t a,
-                                                     std::uint32_t c);
+using UpdateGameGroupFn = std::uint32_t (*)(CLobbyManager* self, void* edx, std::uint32_t name,
+                                            std::uint32_t value, std::uint32_t b, std::uint32_t a,
+                                            std::uint32_t c);
 
 S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup,decltype(&CLobbyManager_UpdateGameGroup), Original_CLobbyManager_UpdateGameGroup,
           CLobbyManager_UpdateGameGroup);

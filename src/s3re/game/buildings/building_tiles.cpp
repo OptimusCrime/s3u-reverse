@@ -81,11 +81,11 @@ std::uint32_t MoveSettlerToBuildingTile(CGameData* world, std::uint32_t settlerI
 
 }  // namespace
 
-using IndexFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t index);
+using IndexFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t index);
 
 // Purpose: Removes a building from the map: its tiles no longer point to it and it no longer belongs to a
 // player. Used when a building is destroyed or torn down. CGameData::RemoveBuildingFromTiles (0x4d9940).
-void __fastcall CGameData_RemoveBuildingFromTiles(CGameData* world, void*,
+void CGameData_RemoveBuildingFromTiles(CGameData* world, void*,
                                                            std::uint32_t buildingId) {
     Building& building = world->buildings[buildingId];
     TileAt(world, building.x, building.y).object_number = 0;
@@ -96,7 +96,7 @@ void __fastcall CGameData_RemoveBuildingFromTiles(CGameData* world, void*,
 
 // Purpose: A settler that was inside a building (in one of its slots) leaves it and appears on the
 // building's exit tile. CGameData::LeaveBuildingSlot (0x50cc10).
-void __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void*,
+void CGameData_LeaveBuildingSlot(CGameData* world, void*,
                                                      std::uint32_t settlerId) {
     Settler& settler = world->settlers[settlerId];
     if ((settler.flags & kSettlerInSlot) == 0) {
@@ -113,14 +113,14 @@ void __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void*,
 
 // Purpose: Moves a settler onto the first of the two special tiles of its building (probably the building's
 // main tile, where work happens). CGameData::MoveSettlerToBuildingTileA (0x50de90).
-void __fastcall CGameData_MoveSettlerToBuildingTileA(CGameData* world, void*,
+void CGameData_MoveSettlerToBuildingTileA(CGameData* world, void*,
                                                               std::uint32_t settler) {
     MoveSettlerToBuildingTile(world, settler, kTileA);
 }
 
 // Purpose: Moves a settler onto the second special tile of its building (probably the door/flag tile).
 // CGameData::MoveSettlerToBuildingTileB (0x50df40).
-void __fastcall CGameData_MoveSettlerToBuildingTileB(CGameData* world, void*,
+void CGameData_MoveSettlerToBuildingTileB(CGameData* world, void*,
                                                               std::uint32_t settler) {
     MoveSettlerToBuildingTile(world, settler, kTileB);
 }

@@ -40,18 +40,18 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl Crt_atoi(const char* text);       // ../msvc6/crt_misc.cpp
+std::int32_t Crt_atoi(const char* text);       // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
-std::uint32_t __fastcall Lobby_Winsock_htons(std::uint32_t value);
-std::uint32_t __fastcall Lobby_Winsock_inet_addr(const char* text);
+lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
+std::uint32_t Lobby_Winsock_htons(std::uint32_t value);
+std::uint32_t Lobby_Winsock_inet_addr(const char* text);
 
 using msvc6::String;
 
-lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text);
+lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text);
 using AddressFromTextFn = decltype(&Lobby_CSocketAddress_ConstructFromText);
 S3RE_HOOK(0x005eca70, Lobby_CSocketAddress_ConstructFromText, AddressFromTextFn,
           Original_Lobby_CSocketAddress_ConstructFromText, Lobby_CSocketAddress_ConstructFromText);
@@ -138,7 +138,7 @@ lobby::SocketAddress::SocketAddress(const String* text) {
 
 // Purpose: makes a lobby socket address from "host:port" text (the host
 // either a dotted IPv4 address or a name resolved later).
-lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
+lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
     return ::new (self) lobby::SocketAddress(text);
 }
 

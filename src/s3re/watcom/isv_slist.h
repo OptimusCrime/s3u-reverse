@@ -46,8 +46,8 @@ inline IsvListBase::~IsvListBase() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, 
 // level without a vtable of its own between WCIsvListBase and
 // WCIsvSListBase<Link> (watcom/value_slist.h).
 struct IsvSList : IsvListBase {
-    using Allocator = void*(__fastcall*)(std::uint32_t size);
-    using Deallocator = std::uint32_t(__fastcall*)(SLink* link, std::uint32_t size);
+    using Allocator = void* (*)(std::uint32_t size);
+    using Deallocator = std::uint32_t (*)(SLink* link, std::uint32_t size);
 
     Allocator allocator;      // +0x10 makes a link, or 0: operator new
     Deallocator deallocator;  // +0x14 frees one, or 0: operator delete

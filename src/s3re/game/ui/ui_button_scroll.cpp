@@ -80,15 +80,15 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
-std::uint32_t __fastcall CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
-std::uint32_t __fastcall CScreenElement_KillFocus(ui::CScreenElement* self, void*);
-std::uint32_t __fastcall CScreenElement_SetRect(ui::CScreenElement* self, void*, const PixelRect* rect);
-std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const PixelRect* rectA,
-                                           const PixelRect* rectB);
+std::uint32_t CScreenElement_KillFocus(ui::CScreenElement* self, void*);
+std::uint32_t CScreenElement_SetRect(ui::CScreenElement* self, void*, const PixelRect* rect);
+std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const PixelRect* rectA,
+                                const PixelRect* rectB);
 // ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* self, void* edx, std::uint32_t focused);
+std::uint32_t CScreenElement_OnFocusChanged(ui::CScreenElement* self, void* edx, std::uint32_t focused);
 
 using ui::ObjectFromElement;
 
@@ -109,7 +109,7 @@ constexpr std::int32_t kListGap = 2;
 constexpr std::int32_t kListRightInset = 10;
 constexpr std::int32_t kListExtra = 8;
 
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
 // 0x41aa4f..0x41aa7f (and the same in OnLButtonUp / OnMouseLeave): a
 // pressed button is released: pressed = 0, the state functor, Invalidate.
 std::uint32_t Release(CButton& button) {
@@ -131,13 +131,13 @@ void CloseIfNotCurrent(CDropdown* dropdown) {
 }  // namespace
 
 // Purpose: Whether a button is being held down.
-std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*) {
+std::uint32_t CButton_IsPressed(const CButton* self, void*) {
     return self->pressed;
 }
 
 // Purpose: A button was clicked: toggles a toggle button, tells its click
 // listener and posts its command to the screen.
-void __fastcall CButton_Click(CButton* self, void*) {
+void CButton_Click(CButton* self, void*) {
     if (self->toggle != 0) {
         self->checked = self->checked == 0 ? 1 : 0;
     }
@@ -154,7 +154,7 @@ void __fastcall CButton_Click(CButton* self, void*) {
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
-void __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked) {
+void CButton_SetChecked(CButton* self, void*, std::uint32_t checked) {
     if (self->toggle == 0) {
         return;
     }
@@ -166,7 +166,7 @@ void __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked) 
 
 // Purpose: A button loses the focus: a held button is released without a
 // click.
-std::uint32_t __fastcall CButton_KillFocus(ui::ElementThis<CButton>* self, void*) {
+std::uint32_t CButton_KillFocus(ui::ElementThis<CButton>* self, void*) {
     CButton& button = *ObjectFromElement<CButton>(self);
     if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
@@ -176,7 +176,7 @@ std::uint32_t __fastcall CButton_KillFocus(ui::ElementThis<CButton>* self, void*
 
 // Purpose: The mouse button goes down on a button: it is pressed (unless
 // disabled).
-std::uint32_t __fastcall CButton_OnLButtonDown(ui::ElementThis<CButton>* self, void*, Message message) {
+std::uint32_t CButton_OnLButtonDown(ui::ElementThis<CButton>* self, void*, Message message) {
     CButton& button = *ObjectFromElement<CButton>(self);
     button.ui::CControl::OnLButtonDown(message);
     if (button.disabled != 0) {
@@ -192,7 +192,7 @@ std::uint32_t __fastcall CButton_OnLButtonDown(ui::ElementThis<CButton>* self, v
 
 // Purpose: The mouse button is released over a button: a pressed button is
 // clicked and released.
-std::uint32_t __fastcall CButton_OnLButtonUp(ui::ElementThis<CButton>* self, void*, Message) {
+std::uint32_t CButton_OnLButtonUp(ui::ElementThis<CButton>* self, void*, Message) {
     CButton& button = *ObjectFromElement<CButton>(self);
     if (button.disabled != 0) {
         return 0;
@@ -206,7 +206,7 @@ std::uint32_t __fastcall CButton_OnLButtonUp(ui::ElementThis<CButton>* self, voi
 
 // Purpose: The mouse leaves a button: a pressed button is released without
 // a click.
-std::uint32_t __fastcall CButton_OnMouseLeave(ui::ElementThis<CButton>* self, void*, Message message) {
+std::uint32_t CButton_OnMouseLeave(ui::ElementThis<CButton>* self, void*, Message message) {
     CButton& button = *ObjectFromElement<CButton>(self);
     button.ui::CControl::OnMouseLeave(message);
     if (button.pressed != 0) {
@@ -228,7 +228,7 @@ std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
 }  // namespace
 
 // Purpose: Scrolls a scroll bar by some steps, kept inside its range.
-std::uint32_t __fastcall CVScrollBar_ScrollBy(CVScrollBar* self, void*, std::int32_t delta) {
+std::uint32_t CVScrollBar_ScrollBy(CVScrollBar* self, void*, std::int32_t delta) {
     if (delta > 0 && self->position >= self->range - self->page) {
         return static_cast<std::uint32_t>(delta);
     }
@@ -244,7 +244,7 @@ std::uint32_t __fastcall CVScrollBar_ScrollBy(CVScrollBar* self, void*, std::int
 }
 
 // Purpose: Moves a scroll bar to a position (no clamping).
-void __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position) {
+void CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position) {
     if (self->position == position) {
         return;
     }
@@ -254,7 +254,7 @@ void __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t p
 
 // Purpose: Sets a scroll bar's position, range and page size (after the
 // list's contents changed).
-void __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
+void CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,
                                               std::int32_t page) {
     if (self->range == range && self->position == position && self->page == page) {
         return;
@@ -266,13 +266,13 @@ void __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t posi
 }
 
 // Purpose: A scroll bar's position.
-std::uint32_t __fastcall CVScrollBar_GetPosition(const CVScrollBar* self, void*) {
+std::uint32_t CVScrollBar_GetPosition(const CVScrollBar* self, void*) {
     return static_cast<std::uint32_t>(self->position);
 }
 
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
-void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*) {
+void CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElement*) {
     const PixelRect field = *self->Element()->Rect();
     if (self->open == 0) {
         const PixelRect list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
@@ -289,26 +289,26 @@ void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElem
 
 // Purpose: A dropdown gains or loses the focus: an open list of another
 // dropdown is closed first.
-std::uint32_t __fastcall CDropdown_OnFocusChanged(ui::ElementThis<CDropdown>* self, void*, std::uint32_t focused) {
+std::uint32_t CDropdown_OnFocusChanged(ui::ElementThis<CDropdown>* self, void*, std::uint32_t focused) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
     return CScreenElement_OnFocusChanged(dropdown->Element(), nullptr, focused);
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).
-std::uint32_t __fastcall CDropdown_Draw(ui::ElementThis<CDropdown>* self, void*, framework::CSurface* surface, const PixelRect* a,
-                                        const PixelRect* b) {
+std::uint32_t CDropdown_Draw(ui::ElementThis<CDropdown>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                             const PixelRect* b) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     CloseIfNotCurrent(dropdown);
     return dropdown->CScreenGroup::Draw(surface, a, b);
 }
 
-using ButtonClickFn = std::uint32_t(__fastcall*)(CButton* self, void* edx);
-using ButtonSetFn = std::uint32_t(__fastcall*)(CButton* self, void* edx, std::uint32_t value);
-using ElementMessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
-using ScrollRangeFn = std::uint32_t(__fastcall*)(CVScrollBar* self, void* edx, std::int32_t position,
-                                                 std::int32_t range, std::int32_t page);
-using ArrowFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, std::uint32_t button);
+using ButtonClickFn = std::uint32_t (*)(CButton* self, void* edx);
+using ButtonSetFn = std::uint32_t (*)(CButton* self, void* edx, std::uint32_t value);
+using ElementMessageFn = std::uint32_t (*)(std::uintptr_t self, void* edx, Message message);
+using ScrollRangeFn = std::uint32_t (*)(CVScrollBar* self, void* edx, std::int32_t position,
+                                        std::int32_t range, std::int32_t page);
+using ArrowFn = std::uint32_t (*)(CDropdown* self, void* edx, std::uint32_t button);
 
 using ButtonGetFn = decltype(&CButton_IsPressed);
 S3RE_HOOK(0x0041a990, CButton_IsPressed, ButtonGetFn, Original_CButton_IsPressed, CButton_IsPressed);

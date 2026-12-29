@@ -68,22 +68,22 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, std::uint32_t(__stdcall* start)(void* argument), void* argument,
-                                             std::uint32_t flags,
-                                             std::uint32_t* threadId);  // ../msvc6/host_crt_threads.cpp
+std::uintptr_t HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, std::uint32_t(* start)(void* argument), void* argument,
+                                     std::uint32_t flags,
+                                     std::uint32_t* threadId);  // ../msvc6/host_crt_threads.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* parameter);  // framework/win32_app_start.cpp
+std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);  // framework/win32_app_start.cpp
 
 // Our replacements called here.
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle,
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+void* Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle,
                                                 std::uint32_t owned);  // framework/framework_small.cpp
-void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
-                                   std::int32_t line);  // framework/win32_throwers.cpp
+void Win32_ThrowTimeout(const char* text, const char* file,
+                        std::int32_t line);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -108,7 +108,7 @@ constexpr std::uint32_t kLinePostThreadMessage = 410;
 constexpr std::uint32_t kLinePostMessage = 504;
 constexpr std::uint32_t kLineDestroyWindow = 526;
 
-using HandleSetFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* handle, std::uint32_t owned);
+using HandleSetFn = std::uint32_t (*)(void* self, void* edx, void* handle, std::uint32_t owned);
 
 // The handle of a waitable object (its CWin32Handle part at +4).
 void* HandleOf(const framework::CWin32Waitable* self) {
@@ -151,29 +151,29 @@ void* KeepHandle(framework::CWin32Waitable* self, void* handle, const GameText& 
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
-void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, SecurityAttributes* security, std::uint32_t manualReset,
+std::uint32_t Win32_CEvent_Set(framework::CEvent* self, void* edx);
+std::uint32_t Win32_CEvent_Reset(framework::CEvent* self, void* edx);
+void Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
+std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
+void Win32_CEvent_Create(framework::CEvent* self, void* edx, SecurityAttributes* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security, std::uint32_t initial,
+void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security,
+void Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security,
                                              std::uint32_t initialOwner, const char* name);
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout,
-                                                   std::uint32_t throwOnTimeout);
-std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
-                                                                 std::uintptr_t wParam, std::uintptr_t lParam);
-std::uint32_t __fastcall Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
+std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout,
+                                        std::uint32_t throwOnTimeout);
+std::uint32_t Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
+                                                      std::uintptr_t wParam, std::uintptr_t lParam);
+std::uint32_t Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
                                                        std::uintptr_t wParam, std::uintptr_t lParam);
-void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
+void Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 
 S3RE_HOOK(0x0042cf80, Win32_CEvent_Set, decltype(&Win32_CEvent_Set), Original_Win32_CEvent_Set, Win32_CEvent_Set);
 
 // Purpose: signals an event (wakes the threads waiting for it).
-std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* /*edx*/) {
+std::uint32_t Win32_CEvent_Set(framework::CEvent* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(RaiseSignal(HandleOf(self)));
     return Verify(result, texts::kVerifySetEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLineSetEvent);
 }
@@ -181,7 +181,7 @@ std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* /*edx*/
 S3RE_HOOK(0x00523110, Win32_CEvent_Reset, decltype(&Win32_CEvent_Reset), Original_Win32_CEvent_Reset, Win32_CEvent_Reset);
 
 // Purpose: clears an event's signal.
-std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* /*edx*/) {
+std::uint32_t Win32_CEvent_Reset(framework::CEvent* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(LowerSignal(HandleOf(self)));
     return Verify(result, texts::kVerifyResetEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLineResetEvent);
 }
@@ -189,7 +189,7 @@ std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* /*edx
 S3RE_HOOK(0x0047fc80, Win32_CEvent_Pulse,decltype(&Win32_CEvent_Pulse), Original_Win32_CEvent_Pulse, Win32_CEvent_Pulse);
 
 // Purpose: signals an event once (releases the threads waiting right now).
-void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* /*edx*/) {
+void Win32_CEvent_Pulse(framework::CEvent* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(PulseSignal(HandleOf(self)));
     Verify(result, texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent);
 }
@@ -199,7 +199,7 @@ S3RE_HOOK(0x0053e830, Win32_CSemaphore_Release, MemberArgFn, Original_Win32_CSem
           Win32_CSemaphore_Release);
 
 // Purpose: releases a semaphore `count` times.
-std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* /*edx*/, std::uint32_t count) {
+std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* /*edx*/, std::uint32_t count) {
     const auto result = static_cast<std::uint32_t>(
         AddToSemaphore(HandleOf(self), static_cast<std::int32_t>(count), nullptr));
     return Verify(result, texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(),
@@ -209,7 +209,7 @@ std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* sel
 S3RE_HOOK(0x0060c530, Win32_CEvent_Create,decltype(&Win32_CEvent_Create), Original_Win32_CEvent_Create, Win32_CEvent_Create);
 
 // Purpose: creates the Windows event of a CEvent.
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, SecurityAttributes* security,
+void Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, SecurityAttributes* security,
                                              std::uint32_t manualReset, std::uint32_t initialState,
                                              const char* name) {
     void* const handle = NewSignal(security, manualReset, initialState,
@@ -222,7 +222,7 @@ S3RE_HOOK(0x0060c7a0, Win32_CSemaphore_Create, Member4Fn, Original_Win32_CSemaph
           Win32_CSemaphore_Create);
 
 // Purpose: creates the Windows semaphore of a CSemaphore.
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
+void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
                                                  std::uint32_t initial, std::uint32_t maximum, const char* name) {
     void* const handle = NewSemaphore(security,
                                                          static_cast<std::int32_t>(initial),
@@ -234,7 +234,7 @@ void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* 
 S3RE_HOOK(0x0060ca30, Win32_CMutex_Create,decltype(&Win32_CMutex_Create), Original_Win32_CMutex_Create, Win32_CMutex_Create);
 
 // Purpose: creates the Windows mutex of a CMutex.
-void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
+void Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
                                              std::uint32_t initialOwner, const char* name) {
     void* const handle = NewMutex(security, initialOwner,
                                                      name);
@@ -246,8 +246,8 @@ S3RE_HOOK(0x0060c060, Win32_CWin32Waitable_Wait, decltype(&Win32_CWin32Waitable_
 
 // Purpose: waits for an event, thread or other handle; a timeout either
 // throws CTimeout or returns false.
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* /*edx*/, std::uint32_t timeout,
-                                                   std::uint32_t throwOnTimeout) {
+std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* /*edx*/, std::uint32_t timeout,
+                                        std::uint32_t throwOnTimeout) {
     return self->CWin32Waitable::Wait(timeout, throwOnTimeout);
 }
 
@@ -275,7 +275,7 @@ S3RE_HOOK(0x0060e9d0, Win32_CThread_SetPriority, decltype(&Win32_CThread_SetPrio
           Win32_CThread_SetPriority);
 
 // Purpose: sets a thread's scheduling priority.
-std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/, std::uint32_t priority) {
+std::uint32_t Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/, std::uint32_t priority) {
     const auto result = static_cast<std::uint32_t>(
         PreferThread(HandleOf(self), static_cast<std::int32_t>(priority)));
     return Verify(result, texts::kVerifyResult.c_str(), texts::kClassesFile.c_str(), kLineSetPriority);
@@ -286,8 +286,8 @@ S3RE_HOOK(0x0060f480, Win32_CMessagedThread_PostThreadMessage, decltype(&Win32_C
 
 // Purpose: posts a message to a framework thread's message queue (e.g. the
 // unhandled-exception report to the parent thread).
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message,
-                                                                 std::uintptr_t wParam, std::uintptr_t lParam) {
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message,
+                                                      std::uintptr_t wParam, std::uintptr_t lParam) {
     const int result = PostToThread(self->threadId, message, wParam, lParam);
     if (result == 0 && LastSystemError() != 0) {
         ThrowLastError(texts::kVerifySuccess.c_str(), texts::kClassesFile.c_str(), kLinePostThreadMessage);
@@ -299,7 +299,7 @@ S3RE_HOOK(0x0060f9b0, Win32_CWindowBase_QueueMessage, decltype(&Win32_CWindowBas
           Win32_CWindowBase_QueueMessage);
 
 // Purpose: posts a message to a framework window.
-std::uint32_t __fastcall Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* /*edx*/, std::uint32_t message,
+std::uint32_t Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, void* /*edx*/, std::uint32_t message,
                                                        std::uintptr_t wParam, std::uintptr_t lParam) {
     const auto result = static_cast<std::uint32_t>(PostToWindow(WindowOf(self), message, wParam, lParam));
     return Verify(result, texts::kVerifyRes.c_str(), texts::kClassesFile.c_str(), kLinePostMessage);
@@ -309,7 +309,7 @@ S3RE_HOOK(0x0060fbf0, Win32_CWindowBase_Destroy,decltype(&Win32_CWindowBase_Dest
           Win32_CWindowBase_Destroy);
 
 // Purpose: destroys a framework window and forgets its handle.
-void __fastcall Win32_CWindowBase_Destroy(framework::CWindowBase* self, void* /*edx*/) {
+void Win32_CWindowBase_Destroy(framework::CWindowBase* self, void* /*edx*/) {
     const auto result = static_cast<std::uint32_t>(DropWindow(WindowOf(self)));
     Verify(result, texts::kVerifyDestroyWindow.c_str(), texts::kClassesFile.c_str(), kLineDestroyWindow);
     self->window = 0;
@@ -346,11 +346,11 @@ constexpr std::uint32_t kLineThreadStart = 85;   // Win32\Classes.cpp
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
-void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/);
-void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
-void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
+std::uint32_t Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
+void Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
+std::uint32_t Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/);
+void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
+void DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
 
 S3RE_HOOK(0x0060e060, Win32_CThread_Start, decltype(&Win32_CThread_Start), Original_Win32_CThread_Start, Win32_CThread_Start);
 S3RE_HOOK(0x0060fe40, Win32_CWindowBase_Show, decltype(&Win32_CWindowBase_Show), Original_Win32_CWindowBase_Show, Win32_CWindowBase_Show);
@@ -365,7 +365,7 @@ S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit,decltype(&DirectX_CGameThread_O
 
 // Purpose: starts a framework thread (the game's logic, draw and network
 // threads): creates it suspended, keeps its handle, then lets it run.
-std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*edx*/, framework::CThread* parameter) {
+std::uint32_t Win32_CThread_Start(framework::CThread* self, void* /*edx*/, framework::CThread* parameter) {
     auto* thread = self;
     thread->unk24 = parameter;
     // (_beginthreadex returns the thread's handle as a number)
@@ -380,26 +380,26 @@ std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*e
 }
 
 // Purpose: shows a framework window.
-void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
+void Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
     static_cast<std::uint32_t>(ChangeWindowShow(WindowOf(self), kShowWindow));
 }
 
 // Purpose: whether the calling thread has a Windows message waiting (the
 // message stays in the queue).
-std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/) {
+std::uint32_t Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/) {
     QueuedMessage message;
     const auto result = static_cast<std::uint32_t>(LookForMessage(&message, nullptr, 0, 0, kLeaveInQueue));
     return (result & 0xFFFFFF00u) | (result != 0 ? 1u : 0u);
 }
 
 // Purpose: constructor of the framework's critical section wrapper.
-void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/) {
+void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/) {
     MakeLock(self);
     return self;
 }
 
 // Purpose: end of a DirectX game thread: undoes its COM initialization.
-void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* /*edx*/) {
+void DirectX_CGameThread_OnExit(framework::CGameThread* self, void* /*edx*/) {
     self->CGameThread::OnExit();
 }
 

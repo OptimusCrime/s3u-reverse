@@ -56,9 +56,9 @@ struct CSoundData;
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
-s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void*);  // graphics/gfx_loader.cpp
+s3re::game::sound::CSoundData* CSoundData_Construct(s3re::game::sound::CSoundData* self, void*);  // sound/sound_data.cpp
 
 namespace {
 
@@ -69,7 +69,7 @@ constexpr std::int32_t kNoCursor = -1;
 // operator new, then the constructor on the block (null stays null);
 // the block is freed when the constructor throws (unwind states 1 / 2).
 template <typename T>
-T* NewConstructed(T*(__fastcall* constructor)(T* self, void* edx)) {
+T* NewConstructed(T*(* constructor)(T* self, void* edx)) {
     void* const block = msvc6::GameOperatorNew(sizeof(T));
     if (block == nullptr) {
         return nullptr;
@@ -89,8 +89,8 @@ T* NewConstructed(T*(__fastcall* constructor)(T* self, void* edx)) {
 
 }  // namespace
 
-void* __fastcall CDrawer_Construct(CDrawer* self, void* edx, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
-void __fastcall CDrawer_Destroy(CDrawer* self, void* edx);
+void* CDrawer_Construct(CDrawer* self, void* edx, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
+void CDrawer_Destroy(CDrawer* self, void* edx);
 
 using ConstructFn = decltype(&CDrawer_Construct);
 using DestroyFn = decltype(&CDrawer_Destroy);
@@ -100,7 +100,7 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, decltype(&CDrawer_Destroy), Original_CDra
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
-void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
+void* CDrawer_Construct(CDrawer* self, void* /*edx*/, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
     return ::new (self) CDrawer(thread, directDraw, lobby);
 }
 
@@ -149,7 +149,7 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
 
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
-void __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
+void CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
     self->CDrawer::~CDrawer();
 }
 

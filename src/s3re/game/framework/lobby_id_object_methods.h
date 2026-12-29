@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Folded_GetMember4(const s3re::game::framework::LobbyIdObject* self, void* edx);
+std::uint32_t Folded_GetMember4(const s3re::game::framework::LobbyIdObject* self, void* edx);
 
 }  // namespace s3re::game
 

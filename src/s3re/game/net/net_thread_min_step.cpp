@@ -42,7 +42,7 @@ constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
 }  // namespace
 
-std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void* edx);
+std::uint32_t CNetThread_MinActivePlayerStep(NetThread* self, void* edx);
 using MinStepFn = decltype(&CNetThread_MinActivePlayerStep);
 
 S3RE_HOOK(0x0046dc60, CNetThread_MinActivePlayerStep, MinStepFn, Original_CNetThread_MinActivePlayerStep,
@@ -50,7 +50,7 @@ S3RE_HOOK(0x0046dc60, CNetThread_MinActivePlayerStep, MinStepFn, Original_CNetTh
 
 // Purpose: The lowest step any active network player has reached (the
 // lockstep's limit for how far the game may run).
-std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) {
+std::uint32_t CNetThread_MinActivePlayerStep(NetThread* self, void*) {
     watcom::WCValSortedVector<int> ids;
     watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
     std::uint32_t lowest = kNoStep;

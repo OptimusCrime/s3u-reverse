@@ -17,27 +17,27 @@
 
 namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
-void __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*);
-void __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*);
-void __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*);
-void __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
+void CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*);
+void CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*);
+void CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*);
+void CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/button.cpp
-void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/control.cpp
-void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void*);     // ui/ui_group_members.cpp
-void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void*);    // ui/ui_control_destructors.cpp
-void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void*);      // ui/ui_control_destructors.cpp
-void __fastcall CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void*);          // ui/ui_control_destructors.cpp
-void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void*);        // ui/ui_control_destructors.cpp
-void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*);                       // ui/ui_list_destructors.cpp
-void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*);                      // ui/ui_list_destructors.cpp
-void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*);                   // ui/ui_list_destructors.cpp
-void __fastcall CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*);                    // ui/ui_list_destructors.cpp
-void __fastcall CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*);                      // ui/ui_list_destructors.cpp
+void CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/button.cpp
+void CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/control.cpp
+void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void*);     // ui/ui_group_members.cpp
+void CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void*);    // ui/ui_control_destructors.cpp
+void CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void*);      // ui/ui_control_destructors.cpp
+void CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void*);          // ui/ui_control_destructors.cpp
+void CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void*);        // ui/ui_control_destructors.cpp
+void CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*);                       // ui/ui_list_destructors.cpp
+void CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*);                      // ui/ui_list_destructors.cpp
+void CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*);                   // ui/ui_list_destructors.cpp
+void CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*);                    // ui/ui_list_destructors.cpp
+void CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*);                      // ui/ui_list_destructors.cpp
 
 namespace ui {
 

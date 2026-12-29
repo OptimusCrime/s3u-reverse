@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Construct(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
+s3re::game::framework::CMessagedThread* Win32_CMessagedThread_Construct(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 
 }  // namespace s3re::game
 

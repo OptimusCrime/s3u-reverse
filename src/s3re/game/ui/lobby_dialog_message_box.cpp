@@ -46,9 +46,9 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -85,7 +85,7 @@ void ReleaseInline(msvc6::String* s) {
 // Purpose: Shows the lobby's message box (text 0x900b3) from a lobby
 // dialog, unless the lobby manager's group check fails; offline the dialog
 // is closed instead (probably).
-void __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
+void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
     WithSharedLock(self->shared, [&] {
         CLobbyManager* const manager = self->shared->lobby_manager;
         // (the getter is shared with other classes: Lobby_MemoryBlock_Size)
@@ -145,7 +145,7 @@ void __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::ui
     });
 }
 
-using ShowLobbyMessageFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
+using ShowLobbyMessageFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
 
 S3RE_HOOK(0x00443340, CLobbyDialog_ShowLobbyMessage, decltype(&CLobbyDialog_ShowLobbyMessage), Original_LobbyDialog_ShowLobbyMessage,
           CLobbyDialog_ShowLobbyMessage);

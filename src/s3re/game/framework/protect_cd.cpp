@@ -72,7 +72,7 @@ constexpr std::uint32_t kReadWrite = 0xc0000000u;    // GENERIC_READ | GENERIC_W
 constexpr std::uint32_t kCreateAlways = 2;           // CREATE_ALWAYS
 constexpr std::uint32_t kTemporaryFile = 0x180;      // FILE_ATTRIBUTE_TEMPORARY | FILE_ATTRIBUTE_NORMAL
 
-using ExportFn = std::uint32_t(__stdcall*)(const char* marker, std::uint32_t key);
+using ExportFn = std::uint32_t (*)(const char* marker, std::uint32_t key);
 
 // The obfuscation's filler block (see the header).
 void Filler(int rounds) {
@@ -100,7 +100,7 @@ void DeleteTempFile(const char* name) {
 // Purpose: The CD copy protection: writes the ProtectCD.dll embedded in
 // the executable to a temporary file, loads it and lets its check run;
 // returns the check's cookie when it passed, else 0.
-std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
+std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
     const std::uint32_t exportOffset = g_protectCdExportOffset.get();
     char folder[kPathBytes];
     char name[kPathBytes];

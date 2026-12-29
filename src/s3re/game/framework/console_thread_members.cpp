@@ -76,16 +76,16 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
+void WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self,
-                                                 void*);        // framework/console_thread_members.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
+void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self,
+                                      void*);        // framework/console_thread_members.cpp
+std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
@@ -110,7 +110,7 @@ struct DisplayMode {
 constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
+    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     DirectX_ThrowIfDDFailed(hr, where.c_str());
 }
 
@@ -164,7 +164,7 @@ void DestroyArray(T (&elements)[count], Destructor destructor) {
 // game) before it changes to another; when the program is exiting, also
 // destroys the window, DirectDraw, the mouse, the lobby and the network
 // session objects.
-void __fastcall CConsoleThread_LeaveState(CConsoleThread* self, void*) {
+void CConsoleThread_LeaveState(CConsoleThread* self, void*) {
     CConsoleThread* const thread = self;
     switch (self->game_state) {
     case kStateMenus:
@@ -174,7 +174,7 @@ void __fastcall CConsoleThread_LeaveState(CConsoleThread* self, void*) {
         thread->LeaveGame();
         break;
     default: {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
+        using ThrowFn = void (*)(const char* expression, const char* file, std::int32_t line);
         Win32_ThrowAssertmentFailed(
             texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         break;
@@ -219,7 +219,7 @@ std::uint32_t CConsoleThread::Shutdown() {
 
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
-void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self, void*) {
+void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self, void*) {
     WindowHandle window = nullptr;
     if (self->main_window != 0) {
         window = self->main_window->GetHandle();
@@ -236,14 +236,14 @@ void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self, void*) {
 
 // Purpose: Switches the screen to the resolution of a screen layout (0:
 // 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
-std::uint32_t __fastcall CConsoleThread_SetDisplayMode(CConsoleThread* self, void*, std::uint32_t mode) {
+std::uint32_t CConsoleThread_SetDisplayMode(CConsoleThread* self, void*, std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;
     }
     const std::int32_t hr =
         self->direct_draw->directDraw
             ->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
-    using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
+    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     const std::uint32_t result =
         DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
     return (result & 0xffffff00u) | 1;
@@ -251,7 +251,7 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(CConsoleThread* self, voi
 
 // Purpose: Destroys the draw data's texts (the message lines, the line
 // above them and the panel captions) when a game's draw data is freed.
-void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
+void DrawData_Destroy(DrawDataView* self, void*) {
     DestroyArray(self->messages, [](MessageLine* line) {
         msvc6::WString_Destroy(&line->text, nullptr);
     });
@@ -263,7 +263,7 @@ void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
     });
 }
 
-using MemberFn = void(__fastcall*)(CConsoleThread* self, void* edx);
+using MemberFn = void (*)(CConsoleThread* self, void* edx);
 
 S3RE_HOOK(0x00405380, CConsoleThread_LeaveState, decltype(&CConsoleThread_LeaveState), Original_CConsoleThread_LeaveState,
           CConsoleThread_LeaveState);

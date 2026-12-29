@@ -46,21 +46,21 @@ using gfx::CGraphicsData;
 constexpr std::uint32_t kDriveRemovable = 2;  // DRIVE_REMOVABLE
 constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
 
-using VirtualFn = void(__fastcall*)(void* self, void* edx);
+using VirtualFn = void (*)(void* self, void* edx);
 
 }  // namespace
 
-void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* edx);
-std::uint32_t __fastcall IsPathOnRemovableDrive(void* self, void* edx, const msvc6::String* path,
-                                                std::uint32_t otherwise);
+void CGraphicsData_Close(gfx::CGraphicsData* self, void* edx);
+std::uint32_t IsPathOnRemovableDrive(void* self, void* edx, const msvc6::String* path,
+                                     std::uint32_t otherwise);
 
-using CloseFn = void(__fastcall*)(gfx::CGraphicsData* self, void* edx);
+using CloseFn = void (*)(gfx::CGraphicsData* self, void* edx);
 
 S3RE_HOOK(0x005fa690, CGraphicsData_Close, decltype(&CGraphicsData_Close), Original_CGraphicsData_Close, CGraphicsData_Close);
 
 // Purpose: unmaps the graphics files (when the drawing surfaces are
 // released or the game ends) and forgets every table.
-void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
+void CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
     CGraphicsData* const gfx = self;
     if (gfx->views[0] != nullptr) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
@@ -90,8 +90,8 @@ S3RE_HOOK(0x005fa750, IsPathOnRemovableDrive, RemovableFn, Original_IsPathOnRemo
 // Purpose: whether the graphics folder is on a removable drive or CD (the
 // "detach" option then copies the mapped files into memory, so the CD can
 // be taken out).
-std::uint32_t __fastcall IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, const msvc6::String* path,
-                                                std::uint32_t otherwise) {
+std::uint32_t IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, const msvc6::String* path,
+                                     std::uint32_t otherwise) {
     const char* const text = path->ptr;
     const char* const empty = &g_stringNullBuffer[0];
     char root[4];

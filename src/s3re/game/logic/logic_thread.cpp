@@ -48,11 +48,11 @@ namespace s3re::game {
 
 namespace {
 
-using StepFn = void(__fastcall*)(CLogicThread* self, void* edx);
+using StepFn = void (*)(CLogicThread* self, void* edx);
 
 }  // namespace
 
-void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx);
+void Hooked_CLogicThread_Step(CLogicThread* self, void* edx);
 
 namespace {
 
@@ -119,7 +119,7 @@ void CLogicThread::Step() {
     S3RE_CALL_TOOLED(0x0053db30, Hooked_CLogicThread_Step, StepFn)(this, nullptr);
 }
 
-void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
+void Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     replay::SetLogicThread(self);
     const bool first = !g_loggedFirstStep.exchange(true);
     if (first) {

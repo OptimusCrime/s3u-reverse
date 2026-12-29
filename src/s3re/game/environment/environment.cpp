@@ -69,8 +69,8 @@ namespace s3re::game {
 // buildings/building_crush.cpp
 // spells/spells.cpp
 // world/players.cpp
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
+                                              std::uint32_t index, std::uint32_t amount);
 // map/map.cpp
 // map/map.cpp
 // environment/map_effect_expiry.cpp
@@ -87,7 +87,7 @@ constexpr std::uint8_t kFootprintTraffic = 8;
 }  // namespace
 
 // Purpose: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
-void __fastcall CGameData_DecayTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_DecayTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
     const std::uint8_t traffic = tile.traffic;
     if (traffic == 0) {
@@ -545,7 +545,7 @@ void UpdateLandscapeTile(CGameData* world) {
 // Purpose: The first part of every simulation step: due timed events (spell effects, spells, catapult
 // and ship hits, ...), the soldiers' strength, the fog of war and minimap cycles, and the slow life of the
 // landscape (trees growing, spreading and burning, fields returning to grass, fish moving).
-void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
+void CGameData_UpdateEnvironment(CGameData* world, void*) {
     if (g_worldUpdateDisabled != 0) {
         return;
     }

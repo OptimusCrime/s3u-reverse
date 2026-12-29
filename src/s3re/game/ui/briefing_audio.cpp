@@ -39,8 +39,8 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -88,7 +88,7 @@ void DestroyInline(String* s) {
 
 // Purpose: Starts playing a mission's spoken briefing (an audio file opened
 // as an MCI device) when the briefing dialog opens.
-void __stdcall Menus_PlayBriefingAudio(const String* file) {
+void Menus_PlayBriefingAudio(const String* file) {
     const auto allocator = msvc6::AllocatorByteFrom(file);
     String open;
     Empty(&open, allocator);
@@ -114,7 +114,7 @@ void __stdcall Menus_PlayBriefingAudio(const String* file) {
 
 // Purpose: Stops and closes the spoken briefing when the briefing dialog
 // closes.
-void __fastcall Menus_StopBriefingAudio(menus::CDrawThread* /*self*/, void* /*edx*/) {
+void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/, void* /*edx*/) {
     constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original (header)
     String stop;
     Empty(&stop, kAllocator);

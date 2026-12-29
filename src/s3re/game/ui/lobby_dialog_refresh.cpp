@@ -46,7 +46,7 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
+s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -55,7 +55,7 @@ struct String;
 namespace s3re::game {
 // Our replacements called here.
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -135,7 +135,7 @@ void SetTitle(CLobbyDialog* self) {
 
 // A copy of a chat message's text: the same code as CPlayer::GetName (both
 // strings are at +0x0c), folded by the linker.
-String* __fastcall ChatMessage_GetText(const ChatMessage* self, void*, String* result) {
+String* ChatMessage_GetText(const ChatMessage* self, void*, String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     result->Tidy(0);
     result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
@@ -233,7 +233,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages);
+void CLobbyDialog_Refresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages);
 using RefreshFn = decltype(&CLobbyDialog_Refresh);
 
 S3RE_HOOK(0x00449b40, CLobbyDialog_Refresh, decltype(&CLobbyDialog_Refresh), Original_CLobbyDialog_Refresh, CLobbyDialog_Refresh);
@@ -241,7 +241,7 @@ S3RE_HOOK(0x00449b40, CLobbyDialog_Refresh, decltype(&CLobbyDialog_Refresh), Ori
 // Purpose: Redraws the lobby dialog after news from the lobby server: the
 // title, the players list (keeping selection and scroll position), the
 // games list, the private chat slots, and appends the new chat messages.
-void __fastcall CLobbyDialog_Refresh(CLobbyDialog* self, void*, ChatMessageVector* messages) {
+void CLobbyDialog_Refresh(CLobbyDialog* self, void*, ChatMessageVector* messages) {
     const Dword selected = self->selected;
     const Dword firstShown = self->first_shown;
     const Dword shownOffset = self->shown_offset;

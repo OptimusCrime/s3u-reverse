@@ -347,14 +347,14 @@ public:
 namespace s3re::game {
 
 // framework/folded_getters.cpp, net/lobby_group.cpp
-std::uint32_t __fastcall DirkPlayer_NetPlayerId(const DirkPlayer* self, void*);  // the folded 0x618250
-std::uint32_t __fastcall GetMemberDword10(const DirkPlayer* self, void*);
-std::uint32_t __fastcall GetMemberDword14(const DirkPlayer* self, void*);
-std::uint32_t __fastcall GetMemberDword5C(const DirkPlayer* self, void*);
-std::uint32_t __fastcall GetMemberDword64(const DirkPlayer* self, void*);
-std::uint8_t __fastcall GetMemberByte68(const DirkPlayer* self, void*);
-std::uint32_t __fastcall GetMemberDword70(const DirkPlayer* self, void*);
-msvc6::String* __fastcall DirkPlayer_GetName(const DirkPlayer* self, void*, msvc6::String* result);  // the folded 0x5db260
+std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self, void*);  // the folded 0x618250
+std::uint32_t GetMemberDword10(const DirkPlayer* self, void*);
+std::uint32_t GetMemberDword14(const DirkPlayer* self, void*);
+std::uint32_t GetMemberDword5C(const DirkPlayer* self, void*);
+std::uint32_t GetMemberDword64(const DirkPlayer* self, void*);
+std::uint8_t GetMemberByte68(const DirkPlayer* self, void*);
+std::uint32_t GetMemberDword70(const DirkPlayer* self, void*);
+msvc6::String* DirkPlayer_GetName(const DirkPlayer* self, void*, msvc6::String* result);  // the folded 0x5db260
 
 inline std::uint32_t DirkPlayer::NetPlayerId() const { return DirkPlayer_NetPlayerId(this, nullptr); }
 inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this, nullptr); }
@@ -366,7 +366,7 @@ inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword7
 inline msvc6::String* DirkPlayer::Name(msvc6::String* result) const {
     return DirkPlayer_GetName(this, nullptr, result);
 }
-std::uint32_t __fastcall GameSettings_PlayerCount(const GameSettings* self, void* edx);  // game_settings_players.cpp
+std::uint32_t GameSettings_PlayerCount(const GameSettings* self, void* edx);  // game_settings_players.cpp
 inline std::uint32_t GameSettings::PlayerCount() { return GameSettings_PlayerCount(this, nullptr); }
 
 }  // namespace s3re::game

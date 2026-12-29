@@ -82,17 +82,17 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index,
-                                               const msvc6::String* value);  // ../watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
-                                             std::uint32_t n);  // ../watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index,
+                                    const msvc6::String* value);  // ../watcom/string_vector.cpp
+std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/,
+                                  std::uint32_t n);  // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
-                                                  const msvc6::String* serial);    // framework/game_config_serial.cpp
+void Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
+std::uint32_t GameConfig_IsValidSerial(GameConfig* self, void*,
+                                       const msvc6::String* serial);    // framework/game_config_serial.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::config_registry {
@@ -420,7 +420,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 // installed add-ons, the language, the campaign progress and the lobby's
 // index servers), correcting values out of range; an invalid serial is
 // cleared and marked to be stored again.
-void __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
+void GameConfig_ReadSettings(GameConfig* self, void*) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     S3RE_TRY {

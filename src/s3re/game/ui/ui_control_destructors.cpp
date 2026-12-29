@@ -58,17 +58,17 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 
 using namespace ui;
 
-void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void* edx);
-void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* edx);
-void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* edx);
-void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void* edx);
-void __fastcall CProgressBar_Destroy(ui::ElementThis<ui::CProgressBar>* self, void* edx);
-void __fastcall CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* edx);
-void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* edx);
+void CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void* edx);
+void CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* edx);
+void CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* edx);
+void CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void* edx);
+void CProgressBar_Destroy(ui::ElementThis<ui::CProgressBar>* self, void* edx);
+void CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* edx);
+void CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* edx);
 
 S3RE_HOOK(0x0041e210, CGroupControl_Destroy, decltype(&CGroupControl_Destroy), Original_CGroupControl_Destroy, CGroupControl_Destroy);
 S3RE_HOOK(0x0042a0a0, CDialog_Destroy, decltype(&CDialog_Destroy), Original_CDialog_Destroy, CDialog_Destroy);
@@ -87,7 +87,7 @@ S3RE_DESTROY_PART(ui::ElementThis<ui::CGroupControl>, CGroupControl_DestroyPart)
 
 // Purpose: Destructor of a control that contains other elements (buttons
 // of a scroll bar, a list's rows...).
-void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void* /*edx*/) {
+void CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void* /*edx*/) {
     CGroupControl_DestroyPart(self);
 }
 
@@ -99,7 +99,7 @@ ui::CDialog::~CDialog() noexcept(false) {
 S3RE_DESTROY_PART(ui::ElementThis<ui::CDialog>, CDialog_DestroyPart);
 
 // Purpose: Destructor of a dialog window of the menus.
-void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* /*edx*/) {
+void CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* /*edx*/) {
     CDialog_DestroyPart(self);
 }
 
@@ -113,7 +113,7 @@ S3RE_DESTROY_PART(ui::ElementThis<ui::CScreen>, CScreen_DestroyPart);
 
 // Purpose: Destructor of a whole menu screen: its queued messages, then the
 // container.
-void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* /*edx*/) {
+void CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* /*edx*/) {
     CScreen_DestroyPart(self);
 }
 
@@ -140,24 +140,24 @@ S3RE_DESTROY_PART(ui::ElementThis<ui::CProgressBar>, CProgressBar_DestroyPart);
 S3RE_DESTROY_PART(ui::ElementThis<CUpDown>, CUpDown_DestroyPart);
 
 // Purpose: Destructor of a scroll bar: its four buttons, then the control.
-void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void* /*edx*/) {
+void CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void* /*edx*/) {
     CVScrollBar_DestroyPart(self);
 }
 
 // Purpose: Destructor of a progress bar: its number label, then the control.
-void __fastcall CProgressBar_Destroy(ui::ElementThis<ui::CProgressBar>* self, void* /*edx*/) {
+void CProgressBar_Destroy(ui::ElementThis<ui::CProgressBar>* self, void* /*edx*/) {
     CProgressBar_DestroyPart(self);
 }
 
 // Purpose: Destructor of a number spinner: its two buttons and its label,
 // then the control.
-void __fastcall CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* /*edx*/) {
+void CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* /*edx*/) {
     CUpDown_DestroyPart(self);
 }
 
 // Purpose: Destructor of a multi-line text view: its text, its scroll bar,
 // then the control.
-void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* /*edx*/) {
+void CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* /*edx*/) {
     CTextView_DestroyPart(self);
 }
 

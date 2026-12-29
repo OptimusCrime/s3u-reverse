@@ -58,10 +58,10 @@ namespace s3re::watcom {
 using msvc6::String;
 using game::lobby::ImageDescription;
 
-using ImageVectorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
+using ImageVectorFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall LobbyImageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyImageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
 
 namespace {
 
@@ -118,7 +118,7 @@ S3RE_HOOK(0x005e07b0, LobbyImageVector_CopyPart, decltype(&LobbyImageVector_Copy
 
 // Purpose: reallocates the image description list of a lobby group to n
 // entries, keeping the first ones.
-std::uint32_t __fastcall LobbyImageVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t LobbyImageVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     ImageDescription* block = nullptr;
     if (n != 0) {
@@ -145,7 +145,7 @@ std::uint32_t __fastcall LobbyImageVector_BareResize(VectorBase* self, void* /*e
 
 // Purpose: copies another image description list into an unbuilt one (the
 // copy part of its copy constructor and operator=).
-std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -170,8 +170,8 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx
     return static_cast<std::uint32_t>(self->filled);
 }
 
-std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
-                                                   const ImageDescription* value);
+std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
+                                        const ImageDescription* value);
 using ImageInsertFn = decltype(&LobbyImageVector_InsertAt);
 S3RE_HOOK(0x005f4390, LobbyImageVector_InsertAt, ImageInsertFn, Original_LobbyImageVector_InsertAt,
           LobbyImageVector_InsertAt);
@@ -202,8 +202,8 @@ void AssignImage(ImageDescription* to, const ImageDescription* from) {
 
 // Purpose: inserts a copy of an image description into a lobby group's list
 // at a position (the server's image list, 0x5ec000), growing it when full.
-std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                   const ImageDescription* value) {
+std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                        const ImageDescription* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {

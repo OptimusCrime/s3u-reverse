@@ -28,7 +28,7 @@
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; watcom/lobby_record_vectors.cpp).
-std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 namespace {
 
@@ -49,7 +49,7 @@ void LengthChanged(VectorBase* self) {
 
 }  // namespace
 
-s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* self, void* edx, std::int32_t index);
+s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, void* edx, std::int32_t index);
 using ChatIndexFn = decltype(&ChatMessageVector_Index);
 
 S3RE_HOOK(0x005415b0, ChatMessageVector_Index, ChatIndexFn, Original_ChatMessageVector_Index,
@@ -58,7 +58,7 @@ S3RE_HOOK(0x005415b0, ChatMessageVector_Index, ChatIndexFn, Original_ChatMessage
 // Purpose: Access to an entry of the lobby chat's message list: an index
 // outside the list is replaced by the nearest valid one, and an empty list
 // first gets one entry.
-s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* self, void* /*edx*/, std::int32_t index) {
+s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, void* /*edx*/, std::int32_t index) {
     const std::uint32_t length = self->length;
     const std::int32_t last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {

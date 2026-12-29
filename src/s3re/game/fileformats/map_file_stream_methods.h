@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CMapFileStream_Close(s3re::game::fileformats::CMapFileStream* self, void* edx);
-std::uint32_t __fastcall CMapFileStream_GetSize(s3re::game::fileformats::CMapFileStream* self, void* edx);
-bool __fastcall CMapFileStream_HasError(s3re::game::fileformats::CMapFileStream* self, void* edx);
-std::uint32_t __fastcall CMapFileStream_Open(s3re::game::fileformats::CMapFileStream* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
-std::int32_t __fastcall CMapFileStream_Read(s3re::game::fileformats::CMapFileStream* self, void* edx, void* buffer, std::uint32_t size);
-std::uint32_t __fastcall CMapFileStream_Seek(s3re::game::fileformats::CMapFileStream* self, void* edx, std::int32_t offset, std::uint32_t origin);
-std::int32_t __fastcall CMapFileStream_Write(s3re::game::fileformats::CMapFileStream* self, void* edx, const void* buffer, std::uint32_t size);
+std::uint32_t CMapFileStream_Close(s3re::game::fileformats::CMapFileStream* self, void* edx);
+std::uint32_t CMapFileStream_GetSize(s3re::game::fileformats::CMapFileStream* self, void* edx);
+bool CMapFileStream_HasError(s3re::game::fileformats::CMapFileStream* self, void* edx);
+std::uint32_t CMapFileStream_Open(s3re::game::fileformats::CMapFileStream* self, void* edx, const s3re::msvc6::String* path, std::uint32_t mode);
+std::int32_t CMapFileStream_Read(s3re::game::fileformats::CMapFileStream* self, void* edx, void* buffer, std::uint32_t size);
+std::uint32_t CMapFileStream_Seek(s3re::game::fileformats::CMapFileStream* self, void* edx, std::int32_t offset, std::uint32_t origin);
+std::int32_t CMapFileStream_Write(s3re::game::fileformats::CMapFileStream* self, void* edx, const void* buffer, std::uint32_t size);
 
 }  // namespace s3re::game
 

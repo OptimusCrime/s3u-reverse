@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CMainWindow* __fastcall Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self, void* edx);
-std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
-std::uintptr_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+s3re::game::framework::CMainWindow* Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self, void* edx);
+std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 
 }  // namespace s3re::game
 

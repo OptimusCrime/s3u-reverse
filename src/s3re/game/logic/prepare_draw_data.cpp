@@ -85,21 +85,21 @@ namespace s3re::game {
 using layout::MapEffectTable;
 
 // Our replacements called here.
-std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
-DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void*);  // logic/draw_data.cpp
-MessageLine* __fastcall MessageLine_Assign(MessageLine* self, void*, const MessageLine* x);  // logic/message_lines.cpp
-std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* world, std::int32_t tick,
-                                                  std::int32_t left, std::int32_t top, std::int32_t right,
-                                                  std::int32_t bottom, DrawExtraSprite* out,
-                                                  std::int32_t max);  // environment/map_effect_queries.cpp
+DrawDataView* DrawData_Construct(DrawDataView* self, void*);  // logic/draw_data.cpp
+MessageLine* MessageLine_Assign(MessageLine* self, void*, const MessageLine* x);  // logic/message_lines.cpp
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* world, std::int32_t tick,
+                                       std::int32_t left, std::int32_t top, std::int32_t right,
+                                       std::int32_t bottom, DrawExtraSprite* out,
+                                       std::int32_t max);  // environment/map_effect_queries.cpp
 
-using PrepareDrawDataFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t force);
+using PrepareDrawDataFn = std::uint32_t (*)(CLogicThread* self, void* edx, std::uint32_t force);
 
 // Purpose: The game options' value at +0x74, a player's setting the panel
 // drawing needs (the code of GameSettings::StartGoods 0x412300).
-std::uint32_t __fastcall GameConfig_FogSpeed(const GameConfig* self, void*) {
+std::uint32_t GameConfig_FogSpeed(const GameConfig* self, void*) {
     return self->fog_speed;
 }
 S3RE_FOLDED(0x00412300, GameSettings_StartGoods, GameConfig_FogSpeed);
@@ -1623,7 +1623,7 @@ std::uint32_t Finish(const Frame& f) {
 // visible map cells, the side panel's numbers, texts, effects, view
 // position) into the draw-data buffer and hands it over, when the draw
 // thread asked for a new frame (or when forced).
-void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
+void CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
     using namespace prepare_draw_data;
     const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get(), nullptr);
     if (static_cast<std::uint8_t>(force) == 0) {

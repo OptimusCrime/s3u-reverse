@@ -59,12 +59,12 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 // Our replacement called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
@@ -83,7 +83,7 @@ constexpr std::uint32_t kNetPlayerLost = 6;
 constexpr std::uint32_t kCommandLobbyLost = 13;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
 lobby::StatusMessage* Addr(lobby::StatusMessage* p) { return p; }
 
 // The locals (the original's frame slots).
@@ -170,7 +170,7 @@ void EmptyString(String* target, const std::uint8_t* allocator) {
 
 }  // namespace
 
-void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void* edx);
+void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void* edx);
 using CheckLobbyConnectionFn = decltype(&CGameLaunchDialog_CheckLobbyConnection);
 
 S3RE_HOOK(0x00490f30, CGameLaunchDialog_CheckLobbyConnection, decltype(&CGameLaunchDialog_CheckLobbyConnection),
@@ -180,7 +180,7 @@ S3RE_HOOK(0x00490f30, CGameLaunchDialog_CheckLobbyConnection, decltype(&CGameLau
 // that the lobby server connection was lost: tells the player, leaves the
 // lobby and the session, forgets the stored lobby login and ends the
 // screen.
-void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
+void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void*) {
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;

@@ -41,13 +41,13 @@
 // Our replacements called here.
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
-std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
-                                                 const std::uint8_t* message,
-                                                 std::uint32_t player);  // tooling/net_schedule.cpp
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
+                                      const std::uint8_t* message,
+                                      std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
 namespace s3re::game {
@@ -110,9 +110,9 @@ net::CRequestType* NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
 
 }  // namespace
 
-using OnLogicRequestFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* message);
+using OnLogicRequestFn = std::uint32_t (*)(net::NetThread* self, void* edx, const std::uint8_t* message);
 
-std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
+std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
 
 // The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
 // tooling/net_schedule.cpp.
@@ -121,7 +121,7 @@ extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 // Purpose: Probably takes a message of the local player, stamps it with the
 // player's slot and a sequence number and queues it for sending (or sends
 // it at once).
-std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, const std::uint8_t* message) {
+std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, void*, const std::uint8_t* message) {
     if (self->debug_log != 0) {
         Hooked_DebugLog(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
                         static_cast<std::uint32_t>(message[2]));

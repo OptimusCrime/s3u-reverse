@@ -10,23 +10,23 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* child);
-s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(s3re::game::ui::CScreenGroup* self, void* edx, const s3re::PixelRect* rect, std::uint32_t mostDerived);
-void __fastcall CScreenGroup_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx);
-std::uint32_t __fastcall CScreenGroup_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);
-std::uint32_t __fastcall CScreenGroup_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
-std::uint32_t __fastcall CScreenGroup_KillFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx);
-std::uint32_t __fastcall CScreenGroup_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CScreenGroup_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, const s3re::PixelRect* rect, const std::int32_t* delta);
-std::uint32_t __fastcall CScreenGroup_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, std::uint32_t shown);
-void __fastcall CScreenGroup_PopModal(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* child);
-void __fastcall CScreenGroup_PushModal(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* element);
-std::uint32_t __fastcall CScreenGroup_RemoveChild(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* child);
-std::uint32_t __fastcall CScreenGroup_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CScreenGroup_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, std::uint32_t argument);
-std::uint32_t __fastcall CScreenGroup_SetFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::ui::CScreenElement* child);
-std::uint32_t __fastcall CScreenGroup_ShowChild(s3re::game::ui::CScreenGroup* self, void* edx, std::uint32_t show, s3re::game::ui::CScreenElement* child);
-std::uint32_t __fastcall CScreenGroup_WantsMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, const s3re::game::ui::Message* message);
+std::uint32_t CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* child);
+s3re::game::ui::CScreenGroup* CScreenGroup_Construct(s3re::game::ui::CScreenGroup* self, void* edx, const s3re::PixelRect* rect, std::uint32_t mostDerived);
+void CScreenGroup_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx);
+std::uint32_t CScreenGroup_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);
+std::uint32_t CScreenGroup_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
+std::uint32_t CScreenGroup_KillFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx);
+std::uint32_t CScreenGroup_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CScreenGroup_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, const s3re::PixelRect* rect, const std::int32_t* delta);
+std::uint32_t CScreenGroup_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, std::uint32_t shown);
+void CScreenGroup_PopModal(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* child);
+void CScreenGroup_PushModal(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* element);
+std::uint32_t CScreenGroup_RemoveChild(s3re::game::ui::CScreenGroup* self, void* edx, s3re::game::ui::CScreenElement* child);
+std::uint32_t CScreenGroup_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CScreenGroup_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, std::uint32_t argument);
+std::uint32_t CScreenGroup_SetFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, s3re::game::ui::CScreenElement* child);
+std::uint32_t CScreenGroup_ShowChild(s3re::game::ui::CScreenGroup* self, void* edx, std::uint32_t show, s3re::game::ui::CScreenElement* child);
+std::uint32_t CScreenGroup_WantsMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void* edx, const s3re::game::ui::Message* message);
 
 }  // namespace s3re::game
 

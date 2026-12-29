@@ -33,7 +33,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 
 namespace {
 
@@ -60,7 +60,7 @@ std::int32_t NewStage(std::uint16_t population, std::uint8_t current) {
 
 }  // namespace
 
-void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* edx);
 using AdjustFn = decltype(&T_ECONOMY_AGENT_AdjustSoldierShares);
 S3RE_HOOK(0x0056a840, T_ECONOMY_AGENT_AdjustSoldierShares, AdjustFn, Original_T_ECONOMY_AGENT_AdjustSoldierShares,
           T_ECONOMY_AGENT_AdjustSoldierShares);
@@ -68,7 +68,7 @@ S3RE_HOOK(0x0056a840, T_ECONOMY_AGENT_AdjustSoldierShares, AdjustFn, Original_T_
 // Purpose: The economy agent's weapon split: as the area's population grows
 // through the stages, the computer player sends ChangeToolSettings commands
 // that move the area's three weapon shares towards the stage's split.
-void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*edx*/) {
     AiAreaNode* data = g_aiPlayerData;
     const std::int32_t stage = NewStage(self->population, data->value.share_stage);
     if (stage < 0) {

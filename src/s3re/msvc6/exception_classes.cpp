@@ -45,8 +45,8 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::size_t __cdecl Crt_strlen(const char* s);                              // msvc6/crt_strings.cpp
-char* __cdecl Crt_strcpy(char* to, const char* from);                       // msvc6/crt_misc.cpp
+std::size_t Crt_strlen(const char* s);                              // msvc6/crt_strings.cpp
+char* Crt_strcpy(char* to, const char* from);                       // msvc6/crt_misc.cpp
 
 namespace {
 
@@ -126,16 +126,16 @@ BadCast::BadCast(const char* const& text) : Exception(text) {
     S3RE_ORIGINAL_VTABLE(this, kBadCast);
 }
 
-Exception* __fastcall Exception_FromText(Exception* self, void* edx, const char* const* what);
-Exception* __fastcall Exception_Copy(Exception* self, void* edx, const Exception* x);
-void __fastcall Exception_Destroy(Exception* self, void* edx);
-LogicError* __fastcall LogicError_FromString(LogicError* self, void* edx, const String* message);
-LengthError* __fastcall LengthError_Copy(LengthError* self, void* edx, const LengthError* x);
-void __fastcall LengthError_Destroy(LengthError* self, void* edx);
-LengthError* __fastcall LengthError_DeletingDestructor(LengthError* self, void* edx, std::uint32_t flags);
-void __fastcall LengthError_Doraise(LengthError* self, void* edx);
-NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);
-BadCast* __fastcall BadCast_Construct(BadCast* self, void* edx, const char* const* what);
+Exception* Exception_FromText(Exception* self, void* edx, const char* const* what);
+Exception* Exception_Copy(Exception* self, void* edx, const Exception* x);
+void Exception_Destroy(Exception* self, void* edx);
+LogicError* LogicError_FromString(LogicError* self, void* edx, const String* message);
+LengthError* LengthError_Copy(LengthError* self, void* edx, const LengthError* x);
+void LengthError_Destroy(LengthError* self, void* edx);
+LengthError* LengthError_DeletingDestructor(LengthError* self, void* edx, std::uint32_t flags);
+void LengthError_Doraise(LengthError* self, void* edx);
+NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);
+BadCast* BadCast_Construct(BadCast* self, void* edx, const char* const* what);
 
 using FromTextFn = decltype(&Exception_FromText);
 using CopyFn = decltype(&Exception_Copy);
@@ -163,39 +163,39 @@ S3RE_HOOK(0x0061fb07, BadCast_Construct, decltype(&BadCast_Construct), Original_
 
 // Purpose: Constructor of the C runtime's exception class from a text (a
 // heap copy that the destructor frees).
-Exception* __fastcall Exception_FromText(Exception* self, void* /*edx*/, const char* const* what) {
+Exception* Exception_FromText(Exception* self, void* /*edx*/, const char* const* what) {
     return ::new (self) Exception(*what);
 }
 
 // Purpose: Copy constructor of the C runtime's exception class.
-Exception* __fastcall Exception_Copy(Exception* self, void* /*edx*/, const Exception* x) {
+Exception* Exception_Copy(Exception* self, void* /*edx*/, const Exception* x) {
     return ::new (self) Exception(*x);
 }
 
 // Purpose: Destructor of the C runtime's exception class.
-void __fastcall Exception_Destroy(Exception* self, void* /*edx*/) {
+void Exception_Destroy(Exception* self, void* /*edx*/) {
     self->Exception::~Exception();
 }
 
 // Purpose: Constructor of std::logic_error from a message (and of the
 // length_error std::_Xlen throws).
-LogicError* __fastcall LogicError_FromString(LogicError* self, void* /*edx*/, const String* message) {
+LogicError* LogicError_FromString(LogicError* self, void* /*edx*/, const String* message) {
     return ::new (self) LogicError(*message);
 }
 
 // Purpose: Copy constructor of std::length_error.
-LengthError* __fastcall LengthError_Copy(LengthError* self, void* /*edx*/, const LengthError* x) {
+LengthError* LengthError_Copy(LengthError* self, void* /*edx*/, const LengthError* x) {
     return ::new (self) LengthError(*x);
 }
 
 // Purpose: Destructor of std::length_error (logic_error's: the message,
 // then exception's destructor).
-void __fastcall LengthError_Destroy(LengthError* self, void* /*edx*/) {
+void LengthError_Destroy(LengthError* self, void* /*edx*/) {
     self->LengthError::~LengthError();
 }
 
 // Purpose: The compiler's deleting destructor of std::length_error.
-LengthError* __fastcall LengthError_DeletingDestructor(LengthError* self, void* /*edx*/, std::uint32_t flags) {
+LengthError* LengthError_DeletingDestructor(LengthError* self, void* /*edx*/, std::uint32_t flags) {
     LengthError_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
@@ -204,19 +204,19 @@ LengthError* __fastcall LengthError_DeletingDestructor(LengthError* self, void* 
 }
 
 // Purpose: length_error's _Doraise virtual: throws a copy of the error.
-void __fastcall LengthError_Doraise(LengthError* self, void* /*edx*/) {
+void LengthError_Doraise(LengthError* self, void* /*edx*/) {
     self->LengthError::Doraise();
 }
 
 // Purpose: Constructor of the error __RTtypeid throws for an object
 // without run-time type information.
-NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* /*edx*/, const char* what) {
+NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, void* /*edx*/, const char* what) {
     return ::new (self) NonRttiObject(what);
 }
 
 // Purpose: Constructor of the error a failed dynamic_cast to a reference
 // throws (bad_cast).
-BadCast* __fastcall BadCast_Construct(BadCast* self, void* /*edx*/, const char* const* what) {
+BadCast* BadCast_Construct(BadCast* self, void* /*edx*/, const char* const* what) {
     return ::new (self) BadCast(*what);
 }
 

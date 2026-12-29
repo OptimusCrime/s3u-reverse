@@ -74,14 +74,14 @@ S3RE_CONSTRUCT_PART(ui::CScreen, CScreen_ConstructPart, std::uint32_t mostDerive
 
 // Purpose: Builds a screen (a whole menu page): an 800 x 600 group with an
 // empty message queue.
-s3re::game::ui::CScreen* __fastcall CScreen_Construct(ui::CScreen* screen, void*, std::uint32_t mostDerived) {
+s3re::game::ui::CScreen* CScreen_Construct(ui::CScreen* screen, void*, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(screen, mostDerived, KeptWords::kAll,
                                       [&] { return CScreen_ConstructPart(screen, S3RE_PART_EDX(nullptr) mostDerived); });
 }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
 // the message.
-watcom::SLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const Message* message) {
+watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const Message* message) {
     void* const block =
         self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
     if (block != nullptr) {
@@ -93,7 +93,7 @@ watcom::SLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, 
 }
 
 // Purpose: Queues a UI message on a screen (handled on its next update).
-std::uint32_t __fastcall CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
+std::uint32_t CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
     watcom::IsvSList* const queue = screen->messages.get();
     watcom::SLink* const link = MsgConsoleList_NewLink(queue, nullptr, &message);

@@ -81,7 +81,7 @@ namespace s3re::game {
 // map/map.cpp
 // map/map.cpp
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 // environment/map_effects.cpp
 
@@ -172,12 +172,12 @@ bool IsIdleUnitJob(SettlerJob job) {
 
 }  // namespace
 
-using Spell3Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y);
-using Spell4Fn = U(__fastcall*)(CGameData* world, void* edx, U player, U x, U y, U a4);
+using Spell3Fn = U (*)(CGameData* world, void* edx, U player, U x, U y);
+using Spell4Fn = U (*)(CGameData* world, void* edx, U player, U x, U y, U a4);
 
 // Purpose: Tells whether a spell can change a settler: soldiers and special units that are standing,
 // walking or at their own work outside buildings.
-U __fastcall CGameData_IsSpellTarget(CGameData* world, void*, U settler) {
+U CGameData_IsSpellTarget(CGameData* world, void*, U settler) {
     const Settler& s = world->settlers[settler];
     if (!IsSpellTargetType(s.art)) {
         return 0;
@@ -193,7 +193,7 @@ U __fastcall CGameData_IsSpellTarget(CGameData* world, void*, U settler) {
 
 // Purpose: Makes a settler drop what it was doing (claimed tiles, its place in the idle list) before a
 // spell takes it over or changes it.
-void __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler) {
+void CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler) {
     Settler& s = world->settlers[settler];
     // 0x54b00f: a geologist's or pioneer's claimed tile.
     if (HasWorkTarget(s.art) && s.saved_animation != kNoWorkTarget) {
@@ -232,7 +232,7 @@ void __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler)
 
 // Purpose: Spells 10, 12, 16, 17, 24 and 25: for a while, strengthens the caster's soldiers or weakens
 // the enemy's around a spot (a settler flag that the fight code reads).
-void __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, std::int32_t x, std::int32_t y,
+void CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, std::int32_t x, std::int32_t y,
                                          U spell) {
     GameDebugLog(texts::kChangeSettler, player, x, y, spell);
     struct Mark {
@@ -294,7 +294,7 @@ void __fastcall CGameData_SpellMarkSoldiers(CGameData* world, void*, U player, s
 }
 
 // Purpose: Spell 11 (Roman): converts enemy soldiers and units around a spot to the caster's side.
-void __fastcall CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U x, U y) {
+void CGameData_SpellConvertSettlers(CGameData* world, void*, U player, U x, U y) {
     constexpr U kSpell = Value(Spell::Spell11);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -363,7 +363,7 @@ void MoveSpellTarget(CGameData* world, U number, Destination destination) {
 
 // Purpose: Spell 13 (Egyptian): pulls the enemy units standing around one of the caster's settlers
 // over to a chosen spot.
-void __fastcall CGameData_SpellTeleportEnemies(CGameData* world, void*, U player, U x, U y, U centreSettler) {
+void CGameData_SpellTeleportEnemies(CGameData* world, void*, U player, U x, U y, U centreSettler) {
     constexpr U kSpell = Value(Spell::Spell13);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -402,7 +402,7 @@ void __fastcall CGameData_SpellTeleportEnemies(CGameData* world, void*, U player
 
 // Purpose: Spell 14 (Asian): gathers the own team's units around a spot at one of the caster's
 // settlers.
-void __fastcall CGameData_SpellGatherUnits(CGameData* world, void*, U player, U x, U y, U centreSettler) {
+void CGameData_SpellGatherUnits(CGameData* world, void*, U player, U x, U y, U centreSettler) {
     constexpr U kSpell = Value(Spell::Spell14);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -441,7 +441,7 @@ void __fastcall CGameData_SpellGatherUnits(CGameData* world, void*, U player, U 
 }
 
 // Purpose: Spell 15 (Egyptian): turns the enemy bowmen around a spot into unarmed pioneers.
-void __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x, U y) {
+void CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x, U y) {
     constexpr U kSpell = Value(Spell::Spell15);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -482,7 +482,7 @@ void __fastcall CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U
     }
 }
 
-using MarkSoldiersFn = U(__fastcall*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y, U spell);
+using MarkSoldiersFn = U (*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y, U spell);
 
 using SettlerFn = decltype(&CGameData_IsSpellTarget);
 S3RE_HOOK(0x0054af60, CGameData_IsSpellTarget, SettlerFn, Original_CGameData_IsSpellTarget, CGameData_IsSpellTarget);

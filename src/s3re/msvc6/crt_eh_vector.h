@@ -13,10 +13,10 @@
 namespace s3re::msvc6 {
 
 // An element's constructor or destructor (thiscall, no arguments).
-using EhElementFn = void(__fastcall*)(void* self, void* edx);
+using EhElementFn = void (*)(void* self, void* edx);
 
-void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, EhElementFn ctor, EhElementFn dtor);
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, EhElementFn dtor);
+void EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, EhElementFn ctor, EhElementFn dtor);
+void EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, EhElementFn dtor);
 
 // Constructs the `count` objects of `size` bytes at `first`; an exception
 // destroys the ones built so far.

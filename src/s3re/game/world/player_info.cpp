@@ -50,7 +50,7 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/string.cpp).
-String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -143,14 +143,14 @@ void SetName(String* name, std::uint32_t player) {
 
 }  // namespace
 
-void __fastcall CGameData_InitPlayerInfo(CGameData* world, void* edx);
+void CGameData_InitPlayerInfo(CGameData* world, void* edx);
 using WorldFn = decltype(&CGameData_InitPlayerInfo);
 S3RE_HOOK(0x004fd0d0, CGameData_InitPlayerInfo, WorldFn, Original_CGameData_InitPlayerInfo, CGameData_InitPlayerInfo);
 
 // Purpose: Fills the table of player names and values that the statistics
 // and the end-of-game screen show (human, lobby or computer names), and
 // counts the players taking part.
-void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*) {
+void CGameData_InitPlayerInfo(CGameData* world, void*) {
     g_activePlayerCount = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         PlayerInfo& info = g_playerInfo[p];

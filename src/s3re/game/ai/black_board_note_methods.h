@@ -10,15 +10,15 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* edx);
-s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
-void __fastcall BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
-void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result, std::uint32_t value);
-void __fastcall BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
+std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
+std::uint32_t BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* edx);
+s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
+std::uint32_t BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
+void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
+void BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* edx);
+void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result, std::uint32_t value);
+void BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* edx);
+std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
 
 }  // namespace s3re::game
 

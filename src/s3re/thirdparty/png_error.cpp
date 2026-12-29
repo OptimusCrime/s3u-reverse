@@ -76,12 +76,12 @@ void RaiseWarning(PngStruct* png, const char* message) {
 
 }  // namespace
 
-void __cdecl png_error(PngStruct* png, const char* message);
-void __cdecl png_warning(PngStruct* png, const char* message);
-void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message);
-void __cdecl png_chunk_error(PngStruct* png, const char* message);
-void __cdecl png_chunk_warning(PngStruct* png, const char* message);
-void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
+void png_error(PngStruct* png, const char* message);
+void png_warning(PngStruct* png, const char* message);
+void png_format_buffer(PngStruct* png, char* buffer, const char* message);
+void png_chunk_error(PngStruct* png, const char* message);
+void png_chunk_warning(PngStruct* png, const char* message);
+void png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
 
 S3RE_HOOK(0x005a9e20, png_error, decltype(&png_error), Original_png_error, png_error);
 S3RE_HOOK(0x005a9e60, png_warning, decltype(&png_warning), Original_png_warning, png_warning);
@@ -94,18 +94,18 @@ S3RE_HOOK(0x005a9fe0, png_set_error_fn, PngSetErrorFn, Original_png_set_error_fn
 
 // Purpose: libpng's fatal error: reports the message and jumps back to the
 // decoder's setjmp (PaintLib's handler throws a CTextException first).
-void __cdecl png_error(PngStruct* png, const char* message) {
+void png_error(PngStruct* png, const char* message) {
     RaiseError(png, message);
 }
 
 // Purpose: libpng's non-fatal warning (PaintLib ignores them).
-void __cdecl png_warning(PngStruct* png, const char* message) {
+void png_warning(PngStruct* png, const char* message) {
     RaiseWarning(png, message);
 }
 
 // Purpose: Builds "<chunk name>: <message>" for the chunk error and warning
 // messages.
-void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message) {
+void png_format_buffer(PngStruct* png, char* buffer, const char* message) {
     std::size_t out = 0;
     for (std::size_t in = 0; in < 4; ++in) {
         const std::uint8_t c = png->chunk_name[in];
@@ -129,14 +129,14 @@ void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message
 }
 
 // Purpose: A fatal error about the current chunk.
-void __cdecl png_chunk_error(PngStruct* png, const char* message) {
+void png_chunk_error(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
     png_format_buffer(png, buffer, message);
     RaiseError(png, buffer);
 }
 
 // Purpose: A warning about the current chunk.
-void __cdecl png_chunk_warning(PngStruct* png, const char* message) {
+void png_chunk_warning(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
     png_format_buffer(png, buffer, message);
     RaiseWarning(png, buffer);
@@ -144,7 +144,7 @@ void __cdecl png_chunk_warning(PngStruct* png, const char* message) {
 
 // Purpose: Installs the decoder's own error and warning handlers (PaintLib's
 // CPNGDecoder does).
-void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn) {
+void png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn) {
     png->error_ptr = errorPtr;
     png->error_fn = errorFn;
     png->warning_fn = warningFn;

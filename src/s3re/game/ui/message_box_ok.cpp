@@ -29,7 +29,7 @@ namespace s3re::game {
 // Our replacements called here.
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
@@ -41,7 +41,7 @@ constexpr std::uint32_t kResultOk = 1;
 
 // Purpose: Closes the menu message box with "OK", handing the text typed
 // into its input field (if it has one) back to the caller.
-void __fastcall CMessageBox_OnOk(CMessageBox* self, void*, std::uintptr_t) {
+void CMessageBox_OnOk(CMessageBox* self, void*, std::uintptr_t) {
     if (self->input_field != nullptr) {
         String text;
         self->input_field->GetText(&text);
@@ -51,7 +51,7 @@ void __fastcall CMessageBox_OnOk(CMessageBox* self, void*, std::uintptr_t) {
     self->Element()->PostCommand(kResultOk, 0);
 }
 
-using OnOkFn = std::uint32_t(__fastcall*)(CMessageBox* self, void* edx, std::uint32_t sender);
+using OnOkFn = std::uint32_t (*)(CMessageBox* self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x00492d40, CMessageBox_OnOk,decltype(&CMessageBox_OnOk), Original_CMessageBox_OnOk, CMessageBox_OnOk);
 
 }  // namespace s3re::game

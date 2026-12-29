@@ -53,33 +53,33 @@
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall ElementVectorDestructor_5ddba0(s3re::watcom::VectorBase* self, void*);  // 0x5ddba0
-std::uint32_t __fastcall ElementVectorDestructor_5e0390(s3re::watcom::VectorBase* self, void*);  // 0x5e0390
+std::uint32_t ElementVectorDestructor_5ddba0(s3re::watcom::VectorBase* self, void*);  // 0x5ddba0
+std::uint32_t ElementVectorDestructor_5e0390(s3re::watcom::VectorBase* self, void*);  // 0x5e0390
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                    std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t index);  // watcom/lobby_vector_members.cpp
-std::uint32_t __fastcall LobbyPairVector_InsertAt2(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                   const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
-void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                         std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
+std::uint32_t LobbyVector_CheckIndex_5df6b0(::s3re::watcom::VectorBase* self, void*,
+                                            std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t LobbyPairVector_InsertAt2(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                        const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
+void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self,
+s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self,
                                                                void*);  // game/net/lobby_client_objects.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
+std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(
+s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, void*, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
-framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(
+framework::CLobbyServer* LobbyClient_CLobbyServer_ConstructFrom(
     s3re::game::framework::CLobbyServer* self, void*, const ::s3re::msvc6::String* first,
     const ::s3re::msvc6::String* second);  // game/net/lobby_server.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
+std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -126,7 +126,7 @@ struct GetLobbyServerFrame {
 static_assert(sizeof(void*) != 4 || (offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64));
 static_assert(sizeof(void*) != 4 || offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
 
-std::uint32_t __fastcall FreeBlock(void* block, void*) {
+std::uint32_t FreeBlock(void* block, void*) {
     return msvc6::GameOperatorDelete(block);
 }
 
@@ -227,10 +227,10 @@ struct GetLobbyServerArgs {
     LobbyServerVector* result;
 };
 
-LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
+LobbyServerVector* GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
 
-LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self, void*,
-                                                                       LobbyServerVector* result) {
+LobbyServerVector* LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self, void*,
+                                                            LobbyServerVector* result) {
     return RunInFrame(&GetLobbyServerBody, self, GetLobbyServerArgs{result});
 }
 
@@ -241,7 +241,7 @@ S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbySe
 // Purpose: the list of lobby servers: asks the lobby server list for it
 // once, and returns the servers when its answer is there (an error when
 // it named none).
-LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args) {
+LobbyServerVector* GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args) {
     LobbySession* const session = self;
     LobbyServerVector* const resultVector = args->result;
     LobbyServerVector* const list = frame->list.get();

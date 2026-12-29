@@ -38,7 +38,7 @@
 
 // The functions called here.
 namespace s3re::game {
-void* __fastcall ReturnThis(void* self, void*);  // 0x5b6c20
+void* ReturnThis(void* self, void*);  // 0x5b6c20
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -72,7 +72,7 @@ void DestroyString(msvc6::String* s) {
 
 }  // namespace
 
-void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void* edx);
+void CMenuSharedData_Destroy(MenuSharedData* self, void* edx);
 using MenuSharedDestroyFn = decltype(&CMenuSharedData_Destroy);
 
 S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, decltype(&CMenuSharedData_Destroy), Original_CMenuSharedData_Destroy,
@@ -81,7 +81,7 @@ S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, decltype(&CMenuSharedData_Destroy
 // Purpose: tears down the data the menus share with the menu net thread
 // when the menus close: leaves the lobby if still logged in, deletes the
 // two thread events and destroys every member.
-void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
+void CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     framework::CLock lock{};
     lock.Lock(static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings, nullptr)));
     S3RE_TRY {

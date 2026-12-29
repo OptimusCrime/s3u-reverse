@@ -29,8 +29,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
-void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
+void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -78,9 +78,9 @@ void AssignString(String* self, const String* x) {
 // Purpose: Updates the chosen fields of a lobby session/game description
 // record (names, two values, the embedded record and a data block),
 // probably when the lobby server reports a change.
-void __fastcall Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*edx*/, std::uint32_t flags, const String* a,
-                                       const String* b, const s3re::msvc6::String* /*unused*/, std::uint32_t d, std::uint32_t e,
-                                       const s3re::game::lobby::GroupRecord* record, const void* bytes, std::uint32_t count) {
+void Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*edx*/, std::uint32_t flags, const String* a,
+                            const String* b, const s3re::msvc6::String* /*unused*/, std::uint32_t d, std::uint32_t e,
+                            const s3re::game::lobby::GroupRecord* record, const void* bytes, std::uint32_t count) {
     if ((flags & kFlagA) != 0) {
         AssignString(&self->name, a);
     }

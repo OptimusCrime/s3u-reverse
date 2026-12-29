@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CException_GetCode(const s3re::game::framework::CException* self, void* edx);
+std::uint32_t CException_GetCode(const s3re::game::framework::CException* self, void* edx);
 
 }  // namespace s3re::game
 

@@ -86,31 +86,31 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; deleting_destructors.cpp).
-s3re::game::lobby::SocketAddress* __fastcall ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t flags);
+s3re::game::lobby::SocketAddress* ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
-std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
-std::uint32_t __fastcall GroupVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall PrivateChatVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall SocketAddressVector_CheckIndex(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* edx, const s3re::game::lobby::PrivateChat* value,
-                                                s3re::game::lobby::PrivateChat* result);
-std::uint32_t __fastcall LobbyPlayerVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
-                                                    const s3re::game::lobby::Player* value);
-std::uint32_t __fastcall PrivateChatVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
-                                                    const s3re::game::lobby::PrivateChat* value);
-std::uint32_t __fastcall SocketAddressVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
-                                                      const s3re::game::lobby::SocketAddress* value);
+std::uint32_t GroupVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t PrivateChatVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t PrivateChatVector_RemoveAtChecked(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t SocketAddressVector_CheckIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t DwordVector_AssignFull_5de1a0(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
+std::uint32_t SocketAddressVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
+std::uint32_t PrivateChatVector_Find(VectorBase* self, void* edx, const s3re::game::lobby::PrivateChat* value,
+                                     s3re::game::lobby::PrivateChat* result);
+std::uint32_t LobbyPlayerVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
+                                         const s3re::game::lobby::Player* value);
+std::uint32_t PrivateChatVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
+                                         const s3re::game::lobby::PrivateChat* value);
+std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
+                                           const s3re::game::lobby::SocketAddress* value);
 
 namespace {
 
@@ -307,7 +307,7 @@ void AssignDefaultChat(PrivateChat* result) {
 S3RE_HOOK(0x005e0730, GroupVector_RemoveAt, decltype(&GroupVector_RemoveAt), Original_GroupVector_RemoveAt, GroupVector_RemoveAt);
 
 // Purpose: removes a group from a vector of lobby groups.
-std::uint32_t __fastcall GroupVector_RemoveAt(VectorBase* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t GroupVector_RemoveAt(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     return RemoveElement<Group>(self, static_cast<std::int32_t>(index));
 }
 
@@ -316,7 +316,7 @@ S3RE_HOOK(0x005e0a30, PrivateChatVector_RemoveAt, decltype(&PrivateChatVector_Re
 
 // Purpose: removes a private chat from the session's vector of private
 // chats.
-std::uint32_t __fastcall PrivateChatVector_RemoveAt(VectorBase* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t PrivateChatVector_RemoveAt(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     return RemoveElement<PrivateChat>(self, static_cast<std::int32_t>(index));
 }
 
@@ -325,7 +325,7 @@ S3RE_HOOK(0x005dfce0, PrivateChatVector_RemoveAtChecked, decltype(&PrivateChatVe
 
 // Purpose: removes a private chat from a vector, with the library's index
 // check.
-std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(VectorBase* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t PrivateChatVector_RemoveAtChecked(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     if (self->length == 0) {
         ErrorHook(self);
         return 0;
@@ -345,7 +345,7 @@ S3RE_HOOK(0x005dee90, SocketAddressVector_CheckIndex, decltype(&SocketAddressVec
 
 // Purpose: the library's index check of a vector of socket addresses (an
 // empty vector gets a first element).
-std::uint32_t __fastcall SocketAddressVector_CheckIndex(VectorBase* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t SocketAddressVector_CheckIndex(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     return CheckIndex(self, static_cast<std::int32_t>(index),
                       &SocketAddressVector_BareResize);
 }
@@ -355,7 +355,7 @@ S3RE_HOOK(0x005df6b0, LobbyVector_CheckIndex_5df6b0, decltype(&LobbyVector_Check
 
 // Purpose: the library's index check of a lobby vector (element type not
 // identified).
-std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     return CheckIndex(self, static_cast<std::int32_t>(index), &LobbyPairVector_BareResize);
 }
 
@@ -364,7 +364,7 @@ S3RE_HOOK(0x005e00e0, LobbyVector_CheckIndex_5e00e0, decltype(&LobbyVector_Check
 
 // Purpose: the library's index check of a lobby vector (element type not
 // identified).
-std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
+std::uint32_t LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
     return CheckIndex(self, static_cast<std::int32_t>(index), &LobbyPairVector_BareResize);
 }
 
@@ -372,7 +372,7 @@ S3RE_HOOK(0x005de1a0, DwordVector_AssignFull_5de1a0, decltype(&DwordVector_Assig
           DwordVector_AssignFull_5de1a0);
 
 // Purpose: assignment of a vector of dwords (lobby protocol code).
-std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+std::uint32_t DwordVector_AssignFull_5de1a0(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
     const VectorBase* const from = other;
     if (from == self) {
         return 0;  // the original leaves the caller's EAX
@@ -400,15 +400,15 @@ S3RE_HOOK(0x005e11c0, SocketAddressVector_CopyPart, decltype(&SocketAddressVecto
 
 // Purpose: the copy part of a vector of socket addresses (its copy
 // constructor and assignment).
-std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
+std::uint32_t SocketAddressVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
     return CopyPart<SocketAddress>(self, other);
 }
 
 S3RE_HOOK(0x005e04e0, LobbyPlayerVector_InsertAt, decltype(&LobbyPlayerVector_InsertAt), Original_PlayerVector_InsertAt, LobbyPlayerVector_InsertAt);
 
 // Purpose: inserts a player record into a vector of lobby players.
-std::uint32_t __fastcall LobbyPlayerVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
-                                                    const s3re::game::lobby::Player* value) {
+std::uint32_t LobbyPlayerVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
+                                         const s3re::game::lobby::Player* value) {
     return InsertAt(self, static_cast<std::int32_t>(index), value);
 }
 
@@ -416,8 +416,8 @@ S3RE_HOOK(0x005df950, PrivateChatVector_InsertAt, decltype(&PrivateChatVector_In
           PrivateChatVector_InsertAt);
 
 // Purpose: inserts a private chat into a vector of private chats.
-std::uint32_t __fastcall PrivateChatVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
-                                                    const s3re::game::lobby::PrivateChat* value) {
+std::uint32_t PrivateChatVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
+                                         const s3re::game::lobby::PrivateChat* value) {
     return InsertAt(self, static_cast<std::int32_t>(index), value);
 }
 
@@ -425,8 +425,8 @@ S3RE_HOOK(0x005def20, SocketAddressVector_InsertAt, decltype(&SocketAddressVecto
           SocketAddressVector_InsertAt);
 
 // Purpose: inserts a socket address into a vector of addresses.
-std::uint32_t __fastcall SocketAddressVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
-                                                      const s3re::game::lobby::SocketAddress* value) {
+std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
+                                           const s3re::game::lobby::SocketAddress* value) {
     return InsertAt(self, static_cast<std::int32_t>(index), value);
 }
 
@@ -435,9 +435,9 @@ S3RE_HOOK(0x005dfbe0, PrivateChatVector_Find, decltype(&PrivateChatVector_Find),
 
 // Purpose: looks up a private chat in a sorted vector; a copy of it, or an
 // empty chat when it isn't there.
-std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* /*edx*/,
-                                                const s3re::game::lobby::PrivateChat* value,
-                                                s3re::game::lobby::PrivateChat* result) {
+std::uint32_t PrivateChatVector_Find(VectorBase* self, void* /*edx*/,
+                                     const s3re::game::lobby::PrivateChat* value,
+                                     s3re::game::lobby::PrivateChat* result) {
     std::int32_t index = 0;
     if (self->length != 0) {
         if (self->Find(value, kFindModeIndex, &index) != 0) {

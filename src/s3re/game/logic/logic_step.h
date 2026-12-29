@@ -7,6 +7,6 @@
 
 namespace s3re::game {
 
-void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* edx);
+void CLogicThread_Step_Impl(CLogicThread* self, void* edx);
 
 }  // namespace s3re::game

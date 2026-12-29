@@ -10,41 +10,41 @@
 
 namespace s3re::game {
 
-const char* __fastcall String_Refcnt(const s3re::msvc6::String* self, void* edx, const char* text);
+const char* String_Refcnt(const s3re::msvc6::String* self, void* edx, const char* text);
 
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 
-s3re::msvc6::String* __fastcall String_AppendSubstr(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-s3re::msvc6::String* __fastcall String_AssignChars(s3re::msvc6::String* self, void* edx, const char* s, std::uint32_t n);
-s3re::msvc6::String* __fastcall String_AssignRepeat(s3re::msvc6::String* self, void* edx, std::uint32_t n, std::uint32_t c);
-s3re::msvc6::String* __fastcall String_AssignSubstr(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-s3re::msvc6::String* __fastcall String_AssignText(s3re::msvc6::String* self, void* edx, const char* s);
-s3re::msvc6::String* __fastcall String_AssignTextOrEmpty(s3re::msvc6::String* self, void* edx, const char* s);
-char* __fastcall String_At(s3re::msvc6::String* self, void* edx, std::uint32_t pos);
-const char* __fastcall String_CStr(const s3re::msvc6::String* self, void* edx);
-std::int32_t __fastcall String_CompareChars(const s3re::msvc6::String* self, void* edx, std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count);
-std::int32_t __fastcall String_CompareString(const s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* other);
-std::int32_t __fastcall String_CompareText(const s3re::msvc6::String* self, void* edx, const char* s);
-void __fastcall String_Copy(s3re::msvc6::String* self, void* edx, std::uint32_t n);
-s3re::msvc6::String* __fastcall String_Default(s3re::msvc6::String* self, void* edx, const std::uint8_t* allocator);
-void __fastcall String_Destroy(s3re::msvc6::String* self, void* edx);
-void __fastcall String_Eos(s3re::msvc6::String* self, void* edx, std::uint32_t n);
-s3re::msvc6::String* __fastcall String_Erase(s3re::msvc6::String* self, void* edx, std::uint32_t pos, std::uint32_t n);
-std::uint32_t __fastcall String_Find(const s3re::msvc6::String* self, void* edx, const char* s, std::uint32_t pos, std::uint32_t n);
-void __fastcall String_Freeze(s3re::msvc6::String* self, void* edx);
-s3re::msvc6::String* __fastcall String_FromChars(s3re::msvc6::String* self, void* edx, const char* s, std::uint32_t n);
-s3re::msvc6::String* __fastcall String_FromRepeat(s3re::msvc6::String* self, void* edx, std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator);
-s3re::msvc6::String* __fastcall String_FromSubstr(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-s3re::msvc6::String* __fastcall String_FromSubstrDefault(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-s3re::msvc6::String* __fastcall String_FromText(s3re::msvc6::String* self, void* edx, const char* s, const std::uint8_t* allocator);
-bool __fastcall String_Grow(s3re::msvc6::String* self, void* edx, std::uint32_t n, std::uint32_t trim);
-const char* __fastcall String_IndexConst(const s3re::msvc6::String* self, void* edx, std::uint32_t pos);
-std::uint32_t __fastcall String_MaxSize(const s3re::msvc6::String* self, void* edx);
-void __fastcall String_Split(s3re::msvc6::String* self, void* edx);
-void __fastcall String_Tidy(s3re::msvc6::String* self, void* edx, std::uint32_t built);
-void __fastcall String_TidyFree(s3re::msvc6::String* self, void* edx);
+s3re::msvc6::String* String_AppendSubstr(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
+s3re::msvc6::String* String_AssignChars(s3re::msvc6::String* self, void* edx, const char* s, std::uint32_t n);
+s3re::msvc6::String* String_AssignRepeat(s3re::msvc6::String* self, void* edx, std::uint32_t n, std::uint32_t c);
+s3re::msvc6::String* String_AssignSubstr(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
+s3re::msvc6::String* String_AssignText(s3re::msvc6::String* self, void* edx, const char* s);
+s3re::msvc6::String* String_AssignTextOrEmpty(s3re::msvc6::String* self, void* edx, const char* s);
+char* String_At(s3re::msvc6::String* self, void* edx, std::uint32_t pos);
+const char* String_CStr(const s3re::msvc6::String* self, void* edx);
+std::int32_t String_CompareChars(const s3re::msvc6::String* self, void* edx, std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count);
+std::int32_t String_CompareString(const s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* other);
+std::int32_t String_CompareText(const s3re::msvc6::String* self, void* edx, const char* s);
+void String_Copy(s3re::msvc6::String* self, void* edx, std::uint32_t n);
+s3re::msvc6::String* String_Default(s3re::msvc6::String* self, void* edx, const std::uint8_t* allocator);
+void String_Destroy(s3re::msvc6::String* self, void* edx);
+void String_Eos(s3re::msvc6::String* self, void* edx, std::uint32_t n);
+s3re::msvc6::String* String_Erase(s3re::msvc6::String* self, void* edx, std::uint32_t pos, std::uint32_t n);
+std::uint32_t String_Find(const s3re::msvc6::String* self, void* edx, const char* s, std::uint32_t pos, std::uint32_t n);
+void String_Freeze(s3re::msvc6::String* self, void* edx);
+s3re::msvc6::String* String_FromChars(s3re::msvc6::String* self, void* edx, const char* s, std::uint32_t n);
+s3re::msvc6::String* String_FromRepeat(s3re::msvc6::String* self, void* edx, std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator);
+s3re::msvc6::String* String_FromSubstr(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+s3re::msvc6::String* String_FromSubstrDefault(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
+s3re::msvc6::String* String_FromText(s3re::msvc6::String* self, void* edx, const char* s, const std::uint8_t* allocator);
+bool String_Grow(s3re::msvc6::String* self, void* edx, std::uint32_t n, std::uint32_t trim);
+const char* String_IndexConst(const s3re::msvc6::String* self, void* edx, std::uint32_t pos);
+std::uint32_t String_MaxSize(const s3re::msvc6::String* self, void* edx);
+void String_Split(s3re::msvc6::String* self, void* edx);
+void String_Tidy(s3re::msvc6::String* self, void* edx, std::uint32_t built);
+void String_TidyFree(s3re::msvc6::String* self, void* edx);
 
 }  // namespace s3re::msvc6
 

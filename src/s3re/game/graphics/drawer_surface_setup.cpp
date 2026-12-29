@@ -145,21 +145,21 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
-framework::SurfaceCopyFn __fastcall SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);  // framework/directx_surface_copy.cpp
-std::uint32_t __fastcall CLandscapeSurface_Create(framework::CLandscapeSurface* self, void*, std::int32_t width, std::int32_t height, framework::CSimpleSurface* target, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall GameConfig_Byte5D(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte5C(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte5A(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte5B(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
-void __fastcall CSoundData_Open(sound::CSoundData* self, void*, void* window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
-std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
-framework::SurfaceCopyFn __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, framework::SurfaceCopyFn fn);  // graphics/landscape_surface.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
+framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);  // framework/directx_surface_copy.cpp
+std::uint32_t CLandscapeSurface_Create(framework::CLandscapeSurface* self, void*, std::int32_t width, std::int32_t height, framework::CSimpleSurface* target, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t GameConfig_Byte5D(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t GameConfig_Byte5C(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t GameConfig_Byte5A(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t GameConfig_Byte5B(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
+std::uint32_t GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
+void CSoundData_Open(sound::CSoundData* self, void*, void* window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
+std::uint32_t GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+s3re::game::framework::CLandscapeSurface* CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
+framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, framework::SurfaceCopyFn fn);  // graphics/landscape_surface.cpp
 
 namespace {
 
@@ -220,7 +220,7 @@ constexpr std::uint32_t kMissionsPerSet = 24;
 
 GameConfig* Config() { return &g_config.get(); }
 // A one-byte GameConfig getter (only AL is its result).
-using ConfigByteFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx);
+using ConfigByteFn = std::uint32_t (*)(const GameConfig* self, void* edx);
 std::uint32_t ConfigByte(ConfigByteFn getter) { return getter(Config(), nullptr) & 0xff; }
 void* New(std::uint32_t size) { return msvc6::Crt_OperatorNew(size); }
 void OutOfMemory(const GameText& name, std::uint32_t line) {
@@ -636,7 +636,7 @@ void BuildSurfacesProtected(Setup& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
+std::uint32_t CDrawer_InitSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
 
 using InitSurfacesFn = decltype(&CDrawer_InitSurfaces);
 S3RE_HOOK(0x0042e430, CDrawer_InitSurfaces, InitSurfacesFn, Original_CDrawer_InitSurfaces,
@@ -646,7 +646,7 @@ S3RE_HOOK(0x0042e430, CDrawer_InitSurfaces, InitSurfacesFn, Original_CDrawer_Ini
 // change or at the start: primary / back surfaces, the graphics and sound
 // files when needed, the loading screen, the cursor, landscape and text
 // surfaces, and picks the fastest copy routines.
-std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
+std::uint32_t CDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
     return self->CDrawer::InitSurfaces(keepGraphics);
 }
 

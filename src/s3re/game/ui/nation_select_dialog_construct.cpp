@@ -204,7 +204,7 @@ S3RE_CONSTRUCT_PART(CNationSelectDialog, CNationSelectDialog_ConstructPart, gfx:
 // Purpose: Builds the race selection screen (and, by `mode`, two related
 // pages of the same dialog): its buttons, picture buttons and texts, and
 // picks the background and the children shown for the page.
-s3re::game::CNationSelectDialog* __fastcall CNationSelectDialog_Construct(CNationSelectDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CNationSelectDialog* CNationSelectDialog_Construct(CNationSelectDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                         menus::CDrawThread* unused, std::uint32_t mode,
                                                         std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {

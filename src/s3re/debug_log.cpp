@@ -114,7 +114,7 @@ void LogCallers([[maybe_unused]] const std::uintptr_t* stack) {
 
 }  // namespace
 
-using DebugLogFn = void(__cdecl*)(const char* format, ...);
+using DebugLogFn = void (*)(const char* format, ...);
 
 namespace {
 
@@ -165,7 +165,7 @@ void LogMessageGuarded(const std::uintptr_t* stack);
 // `stack` is ESP at entry: [0] return address, [1] format, [2...] arguments.
 // The original changes nothing, so the thread's last error (which the file
 // writes of the log could change) is kept as well.
-void __stdcall LogMessage(const std::uintptr_t* stack) {
+void LogMessage(const std::uintptr_t* stack) {
     const DWORD lastError = GetLastError();
     LogMessageGuarded(stack);
     SetLastError(lastError);
@@ -234,7 +234,7 @@ void LogMessageGuarded(const std::uintptr_t* stack) {
 // original's whole effect is returning, ours needs no call of it there.
 // (In 64 bits a variadic function keeps its first four arguments in the slots
 // its caller leaves above the return address, so the stack reads the same.)
-void __cdecl Hooked_DebugLog(const char* format, ...) {
+void Hooked_DebugLog(const char* format, ...) {
     va_list arguments;
     va_start(arguments, format);
     std::uintptr_t* const stack = reinterpret_cast<std::uintptr_t*>(arguments) - 2;
@@ -247,8 +247,8 @@ S3RE_HOOK_ALWAYS(0x00428720, DebugLog, DebugLogFn, Original_DebugLog, Hooked_Deb
 
 // Purpose: The empty destructors and cleanups the linker folded into
 // DebugLog's bare `ret` (debug_log.h): typed aliases of 0x428720.
-void __fastcall EmptyDestructor(const void* /*object*/, void* /*edx*/) {}
-void __cdecl EmptyCleanup(const void* /*first*/, const void* /*second*/) {}
+void EmptyDestructor(const void* /*object*/, void* /*edx*/) {}
+void EmptyCleanup(const void* /*first*/, const void* /*second*/) {}
 S3RE_FOLDED(0x00428720, Hooked_DebugLog, EmptyDestructor);
 S3RE_FOLDED(0x00428720, Hooked_DebugLog, EmptyCleanup);
 

@@ -41,10 +41,10 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
-void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
+void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
+void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
     std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
@@ -68,7 +68,7 @@ struct S3RE_NO_VTABLE NetThreadBasePart : NetThreadBase {
 }  // namespace
 
 // Purpose: Builds the common part of the in-game network threads.
-NetThreadBase* __fastcall CNetThreadBase_Construct(NetThreadBase* self, void*) {
+NetThreadBase* CNetThreadBase_Construct(NetThreadBase* self, void*) {
     return ::new (self) NetThreadBasePart;
 }
 
@@ -79,7 +79,7 @@ net::NetThreadBase::NetThreadBase() {
 }
 
 // Purpose: Tears down the common part of the in-game network threads.
-void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
+void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
     framework::ObjectOfHandle<NetThreadBase>(part)->NetThreadBase::~NetThreadBase();
 }
 
@@ -90,7 +90,7 @@ net::NetThreadBase::~NetThreadBase() noexcept(false) {
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.
-NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
+NetThreadBase* CNetThreadBase_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
     CNetThreadBase_Destroy(part, nullptr);
     NetThreadBase* self = framework::ObjectOfHandle<NetThreadBase>(part);
     if ((flags & 1) != 0) {
@@ -101,9 +101,9 @@ NetThreadBase* __fastcall CNetThreadBase_ScalarDeletingDestructor(s3re::game::fr
 
 // Purpose: Hands a network thread the session and the message queues it
 // connects (set when a game starts).
-void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::NetSession* session,
-                                              s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
-                                              std::uint32_t gameCounter) {
+void CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::NetSession* session,
+                                   s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
+                                   std::uint32_t gameCounter) {
     self->session = session;
     self->to_net_queue = toNetQueue;
     self->from_net_queue = fromNetQueue;
@@ -112,7 +112,7 @@ void __fastcall CNetThreadBase_SetConnections(NetThreadBase* self, void*, net::N
 
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
-void __fastcall CNetThreadBase_OnStart(NetThreadBase* self, void*) {
+void CNetThreadBase_OnStart(NetThreadBase* self, void*) {
     self->NetThreadBase::OnStart();
 }
 
@@ -123,8 +123,8 @@ void net::NetThreadBase::OnStart() {
     GameDebugLog(texts::kNetThreadInitDone);
 }
 
-using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);
-using OnStartFn = std::uint32_t(__fastcall*)(NetThreadBase* self, void* edx);
+using DestroyFn = std::uint32_t (*)(std::uintptr_t part, void* edx);
+using OnStartFn = std::uint32_t (*)(NetThreadBase* self, void* edx);
 using ConstructFn = decltype(&CNetThreadBase_Construct);
 S3RE_HOOK(0x0046a000, CNetThreadBase_Construct, ConstructFn, Original_CNetThreadBase_Construct,
           CNetThreadBase_Construct);

@@ -135,7 +135,7 @@ S3RE_CONSTRUCT_PART(CLogonStatusDialog, CLogonStatusDialog_ConstructPart, gfx::C
 // Purpose: Builds the dialog shown while the game logs on to the internet
 // lobby (a status text and Cancel) and starts the connection with the
 // player's name.
-s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(
+s3re::game::CLogonStatusDialog* CLogonStatusDialog_Construct(
     CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
     const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {

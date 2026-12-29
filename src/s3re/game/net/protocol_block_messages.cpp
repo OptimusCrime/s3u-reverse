@@ -62,29 +62,29 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void* __fastcall Lobby_MessageVector_CopyContents_60a350(
+void* Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-void __fastcall Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_player_index_copy.cpp
+void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                       std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                     const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_60a070(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a130(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void* edx,
-                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
+std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                            std::int32_t index);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                          const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
+::s3re::watcom::VectorBase* VectorConstructor_60a070(::s3re::watcom::VectorBase* self, void*,
+                                                     std::uint32_t capacity,
+                                                     std::uint32_t grow);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_60a130(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_protocol.cpp
+std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void* edx,
+                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -102,7 +102,7 @@ constexpr std::uint8_t kMessageIdMessage = 2;  // CLMMessageId (not collected)
 constexpr std::int32_t kLineRoomForHeader = 311;
 constexpr std::int32_t kLineWithinBlock = 323;
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
+using Fn0 = std::uint32_t (*)(void* self, void* edx);
 
 using lobby_protocol::MessageVector;
 
@@ -173,11 +173,11 @@ void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVe
 
 }  // namespace
 
-using GetMessagesFn = VectorBase*(__fastcall*)(framework::CLMMessageBlock* self, void* edx, VectorBase* result);
+using GetMessagesFn = VectorBase* (*)(framework::CLMMessageBlock* self, void* edx, VectorBase* result);
 
 // Purpose: Splits a received block of lobby protocol bytes into its
 // messages (all but the message-number ones), for the receiver to handle.
-VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
     framework::CMemoryBlock* const block = self->block.get();
     msvc6::ObjectBytes<MessageVector> list;
     msvc6::ObjectBytes<CLMGeneric> message;
@@ -247,13 +247,13 @@ std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
 
 }  // namespace
 
-using HoldBackFn = void(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index);
+using HoldBackFn = void (*)(lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index);
 
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
 // messages before it have arrived (probably: an out-of-order block).
-void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* block,
-                                                           std::uint32_t index) {
+void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* block,
+                                                std::uint32_t index) {
     auto* const fields = self;
     msvc6::ObjectBytes<framework::CLMMessageBlock> out;
     msvc6::ObjectBytes<MessageVector> list;

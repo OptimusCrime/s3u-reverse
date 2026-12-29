@@ -70,7 +70,7 @@ JobResult RunJob(SettlerContext& ctx) {
 // Purpose: Moves every settler on by one step of its current job: walking,
 // working in its building, carrying, building, fighting, sailing. This is
 // where almost everything the settlers do happens.
-std::uint32_t __fastcall CGameData_UpdateSettlers(CGameData* world, void*) {
+std::uint32_t CGameData_UpdateSettlers(CGameData* world, void*) {
     FrameSlots frame;
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         Settler& settler = SettlerAt(world, n);
@@ -101,7 +101,7 @@ std::uint32_t __fastcall CGameData_UpdateSettlers(CGameData* world, void*) {
     return world->settler_high_water;
 }
 
-using UpdateSettlersFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using UpdateSettlersFn = std::uint32_t (*)(CGameData* world, void* edx);
 S3RE_HOOK(0x004e9670, CGameData_UpdateSettlers, UpdateSettlersFn, Original_CGameData_UpdateSettlers,
           CGameData_UpdateSettlers);
 

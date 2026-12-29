@@ -63,28 +63,28 @@
 
 // The functions called here.
 namespace s3re::game {
-::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
-std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
-                                                    const lobby::ChatMessage* value);  // 0x458ad0
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
+std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
+                                         const lobby::ChatMessage* value);  // 0x458ad0
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct Group;
 struct GroupVector;
 }  // namespace s3re::game::lobby
 namespace s3re::game::ui {
-std::uint32_t __fastcall CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
+std::uint32_t CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
-std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
-std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
-std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
-s3re::watcom::VectorBase* __fastcall VectorConstructor_457ea0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457ea0
-s3re::watcom::KeyedStringVector* __fastcall KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, void*, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
+s3re::watcom::VectorBase* StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
+std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
+std::uint32_t StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
+std::uint32_t StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
+s3re::watcom::VectorBase* VectorConstructor_457ea0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457ea0
+s3re::watcom::KeyedStringVector* KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, void*, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -332,7 +332,7 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void* edx, Dword unused);
+std::uint32_t CLobbyManager_Update(CLobbyManager* self, void* edx, Dword unused);
 using UpdateFn = decltype(&CLobbyManager_Update);
 
 S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Update, CLobbyManager_Update);
@@ -341,7 +341,7 @@ S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Upd
 // list and new chat messages, refreshes the groups of the current screen,
 // fetches the message-of-the-day / savegame texts and collects the chat
 // messages for the chat group.
-std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
+std::uint32_t CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
     GroupVector groups;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&groups, up::kInitialCapacity, up::kGrowBy);
     ChatMessageVector messages;

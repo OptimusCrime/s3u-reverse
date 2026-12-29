@@ -10,24 +10,24 @@
 
 namespace s3re::game {
 
-void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_Destroy(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
-void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages);
-s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
-s3re::game::lobby::SocketAddress* __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
-void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_OnCloseConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused);
-void __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
-void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
-void __fastcall Lobby_CLobbyProtocol_OpenPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_ReceiveData(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size);
-s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
-void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
-void __fastcall Lobby_CLobbyProtocol_Update_608ea0(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_Update_608ec0(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void Lobby_CLobbyProtocol_AnswerPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void Lobby_CLobbyProtocol_Destroy(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
+void Lobby_CLobbyProtocol_FilterReceivedBlock(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages);
+s3re::game::lobby_protocol::PlayerProtocol* Lobby_CLobbyProtocol_GetPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+std::uint32_t Lobby_CLobbyProtocol_GetPlayerCount(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
+s3re::game::lobby::SocketAddress* Lobby_CLobbyProtocol_GetPlayerKeyAt(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
+void Lobby_CLobbyProtocol_HandleBlockMessages(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
+std::uint32_t Lobby_CLobbyProtocol_HasPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void Lobby_CLobbyProtocol_OnCloseConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused);
+void Lobby_CLobbyProtocol_OnMinMissingAcknowledge(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
+void Lobby_CLobbyProtocol_OnOpenConnection(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
+void Lobby_CLobbyProtocol_OpenPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void Lobby_CLobbyProtocol_ReceiveData(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size);
+s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
+std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
+void Lobby_CLobbyProtocol_UpdatePlayers(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
+void Lobby_CLobbyProtocol_Update_608ea0(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void Lobby_CLobbyProtocol_Update_608ec0(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 
 }  // namespace s3re::game
 

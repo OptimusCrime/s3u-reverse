@@ -51,7 +51,7 @@
 namespace s3re {
 void StartProgram();  // s3re/dllmain.cpp
 }
-extern "C" int __cdecl HostRun();  // s3re/host/game_start.cpp
+extern "C" int HostRun();  // s3re/host/game_start.cpp
 
 namespace {
 

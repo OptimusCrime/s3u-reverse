@@ -45,13 +45,13 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                                   const msvc6::String* location);  // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
-                                                    const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section,
+                                         const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
 
@@ -128,14 +128,14 @@ std::uint32_t DriveBit(char* root, std::uint32_t flags) {
 
 }  // namespace
 
-std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags);
+std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);
 
 using DetachModuleFn = decltype(&Win32_DetachModule);
 S3RE_HOOK(0x0061b190, Win32_DetachModule, DetachModuleFn, Original_Win32_DetachModule, Win32_DetachModule);
 
 // Purpose: copies a loaded module's pages into memory, so that the game
 // keeps running when its CD is taken out ("detach from medium").
-std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
+std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     if (!msvc6::IsPositiveAddress(module)) {
         return kInvalidArg;
     }

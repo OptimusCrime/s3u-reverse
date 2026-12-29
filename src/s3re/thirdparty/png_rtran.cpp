@@ -38,9 +38,9 @@ namespace s3re::msvc6 {
 
 namespace s3re::thirdparty {
 
-void __cdecl png_do_read_transformations(PngStruct* png);
-void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
-                          std::int32_t gammaShift);
+void png_do_read_transformations(PngStruct* png);
+void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
+                  std::int32_t gammaShift);
 
 using GammaRowFn = decltype(&png_do_gamma);
 S3RE_HOOK(0x005a8900, png_do_gamma, GammaRowFn, Original_png_do_gamma, png_do_gamma);
@@ -102,8 +102,8 @@ void Chop(PngRowInfo& info, std::uint8_t* row) {
 
 // Purpose: Gamma-corrects a row through the gamma tables (8-bit table for
 // up to 8 bits per sample, 16-bit tables indexed by the low byte shifted).
-void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
-                          std::uint16_t** gamma16Table, std::int32_t gammaShift) {
+void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
+                  std::uint16_t** gamma16Table, std::int32_t gammaShift) {
     const std::uint8_t depth = info->bit_depth;
     std::uint32_t width = info->width;
     if (!((depth <= 8 && gammaTable != nullptr) || (depth == 16 && gamma16Table != nullptr))) {
@@ -200,7 +200,7 @@ void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gam
 
 // Purpose: Applies the requested transformations (expansion, gamma,
 // background, packing, ...) to the row just read.
-void __cdecl png_do_read_transformations(PngStruct* png) {
+void png_do_read_transformations(PngStruct* png) {
     if (png->row_buf == nullptr) {
         char message[52];
         msvc6::Sprintf(message, game::texts::kPngNullRowBuffer, png->row_number,

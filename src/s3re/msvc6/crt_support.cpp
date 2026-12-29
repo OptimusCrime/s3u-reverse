@@ -49,8 +49,8 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::uintptr_t __cdecl HostOnexit(std::uintptr_t function);  // host/game_start.cpp (_onexit, the host's)
-std::int32_t __cdecl Crt_atexit(std::uintptr_t function);    // below
+std::uintptr_t HostOnexit(std::uintptr_t function);  // host/game_start.cpp (_onexit, the host's)
+std::int32_t Crt_atexit(std::uintptr_t function);    // below
 
 namespace {
 
@@ -62,17 +62,17 @@ S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmpty
 
 }  // namespace
 
-using RegistrationFn = std::int32_t(__cdecl*)();
-using NakedFn = void(__cdecl*)();
-using LongjmpFn = void(__cdecl*)(void* buffer, std::int32_t value);
+using RegistrationFn = std::int32_t (*)();
+using NakedFn = void (*)();
+using LongjmpFn = void (*)(void* buffer, std::int32_t value);
 
-std::int32_t __cdecl Crt_atexit(std::uintptr_t function);
-std::int32_t __cdecl AtexitReg_61e6ca();
-std::int32_t __cdecl AtexitReg_61e6d6();
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
+std::int32_t Crt_atexit(std::uintptr_t function);
+std::int32_t AtexitReg_61e6ca();
+std::int32_t AtexitReg_61e6d6();
+void Crt_CxxThrowException(void* object, const void* throwInfo);
 void Crt_EH_prolog();
 void Crt_chkstk();
-void __cdecl Crt_longjmp(void* buffer, std::int32_t value);
+void Crt_longjmp(void* buffer, std::int32_t value);
 
 using AtexitFn = decltype(&Crt_atexit);
 S3RE_HOOK(0x0061e812, Crt_atexit, AtexitFn, Original_Crt_atexit, Crt_atexit);
@@ -86,24 +86,24 @@ S3RE_HOOK_NAKED(0x00621fc0, Crt_longjmp, LongjmpFn, Original_Crt_longjmp, Crt_lo
 
 // Purpose: Registers a function to run when the program exits (C runtime
 // atexit; the destructors of the game's globals).
-std::int32_t __cdecl Crt_atexit(std::uintptr_t function) {
+std::int32_t Crt_atexit(std::uintptr_t function) {
     return CrtOnexit(function) != 0 ? 0 : -1;
 }
 
 // Purpose: The C runtime's registration of a function-local static's
 // (empty) destructor: DebugLog's `ret`.
-std::int32_t __cdecl AtexitReg_61e6ca() {
+std::int32_t AtexitReg_61e6ca() {
     return Atexit(kDebugLogReturn);
 }
 
 // Purpose: The same for a second function-local static: a bare `ret`.
-std::int32_t __cdecl AtexitReg_61e6d6() {
+std::int32_t AtexitReg_61e6d6() {
     return Atexit(kEmptyReturn);
 }
 
 // Purpose: Throws a C++ exception (`throw object;` compiles to this): raises
 // the Microsoft C++ exception with the object and its type information.
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
+void Crt_CxxThrowException(void* object, const void* throwInfo) {
     static_cast<const ThrowInfo*>(throwInfo)->raise(object);  // a C++ throw of the object's type
 }
 
@@ -126,7 +126,7 @@ void Crt_chkstk() {
 // the cookie 'VC20', +0x24 the unwind function (crt_setjmp.cpp).
 // (libpng uses the compiler's own setjmp and longjmp in 64 bits:
 // thirdparty/png_create_read.cpp, png_error.cpp.)
-void __cdecl Crt_longjmp(void* /*buffer*/, std::int32_t /*value*/) {
+void Crt_longjmp(void* /*buffer*/, std::int32_t /*value*/) {
     NotIn64Bit("Crt_longjmp");
 }
 

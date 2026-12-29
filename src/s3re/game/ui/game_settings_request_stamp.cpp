@@ -36,14 +36,14 @@ std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
 
 }  // namespace
 
-std::uint32_t __fastcall GameSettings_NextRequestStamp(GameSettings* self, void* edx);
+std::uint32_t GameSettings_NextRequestStamp(GameSettings* self, void* edx);
 using StampFn = decltype(&GameSettings_NextRequestStamp);
 S3RE_HOOK(0x00435e90, GameSettings_NextRequestStamp, StampFn, Original_GameSettings_NextRequestStamp,
           GameSettings_NextRequestStamp);
 
 // Purpose: A new stamp for a player's party (team) request in the game
 // setup: one more than the newest stamp any player holds.
-std::uint32_t __fastcall GameSettings_NextRequestStamp(GameSettings* self, void*) {
+std::uint32_t GameSettings_NextRequestStamp(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     std::int32_t newest = 0;
     for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {

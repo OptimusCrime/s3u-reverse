@@ -42,7 +42,7 @@ void AssignWhole(msvc6::String* target, const msvc6::String* source) {
 
 // Purpose: Takes a newly entered serial number and stores the settings
 // (with the serial, encoded) in the registry.
-void __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial) {
+void GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial) {
     AssignWhole(&self->serial, serial);
     self->serial_unencoded = 1;
     self->WriteSettings();
@@ -50,8 +50,8 @@ void __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::Strin
 
 // Purpose: Remembers the online lobby's login (probably the account name and
 // password and two flags) for the next time.
-void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
-                                         const msvc6::String* b, std::uint32_t c) {
+void GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
+                              const msvc6::String* b, std::uint32_t c) {
     self->byte98 = static_cast<std::uint8_t>(flag);
     AssignWhole(&self->string9c, a);
     AssignWhole(&self->stringAC, b);
@@ -62,15 +62,15 @@ void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t 
 }
 
 // Purpose: Gives the online lobby's stored login to the startup code.
-std::uint32_t __fastcall GameConfig_GetLobbyLogin(const GameConfig* self, void*, msvc6::String* a,
-                                                  msvc6::String* b, std::uint8_t* c) {
+std::uint32_t GameConfig_GetLobbyLogin(const GameConfig* self, void*, msvc6::String* a,
+                                       msvc6::String* b, std::uint8_t* c) {
     AssignWhole(a, &self->string9c);
     AssignWhole(b, &self->stringAC);
     *c = self->byteBC;
     return self->byte98;
 }
 
-using SetSerialFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const msvc6::String* serial);
+using SetSerialFn = std::uint32_t (*)(GameConfig* self, void* edx, const msvc6::String* serial);
 S3RE_HOOK(0x00411bc0, GameConfig_SetSerial, decltype(&GameConfig_SetSerial), Original_GameConfig_SetSerial, GameConfig_SetSerial);
 using SetLoginFn = decltype(&GameConfig_SetLobbyLogin);
 S3RE_HOOK(0x00412380, GameConfig_SetLobbyLogin, SetLoginFn, Original_GameConfig_SetLobbyLogin,

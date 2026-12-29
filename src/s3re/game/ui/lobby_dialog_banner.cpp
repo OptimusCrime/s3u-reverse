@@ -60,22 +60,22 @@
 
 namespace s3re::thirdparty {
 // Our replacements called here.
-s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);                            // thirdparty/paintlib.cpp
-void __fastcall CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
-void __fastcall CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
-s3re::thirdparty::CTextException* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
+s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);                            // thirdparty/paintlib.cpp
+void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);                                  // thirdparty/paintlib.cpp
+void CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);                              // thirdparty/paintlib.cpp
+s3re::thirdparty::CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
                                                                          const s3re::thirdparty::CTextException* other);  // thirdparty/paintlib2.cpp
-CPNGDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);                          // thirdparty/paintlib2.cpp
-void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
-void __fastcall CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
-                                            std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
-void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
-std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
-                                     std::uint32_t alpha);  // thirdparty/paintlib.cpp
+CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);                          // thirdparty/paintlib2.cpp
+void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);                        // thirdparty/paintlib2.cpp
+void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
+                                 std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
+void CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
+std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
+                          std::uint32_t alpha);  // thirdparty/paintlib.cpp
 }  // namespace s3re::thirdparty
 
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // game/framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -239,7 +239,7 @@ void LoadBanner(CLobbyDialog* self, Frame& f) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_LoadBanner(CLobbyDialog* self, void* edx);
+void CLobbyDialog_LoadBanner(CLobbyDialog* self, void* edx);
 using LoadBannerFn = decltype(&CLobbyDialog_LoadBanner);
 
 S3RE_HOOK(0x004489d0, CLobbyDialog_LoadBanner, LoadBannerFn, Original_CLobbyDialog_LoadBanner, CLobbyDialog_LoadBanner);
@@ -248,7 +248,7 @@ S3RE_HOOK(0x004489d0, CLobbyDialog_LoadBanner, LoadBannerFn, Original_CLobbyDial
 // downloaded picture) into the lobby dialog's banner surface; when the file
 // is missing or broken the remembered banner pair is reset (probably so the
 // next lobby visit downloads it again).
-void __fastcall CLobbyDialog_LoadBanner(CLobbyDialog* self, void*) {
+void CLobbyDialog_LoadBanner(CLobbyDialog* self, void*) {
     Frame f;
     LoadBanner(self, f);
 }

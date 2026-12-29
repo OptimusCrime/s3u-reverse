@@ -91,13 +91,13 @@ std::uint32_t WorkAreaEntry(std::uint32_t type) {
 
 }  // namespace
 
-using LineFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                          std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
-using WorkAreaFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t building);
+using LineFn = std::uint32_t (*)(CLogicThread* self, void* edx, std::uint32_t x0, std::uint32_t y0,
+                                 std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
+using WorkAreaFn = std::uint32_t (*)(CLogicThread* self, void* edx, std::uint32_t building);
 
 // Purpose: Display only: marks the tiles along a straight line on the map (for an overlay the drawing code
 // shows, e.g. probably a connection between two places).
-void __fastcall CLogicThread_DrawOverlayLine(CLogicThread* self, void*, std::uint32_t x0, std::uint32_t y0,
+void CLogicThread_DrawOverlayLine(CLogicThread* self, void*, std::uint32_t x0, std::uint32_t y0,
                                                       std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
     CGameData* world = WorldOf(self);
     MarkOverlayTile(world, OverlayTile(world, x0, y0), value);
@@ -126,7 +126,7 @@ void __fastcall CLogicThread_DrawOverlayLine(CLogicThread* self, void*, std::uin
 
 // Purpose: Display only: when a building is selected, marks four rings around it showing how far its
 // workers go (e.g. woodcutter, fisher, hunter); only tiles in the building's own area are marked.
-void __fastcall CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std::uint32_t building) {
+void CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std::uint32_t building) {
     CGameData* world = WorldOf(self);
     CGameData_NextSearchGeneration(world, nullptr);
     const layout::Building& record = world->buildings[building];
@@ -178,7 +178,7 @@ void __fastcall CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, void*, std:
 
 // Purpose: Display only: when a trading building (probably market or port) is selected, draws its route
 // as lines on the map: from the building through up to three waypoints to the destination.
-void __fastcall CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*, std::uint32_t building) {
+void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*, std::uint32_t building) {
     CGameData* world = WorldOf(self);
     const layout::Building& record = world->buildings[building];
     const std::uint8_t type = Value(record.art);

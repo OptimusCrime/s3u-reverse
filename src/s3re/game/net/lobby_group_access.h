@@ -15,64 +15,64 @@
 namespace s3re::game {
 // Getters whose code the linker shared with another class's (S3RE_FOLDED;
 // net/lobby_client_records.cpp).
-s3re::game::lobby::SocketAddress* __fastcall Lobby_CLMMessageBlock_GetAddress(
+s3re::game::lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(
     const s3re::game::framework::CLMMessageBlock* self, void* edx);
-const std::uint8_t* __fastcall Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self, void* edx);
-s3re::game::lobby::Group* __fastcall LobbyClient_CPrivateChat_GetGroup(s3re::game::lobby::PrivateChat* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_IsValid(const s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPlayer_IsValid(const s3re::game::lobby::Player* self, void* edx);
-std::uint8_t __fastcall LobbyClient_CGroup_IsJoined(const s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CStatusMessage_GetKind(const s3re::game::lobby::StatusMessage* self, void* edx);
-msvc6::String* __fastcall LobbyClient_CChatMessage_GetText(const s3re::game::lobby::ChatMessage* self, void* edx,
+const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self, void* edx);
+s3re::game::lobby::Group* LobbyClient_CPrivateChat_GetGroup(s3re::game::lobby::PrivateChat* self, void* edx);
+std::uint32_t LobbyClient_CGroup_IsValid(const s3re::game::lobby::Group* self, void* edx);
+std::uint32_t LobbyClient_CPlayer_IsValid(const s3re::game::lobby::Player* self, void* edx);
+std::uint8_t LobbyClient_CGroup_IsJoined(const s3re::game::lobby::Group* self, void* edx);
+std::uint32_t LobbyClient_CStatusMessage_GetKind(const s3re::game::lobby::StatusMessage* self, void* edx);
+msvc6::String* LobbyClient_CChatMessage_GetText(const s3re::game::lobby::ChatMessage* self, void* edx,
                                                           msvc6::String* result);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
-std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
+std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 // The same function as the comparison of the records that compare by their
 // id (S3RE_FOLDED; net/lobby_client_records.cpp). Only AL is defined.
-std::uint32_t __fastcall LobbyClient_CGroup_IsSame(const s3re::game::lobby::Group* self, void* edx,
-                                                   const s3re::game::lobby::Group* other);
-std::uint32_t __fastcall LobbyClient_CPlayer_IsSame(const s3re::game::lobby::Player* self, void* edx,
-                                                    const s3re::game::lobby::Player* other);
+std::uint32_t LobbyClient_CGroup_IsSame(const s3re::game::lobby::Group* self, void* edx,
+                                        const s3re::game::lobby::Group* other);
+std::uint32_t LobbyClient_CPlayer_IsSame(const s3re::game::lobby::Player* self, void* edx,
+                                         const s3re::game::lobby::Player* other);
 // The folded getters 0x618250, 0x49d8f0, 0x49f590 and 0x451100 under these
 // classes' types (framework/folded_getters.cpp, net/net_help_types.cpp,
 // ui/lobby_manager_members.cpp)
-std::uint32_t __fastcall LobbyGroup_GetId(const s3re::game::lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyPlayer_GetId(const s3re::game::lobby::Player* self, void* edx);
-std::uint32_t __fastcall StatusMessage_GetValue(const s3re::game::lobby::StatusMessage* self, void* edx);
-std::uint32_t __fastcall ChatMessage_GetMember4(const s3re::game::lobby::ChatMessage* self, void* edx);
-std::uint32_t __fastcall LobbyGroup_GetFlags(const s3re::game::lobby::Group* self, void* edx);
+std::uint32_t LobbyGroup_GetId(const s3re::game::lobby::Group* self, void* edx);
+std::uint32_t LobbyPlayer_GetId(const s3re::game::lobby::Player* self, void* edx);
+std::uint32_t StatusMessage_GetValue(const s3re::game::lobby::StatusMessage* self, void* edx);
+std::uint32_t ChatMessage_GetMember4(const s3re::game::lobby::ChatMessage* self, void* edx);
+std::uint32_t LobbyGroup_GetFlags(const s3re::game::lobby::Group* self, void* edx);
 // net/lobby_socket_address.cpp
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
+s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
-std::uint32_t __fastcall Folded_GetMember8(const s3re::game::lobby::Player* self, void* edx);
-std::uint32_t __fastcall StatusMessage_GetId(const s3re::game::lobby::StatusMessage* self, void* edx);
-std::uint32_t __fastcall ChatMessage_GetMember8(const s3re::game::lobby::ChatMessage* self, void* edx);
+std::uint32_t Folded_GetMember8(const s3re::game::lobby::Player* self, void* edx);
+std::uint32_t StatusMessage_GetId(const s3re::game::lobby::StatusMessage* self, void* edx);
+std::uint32_t ChatMessage_GetMember8(const s3re::game::lobby::ChatMessage* self, void* edx);
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyGroupVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-void* __fastcall LobbyGroupVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
-std::uint32_t __fastcall LobbyGroupVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index, const s3re::game::lobby::Group* value);
-std::uint32_t __fastcall LobbyGroupVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyGroupVector_Find(VectorBase* self, void* edx, const s3re::game::lobby::Group* value, s3re::game::lobby::Group* result);
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyPlayerVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-void* __fastcall LobbyPlayerVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
-std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall LobbyPrivateChatVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-void* __fastcall LobbyPrivateChatVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
-std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
-void* __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
-std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyGroupVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
+void* LobbyGroupVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyGroupVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t LobbyGroupVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index, const s3re::game::lobby::Group* value);
+std::uint32_t LobbyGroupVector_RemoveAt(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t LobbyGroupVector_Find(VectorBase* self, void* edx, const s3re::game::lobby::Group* value, s3re::game::lobby::Group* result);
+std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t LobbyPlayerVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
+void* LobbyPlayerVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyPrivateChatVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
+std::uint32_t LobbyPrivateChatVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
+void* LobbyPrivateChatVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyChatMessageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyChatMessageVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyChatMessageVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+void* LobbyChatMessageVector_Assign(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyChatMessageVector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
 }  // namespace s3re::watcom
 
 // A message block's address (its +0x14; a shared getter).

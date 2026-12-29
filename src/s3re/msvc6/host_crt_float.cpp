@@ -72,11 +72,11 @@
 
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_float.cpp).
-void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text);
-char* __cdecl Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals);
+void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
+char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals);
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_locale.cpp).
-std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
+std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);
 
 namespace {
 
@@ -1107,13 +1107,13 @@ std::uint32_t Ld12Convert(const std::uint8_t* ld12, void* result, const game::Cr
 
 // Purpose: Adds two 32-bit numbers for the C runtime's long double code and
 // reports the carry.
-std::int32_t __cdecl HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum) {
+std::int32_t HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum) {
     return AddLong(a, b, sum);
 }
 
 // Purpose: Formats a double for printf's %e / %E (precision digits after
 // the point).
-char* __cdecl HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
+char* HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
     StrFlt flt;
     char digits[24];
     FloatOut(ThroughX87(value), &flt, digits);
@@ -1123,7 +1123,7 @@ char* __cdecl HostCftoe(const double* value, char* buffer, std::int32_t precisio
 }
 
 // Purpose: Formats a double for printf's %f.
-char* __cdecl HostCftof(const double* value, char* buffer, std::int32_t precision) {
+char* HostCftof(const double* value, char* buffer, std::int32_t precision) {
     StrFlt flt;
     char digits[24];
     FloatOut(ThroughX87(value), &flt, digits);
@@ -1134,7 +1134,7 @@ char* __cdecl HostCftof(const double* value, char* buffer, std::int32_t precisio
 
 // Purpose: Formats a double for printf's %g / %G: %e or %f, whichever the
 // exponent asks for.
-char* __cdecl HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
+char* HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
     StrFlt flt;
     char digits[24];
     FloatOut(ThroughX87(value), &flt, digits);
@@ -1155,7 +1155,7 @@ char* __cdecl HostCftog(const double* value, char* buffer, std::int32_t precisio
 }
 
 // Purpose: Removes trailing zeros after the decimal point (printf's %g).
-void __cdecl HostCropZeros(char* buffer) {
+void HostCropZeros(char* buffer) {
     const char point = g_crtDecimalPoint;
     while (*buffer != '\0' && *buffer != point) {
         ++buffer;
@@ -1178,7 +1178,7 @@ void __cdecl HostCropZeros(char* buffer) {
 
 // Purpose: Puts a decimal point into a formatted number that has none
 // (printf's # flag).
-void __cdecl HostForceDecimalPoint(char* buffer) {
+void HostForceDecimalPoint(char* buffer) {
     const char first = *buffer;
     if (first != 'e' && first != 'E') {  // tolower(*buffer) != 'e'
         do {
@@ -1196,12 +1196,12 @@ void __cdecl HostForceDecimalPoint(char* buffer) {
 }
 
 // Purpose: Whether a double is not negative (printf's sign handling).
-std::int32_t __cdecl HostPositive(const double* value) {
+std::int32_t HostPositive(const double* value) {
     return *value >= 0.0 ? 1 : 0;
 }
 
 // Purpose: Reads a number from text into a double (scanf's %lf).
-std::int32_t __cdecl HostAtodbl(void* result, const char* text) {
+std::int32_t HostAtodbl(void* result, const char* text) {
     std::uint8_t ld12[12];
     const char* end;
     TextToLd12(ld12, &end, text, 0, 0, 0, 0);
@@ -1209,7 +1209,7 @@ std::int32_t __cdecl HostAtodbl(void* result, const char* text) {
 }
 
 // Purpose: Reads a number from text into a float (scanf's %f).
-std::int32_t __cdecl HostAtoflt(void* result, const char* text) {
+std::int32_t HostAtoflt(void* result, const char* text) {
     std::uint8_t ld12[12];
     const char* end;
     TextToLd12(ld12, &end, text, 0, 0, 0, 0);
@@ -1242,9 +1242,9 @@ bool InLeadByteRange(const CodePage& info, std::uint8_t c) {
 
 // Purpose: Compares two texts by the rules of a locale (the C runtime's
 // _mbsnbicoll), converting them to wide characters first.
-std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
-                                           std::int32_t lengthA, const char* b, std::int32_t lengthB,
-                                           std::uint32_t codePage) {
+std::int32_t HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
+                                   std::int32_t lengthA, const char* b, std::int32_t lengthB,
+                                   std::uint32_t codePage) {
     if (lengthA > 0) {
         lengthA = CountUpTo(a, lengthA);
     }
@@ -1325,7 +1325,7 @@ std::int32_t AdjustFdiv() {
 
 // Purpose: The C runtime's floating point start-up: the printf / scanf
 // conversion functions, the FDIV-bug flag and 53-bit x87 precision.
-void __cdecl HostFpInit() {
+void HostFpInit() {
     game::g_crtFloatConvert = &Crt_cfltcvt;
     game::g_crtCropZeros = &HostCropZeros;
     game::g_crtFloatAssign = &Crt_fassign;
@@ -1341,7 +1341,7 @@ void __cdecl HostFpInit() {
 // Purpose: pow with x87 arguments (base in ST(1), exponent in ST(0), result
 // in ST(0)): libpng's gamma tables, which PaintLib never asks for. Today's
 // C runtime computes it, so a last digit may differ from MSVC 6.0's.
-double __cdecl HostPowDoubles(double base, double exponent) {
+double HostPowDoubles(double base, double exponent) {
     return std::pow(base, exponent);
 }
 

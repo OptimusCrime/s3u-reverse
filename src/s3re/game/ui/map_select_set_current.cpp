@@ -51,10 +51,10 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // fileformats/map_file.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/map_select_fill_list.cpp
 // ui/map_select_open.cpp
 // ui/map_select_type_tabs.cpp
@@ -125,7 +125,7 @@ void Unwind(Frame& frame, int state) {
 
 }  // namespace
 
-void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
+void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map);
 using SetCurrentMapFn = decltype(&CMapSelectDialog_SetCurrentMap);
 
@@ -135,7 +135,7 @@ S3RE_HOOK(0x00481ae0, CMapSelectDialog_SetCurrentMap,decltype(&CMapSelectDialog_
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
-void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String* directory,
+void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map) {
     self->unk263c = 1;
     self->map_type = MapType(directory);

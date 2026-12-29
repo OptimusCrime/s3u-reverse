@@ -39,7 +39,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -60,7 +60,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyMan
 // Purpose: Starts the lobby screen for a player: remembers the player's name
 // and a config value, then enters the lobby state (or, offline, only marks
 // the state).
-s3re::game::CLobbyManager* __fastcall CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
+s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, void*, const msvc6::String* playerName,
                                              std::uint32_t value, std::uint32_t offline) {
     // 0x450e7d..0x450f39: the name, an inlined assign(*playerName, 0, npos).
     msvc6::String_AssignSubstr(&self->player_name, nullptr, playerName, 0,
@@ -97,8 +97,8 @@ s3re::game::CLobbyManager* __fastcall CLobbyManager_Start(CLobbyManager* self, v
     return self;
 }
 
-using StartFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, const msvc6::String* playerName,
-                                           std::uint32_t value, std::uint32_t offline);
+using StartFn = std::uint32_t (*)(CLobbyManager* self, void* edx, const msvc6::String* playerName,
+                                  std::uint32_t value, std::uint32_t offline);
 
 S3RE_HOOK(0x00450e60, CLobbyManager_Start, decltype(&CLobbyManager_Start), Original_CLobbyManager_Start, CLobbyManager_Start);
 

@@ -52,7 +52,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -65,8 +65,8 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
 
@@ -208,8 +208,8 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
 
 }  // namespace
 
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void* edx, std::uintptr_t unused,
-                                                          std::uint32_t index);
+std::uint32_t CConnectionDialog_OnGameSelected(CConnectionDialog* self, void* edx, std::uintptr_t unused,
+                                               std::uint32_t index);
 using GameSelectedFn = decltype(&CConnectionDialog_OnGameSelected);
 
 S3RE_HOOK(0x0047ecc0, CConnectionDialog_OnGameSelected, GameSelectedFn, Original_CConnectionDialog_OnGameSelected,
@@ -219,8 +219,8 @@ S3RE_HOOK(0x0047ecc0, CConnectionDialog_OnGameSelected, GameSelectedFn, Original
 // games: remembers it as the game to join (or none) in the shared menu
 // data and wakes the network thread; while the network side is busy only
 // a message is shown.
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void*, std::uintptr_t,
-                                                          std::uint32_t index) {
+std::uint32_t CConnectionDialog_OnGameSelected(CConnectionDialog* self, void*, std::uintptr_t,
+                                               std::uint32_t index) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;

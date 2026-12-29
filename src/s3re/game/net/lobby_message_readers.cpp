@@ -57,18 +57,18 @@
 
 // Our replacements called here.
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // game/framework/framework_helpers.cpp
-::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
-                                                             ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // game/framework/framework_helpers.cpp
+::s3re::msvc6::String* Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
+                                                  ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                   const ::s3re::game::lobby::ImageDescription* value);  // watcom/lobby_image_vectors.cpp
-std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx,
-                                                   const VectorBase* from);  // watcom/lobby_image_vectors.cpp
-void __fastcall StringVector_BaseCopy(VectorBase* self, void* edx, const VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
-                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+std::uint32_t LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                        const ::s3re::game::lobby::ImageDescription* value);  // watcom/lobby_image_vectors.cpp
+std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* edx,
+                                        const VectorBase* from);  // watcom/lobby_image_vectors.cpp
+void StringVector_BaseCopy(VectorBase* self, void* edx, const VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -121,9 +121,9 @@ void FixAllocators(Vector* result, const char* returnSlot) {
 
 }  // namespace
 
-using ReaderFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result);
-VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
-VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
+using ReaderFn = VectorBase* (*)(void* self, void* edx, VectorBase* result);
+VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
+VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
 S3RE_HOOK(0x005ec000, Lobby_CLMImageList_GetImageList, decltype(&Lobby_CLMImageList_GetImageList), Original_Lobby_CLMImageList_GetImageList,
           Lobby_CLMImageList_GetImageList);
 S3RE_HOOK(0x005ea0f0, Lobby_CLMTextList_GetTextList, decltype(&Lobby_CLMTextList_GetTextList), Original_Lobby_CLMTextList_GetTextList,
@@ -131,7 +131,7 @@ S3RE_HOOK(0x005ea0f0, Lobby_CLMTextList_GetTextList, decltype(&Lobby_CLMTextList
 
 // Purpose: Reads the lobby server's image list (per image two values and
 // a name, probably the images the lobby can show) out of its reply message.
-VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     ImageVector* const images = watcom::VectorOf<ImageVector>(result);
     const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     ImageVector list;
@@ -174,7 +174,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
 
 // Purpose: Reads a list of texts out of a lobby server message (after its
 // first text, which is skipped).
-VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
+VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
     TextVector* const texts = watcom::VectorOf<TextVector>(result);
     const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     TextVector list;

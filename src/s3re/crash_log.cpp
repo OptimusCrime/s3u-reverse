@@ -239,7 +239,7 @@ void LogAllThreadStacks(const char* why) {
 // the wrong argument count or calling convention): logged with the call
 // stack (the first frame after the CRT's _RTC_CheckEsp is the function that
 // made the bad call; look it up in s3re.map), instead of the CRT's box.
-static int __cdecl OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const wchar_t* module,
+static int OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const wchar_t* module,
                                   const wchar_t* format, ...) {
     (void)file;
     (void)line;

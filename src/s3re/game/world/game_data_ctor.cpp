@@ -55,7 +55,7 @@ namespace s3re::game {
 // Our replacements called here.
 // logic/commands/command_helpers.cpp
 // environment/map_effect_queries.cpp
-layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);
+layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self, void*);
 
 namespace {
 
@@ -197,7 +197,7 @@ CGameData::CGameData() {
 // Purpose: Builds an empty world: every table cleared and its records
 // marked free, the player records set to their starting values, the
 // offset, reciprocal and statistics tables computed.
-CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
+CGameData* CGameData_Construct(CGameData* self, void*) {
     return ::new (self) CGameData();
 }
 

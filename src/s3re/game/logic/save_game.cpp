@@ -52,8 +52,8 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::int32_t __cdecl HostCrt_Mkdir(const char* path);  // msvc6/host_crt_files.cpp
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);  // msvc6/host_crt_time.cpp
+std::int32_t HostCrt_Mkdir(const char* path);  // msvc6/host_crt_files.cpp
+std::int32_t HostCrt_Time(std::int32_t* timer);  // msvc6/host_crt_time.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -63,11 +63,11 @@ using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_WriteChunkData(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
-std::uint32_t __fastcall AI_SaveGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk);  // fileformats/map_file_io.cpp
+void CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
+void CMapFile_WriteChunkData(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
+std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
 
 namespace {
 
@@ -400,7 +400,7 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // Purpose: saves the running game: writes the world, the game setup and the
 // computer players into a savegame file under Save\ (used by the save menu,
 // probably also by the automatic saves).
-bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::String* name) {
+bool CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::String* name) {
     // The CMapFile lives on the original's stack (constructed with rethrow 0).
     msvc6::ObjectBytes<fileformats::CMapFile> fileBytes;  // built and destroyed explicitly, as the original
     auto* file = fileBytes.get();

@@ -47,8 +47,8 @@ constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
+using Member3 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c);
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
 void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
@@ -69,7 +69,7 @@ void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
 
 }  // namespace
 
-void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void* edx, const std::uint8_t* message,
+void CNetThread_OnNetAcknowledge(NetThread* self, void* edx, const std::uint8_t* message,
                                                      std::uint32_t player);
 using OnNetAcknowledgeFn = decltype(&CNetThread_OnNetAcknowledge);
 
@@ -79,7 +79,7 @@ S3RE_HOOK(0x0046d190, CNetThread_OnNetAcknowledge, decltype(&CNetThread_OnNetAck
 // Purpose: A player acknowledged one of our guaranteed packets: records its
 // ping and, once every player has acknowledged it, drops the packet from
 // the resend list.
-void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::uint8_t* message,
+void CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::uint8_t* message,
                                                      std::uint32_t player) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {

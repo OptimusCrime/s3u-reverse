@@ -64,11 +64,11 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
-void __fastcall String_Destroy(String* self, void*);
+String* String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+void String_Destroy(String* self, void*);
 // msvc6/string_search.cpp
-std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);
-std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);
+std::uint8_t String_EqualsText(const String* self, const char* text);
+std::uint32_t String_NotEqualText(const String* self, const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -76,15 +76,15 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/game_config.cpp
 // framework/game_config_cd.cpp
-msvc6::String* __fastcall GameConfig_FindCDDrive(msvc6::String* result, const msvc6::String* file);
+msvc6::String* GameConfig_FindCDDrive(msvc6::String* result, const msvc6::String* file);
 // framework/game_config_fields.cpp
 // framework/protect_cd.cpp
-std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
+std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // logic/draw_data.cpp
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);
 // ui/menu_thread_members.cpp
 
 namespace {
@@ -323,7 +323,7 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
 
 }  // namespace
 
-String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void* edx, String* result, std::uint32_t fileKind,
+String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, void* edx, String* result, std::uint32_t fileKind,
                                            std::uint32_t embeddedCheck);
 using PromptForCDFn = decltype(&MenuDrawThread_PromptForCD);
 
@@ -334,7 +334,7 @@ S3RE_HOOK(0x00497040, MenuDrawThread_PromptForCD, PromptForCDFn, Original_MenuDr
 // it, asks the player to insert it until it is found or the player cancels,
 // runs the embedded copy protection check for the Amazons CD, and returns
 // the CD's path (empty when cancelled).
-String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, String* result, std::uint32_t fileKind,
+String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, String* result, std::uint32_t fileKind,
                                            std::uint32_t embeddedCheck) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));

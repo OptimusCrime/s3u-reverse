@@ -212,21 +212,21 @@ S3RE_CONSTRUCT_PART(CGameAppDraw, GameAppDraw_ConstructPart, void* instance, con
                     std::uint32_t showCommand, std::uint32_t mostDerived);
 }
 
-CMessagedThread* __fastcall Win32_CMessagedThread_Construct(CMessagedThread* self, void* edx, std::uint32_t a,
-                                                            std::uint32_t b, std::uint32_t mostDerived);
-CApplication* __fastcall Win32_CApplication_Construct(CApplication* self, void* edx, void* instance,
-                                                      std::uint32_t mostDerived);
-CWindowedApp* __fastcall Win32_CWindowedApp_Construct(CWindowedApp* self, void* edx, void* instance,
-                                                      const char* commandLine, std::uint32_t showCommand,
-                                                      std::uint32_t mostDerived);
-CDirectXApplication* __fastcall DirectX_CApplication_Construct(CDirectXApplication* self, void* edx, void* instance,
-                                                               const char* commandLine, std::uint32_t showCommand,
-                                                               std::uint32_t mostDerived);
-CGameApp* __fastcall DirectX_CGameApp_Construct(CGameApp* self, void* edx, void* instance, const char* commandLine,
-                                                std::uint32_t showCommand, std::uint32_t mostDerived);
-CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(CGameAppDraw* self, void* edx, void* instance,
-                                                        const char* commandLine, std::uint32_t showCommand,
-                                                        std::uint32_t mostDerived);
+CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* edx, std::uint32_t a,
+                                                 std::uint32_t b, std::uint32_t mostDerived);
+CApplication* Win32_CApplication_Construct(CApplication* self, void* edx, void* instance,
+                                           std::uint32_t mostDerived);
+CWindowedApp* Win32_CWindowedApp_Construct(CWindowedApp* self, void* edx, void* instance,
+                                           const char* commandLine, std::uint32_t showCommand,
+                                           std::uint32_t mostDerived);
+CDirectXApplication* DirectX_CApplication_Construct(CDirectXApplication* self, void* edx, void* instance,
+                                                    const char* commandLine, std::uint32_t showCommand,
+                                                    std::uint32_t mostDerived);
+CGameApp* DirectX_CGameApp_Construct(CGameApp* self, void* edx, void* instance, const char* commandLine,
+                                     std::uint32_t showCommand, std::uint32_t mostDerived);
+CGameAppDraw* DirectX_CGameAppDraw_Construct(CGameAppDraw* self, void* edx, void* instance,
+                                             const char* commandLine, std::uint32_t showCommand,
+                                             std::uint32_t mostDerived);
 
 using MessagedThreadCtorFn = decltype(&Win32_CMessagedThread_Construct);
 S3RE_HOOK(0x0060f290, Win32_CMessagedThread_Construct, MessagedThreadCtorFn, Original_Win32_CMessagedThread_Construct,
@@ -244,44 +244,44 @@ S3RE_HOOK(0x005b58d0, DirectX_CGameAppDraw_Construct, decltype(&DirectX_CGameApp
           DirectX_CGameAppDraw_Construct);
 
 // Purpose: constructor of a thread with a message queue.
-CMessagedThread* __fastcall Win32_CMessagedThread_Construct(CMessagedThread* self, void* /*edx*/, std::uint32_t a,
-                                                            std::uint32_t b, std::uint32_t mostDerived) {
+CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* /*edx*/, std::uint32_t a,
+                                                 std::uint32_t b, std::uint32_t mostDerived) {
     return MessagedThread_ConstructPart(self, S3RE_PART_EDX(nullptr) a, b, mostDerived);
 }
 
 // Purpose: constructor of the (one) application object: remembers it in
 // the application pointer and makes the current thread its thread.
-CApplication* __fastcall Win32_CApplication_Construct(CApplication* self, void* /*edx*/, void* instance,
-                                                      std::uint32_t mostDerived) {
+CApplication* Win32_CApplication_Construct(CApplication* self, void* /*edx*/, void* instance,
+                                           std::uint32_t mostDerived) {
     return Application_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, mostDerived);
 }
 
 // Purpose: constructor of a windowed application.
-CWindowedApp* __fastcall Win32_CWindowedApp_Construct(CWindowedApp* self, void* /*edx*/, void* instance,
-                                                      const char* commandLine, std::uint32_t showCommand,
-                                                      std::uint32_t mostDerived) {
+CWindowedApp* Win32_CWindowedApp_Construct(CWindowedApp* self, void* /*edx*/, void* instance,
+                                           const char* commandLine, std::uint32_t showCommand,
+                                           std::uint32_t mostDerived) {
     return WindowedApp_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, commandLine, showCommand, mostDerived);
 }
 
 // Purpose: constructor of the DirectX application (inactive at first).
-CDirectXApplication* __fastcall DirectX_CApplication_Construct(CDirectXApplication* self, void* /*edx*/,
-                                                               void* instance, const char* commandLine,
-                                                               std::uint32_t showCommand, std::uint32_t mostDerived) {
+CDirectXApplication* DirectX_CApplication_Construct(CDirectXApplication* self, void* /*edx*/,
+                                                    void* instance, const char* commandLine,
+                                                    std::uint32_t showCommand, std::uint32_t mostDerived) {
     return DirectXApplication_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, commandLine, showCommand, mostDerived);
 }
 
 // Purpose: constructor of the game application (an empty thread list).
-CGameApp* __fastcall DirectX_CGameApp_Construct(CGameApp* self, void* /*edx*/, void* instance,
-                                                const char* commandLine, std::uint32_t showCommand,
-                                                std::uint32_t mostDerived) {
+CGameApp* DirectX_CGameApp_Construct(CGameApp* self, void* /*edx*/, void* instance,
+                                     const char* commandLine, std::uint32_t showCommand,
+                                     std::uint32_t mostDerived) {
     return GameApp_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, commandLine, showCommand, mostDerived);
 }
 
 // Purpose: constructor of the drawing game application (its main window
 // not made yet, counted as its own).
-CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(CGameAppDraw* self, void* /*edx*/, void* instance,
-                                                        const char* commandLine, std::uint32_t showCommand,
-                                                        std::uint32_t mostDerived) {
+CGameAppDraw* DirectX_CGameAppDraw_Construct(CGameAppDraw* self, void* /*edx*/, void* instance,
+                                             const char* commandLine, std::uint32_t showCommand,
+                                             std::uint32_t mostDerived) {
     if (mostDerived != 0) {
         return ::new (static_cast<void*>(self)) framework::CGameAppDrawAlone(instance, commandLine, showCommand);
     }

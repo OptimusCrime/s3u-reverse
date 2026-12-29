@@ -10,22 +10,22 @@
 
 namespace s3re::game {
 
-void __fastcall AI_Army_AssignIdleUnits(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Army_AssignMage(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage);
-std::uint32_t __fastcall AI_Army_AssignSoldier(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t soldier);
-void __fastcall AI_Army_AttackEnemyCatapults(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Army_CountSpareGroups(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_Army_DisbandWeakGroups(s3re::game::ai::AiGroupOrders* self, void* edx);
-std::int32_t __fastcall AI_Army_FindSpareGroup(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
-std::uint32_t __fastcall AI_Army_GroupFightingShareAbove(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group, std::int32_t percent);
-void __fastcall AI_Army_HuntEnemyMages(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_Army_HuntEnemyThieves(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_Army_MoveLastGroupInto(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
-void __fastcall AI_Army_PruneHunters(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_Army_RebuildAssignedSettlers(s3re::game::ai::AiGroupOrders* self, void* edx);
-void __fastcall AI_Army_ReturnGroupHome(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
-void __fastcall AI_Army_SendHunter(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey);
+void AI_Army_AssignIdleUnits(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+std::uint32_t AI_Army_AssignMage(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage);
+std::uint32_t AI_Army_AssignSoldier(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t soldier);
+void AI_Army_AttackEnemyCatapults(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+std::uint32_t AI_Army_CountSpareGroups(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+std::uint32_t AI_Army_CountSpareSoldiers(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_Army_DisbandWeakGroups(s3re::game::ai::AiGroupOrders* self, void* edx);
+std::int32_t AI_Army_FindSpareGroup(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);
+std::uint32_t AI_Army_GroupFightingShareAbove(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group, std::int32_t percent);
+void AI_Army_HuntEnemyMages(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_Army_HuntEnemyThieves(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_Army_MoveLastGroupInto(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
+void AI_Army_PruneHunters(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_Army_RebuildAssignedSettlers(s3re::game::ai::AiGroupOrders* self, void* edx);
+void AI_Army_ReturnGroupHome(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t group);
+void AI_Army_SendHunter(s3re::game::ai::AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t prey);
 
 }  // namespace s3re::game
 

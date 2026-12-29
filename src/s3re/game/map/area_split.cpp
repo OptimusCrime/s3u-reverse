@@ -396,14 +396,14 @@ void PrependAll(std::uint16_t& source, std::uint16_t& target, Record* table, con
 
 }  // namespace
 
-using TileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using SetOwnerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                              std::uint32_t owner);
-using BlockTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using TileFn = void (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using SetOwnerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
+                                     std::uint32_t owner);
+using BlockTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Sets up a new area for a player: empty lists, and the default economy settings (probably goods
 // distribution and priorities), which depend on the player's race.
-void __fastcall CGameData_InitArea(CGameData* world, void*, std::uint32_t area, std::uint32_t player) {
+void CGameData_InitArea(CGameData* world, void*, std::uint32_t area, std::uint32_t player) {
     CGameData_QueuePendingEvent(world, nullptr, kPendingAreaEvent, area, 0);
     CGameData_QueueEvent(world, nullptr, kAreaEvent, area, 0, 0);
     Area& r = world->areas[area];
@@ -452,7 +452,7 @@ void __fastcall CGameData_InitArea(CGameData* world, void*, std::uint32_t area, 
 
 // Purpose: Finds an unused area number, sets it up for the player (InitArea) and returns it; 0 if all
 // are in use.
-std::uint32_t __fastcall CGameData_AllocArea(CGameData* world, void*, std::uint32_t player) {
+std::uint32_t CGameData_AllocArea(CGameData* world, void*, std::uint32_t player) {
     std::uint32_t area = 1;
     while (world->areas[area].player != kFreeArea) {
         if (area == kLastArea) {
@@ -472,7 +472,7 @@ std::uint32_t __fastcall CGameData_AllocArea(CGameData* world, void*, std::uint3
 
 // Purpose: After part of an area became a new area, moves the goods piles and settlers lying in that part
 // to the new area's lists, and gives the new area the old one's economy settings.
-void __fastcall CGameData_MoveAreaContents(CGameData* world, void*, std::uint32_t oldArea, std::uint32_t newArea) {
+void CGameData_MoveAreaContents(CGameData* world, void*, std::uint32_t oldArea, std::uint32_t newArea) {
     CGameData_QueuePendingEvent(world, nullptr, kPendingAreaEvent, oldArea, 0);
     CGameData_QueuePendingEvent(world, nullptr, kPendingAreaEvent, newArea, 0);
     CGameData_QueueEvent(world, nullptr, kAreaEvent, oldArea, 0, 0);
@@ -507,7 +507,7 @@ void __fastcall CGameData_MoveAreaContents(CGameData* world, void*, std::uint32_
 
 // Purpose: When two areas grow together, moves all goods piles and settlers of one area into the other's
 // lists; the bigger area's economy settings are kept.
-void __fastcall CGameData_MergeAreaContents(CGameData* world, void*, std::uint32_t into, std::uint32_t from) {
+void CGameData_MergeAreaContents(CGameData* world, void*, std::uint32_t into, std::uint32_t from) {
     CGameData_QueuePendingEvent(world, nullptr, kPendingAreaEvent, into, 0);
     CGameData_QueuePendingEvent(world, nullptr, kPendingAreaEvent, from, 0);
     CGameData_QueueEvent(world, nullptr, kAreaEvent, into, 0, 0);
@@ -549,7 +549,7 @@ void __fastcall CGameData_MergeAreaContents(CGameData* world, void*, std::uint32
 // Purpose: When a tile becomes part of the land again (probably when it is no longer blocked), puts it into
 // the area of its neighbours of the same owner, merging their areas if they were different, or into a new
 // area if it has no such neighbour.
-void __fastcall CGameData_JoinAreasAtTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_JoinAreasAtTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint32_t owner = tile.owner;
     std::uint32_t count = 0;
@@ -588,7 +588,7 @@ void __fastcall CGameData_JoinAreasAtTile(CGameData* world, void*, std::uint32_t
 // Purpose: When a tile leaves its area (e.g. it gets blocked), checks whether the rest of the area is still
 // connected around it; parts that got cut off become new areas with their own piles and settlers, and an
 // area with no tiles left next to it is freed.
-void __fastcall CGameData_SplitAreaAtTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_SplitAreaAtTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t area = TileAreaWord(world, x, y);
     CGameData_RemoveTileFromArea(world, nullptr, x, y);
     std::uint32_t count = 0;
@@ -686,7 +686,7 @@ void __fastcall CGameData_SplitAreaAtTile(CGameData* world, void*, std::uint32_t
 
 // Purpose: Makes a tile impassable (e.g. when something is built or placed on it) and updates the
 // regions and areas that the tile connected.
-void __fastcall CGameData_BlockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_BlockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & kTileBlocked) != 0) {
@@ -705,7 +705,7 @@ void __fastcall CGameData_BlockTile(CGameData* world, void*, std::uint32_t x, st
 
 // Purpose: Makes a blocked tile passable again (the opposite of BlockTile) and joins it to the regions and
 // areas around it.
-void __fastcall CGameData_UnblockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_UnblockTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & kTileBlocked) == 0) {
@@ -723,7 +723,7 @@ void __fastcall CGameData_UnblockTile(CGameData* world, void*, std::uint32_t x, 
 
 // Purpose: Gives a tile that has no owner yet to a player (e.g. when territory grows), and puts it and the
 // goods pile lying on it into that player's area.
-void __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+void CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
                                                       std::uint32_t owner) {
     Tile& tile = TileAt(world, x, y);
     if (tile.owner != kNoOwner) {
@@ -739,7 +739,7 @@ void __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint3
 }
 
 // Purpose: Resets one of an area's per-goods settings arrays (+0x1d2, 36 bytes) to 0.
-void __fastcall CGameData_ClearAreaGoodsSettings1D2(CGameData* world, void*, std::uint32_t area) {
+void CGameData_ClearAreaGoodsSettings1D2(CGameData* world, void*, std::uint32_t area) {
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
         world->areas[area].settings3[i] = 0;
     }
@@ -795,7 +795,7 @@ void ShipTile(const Building& record, std::uint32_t& direction, std::uint32_t& x
 // Purpose: Takes the extra tiles a building needs beyond its site: blocks the seven tiles next to the war
 // machine workshops and the large gong (where the machine they make stands), or, for a shipyard, launches
 // the ship it has built onto its ship tile (a new ship settler). Marks the building as done.
-void __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
+void CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
     Building& record = world->buildings[building];
     if (record.workshop.extra_tiles == kExtraDone) {
         return;
@@ -859,7 +859,7 @@ void __fastcall CGameData_TakeBuildingExtraTiles(CGameData* world, void*, std::u
 
 // Purpose: The opposite of TakeBuildingExtraTiles, probably when such a building is removed: frees the
 // seven extra tiles again, or for a shipyard removes the ship standing on its ship tile.
-void __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
+void CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std::uint32_t building) {
     const Building& record = world->buildings[building];
     const BuildingType type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
@@ -886,7 +886,7 @@ void __fastcall CGameData_ReleaseBuildingExtraTiles(CGameData* world, void*, std
 // Purpose: For every castle (type 18, 0x12), unblocks one or two tiles at a fixed place next to it that
 // depends on the owner's race (Romans: (x-2, y+3); Egyptians: (x, y+7) and (x, y+6)). Probably repairs
 // tiles after a savegame is loaded.
-void __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*) {
+void CGameData_UnblockCastleTiles(CGameData* world, void*) {
     std::uint32_t count = world->building_high_water;
     for (std::uint32_t building = 1; building <= count; ++building) {
         const Building& record = world->buildings[building];
@@ -914,9 +914,9 @@ void __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*) {
     }
 }
 
-using AreaFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t area);
-using BuildingFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
-using WorldFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using AreaFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t area);
+using BuildingFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t building);
+using WorldFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 S3RE_HOOK(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2, decltype(&CGameData_ClearAreaGoodsSettings1D2), Original_CGameData_ClearAreaGoodsSettings1D2,
           CGameData_ClearAreaGoodsSettings1D2);

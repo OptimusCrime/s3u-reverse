@@ -49,22 +49,22 @@
 
 namespace s3re::thirdparty {
 
-using ChunkHandlerFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t length);
-using SetTextFn = void(__cdecl*)(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
+using ChunkHandlerFn = void (*)(PngStruct* png, PngInfo* info, std::uint32_t length);
+using SetTextFn = void (*)(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
 
-void __cdecl png_handle_IHDR(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_IEND(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_sBIT(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_tRNS(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_bKGD(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_pHYs(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_oFFs(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_tIME(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_IHDR(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_IEND(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_sBIT(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_tRNS(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_bKGD(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_pHYs(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_oFFs(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_tIME(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length);
 
 S3RE_HOOK(0x005aab20, png_handle_IHDR, decltype(&png_handle_IHDR), Original_png_handle_IHDR, png_handle_IHDR);
 S3RE_HOOK(0x005ab300, png_handle_IEND, decltype(&png_handle_IEND), Original_png_handle_IEND, png_handle_IEND);
@@ -82,7 +82,7 @@ S3RE_HOOK(0x005ab470, png_handle_gAMA, decltype(&png_handle_gAMA), Original_png_
 
 namespace {
 
-using SetPhysFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
+using SetPhysFn = void (*)(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
 
 constexpr std::uint32_t kSrgbGamma = 45000;  // 1.0.2 accepts exactly 45000 (0.45) with sRGB, not 45455
 constexpr std::uint32_t kPngFlagFreePalette = 0x1000;
@@ -156,7 +156,7 @@ void HandleTwoValues(PngStruct* png, PngInfo* info, std::uint32_t length, std::u
 }  // namespace
 
 // Purpose: Reads the image header (size, bit depth, colour type, interlacing).
-void __cdecl png_handle_IHDR(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_IHDR(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if (png->mode != 0) {  // PNG_BEFORE_IHDR
         Error(png, t::kPngOutOfPlaceIhdr);
@@ -223,7 +223,7 @@ void __cdecl png_handle_IHDR(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: The end of the PNG file.
-void __cdecl png_handle_IEND(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_IEND(PngStruct* png, PngInfo* info, std::uint32_t length) {
     if ((png->mode & kPngHaveIhdr) == 0 || (png->mode & kPngHaveIdat) == 0) {
         Error(png, game::texts::kPngNoImageInFile);
         if (info == nullptr) {  // (quiets a compiler warning in libpng)
@@ -238,7 +238,7 @@ void __cdecl png_handle_IEND(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: The significant bits per channel.
-void __cdecl png_handle_sBIT(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_sBIT(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     std::uint8_t buf[4] = {0, 0, 0, 0};
     if ((png->mode & kPngHaveIhdr) == 0) {
@@ -275,7 +275,7 @@ void __cdecl png_handle_sBIT(PngStruct* png, PngInfo* info, std::uint32_t length
 
 // Purpose: Transparency: alpha values of palette entries, or the one
 // transparent grey / RGB colour.
-void __cdecl png_handle_tRNS(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_tRNS(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngTrnsMissingIhdr);
@@ -334,7 +334,7 @@ void __cdecl png_handle_tRNS(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: The suggested background colour.
-void __cdecl png_handle_bKGD(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_bKGD(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngBkgdMissingIhdr);
@@ -383,7 +383,7 @@ void __cdecl png_handle_bKGD(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: The palette histogram (how often each entry is used).
-void __cdecl png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngHistMissingIhdr);
@@ -417,21 +417,21 @@ void __cdecl png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: The physical pixel size (pixels per unit).
-void __cdecl png_handle_pHYs(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_pHYs(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     HandleTwoValues(png, info, length, kPngInfoPhys, t::kPngPhysMissingIhdr, t::kPngPhysAfterIdat, t::kPngPhysDuplicate,
                     t::kPngPhysLength, &png_set_pHYs);
 }
 
 // Purpose: The image's offset on a page.
-void __cdecl png_handle_oFFs(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_oFFs(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     HandleTwoValues(png, info, length, kPngInfoOffs, t::kPngOffsMissingIhdr, t::kPngOffsAfterIdat, t::kPngOffsDuplicate,
                     t::kPngOffsLength, &png_set_oFFs);
 }
 
 // Purpose: The last modification time.
-void __cdecl png_handle_tIME(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_tIME(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngTimeOutOfPlace);
@@ -462,7 +462,7 @@ void __cdecl png_handle_tIME(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: The palette.
-void __cdecl png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngPlteMissingIhdr);
@@ -502,7 +502,7 @@ void __cdecl png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: The image's gamma.
-void __cdecl png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngGamaMissingIhdr);
@@ -540,7 +540,7 @@ void __cdecl png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length
 }
 
 // Purpose: A text chunk (keyword and text).
-void __cdecl png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length) {
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, game::texts::kPngTextMissingIhdr);
     }
@@ -581,7 +581,7 @@ bool NotALetter(std::uint8_t c) {  // libpng's isnonalpha: also the six bytes be
 }  // namespace
 
 // Purpose: A chunk the decoder doesn't know: skipped if ancillary.
-void __cdecl png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t length) {
     const std::uint8_t* name = png->chunk_name;
     if (NotALetter(name[0]) || NotALetter(name[1]) || NotALetter(name[2]) || NotALetter(name[3])) {
         png_chunk_error(png, game::texts::kPngInvalidChunkType);
@@ -599,7 +599,7 @@ void __cdecl png_handle_unknown(PngStruct* png, PngInfo* info, std::uint32_t len
 }
 
 // png_set.cpp
-void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
+void png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
 extern SetTextFn Original_png_set_text;
 
 }  // namespace s3re::thirdparty

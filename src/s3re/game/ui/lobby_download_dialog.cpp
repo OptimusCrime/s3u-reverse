@@ -73,20 +73,20 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // watcom/string_vector.cpp
-std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*,
-                                                         std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // watcom/string_vector.cpp
+std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self, void*,
+                                              std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -267,11 +267,11 @@ S3RE_CONSTRUCT_PART(CDownloadDialog, CDownloadDialog_ConstructPart, gfx::CGraphi
 
 // Purpose: Builds the dialog shown while a game update is downloaded from
 // the lobby's FTP servers, and starts the thread that downloads it.
-s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(CDownloadDialog* dialog, void*,
-                                                                  gfx::CGraphicsData* graphics,
-                                                                  menus::CDrawThread* drawThread,
-                                                                  MenuSharedData* sharedData,
-                                                                  std::uint32_t mostDerived) {
+s3re::game::CDownloadDialog* CDownloadDialog_Construct(CDownloadDialog* dialog, void*,
+                                                       gfx::CGraphicsData* graphics,
+                                                       menus::CDrawThread* drawThread,
+                                                       MenuSharedData* sharedData,
+                                                       std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CDownloadDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, mostDerived);
     });

@@ -33,36 +33,36 @@ namespace s3re::watcom {
 
 // Purpose: Destructors of the vectors of screen elements, map chunk
 // descriptions and numbers: free the element block.
-std::uint32_t __fastcall VectorDestructor_427e40(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_427e40(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<game::ui::CScreenElement*>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_4990c0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4990c0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<game::fileformats::SaveHeaderChunk>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_4992f0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4992f0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<Long>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_49b7f0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_49b7f0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<game::fileformats::SaveHeaderChunk>>(self);
 }
 
 // Purpose: Destructors of the list views' vectors of columns and lines.
-std::uint32_t __fastcall ElementVectorDestructor_427fe0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_427fe0(VectorBase* self, void*) {
     return DestroyVectorOf<game::ColumnVector>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_4290f0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_4290f0(VectorBase* self, void*) {
     return DestroyVectorOf<game::ColumnVector>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_428070(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_428070(VectorBase* self, void*) {
     return DestroyVectorOf<game::LineVector>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_429480(VectorBase* self, void*) {
     return DestroyVectorOf<game::LineVector>(self);
 }
 
 // Purpose: Constructor of a vector of numbers with room for `capacity`
 // elements and a growth step (of the abstract base, whose vtable it leaves).
-VectorBase* __fastcall VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<Long>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_long);
     return self;
@@ -70,13 +70,13 @@ VectorBase* __fastcall VectorConstructor_499580(VectorBase* self, void*, std::ui
 
 // Purpose: Constructors of the bare part of the list views' and screen
 // groups' vectors; the derived constructors inlined around them set the rest.
-VectorBase* __fastcall BareVectorConstructor_428e70(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_428e70(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<game::ui::CScreenElement*>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_429080(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_429080(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<game::ListColumn>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_429410(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_429410(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<game::ListLine>(self, capacity);
 }
 

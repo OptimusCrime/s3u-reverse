@@ -10,36 +10,36 @@
 
 namespace s3re::game {
 
-void* __fastcall CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
-s3re::game::ui::CScreenElement* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const s3re::PixelRect* rect);
-std::uint32_t __fastcall CScreenElement_ContainsPoint(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t x, std::uint32_t y);
-s3re::game::ui::CScreenElement* __fastcall CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
-void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
-void __fastcall CScreenElement_DrawClipped(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
-std::uint32_t __fastcall CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect, const s3re::PixelRect* unused);
-std::uint32_t __fastcall CScreenElement_FillBackground(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
-s3re::game::ddraw::DeviceContext __fastcall CScreenElement_GetClippedDC(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-std::int32_t __fastcall CScreenElement_GetLineHeight(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t arg2);
-s3re::game::ui::CScreenGroup* __fastcall CScreenElement_GetScreen(s3re::game::ui::CScreenElement* self, void* edx);
-s3re::PixelRect* __fastcall CScreenElement_IntersectRects(void* self, void* edx, s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b);
-std::uint32_t __fastcall CScreenElement_Invalidate(s3re::game::ui::CScreenElement* self, void* edx);
-std::uint32_t __fastcall CScreenElement_IsOffScreen(s3re::game::ui::CScreenElement* self, void* edx);
-std::uint32_t __fastcall CScreenElement_KillFocus(s3re::game::ui::CScreenElement* self, void* edx);
-std::uint32_t __fastcall CScreenElement_MoveBy(s3re::game::ui::CScreenElement* self, void* edx, std::int32_t dx, std::int32_t dy);
-std::uint32_t __fastcall CScreenElement_NeedsRedraw(s3re::game::ui::CScreenElement* self, void* edx);
-std::uintptr_t __fastcall CScreenElement_OnMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CScreenElement_OnParentChanged(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t attached);
-std::uint32_t __fastcall CScreenElement_PostCommand(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall CScreenElement_QueueMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
-s3re::PixelRect* __fastcall CScreenElement_Rect(s3re::game::ui::CScreenElement* self, void* edx);
-std::int32_t __fastcall CScreenElement_ReleaseDC(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
-std::uint32_t __fastcall CScreenElement_RouteMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
-void __fastcall CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t unused);
-std::uint32_t __fastcall CScreenElement_SetFocus(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::CScreenElement* unused);
-std::uint32_t __fastcall CScreenElement_SetParent(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::CScreenGroup* parent);
-std::uint32_t __fastcall CScreenElement_SetRect(s3re::game::ui::CScreenElement* self, void* edx, const s3re::PixelRect* rect);
-std::uint32_t __fastcall CScreenElement_TrackMouse(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CScreenElement_WantsMessage(s3re::game::ui::CScreenElement* self, void* edx, const s3re::game::ui::Message* message);
+void* CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
+s3re::game::ui::CScreenElement* CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const s3re::PixelRect* rect);
+std::uint32_t CScreenElement_ContainsPoint(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t x, std::uint32_t y);
+s3re::game::ui::CScreenElement* CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
+void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
+void CScreenElement_DrawClipped(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
+std::uint32_t CScreenElement_DrawRect(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect, const s3re::PixelRect* unused);
+std::uint32_t CScreenElement_FillBackground(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
+s3re::game::ddraw::DeviceContext CScreenElement_GetClippedDC(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+std::int32_t CScreenElement_GetLineHeight(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t arg2);
+s3re::game::ui::CScreenGroup* CScreenElement_GetScreen(s3re::game::ui::CScreenElement* self, void* edx);
+s3re::PixelRect* CScreenElement_IntersectRects(void* self, void* edx, s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b);
+std::uint32_t CScreenElement_Invalidate(s3re::game::ui::CScreenElement* self, void* edx);
+std::uint32_t CScreenElement_IsOffScreen(s3re::game::ui::CScreenElement* self, void* edx);
+std::uint32_t CScreenElement_KillFocus(s3re::game::ui::CScreenElement* self, void* edx);
+std::uint32_t CScreenElement_MoveBy(s3re::game::ui::CScreenElement* self, void* edx, std::int32_t dx, std::int32_t dy);
+std::uint32_t CScreenElement_NeedsRedraw(s3re::game::ui::CScreenElement* self, void* edx);
+std::uintptr_t CScreenElement_OnMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CScreenElement_OnParentChanged(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t attached);
+std::uint32_t CScreenElement_PostCommand(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b);
+std::uint32_t CScreenElement_QueueMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
+s3re::PixelRect* CScreenElement_Rect(s3re::game::ui::CScreenElement* self, void* edx);
+std::int32_t CScreenElement_ReleaseDC(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
+std::uint32_t CScreenElement_RouteMessage(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
+void CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t unused);
+std::uint32_t CScreenElement_SetFocus(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::CScreenElement* unused);
+std::uint32_t CScreenElement_SetParent(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::CScreenGroup* parent);
+std::uint32_t CScreenElement_SetRect(s3re::game::ui::CScreenElement* self, void* edx, const s3re::PixelRect* rect);
+std::uint32_t CScreenElement_TrackMouse(s3re::game::ui::CScreenElement* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CScreenElement_WantsMessage(s3re::game::ui::CScreenElement* self, void* edx, const s3re::game::ui::Message* message);
 
 }  // namespace s3re::game
 

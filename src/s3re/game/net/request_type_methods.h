@@ -10,11 +10,11 @@
 
 namespace s3re::game {
 
-s3re::game::net::CRequestType* __fastcall CRequestType_Construct(s3re::game::net::CRequestType* self, void* edx, std::uint8_t* packet, std::uint32_t value);
-s3re::game::net::CRequestType* __fastcall CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void* edx, std::uint32_t a, std::uint32_t b);
-void __fastcall CRequestType_Destroy(s3re::game::net::CRequestType* self, void* edx);
-std::uint32_t __fastcall CRequestType_Equal(s3re::game::net::CRequestType* self, void* edx, s3re::game::net::CRequestType* other);
-s3re::game::net::CRequestType* __fastcall CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void* edx, std::uint32_t flags);
+s3re::game::net::CRequestType* CRequestType_Construct(s3re::game::net::CRequestType* self, void* edx, std::uint8_t* packet, std::uint32_t value);
+s3re::game::net::CRequestType* CRequestType_ConstructKey(s3re::game::net::CRequestType* self, void* edx, std::uint32_t a, std::uint32_t b);
+void CRequestType_Destroy(s3re::game::net::CRequestType* self, void* edx);
+std::uint32_t CRequestType_Equal(s3re::game::net::CRequestType* self, void* edx, s3re::game::net::CRequestType* other);
+s3re::game::net::CRequestType* CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
 

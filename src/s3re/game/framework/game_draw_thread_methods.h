@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(s3re::game::framework::CGameDrawThread* self, void* edx);
+s3re::game::framework::CGameDrawThread* DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
+std::uint32_t DirectX_CGameDrawThread_RequestFullRedraw(s3re::game::framework::CGameDrawThread* self, void* edx);
 
 }  // namespace s3re::game
 

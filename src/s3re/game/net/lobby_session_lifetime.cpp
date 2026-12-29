@@ -48,46 +48,46 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __fastcall OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // msvc6/deleting_destructors.cpp
+void OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
+std::uint32_t Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
     std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp
-void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
+void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                     std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                          std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 // The members' destructors, for the unwinding (watcom/vectors_*.cpp,
 // string_vector.cpp, slist_destructors.cpp).
-std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(VectorBase* self, void*);
-std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
-std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_44c580(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*);
-std::uint32_t __fastcall VectorDestructor_457a10(VectorBase* self, void*);
-std::uint32_t __fastcall SListDestructor_5ddaf0(IsvSList* self, void*);
+std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t VectorDestructor_44caa0(VectorBase* self, void*);
+std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self, void*);
+std::uint32_t ElementVectorDestructor_44c580(VectorBase* self, void*);
+std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self, void*);
+std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self, void*);
+std::uint32_t VectorDestructor_457a10(VectorBase* self, void*);
+std::uint32_t SListDestructor_5ddaf0(IsvSList* self, void*);
 }  // namespace s3re::watcom
 namespace s3re::msvc6::old_ios {
-void __fastcall Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*);    // msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);  // msvc6/host_crt_iostream.cpp
+void Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*);    // msvc6/host_crt_iostream.cpp
+void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
 using lobby::LobbySession;
 
-using Session0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::LobbySession* self, void* edx);
-using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using Session0Fn = std::uint32_t (*)(s3re::game::lobby::LobbySession* self, void* edx);
+using Session1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
+using Session2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
-void __fastcall LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
+void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
+void LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
 
 namespace {
 
@@ -252,7 +252,7 @@ S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread,decltype(&Lobby
 
 // Purpose: stops the session's helper thread (a quit message, up to five
 // seconds' wait) and deletes it.
-void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
+void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
     LobbySession* const session = self;
     if (session->helperThread != nullptr) {
         framework::CException* error = nullptr;
@@ -275,7 +275,7 @@ S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, decltype(&LobbyClient_C
 
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
-void __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
+void LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
     session->LobbySession::~LobbySession();
 }
 

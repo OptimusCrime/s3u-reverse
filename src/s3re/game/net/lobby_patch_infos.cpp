@@ -74,25 +74,25 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(
+s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, void*, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
-::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
+::s3re::msvc6::String* Lobby_CSocketAddress_GetText(
     lobby::SocketAddress* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
+std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);  // game/framework/win32_locks.cpp
+std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);  // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall SocketAddressVector_CheckIndex(::s3re::watcom::VectorBase* self, void*,
-                                                        std::uint32_t index);  // watcom/lobby_vector_members.cpp
-std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
-                                             std::uint32_t n);  // watcom/string_vector.cpp
-void __fastcall StringVector_BaseCopy(VectorBase* self, void*, const VectorBase* from);   // watcom/string_vector.cpp
-void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
+std::uint32_t SocketAddressVector_CheckIndex(::s3re::watcom::VectorBase* self, void*,
+                                             std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
+                                  std::uint32_t n);  // watcom/string_vector.cpp
+void StringVector_BaseCopy(VectorBase* self, void*, const VectorBase* from);   // watcom/string_vector.cpp
+void VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -129,7 +129,7 @@ constexpr std::uint32_t kUnresolvedTextBuilt = 2;
 constexpr std::uint32_t kSocketTextBuilt = 4;
 constexpr std::uint32_t kAnswerTextBuilt = 8;
 
-std::uint32_t __fastcall FreeBlock(void* block, void*) {
+std::uint32_t FreeBlock(void* block, void*) {
     return msvc6::GameOperatorDelete(block);
 }
 
@@ -234,8 +234,8 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&vers
 }
 
 // The caller's vector `target` = `from` (0x5c5608..0x5c56e3), unless the same.
-using ResizeFn = std::uint32_t(__fastcall*)(watcom::PtrVector* self, void* edx, std::uint32_t n);
-using CopyPartFn = void(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
+using ResizeFn = std::uint32_t (*)(watcom::PtrVector* self, void* edx, std::uint32_t n);
+using CopyPartFn = void (*)(VectorBase* self, void* edx, const VectorBase* from);
 void CopyVector(VectorBase* target, VectorBase* from, ResizeFn resize, CopyPartFn copyPart) {
     if (target == from) {
         return;
@@ -250,10 +250,10 @@ void CopyVector(VectorBase* target, VectorBase* from, ResizeFn resize, CopyPartF
 
 }  // namespace
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void* edx, std::uint32_t a,
-                                                                 std::uint32_t b, std::uint32_t c,
-                                                                 watcom::VectorBase* files, watcom::VectorBase* versions,
-                                                                 watcom::VectorBase* ids, std::uint32_t* dword);
+std::uint32_t LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void* edx, std::uint32_t a,
+                                                      std::uint32_t b, std::uint32_t c,
+                                                      watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                      watcom::VectorBase* ids, std::uint32_t* dword);
 
 using GetPatchInfosFn = decltype(&LobbyClient_CLobbySession_GetPatchInfos);
 S3RE_HOOK(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos, GetPatchInfosFn,
@@ -263,10 +263,10 @@ S3RE_HOOK(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos, GetPatchInfosFn,
 // version of the game (a CheckFileVersion request to every server address)
 // and, on a later call, hands back their answer: probably the patch files,
 // their versions and ids.
-std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void*, std::uint32_t a,
-                                                                 std::uint32_t b, std::uint32_t c,
-                                                                 watcom::VectorBase* files, watcom::VectorBase* versions,
-                                                                 watcom::VectorBase* ids, std::uint32_t* dword) {
+std::uint32_t LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void*, std::uint32_t a,
+                                                      std::uint32_t b, std::uint32_t c,
+                                                      watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                      watcom::VectorBase* ids, std::uint32_t* dword) {
     LobbySession* const session = self;
     const std::uint32_t version[3] = {a, b, c};
     const auto allocator = static_cast<std::uint8_t>(c >> 24);  // [ebp+13h]

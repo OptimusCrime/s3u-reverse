@@ -46,12 +46,12 @@ namespace s3re::msvc6 {
 
 // Our replacements called here.
 namespace s3re::msvc6::old_ios {
-Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
@@ -89,7 +89,7 @@ void PrintHelp() {
 // Purpose: Reads the game's command line switches (-debug, -netmon,
 // -record, -play, -demo, -detach, -nodetach, -nopatch; -help prints them
 // and quits).
-void __fastcall CConsoleThread_ParseCommandLine(CConsoleThread* self, void*) {
+void CConsoleThread_ParseCommandLine(CConsoleThread* self, void*) {
     auto* thread = self;
     const char* commandLine = thread->commandLine;
     String line;
@@ -135,7 +135,7 @@ void __fastcall CConsoleThread_ParseCommandLine(CConsoleThread* self, void*) {
     msvc6::String_Tidy(&line, nullptr, 1u);
 }
 
-using ParseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using ParseFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
 S3RE_HOOK(0x00405e50, CConsoleThread_ParseCommandLine, decltype(&CConsoleThread_ParseCommandLine), Original_CConsoleThread_ParseCommandLine,
           CConsoleThread_ParseCommandLine);
 

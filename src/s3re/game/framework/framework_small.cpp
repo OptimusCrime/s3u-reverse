@@ -68,12 +68,12 @@
 namespace s3re::game {
 
 // win32_classes.cpp
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 // framework_helpers.cpp
-void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
+void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // lobby_memory_block.cpp
-void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
+void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
+s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
 
 namespace {
 
@@ -84,32 +84,32 @@ using framework::CWin32Handle;
 
 }  // namespace
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using ThisFn = std::uint32_t (*)(void* self, void* edx);
 
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* edx);
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void* edx);
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* edx);
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
-void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
-s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
-char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self, void* edx);
+watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
+void* Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
+s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
+s3re::game::framework::CRegistryKey* Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
+s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
+std::uint32_t Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
+char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
+std::uint32_t std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);
+s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 
 S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, decltype(&WCIsvListBase_Destroy), Original_WCIsvListBase_Destroy, WCIsvListBase_Destroy);
 
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
     S3RE_ORIGINAL_VTABLE(self, kWCExcept);
 }
@@ -117,7 +117,7 @@ void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*
 S3RE_HOOK(0x0060b430, WCIsvList_Insert, decltype(&WCIsvList_Insert), Original_WCIsvList_Insert, WCIsvList_Insert);
 
 // Purpose: Puts a node at the front of a Watcom intrusive circular list.
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/, s3re::watcom::SLink* node) {
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/, s3re::watcom::SLink* node) {
     watcom::IsvSList* const list = self;
     if (list->last == nullptr) {
         node->next = node;
@@ -130,12 +130,12 @@ std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*
     return static_cast<std::uint32_t>(++list->count);
 }
 
-using This2Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
+using This2Fn = std::uint32_t (*)(void*, void*, std::uint32_t, std::uint32_t);
 S3RE_HOOK(0x004376b0, WCIntVector_Construct, decltype(&WCIntVector_Construct), Original_WCIntVector_Construct, WCIntVector_Construct);
 
 // Purpose: Constructor of a Watcom vector of ints with room for `capacity`
 // entries.
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<int>>(self, capacity, b);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_int);  // (of the abstract base)
     return self;
@@ -144,14 +144,14 @@ watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, voi
 S3RE_HOOK(0x00414590, WCIntVector_Destroy, decltype(&WCIntVector_Destroy), Original_WCIntVector_Destroy, WCIntVector_Destroy);
 
 // Purpose: Destructor of a Watcom vector of ints (frees its block).
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
     return watcom::DestroyVectorOf<watcom::WCValOrderedVector<int>>(self);
 }
 
 S3RE_HOOK(0x00458590, WCUIntVector_Destroy, decltype(&WCUIntVector_Destroy), Original_WCUIntVector_Destroy, WCUIntVector_Destroy);
 
 // Purpose: Destructor of a Watcom vector of unsigned ints (frees its block).
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
+std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
     return watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned int>>(self);
 }
 
@@ -161,7 +161,7 @@ S3RE_HOOK(0x00437730, WCIntVector_ConstructBare, This1Fn, Original_WCIntVector_C
 
 // Purpose: Constructor of the base part of a Watcom vector of ints with room
 // for `capacity` entries.
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* /*edx*/, std::uint32_t capacity) {
+watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, void* /*edx*/, std::uint32_t capacity) {
     return watcom::ConstructBareVectorOf<int>(self, capacity);
 }
 
@@ -170,7 +170,7 @@ S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBloc
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
+s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
     msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CLMMessageBlock(*other); });
     return self;
 }
@@ -189,7 +189,7 @@ S3RE_HOOK(0x0044c450, Lobby_ScaleBy4_44c450, ScaleFn, Original_Lobby_ScaleBy4_44
 
 // Purpose: Builds four values times 4 (probably a rectangle converted to
 // finer units for the menus).
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d) {
     out->left = static_cast<std::int32_t>(a * 4);
     out->top = static_cast<std::int32_t>(b * 4);
@@ -201,7 +201,7 @@ PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std:
 S3RE_HOOK(0x0060bf00, Win32_CWin32Handle_Set, decltype(&Win32_CWin32Handle_Set), Original_Win32_CWin32Handle_Set, Win32_CWin32Handle_Set);
 
 // Purpose: Sets a Windows handle wrapper's handle and whether it owns it.
-void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle, std::uint32_t owned) {
+void* Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle, std::uint32_t owned) {
     self->handle = handle;
     self->owned = owned;
     return handle;
@@ -211,7 +211,7 @@ S3RE_HOOK(0x00600e80, Lobby_MemoryBlock_Assign, decltype(&Lobby_MemoryBlock_Assi
           Lobby_MemoryBlock_Assign);
 
 // Purpose: Assignment of a protocol buffer (copies the other's bytes).
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* /*edx*/, const s3re::game::framework::CMemoryBlock* other) {
+s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* /*edx*/, const s3re::game::framework::CMemoryBlock* other) {
     if (self != other) {
         Lobby_FreeBlock_601250(self, nullptr);
         Lobby_MemoryBlock_Append(self, nullptr, other);
@@ -223,7 +223,7 @@ S3RE_HOOK(0x00616430, Win32_CRegistryKey_Construct, decltype(&Win32_CRegistryKey
           Win32_CRegistryKey_Construct);
 
 // Purpose: Constructor of the registry key wrapper (no key open yet).
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
+s3re::game::framework::CRegistryKey* Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
     return ::new (self) CRegistryKey();
 }
 
@@ -232,7 +232,7 @@ framework::CRegistryKey::CRegistryKey() : key(nullptr) { S3RE_ORIGINAL_VTABLE(th
 S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct), Original_Win32_CEvent_Construct, Win32_CEvent_Construct);
 
 // Purpose: Constructor of the Windows event wrapper (no event yet).
-s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
+s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
     return ::new (self) framework::CEvent();
 }
 
@@ -246,7 +246,7 @@ S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, decltype(&Lobby_HasField4_5da3a0),
 
 // Purpose: Whether a lobby object's pointer at +4 is set (meaning not
 // identified).
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* /*edx*/) {
+std::uint32_t Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* /*edx*/) {
     return self->id != 0 ? 1 : 0;
 }
 
@@ -254,7 +254,7 @@ using CopyWordsFn = decltype(&UI_CopyWords_418fb0);
 S3RE_HOOK(0x00418fb0, UI_CopyWords_418fb0, CopyWordsFn, Original_UI_CopyWords_418fb0, UI_CopyWords_418fb0);
 
 // Purpose: Copies 16-bit characters (part of the UI's wide string code).
-char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count) {
+char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         to[i] = from[i];
     }
@@ -264,7 +264,7 @@ char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std
 S3RE_HOOK(0x00428880, std_wstring_Eos, decltype(&std_wstring_Eos), Original_std_wstring_Eos, std_wstring_Eos);
 
 // Purpose: Sets a wide string's length and writes its terminating zero.
-std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* string, void* /*edx*/, std::uint32_t n) {
+std::uint32_t std_wstring_Eos(msvc6::WString* string, void* /*edx*/, std::uint32_t n) {
     string->len = n;
     string->ptr[n] = 0;
     return n;
@@ -275,7 +275,7 @@ S3RE_HOOK(0x005fac70, CGraphicsData_GuiImagePointer, decltype(&CGraphicsData_Gui
 
 // Purpose: The address of a GUI image (menus, buttons) in the loaded
 // graphics (group << 16 | index).
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out, std::uint32_t id) {
+s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = self;
@@ -289,7 +289,7 @@ S3RE_HOOK(0x005faaf0, CGraphicsData_AnimationPointer, decltype(&CGraphicsData_An
 
 // Purpose: The address of an animation's data in the loaded graphics, with
 // the original's (only logged) range check.
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out,
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out,
                                                          std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;

@@ -34,13 +34,13 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Wcstombs(char* text, const char16_t* wide,
-                                      std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
-std::int32_t __cdecl HostCrt_Mbstowcs(char16_t* wide, const char* text,
-                                      std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
-std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text,
-                                                std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
-std::size_t __cdecl Crt_wcslen(const char16_t* text);                              // ../msvc6/crt_misc.cpp
+std::int32_t HostCrt_Wcstombs(char* text, const char16_t* wide,
+                              std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
+std::int32_t HostCrt_Mbstowcs(char16_t* wide, const char* text,
+                              std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
+std::uint32_t HostCrt_MbsCharacterBytes(const unsigned char* text,
+                                        std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
+std::size_t Crt_wcslen(const char16_t* text);                              // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -51,12 +51,12 @@ constexpr std::uint32_t kAll = 0xFFFFFFFFu;
 
 }  // namespace
 
-msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
+msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 using WideToNarrowFn = decltype(&WideToNarrowString);
 S3RE_HOOK(0x0060b6a0, WideToNarrowString, WideToNarrowFn, Original_WideToNarrowString, WideToNarrowString);
 
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
-msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
+msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
     msvc6::String text{};
     msvc6::String_Tidy(&text, nullptr, 0);
     auto* buffer = static_cast<char*>(msvc6::GameOperatorNew(source->len * 2 + 2));
@@ -93,10 +93,10 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 // (as result), the result's text, length, capacity and count byte (its
 // allocator byte is the original's stack garbage: not compared).
 
-msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source);
+msvc6::String* WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 
 // Wrong (also the emulator self-test's pairing): the last character dropped.
-msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
+msvc6::String* WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
     WideToNarrowString(result, source);
     if (result->len > 1) {
         msvc6::String_Erase(result, nullptr, result->len - 1, 1);
@@ -106,7 +106,7 @@ msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const m
 
 // Wrong, for the emulator's self-test only: calls itself by its original
 // address. The emulator runs the original there, so every result is right.
-msvc6::String* __fastcall RecursingWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
+msvc6::String* RecursingWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
     return WideToNarrowString(result, source);
 }
 
@@ -143,12 +143,12 @@ constexpr std::uint8_t kSharedCountFrozen = 0xFF;
 
 }  // namespace
 
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 using NarrowToWideFn = decltype(&NarrowToWideString);
 S3RE_HOOK(0x0060b840, NarrowToWideString, NarrowToWideFn, Original_NarrowToWideString, NarrowToWideString);
 
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
     msvc6::WString text{};
     text.Tidy(0);
     auto* buffer = static_cast<char16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
@@ -191,10 +191,10 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
 // text, length, capacity and count byte (its allocator byte is the
 // original's stack garbage: not compared).
 
-msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+msvc6::WString* WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 
 // Wrong (also the emulator self-test's pairing): the last character dropped.
-msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
+msvc6::WString* WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
     NarrowToWideString(result, source);
     if (result->len > 1) {
         --result->len;

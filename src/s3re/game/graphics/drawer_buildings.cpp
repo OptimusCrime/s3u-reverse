@@ -53,20 +53,20 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
 
-using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d, std::uint32_t e);
+using Arg2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using Arg5Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                                 std::uint32_t d, std::uint32_t e);
 
 constexpr std::uint32_t kParamMask = 0x3f;
 constexpr std::int32_t kDetailParam = 0x48;      // hit areas, smoke and sequences only above this
@@ -418,16 +418,16 @@ void QueueFinished(const Drawing& d) {
 
 }  // namespace
 
-void __fastcall CDrawer_QueueBuilding(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
-                                      std::uint32_t row, std::uint32_t x, std::uint32_t y);
+void CDrawer_QueueBuilding(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
+                           std::uint32_t row, std::uint32_t x, std::uint32_t y);
 using QueueBuildingFn = decltype(&CDrawer_QueueBuilding);
 S3RE_HOOK(0x004a9960, CDrawer_QueueBuilding, QueueBuildingFn, Original_CDrawer_QueueBuilding, CDrawer_QueueBuilding);
 
 // Purpose: Queues a building of a visible map cell (finished or under
 // construction, with its workers, smoke and stock) and its hit areas for
 // drawing in the frame.
-void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
-                                      std::uint32_t row, std::uint32_t x, std::uint32_t y) {
+void CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
+                           std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     const Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
     if (cell->pile_or_building == static_cast<std::uint32_t>(g_selectedBuilding)) {

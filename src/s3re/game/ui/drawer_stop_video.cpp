@@ -45,7 +45,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/menu_drawer_cursor.cpp
-std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
+std::uint32_t MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 
 namespace {
 
@@ -88,7 +88,7 @@ struct AliasString {
 // Purpose: Ends a video shown in the menus (intro, mission videos): closes
 // the MCI device, waits for the window thread, restores the drawer's
 // surfaces and the mouse cursor.
-void __fastcall MenuDrawer_StopVideo(menus::CDrawer* self, void*) {
+void MenuDrawer_StopVideo(menus::CDrawer* self, void*) {
     AliasString alias;
     {
         String first;

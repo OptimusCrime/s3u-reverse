@@ -37,7 +37,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -45,7 +45,7 @@ namespace s3re::game {
 // Our replacements called here.
 // ui/map_select_open.cpp
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
 namespace {
 
@@ -85,7 +85,7 @@ void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std:
 
 }  // namespace
 
-void __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void* edx, std::uintptr_t a,
+void CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void* edx, std::uintptr_t a,
                                                         std::uint32_t index);
 using OnMapSelectedFn = decltype(&CMapSelectDialog_OnMapSelected);
 
@@ -95,7 +95,7 @@ S3RE_HOOK(0x004833a0, CMapSelectDialog_OnMapSelected, decltype(&CMapSelectDialog
 // Purpose: A map chosen in the map select dialog's list: remembers its name
 // and opens it; when it can't be used a message says why and the choice is
 // cleared.
-void __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, std::uintptr_t, std::uint32_t index) {
+void CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, std::uintptr_t, std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     if (index == kNoMap) {
         ClearName(self, allocator);

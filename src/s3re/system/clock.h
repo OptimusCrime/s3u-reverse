@@ -6,8 +6,8 @@
 
 namespace s3re {
 
-using TimerProcedure = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                                 std::uintptr_t reserved1, std::uintptr_t reserved2);
+using TimerProcedure = std::uint32_t (*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
+                                         std::uintptr_t reserved1, std::uintptr_t reserved2);
 
 // A date and time of day in fields.
 struct CalendarTime {

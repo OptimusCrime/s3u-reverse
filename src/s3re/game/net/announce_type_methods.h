@@ -10,15 +10,15 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CAnnounceType_Acknowledge(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
-s3re::game::net::CAnnounceType* __fastcall CAnnounceType_Construct(s3re::game::net::CAnnounceType* self, void* edx, std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
-void __fastcall CAnnounceType_CountResend(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall CAnnounceType_Equal(s3re::game::net::CAnnounceType* self, void* edx, s3re::game::net::CAnnounceType* other);
-void __fastcall CAnnounceType_FreeData(s3re::game::net::CAnnounceType* self, void* edx);
-std::uint32_t __fastcall CAnnounceType_IsAcknowledged(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall CAnnounceType_Less(s3re::game::net::CAnnounceType* self, void* edx, s3re::game::net::CAnnounceType* other);
-std::uint32_t __fastcall CAnnounceType_Resends(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall GetMemberDword2C(const s3re::game::net::CAnnounceType* self, void* edx);
+std::uint32_t CAnnounceType_Acknowledge(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
+s3re::game::net::CAnnounceType* CAnnounceType_Construct(s3re::game::net::CAnnounceType* self, void* edx, std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
+void CAnnounceType_CountResend(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
+std::uint32_t CAnnounceType_Equal(s3re::game::net::CAnnounceType* self, void* edx, s3re::game::net::CAnnounceType* other);
+void CAnnounceType_FreeData(s3re::game::net::CAnnounceType* self, void* edx);
+std::uint32_t CAnnounceType_IsAcknowledged(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
+std::uint32_t CAnnounceType_Less(s3re::game::net::CAnnounceType* self, void* edx, s3re::game::net::CAnnounceType* other);
+std::uint32_t CAnnounceType_Resends(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
+std::uint32_t GetMemberDword2C(const s3re::game::net::CAnnounceType* self, void* edx);
 
 }  // namespace s3re::game
 

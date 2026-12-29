@@ -33,13 +33,13 @@
 
 namespace s3re::game {
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
+std::uint32_t WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index);
+std::uint32_t WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index);
+std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size);
-std::uint32_t __fastcall WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size);
+std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size);
+std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::list_view {

@@ -55,7 +55,7 @@ namespace s3re::game {
 
 // Purpose: Reads a dword setting of an object (the same code serves several classes), e.g. the
 // notification level in the game's configuration.
-std::uint32_t __fastcall GetMemberDword64(const DirkPlayer* self, void*) {
+std::uint32_t GetMemberDword64(const DirkPlayer* self, void*) {
     return self->race;
 }
 
@@ -63,51 +63,51 @@ std::uint32_t __fastcall GetMemberDword64(const DirkPlayer* self, void*) {
 // the game's configuration that the mines and soldiers check together with the campaign mission.
 // The original only loads AL; every caller uses only AL (test al, al, or a byte argument), so the
 // upper bytes are zero here.
-std::uint8_t __fastcall GetMemberByte189(const GameConfig* self, void*) {
+std::uint8_t GetMemberByte189(const GameConfig* self, void*) {
     return self->unk189;
 }
 
 // Purpose: Reads a dword field of an object (the same code serves many classes), e.g. the
 // Windows handle of a file or another handle object.
-std::uint32_t __fastcall Folded_GetMember4(const framework::LobbyIdObject* self, void*) {
+std::uint32_t Folded_GetMember4(const framework::LobbyIdObject* self, void*) {
     return self->id;
 }
 
 // Purpose: Reads a dword field of an object (the same code serves several classes): a player
 // setup's +0x10 value for the savegame, the error code of a map file's stream.
-std::uint32_t __fastcall GetMemberDword10(const DirkPlayer* self, void*) {
+std::uint32_t GetMemberDword10(const DirkPlayer* self, void*) {
     return self->value10;
 }
 
 // Purpose: Reads a dword field of an object (several classes), e.g. a player setup's party.
-std::uint32_t __fastcall GetMemberDword14(const DirkPlayer* self, void*) {
+std::uint32_t GetMemberDword14(const DirkPlayer* self, void*) {
     return self->party;
 }
 
 // Purpose: Reads a dword field of an object (several classes), e.g. a player setup's type (human,
 // computer).
-std::uint32_t __fastcall GetMemberDword5C(const DirkPlayer* self, void*) {
+std::uint32_t GetMemberDword5C(const DirkPlayer* self, void*) {
     return self->type;
 }
 
 // Purpose: Reads a dword field of an object (several classes), e.g. the screen layout setting of
 // the game's configuration.
-std::uint32_t __fastcall GetMemberDword70(const DirkPlayer* self, void*) {
+std::uint32_t GetMemberDword70(const DirkPlayer* self, void*) {
     return self->party70;
 }
 
 // Purpose: Reads a byte field of an object (several classes), e.g. a player setup's race byte.
 // The original only loads AL; every caller uses only AL, so the upper bytes are zero here.
-std::uint8_t __fastcall GetMemberByte68(const DirkPlayer* self, void*) {
+std::uint8_t GetMemberByte68(const DirkPlayer* self, void*) {
     return self->race_byte;
 }
 
-using SavedValuesFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t* a, std::uint32_t* b,
-                                                 std::uint32_t* c);
+using SavedValuesFn = std::uint32_t (*)(DirkPlayer* self, void* edx, std::uint32_t* a, std::uint32_t* b,
+                                        std::uint32_t* c);
 
 // Purpose: Gives three values of a player setup that the savegame and the setup dialogs store
 // (probably start-position data from the map).
-std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b,
+std::uint32_t DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b,
                                                      std::uint32_t* c) {
     *a = self->saved_values[0];
     *b = self->saved_values[1];
@@ -121,80 +121,80 @@ S3RE_HOOK(0x00618250, Folded_GetMember4, decltype(&Folded_GetMember4), Original_
 // +4 is a handle or a pointer (S3RE_FOLDED, game/call.h; the methods
 // GetHandle / GetData of class_methods.py's SHARED_GETTERS):
 // Purpose: A window's handle (CWindowBase +4).
-WindowHandle __fastcall CWindowBase_GetHandle(const framework::CWindowBase* self, void*) {
+WindowHandle CWindowBase_GetHandle(const framework::CWindowBase* self, void*) {
     return self->window;
 }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CWindowBase_GetHandle);
 
 // Purpose: The Windows handle of a handle object (a file, an event, a thread).
-framework::Win32Handle __fastcall CWin32Handle_GetHandle(const framework::CWin32Handle* self, void*) {
+framework::Win32Handle CWin32Handle_GetHandle(const framework::CWin32Handle* self, void*) {
     return self->handle;
 }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CWin32Handle_GetHandle);
 
 // Purpose: The open registry key (null: none).
-RegistryKeyHandle __fastcall CRegistryKey_GetHandle(const framework::CRegistryKey* self, void*) {
+RegistryKeyHandle CRegistryKey_GetHandle(const framework::CRegistryKey* self, void*) {
     return self->key;
 }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CRegistryKey_GetHandle);
 
 // Purpose: The WinINet handle of an internet handle object.
-void* __fastcall CInternetHandle_GetHandle(const framework::CInternetHandle* self, void*) {
+void* CInternetHandle_GetHandle(const framework::CInternetHandle* self, void*) {
     return self->handle;
 }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CInternetHandle_GetHandle);
 
 // Purpose: The bytes of a memory block (the lobby's buffers).
-std::uint8_t* __fastcall CMemoryBlock_GetData(const framework::CMemoryBlock* self, void*) {
+std::uint8_t* CMemoryBlock_GetData(const framework::CMemoryBlock* self, void*) {
     return self->data;
 }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CMemoryBlock_GetData);
 
 // The lobby's records, whose +4 is an id, and a player setup:
 // Purpose: A lobby group's id.
-std::uint32_t __fastcall LobbyGroup_GetId(const lobby::Group* self, void*) { return self->id; }
+std::uint32_t LobbyGroup_GetId(const lobby::Group* self, void*) { return self->id; }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, LobbyGroup_GetId);
 
 // Purpose: A lobby player's id.
-std::uint32_t __fastcall LobbyPlayer_GetId(const lobby::Player* self, void*) { return self->id; }
+std::uint32_t LobbyPlayer_GetId(const lobby::Player* self, void*) { return self->id; }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, LobbyPlayer_GetId);
 
 // Purpose: The value of a lobby status message (0: the request failed; the
 // reason of a disconnection).
-std::uint32_t __fastcall StatusMessage_GetValue(const lobby::StatusMessage* self, void*) { return self->value; }
+std::uint32_t StatusMessage_GetValue(const lobby::StatusMessage* self, void*) { return self->value; }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, StatusMessage_GetValue);
 
 // Purpose: A chat message's first number.
-std::uint32_t __fastcall ChatMessage_GetMember4(const lobby::ChatMessage* self, void*) { return self->unk04; }
+std::uint32_t ChatMessage_GetMember4(const lobby::ChatMessage* self, void*) { return self->unk04; }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, ChatMessage_GetMember4);
 
 // Purpose: The second id of a player setup ("SLOT: Ids").
-std::uint32_t __fastcall DirkPlayer_NetPlayerId(const DirkPlayer* self, void*) { return self->id04; }
+std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self, void*) { return self->id04; }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, DirkPlayer_NetPlayerId);
 
 // The other getters under the types of their other callers:
 // Purpose: How much the game's configuration wants to be told (0x4fec10).
-std::uint32_t __fastcall GameConfig_NotificationLevel(const GameConfig* self, void*) {
+std::uint32_t GameConfig_NotificationLevel(const GameConfig* self, void*) {
     return self->notification_level;
 }
 S3RE_FOLDED(0x0049f510, GetMemberDword64, GameConfig_NotificationLevel);
 
 // Purpose: The bytes an FTP session has received.
-std::uint32_t __fastcall CFTPSession_BytesReceived(const framework::CFTPSession* self, void*) {
+std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self, void*) {
     return self->bytesReceived;
 }
 S3RE_FOLDED(0x0049f4d0, GetMemberDword10, CFTPSession_BytesReceived);
 
 // Purpose: The number kept with a network request (when it was sent).
-std::uint32_t __fastcall CRequestType_GetValue(const net::CRequestType* self, void*) { return self->value; }
+std::uint32_t CRequestType_GetValue(const net::CRequestType* self, void*) { return self->value; }
 S3RE_FOLDED(0x0049f4d0, GetMemberDword10, CRequestType_GetValue);
 
 // Purpose: The screen layout of the game's configuration.
-std::uint32_t __fastcall GameConfig_ScreenLayout(const GameConfig* self, void*) { return self->screen_layout; }
+std::uint32_t GameConfig_ScreenLayout(const GameConfig* self, void*) { return self->screen_layout; }
 S3RE_FOLDED(0x0049dec0, GetMemberDword70, GameConfig_ScreenLayout);
 
 // Purpose: The last step in the header of a recorded game's event file.
-std::uint32_t __fastcall CEventFile_GetLastStep(const net::CEventFile* self, void*) { return self->header[1]; }
+std::uint32_t CEventFile_GetLastStep(const net::CEventFile* self, void*) { return self->header[1]; }
 S3RE_FOLDED(0x0049dec0, GetMemberDword70, CEventFile_GetLastStep);
 
 S3RE_HOOK(0x0049f4d0, GetMemberDword10, decltype(&GetMemberDword10), Original_GetMemberDword10, GetMemberDword10);

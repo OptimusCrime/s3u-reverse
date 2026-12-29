@@ -66,8 +66,8 @@ struct DirkPlayer;
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
-std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
+void CDrawer_ShowTextScreen(CDrawer* self, void*, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
+std::uint8_t GameSettings_Option2A(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 
 namespace {
 
@@ -141,7 +141,7 @@ void AppendPlayerName(String* message, std::uint32_t index) {
 
 }  // namespace
 
-void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, gfx::CGraphicsData* graphics);
+void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, gfx::CGraphicsData* graphics);
 using ShowPeerConnectionMessagesFn = decltype(&CDrawer_ShowPeerConnectionMessages);
 
 S3RE_HOOK(0x0042de80, CDrawer_ShowPeerConnectionMessages, ShowPeerConnectionMessagesFn,
@@ -150,7 +150,7 @@ S3RE_HOOK(0x0042de80, CDrawer_ShowPeerConnectionMessages, ShowPeerConnectionMess
 // Purpose: While a network game starts, shows the connection progress on
 // the screen: "initiating player-to-player communication", then the name
 // of each player as it is listed, and in the lobby a closing message.
-void __fastcall CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/, void* surface, gfx::CGraphicsData* graphics) {
+void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* /*edx*/, void* surface, gfx::CGraphicsData* graphics) {
     const std::uint8_t allocator = 0;
     String message;
     msvc6::String_Default(&message, nullptr, &allocator);

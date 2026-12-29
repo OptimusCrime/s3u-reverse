@@ -61,7 +61,7 @@ bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
+std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 using OnTabButtonFn = decltype(&CMapSelectDialog_OnTabButton);
 
 S3RE_HOOK(0x00482fb0, CMapSelectDialog_OnTabButton, OnTabButtonFn, Original_CMapSelectDialog_OnTabButton,
@@ -70,7 +70,7 @@ S3RE_HOOK(0x00482fb0, CMapSelectDialog_OnTabButton, OnTabButtonFn, Original_CMap
 // Purpose: A map type tab of the map select dialog (single player, multi
 // player, user maps, saved multi player games): switches the directory the
 // map list shows, refills the list and opens the selected map.
-std::uint32_t __fastcall CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
+std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
     if (self->unk263c != 0) {
         return self->unk263c;
     }

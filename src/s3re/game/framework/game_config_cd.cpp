@@ -55,15 +55,15 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode);           // ../msvc6/host_crt_files.cpp
-std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);  // ../msvc6/string_search.cpp
+std::int32_t HostCrt_Access(const char* path, std::uint32_t mode);           // ../msvc6/host_crt_files.cpp
+std::uint32_t String_NotEqualText(const String* self, const char* text);  // ../msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(const GameConfig*, void*,
-                                                        std::int32_t kind);  // framework/game_config.cpp
+std::int32_t GameConfig_PathIndexForFileKind(const GameConfig*, void*,
+                                             std::int32_t kind);  // framework/game_config.cpp
 
 namespace {
 
@@ -103,14 +103,14 @@ std::int32_t AccessJoined(const char* root, const String* file, std::uint32_t mo
 
 }  // namespace
 
-String* __fastcall GameConfig_FindCDDrive(String* result, const String* file);
+String* GameConfig_FindCDDrive(String* result, const String* file);
 using FindCDDriveFn = decltype(&GameConfig_FindCDDrive);
 
 S3RE_HOOK(0x004137e0, GameConfig_FindCDDrive, FindCDDriveFn, Original_GameConfig_FindCDDrive, GameConfig_FindCDDrive);
 
 // Purpose: finds the drive (or the current folder, ".") on which a file of
 // the game CD exists and returns its root, or "" when there is none.
-String* __fastcall GameConfig_FindCDDrive(String* result, const String* file) {
+String* GameConfig_FindCDDrive(String* result, const String* file) {
     char root[4];
     std::memcpy(root, texts::kCDRootTemplate.c_str(), sizeof(root));
     char letter = kFirstLetter;
@@ -140,8 +140,8 @@ String* __fastcall GameConfig_FindCDDrive(String* result, const String* file) {
 
 namespace {
 
-using PathIndexFn = std::int32_t(__fastcall*)(const GameConfig* self, void* edx, std::int32_t kind);
-using AssertFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
+using PathIndexFn = std::int32_t (*)(const GameConfig* self, void* edx, std::int32_t kind);
+using AssertFn = void (*)(const char* expression, const char* file, std::uint32_t line);
 
 // folder = PathString(PathIndexForFileKind(kind)) + suffix; the temporaries
 // destroyed with erase + _Tidy (callErase) or ~string.
@@ -173,7 +173,7 @@ const char* AddOnSuffix(const GameConfig* config) {
 
 }  // namespace
 
-String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void* edx, String* result,
+String* GameConfig_GetCDVideoDirectory(const GameConfig* self, void* edx, String* result,
                                                    std::int32_t which);
 using GetCDVideoDirectoryFn = decltype(&GameConfig_GetCDVideoDirectory);
 
@@ -182,7 +182,7 @@ S3RE_HOOK(0x00412c30, GameConfig_GetCDVideoDirectory, GetCDVideoDirectoryFn, Ori
 
 // Purpose: gives the folder (on the CD or the installation) that holds the
 // videos of the main game, the add-on or the quota add-on.
-String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, String* result, std::int32_t which) {
+String* GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, String* result, std::int32_t which) {
     const std::uint8_t allocator = 0;
     String folder;
     msvc6::String_Default(&folder, nullptr, &allocator);
@@ -232,14 +232,14 @@ constexpr std::uint32_t kLastPathSlot = 5;
 
 }  // namespace
 
-String* __fastcall GameConfig_SetCDDrive(GameConfig* self, void* edx, std::int32_t which, const String* path);
+String* GameConfig_SetCDDrive(GameConfig* self, void* edx, std::int32_t which, const String* path);
 using SetCDDriveFn = decltype(&GameConfig_SetCDDrive);
 
 S3RE_HOOK(0x00412830, GameConfig_SetCDDrive, SetCDDriveFn, Original_GameConfig_SetCDDrive, GameConfig_SetCDDrive);
 
 // Purpose: remembers where one of the game's data sets (CD or
 // installation folder) was found.
-String* __fastcall GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t which, const String* path) {
+String* GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t which, const String* path) {
     const char* text = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kSetCDDriveLog, which, text);
     const std::uint32_t slot = static_cast<std::uint32_t>(which) < kLastPathSlot ? static_cast<std::uint32_t>(which)
@@ -316,7 +316,7 @@ void AssignFromText(String* target, const char* text, const std::uint8_t* alloca
 
 }  // namespace
 
-std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void* edx, std::int32_t* which);
+std::uint32_t GameConfig_FindCD(GameConfig* self, void* edx, std::int32_t* which);
 using FindCDFn = decltype(&GameConfig_FindCD);
 
 S3RE_HOOK(0x004131d0, GameConfig_FindCD, FindCDFn, Original_GameConfig_FindCD, GameConfig_FindCD);
@@ -324,7 +324,7 @@ S3RE_HOOK(0x004131d0, GameConfig_FindCD, FindCDFn, Original_GameConfig_FindCD, G
 // Purpose: looks for one of the game's CDs (or the first CD of a group) in
 // the drives and remembers where it is (the start-up and the "insert CD"
 // prompt use it).
-std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t* which) {
+std::uint32_t GameConfig_FindCD(GameConfig* self, void*, std::int32_t* which) {
     const auto pointerByte = msvc6::AllocatorByteFrom(which);
     String file;
     framework::MakeEmpty(&file, pointerByte);

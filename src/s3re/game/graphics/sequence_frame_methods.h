@@ -10,15 +10,15 @@
 
 namespace s3re::game {
 
-s3re::game::gfx::GfxDword* __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
-s3re::game::gfx::GfxDword* __fastcall SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
-s3re::game::gfx::SequenceFrame* __fastcall SequenceFrame_Construct(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record);
-s3re::game::gfx::SequenceFrame* __fastcall SequenceFrame_ConstructEmpty(s3re::game::gfx::SequenceFrame* self, void* edx);
-std::uint32_t __fastcall SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self, void* edx);
-std::uint32_t __fastcall SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self, void* edx);
-s3re::game::gfx::GfxDword* __fastcall SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
-std::uint32_t __fastcall SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self, void* edx);
-std::uint32_t __fastcall SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self, void* edx);
+s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
+s3re::game::gfx::GfxDword* SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
+s3re::game::gfx::SequenceFrame* SequenceFrame_Construct(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record);
+s3re::game::gfx::SequenceFrame* SequenceFrame_ConstructEmpty(s3re::game::gfx::SequenceFrame* self, void* edx);
+std::uint32_t SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self, void* edx);
+std::uint32_t SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self, void* edx);
+s3re::game::gfx::GfxDword* SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
+std::uint32_t SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self, void* edx);
+std::uint32_t SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self, void* edx);
 
 }  // namespace s3re::game
 

@@ -36,13 +36,13 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_misc.cpp
-std::int32_t __cdecl Crt_atoi(const char* text);
+std::int32_t Crt_atoi(const char* text);
 // msvc6/thunks_adjustor.cpp
-void __cdecl AdjustorThunk_422110();  // naked
+void AdjustorThunk_422110();  // naked
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
+std::uint32_t CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
 
 // Our replacements called here.
 // fileformats/map_file.cpp
@@ -72,8 +72,8 @@ std::int32_t Selection(CDropdown* combo) {
 // Purpose: Hands the map chosen in the map selection dialog (directory,
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
-void __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
-                                                std::uint8_t* isType1, fileformats::CMapFile** map) {
+void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
+                                     std::uint8_t* isType1, fileformats::CMapFile** map) {
     auto* dialog = self;
     if (dialog->use_map2654 != 0) {
         *map = dialog->map2654;

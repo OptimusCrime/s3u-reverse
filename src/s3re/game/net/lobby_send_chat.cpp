@@ -46,28 +46,28 @@
 
 // Our replacements called here.
 namespace s3re::game::ui {
-msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
-                                            msvc6::String* result);  // game/ui/lobby_manager_members.cpp
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*,
+                                 msvc6::String* result);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyGroupVector_Find(::s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::Group* value,
-                                               s3re::game::lobby::Group* result);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyGroupVector_Find(::s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::Group* value,
+                                    s3re::game::lobby::Group* result);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
+std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(lobby::LobbySession* self, void* edx,
-                                                                  const lobby::Group* group,
-                                                                  const msvc6::String* text);  // game/net/lobby_chat_command.cpp
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+std::uint32_t LobbyClient_CLobbySession_RunChatCommand(lobby::LobbySession* self, void* edx,
+                                                       const lobby::Group* group,
+                                                       const msvc6::String* text);  // game/net/lobby_chat_command.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -193,10 +193,10 @@ struct SendChatMessageArgs {
     const String* text;
 };
 
-void __fastcall SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
+void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, void*, const lobby::Group* group,
-                                                                   const String* text) {
+std::uint32_t LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, void*, const lobby::Group* group,
+                                                        const String* text) {
     RunInFrame(&SendChatMessageBody, self, SendChatMessageArgs{group, text});
     return 0;  // (left over in the original, no caller reads it)
 }
@@ -208,7 +208,7 @@ S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatM
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when
 // it starts with "/".
-void __fastcall SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args) {
+void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args) {
     LobbySession* const session = self;
     const lobby::Group* const group = args->group;
     String* const copy = &frame->copy;

@@ -76,18 +76,18 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
-                                   std::uint32_t code);  // framework/win32_throwers.cpp
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
+                        std::uint32_t code);  // framework/win32_throwers.cpp
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);                 // framework/win32_classes.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);                   // framework/win32_errors.cpp
-std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
-std::uint32_t __stdcall Win32_CTimer_TimeProc(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                              std::uintptr_t reserved1, std::uintptr_t reserved2);  // framework/win32_timer_proc.cpp
+void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);                   // framework/win32_errors.cpp
+std::uint32_t Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
+std::uint32_t Win32_CTimer_TimeProc(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
+                                    std::uintptr_t reserved1, std::uintptr_t reserved2);  // framework/win32_timer_proc.cpp
 
 namespace {
 
@@ -115,9 +115,9 @@ constexpr std::uint32_t kLineCancelTimer = 413;
 constexpr std::uint32_t kLineKillEvent = 420;
 constexpr std::uint32_t kLineGetMessage = 567;
 
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
+using Member1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
+using Member3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                    std::uint32_t c);
 
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
@@ -150,14 +150,14 @@ Fn Proc(void* module, const GameText& name) {
 
 }  // namespace
 
-CTimer* __fastcall Win32_CTimer_Construct(CTimer* self, void* edx, std::uint32_t resolution);
-void __fastcall Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void* edx);
-std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
-                                            std::uint32_t resume);
-std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void* edx);
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
+CTimer* Win32_CTimer_Construct(CTimer* self, void* edx, std::uint32_t resolution);
+void Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void* edx);
+std::uint32_t Win32_CTimer_Start(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
+                                 std::uint32_t resume);
+std::uint32_t Win32_CTimer_Stop(CTimer* self, void* edx);
+std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
 
-using DestroyFn = std::uint32_t(__fastcall*)(void* handlePart, void* edx);
+using DestroyFn = std::uint32_t (*)(void* handlePart, void* edx);
 
 using ConstructFn = decltype(&Win32_CTimer_Construct);
 S3RE_HOOK(0x0060cc70, Win32_CTimer_Construct, ConstructFn, Original_Win32_CTimer_Construct, Win32_CTimer_Construct);
@@ -173,7 +173,7 @@ S3RE_HOOK(0x0060d740, Win32_CMessageQueue_ProcessMessage, ProcessMessageFn,
 // Purpose: builds a timer the game's threads wait on (the logic, drawing
 // and network threads each have one): a waitable timer where Windows has
 // them, else a multimedia timer that sets an event.
-CTimer* __fastcall Win32_CTimer_Construct(CTimer* self, void*, std::uint32_t resolution) {
+CTimer* Win32_CTimer_Construct(CTimer* self, void*, std::uint32_t resolution) {
     return ::new (self) CTimer(resolution);
 }
 
@@ -238,7 +238,7 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
 
 // Purpose: destroys a timer: stops a running multimedia timer, deletes its
 // event and gives the timer resolution back.
-void __fastcall Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
+void Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
     framework::ObjectOfHandle<CTimer>(handlePart)->CTimer::~CTimer();
 }
 
@@ -264,8 +264,8 @@ framework::CTimer::~CTimer() noexcept(false) {
 
 // Purpose: starts the timer: first after `due` (100 ns units), then every
 // `period` milliseconds (0: once).
-std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int64_t* due, std::uint32_t period,
-                                            std::uint32_t resume) {
+std::uint32_t Win32_CTimer_Start(CTimer* self, void*, const std::int64_t* due, std::uint32_t period,
+                                 std::uint32_t resume) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result =
             self->set_waitable_timer(self->handle, due, period, nullptr, nullptr, resume);
@@ -299,7 +299,7 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
 }
 
 // Purpose: stops the timer.
-std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
+std::uint32_t Win32_CTimer_Stop(CTimer* self, void*) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result =
             self->cancel_waitable_timer(self->handle);
@@ -318,7 +318,7 @@ std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
 
 // Purpose: waits for the thread's next Windows message and handles it;
 // returns 1 when the quit message came.
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*, std::uint32_t* quitCode) {
+std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*, std::uint32_t* quitCode) {
     QueuedMessage message;
     const int result = NextMessage(&message, self->window, 0, 0);
     if (result == -1) {

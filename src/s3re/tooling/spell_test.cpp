@@ -179,7 +179,7 @@ U MakePriest(game::CGameData* world, U player, U x, U y) {
     if (!FindNear(world, x, y, kPriestSearchOffsets, IsFreeForPriest, px, py)) {
         return 0;
     }
-    using CreateFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
+    using CreateFn = U (*)(game::CGameData*, void*, U, U, U, U);
     const U settler =
         reinterpret_cast<CreateFn>(kCreateSettler)(world, nullptr, px, py, Value(game::SettlerType::Mage), player);
     S3RE_LOG("spell-test: player %u: priest %u at %u,%u", player, settler, px, py);
@@ -216,7 +216,7 @@ U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDista
         S3RE_LOG("spell-test: player %u: no place for a catapult near %u,%u", player, x, y);
         return 0;
     }
-    using CreateFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
+    using CreateFn = U (*)(game::CGameData*, void*, U, U, U, U);
     reinterpret_cast<CreateFn>(kCreateSevenTileUnit)(world, nullptr, Value(game::SettlerType::Catapult), player, cx,
                                                      cy);
     const U settler = world->tiles[cx][cy].settler;
@@ -309,7 +309,7 @@ void PushCast(game::CLogicThread* self, U player, U slot, U x, U y, U priest) {
     message[9] = static_cast<std::uint8_t>(y);
     message[10] = static_cast<std::uint8_t>(priest >> 8);
     message[11] = static_cast<std::uint8_t>(priest);
-    using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
+    using Fn = void (*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
     reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, kCommandBytes / 4, kSignal);
 }
 
@@ -324,7 +324,7 @@ void PushCommand(game::CLogicThread* self, game::CommandId id, U player, U a, U 
     message[7] = static_cast<std::uint8_t>(b);
     message[8] = static_cast<std::uint8_t>(c >> 8);
     message[9] = static_cast<std::uint8_t>(c);
-    using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
+    using Fn = void (*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
     reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, kCommandBytes / 4, kSignal);
 }
 

@@ -10,11 +10,11 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* xArg, const void* yArg);
-void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* xArg, const void* yArg);
+void HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 
 }  // namespace s3re::game
 

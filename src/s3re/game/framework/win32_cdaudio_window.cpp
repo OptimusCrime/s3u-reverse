@@ -36,9 +36,9 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                     std::intptr_t lParam);  // framework/win32_cdaudio_proc.cpp
 
 namespace {
@@ -50,8 +50,8 @@ using framework::CCDAudio;
 constexpr std::uint32_t kLineRegisterClass = 104;  // Win32\cdaudio.cpp
 constexpr std::uint32_t kLineCreateWindow = 107;
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
+using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
+                                   std::uint32_t error, const String* location);
 
 void Throw(const GameText& expression, std::uint32_t line, const String* location) {
     const std::uint32_t error = LastSystemError();
@@ -78,7 +78,7 @@ void AssignThroughAssignAndCopy(String* target, const char* text, const std::uin
 
 }  // namespace
 
-void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void* edx);
+void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void* edx);
 
 using CreateCallbackWindowFn = decltype(&Win32_CCDAudio_CreateCallbackWindow);
 S3RE_HOOK(0x006157c0, Win32_CCDAudio_CreateCallbackWindow, CreateCallbackWindowFn,
@@ -86,7 +86,7 @@ S3RE_HOOK(0x006157c0, Win32_CCDAudio_CreateCallbackWindow, CreateCallbackWindowF
 
 // Purpose: creates the hidden window the CD music player's commands and
 // notifications go through.
-void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
+void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
     SizedWindowClass windowClass;
     windowClass.bytes = sizeof(SizedWindowClass);
     windowClass.style = 0;

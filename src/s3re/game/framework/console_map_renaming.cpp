@@ -51,7 +51,7 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName);  // ../msvc6/host_crt_files.cpp
+std::int32_t HostCrt_Rename(const char* oldName, const char* newName);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -163,7 +163,7 @@ void RenamePair(const String* folder, const String* from, const String* to) {
 // Purpose: At startup, renames the multiplayer maps of an installation
 // older than version 1.58 to their new file names (Map\Multi\), logging
 // each step; probably part of the patch.
-void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*) {
+void CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*) {
     String folder{};
     BuildFolder(&folder);
     String names[kNames] = {};

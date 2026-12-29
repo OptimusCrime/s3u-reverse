@@ -76,10 +76,10 @@ void NoOp();
 // framework/directx_netsession.cpp
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
-                                                                       std::uint32_t n);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
+std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
+                                                            std::uint32_t n);
 // ui/ui_group_members.cpp
 
 namespace {
@@ -235,7 +235,7 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // connection type is picked, shows the IP address field only for TCP/IP and
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
-void __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
+void CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
                                                               std::uintptr_t /*sender*/, std::int32_t index) {
     if (self->shared->busy != 0) {
         MessageForm form;
@@ -255,8 +255,8 @@ void __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, vo
     lock.Unlock();
 }
 
-using ProviderSelectedFn = std::uint32_t(__fastcall*)(CConnectionDialog* self, void* edx, std::uint32_t sender,
-                                                      std::int32_t index);
+using ProviderSelectedFn = std::uint32_t (*)(CConnectionDialog* self, void* edx, std::uint32_t sender,
+                                             std::int32_t index);
 S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected,decltype(&CConnectionDialog_OnProviderSelected),
           Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
 

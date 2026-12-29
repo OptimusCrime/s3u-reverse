@@ -41,18 +41,18 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
 
 namespace {
 
 constexpr std::int32_t kNoSequence = -1;
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Thiscall2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -73,7 +73,7 @@ std::uint32_t Ftol(double value) {
 }  // namespace
 
 // Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
-std::uint32_t __fastcall CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>* self, void*, Message message) {
+std::uint32_t CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>* self, void*, Message message) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
     const auto x = static_cast<std::int32_t>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
@@ -110,7 +110,7 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>*
 
 // Purpose: Animates a button: steps its frames and switches between the
 // idle and the pressed/hot animation.
-std::uint32_t __fastcall CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedButton>* self, void*) {
+std::uint32_t CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedButton>* self, void*) {
     auto* const button = ui::ObjectFromElement<ui::CAnimatedButton>(self);
     std::int32_t& state = button->state;
     std::int32_t& countdown = button->frame;
@@ -155,7 +155,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedBu
         if (sequence == kNoSequence) {
             countdown = kNoSequence;
         } else {
-            using GraphicsDataFn = std::uint32_t(__stdcall*)();
+            using GraphicsDataFn = std::uint32_t (*)();
             auto* graphics = Dialog_GraphicsData();
             countdown = graphics->SequenceFrameCount(static_cast<std::uint32_t>(sequence)) - 1;
         }

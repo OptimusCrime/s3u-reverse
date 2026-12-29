@@ -127,39 +127,39 @@
 // The functions called here.
 namespace s3re::game {
 struct CSiedlerMainWindow;
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindow* self, void*);  // 0x45d2a0
-void __cdecl NoOp();  // 0x59f200
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, void*, SystemWindow* window);  // 0x5b5dc0
+void CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindow* self, void*);  // 0x45d2a0
+void NoOp();  // 0x59f200
+std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, void*, SystemWindow* window);  // 0x5b5dc0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
-std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
-void __fastcall StringVector_BaseCopy(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x40a380
-s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10
-s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
-std::uint32_t __fastcall ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580
-void* __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
-std::uint32_t __fastcall LobbyGroupVector_CopyPart(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44e5b0
-std::uint32_t __fastcall ElementVectorDestructor_458980(s3re::watcom::VectorBase* self, void*);  // 0x458980
+std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
+std::uint32_t StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
+void StringVector_BaseCopy(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x40a380
+s3re::watcom::VectorBase* VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10
+s3re::watcom::VectorBase* BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
+std::uint32_t ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580
+void* LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
+std::uint32_t LobbyGroupVector_CopyPart(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44e5b0
+std::uint32_t ElementVectorDestructor_458980(s3re::watcom::VectorBase* self, void*);  // 0x458980
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/host_crt_locale.cpp
-unsigned char* __cdecl HostCrt_Mbsupr(unsigned char* text);
+unsigned char* HostCrt_Mbsupr(unsigned char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -272,14 +272,14 @@ void ResetSelection(CLobbyManager* self) {
 
 // Purpose: Clears the lobby manager's suspended flag (probably set while a
 // dialog of its own is open).
-void __fastcall CLobbyManager_ClearSuspended(CLobbyManager* self, void*) {
+void CLobbyManager_ClearSuspended(CLobbyManager* self, void*) {
     self->suspended = 0;
 }
 
 // Purpose: Makes one of the manager's group records the given group and
 // joins it on the lobby server.
-std::uint32_t __fastcall CLobbyManager_SetGroup(CLobbyManager* self, void*, lobby::Group* group,
-                                                const lobby::Group* newGroup, const msvc6::String* password) {
+std::uint32_t CLobbyManager_SetGroup(CLobbyManager* self, void*, lobby::Group* group,
+                                     const lobby::Group* newGroup, const msvc6::String* password) {
     if (!group->IsSame(newGroup)) {
         group->Assign(newGroup);
     }
@@ -288,7 +288,7 @@ std::uint32_t __fastcall CLobbyManager_SetGroup(CLobbyManager* self, void*, lobb
 }
 
 // Purpose: Leaves a group on the lobby server and clears the record.
-void __fastcall CLobbyManager_ReleaseGroup(CLobbyManager* self, void*, lobby::Group* group) {
+void CLobbyManager_ReleaseGroup(CLobbyManager* self, void*, lobby::Group* group) {
     if (group->IsValid()) {
         self->client->LeaveGroup(group);
     }
@@ -297,7 +297,7 @@ void __fastcall CLobbyManager_ReleaseGroup(CLobbyManager* self, void*, lobby::Gr
 
 // Purpose: Leaves a lobby state (lobby, group list, chat, game...):
 // releases the groups that state joined and resets its selection.
-void __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32_t state) {
+void CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32_t state) {
     switch (state) {
     case kStateLobby:
         ResetSelection(self);
@@ -345,7 +345,7 @@ void __fastcall CLobbyManager_LeaveState(CLobbyManager* self, void*, std::uint32
 
 // Purpose: Switches the lobby screen to another state (unless suspended
 // or already there).
-void __fastcall CLobbyManager_ChangeState(CLobbyManager* self, void*, std::uint32_t state,
+void CLobbyManager_ChangeState(CLobbyManager* self, void*, std::uint32_t state,
                                                    const lobby::Group* group, const msvc6::String* password) {
     if (self->suspended != 0) {
         return;
@@ -360,7 +360,7 @@ void __fastcall CLobbyManager_ChangeState(CLobbyManager* self, void*, std::uint3
 
 // Purpose: Moves a group record to another group: leaves the old one and
 // joins the new one, unless they are the same.
-void __fastcall CLobbyManager_SwitchGroup(CLobbyManager* self, void*, const lobby::Group* newGroup,
+void CLobbyManager_SwitchGroup(CLobbyManager* self, void*, const lobby::Group* newGroup,
                                                    lobby::Group* group, const msvc6::String* password) {
     const std::uint32_t same = group->IsSameEax(newGroup);
     if ((same & 0xff) != 0) {
@@ -372,8 +372,8 @@ void __fastcall CLobbyManager_SwitchGroup(CLobbyManager* self, void*, const lobb
 
 // Purpose: Returns a copy of the group the current lobby state shows
 // (`which` picks one of two in the states with two).
-lobby::Group* __fastcall CLobbyManager_GetStateGroup(CLobbyManager* self, void*, lobby::Group* result,
-                                                     std::uint32_t which) {
+lobby::Group* CLobbyManager_GetStateGroup(CLobbyManager* self, void*, lobby::Group* result,
+                                          std::uint32_t which) {
     const lobby::Group* group = nullptr;
     switch (self->state) {
     case kStateLobby: group = self->lobby_group.get(); break;
@@ -397,7 +397,7 @@ lobby::Group* __fastcall CLobbyManager_GetStateGroup(CLobbyManager* self, void*,
 }
 
 // Purpose: Sends a chat line to the current chat group, unless suspended.
-void __fastcall CLobbyManager_SendGroupChat(CLobbyManager* self, void*, const msvc6::String* text) {
+void CLobbyManager_SendGroupChat(CLobbyManager* self, void*, const msvc6::String* text) {
     if (self->suspended != 0) {
         return;
     }
@@ -408,8 +408,8 @@ void __fastcall CLobbyManager_SendGroupChat(CLobbyManager* self, void*, const ms
 
 // Purpose: Hands the chat messages received since the last call to the
 // lobby screen: moves the message vector into *result and empties it.
-lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManager* self, void*,
-                                                                    lobby::ChatMessageVector* result) {
+lobby::ChatMessageVector* CLobbyManager_TakeChatMessages(CLobbyManager* self, void*,
+                                                         lobby::ChatMessageVector* result) {
     lobby::ChatMessageVector& messages = self->chat_messages;
     // The vector's copy constructor, inlined.
     auto copyInto = [](lobby::ChatMessageVector* target, const lobby::ChatMessageVector* source) {
@@ -429,14 +429,14 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
 
 // Purpose: Sends the game's status (players, map...) to the lobby server
 // for the game group.
-void __fastcall CLobbyManager_SendGameStatus(CLobbyManager* self, void*, const msvc6::String* a, s3re::watcom::VectorBase* b,
+void CLobbyManager_SendGameStatus(CLobbyManager* self, void*, const msvc6::String* a, s3re::watcom::VectorBase* b,
                                                       std::uint32_t c, std::uint32_t d, std::uint32_t e) {
     self->client->SendGameStatus(self->game_group.get(), a, b, c, d, e);
 }
 
 // Purpose: Whether the game flag 0x400 of the game group can be toggled
 // (probably: in a game, flag +0x820 set, the group valid).
-std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(CLobbyManager* self, void*) {
+std::uint32_t CLobbyManager_CanToggleGameFlag(CLobbyManager* self, void*) {
     std::uint32_t eax = self->state;
     if (eax != kStateGame) {
         return eax & 0xffffff00u;
@@ -456,7 +456,7 @@ std::uint32_t __fastcall CLobbyManager_CanToggleGameFlag(CLobbyManager* self, vo
 // Purpose: Whether the game can be started (probably: in a game, flags
 // +0x820 set and +0x821 clear, the game group valid with flag 0x400, and
 // either flag 0x1000 or start mode 3).
-std::uint32_t __fastcall CLobbyManager_CanStartGame(CLobbyManager* self, void*) {
+std::uint32_t CLobbyManager_CanStartGame(CLobbyManager* self, void*) {
     // EAX's upper bytes are undefined where the original only sets AL.
     if (self->state != kStateGame) {
         return 0;
@@ -487,7 +487,7 @@ std::uint32_t __fastcall CLobbyManager_CanStartGame(CLobbyManager* self, void*) 
 
 // Purpose: Sets the game options mask; in the group list state each of
 // the nine option bits is also applied to its control.
-void __fastcall CLobbyManager_SetOptionMask(CLobbyManager* self, void*, std::uint32_t mask) {
+void CLobbyManager_SetOptionMask(CLobbyManager* self, void*, std::uint32_t mask) {
     if (self->state != kStateGroupList) {
         self->option_mask = mask;
         return;
@@ -501,7 +501,7 @@ void __fastcall CLobbyManager_SetOptionMask(CLobbyManager* self, void*, std::uin
 // Purpose: Where the selected entry lies in the list, for the scroll
 // buttons: 1 = not the first, 2 = before the last, 4 = index + 1 is not
 // the count (0 without a selection).
-std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(CLobbyManager* self, void*) {
+std::uint32_t CLobbyManager_GetSelectionPosition(CLobbyManager* self, void*) {
     std::uint32_t flags = 0;
     std::int32_t index;
     if (static_cast<std::uint32_t>(self->selected_key) != kNone) {
@@ -534,7 +534,7 @@ std::uint32_t __fastcall CLobbyManager_GetSelectionPosition(CLobbyManager* self,
 
 // Purpose: Whether the selection changed since the last call (clears the
 // flag).
-std::uint32_t __fastcall CLobbyManager_TakeSelectionChanged(CLobbyManager* self, void*) {
+std::uint32_t CLobbyManager_TakeSelectionChanged(CLobbyManager* self, void*) {
     const std::uint8_t changed = self->selection_changed;
     self->selection_changed = 0;
     return changed;
@@ -542,7 +542,7 @@ std::uint32_t __fastcall CLobbyManager_TakeSelectionChanged(CLobbyManager* self,
 
 // Purpose: Looks the selected entry up in the entry list (by its key);
 // true without a selection.
-std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(CLobbyManager* self, void*) {
+std::uint32_t CLobbyManager_FindSelectedEntry(CLobbyManager* self, void*) {
     const std::int32_t index = self->selected_index;
     if (index == -1) {
         return 1;  // AL only
@@ -554,8 +554,8 @@ std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(CLobbyManager* self, vo
 }
 
 // Purpose: Returns the selected index and the number of entries.
-std::uint32_t __fastcall CLobbyManager_GetSelection(CLobbyManager* self, void*, std::uint32_t* index,
-                                                    std::uint32_t* count) {
+std::uint32_t CLobbyManager_GetSelection(CLobbyManager* self, void*, std::uint32_t* index,
+                                         std::uint32_t* count) {
     *index = static_cast<std::uint32_t>(self->selected_index);
     *count = self->entries.length;
     return *count;
@@ -563,7 +563,7 @@ std::uint32_t __fastcall CLobbyManager_GetSelection(CLobbyManager* self, void*, 
 
 // Purpose: Refreshes a group record from a sorted group vector (the
 // vector's copy of the same group), if it is in there.
-std::uint32_t __fastcall CLobbyManager_RefreshGroupFromVector(CLobbyManager* /*self*/, void*, lobby::GroupVector* groups, lobby::Group* group) {
+std::uint32_t CLobbyManager_RefreshGroupFromVector(CLobbyManager* /*self*/, void*, lobby::GroupVector* groups, lobby::Group* group) {
     std::uint32_t eax = group->IsValidEax();
     if ((eax & 0xff) == 0) {
         return eax;
@@ -582,13 +582,13 @@ constexpr std::uint32_t kCommandCancel = 1;
 constexpr std::uint32_t kButtonImages = 0x2002b;
 
 // Purpose: Puts a text into the "create player" dialog's name field.
-void __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, void*, const s3re::msvc6::String* text) {
+void CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, void*, const s3re::msvc6::String* text) {
     self->name_edit.SetText(text);
 }
 
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
 // still open and posts the cancel command to the dialog.
-std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uintptr_t) {
+std::uint32_t CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uintptr_t) {
     if (static_cast<std::uint8_t>(self->thread->IsDone()) == 0) {
         self->thread->CloseConnection();
     }
@@ -598,7 +598,7 @@ std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, st
 // Purpose: Sets or clears bits in a flag word (only when they change);
 // returns the new value, or the old one when nothing changed (the bits
 // when clearing bits that were clear).
-std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set) {
+std::uint32_t Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set) {
     if (set != 0) {
         const std::uint32_t old = *flags;
         if ((bits & old) != 0) {
@@ -617,7 +617,7 @@ std::uint32_t __stdcall Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bi
 
 // Purpose: Shows a radio-style image button as pressed when its value is
 // the selected one.
-std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, CImageButton* button) {
+std::uint32_t Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, CImageButton* button) {
     constexpr std::uint32_t kAllFrames = 0xffffffffu;
     return button->SetImages(kButtonImages, value == selected ? 1u : 0u, 1u, kAllFrames);
 }
@@ -625,7 +625,7 @@ std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_
 // Purpose: When the lobby's download dialog has finished (its FTP transfer
 // closed without error), saves the lobby pair in the game config, deletes
 // the dialog and continues (0x4489d0).
-void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
+void CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
     if (self->download == nullptr) {
         return;
     }
@@ -646,8 +646,8 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
 // Purpose: The main window's activation: releases the cursor clip, stores
 // the mode and the active flag, closes the window when asked to on
 // activation, and marks it inactive unless the mode is 1.
-std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* self, void*, std::uint32_t mode,
-                                                          std::uint32_t active) {
+std::uint32_t CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* self, void*, std::uint32_t mode,
+                                               std::uint32_t active) {
     CSiedlerMainWindow_ReleaseCursorClip(self, nullptr);
     const auto activeByte = static_cast<std::uint8_t>(active);
     self->active = activeByte;
@@ -668,7 +668,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* se
 // Purpose: Leaves the game's groups on the lobby server (the groups linked
 // to the game record +0x6e8), logging each, then probably re-arms the
 // client's status timer (10 minutes).
-void __fastcall CLobbyManager_UnlinkGameGroups(CLobbyManager* self, void*, std::uint32_t /*unused*/) {
+void CLobbyManager_UnlinkGameGroups(CLobbyManager* self, void*, std::uint32_t /*unused*/) {
     constexpr std::uint32_t kStatusDelay = 600000;
     // 0x454c45..0x454d61; the length is read again after every group.
     for (std::uint32_t i = 0; i < self->game_groups.length; ++i) {
@@ -683,7 +683,7 @@ void __fastcall CLobbyManager_UnlinkGameGroups(CLobbyManager* self, void*, std::
 
 // Purpose: Gives the text of the selected entry of the lobby's list (empty
 // when nothing is selected).
-msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, void*, msvc6::String* result) {
+msvc6::String* CLobbyManager_GetSelectedText(CLobbyManager* self, void*, msvc6::String* result) {
     constexpr std::uint32_t kAll = 0xffffffffu;
     const auto allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String text;
@@ -714,7 +714,7 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, voi
 // Purpose: Joins a group in the lobby's current zone: the group list's
 // selected group (state 2) or the game setup's group (state 6, which also
 // clears the entry list and the selection).
-void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::uint32_t /*unused*/,
+void CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::uint32_t /*unused*/,
                                                       const lobby::Group* group, const msvc6::String* password) {
     constexpr std::int32_t kInvalidZoneLine = 0x161;
     std::uint32_t eax = self->suspended;
@@ -728,7 +728,7 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
     case kStateGameSetup:
         break;
     default: {
-        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
+        using AssertFn = std::uint32_t (*)(const char* expression, const char* file, std::int32_t line);
         Win32_ThrowAssertmentFailed(texts::kInvalidZone, texts::kLobbyManagerFile, kInvalidZoneLine);
         return;
     }
@@ -755,8 +755,8 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
 
 // Purpose: Builds an entry of the lobby manager's entry list (a key and a
 // copy of its text) before it is inserted.
-LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void*, const std::uint32_t* key,
-                                                    const msvc6::String* text) {
+LobbyKeyedText* LobbyKeyedText_Construct(LobbyKeyedText* self, void*, const std::uint32_t* key,
+                                         const msvc6::String* text) {
     constexpr std::uint32_t kAll = 0xffffffffu;  // npos as a literal (the inlined copy)
     self->key = *key;
     self->text.allocator = msvc6::AllocatorByteFrom(key);
@@ -765,15 +765,15 @@ LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void*,
     return self;
 }
 
-using SelectedTextFn = msvc6::String*(__fastcall*)(CLobbyManager* self, void* edx, msvc6::String* result);
+using SelectedTextFn = msvc6::String* (*)(CLobbyManager* self, void* edx, msvc6::String* result);
 
-using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c);
+using Fn0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Fn1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Fn2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Fn3 = std::uint32_t (*)(CLobbyManager* self, void* edx, std::uint32_t a, std::uint32_t b,
+                              std::uint32_t c);
 using RefreshGroupFn = decltype(&CLobbyManager_RefreshGroupFromVector);
-using FlagBitsFn = std::uint32_t(__stdcall*)(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
+using FlagBitsFn = std::uint32_t (*)(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
 
 S3RE_HOOK(0x00451110, CLobbyManager_ClearSuspended,decltype(&CLobbyManager_ClearSuspended), Original_CLobbyManager_ClearSuspended,
           CLobbyManager_ClearSuspended);
@@ -834,25 +834,25 @@ namespace s3re::game::ui {
 
 // Purpose: Reads the dword at +8 of an object (the same code serves several
 // classes): a lobby player's clan.
-std::uint32_t __fastcall Folded_GetMember8(const lobby::Player* self, void*) {
+std::uint32_t Folded_GetMember8(const lobby::Player* self, void*) {
     return self->clan;
 }
 
 // The same function under its other callers' types (S3RE_FOLDED, game/call.h):
 // Purpose: The id in a lobby status message (a group, or an error code).
-std::uint32_t __fastcall StatusMessage_GetId(const lobby::StatusMessage* self, void*) {
+std::uint32_t StatusMessage_GetId(const lobby::StatusMessage* self, void*) {
     return self->id;
 }
 S3RE_FOLDED(0x00451100, Folded_GetMember8, StatusMessage_GetId);
 
 // Purpose: A chat message's second number (its sender, 0 = the server).
-std::uint32_t __fastcall ChatMessage_GetMember8(const lobby::ChatMessage* self, void*) {
+std::uint32_t ChatMessage_GetMember8(const lobby::ChatMessage* self, void*) {
     return self->unk08;
 }
 S3RE_FOLDED(0x00451100, Folded_GetMember8, ChatMessage_GetMember8);
 
 // Purpose: Whether the lobby manager's state changes are suspended.
-std::uint32_t __fastcall CLobbyManager_IsSuspended(const CLobbyManager* self, void*) {
+std::uint32_t CLobbyManager_IsSuspended(const CLobbyManager* self, void*) {
     return self->suspended;
 }
 S3RE_FOLDED(0x00451100, Folded_GetMember8, CLobbyManager_IsSuspended);
@@ -932,7 +932,7 @@ std::int32_t ClampedIndex(Vector& vector, std::int32_t index, Resize* bareResize
 
 // Purpose: Moves the lobby list's selection one entry up, one down or to
 // the last entry (the list's scroll buttons, probably also the arrow keys).
-void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uint32_t direction) {
+void CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uint32_t direction) {
     watcom::PtrVector& entries = self->entries;
     const auto bareResize = &watcom::PtrVector_ResizeClampLength;
     std::uint32_t key = 0;  // uninitialized in the original (see above)
@@ -972,7 +972,7 @@ void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uin
         break;
     }
     default: {
-        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
+        using AssertFn = std::uint32_t (*)(const char* expression, const char* file, std::int32_t line);
         Win32_ThrowAssertmentFailed(texts::kInvalidDirection, texts::kLobbyManagerFile,
                                     kInvalidDirectionLine);
         break;
@@ -1050,8 +1050,8 @@ watcom::SkipLinks* FindSelectedStrings(CLobbyManager* self) {
 // Purpose: Gives a copy of the string list stored for the lobby list's
 // selected entry (probably the selected group's or player's details),
 // empty when nothing is selected.
-watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* self, void*,
-                                                                watcom::VectorBase* result) {
+watcom::VectorBase* CLobbyManager_GetSelectedStrings(CLobbyManager* self, void*,
+                                                     watcom::VectorBase* result) {
     watcom::VectorBase local{};
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
@@ -1094,7 +1094,7 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
     return result;
 }
 
-using StringsFn = watcom::VectorBase*(__fastcall*)(CLobbyManager* self, void* edx, watcom::VectorBase* result);
+using StringsFn = watcom::VectorBase* (*)(CLobbyManager* self, void* edx, watcom::VectorBase* result);
 S3RE_HOOK(0x00457790, CLobbyManager_GetSelectedStrings, decltype(&CLobbyManager_GetSelectedStrings), Original_CLobbyManager_GetSelectedStrings,
           CLobbyManager_GetSelectedStrings);
 
@@ -1144,7 +1144,7 @@ lobby::GroupVector& GroupSubList(lobby::GroupVector& groups, std::uint32_t i) {
 
 // Purpose: Gives one sorted list of the groups listed under all groups of
 // the lobby's group list (probably the games or players of every channel).
-lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self, void*, lobby::GroupVector* result) {
+lobby::GroupVector* CLobbyManager_MergeGroupLists(CLobbyManager* self, void*, lobby::GroupVector* result) {
     lobby::GroupVector local{};
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&local, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
@@ -1239,7 +1239,7 @@ char* WritableAt(msvc6::String* s, std::uint32_t i) {
 
 // Purpose: Gives an upper-case copy of a string (the lobby compares player
 // names and map names case-insensitively through it).
-msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result) {
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result) {
     msvc6::String local;
     local.allocator = self->allocator;
     msvc6::String_Tidy(&local, nullptr, 0);
@@ -1305,7 +1305,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValO
 // Purpose: Refills one of the lobby dialog's list boxes with the names of a
 // group list (probably the channels or games), keeping the selected name
 // selected.
-void __fastcall CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, void*, CListBox* listBox,
+void CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, void*, CListBox* listBox,
                                                     lobby::GroupVector* groups) {
     msvc6::String selected;
     selected.allocator = msvc6::AllocatorByteFrom(listBox);

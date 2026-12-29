@@ -82,13 +82,13 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
+SLink* WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __cdecl AdjustorThunk_5b53c0();  // ../msvc6/thunks_adjustor.cpp
-void __cdecl HostCrt_Free(void* block);                  // ../msvc6/host_crt_heap.cpp (the host's free, a naked function)
+void AdjustorThunk_5b53c0();  // ../msvc6/thunks_adjustor.cpp
+void HostCrt_Free(void* block);                  // ../msvc6/host_crt_heap.cpp (the host's free, a naked function)
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -103,28 +103,28 @@ using framework::ThreadThis;
 
 // Our replacements called here.
 void NoOp();                                                                // ai/ai_constant_slots.cpp
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
-void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);          // framework/win32_thread_destructors.cpp
-void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* /*edx*/);  // framework/win32_app_members.cpp
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/);  // framework/framework_small.cpp
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);           // framework/win32_classes.cpp
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);          // framework/win32_thread_destructors.cpp
+void Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* /*edx*/);  // framework/win32_app_members.cpp
 
-void __fastcall DirectX_CGameApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* edx);
-void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void* edx);
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* edx);
-void __fastcall DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* edx);
-void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx);
-void __fastcall Win32_CWindowedApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* edx);
-std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* link);
-s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* edx, std::uint32_t flags);
-s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* edx,
+void DirectX_CGameApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* edx);
+void Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void* edx);
+void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* edx);
+void DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* edx);
+void Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx);
+void Win32_CWindowedApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* edx);
+std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* link);
+s3re::game::framework::CGameApp* DirectX_CGameApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CGameAppDraw* DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* edx,
                                                                  std::uint32_t flags);
-s3re::game::framework::CDirectXApplication* __fastcall DirectX_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CDirectXApplication>* self,
+s3re::game::framework::CDirectXApplication* DirectX_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CDirectXApplication>* self,
                                                                         void* edx, std::uint32_t flags);
-s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx,
+s3re::game::framework::CMessagedThread* Win32_CMessagedThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx,
                                                                      std::uint32_t flags);
-s3re::game::framework::CWindowedApp* __fastcall Win32_CWindowedApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* edx,
+s3re::game::framework::CWindowedApp* Win32_CWindowedApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* edx,
                                                                std::uint32_t flags);
-s3re::game::framework::CApplication* __fastcall Win32_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* edx,
+s3re::game::framework::CApplication* Win32_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* edx,
                                                                std::uint32_t flags);
 
 namespace {
@@ -137,7 +137,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kWindowedAppDestroy = S3RE_CODE(0x0060f7c0, Wi
 S3RE_CODE_CONSTANT std::uintptr_t kApplicationDestroy = S3RE_CODE(0x0060ed50, Win32_CApplication_Destroy);  // Win32::CApplication::~CApplication
 constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using ThisFn = std::uint32_t (*)(void* self, void* edx);
 using framework::CMessageQueue;
 using framework::CThread;
 using framework::CWin32Handle;
@@ -247,57 +247,57 @@ S3RE_HOOK(0x006101a0, Win32_CApplication_DeletingDestructor, decltype(&Win32_CAp
 
 // Purpose: destructor of the game application: deletes every game thread
 // still in its list, then the windowed-application part.
-void __fastcall DirectX_CGameApp_Destructor(ThreadThis<CGameApp>* self, void* /*edx*/) {
+void DirectX_CGameApp_Destructor(ThreadThis<CGameApp>* self, void* /*edx*/) {
     GameApp_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: destructor of the game application's thread list: deletes the
 // threads still in it.
-void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void* /*edx*/) {
+void Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void* /*edx*/) {
     watcom::DestroyInPlace(self);
 }
 
 // Purpose: destructor of a bag of waitables (the menu's network thread
 // waits on one): deletes the waitables still in it.
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* /*edx*/) {
+void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* /*edx*/) {
     watcom::DestroyInPlace(self);
 }
 
 // Purpose: destructor of the drawing game application (then the game
 // application's).
-void __fastcall DirectX_CGameAppDraw_Destructor(ThreadThis<CGameAppDraw>* self, void* /*edx*/) {
+void DirectX_CGameAppDraw_Destructor(ThreadThis<CGameAppDraw>* self, void* /*edx*/) {
     GameAppDraw_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: destructor of a thread with a message queue (deletes its
 // "started" event).
-void __fastcall Win32_CMessagedThread_Destructor(ThreadThis<CMessagedThread>* self, void* /*edx*/) {
+void Win32_CMessagedThread_Destructor(ThreadThis<CMessagedThread>* self, void* /*edx*/) {
     MessagedThread_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: destructor of a windowed application (its messaged-thread and
 // application parts).
-void __fastcall Win32_CWindowedApp_Destructor(ThreadThis<CWindowedApp>* self, void* /*edx*/) {
+void Win32_CWindowedApp_Destructor(ThreadThis<CWindowedApp>* self, void* /*edx*/) {
     WindowedApp_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: frees a link of the game-thread list (the list's own
 // deallocator if it has one).
-std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* /*edx*/,
-                                                               s3re::watcom::SLink* link) {
+std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* /*edx*/,
+                                                    s3re::watcom::SLink* link) {
     using List = watcom::WCValListBase<framework::CGameThread*>;
     return static_cast<List*>(self)->List::DestroyLink(link);
 }
 
 // Purpose: deleting destructor of the game application.
-s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* /*edx*/,
+s3re::game::framework::CGameApp* DirectX_CGameApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* /*edx*/,
                                                          std::uint32_t flags) {
     DirectX_CGameApp_Destructor(self, nullptr);
     return DestroyVirtualBases(self, flags, kWithQueue);
 }
 
 // Purpose: deleting destructor of the drawing game application.
-s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* /*edx*/,
+s3re::game::framework::CGameAppDraw* DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* /*edx*/,
                                                                  std::uint32_t flags) {
     DirectX_CGameAppDraw_Destructor(self, nullptr);
     return DestroyVirtualBases(self, flags, kWithQueue);
@@ -305,7 +305,7 @@ s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_DeletingDes
 
 // Purpose: destructor of the DirectX application (nothing of its own: the
 // original is a thunk to CWindowedApp's, `this` moved by -4 to its place).
-void __fastcall DirectX_CApplication_Destructor(ThreadThis<CDirectXApplication>* self, void* /*edx*/) {
+void DirectX_CApplication_Destructor(ThreadThis<CDirectXApplication>* self, void* /*edx*/) {
     Win32_CWindowedApp_Destructor(
         framework::ThreadPlace<CWindowedApp>(framework::ObjectFromThread(self)), nullptr);
 }
@@ -313,28 +313,28 @@ S3RE_FOLDED(0x005b53c0, msvc6::AdjustorThunk_5b53c0, DirectX_CApplication_Destru
 
 // Purpose: deleting destructor of the DirectX application (its destructor is
 // CWindowedApp's, through a thunk that moves `this` by -4).
-s3re::game::framework::CDirectXApplication* __fastcall DirectX_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CDirectXApplication>* self,
+s3re::game::framework::CDirectXApplication* DirectX_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CDirectXApplication>* self,
                                                                         void* /*edx*/, std::uint32_t flags) {
     DirectX_CApplication_Destructor(self, nullptr);
     return DestroyVirtualBases(self, flags, kWithQueue);
 }
 
 // Purpose: deleting destructor of a thread with a message queue.
-s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self,
+s3re::game::framework::CMessagedThread* Win32_CMessagedThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self,
                                                                      void* /*edx*/, std::uint32_t flags) {
     Win32_CMessagedThread_Destructor(self, nullptr);
     return DestroyVirtualBases(self, flags, kWithQueue);
 }
 
 // Purpose: deleting destructor of a windowed application.
-s3re::game::framework::CWindowedApp* __fastcall Win32_CWindowedApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* /*edx*/,
+s3re::game::framework::CWindowedApp* Win32_CWindowedApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* /*edx*/,
                                                                std::uint32_t flags) {
     Win32_CWindowedApp_Destructor(self, nullptr);
     return DestroyVirtualBases(self, flags, kWithQueue);
 }
 
 // Purpose: deleting destructor of the Win32 application.
-s3re::game::framework::CApplication* __fastcall Win32_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* /*edx*/,
+s3re::game::framework::CApplication* Win32_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* /*edx*/,
                                                                std::uint32_t flags) {
     Win32_CApplication_Destroy(self, nullptr);
     return DestroyVirtualBases(self, flags, !kWithQueue);

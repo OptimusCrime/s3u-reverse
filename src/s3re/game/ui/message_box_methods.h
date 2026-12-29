@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::CMessageBox* __fastcall CMessageBox_Construct(s3re::game::CMessageBox* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
-void __fastcall CMessageBox_Destroy(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self, void* edx);
-void __fastcall CMessageBox_OnOk(s3re::game::CMessageBox* self, void* edx, std::uintptr_t arg2);
+s3re::game::CMessageBox* CMessageBox_Construct(s3re::game::CMessageBox* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
+void CMessageBox_Destroy(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self, void* edx);
+void CMessageBox_OnOk(s3re::game::CMessageBox* self, void* edx, std::uintptr_t arg2);
 
 }  // namespace s3re::game
 

@@ -73,13 +73,13 @@ bool PastShownLines(ui::CTextView* self) {
 
 }  // namespace
 
-using SetTextFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx, const String* text);
-using AppendLineFn = std::uint32_t(__fastcall*)(ui::CTextView* self, void* edx, const String* line,
-                                                std::uint32_t scroll);
+using SetTextFn = std::uint32_t (*)(ui::CTextView* self, void* edx, const String* text);
+using AppendLineFn = std::uint32_t (*)(ui::CTextView* self, void* edx, const String* line,
+                                       std::uint32_t scroll);
 
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
-std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const String* text) {
+std::uint32_t CTextView_SetText(ui::CTextView* self, void*, const String* text) {
     msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, msvc6::detail::Npos());
     ReflowAndRange(self);
     if (WrappedSub(self->line_count, kEndMargin) < self->first_line || PastShownLines(self)) {
@@ -90,7 +90,7 @@ std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const Str
 
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
-void __fastcall CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
+void CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(self->line_count, self->first_line) <
                           self->visible_lines;
     String& text = self->text;

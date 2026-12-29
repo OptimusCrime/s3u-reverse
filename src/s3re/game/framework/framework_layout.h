@@ -351,11 +351,11 @@ static_assert(sizeof(void*) != 4 || sizeof(CPrimaryFlipSurface) == 0x60);
 // RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no vtable: left
 // out) and Win32::CObject (re/classes.json).
 // DirectDrawEnumerate's callback: one DirectDraw driver (0: stop).
-using DriverCallback = std::uint32_t __stdcall(const void* guid, const char* description, const char* name,
-                                               void* context);
+using DriverCallback = std::uint32_t (const void* guid, const char* description, const char* name,
+                                      void* context);
 
 // What DirectDraw calls for every display mode (its description, the drawer).
-using EnumModesFn = std::uint32_t(__stdcall*)(const void* desc, void* drawer);
+using EnumModesFn = std::uint32_t (*)(const void* desc, void* drawer);
 
 struct CDirectDraw : CObject {
     explicit CDirectDraw(const CDirectDraw* other);  // 0x5bead0; shares other's DirectDraw object if given
@@ -587,7 +587,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CSoundEffectBuffer) == 0x10);
 }  // namespace s3re::game::framework
 
 namespace s3re::game {
-std::uint32_t __fastcall DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self, void* edx);  // framework/directx_sound.cpp
+std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self, void* edx);  // framework/directx_sound.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
@@ -857,12 +857,12 @@ struct CTimer : CWin32Waitable {
     ~CTimer() noexcept(false) override;         // 0x60cfa0; the handle part's slot 0: 0x60cf70
 
     // Kernel32's waitable timer functions (GetProcAddress by name).
-    using CreateWaitableTimerFn = void*(__stdcall*)(SecurityAttributes* security, std::uint32_t manualReset,
-                                                    const char* name);
-    using OpenWaitableTimerFn = void*(__stdcall*)(std::uint32_t access, std::uint32_t inherit, const char* name);
-    using SetWaitableTimerFn = std::uint32_t(__stdcall*)(void* timer, const std::int64_t* due, std::uint32_t period,
-                                                         void* routine, void* argument, std::uint32_t resume);
-    using CancelWaitableTimerFn = std::uint32_t(__stdcall*)(void* timer);
+    using CreateWaitableTimerFn = void* (*)(SecurityAttributes* security, std::uint32_t manualReset,
+                                            const char* name);
+    using OpenWaitableTimerFn = void* (*)(std::uint32_t access, std::uint32_t inherit, const char* name);
+    using SetWaitableTimerFn = std::uint32_t (*)(void* timer, const std::int64_t* due, std::uint32_t period,
+                                                 void* routine, void* argument, std::uint32_t resume);
+    using CancelWaitableTimerFn = std::uint32_t (*)(void* timer);
 
     std::uint32_t resolution;             // +0x14 the constructor's argument: timeBeginPeriod's (multimedia timers)
     std::uint32_t timer_id;               // +0x18 timeSetEvent's id, 0 when stopped

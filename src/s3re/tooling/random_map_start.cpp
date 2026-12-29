@@ -117,33 +117,33 @@ static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, data) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, capacity) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, count) == 0x14);
 
-using NewGameFn = void(__fastcall*)(CGameSettings* self, void* edx, std::uint32_t a1,
-                                    std::uint32_t a2, std::uint32_t a3,
-                                    WCIntVector* playersPerParty,
-                                    WCIntVector* computersPerParty, CMapFile* mapFile, void* a7,
-                                    std::uint32_t a8, std::uint32_t startGoods,
-                                    std::uint32_t a10, std::uint32_t a11, std::uint32_t a12,
-                                    std::uint32_t a13);
-using OperatorNewFn = void*(__cdecl*)(std::uint32_t size);
-using MapFileCtorFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t mode);
-using MapFileMemoryOnlyFn = void(__fastcall*)(CMapFile* self, void* edx);
-using MapFileAddChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type,
-                                            std::uint32_t subIndex, const void* data);
+using NewGameFn = void (*)(CGameSettings* self, void* edx, std::uint32_t a1,
+                           std::uint32_t a2, std::uint32_t a3,
+                           WCIntVector* playersPerParty,
+                           WCIntVector* computersPerParty, CMapFile* mapFile, void* a7,
+                           std::uint32_t a8, std::uint32_t startGoods,
+                           std::uint32_t a10, std::uint32_t a11, std::uint32_t a12,
+                           std::uint32_t a13);
+using OperatorNewFn = void* (*)(std::uint32_t size);
+using MapFileCtorFn = void (*)(CMapFile* self, void* edx, std::uint32_t mode);
+using MapFileMemoryOnlyFn = void (*)(CMapFile* self, void* edx);
+using MapFileAddChunkFn = void (*)(CMapFile* self, void* edx, std::uint32_t type,
+                                   std::uint32_t subIndex, const void* data);
 
-void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a1,
-                                            std::uint32_t a2, std::uint32_t a3,
-                                            WCIntVector* playersPerParty,
-                                            WCIntVector* computersPerParty, CMapFile* mapFile,
-                                            void* a7, std::uint32_t a8, std::uint32_t startGoods,
-                                            std::uint32_t a10, std::uint32_t a11,
-                                            std::uint32_t a12, std::uint32_t a13);
+void Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a1,
+                                 std::uint32_t a2, std::uint32_t a3,
+                                 WCIntVector* playersPerParty,
+                                 WCIntVector* computersPerParty, CMapFile* mapFile,
+                                 void* a7, std::uint32_t a8, std::uint32_t startGoods,
+                                 std::uint32_t a10, std::uint32_t a11,
+                                 std::uint32_t a12, std::uint32_t a13);
 // Our NewGame (game_settings_new_game.cpp) is the replacement; the hook stays
 // installed in original mode too and then calls the original.
 S3RE_HOOK_ALWAYS(0x00431ab0, GameSettings_NewGame, NewGameFn, Original_GameSettings_NewGame,
                  Hooked_GameSettings_NewGame);
 
 const auto GameOperatorNew = reinterpret_cast<OperatorNewFn>(S3RE_CODE(0x0061efb9, Crt_OperatorNew));
-const auto GameOperatorDelete = reinterpret_cast<void(__cdecl*)(void*)>(S3RE_CODE(0x0061e4ef, Crt_OperatorDelete));
+const auto GameOperatorDelete = reinterpret_cast<void (*)(void*)>(S3RE_CODE(0x0061e4ef, Crt_OperatorDelete));
 const auto MapFile_Construct = reinterpret_cast<MapFileCtorFn>(S3RE_CODE(0x004a5a70, CMapFile_Construct));
 const auto MapFile_SetMemoryOnly = reinterpret_cast<MapFileMemoryOnlyFn>(S3RE_CODE(0x004a60c0, CMapFile_SetMemoryOnly));
 const auto MapFile_AddChunk = reinterpret_cast<MapFileAddChunkFn>(S3RE_CODE(0x004a63f0, CMapFile_AddChunk));
@@ -297,13 +297,13 @@ std::uint32_t g_computerRaceDuringNewGame = recording::kRandomRace;
 recording::GameSetup g_applied;
 std::atomic<bool> g_appliedReady{false};
 
-void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a1,
-                                            std::uint32_t a2, std::uint32_t a3,
-                                            WCIntVector* playersPerParty,
-                                            WCIntVector* computersPerParty, CMapFile* mapFile,
-                                            void* a7, std::uint32_t a8, std::uint32_t startGoods,
-                                            std::uint32_t a10, std::uint32_t a11,
-                                            std::uint32_t a12, std::uint32_t a13) {
+void Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a1,
+                                 std::uint32_t a2, std::uint32_t a3,
+                                 WCIntVector* playersPerParty,
+                                 WCIntVector* computersPerParty, CMapFile* mapFile,
+                                 void* a7, std::uint32_t a8, std::uint32_t startGoods,
+                                 std::uint32_t a10, std::uint32_t a11,
+                                 std::uint32_t a12, std::uint32_t a13) {
     bool applied = false;
     recording::GameSetup params;
     if (!g_handled &&

@@ -54,8 +54,8 @@ using ElementFn = EhElementFn;
 }  // namespace
 
 // Our replacements called here.
-void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);  // below
-void __cdecl HostCrt_Terminate();  // msvc6/host_crt_misc.cpp (terminate; the host's)
+void EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);  // below
+void HostCrt_Terminate();  // msvc6/host_crt_misc.cpp (terminate; the host's)
 
 namespace {
 
@@ -75,9 +75,9 @@ void Unwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
 
 }  // namespace
 
-using DestroyIteratorFn = void(__stdcall*)(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
+using DestroyIteratorFn = void (*)(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 
-void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
+void EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 
 using ConstructIteratorFn = decltype(&EhVector_Construct);
 S3RE_HOOK(0x0061ff7f, EhVector_Construct, ConstructIteratorFn, Original_EhVector_Construct, EhVector_Construct);
@@ -86,7 +86,7 @@ S3RE_HOOK(0x0061f20a, EhVector_ArrayUnwind, decltype(&EhVector_ArrayUnwind), Ori
 
 // Purpose: Constructs the elements of an array (new T[n], static arrays);
 // destroys the built ones again if a constructor throws.
-void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, ElementFn ctor, ElementFn dtor) {
+void EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, ElementFn ctor, ElementFn dtor) {
     volatile bool done = false;
     volatile std::int32_t built = 0;
     char* volatile element = ptr;
@@ -105,7 +105,7 @@ void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t co
 
 // Purpose: Destroys the elements of an array, the last first (delete[]);
 // a throwing destructor still lets the earlier elements be destroyed.
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
+void EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
     volatile bool done = false;
     char* volatile element = ptr + size * static_cast<std::uint32_t>(count);
     volatile std::int32_t left = count;
@@ -124,7 +124,7 @@ void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t coun
 
 // Purpose: Destroys the `count` array elements before ptr while an
 // exception unwinds (a second C++ exception there ends the program).
-void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
+void EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
     S3RE_TRY_CATCH {
         while (--count >= 0) {
             ptr -= size;

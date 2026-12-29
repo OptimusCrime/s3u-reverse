@@ -81,11 +81,11 @@ std::uint32_t TileOwner(CGameData* world, const std::int32_t* point) {
 
 }  // namespace
 
-using CountPerPlayerFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::int32_t* out);
+using CountPerPlayerFn = std::uint32_t (*)(CLogicThread* self, void* edx, std::int32_t* out);
 
 // Purpose: For the game-end check: counts each player's finished military buildings (small and large towers,
 // castles); a player without any has lost.
-void __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self, void*, std::int32_t* out) {
+void CLogicThread_CountMilitaryBuildings(CLogicThread* self, void*, std::int32_t* out) {
     std::memset(out, 0, kPlayers * sizeof(std::int32_t));
     for (std::uint32_t building = 1; building <= WorldOf(self)->building_high_water; ++building) {
         CGameData* world = WorldOf(self);
@@ -106,8 +106,8 @@ void __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self, void*, s
 
 // Purpose: For the game-end check: how many of a list of tiles belong to a player (e.g. mission goals like
 // 'hold these places').
-std::uint32_t __fastcall CLogicThread_CountTilesOwnedBy(CLogicThread* self, void*, std::uint32_t player,
-                                                        const std::int32_t* points, std::int32_t count) {
+std::uint32_t CLogicThread_CountTilesOwnedBy(CLogicThread* self, void*, std::uint32_t player,
+                                             const std::int32_t* points, std::int32_t count) {
     std::uint32_t result = 0;
     for (std::int32_t i = 0; i < count; ++i) {
         if (TileOwner(WorldOf(self), points + i * 2) == player) {
@@ -118,9 +118,9 @@ std::uint32_t __fastcall CLogicThread_CountTilesOwnedBy(CLogicThread* self, void
 }
 
 // Purpose: Like CountTilesOwnedBy, for tiles owned by either of two players (probably allies).
-std::uint32_t __fastcall CLogicThread_CountTilesOwnedByEither(CLogicThread* self, void*, std::uint32_t playerA,
-                                                              std::uint32_t playerB, const std::int32_t* points,
-                                                              std::int32_t count) {
+std::uint32_t CLogicThread_CountTilesOwnedByEither(CLogicThread* self, void*, std::uint32_t playerA,
+                                                   std::uint32_t playerB, const std::int32_t* points,
+                                                   std::int32_t count) {
     std::uint32_t result = 0;
     for (std::int32_t i = 0; i < count; ++i) {
         const std::uint32_t owner = TileOwner(WorldOf(self), points + i * 2);
@@ -133,7 +133,7 @@ std::uint32_t __fastcall CLogicThread_CountTilesOwnedByEither(CLogicThread* self
 
 // Purpose: For the game-end check: how much gold each player has lying in their areas (campaign goals like
 // 'don't let the enemy collect 70 gold').
-void __fastcall CLogicThread_SumGoldPerPlayer(CLogicThread* self, void*, std::int32_t* out) {
+void CLogicThread_SumGoldPerPlayer(CLogicThread* self, void*, std::int32_t* out) {
     std::memset(out, 0, kPlayers * sizeof(std::int32_t));
     std::uint32_t area = 1;
     for (; area <= WorldOf(self)->area_high_water; ++area) {
@@ -152,8 +152,8 @@ void __fastcall CLogicThread_SumGoldPerPlayer(CLogicThread* self, void*, std::in
 
 // Purpose: For campaign mission goals: whether a finished building of a given type (of a given player, or of
 // anyone) stands within a radius around a place, e.g. 'build a large temple near the river'.
-bool __fastcall CLogicThread_IsBuildingNear(CLogicThread* self, void*, std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t radius, std::uint32_t type, std::int32_t player) {
+bool CLogicThread_IsBuildingNear(CLogicThread* self, void*, std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t radius, std::uint32_t type, std::int32_t player) {
     CGameData* world = WorldOf(self);
     bool found = false;
     // The offset table is sorted by distance (unsigned compares, as the original).
@@ -183,8 +183,8 @@ bool __fastcall CLogicThread_IsBuildingNear(CLogicThread* self, void*, std::uint
 
 // Purpose: For campaign mission goals: how many goods of a type lie on free piles (not in buildings) within a
 // radius around a place, of piles on one player's land or anywhere.
-std::uint32_t __fastcall CLogicThread_SumGoodsNear(CLogicThread* self, void*, std::uint32_t x, std::uint32_t y,
-                                                   std::uint32_t radius, std::uint32_t good, std::int32_t player) {
+std::uint32_t CLogicThread_SumGoodsNear(CLogicThread* self, void*, std::uint32_t x, std::uint32_t y,
+                                        std::uint32_t radius, std::uint32_t good, std::int32_t player) {
     CGameData* world = WorldOf(self);
     std::uint32_t sum = 0;
     if (static_cast<std::uint32_t>(world->offsets[0].distance) > radius) {

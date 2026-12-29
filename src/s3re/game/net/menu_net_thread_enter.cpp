@@ -50,14 +50,14 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*);  // 0x470160
+std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*);  // 0x470160
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
+std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
+s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -100,9 +100,9 @@ void DestroyString(msvc6::String& s) {
 
 }  // namespace
 
-using EnterSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
+using EnterSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx);
 
-void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
+void MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
 
 S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_EnterSession), Original_MenuCNetThread_EnterSession,
           MenuCNetThread_EnterSession);
@@ -110,7 +110,7 @@ S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_Enter
 // Purpose: Probably enters the chosen or new multiplayer session from the
 // menus: creates the local player, lists it and switches the shared state
 // to "create" (host) or "join".
-void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
+void MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
     self->shared->BeginNetOperation(0);
     self->RefreshConnectionShortcuts();
     Net_CallSession5bb910(self->session, nullptr);

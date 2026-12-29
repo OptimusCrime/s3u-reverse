@@ -62,7 +62,7 @@ void Empty(String* s) {
 
 // Purpose: Probably a lobby dialog button that shows a fixed message box
 // (text 0x90159) through the menu thread.
-void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* /*sender*/) {
+void Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* /*sender*/) {
     auto* owner = self;
     const char* text =
         (owner->graphics)
@@ -87,7 +87,7 @@ void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenEle
     msvc6::detail::TidyFreeReturningEax(&message);
 }
 
-using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
+using FunctorFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x00439f40, Lobby_ShowMessage90159, decltype(&Lobby_ShowMessage90159), Original_Lobby_ShowMessage90159, Lobby_ShowMessage90159);
 
 }  // namespace s3re::game

@@ -58,31 +58,31 @@ namespace s3re::game {
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyPrivateChatVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_458d80(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dfd90(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
-std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-void* __fastcall LobbyChatMessageVector_Assign(::s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyChatMessageVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyPrivateChatVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
+std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_458d80(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_5dfd90(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
+std::uint32_t LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+void* LobbyChatMessageVector_Assign(::s3re::watcom::VectorBase* self, void*,
                                                        const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
-                                                    const s3re::game::lobby::PrivateChat* value);  // watcom/lobby_vector_members.cpp
+std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
+                                         const s3re::game::lobby::PrivateChat* value);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 using lobby::LobbySession;
 
-using SessionResultFn = watcom::VectorBase*(__fastcall*)(lobby::LobbySession* self, void* edx, watcom::VectorBase* result);
+using SessionResultFn = watcom::VectorBase* (*)(lobby::LobbySession* self, void* edx, watcom::VectorBase* result);
 
-s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* edx, s3re::game::lobby::ChatMessageVector* result);
-s3re::game::lobby::PrivateChatVector* __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* edx, lobby::PrivateChatVector* result);
+s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* edx, s3re::game::lobby::ChatMessageVector* result);
+s3re::game::lobby::PrivateChatVector* LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* edx, lobby::PrivateChatVector* result);
 
 namespace {
 
@@ -103,9 +103,9 @@ constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 struct VectorKind {
     watcom::VectorBase* (*construct)(watcom::VectorBase* self, std::uint32_t capacity, std::uint32_t grow);  // WCValOrderedVector<T>
     std::uint32_t (*destroyInline)(watcom::VectorBase* self);  // its destructor, inlined in the original
-    std::uint32_t(__fastcall* baseConstruct)(watcom::VectorBase* self, void*, const watcom::VectorBase* from);  // WCValVector<T>::base_construct
-    std::uint32_t(__fastcall* destroy)(watcom::VectorBase* self, void*);      // ~WCValOrderedVector<T>
-    std::uint32_t(__fastcall* bareDestroy)(watcom::VectorBase* self, void*);  // ~WCBareVectorBase<T>
+    std::uint32_t(* baseConstruct)(watcom::VectorBase* self, void*, const watcom::VectorBase* from);  // WCValVector<T>::base_construct
+    std::uint32_t(* destroy)(watcom::VectorBase* self, void*);      // ~WCValOrderedVector<T>
+    std::uint32_t(* bareDestroy)(watcom::VectorBase* self, void*);  // ~WCBareVectorBase<T>
 };
 
 VectorKind Chats() {
@@ -215,7 +215,7 @@ S3RE_HOOK(0x005c9e20, LobbyClient_CLobbySession_GetPrivateChats, decltype(&Lobby
 
 // Purpose: hands the lobby screen the chat messages received since the last
 // call (a copy) and empties the session's list.
-s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::ChatMessageVector* result) {
+s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* /*edx*/, s3re::game::lobby::ChatMessageVector* result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     S3RE_TRY {
@@ -230,7 +230,7 @@ s3re::game::lobby::ChatMessageVector* __fastcall LobbyClient_CLobbySession_TakeC
 
 // Purpose: a copy of the session's open private chats (for the lobby
 // screen).
-s3re::game::lobby::PrivateChatVector* __fastcall LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* /*edx*/, lobby::PrivateChatVector* result) {
+s3re::game::lobby::PrivateChatVector* LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* /*edx*/, lobby::PrivateChatVector* result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     S3RE_TRY {

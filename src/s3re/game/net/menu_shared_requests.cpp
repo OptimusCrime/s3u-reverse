@@ -91,10 +91,10 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(s3re::watcom::VectorBase* self, void*, std::int32_t index);  // 0x4684c0
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x4685b0
-void __cdecl NoOp();  // 0x59f200
+void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060
+std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(s3re::watcom::VectorBase* self, void*, std::int32_t index);  // 0x4684c0
+std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x4685b0
+void NoOp();  // 0x59f200
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CRunningSession;
@@ -104,12 +104,12 @@ struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
+s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // game/framework/win32_throwers.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // game/framework/win32_throwers.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -134,8 +134,8 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlin
 constexpr std::uint32_t kShortcutBytes = 0x40;   // sizeof(CConnectionShortcut)
 constexpr std::uint32_t kVectorSlotGrow = 1;     // the shortcut list's vtable slot called on an empty list
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 MenuSharedData& Shared(MenuSharedData* self) { return *self; }
 
@@ -568,18 +568,18 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
 
 }  // namespace
 
-using RequestOpenConnectionFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uint32_t providerIndex,
-                                                           const String* address);
-using RequestCreateSessionFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, const String* gameName,
-                                                          const String* password);
-using RequestJoinLobbyGameFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uintptr_t game,
-                                                          const String* password);
+using RequestOpenConnectionFn = std::uint32_t (*)(MenuSharedData* self, void* edx, std::uint32_t providerIndex,
+                                                  const String* address);
+using RequestCreateSessionFn = std::uint32_t (*)(MenuSharedData* self, void* edx, const String* gameName,
+                                                 const String* password);
+using RequestJoinLobbyGameFn = std::uint32_t (*)(MenuSharedData* self, void* edx, std::uintptr_t game,
+                                                 const String* password);
 
-std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void* edx,
-                                                               std::uint32_t providerIndex, const String* address);
-void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void* edx, const String* gameName,
+std::uint32_t CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void* edx,
+                                                    std::uint32_t providerIndex, const String* address);
+void CMenuSharedData_RequestCreateSession(MenuSharedData* self, void* edx, const String* gameName,
                                                               const String* password);
-void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void* edx, lobby::Group* game,
+void CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void* edx, lobby::Group* game,
                                                               const String* password);
 
 S3RE_HOOK(0x00467390, CMenuSharedData_RequestOpenConnection, decltype(&CMenuSharedData_RequestOpenConnection),
@@ -592,21 +592,21 @@ S3RE_HOOK(0x00467e00, CMenuSharedData_RequestJoinLobbyGame,decltype(&CMenuShared
 // Purpose: Asks the menu net thread to open the connection the player
 // picked in the connection dialog (for TCP/IP with the typed address),
 // forgetting any chosen session.
-std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
-                                                               const String* address) {
+std::uint32_t CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
+                                                    const String* address) {
     return RequestOpenConnection(self, providerIndex, address);
 }
 
 // Purpose: Asks the menu net thread to host a new multiplayer game with
 // the given game and player names (over TCP/IP: on this machine).
-void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const String* gameName,
+void CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const String* gameName,
                                                               const String* password) {
     RequestCreateSession(self, gameName, password);
 }
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
-void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, lobby::Group* game,
+void CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, lobby::Group* game,
                                                               const String* password) {
     RequestJoinLobbyGame(self, game, password);
 }
@@ -614,8 +614,8 @@ void __fastcall CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*
 // For the emulator's self-test (specs/self_test.py): RequestOpenConnection
 // with the description's dwSize (+0xcc) left at 1, next to the bytes the
 // spec ignores.
-std::uint32_t __fastcall WrongRequestOpenConnectionSize(MenuSharedData* self, void* edx, std::uint32_t providerIndex,
-                                                        const String* address) {
+std::uint32_t WrongRequestOpenConnectionSize(MenuSharedData* self, void* edx, std::uint32_t providerIndex,
+                                             const String* address) {
     const std::uint32_t result = CMenuSharedData_RequestOpenConnection(self, edx, providerIndex, address);
     Shared(self).session.desc.size = 1;
     return result;

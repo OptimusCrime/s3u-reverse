@@ -42,14 +42,14 @@ S3RE_CODE_CONSTANT std::uintptr_t kComparePosChars = S3RE_CODE(0x0040a140, Strin
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, ui::CScreenElement* unused);
+void CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, ui::CScreenElement* unused);
 using OnSendChatFn = decltype(&CLobbyDialog_OnSendChat);
 
 S3RE_HOOK(0x00443de0, CLobbyDialog_OnSendChat, decltype(&CLobbyDialog_OnSendChat), Original_CLobbyDialog_OnSendChat, CLobbyDialog_OnSendChat);
 
 // Purpose: Sends the text typed into the lobby's chat line to the current
 // group (when the lobby is in a group) and empties the chat line.
-void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, ui::CScreenElement*) {
+void CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, ui::CScreenElement*) {
     String text;
     StartEmpty(&text);
     WithSharedLock(self->shared, [&] {

@@ -45,11 +45,11 @@ static_assert(sizeof(EmptyVector) == sizeof(game::ai::AiHunterVector) &&
                   offsetof(EmptyVector, begin) == offsetof(game::ai::AiHunterVector, begin),
               "another description of the AI's vectors");
 
-using AiPairVectorConstructFn = std::uint32_t(__fastcall*)(EmptyVector* self, void* edx);
+using AiPairVectorConstructFn = std::uint32_t (*)(EmptyVector* self, void* edx);
 
-game::PlayerInfo* __fastcall PlayerInfo_Construct(game::PlayerInfo* self, void* edx);
-std::uint32_t __fastcall AiPairVector_Construct(EmptyVector* self, void* edx);
-std::uint32_t __fastcall AiPairVector_Destroy(EmptyVector* self, void* edx);
+game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self, void* edx);
+std::uint32_t AiPairVector_Construct(EmptyVector* self, void* edx);
+std::uint32_t AiPairVector_Destroy(EmptyVector* self, void* edx);
 
 using PlayerInfoConstructFn = decltype(&PlayerInfo_Construct);
 S3RE_HOOK(0x005469a0, PlayerInfo_Construct, PlayerInfoConstructFn, Original_PlayerInfo_Construct,
@@ -61,7 +61,7 @@ S3RE_HOOK(0x00596540, AiPairVector_Destroy, decltype(&AiPairVector_Destroy), Ori
 
 // Purpose: Constructor of one player info record (g_playerInfo; FinishGame,
 // the savegame): its name starts empty.
-game::PlayerInfo* __fastcall PlayerInfo_Construct(game::PlayerInfo* self, void* /*edx*/) {
+game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self, void* /*edx*/) {
     self->name.allocator = AllocatorByteFrom(self, LeftoverByte::High);
     self->name.ptr = nullptr;
     self->name.len = 0;
@@ -71,7 +71,7 @@ game::PlayerInfo* __fastcall PlayerInfo_Construct(game::PlayerInfo* self, void* 
 
 // Purpose: Constructor of one of the computer players' per-player vectors
 // (0x7e3688 {hunter, target} pairs, 0x7e7a20 catapult ids): empty.
-std::uint32_t __fastcall AiPairVector_Construct(EmptyVector* self, void* /*edx*/) {
+std::uint32_t AiPairVector_Construct(EmptyVector* self, void* /*edx*/) {
     self->allocator = AllocatorByteFrom(self, LeftoverByte::High);
     self->begin = nullptr;
     self->end = nullptr;
@@ -81,7 +81,7 @@ std::uint32_t __fastcall AiPairVector_Construct(EmptyVector* self, void* /*edx*/
 
 // Purpose: Destructor of one of the computer players' per-player vectors
 // (at program exit): frees its block and leaves it empty.
-std::uint32_t __fastcall AiPairVector_Destroy(EmptyVector* self, void* /*edx*/) {
+std::uint32_t AiPairVector_Destroy(EmptyVector* self, void* /*edx*/) {
     GameOperatorDelete(self->begin);
     self->begin = nullptr;
     self->end = nullptr;

@@ -34,15 +34,15 @@
 namespace s3re::game {
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // logic/draw_data.cpp
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -59,8 +59,8 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace pc
 
 // The strings' constructor and destructor as the array iterators take them.
-void __fastcall ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
-void __fastcall DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+void ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
+void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
 S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, ConstructString);  // std::string::string()
 S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);            // std::string::~string
 
@@ -86,7 +86,7 @@ void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
 // Purpose: Opens a private chat with a player in the first free chat slot of
 // the lobby dialog; its text shows "Warte auf Antwort" (waiting for an
 // answer) when `waiting` is set, else nothing.
-void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
+void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
                                                      std::uint32_t waiting) {
     msvc6::String texts[pc::kStringCount];
     msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, &ConstructString,
@@ -132,8 +132,8 @@ void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uin
     msvc6::EhDestroyObjects(texts, pc::kStringBytes, pc::kStringCount, &DestroyString);
 }
 
-using OpenPrivateChatFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t player,
-                                                     std::uint32_t waiting);
+using OpenPrivateChatFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t player,
+                                            std::uint32_t waiting);
 
 S3RE_HOOK(0x0044aba0, CLobbyDialog_OpenPrivateChat, decltype(&CLobbyDialog_OpenPrivateChat), Original_LobbyDialog_OpenPrivateChat,
           CLobbyDialog_OpenPrivateChat);

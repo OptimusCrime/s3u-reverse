@@ -58,8 +58,8 @@ constexpr std::int32_t kZMemError = -4;
 constexpr std::int32_t kZVersionError = -6;
 
 // After the setjmp returned 0 (0x5a507a..0x5a5150): everything else.
-PngStruct* __cdecl SetUpReadStruct(PngStruct* png, const char* version, void* errorPtr, PngMessageFn errorFn,
-                                   PngMessageFn warnFn) {
+PngStruct* SetUpReadStruct(PngStruct* png, const char* version, void* errorPtr, PngMessageFn errorFn,
+                           PngMessageFn warnFn) {
     png_set_error_fn(png, errorPtr, errorFn, warnFn);
     const char* const libraryVersion = game::texts::kPngLibpngVersion;
     if (version == nullptr || version[0] != libraryVersion[0] ||
@@ -92,14 +92,14 @@ PngStruct* __cdecl SetUpReadStruct(PngStruct* png, const char* version, void* er
 }
 
 // After an error came back through the setjmp (0x5a505a..0x5a5070).
-void __cdecl FreeAfterError(PngStruct* png) {
+void FreeAfterError(PngStruct* png) {
     game::png_free(png, png->zbuf);
     png_destroy_struct(png);
 }
 
 }  // namespace
 
-PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn, PngMessageFn warnFn);
+PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn, PngMessageFn warnFn);
 
 using CreateReadStructFn = decltype(&png_create_read_struct);
 S3RE_HOOK(0x005a5030, png_create_read_struct, CreateReadStructFn, Original_png_create_read_struct,
@@ -110,8 +110,8 @@ static S3RE_CODE_CONSTANT std::uintptr_t kCreateStruct = S3RE_CODE(0x005aa000, p
 // Purpose: Creates libpng's read state for one PNG decode (PaintLib's PNG
 // decoder, the lobby's banner), with the recovery point png_error jumps
 // back to.
-PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
-                                          PngMessageFn warnFn) {
+PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
+                                  PngMessageFn warnFn) {
     auto* const png = static_cast<PngStruct*>(png_create_struct(kPngStructPng));
     if (png == nullptr) {
         return nullptr;

@@ -69,8 +69,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
-                                    std::uint32_t code);  // framework/win32_throwers.cpp
+void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
+                         std::uint32_t code);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -100,9 +100,9 @@ constexpr std::uint32_t kTrackMask = 0xFF;            // MCI_MAKE_TMSF(track, 0,
 constexpr std::uint32_t kLineOpen = 83;               // the checks' lines in cdaudio.cpp
 constexpr std::uint32_t kLineClose = 155;
 
-using ThrowMCIErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                          std::uint32_t error);
-using CDCountFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using ThrowMCIErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
+                                 std::uint32_t error);
+using CDCountFn = std::uint32_t (*)(void* self, void* edx);
 
 // The MCI checks: an error (its low word) is thrown as CMCIException.
 void CheckMci(std::uint32_t error, std::uint32_t line) {
@@ -130,25 +130,25 @@ std::uint32_t LogError(const GameText& format, std::uint32_t error) {
 
 }  // namespace
 
-using CDThisFn = void*(__fastcall*)(s3re::game::framework::CCDAudio* self, void* edx);
-using CDValueFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using CDPlayFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t from, std::uint32_t to);
+using CDThisFn = void* (*)(s3re::game::framework::CCDAudio* self, void* edx);
+using CDValueFn = std::uint32_t (*)(void* self, void* edx);
+using CDPlayFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t from, std::uint32_t to);
 
-void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
-void __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* edx);
-void __fastcall Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* edx);
-std::uint32_t __fastcall Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* edx);
-void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
-void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* edx);
+void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
+void Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* edx);
+void Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* edx);
+std::uint32_t Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* edx);
+void Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
+void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* edx);
 
 S3RE_HOOK(0x006154c0, Win32_CCDAudio_Construct, decltype(&Win32_CCDAudio_Construct), Original_Win32_CCDAudio_Construct, Win32_CCDAudio_Construct);
 
 // Purpose: constructor of the CD music player (not opened yet).
-void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     return ::new (self) CCDAudio();
 }
 
@@ -161,7 +161,7 @@ S3RE_HOOK(0x00615e60, Win32_CCDAudio_SetTimeFormatTMSF, decltype(&Win32_CCDAudio
 
 // Purpose: makes the device count in tracks (track/minute/second/frame), so
 // that Play takes track numbers.
-std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+std::uint32_t Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     cd_audio::SetParameters parameters{nullptr, kFormatTmsf, 0};
     const std::uint32_t error = SendCommand(self->device, kMciSet, kMciSetTimeFormat, &parameters);
     if (error != 0) {
@@ -173,7 +173,7 @@ std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework:
 S3RE_HOOK(0x00615ea0, Win32_CCDAudio_Play, decltype(&Win32_CCDAudio_Play), Original_Win32_CCDAudio_Play, Win32_CCDAudio_Play);
 
 // Purpose: asks the CD window's thread to play tracks `from` to `to`.
-std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void* /*edx*/, std::uint32_t from, std::uint32_t to) {
+std::uint32_t Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, void* /*edx*/, std::uint32_t from, std::uint32_t to) {
     void* const window = self->window;
     if (window == nullptr) {
         return 0;
@@ -185,7 +185,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* se
 S3RE_HOOK(0x00615f70, Win32_CCDAudio_Stop,decltype(&Win32_CCDAudio_Stop), Original_Win32_CCDAudio_Stop, Win32_CCDAudio_Stop);
 
 // Purpose: asks the CD window's thread to stop the music.
-void __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+void Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     void* const window = self->window;
     if (window == nullptr) {
         return;
@@ -196,7 +196,7 @@ void __fastcall Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self, void*
 S3RE_HOOK(0x00615f90, Win32_CCDAudio_DoStop,decltype(&Win32_CCDAudio_DoStop), Original_Win32_CCDAudio_DoStop, Win32_CCDAudio_DoStop);
 
 // Purpose: stops the CD device (on the CD window's thread).
-void __fastcall Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+void Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     const std::uint32_t device = self->device;
     if (device == 0) {
         return;
@@ -212,7 +212,7 @@ S3RE_HOOK(0x00615fc0, Win32_CCDAudio_GetTrackCount, decltype(&Win32_CCDAudio_Get
           Win32_CCDAudio_GetTrackCount);
 
 // Purpose: the number of tracks on the CD (0 if unknown).
-std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+std::uint32_t Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     const std::uint32_t device = self->device;
     if (device == 0) {
         return 0;
@@ -233,7 +233,7 @@ S3RE_HOOK(0x00615740, Win32_CCDAudio_Open, decltype(&Win32_CCDAudio_Open), Origi
 
 // Purpose: opens the CD audio device (on GOG: _INMM.dll's track files);
 // MCI notifications go to the hidden callback window.
-std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+std::uint32_t Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     cd_audio::OpenParameters parameters{self->window, 0, texts::kCDAudioDevice.c_str(), nullptr, nullptr};
     const std::uint32_t error = SendCommand(0, kMciOpen, kOpenTypeShareable, &parameters);
     CheckMci(error, kLineOpen);
@@ -244,7 +244,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* se
 S3RE_HOOK(0x00615e20, Win32_CCDAudio_Close, decltype(&Win32_CCDAudio_Close), Original_Win32_CCDAudio_Close, Win32_CCDAudio_Close);
 
 // Purpose: closes the CD audio device.
-std::uint32_t __fastcall Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+std::uint32_t Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     const std::uint32_t result = SendCommand(self->device, kMciClose, 0, nullptr);
     CheckMci(result, kLineClose);
     self->device = 0;
@@ -255,7 +255,7 @@ S3RE_HOOK(0x00615ee0, Win32_CCDAudio_DoPlay,decltype(&Win32_CCDAudio_DoPlay), Or
 
 // Purpose: plays tracks `from` to `to` (on the CD window's thread, posted by
 // Play); the window is told when the music ends.
-void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* /*edx*/, std::uint32_t from, std::uint32_t to) {
+void Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* /*edx*/, std::uint32_t from, std::uint32_t to) {
     CCDAudio* const cd = self;
     if (cd->device == 0) {
         return;
@@ -278,7 +278,7 @@ void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, voi
 S3RE_HOOK(0x00615500, Win32_CCDAudio_Destroy,decltype(&Win32_CCDAudio_Destroy), Original_Win32_CCDAudio_Destroy, Win32_CCDAudio_Destroy);
 
 // Purpose: destructor of the CD music player (closes the device).
-void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
+void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
     self->CCDAudio::~CCDAudio();
 }
 

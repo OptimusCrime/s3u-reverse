@@ -10,29 +10,29 @@
 
 namespace s3re::game {
 
-s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
-s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
-void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette);
-void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness);
-void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
-void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-const std::uint8_t* __fastcall GfxDword_GuiExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_GuiExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-const std::uint8_t* __fastcall GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void* edx);
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
-s3re::game::gfx::Point16* __fastcall GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::Point16* out);
-s3re::game::gfx::Point16* __fastcall GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::Point16* out);
-const std::uint8_t* __fastcall GfxDword_SpriteExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_SpriteExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-const std::uint8_t* __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
-const std::uint8_t* __fastcall GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_TextureExtraByte(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t index);
-const std::uint8_t* __fastcall GfxDword_TextureExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
-std::uint32_t __fastcall GfxDword_TextureExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
-const std::uint16_t* __fastcall GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* edx);
+s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
+s3re::game::gfx::GfxDword* GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
+void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette);
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness);
+void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
+const std::uint8_t* GfxDword_GuiExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
+std::uint32_t GfxDword_GuiExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self, void* edx);
+std::uint32_t GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void* edx);
+s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
+s3re::game::gfx::Point16* GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::Point16* out);
+s3re::game::gfx::Point16* GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::Point16* out);
+const std::uint8_t* GfxDword_SpriteExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
+std::uint32_t GfxDword_SpriteExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint8_t* GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self, void* edx);
+std::uint32_t GfxDword_TextureExtraByte(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t index);
+const std::uint8_t* GfxDword_TextureExtraBytes(s3re::game::gfx::GfxDword* self, void* edx);
+std::uint32_t GfxDword_TextureExtraCount(s3re::game::gfx::GfxDword* self, void* edx);
+const std::uint16_t* GfxDword_TextureRleData(s3re::game::gfx::GfxDword* self, void* edx);
 
 }  // namespace s3re::game
 

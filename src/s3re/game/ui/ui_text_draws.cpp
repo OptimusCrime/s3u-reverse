@@ -84,10 +84,10 @@ namespace s3re::game {
 // Our replacements called here.
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self, void*);
 // ui/ui_image_draws.cpp
-std::uint32_t __fastcall CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, framework::CSurface* surface, const PixelRect* clip,
-                                           const PixelRect* b);
+std::uint32_t CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                                const PixelRect* b);
 
 namespace {
 
@@ -170,8 +170,8 @@ void DrawLabelText(DeviceContext dc, const ui::CStaticText* label, PixelRect* bo
 
 // Purpose: Gets the dialog surface's device context, clipped to the area
 // being redrawn, for drawing a control's text with GDI.
-DeviceContext __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
-                                                     std::int32_t top, std::int32_t right, std::int32_t bottom) {
+DeviceContext CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
+                                          std::int32_t top, std::int32_t right, std::int32_t bottom) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(surface, &dc);
     void* region = NewDrawingArea(left, top, right, bottom);
@@ -189,8 +189,8 @@ DeviceContext __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*,
 
 // Purpose: Draws a text label: its text in the font and colour of its type
 // (headers and tooltips with a shadow), or in its own colour.
-std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, framework::CSurface* surface, const PixelRect* clip,
-                                         const PixelRect*) {
+std::int32_t CStaticText_Draw(ui::CStaticText* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                              const PixelRect*) {
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(surface);
     const PixelRect& rect = self->rect;
     PixelRect box{rect.left + kTextInset, rect.top, rect.right - kTextInset, rect.bottom};
@@ -239,8 +239,8 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, framework
 
 // Purpose: Draws a text view (a scrolling text): its rows group, then the
 // text from the first visible line on, clipped to its client area.
-std::int32_t __fastcall CTextView_Draw(ui::ElementThis<ui::CTextView>* self, void*, framework::CSurface* surface, const PixelRect* clip,
-                                       const PixelRect* b) {
+std::int32_t CTextView_Draw(ui::ElementThis<ui::CTextView>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                            const PixelRect* b) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     ui::CScreenElement* const element = view->Element();
     PixelRect clipped;
@@ -285,8 +285,8 @@ constexpr std::uint32_t kFontListBoxSelected = 3;
 
 // Purpose: Draws a list box: its children (the scroll bar), then the
 // visible items, the selected one in its own font and colour.
-std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void*, framework::CSurface* surface, const PixelRect* clip,
-                                      const PixelRect* b) {
+std::int32_t CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                           const PixelRect* b) {
     auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
     // (a list with a fixed range is drawn from its first item)
     const std::uint32_t first = list->fixed_range != 0 ? 0 : static_cast<std::uint32_t>(list->first_visible);
@@ -360,8 +360,8 @@ std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
 
 // Purpose: Draws a text button: its image, then its caption centred on it
 // (with a shadow for most fonts), moved while the button is held down.
-std::int32_t __fastcall CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, void*, framework::CSurface* surface, const PixelRect* area,
-                                         const PixelRect* b) {
+std::int32_t CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, void*, framework::CSurface* surface, const PixelRect* area,
+                              const PixelRect* b) {
     auto* const button = ui::ObjectFromElement<ui::CTextButton>(self);
     button->CImageButton::Draw(surface, area, b);
     ui::CScreenElement* const element = button->Element();
@@ -402,8 +402,8 @@ S3RE_HOOK(0x00415cd0, CScreenElement_GetClippedDC, decltype(&CScreenElement_GetC
           CScreenElement_GetClippedDC);
 using TextViewDrawFn = decltype(&CTextView_Draw);
 S3RE_HOOK(0x004212b0, CTextView_Draw, TextViewDrawFn, Original_CTextView_Draw, CTextView_Draw);
-using ListBoxDrawFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
-                                                const PixelRect* clip, const PixelRect* b);
+using ListBoxDrawFn = std::int32_t (*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
+                                       const PixelRect* clip, const PixelRect* b);
 S3RE_HOOK(0x0041f700, CListBox_Draw, decltype(&CListBox_Draw), Original_CListBox_Draw, CListBox_Draw);
 S3RE_HOOK(0x0041b980, CTextButton_Draw, decltype(&CTextButton_Draw), Original_CTextButton_Draw, CTextButton_Draw);
 using StaticTextDrawFn = decltype(&CStaticText_Draw);

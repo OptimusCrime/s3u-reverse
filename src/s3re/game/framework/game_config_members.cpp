@@ -54,14 +54,14 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/vectors_values.cpp
-VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);              // ../watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);        // ../watcom/vectors_values.cpp
-std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*);  // ../watcom/string_vector.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // ../watcom/vector_insert.cpp
+VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity,
+                                     std::uint32_t grow);  // ../watcom/vectors_values.cpp
+VectorBase* VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity,
+                                     std::uint32_t grow);              // ../watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_4145f0(VectorBase* self, void*);        // ../watcom/vectors_values.cpp
+std::uint32_t StringVectorDestructor_414770(VectorBase* self, void*);  // ../watcom/string_vector.cpp
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -93,7 +93,7 @@ constexpr std::uint8_t kDefaultFlags58[8] = {0, 1, 1, 1, 1, 1, 1, 0};
 
 // Purpose: Builds the global configuration object with its defaults at
 // program start (the registry values are read later).
-GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
+GameConfig* GameConfig_Construct(GameConfig* self, void*) {
     self->serial_unencoded = 0;
     framework::MakeEmpty(&self->serial, kFrameAllocator);
     framework::MakeEmpty(&self->player_name, kFrameAllocator);
@@ -151,7 +151,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
 }
 
 // Purpose: Destroys the global configuration object at program exit.
-void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
+void GameConfig_Destruct(GameConfig* self, void*) {
     watcom::DestroyVectorOf<watcom::WCValSortedVector<int>>(&self->campaign_ids);
     framework::CallEraseAndFree(&self->start_map);
     framework::CallEraseAndFree(&self->font_name);
@@ -166,7 +166,7 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
 }
 
 // Purpose: Gives the dialogs the name of the font to draw texts with.
-msvc6::String* __fastcall GameConfig_FontName(const GameConfig* self, void*, msvc6::String* out) {
+msvc6::String* GameConfig_FontName(const GameConfig* self, void*, msvc6::String* out) {
     out->allocator = msvc6::AllocatorByteFrom(out);
     msvc6::detail::Clear(out);
     msvc6::String_AssignSubstr(out, nullptr, &self->font_name, 0, msvc6::detail::Npos());
@@ -175,7 +175,7 @@ msvc6::String* __fastcall GameConfig_FontName(const GameConfig* self, void*, msv
 
 // Purpose: Whether an id is in the configuration's sorted id list
 // (probably a campaign mission that was won; the load dialog asks).
-std::uint32_t __fastcall GameConfig_HasCampaignId(GameConfig* self, void*, std::int32_t id) {
+std::uint32_t GameConfig_HasCampaignId(GameConfig* self, void*, std::int32_t id) {
     watcom::VectorBase* ids = &self->campaign_ids;
     std::int32_t index = 0;
     if (ids->length != 0 && Find(ids, &id, kFindAny, &index) != 0) {
@@ -186,7 +186,7 @@ std::uint32_t __fastcall GameConfig_HasCampaignId(GameConfig* self, void*, std::
 
 // Purpose: Adds an id to the configuration's sorted id list or removes it
 // (probably marks a campaign mission as won), noting that it changed.
-void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id, std::uint32_t add) {
+void GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id, std::uint32_t add) {
     watcom::VectorBase* ids = &self->campaign_ids;
     std::int32_t index = 0;
     if ((add & 0xff) != 0) {
@@ -217,11 +217,11 @@ void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t i
     self->campaign_ids_changed = 1;
 }
 
-using ConstructFn = GameConfig*(__fastcall*)(GameConfig* self, void* edx);
-using DestructFn = void(__fastcall*)(GameConfig* self, void* edx);
-using FontNameFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out);
-using HasIdFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t id);
-using SetIdFn = void(__fastcall*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
+using ConstructFn = GameConfig* (*)(GameConfig* self, void* edx);
+using DestructFn = void (*)(GameConfig* self, void* edx);
+using FontNameFn = msvc6::String* (*)(const GameConfig* self, void* edx, msvc6::String* out);
+using HasIdFn = std::uint32_t (*)(GameConfig* self, void* edx, std::int32_t id);
+using SetIdFn = void (*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
 S3RE_HOOK(0x0040d170, GameConfig_Construct, ConstructFn, Original_GameConfig_Construct, GameConfig_Construct);
 S3RE_HOOK(0x0040d470, GameConfig_Destruct, DestructFn, Original_GameConfig_Destruct, GameConfig_Destruct);
 S3RE_HOOK(0x00413070, GameConfig_FontName, FontNameFn, Original_GameConfig_FontName, GameConfig_FontName);
@@ -232,11 +232,11 @@ S3RE_HOOK(0x00413f20, GameConfig_SetCampaignId, SetIdFn, Original_GameConfig_Set
 
 namespace {
 
-using ConstructFn = GameConfig*(__fastcall*)(GameConfig* self, void* edx);
-using DestructFn = void(__fastcall*)(GameConfig* self, void* edx);
-using FontNameFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out);
-using HasIdFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t id);
-using SetIdFn = void(__fastcall*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
+using ConstructFn = GameConfig* (*)(GameConfig* self, void* edx);
+using DestructFn = void (*)(GameConfig* self, void* edx);
+using FontNameFn = msvc6::String* (*)(const GameConfig* self, void* edx, msvc6::String* out);
+using HasIdFn = std::uint32_t (*)(GameConfig* self, void* edx, std::int32_t id);
+using SetIdFn = void (*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
 
 }  // namespace
 

@@ -52,12 +52,12 @@ bool CountersFrozen(CGameData* world, std::uint32_t player) {
 
 }  // namespace
 
-using ClearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using ClearFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // EAX: `player` when nothing is done, else the counter's address.
 // Purpose: Adds to one of a player's per-goods counters (how much of each kind of goods the player has).
 // Used when goods are produced or picked up.
-void __fastcall CGameData_AddPlayerCounter(CGameData* world, void* /*edx*/,
+void CGameData_AddPlayerCounter(CGameData* world, void* /*edx*/,
                                                     std::uint32_t player, std::uint32_t index,
                                                     std::uint32_t amount) {
     if (CountersFrozen(world, player)) {
@@ -72,10 +72,10 @@ void __fastcall CGameData_AddPlayerCounter(CGameData* world, void* /*edx*/,
 // `amount` if that was subtracted.
 // Purpose: Takes away from one of a player's per-goods counters, never going below zero. Used when goods
 // are used up.
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* /*edx*/,
-                                                         std::uint32_t player,
-                                                         std::uint32_t index,
-                                                         std::uint32_t amount) {
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void* /*edx*/,
+                                              std::uint32_t player,
+                                              std::uint32_t index,
+                                              std::uint32_t amount) {
     if (CountersFrozen(world, player)) {
         return player;
     }
@@ -92,7 +92,7 @@ std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*
 
 // Purpose: Empties the ten per-player lists of settlers (probably lists of settlers assigned to tasks) for
 // all players, at the start of a game.
-void __fastcall CGameData_ClearPlayerListLengths(CGameData* world, void* /*edx*/) {
+void CGameData_ClearPlayerListLengths(CGameData* world, void* /*edx*/) {
     std::memset(world->active_settler_counts, 0, sizeof(world->active_settler_counts));
 }
 

@@ -13,7 +13,7 @@
 namespace s3re::game {
 
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 
 inline constexpr std::uint32_t kAllTextIds = 0xffffffffu;  // TextAddress's second argument
 

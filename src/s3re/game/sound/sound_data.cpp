@@ -142,42 +142,42 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct SkipNonTempBase;
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index,
-                                               const msvc6::String* value);  // ../watcom/string_vector.cpp
-VectorBase* __fastcall VectorConstructor_457ea0(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);              // ../watcom/vectors_values.cpp
-std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);  // ../watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index,
+                                    const msvc6::String* value);  // ../watcom/string_vector.cpp
+VectorBase* VectorConstructor_457ea0(VectorBase* self, void*, std::uint32_t capacity,
+                                     std::uint32_t grow);              // ../watcom/vectors_values.cpp
+std::uint32_t StringVectorDestructor_40a280(VectorBase* self, void*);  // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::uint8_t __fastcall String_EqualsText(const String* self, const char* text);  // ../msvc6/string_search.cpp
+std::uint8_t String_EqualsText(const String* self, const char* text);  // ../msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 void NoOp();  // ai/ai_constant_slots.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);                 // framework/win32_errors.cpp
-void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/);               // sound/sound_data.cpp
-std::uint32_t __fastcall IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, const msvc6::String* path,
-                                                std::uint32_t otherwise);              // graphics/gfx_files.cpp
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                                   const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*,
-                                                              std::int32_t index);  // ui/ui_list_vectors.cpp
-s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);                 // framework/win32_errors.cpp
+void CSoundData_Close(sound::CSoundData* self, void* /*edx*/);               // sound/sound_data.cpp
+std::uint32_t IsPathOnRemovableDrive(void* /*self*/, void* /*edx*/, const msvc6::String* path,
+                                     std::uint32_t otherwise);              // graphics/gfx_files.cpp
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*,
+                                                   std::int32_t index);  // ui/ui_list_vectors.cpp
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);  // framework/win32_describe.cpp
-s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void* /*edx*/);  // framework/framework_helpers.cpp
-void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*edx*/, const char* name, std::uint32_t access,
+s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self, void* /*edx*/);  // framework/framework_helpers.cpp
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void* /*edx*/,
-                                             std::uint32_t* high);  // framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, void* /*edx*/,
+                                  std::uint32_t* high);  // framework/win32_mapping.cpp
 
 namespace {
 
@@ -446,19 +446,19 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 
 }  // namespace
 
-s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
-void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_Close(sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* edx, std::int32_t volume);
-std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* edx, std::uint32_t otherwise);
-String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, StringVector* folders,
+s3re::game::sound::CSoundData* CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
+sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+void CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
+void CSoundData_Close(sound::CSoundData* self, void* edx);
+void CSoundData_ReleaseBuffers(sound::CSoundData* self, void* edx);
+void CSoundData_Restore(sound::CSoundData* self, void* edx);
+void CSoundData_SetVolume(sound::CSoundData* self, void* edx, std::int32_t volume);
+std::int32_t CSoundData_GetVolume(sound::CSoundData* self, void* edx);
+void CSoundData_DetachFromMedium(sound::CSoundData* self, void* edx, std::uint32_t otherwise);
+String* CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, StringVector* folders,
                                                          const String* file);
-void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, WindowHandle window, const String* basePath,
-                                std::uint32_t detachMode, std::uint32_t format);
+void CSoundData_Open(sound::CSoundData* self, void* edx, WindowHandle window, const String* basePath,
+                     std::uint32_t detachMode, std::uint32_t format);
 
 using SndDeletingFn = decltype(&CSoundData_DeletingDestroy);
 using SndVoidFn = decltype(&CSoundData_Close);
@@ -472,7 +472,7 @@ S3RE_HOOK(0x005fdb60, CSoundData_Construct, decltype(&CSoundData_Construct), Ori
 
 // Purpose: constructor of the sound data (the DirectSound object, one
 // mapping object per SND file, nothing loaded yet).
-s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* /*edx*/) {
+s3re::game::sound::CSoundData* CSoundData_Construct(s3re::game::sound::CSoundData* self, void* /*edx*/) {
     return ::new (self) CSoundData();
 }
 
@@ -505,7 +505,7 @@ S3RE_HOOK(0x005fdc90, CSoundData_Destroy, decltype(&CSoundData_Destroy), Origina
 
 // Purpose: destructor of the sound data: closes everything and deletes the
 // mapping objects.
-void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*edx*/) {
+void CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*edx*/) {
     self->CSoundData::~CSoundData();
 }
 
@@ -523,7 +523,7 @@ S3RE_HOOK(0x005fdc70, CSoundData_DeletingDestroy, SndDeletingFn, Original_CSound
           CSoundData_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* /*edx*/, std::uint32_t flags) {
+sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* /*edx*/, std::uint32_t flags) {
     CSoundData_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -535,7 +535,7 @@ S3RE_HOOK(0x005ff1c0, CSoundData_Close, SndVoidFn, Original_CSoundData_Close, CS
 
 // Purpose: switches the sound off: unmaps the SND files and releases the
 // DirectSound objects.
-void __fastcall CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
+void CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
     sound->enabled = 0;
     if (sound->views[0] != nullptr) {
@@ -561,7 +561,7 @@ S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, decltype(&CSoundData_ReleaseBuf
 
 // Purpose: deletes all sound effects and releases the primary buffer
 // (before the DirectSound object goes away).
-void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/) {
+void CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
     for (const watcom::SkipLinks* node = NextNode(sound->effects, nullptr); node != nullptr;
          node = NextNode(sound->effects, node)) {
@@ -593,7 +593,7 @@ S3RE_HOOK(0x005fdef0, CSoundData_Restore, decltype(&CSoundData_Restore), Origina
 // Purpose: after DirectSound lost its buffers (another program took the
 // sound card), reloads every sound effect; if that fails, the sound stays
 // off.
-void __fastcall CSoundData_Restore(sound::CSoundData* self, void* /*edx*/) {
+void CSoundData_Restore(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
     DSCatch clause{nullptr, 0, nullptr};
     S3RE_TRY_CATCH {
@@ -610,7 +610,7 @@ S3RE_HOOK(0x005ff9f0, CSoundData_SetVolume, SndSetVolumeFn, Original_CSoundData_
 
 // Purpose: sets the master volume of the sound effects (the primary
 // buffer's volume).
-void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* /*edx*/, std::int32_t volume) {
+void CSoundData_SetVolume(sound::CSoundData* self, void* /*edx*/, std::int32_t volume) {
     CSoundData* const sound = self;
     if (sound->enabled == 0 || sound->primary == nullptr) {
         return;
@@ -622,7 +622,7 @@ void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* /*edx*/, std
 S3RE_HOOK(0x005ffa30, CSoundData_GetVolume, SndGetVolumeFn, Original_CSoundData_GetVolume, CSoundData_GetVolume);
 
 // Purpose: the master volume of the sound effects (0 when the sound is off).
-std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* /*edx*/) {
+std::int32_t CSoundData_GetVolume(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
     std::int32_t volume = 0;
     if (sound->enabled != 0 && sound->primary != nullptr) {
@@ -631,14 +631,14 @@ std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* /*ed
     return volume;
 }
 
-std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
-std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
+std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
+std::uint32_t CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
 
 S3RE_HOOK(0x005ff4d0, CSoundData_IsEnabled, decltype(&CSoundData_IsEnabled), Original_CSoundData_IsEnabled, CSoundData_IsEnabled);
 
 // Purpose: whether sound effects are on (the drawing code asks before it
 // plays a settler's or building's sound).
-std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* /*edx*/) {
+std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self, void* /*edx*/) {
     return self->enabled;
 }
 
@@ -647,7 +647,7 @@ S3RE_HOOK(0x005ff4e0, CSoundData_GetSetNumber, decltype(&CSoundData_GetSetNumber
 
 // Purpose: the number from the SND files' headers (+0x14; probably a sound
 // set or language number).
-std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* /*edx*/) {
+std::uint32_t CSoundData_GetSetNumber(sound::CSoundData* self, void* /*edx*/) {
     return static_cast<std::uint32_t>(self->unk148);
 }
 
@@ -656,7 +656,7 @@ S3RE_HOOK(0x005ff230, CSoundData_DetachFromMedium, SndDetachFn, Original_CSoundD
 
 // Purpose: when the sounds come from a CD (or removable drive), copies the
 // mapped SND files into memory so the CD can be taken out.
-void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* /*edx*/, std::uint32_t otherwise) {
+void CSoundData_DetachFromMedium(sound::CSoundData* self, void* /*edx*/, std::uint32_t otherwise) {
     CSoundData* const sound = self;
     if (sound->enabled == 0) {
         return;
@@ -687,7 +687,7 @@ S3RE_HOOK(0x005fdfc0, CSoundData_FindDirectoryContainingFile, SndFindDirectoryFn
 
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
-String* __fastcall CSoundData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/, String* result,
+String* CSoundData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/, String* result,
                                                          StringVector* folders, const String* file) {
     String found{};
     char saved[kPathBuffer];
@@ -744,8 +744,8 @@ S3RE_HOOK(0x005fe760, CSoundData_Open, SndOpenFn, Original_CSoundData_Open, CSou
 // Purpose: starts the sound: creates the DirectSound object and the
 // primary buffer (looping, so the card keeps running) and maps the SND
 // files into memory.
-void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, WindowHandle window, const String* basePath,
-                                std::uint32_t detachMode, std::uint32_t format) {
+void CSoundData_Open(sound::CSoundData* self, void* /*edx*/, WindowHandle window, const String* basePath,
+                     std::uint32_t detachMode, std::uint32_t format) {
     CSoundData* const sound = self;
     std::uint8_t allocator = 0;
     String file;

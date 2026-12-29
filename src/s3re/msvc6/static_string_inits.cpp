@@ -45,7 +45,7 @@ void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t 
     String_Destroy(&temp, nullptr);
 }
 
-using StaticInitFn = void(__cdecl*)();
+using StaticInitFn = void (*)();
 
 // Purpose (each): Initializes one of the game's static path strings (a
 // registry key path) at program start. (destination, base string, text;

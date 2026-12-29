@@ -110,7 +110,7 @@ private:
 // The end of most of the exceptions' constructors: the description made by
 // the class's own Describe and thrown away (what is left of a log call).
 template <class Exception>
-void DropDescription(Exception* exception, String*(__fastcall* describe)(Exception* self, void* edx, String* result)) {
+void DropDescription(Exception* exception, String*(* describe)(Exception* self, void* edx, String* result)) {
     String description;  // built by Describe
     describe(exception, nullptr, &description);
     EraseAndFree(&description);

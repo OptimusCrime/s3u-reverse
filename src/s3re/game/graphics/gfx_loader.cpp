@@ -111,38 +111,38 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
-std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
-std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);  // msvc6/string_search.cpp
+char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
+std::int32_t String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
+std::uint32_t String_NotEqualText(const String* self, const char* text);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
-VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
+VectorBase* VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/vectors_values.cpp
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);  // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall IsPathOnRemovableDrive(void*, void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr, const msvc6::String* location);  // framework/win32_throwers.cpp
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
-void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
-std::uint8_t* __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
-void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void*, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);  // ui/ui_list_vectors.cpp
+std::uint32_t IsPathOnRemovableDrive(void*, void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr, const msvc6::String* location);  // framework/win32_throwers.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
+s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
+std::uint8_t* Win32_CFileMapping_MapView(framework::CFileMapping* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
+void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
 // win32_classes.cpp
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 
 namespace {
 
@@ -200,31 +200,31 @@ static_assert(offsetof(GfxFileHeader, paletteTable) == 0x50);
 
 using watcom::StringVector;
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using ThrowAtFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* message);
-using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                         std::uint32_t result, const String* message);
-using CFileNotFoundConstructFn = void*(__fastcall*)(void* self, void* edx, const char* name,
-                                                    std::uint32_t mostDerived);
-using IndexFn = std::uint32_t(__fastcall*)(void* vector, void* edx, std::uint32_t index);
-using VectorConstructFn = void*(__fastcall*)(void* vector, void* edx, std::uint32_t capacity, std::uint32_t grow);
-using InsertAtFn = std::uint32_t(__fastcall*)(void* vector, void* edx, std::uint32_t index, const String* value);
-using NotEqualTextFn = bool(__fastcall*)(const String* self, const char* text);
-using CompareTextFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* text);
-using RemovableFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* path, std::uint32_t otherwise);
-using DetachMemoryFn = std::int32_t(__fastcall*)(std::uint32_t start, std::uint32_t size);
-using FileOpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* name, std::uint32_t access,
-                                              std::uint32_t share, void* security, std::uint32_t disposition,
-                                              std::uint32_t flags, void* templateFile);
-using FileGetSizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t* high);
-using MappingMapViewFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t access,
-                                                    std::uint32_t offsetHigh, std::uint32_t offsetLow,
-                                                    std::uint32_t size);
-using SetShadowSpanFn = void(__fastcall*)(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18,
-                                          std::uint32_t mask1c, std::uint32_t method);
+using MemberFn = std::uint32_t (*)(void* self, void* edx);
+using DeletingFn = void* (*)(void* self, void* edx, std::uint32_t flags);
+using ThrowAtFn = void (*)(const char* text, const char* file, std::uint32_t line);
+using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
+                                   std::uint32_t error, const String* message);
+using ThrowHResultFn = void (*)(const char* expression, const char* file, std::uint32_t line,
+                                std::uint32_t result, const String* message);
+using CFileNotFoundConstructFn = void* (*)(void* self, void* edx, const char* name,
+                                           std::uint32_t mostDerived);
+using IndexFn = std::uint32_t (*)(void* vector, void* edx, std::uint32_t index);
+using VectorConstructFn = void* (*)(void* vector, void* edx, std::uint32_t capacity, std::uint32_t grow);
+using InsertAtFn = std::uint32_t (*)(void* vector, void* edx, std::uint32_t index, const String* value);
+using NotEqualTextFn = bool (*)(const String* self, const char* text);
+using CompareTextFn = std::int32_t (*)(const String* self, void* edx, const char* text);
+using RemovableFn = std::uint32_t (*)(void* self, void* edx, const String* path, std::uint32_t otherwise);
+using DetachMemoryFn = std::int32_t (*)(std::uint32_t start, std::uint32_t size);
+using FileOpenFn = std::uint32_t (*)(void* self, void* edx, const char* name, std::uint32_t access,
+                                     std::uint32_t share, void* security, std::uint32_t disposition,
+                                     std::uint32_t flags, void* templateFile);
+using FileGetSizeFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t* high);
+using MappingMapViewFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t access,
+                                           std::uint32_t offsetHigh, std::uint32_t offsetLow,
+                                           std::uint32_t size);
+using SetShadowSpanFn = void (*)(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18,
+                                 std::uint32_t mask1c, std::uint32_t method);
 
 const char* CStr(const String* s) {
     return msvc6::detail::CStr(s);
@@ -354,14 +354,14 @@ void AppendFolder(StringVector* folders, const String* folder) {
 
 }  // namespace
 
-s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
-gfx::CGraphicsData* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
-void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
-String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, StringVector* folders,
+s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
+gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
+void CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
+String* CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, StringVector* folders,
                                                             const String* file);
-void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
-void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
-                                   std::uint32_t detachMode, std::uint32_t groupSet);
+void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
+void CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
+                        std::uint32_t detachMode, std::uint32_t groupSet);
 
 using GfxDeletingFn = decltype(&CGraphicsData_DeletingDestroy);
 using GfxDestroyFn = decltype(&CGraphicsData_Destroy);
@@ -393,7 +393,7 @@ gfx::CGraphicsData::CGraphicsData() {
 
 // Purpose: constructor of the graphics data (one mapping object per
 // graphics file group, nothing loaded yet).
-s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(CGraphicsData* self, void* /*edx*/) {
+s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(CGraphicsData* self, void* /*edx*/) {
     return ::new (self) CGraphicsData();
 }
 
@@ -415,7 +415,7 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
 
 // Purpose: destructor of the graphics data: unmaps the files and deletes
 // the mapping objects.
-void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) {
+void CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) {
     self->CGraphicsData::~CGraphicsData();
 }
 
@@ -423,7 +423,7 @@ S3RE_HOOK(0x005f6890, CGraphicsData_DeletingDestroy, GfxDeletingFn, Original_CGr
           CGraphicsData_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-gfx::CGraphicsData* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t flags) {
+gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t flags) {
     CGraphicsData_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -436,7 +436,7 @@ S3RE_HOOK(0x005f6a10, CGraphicsData_FindDirectoryContainingFile, GfxFindDirector
 
 // Purpose: finds the folder (of a list of candidates) that holds a
 // graphics file: the game can run from the install folder or the CD.
-String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/, String* result,
+String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/, String* result,
                                                             StringVector* folders, const String* file) {
     // The allocator byte of `found` and of the messages: the top byte of
     // the `folders` argument's stack slot.
@@ -488,7 +488,7 @@ S3RE_HOOK(0x005fa7c0, CGraphicsData_DetachFromMedium, decltype(&CGraphicsData_De
 
 // Purpose: when the graphics come from a CD (or removable drive), copies
 // all mapped files into memory so the CD can be taken out.
-void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t otherwise) {
+void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t otherwise) {
     CGraphicsData* const gfx = self;
     const std::uint32_t removable =
         IsPathOnRemovableDrive(self, nullptr, &gfx->name, otherwise);
@@ -515,8 +515,8 @@ S3RE_HOOK(0x005f6fd0, CGraphicsData_Open, GfxOpenFn, Original_CGraphicsData_Open
 // Purpose: loads the graphics: finds the GFX folder, maps every graphics
 // file of the screen's pixel format into memory and records where its
 // tables are.
-void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* format, const String* basePath,
-                                   std::uint32_t detachMode, std::uint32_t groupSet) {
+void CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, const void* format, const String* basePath,
+                        std::uint32_t detachMode, std::uint32_t groupSet) {
     CGraphicsData* const gfx = self;
     std::uint8_t allocator = 0;
 

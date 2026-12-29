@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CSoundEffect* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Load(s3re::game::framework::CSoundEffect* self, void* edx, s3re::game::framework::CSoundFile* file, std::uint32_t unused);
-std::int32_t __fastcall DirectX_CSoundEffect_Play(s3re::game::framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(s3re::game::framework::CSoundEffect* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Restore(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void* edx);
+s3re::game::framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
+void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
+void DirectX_CSoundEffect_Load(s3re::game::framework::CSoundEffect* self, void* edx, s3re::game::framework::CSoundFile* file, std::uint32_t unused);
+std::int32_t DirectX_CSoundEffect_Play(s3re::game::framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags);
+std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(s3re::game::framework::CSoundEffect* self, void* edx);
+std::uint32_t DirectX_CSoundEffect_Restore(s3re::game::framework::CSoundEffect* self, void* edx);
+void DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void* edx);
 
 }  // namespace s3re::game
 

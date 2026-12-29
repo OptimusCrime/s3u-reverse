@@ -53,36 +53,36 @@
 
 // The functions called here.
 namespace s3re::msvc6 {
-void __cdecl AdjustorThunk_422110();  // 0x422110
+void AdjustorThunk_422110();  // 0x422110
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
+std::uint32_t CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
 
 // Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/menu_dialog_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self, void*);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
@@ -184,7 +184,7 @@ std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t
 
 }  // namespace
 
-void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
+void CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
 using ReadControlsFn = decltype(&CGameSetupDialog_ReadControls);
 
 S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CGameSetupDialog_ReadControls,
@@ -193,7 +193,7 @@ S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CG
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
-void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
+void CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
     auto* dialog = self;
     dialog->goods_choice = CDropdown_GetSelection(&self->goods_dropdown, nullptr);
     dialog->timeout_choice = CDropdown_GetSelection(&self->timeout_dropdown, nullptr);

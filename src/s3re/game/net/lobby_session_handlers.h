@@ -36,24 +36,24 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
+void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);  // 0x450ae0
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct GroupRecord;
 }  // namespace s3re::game::lobby
 
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                   std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                        std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);  // game/net/lobby_socket_address.cpp
-s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void*, std::uint32_t id, std::uint32_t unk28,
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);  // game/net/lobby_socket_address.cpp
+s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, void*, std::uint32_t id, std::uint32_t unk28,
                                                           const s3re::msvc6::String* name, const s3re::msvc6::String* text,
                                                           std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry,
                                                           const void* data,
                                                           std::uint32_t size);  // game/net/lobby_group.cpp
-void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);         // game/net/lobby_group.cpp
+void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);         // game/net/lobby_group.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::lobby_handlers {

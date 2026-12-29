@@ -24,9 +24,9 @@
 
 namespace s3re::thirdparty {
 
-void __cdecl png_info_destroy(PngStruct* png, PngInfo* info);
-void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo);
-void __cdecl png_destroy_read_struct(PngStruct** png, PngInfo** info, PngInfo** endInfo);
+void png_info_destroy(PngStruct* png, PngInfo* info);
+void png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo);
+void png_destroy_read_struct(PngStruct** png, PngInfo** info, PngInfo** endInfo);
 
 using InfoDestroyFn = decltype(&png_info_destroy);
 S3RE_HOOK(0x005a4f60, png_info_destroy, InfoDestroyFn, Original_png_info_destroy, png_info_destroy);
@@ -47,7 +47,7 @@ void Free(PngStruct* png, void* block) {
 }  // namespace
 
 // Purpose: Frees what an info structure owns (texts, pCAL) and clears it.
-void __cdecl png_info_destroy(PngStruct* png, PngInfo* info) {
+void png_info_destroy(PngStruct* png, PngInfo* info) {
     if (info->text != nullptr) {
         auto* const texts = static_cast<PngText*>(info->text);
         for (std::int32_t i = 0; i < info->num_text; ++i) {
@@ -68,7 +68,7 @@ void __cdecl png_info_destroy(PngStruct* png, PngInfo* info) {
 
 // Purpose: Frees everything a read struct owns and clears it (keeping the
 // error handling).
-void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
+void png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
     const auto infoDestroy = &png_info_destroy;
     if (info != nullptr) {
         infoDestroy(png, info);
@@ -122,7 +122,7 @@ void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
 
 // Purpose: Frees a read struct and its info structures (PaintLib, after
 // decoding or on an error).
-void __cdecl png_destroy_read_struct(PngStruct** pngPtr, PngInfo** infoPtr, PngInfo** endInfoPtr) {
+void png_destroy_read_struct(PngStruct** pngPtr, PngInfo** infoPtr, PngInfo** endInfoPtr) {
     PngStruct* const png = pngPtr != nullptr ? *pngPtr : nullptr;
     PngInfo* const info = infoPtr != nullptr ? *infoPtr : nullptr;
     PngInfo* const endInfo = endInfoPtr != nullptr ? *endInfoPtr : nullptr;

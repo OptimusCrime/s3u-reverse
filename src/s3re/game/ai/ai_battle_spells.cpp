@@ -103,8 +103,8 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here.
-bool __fastcall AI_IsOnMap(std::int32_t v);  // ai/ai_helpers.cpp
-std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+bool AI_IsOnMap(std::int32_t v);  // ai/ai_helpers.cpp
+std::int32_t AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -195,28 +195,28 @@ void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool
 
 }  // namespace
 
-using CasterFn = void(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+using CasterFn = void (*)(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                   std::int32_t minimum);
 
-void __fastcall AI_CastRomanSpell10(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastRomanSpell10(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum);
-void __fastcall AI_CastRomanSpell11(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastRomanSpell11(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum);
-void __fastcall AI_CastEgyptianSpell12(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastEgyptianSpell12(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                       std::int32_t minimum);
-void __fastcall AI_CastEgyptianSpell13(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastEgyptianSpell13(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                       std::int32_t minimum);
-void __fastcall AI_CastEgyptianSpell15(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastEgyptianSpell15(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                       std::int32_t minimum);
-void __fastcall AI_CastAsianSpell16(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAsianSpell16(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum);
-void __fastcall AI_CastAsianSpell17(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAsianSpell17(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum);
-void __fastcall AI_CastAsianSpell14(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAsianSpell14(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum);
-void __fastcall AI_CastAmazonSpell24(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAmazonSpell24(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                     std::int32_t minimum);
-void __fastcall AI_CastAmazonSpell25(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAmazonSpell25(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                     std::int32_t minimum);
 
 S3RE_HOOK(0x005957c0, AI_CastRomanSpell10, decltype(&AI_CastRomanSpell10), Original_AI_CastRomanSpell10, AI_CastRomanSpell10);
@@ -232,7 +232,7 @@ S3RE_HOOK(0x00596210, AI_CastAmazonSpell25, decltype(&AI_CastAmazonSpell25), Ori
 
 // Purpose: A Roman computer player's mage weakens nearby enemy soldiers (they
 // deal half damage) when enough enemies are close.
-void __fastcall AI_CastRomanSpell10(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastRomanSpell10(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies <= minimum) {
         return;
@@ -242,7 +242,7 @@ void __fastcall AI_CastRomanSpell10(AiGroupOrders* /*self*/, void* /*edx*/, std:
 
 // Purpose: A Roman computer player's mage turns nearby enemy units to its
 // side when at least five enemies are close.
-void __fastcall AI_CastRomanSpell11(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastRomanSpell11(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t /*minimum*/) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies < kManyEnemies) {
         return;
@@ -252,7 +252,7 @@ void __fastcall AI_CastRomanSpell11(AiGroupOrders* /*self*/, void* /*edx*/, std:
 
 // Purpose: An Egyptian computer player's mage doubles the damage of its own
 // soldiers near it when enough enemies are close.
-void __fastcall AI_CastEgyptianSpell12(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastEgyptianSpell12(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                       std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
@@ -263,7 +263,7 @@ void __fastcall AI_CastEgyptianSpell12(AiGroupOrders* /*self*/, void* /*edx*/, s
 // Purpose: An Egyptian computer player's mage casts its teleport spell at a
 // random map position when at least four enemies are close (probably meant
 // to scatter them).
-void __fastcall AI_CastEgyptianSpell13(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastEgyptianSpell13(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                       std::int32_t /*minimum*/) {
     if (enemies < kTeleportEnemies) {
         return;
@@ -280,7 +280,7 @@ void __fastcall AI_CastEgyptianSpell13(AiGroupOrders* /*self*/, void* /*edx*/, s
 
 // Purpose: An Egyptian computer player's mage turns a nearby enemy bowman
 // into a pioneer when enough enemies are close.
-void __fastcall AI_CastEgyptianSpell15(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastEgyptianSpell15(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                       std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
@@ -290,7 +290,7 @@ void __fastcall AI_CastEgyptianSpell15(AiGroupOrders* /*self*/, void* /*edx*/, s
 
 // Purpose: An Asian computer player's mage strengthens its own soldiers near
 // it when enough enemies are close.
-void __fastcall AI_CastAsianSpell16(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAsianSpell16(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
@@ -300,7 +300,7 @@ void __fastcall AI_CastAsianSpell16(AiGroupOrders* /*self*/, void* /*edx*/, std:
 
 // Purpose: An Asian computer player's mage gives its own soldiers near it the
 // strong hit when enough enemies are close.
-void __fastcall AI_CastAsianSpell17(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAsianSpell17(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
@@ -311,7 +311,7 @@ void __fastcall AI_CastAsianSpell17(AiGroupOrders* /*self*/, void* /*edx*/, std:
 // Purpose: An Asian computer player's mage gathers its units at the start
 // position when enough enemies are close and its unit groups have lost two
 // thirds of their health.
-void __fastcall AI_CastAsianSpell14(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAsianSpell14(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum) {
     const CGameData* world = g_aiMapWorld;
     std::uint32_t startHealth = 0;  // (both sums wrap like the original's dwords)
@@ -337,7 +337,7 @@ void __fastcall AI_CastAsianSpell14(AiGroupOrders* /*self*/, void* /*edx*/, std:
 
 // Purpose: An Amazon computer player's mage casts its first battle spell at a
 // nearby enemy soldier when at least five enemies are close.
-void __fastcall AI_CastAmazonSpell24(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAmazonSpell24(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                     std::int32_t /*minimum*/) {
     if (enemies < kManyEnemies) {
         return;
@@ -347,7 +347,7 @@ void __fastcall AI_CastAmazonSpell24(AiGroupOrders* /*self*/, void* /*edx*/, std
 
 // Purpose: An Amazon computer player's mage casts its second battle spell at
 // a nearby enemy bowman when enough enemies are close.
-void __fastcall AI_CastAmazonSpell25(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
+void AI_CastAmazonSpell25(AiGroupOrders* /*self*/, void* /*edx*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                     std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
@@ -462,8 +462,8 @@ constexpr std::size_t kSpellsPerRace = 8;
 
 }  // namespace
 
-void __fastcall AI_CastBattleSpells(AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_InitBattleSpellSlots(AiCommandSender* self, void* edx);
+void AI_CastBattleSpells(AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_InitBattleSpellSlots(AiCommandSender* self, void* edx);
 
 using CastBattleSpellsFn = decltype(&AI_CastBattleSpells);
 S3RE_HOOK(0x005953b0, AI_CastBattleSpells, CastBattleSpellsFn, Original_AI_CastBattleSpells, AI_CastBattleSpells);
@@ -474,7 +474,7 @@ S3RE_HOOK(0x00590870, AI_InitBattleSpellSlots, InitSlotsFn, Original_AI_InitBatt
 // Purpose: Lets every mage of a computer player cast one of its race's battle
 // spells that the player can pay for, now and then (each try about one in
 // four), when enemies are near.
-void __fastcall AI_CastBattleSpells(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void AI_CastBattleSpells(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
     std::uint32_t mage = (&world->players[0])[player].settler_lists[Value(SettlerType::Mage)];
     while (mage != 0) {
@@ -487,7 +487,7 @@ void __fastcall AI_CastBattleSpells(AiGroupOrders* self, void* /*edx*/, std::uin
 // Purpose: Finds, per race, where its battle spells stand in the race's spell
 // list (the index the CastSpell command takes); run when the military AI
 // starts or loads its state.
-void __fastcall AI_InitBattleSpellSlots(AiCommandSender* self, void* /*edx*/) {
+void AI_InitBattleSpellSlots(AiCommandSender* self, void* /*edx*/) {
     for (const SlotSpell& entry : kSlotSpells) {
         for (std::size_t i = 0; i < kSpellsPerRace; ++i) {
             if (g_raceSpells[entry.race][i] == entry.spell) {

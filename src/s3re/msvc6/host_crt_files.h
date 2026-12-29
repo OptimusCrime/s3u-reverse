@@ -22,8 +22,8 @@ struct Msvc6FindData {
 static_assert(offsetof(Msvc6FindData, name) == 0x14);
 static_assert(sizeof(Msvc6FindData) == 0x118);
 
-std::intptr_t __cdecl HostCrt_FindFirst(const char* pattern, Msvc6FindData* data);        // the search, or -1
-std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data);  // 0, or -1 at the end
-std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle);
+std::intptr_t HostCrt_FindFirst(const char* pattern, Msvc6FindData* data);        // the search, or -1
+std::int32_t HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data);  // 0, or -1 at the end
+std::int32_t HostCrt_FindClose(std::intptr_t handle);
 
 }  // namespace s3re::msvc6

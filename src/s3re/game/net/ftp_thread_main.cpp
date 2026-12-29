@@ -97,32 +97,32 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::msvc6 {
-void __cdecl JmpThunk_464de0();  // 0x464de0
+void JmpThunk_464de0();  // 0x464de0
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
+framework::CFTPSession* Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,
                                                       std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                              std::int32_t index);  // game/ui/ui_list_vectors.cpp
-std::uint32_t __fastcall Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, void*, const char* agent,
-                                                        std::uint32_t accessType, const char* proxy,
-                                                        const char* proxyBypass,
-                                                        std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t __fastcall CFTPSession_BytesReceived(const framework::CFTPSession* self, void*);                  // game/framework/folded_getters.cpp
-::s3re::msvc6::String* __fastcall GetMemberString1c(
+std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                   std::int32_t index);  // game/ui/ui_list_vectors.cpp
+std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, void*, const char* agent,
+                                             std::uint32_t accessType, const char* proxy,
+                                             const char* proxyBypass,
+                                             std::uint32_t flags);  // game/framework/win32_internet.cpp
+std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self, void*);                  // game/framework/folded_getters.cpp
+::s3re::msvc6::String* GetMemberString1c(
     const framework::CHResult* self, void*, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-const char* __fastcall String_CStr(const ::s3re::msvc6::String* self, void*);  // msvc6/string_search.cpp
+const char* String_CStr(const ::s3re::msvc6::String* self, void*);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 namespace s3re::game {
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void*, const s3re::msvc6::String* name,
-                                                      ::s3re::msvc6::String value,
-                                                      std::uint32_t expand);  // game/framework/win32_registry.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
+std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void*, const s3re::msvc6::String* name,
+                                           ::s3re::msvc6::String value,
+                                           std::uint32_t expand);  // game/framework/win32_registry.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -581,7 +581,7 @@ void RunWithLocals(Frame& f) {
 // the FTP server (patches into "Patches", the lobby banner into "Banner"),
 // records each downloaded patch in the registry for the patch runner, and
 // leaves the error and status text for the dialog showing the download.
-std::uint32_t __fastcall CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadPart, void*) {
+std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadPart, void*) {
     Frame f{};
     f.thread = framework::ObjectFromThread(threadPart);
     f.state = -1;

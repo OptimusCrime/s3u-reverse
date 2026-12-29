@@ -42,15 +42,15 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
-std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...);
-std::uint64_t __stdcall Crt_alldiv(std::uint64_t a, std::uint64_t b);
-std::uint64_t __stdcall Crt_allmul(std::uint64_t a, std::uint64_t b);
-std::uint64_t __stdcall Crt_aulldiv(std::uint64_t a, std::uint64_t b);
-std::uint64_t __stdcall Crt_aullrem(std::uint64_t a, std::uint64_t b);
-double __cdecl Crt_frnd(double value);
-void __cdecl HostFpInit();
+std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sscanf(const char* text, const char* format, ...);
+std::uint64_t Crt_alldiv(std::uint64_t a, std::uint64_t b);
+std::uint64_t Crt_allmul(std::uint64_t a, std::uint64_t b);
+std::uint64_t Crt_aulldiv(std::uint64_t a, std::uint64_t b);
+std::uint64_t Crt_aullrem(std::uint64_t a, std::uint64_t b);
+double Crt_frnd(double value);
+void HostFpInit();
 }  // namespace s3re::msvc6
 
 namespace {
@@ -285,7 +285,7 @@ void CheckRethrow() {
     RethrowAccessViolation();
 }
 
-void __fastcall SayDestroyed(char* name, void*) { Say("cleanup of %s", name); }
+void SayDestroyed(char* name, void*) { Say("cleanup of %s", name); }
 
 void CheckCleanups() {
     Section section("the lobby's cleanup stack");
@@ -311,14 +311,14 @@ void CheckCleanups() {
 // --- arrays of objects --------------------------------------------------------------
 
 int g_elementsLeft = 0;
-void __fastcall MakeElement(std::uint32_t* element) {
+void MakeElement(std::uint32_t* element) {
     if (g_elementsLeft-- == 0) {
         throw 3u;
     }
     *element = 1;
     Say("element made");
 }
-void __fastcall DestroyElement(std::uint32_t* element) { Say("element destroyed (%u)", *element); }
+void DestroyElement(std::uint32_t* element) { Say("element destroyed (%u)", *element); }
 
 void CheckArrays() {
     Section section("eh vector iterators");

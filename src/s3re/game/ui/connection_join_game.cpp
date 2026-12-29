@@ -65,28 +65,28 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_helpers.cpp
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);
 // framework/game_config.cpp
 // framework/string_members.cpp
-void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);
-void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
+void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);
+void SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
 // framework/win32_locks.cpp
 // framework/win32_synchronize.cpp
 // net/menu_shared_data.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
+msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
                                                   std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
@@ -257,7 +257,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
 // name, takes the selected game's session and, if the game can be joined
 // (same build, the Amazons if the game uses them, a player name, the CD),
 // asks the menu's net thread to join it.
-void __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     CRunningSession session{};  // frame leftovers in the original (see the header)
     session.ConstructEmpty();
     String* const name = &session.name;
@@ -278,7 +278,7 @@ void __fastcall CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*ed
     name->Tidy(1u);
 }
 
-using JoinGameFn = std::uint32_t(__fastcall*)(CConnectionDialog* self, void* edx, std::uint32_t sender);
+using JoinGameFn = std::uint32_t (*)(CConnectionDialog* self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x0047f480, CConnectionDialog_OnJoinGame,decltype(&CConnectionDialog_OnJoinGame), Original_CConnectionDialog_OnJoinGame,
           CConnectionDialog_OnJoinGame);
 

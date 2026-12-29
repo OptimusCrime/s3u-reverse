@@ -43,7 +43,7 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
+std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -51,8 +51,8 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // net/net_player_setup.cpp
 // ui/game_settings_access.cpp
 
@@ -118,7 +118,7 @@ bool PlayersAreReady(CGameLaunchDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void* edx);
+std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void* edx);
 using CanStartGameFn = decltype(&CGameLaunchDialog_CanStartGame);
 
 S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
@@ -127,7 +127,7 @@ S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
 // Purpose: Before a multiplayer game starts, checks that every player is
 // synchronized, ready and that all slots are filled; tells the host what is
 // missing in a message box.
-std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void*) {
+std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void*) {
     watcom::WCValSortedVector<int> unused;
     return PlayersAreReady(self) ? 1u : 0u;
 }

@@ -24,8 +24,8 @@ using ListViewFunctor = ui::CListViewFunctor<CGameSetupDialog>;
 
 // Purpose: Calls the dialog member a list view cell was bound to (the game
 // setup and game launch dialogs' player lists).
-std::uint32_t __fastcall CListViewFunctor_Invoke(ui::CListViewFunctor<CGameSetupDialog>* self, void*,
-                                                 ui::CScreenElement* sender, std::int32_t line, std::int32_t column) {
+std::uint32_t CListViewFunctor_Invoke(ui::CListViewFunctor<CGameSetupDialog>* self, void*,
+                                      ui::CScreenElement* sender, std::int32_t line, std::int32_t column) {
     return self->CListViewFunctor::Invoke(sender, line, column);
 }
 

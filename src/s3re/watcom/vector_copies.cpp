@@ -52,14 +52,14 @@ struct CConnectionShortcut;
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
-std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
 
 namespace {
 
 constexpr std::uint32_t kShortcutSize = sizeof(game::framework::CConnectionShortcut);
 constexpr std::uint32_t kServerDataSize = sizeof(game::lobby::ServerData);
 
-using CopyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
+using CopyFn = std::uint32_t (*)(VectorBase* self, void* edx, const VectorBase* from);
 
 void CopyRaw(void* to, const void* from, std::uint32_t size) {
     std::memcpy(to, from, size);
@@ -111,28 +111,28 @@ void CopyPointers(VectorBase* self, const VectorBase* from) {
 }
 
 // Purpose: Copies a vector of 16-bit values (the player setup's id list).
-std::uint32_t __fastcall UShortVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
+std::uint32_t UShortVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
     return CopyPart(self, from, 2, CopyRaw);
 }
 
 // Purpose: Copies the session's vector of connection shortcuts.
-std::uint32_t __fastcall ConnectionShortcutVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
+std::uint32_t ConnectionShortcutVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {
     return CopyPart(self, from, kShortcutSize, CopyShortcut);
 }
 
 // Purpose: Assignment of a vector of 16-bit values (menu network code).
-std::uint32_t __fastcall UShortVector_Assign(VectorBase* self, void*, const VectorBase* from) {
+std::uint32_t UShortVector_Assign(VectorBase* self, void*, const VectorBase* from) {
     return AssignAll(self, from, 2);
 }
 
 // Purpose: Assignment of a vector of dwords (menu and lobby code).
-std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from) {
+std::uint32_t DwordVector_Assign(VectorBase* self, void*, const VectorBase* from) {
     return AssignAll(self, from, 4);
 }
 
 // Purpose: Resizes the bare vector of connection shortcuts (the network
 // connections the menus offer).
-std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t ConnectionShortcutVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     std::uint8_t* block = nullptr;
     if (n != 0) {
@@ -159,7 +159,7 @@ std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, v
 
 // Purpose: Assignment of the lobby server list's vector of server records
 // (GetServers 0x5e1710 returns one).
-void* __fastcall ServerDataVector_Assign(VectorBase* self, void*, const VectorBase* from) {
+void* ServerDataVector_Assign(VectorBase* self, void*, const VectorBase* from) {
     LobbyPairVector_CopyPart(
         self, nullptr, from);
     self->grow = from->grow;

@@ -46,10 +46,10 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                                   const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
-                                                    const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section,
+                                         const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
 
@@ -78,11 +78,11 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 
 }  // namespace
 
-std::uint64_t __fastcall Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
-                                             std::uint32_t seedSum);
+std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
+                                  std::uint32_t seedSum);
 using ChecksumBlockFn = decltype(&Win32_ChecksumBlock);
 
-std::uint64_t __fastcall Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
+std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
                                                             std::uint32_t seedXor, std::uint32_t seedSum);
 
 S3RE_HOOK_ALWAYS(0x0061b6a0, Win32_ChecksumBlock, ChecksumBlockFn, Original_Win32_ChecksumBlock,
@@ -91,7 +91,7 @@ S3RE_HOOK_ALWAYS(0x0061b6a0, Win32_ChecksumBlock, ChecksumBlockFn, Original_Win3
 // The installed hook: the block as loaded (the copy without the hooks'
 // jumps), then the original (original mode) or ours. The size argument
 // counts bytes; ChecksumBlock reads one dword more than it holds.
-std::uint64_t __fastcall Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
+std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
                                                             std::uint32_t seedXor, std::uint32_t seedSum) {
     std::uint64_t stored = 0;
     if (pristine::StoredChecksum(data, size, seedXor, seedSum, &stored)) {
@@ -106,8 +106,8 @@ std::uint64_t __fastcall Win32_ChecksumBlockOfPristineCode(const std::uint32_t* 
 
 // Purpose: adds one block of code to the executable's checksum (a sum and
 // an xor of its dwords).
-std::uint64_t __fastcall Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
-                                             std::uint32_t seedSum) {
+std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
+                                  std::uint32_t seedSum) {
     std::uint32_t mixed = seedXor;
     std::uint32_t sum = seedSum;
     if (size >= 4) {
@@ -121,7 +121,7 @@ std::uint64_t __fastcall Win32_ChecksumBlock(const std::uint32_t* data, std::uin
     return (static_cast<std::uint64_t>(sum) << 32) + mixed;
 }
 
-std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);
+std::uint64_t Win32_ChecksumModuleCode(const void* module);
 using ChecksumModuleCodeFn = decltype(&Win32_ChecksumModuleCode);
 
 S3RE_HOOK(0x0061b6e0, Win32_ChecksumModuleCode, ChecksumModuleCodeFn, Original_Win32_ChecksumModuleCode,
@@ -130,7 +130,7 @@ S3RE_HOOK(0x0061b6e0, Win32_ChecksumModuleCode, ChecksumModuleCodeFn, Original_W
 // Purpose: computes a checksum of the executable's code section at start-up
 // (kept in the build information, probably to recognize modified or
 // different builds).
-std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
+std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
     if (!msvc6::IsPositiveAddress(module)) {
         String location;

@@ -42,16 +42,16 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -64,8 +64,8 @@ namespace s3re::game {
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
-                                      const msvc6::String* text);
+void CListView_SetCellText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
+                           const msvc6::String* text);
 
 namespace {
 
@@ -145,7 +145,7 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
 
 }  // namespace
 
-void __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void* edx);
+void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void* edx);
 using FillCampaignListFn = decltype(&CLoadGameDialog_FillCampaignList);
 
 S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
@@ -153,7 +153,7 @@ S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
 
 // Purpose: Fills the load dialog's list with the campaign missions the
 // player has unlocked, labelled "number. campaign".
-void __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void*) {
+void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void*) {
     std::int32_t missions = kMissionsBase;
     self->list.Clear();
     self->list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);

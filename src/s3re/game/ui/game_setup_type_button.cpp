@@ -55,9 +55,9 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_misc.cpp
-std::int32_t __cdecl Crt_atoi(const char* text);
+std::int32_t Crt_atoi(const char* text);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -74,9 +74,9 @@ namespace s3re::game {
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_update_controls.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
-                                                        std::uint32_t c);
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+std::uint32_t MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
+                                             std::uint32_t c);
 
 namespace {
 
@@ -285,7 +285,7 @@ bool IsSender(const Control& control, const ui::CScreenElement* sender) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
+std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 using OnGameTypeButtonFn = decltype(&CGameSetupDialog_OnGameTypeButton);
 
 S3RE_HOOK(0x004871f0, CGameSetupDialog_OnGameTypeButton, OnGameTypeButtonFn, Original_CGameSetupDialog_OnGameTypeButton,
@@ -295,7 +295,7 @@ S3RE_HOOK(0x004871f0, CGameSetupDialog_OnGameTypeButton, OnGameTypeButtonFn, Ori
 // the chosen setup; the goods objective's button first asks for its
 // minutes (15..120), even teams only become pairs when both teams are
 // equal.
-std::uint32_t __fastcall CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
+std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = self->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original

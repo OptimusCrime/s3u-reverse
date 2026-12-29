@@ -79,7 +79,7 @@ using layout::kPlayers;
 using layout::Tile;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -135,23 +135,23 @@ std::uint32_t AreaOfTile(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-using CoordFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
-using CountFn = std::uint32_t(__fastcall*)(const std::uint8_t* key, const std::uint16_t* area);
+using CoordFn = std::uint32_t (*)(const std::uint16_t* x, const std::uint16_t* y);
+using CountFn = std::uint32_t (*)(const std::uint8_t* key, const std::uint16_t* area);
 
-std::uint32_t __fastcall AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building);
-std::uint32_t __fastcall AI_WalkRegionAlongRow(std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type);
-std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t type);
-void __fastcall AI_TakeBestCandidate(std::uint32_t type);
-std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);
-std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
-std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player);
+std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_BuildingRecordArea(const layout::Building* building);
+std::uint32_t AI_WalkRegionAlongRow(std::uint32_t x, std::uint32_t y);
+std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_TerritoryRadius(const std::uint16_t* type);
+std::uint32_t AI_SiteKindOf(std::uint32_t type);
+void AI_TakeBestCandidate(std::uint32_t type);
+std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);
+std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
+std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player);
 
 S3RE_HOOK(0x00599510, AI_BuildingAt, decltype(&AI_BuildingAt), Original_AI_BuildingAt, AI_BuildingAt);
 S3RE_HOOK(0x005995c0, AI_AreaAt, decltype(&AI_AreaAt), Original_AI_AreaAt, AI_AreaAt);
@@ -176,7 +176,7 @@ S3RE_HOOK(0x00593140, AI_TeamHasActivePlayer, PlayerFn, Original_AI_TeamHasActiv
 
 // Purpose: The building standing on a map position, for the computer
 // players (0xffff if none or off the map).
-std::uint32_t __fastcall AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y) {
     if (!OnAiMap(*x, *y)) {
         return kNone;  // AX only
     }
@@ -188,20 +188,20 @@ std::uint32_t __fastcall AI_BuildingAt(const std::uint16_t* x, const std::uint16
 }
 
 // Purpose: The economy area of a map position, for the computer players.
-std::uint32_t __fastcall AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y) {
     return AreaOfTile(*x, *y);
 }
 
 // Purpose: The economy area of a building (of its door tile), for the
 // computer players.
-std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building) {
+std::uint32_t AI_BuildingRecordArea(const layout::Building* building) {
     return AreaOfTile(building->door_x, building->door_y);
 }
 
 // Purpose: The walk region at a map position for the computer players; on
 // a tile without one it looks a few tiles further in +x (0xffff off the
 // map).
-std::uint32_t __fastcall AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg) {
+std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg) {
     auto x = static_cast<std::uint16_t>(xArg);
     const auto y = static_cast<std::uint16_t>(yArg);
     const std::uint16_t sizeX = g_aiMapSizeX;
@@ -221,7 +221,7 @@ std::uint32_t __fastcall AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t
 
 // Purpose: How many stones a stone object on a map position still holds
 // (0 if there is none), for the computer players.
-std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y) {
     const std::uint8_t object = AiTile(*x, *y).object;
     if (object < kFirstStone || object > kLastStone) {
         return 0;
@@ -234,14 +234,14 @@ std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uin
 
 // Purpose: Whether a tree stands on a map position, for the computer
 // players.
-std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y) {
     const std::uint8_t object = AiTile(*x, *y).object;
     return object >= kFirstTree && object <= kLastTree ? 1 : 0;
 }
 
 // Purpose: The amount of the resource (ore, coal, ... in the ground) on a
 // map position, for the computer players (0 off the map).
-std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y) {
     if (!OnAiMap(*x, *y)) {
         return 0;  // AX only
     }
@@ -250,7 +250,7 @@ std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::
 
 // Purpose: The kind of resource in the ground of a map position (high
 // nibble), for the computer players (0xffff off the map).
-std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y) {
     if (!OnAiMap(*x, *y)) {
         return kNone;  // AX only
     }
@@ -260,7 +260,7 @@ std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::ui
 // Purpose: The radius of the land a military building claims (the
 // distance within which its 3500 / 4000 / 5000 nearest tiles lie), for
 // the computer players' planning.
-std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type) {
+std::uint32_t AI_TerritoryRadius(const std::uint16_t* type) {
     std::size_t offset = 0;
     switch (*type) {  // the whole word (never narrowed into the uint8 enum)
     case Value(BuildingType::SmallTower): offset = kSmallTowerOffsets; break;
@@ -277,7 +277,7 @@ std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type) {
 // Purpose: What kind of building site a building type needs (a mine, a
 // field, a military building, a storehouse or an ordinary one), for the
 // computer players' site search.
-std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg) {
+std::uint32_t AI_SiteKindOf(std::uint32_t typeArg) {
     using B = BuildingType;
     SiteKind kind = SiteKind::Ordinary;
     switch (static_cast<std::uint16_t>(typeArg)) {  // the whole word (never narrowed into the uint8 enum)
@@ -300,7 +300,7 @@ std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t typeArg) {
 
 // Purpose: Takes the best place found for a building type for building
 // it: moves it to the "taken" candidates and clears it.
-void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg) {
+void AI_TakeBestCandidate(std::uint32_t typeArg) {
     const std::uint32_t type = typeArg & 0xffff;
     AiAreaNode* data = g_aiPlayerData;
     // (Not range-checked, like the original's address arithmetic.)
@@ -316,8 +316,8 @@ void __fastcall AI_TakeBestCandidate(std::uint32_t typeArg) {
 
 // Purpose: How many construction sites a player has in an economy area,
 // for the computer players.
-std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area) {
-    using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* id);
+std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area) {
+    using BuildingAreaFn = std::uint32_t (*)(const std::uint32_t* id);
     std::uint32_t error = 0;
     std::uint16_t count = 0;
     std::uint32_t id = 0;
@@ -336,7 +336,7 @@ std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const s
 
 // Purpose: How many settlers of a type an economy area has (the length of
 // its settler list for the type), for the computer players.
-std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area) {
+std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area) {
     const CGameData* world = g_aiWorld;
     // Neither index is range-checked (indexes past the arrays read what lies
     // there, like the original).
@@ -351,7 +351,7 @@ std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, co
 // Purpose: Whether a player's team still has a player taking part
 // (Player::active == 1; the player itself counts), for the computer
 // players.
-std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player) {
+std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
     const std::int32_t team = world->players[player].team;
     for (std::size_t p = 0; p < kPlayers; ++p) {
@@ -377,8 +377,8 @@ std::uint32_t __stdcall AI_TeamHasActivePlayer(std::uint32_t player) {
 //              index (x * 0x300 + y + 0x44d9). Its caller
 //              (GLOBAL_EXPAND_EMPIRE_AGENT::MakeBuildOrders 0x56cd90) uses AX.
 
-std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y,
-                                            const std::uint16_t* direction);
+std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y,
+                                 const std::uint16_t* direction);
 
 using DirectionAreaFn = decltype(&AI_AreaInDirection);
 S3RE_HOOK(0x00599760, AI_AreaInDirection, DirectionAreaFn, Original_AI_AreaInDirection, AI_AreaInDirection);
@@ -410,8 +410,8 @@ void StepInDirection(std::uint16_t direction, std::uint32_t& x, std::uint32_t& y
 // Purpose: The economy area at a map position for the computer players; on
 // a tile without an area it looks up to 10 tiles further in a direction
 // (probably towards where the empire should expand).
-std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y,
-                                            const std::uint16_t* direction) {
+std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y,
+                                 const std::uint16_t* direction) {
     if (!OnAiMap(*x, *y)) {
         return kNone;  // AX only (the upper half is the caller's)
     }

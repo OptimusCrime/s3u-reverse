@@ -38,21 +38,21 @@ namespace s3re::game {
 
 // Purpose: A screen element's handler for a mouse button press: plain
 // elements don't handle it (AL = 0; the 20-byte message by value).
-std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* /*self*/, void* /*edx*/,
+std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* /*self*/, void* /*edx*/,
                                                                        ui::Message /*message*/) {
     return 0;
 }
 
 // Purpose: A screen element's reaction to gaining or losing the focus:
 // plain elements have none (AL = 0).
-std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* /*self*/, void* /*edx*/,
+std::uint32_t CScreenElement_OnFocusChanged(ui::CScreenElement* /*self*/, void* /*edx*/,
                                                                         std::uint32_t /*focused*/) {
     return 0;
 }
 
 // Purpose: Whether a screen element takes the keyboard focus (Tab skips the
 // ones that don't): plain elements don't (AL = 0).
-std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*edx*/) {
+std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*edx*/) {
     return 0;
 }
 

@@ -47,21 +47,21 @@ constexpr std::size_t kFrameBuffer = 0x400;
 
 using net::NetMessageHead;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 }  // namespace
 
-using SendToPlayerMaskFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const NetMessageHead* message);
+using SendToPlayerMaskFn = std::uint32_t (*)(net::NetThread* self, void* edx, const NetMessageHead* message);
 
-void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void* edx, const NetMessageHead* message);
+void CNetThread_SendToPlayerMask(net::NetThread* self, void* edx, const NetMessageHead* message);
 
 S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask,decltype(&CNetThread_SendToPlayerMask), Original_CNetThread_SendToPlayerMask,
           CNetThread_SendToPlayerMask);
 
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.
-void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
+void CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
     watcom::WCValSortedVector<int> ids;
 
     // 0x46c730: the checksummed copy.

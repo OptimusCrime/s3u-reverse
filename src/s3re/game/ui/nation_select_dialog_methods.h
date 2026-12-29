@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-s3re::game::CNationSelectDialog* __fastcall CNationSelectDialog_Construct(s3re::game::CNationSelectDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
-void __fastcall CNationSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self, void* edx);
+s3re::game::CNationSelectDialog* CNationSelectDialog_Construct(s3re::game::CNationSelectDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
+void CNationSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self, void* edx);
 
 }  // namespace s3re::game
 

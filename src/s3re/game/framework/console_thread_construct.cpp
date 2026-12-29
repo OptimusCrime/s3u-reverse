@@ -104,10 +104,10 @@ void AssignThroughCopies(String* target, const char* text) {
 char g_consoleLeftover[kLeftoverBytes + 1];
 static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's literals");
 
-void* __fastcall CConsoleThread_ConstructBody(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
-                                              std::uint32_t showCmd, std::uint32_t mostDerived);
-void* __fastcall CConsoleThread_Construct(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
-                                          std::uint32_t showCmd, std::uint32_t mostDerived);
+void* CConsoleThread_ConstructBody(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
+                                   std::uint32_t showCmd, std::uint32_t mostDerived);
+void* CConsoleThread_Construct(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
+                               std::uint32_t showCmd, std::uint32_t mostDerived);
 using ConsoleThreadConstructFn = decltype(&CConsoleThread_Construct);
 
 S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
@@ -117,8 +117,8 @@ S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
 // folder text (see the header), then runs the constructor.
 // In 64 bits there is no such leftover: the text stays empty, what it is in
 // practice.
-void* __fastcall CConsoleThread_Construct(CConsoleThread* self, void*, void* instance, const char* cmdLine,
-                                          std::uint32_t showCmd, std::uint32_t mostDerived) {
+void* CConsoleThread_Construct(CConsoleThread* self, void*, void* instance, const char* cmdLine,
+                               std::uint32_t showCmd, std::uint32_t mostDerived) {
     return CConsoleThread_ConstructBody(self, nullptr, instance, cmdLine, showCmd, mostDerived);
 }
 
@@ -191,8 +191,8 @@ S3RE_CONSTRUCT_PART(CConsoleThread, ConsoleThread_ConstructPart, void* instance,
 
 // Purpose: constructor of the application object (CConsoleThread): the
 // framework bases, its events, mutex and state, and the game folder.
-void* __fastcall CConsoleThread_ConstructBody(CConsoleThread* self, void*, void* instance, const char* cmdLine,
-                                              std::uint32_t showCmd, std::uint32_t mostDerived) {
+void* CConsoleThread_ConstructBody(CConsoleThread* self, void*, void* instance, const char* cmdLine,
+                                   std::uint32_t showCmd, std::uint32_t mostDerived) {
     return ConsoleThread_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, cmdLine, showCmd, mostDerived);
 }
 

@@ -57,14 +57,14 @@ namespace s3re::msvc6 {
 
 namespace s3re::thirdparty {
 
-using ChunkHandlerFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t length);
+using ChunkHandlerFn = void (*)(PngStruct* png, PngInfo* info, std::uint32_t length);
 
-void __cdecl png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length);
-void __cdecl png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
-                          std::int32_t type, std::int32_t nparams, char* units, char** params);
+void png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length);
+void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
+                  std::int32_t type, std::int32_t nparams, char* units, char** params);
 
 S3RE_HOOK(0x005abd00, png_handle_cHRM, decltype(&png_handle_cHRM), Original_png_handle_cHRM, png_handle_cHRM);
 S3RE_HOOK(0x005ac920, png_handle_sRGB, decltype(&png_handle_sRGB), Original_png_handle_sRGB, png_handle_sRGB);
@@ -169,7 +169,7 @@ void CopyStringTo(PngStruct* png, char** slot, const char* text) {
 }  // namespace
 
 // Purpose: The chromaticities of the image's white point and primaries.
-void __cdecl png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngSbitMissingIhdr);  // (1.0.2's copy-paste: "before sBIT")
@@ -235,7 +235,7 @@ void __cdecl png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length
 
 // Purpose: The image is sRGB: stores the rendering intent with sRGB's gamma
 // and chromaticities.
-void __cdecl png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngSrgbMissingIhdr);
@@ -282,7 +282,7 @@ void __cdecl png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length
 
 // Purpose: A compressed text chunk (keyword and deflated text), kept
 // uncompressed in the info's text list.
-void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     std::int32_t compression = kPngTextCompressionNone;
     if ((png->mode & kPngHaveIhdr) == 0) {
@@ -391,7 +391,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
 
 // Purpose: The pixel calibration chunk: purpose, value range, equation type
 // and its parameters, as strings.
-void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length) {
+void png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length) {
     namespace t = game::texts;
     if ((png->mode & kPngHaveIhdr) == 0) {
         Error(png, t::kPngPcalMissingIhdr);
@@ -466,8 +466,8 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
 
 // Purpose: Stores the pixel calibration in the info structure (copies of
 // all its strings).
-void __cdecl png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
-                          std::int32_t type, std::int32_t nparams, char* units, char** params) {
+void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
+                  std::int32_t type, std::int32_t nparams, char* units, char** params) {
     if (png == nullptr || info == nullptr) {
         return;
     }

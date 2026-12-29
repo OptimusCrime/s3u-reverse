@@ -52,7 +52,7 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
+std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -188,9 +188,9 @@ void OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t ki
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
+void CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
                                                      std::uint32_t index);
-void __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
+void CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
                                                       std::uint32_t index);
 using OnListCellFn = decltype(&CLobbyDialog_OnRoomListCell);
 
@@ -200,13 +200,13 @@ S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell,decltype(&CLobbyDialog_OnGrou
           CLobbyDialog_OnGroupListCell);
 
 // Purpose: A click on a room in the lobby's room list: joins that chat room.
-void __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uintptr_t, std::uint32_t index) {
+void CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uintptr_t, std::uint32_t index) {
     OnListCell(self, &ListOf(self->zones), kKindRoom, index);
 }
 
 // Purpose: A click on a game in the lobby's game list: joins that game's
 // group.
-void __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uintptr_t, std::uint32_t index) {
+void CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uintptr_t, std::uint32_t index) {
     OnListCell(self, &ListOf(self->groups), kKindGroup, index);
 }
 

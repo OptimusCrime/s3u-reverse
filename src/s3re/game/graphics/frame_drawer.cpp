@@ -115,28 +115,28 @@ using ddraw::SurfaceDesc;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
-void __cdecl Std_Xlen();  // msvc6/std_xthrow.cpp
+void* Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
+void Std_Xlen();  // msvc6/std_xthrow.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DrawDataView* data);  // graphics/drawer_display_mode.cpp
-void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
-void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
-void __fastcall CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
-std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataView* data);  // graphics/screen_layout.cpp
-void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
-void __fastcall CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, void*, const DrawDataView* data);  // graphics/landscape_render.cpp
-void __fastcall CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self, void*);  // graphics/landscape_blit.cpp
-void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_objects.cpp
-void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_buildings.cpp
-void __fastcall CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);  // graphics/drawer_settlers.cpp
+std::uint32_t CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DrawDataView* data);  // graphics/drawer_display_mode.cpp
+void CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
+void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
+void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+void CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
+void CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
+std::uint32_t CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataView* data);  // graphics/screen_layout.cpp
+void CDrawer_BlitMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
+void CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, void*, const DrawDataView* data);  // graphics/landscape_render.cpp
+void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self, void*);  // graphics/landscape_blit.cpp
+void CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_objects.cpp
+void CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_buildings.cpp
+void CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);  // graphics/drawer_settlers.cpp
 
 namespace {
 
@@ -888,7 +888,7 @@ void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data, std::uint
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* edx, DrawDataView* data, std::uint32_t fullRedraw);
+std::uint32_t CDrawer_DrawFrame(CDrawer* self, void* edx, DrawDataView* data, std::uint32_t fullRedraw);
 using DrawFrameFn = decltype(&CDrawer_DrawFrame);
 
 S3RE_HOOK(0x004b26c0, CDrawer_DrawFrame, DrawFrameFn, Original_CDrawer_DrawFrame, CDrawer_DrawFrame);
@@ -896,7 +896,7 @@ S3RE_HOOK(0x004b26c0, CDrawer_DrawFrame, DrawFrameFn, Original_CDrawer_DrawFrame
 // Purpose: draws one in-game frame: the terrain, the minimap, the side
 // panel, every object, building and settler of the visible cells, texts,
 // the play time, and shows it.
-std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDataView* data, std::uint32_t fullRedraw) {
+std::uint32_t CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDataView* data, std::uint32_t fullRedraw) {
     self->draw_thread->SignalFrameDone();
     self->race_table = data->race_table;
     if (fullRedraw != 0) {

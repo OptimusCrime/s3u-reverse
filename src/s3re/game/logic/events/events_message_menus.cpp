@@ -46,9 +46,9 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 // logic/draw_data.cpp
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
 // Our replacements called here.
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::events {

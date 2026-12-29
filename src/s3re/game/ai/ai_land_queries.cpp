@@ -55,9 +55,9 @@ using layout::kMapRowTiles;
 using layout::kPlayers;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
-std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -82,12 +82,12 @@ void Step(WrappedPos* position, std::uint32_t direction) {
 
 }  // namespace
 
-using AmountOfKindFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
+using AmountOfKindFn = std::uint32_t (*)(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 
-std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
-std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
-std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
-void __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy);
+std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
+std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
+std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
+void AI_NextSparseMapOffset(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy);
 
 S3RE_HOOK(0x00571f60, AI_ResourceAmountOfKindAt, decltype(&AI_ResourceAmountOfKindAt), Original_AI_ResourceAmountOfKindAt,
           AI_ResourceAmountOfKindAt);
@@ -101,7 +101,7 @@ S3RE_HOOK(0x0058a250, AI_NextSparseMapOffset, SparseOffsetFn, Original_AI_NextSp
 // Purpose: How much of a given resource (coal, iron, gold, ...) lies in
 // the ground of a tile, for the computer players' mine planning (0 for
 // another resource).
-std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind) {
+std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind) {
     const auto x = static_cast<std::uint16_t>(xArg);
     const auto y = static_cast<std::uint16_t>(yArg);
     const std::uint32_t found = AI_ResourceKindAt(&x, &y);
@@ -113,7 +113,7 @@ std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint
 
 // Purpose: How much of a resource lies in the ground on and around a tile
 // (two rings), for the computer players' choice of a mine site.
-std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
+std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
     WrappedPos position;
     position.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     std::uint32_t last = AmountOfKindAt(x, y, kind);
@@ -135,7 +135,7 @@ std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y,
 // Purpose: Whether the land around a tile is good farm land for the
 // player's race (grain; wine for the Romans, rice for the Asians), so that
 // the computer player keeps it free of a woodcutter (probably).
-std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y) {
     const AiGridCell* cell = g_aiLandEvaluation->GridCellOfTile(*x, *y);
     if (cell->grain_land_around > kGrainLandAbove) {
         return 1;
@@ -152,7 +152,7 @@ std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::ui
 // Purpose: The next map offset of a search around a point that takes
 // fewer offsets the farther it gets, for the computer players' choice of
 // a random point near a settler.
-void __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* /*edx*/, std::int32_t* dx,
+void AI_NextSparseMapOffset(std::int32_t* index, void* /*edx*/, std::int32_t* dx,
                                                 std::int32_t* dy) {
     if (*index >= kSparseOffsets) {
         *dx = 0;

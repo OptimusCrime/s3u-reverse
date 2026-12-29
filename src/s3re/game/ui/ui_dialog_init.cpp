@@ -54,7 +54,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -190,7 +190,7 @@ std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
 // Purpose: Sets up the dialog system's drawing resources when the UI
 // starts: the surface the dialogs draw on (and its pixel format), the four
 // dialog fonts, the colour table and the frame pen.
-void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+void* Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
     auto* dialogSurface = surface;

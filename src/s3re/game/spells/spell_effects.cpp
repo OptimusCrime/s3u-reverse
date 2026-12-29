@@ -37,19 +37,19 @@ namespace s3re::game {
 
 // Our replacements called here.
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* __fastcall MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                        std::uint32_t a6);  // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
-std::uint32_t __fastcall MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
+std::uint32_t MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
 
 namespace {
 
@@ -131,7 +131,7 @@ constexpr Steps kSpells[kSpellCount] = {
 
 // Purpose: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising
 // lights and the like, different per spell).
-void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int32_t x, std::int32_t y, U, U spell) {
+void CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int32_t x, std::int32_t y, U, U spell) {
     const auto size = static_cast<std::int32_t>(world->map_size);
     if (x < 0) {
         x = 0;

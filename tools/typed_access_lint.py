@@ -54,7 +54,7 @@ CONSTANT = re.compile(r"constexpr\s+([\w:]+)\s+(k\w+)\s*=\s*(0x[0-9a-fA-F]+)")
 # The second names of constructors and destructors (msvc6/virtual_base.h) are
 # extern "C", which /EHsc takes for "throws nothing" without noexcept(false).
 PART_DECLARATION = re.compile(
-    r"^(?:extern \"C\" )?[\w:<>]+\s*\*? __fastcall (\w+(?:Construct|Destroy)Part)\([^;{}]*?\)(\s*noexcept\(false\))?\s*;", re.M)
+    r"^(?:extern \"C\" )?[\w:<>]+\s*\*? (\w+(?:Construct|Destroy)Part)\([^;{}]*?\)(\s*noexcept\(false\))?\s*;", re.M)
 
 
 def part_findings(relative: str, text: str) -> list[str]:

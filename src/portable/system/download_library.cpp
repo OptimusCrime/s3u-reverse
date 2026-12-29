@@ -44,8 +44,8 @@ constexpr int kConnectWait = 20'000;  // milliseconds
 constexpr int kAnswerWait = 60'000;
 constexpr std::size_t kLongestAnswer = 64 * 1024;
 
-using Report = std::uint32_t(__stdcall*)(void* handle, void* context, std::uint32_t status, const void* info,
-                                         std::uint32_t length);
+using Report = std::uint32_t (*)(void* handle, void* context, std::uint32_t status, const void* info,
+                                 std::uint32_t length);
 
 // The answer of the last command that failed on this thread.
 thread_local std::uint32_t t_answerCode = 0;
@@ -195,7 +195,7 @@ Internet* NewHandle(std::unique_ptr<Internet> made) {
     return g_handles.emplace_back(std::move(made)).get();
 }
 
-std::uint32_t __stdcall Close(void* handle) {
+std::uint32_t Close(void* handle) {
     if (handle == nullptr) {
         return Fail(kErrorInvalidHandle);
     }
@@ -205,17 +205,17 @@ std::uint32_t __stdcall Close(void* handle) {
     return closed != 0 ? 1 : Fail(kErrorInvalidHandle);
 }
 
-std::uintptr_t __stdcall SetReport(void* handle, Report report) {
+std::uintptr_t SetReport(void* handle, Report report) {
     return reinterpret_cast<std::uintptr_t>(std::exchange(static_cast<Internet*>(handle)->report, report));
 }
 
-void* __stdcall Open(const char*, std::uint32_t, const char*, const char*, std::uint32_t) {
+void* Open(const char*, std::uint32_t, const char*, const char*, std::uint32_t) {
     static platform::Network network;  // (until the program ends)
     return NewHandle(std::make_unique<Internet>());
 }
 
-void* __stdcall Connect(void* handle, const char* server, std::uint32_t port, const char* user, const char* password,
-                        std::uint32_t, std::uint32_t, void*) {
+void* Connect(void* handle, const char* server, std::uint32_t port, const char* user, const char* password,
+              std::uint32_t, std::uint32_t, void*) {
     auto* const internet = static_cast<Internet*>(handle);
     try {
         const std::vector<std::uint32_t> ips = platform::AddressesOf(server);
@@ -245,7 +245,7 @@ void* __stdcall Connect(void* handle, const char* server, std::uint32_t port, co
     }
 }
 
-std::uint32_t __stdcall LastAnswer(std::uint32_t* error, char* text, std::uint32_t* length) {
+std::uint32_t LastAnswer(std::uint32_t* error, char* text, std::uint32_t* length) {
     const std::size_t size = t_answer.size() < *length ? t_answer.size() : *length - 1;
     std::memcpy(text, t_answer.data(), size);
     text[size] = '\0';
@@ -292,8 +292,8 @@ bool IsSafe(const std::string& local, const std::string& remote) {
     return local.find("..") == std::string::npos && remote.find_first_of("\r\n") == std::string::npos;
 }
 
-std::uint32_t __stdcall GetFile(void* handle, const char* remote, const char* local, std::uint32_t failIfExists,
-                                std::uint32_t attributes, std::uint32_t, void* context) {
+std::uint32_t GetFile(void* handle, const char* remote, const char* local, std::uint32_t failIfExists,
+                      std::uint32_t attributes, std::uint32_t, void* context) {
     auto* const internet = static_cast<Internet*>(handle);
     Commands& commands = *internet->commands;
     if (!IsSafe(local, remote)) {

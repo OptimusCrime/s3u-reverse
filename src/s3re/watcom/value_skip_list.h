@@ -41,7 +41,7 @@
 namespace s3re::watcom {
 
 // Our replacement called here.
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void* edx);  // list_iterators.cpp
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void* edx);  // list_iterators.cpp
 
 // A key and its value, in a node or in the dictionary. A class lies in it as
 // ObjectBytes: only the library's own functions build and destroy it.
@@ -91,10 +91,10 @@ struct WCSkipNonTempBase : WCExcept {
     std::uint32_t allowDuplicates;  // +0x58
     // +0x5c the node allocator (null: operator new); ECX = the size, EDX as
     // the caller leaves it
-    void*(__fastcall* allocate)(std::uint32_t size, std::uint32_t edx);
+    void*(* allocate)(std::uint32_t size, std::uint32_t edx);
     // +0x60 the node deallocator (null: operator delete); the node's block
     // and its size
-    std::uint32_t(__fastcall* deallocate)(void* block, std::uint32_t size);
+    std::uint32_t(* deallocate)(void* block, std::uint32_t size);
     std::uint32_t maxLevels;    // +0x64 the most links of a node
     std::uint32_t probability;  // +0x68 the level probability mask
     std::int32_t level;         // +0x6c the top level

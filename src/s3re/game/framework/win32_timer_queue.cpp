@@ -37,8 +37,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
-                                            std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
+std::uint32_t Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
+                                 std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
 
 namespace {
 
@@ -49,7 +49,7 @@ constexpr std::uint32_t kHundredNsPerMs = 10000;
 
 // Purpose: The message loop: handles messages until the quit message
 // comes; returns its exit code.
-std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*) {
+std::uint32_t Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*) {
     std::uint32_t result = msvc6::PointerLeftover(self);
     while (self->ProcessMessage(&result) != kQuit) {
     }
@@ -58,7 +58,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessage
 
 // Purpose: The message loop of a thread with idle work: runs the idle work
 // whenever no message is waiting.
-std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self, void*) {
+std::uint32_t Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self, void*) {
     std::uint32_t result = 0;
     for (;;) {
         QueuedMessage message;
@@ -74,7 +74,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
 
 // Purpose: Creates the timer's Windows object: through its creator callback
 // if it has one, else as its event.
-void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, SecurityAttributes* security,
+void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, SecurityAttributes* security,
                                              std::uint32_t manualReset, char* name) {
     framework::CWin32Handle* const handlePart = self;
     if (self->create_waitable_timer != nullptr) {
@@ -87,13 +87,13 @@ void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*,
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time
 // after `ms`).
-std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms) {
+std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
     return Win32_CTimer_Start(self, nullptr, &due, ms, 0);
 }
 
-using LoopFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using LoopFn = std::uint32_t (*)(void* self, void* edx);
 
 S3RE_HOOK(0x0060d6b0, Win32_CMessageQueue_Run, decltype(&Win32_CMessageQueue_Run), Original_Win32_CMessageQueue_Run, Win32_CMessageQueue_Run);
 S3RE_HOOK(0x0060d6d0, Win32_CMessageQueue_RunWithIdle, decltype(&Win32_CMessageQueue_RunWithIdle), Original_Win32_CMessageQueue_RunWithIdle,

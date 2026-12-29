@@ -30,8 +30,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
-                                     std::int32_t line);  // game/framework/win32_exceptions.cpp
+void Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                          std::int32_t line);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -52,8 +52,8 @@ void FromText(String* s, const char* text, std::uint8_t allocator) {
 
 // Purpose: The lobby message handler's answer to a message of an unknown
 // kind: logs its id and throws the lobby's data error.
-void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, const void* /*block*/,
-                                                         framework::CLMGeneric* message) {
+void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, const void* /*block*/,
+                                              framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
     GameDebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.

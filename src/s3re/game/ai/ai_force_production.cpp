@@ -108,19 +108,19 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-void __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-void __fastcall AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
-void __fastcall COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-void __fastcall AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
-void __fastcall AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
-void __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
-std::uint32_t __fastcall BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
-void __fastcall BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
+std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
+void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
+std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
+void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
+void AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
+void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
+std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t bits);  // ai/ai_computer_player.cpp
+void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -187,19 +187,19 @@ struct AreaCondition {
 
 }  // namespace
 
-using EmergencyFn = void(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-using NoteCheckFn = std::uint32_t(__fastcall*)(void* self, void* edx, RequestNote* note);
+using EmergencyFn = void (*)(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+using NoteCheckFn = std::uint32_t (*)(void* self, void* edx, RequestNote* note);
 
-void __fastcall COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
-                                            const std::uint8_t* on);
-void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
-                                             const std::uint8_t* on);
-std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
-                                              const std::uint16_t* area);
-void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* edx, RequestNote* note);
+void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
+                                 const std::uint8_t* on);
+void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
+                                  const std::uint8_t* on);
+std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
+                                   const std::uint16_t* area);
+void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* edx, RequestNote* note);
 
 using ForceProductionFn = decltype(&COMP_ForceProduction);
 S3RE_HOOK(0x00572fc0, COMP_ForceProduction, ForceProductionFn, Original_COMP_ForceProduction, COMP_ForceProduction);
@@ -284,8 +284,8 @@ void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race
 // on or off: records it in the area's node and sets the area's production
 // conditions (which ones depend on the coal and iron in stock and on the
 // race).
-void __fastcall COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area,
-                                     const std::uint8_t* on) {
+void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area,
+                          const std::uint8_t* on) {
     char text[kTextBytes];
     // (the original logs "AUS" (off) when switching on and "AN" when off)
     const GameText& format = *on != 0 ? texts::kForceProductionOff : texts::kForceProductionOn;
@@ -321,8 +321,8 @@ bool KeepsWorking(BuildingType art) {
 // Purpose: In a wood emergency of a computer player's economy area, stops
 // (or, when it is over, restarts) the construction sites still waiting for
 // boards, except those of the wood industry and small towers.
-void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
-                                            const std::uint8_t* on) {
+void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
+                                 const std::uint8_t* on) {
     AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kEmergencyWoodNotOwner.c_str());
@@ -338,7 +338,7 @@ void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const s
             continue;
         }
         const std::uint32_t number = id;
-        using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
+        using BuildingAreaFn = std::uint32_t (*)(const std::uint32_t* building);
         if (*area != static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)))) {
             continue;
         }
@@ -366,8 +366,8 @@ bool KeepsStones(BuildingType art) {
 // the stonecutter sites priority and stops (or, when it is over, restarts)
 // the other construction sites still waiting for stones, except those of the
 // wood industry and small towers.
-void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
-                                             const std::uint8_t* on) {
+void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
+                                  const std::uint8_t* on) {
     AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kEmergencyStoneNotOwner.c_str());
@@ -383,7 +383,7 @@ void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const 
             continue;
         }
         const std::uint32_t number = id;
-        using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
+        using BuildingAreaFn = std::uint32_t (*)(const std::uint32_t* building);
         if (*area != static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)))) {
             continue;
         }
@@ -403,8 +403,8 @@ void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const 
 // Purpose: Makes sure an economy area of a computer player gets a goods
 // type (a tool): fine if it is in stock; impossible without a toolsmith;
 // otherwise forces production and raises the goods' priority.
-std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
-                                              const std::uint16_t* area) {
+std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
+                                   const std::uint16_t* area) {
     if (static_cast<std::uint16_t>(GoodsInArea(*goods, area)) != 0) {
         return 1;
     }
@@ -425,7 +425,7 @@ std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const s
 // without a worker for lack of a tool (raising the tool's priority and
 // forcing production), and stops the forced production when no tool is
 // missing any more.
-void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area) {
+void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area) {
     const CGameData* world = g_aiWorld;
     std::uint32_t error = 0;
     bool needed = false;
@@ -464,7 +464,7 @@ void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uin
 // Purpose: Checks whether the worker of a building a computer player wants
 // can start: no tool needed, a worker already waiting in the area, or the
 // tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, void* /*edx*/,
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, void* /*edx*/,
                                                                      RequestNote* note) {
     const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[note->building_type];  // (not range-checked)
     const std::uint16_t tool = entry.tool;
@@ -476,8 +476,8 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self
         return 1;
     }
     const auto goods = static_cast<std::uint8_t>(tool);
-    using EnsureFn = std::uint32_t(__fastcall*)(const std::uint8_t* goods, const std::uint8_t* player,
-                                                const void* area);
+    using EnsureFn = std::uint32_t (*)(const std::uint8_t* goods, const std::uint8_t* player,
+                                       const void* area);
     if (AI_EnsureGoodsSupply(&goods, &g_aiPlayerNumber.get(), ai::LowWord(area)) != 0) {
         return 1;
     }
@@ -497,7 +497,7 @@ std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
 // Purpose: The LOCAL_WARE_REQUEST_AGENT's turn on its note: takes the note
 // off the active list and reports to whoever asked whether the building's
 // worker can start (100) or not (0).
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* /*edx*/, RequestNote* note) {
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* /*edx*/, RequestNote* note) {
     return self->LocalWareRequestAgent::WorkOnNote(note);
 }
 

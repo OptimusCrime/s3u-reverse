@@ -62,26 +62,26 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/deleting_destructors.cpp
-s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);
 // msvc6/string.cpp
-String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+String* String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 struct SkipListIterBase;
 // watcom/vectors_*.cpp
-VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 // watcom/list_iterators.cpp
-SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
-void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+SkipListIterBase* SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -92,17 +92,17 @@ void NoOp();
 // graphics/graphics_helpers.cpp
 // ui/menu_dialog_members.cpp
 // ui/string_dict_iter_value.cpp
-msvc6::String* __fastcall StringDictIter_Value(const watcom::SkipListIterBase* self, void*, msvc6::String* result);
+msvc6::String* StringDictIter_Value(const watcom::SkipListIterBase* self, void*, msvc6::String* result);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
-void __fastcall CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items);
+void CDropdown_SetItems(CDropdown* self, void*, watcom::VectorBase* items);
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -344,7 +344,7 @@ void SetChecked(CButton& box, bool checked) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void* edx);
+std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void* edx);
 using UpdateControlsFn = decltype(&CGameSetupDialog_UpdateControls);
 
 S3RE_HOOK(0x00488dc0, CGameSetupDialog_UpdateControls, UpdateControlsFn, Original_CGameSetupDialog_UpdateControls,
@@ -354,7 +354,7 @@ S3RE_HOOK(0x00488dc0, CGameSetupDialog_UpdateControls, UpdateControlsFn, Origina
 // team setup and its variants, the team count and team sizes, the per-team
 // table, the texts and the check boxes; controls the map or the host fixed
 // are disabled.
-std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void*) {
+std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void*) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;

@@ -41,7 +41,7 @@
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/lobby_manager_members.cpp
-msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -61,7 +61,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kCompare = S3RE_CODE(0x00441690, String_Compar
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 
 msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
-    using Fn = msvc6::String*(__fastcall*)(const msvc6::String*, void*, msvc6::String*);
+    using Fn = msvc6::String* (*)(const msvc6::String*, void*, msvc6::String*);
     return Lobby_ToUpperCopy(source, nullptr, result);
 }
 
@@ -70,7 +70,7 @@ std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
 }
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
-    using Fn = std::uint32_t(__fastcall*)(const msvc6::String*, void*, const char*, std::uint32_t, std::uint32_t);
+    using Fn = std::uint32_t (*)(const msvc6::String*, void*, const char*, std::uint32_t, std::uint32_t);
     return self->Find(s, pos, n);
 }
 
@@ -148,8 +148,8 @@ bool MatchesPrefix(const msvc6::String* mapName, const KnownMapEntry& entry, std
 // Purpose: Checks whether a map may be used in a network game: its name
 // matches one of the known folder patterns (kind 0) or a known map with the
 // expected checksum (kind 1).
-std::uint32_t __fastcall CheckMapChecksum(void* /*self*/, void* /*edx*/, const msvc6::String* mapName,
-                                          std::uint32_t checksum, std::uint32_t kind) {
+std::uint32_t CheckMapChecksum(void* /*self*/, void* /*edx*/, const msvc6::String* mapName,
+                               std::uint32_t checksum, std::uint32_t kind) {
     bool found = false;
     for (std::size_t i = 0; !found && i < kKnownMapCount; ++i) {
         const KnownMapEntry& entry = g_knownMaps.get()[i];

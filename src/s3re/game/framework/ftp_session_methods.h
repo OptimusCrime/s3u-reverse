@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CFTPSession* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void* edx, void* handle);
-std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self, void* edx, const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags);
-std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void* edx, std::uint32_t status, const void* info, std::uint32_t length);
+s3re::game::framework::CFTPSession* Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void* edx, void* handle);
+std::uint32_t Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self, void* edx, const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags);
+std::uint32_t Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void* edx, std::uint32_t status, const void* info, std::uint32_t length);
 
 }  // namespace s3re::game
 

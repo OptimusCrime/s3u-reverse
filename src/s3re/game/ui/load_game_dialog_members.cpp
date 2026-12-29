@@ -41,24 +41,24 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/load_game_dialog_members.cpp
-void __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*);
+void CLoadGameDialog_FillList(CLoadGameDialog* self, void*);
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self, void*);
 
 namespace {
 
-using Member0 = void(__fastcall*)(std::uintptr_t self, void* edx);
+using Member0 = void (*)(std::uintptr_t self, void* edx);
 
 S3RE_CODE_CONSTANT std::uintptr_t kFillCampaignList = S3RE_CODE(0x0047ad90, CLoadGameDialog_FillCampaignList);  // CLoadGameDialog::FillCampaignList
 S3RE_CODE_CONSTANT std::uintptr_t kFillSaveGameList = S3RE_CODE(0x0047b1d0, CLoadGameDialog_FillSaveGameList);  // CLoadGameDialog::FillSaveGameList
 
-using Member1 = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
+using Member1 = void (*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
 }  // namespace
 
 // Purpose: Fills the load game dialog's list with the campaigns or the
 // savegames, whichever tab is active.
-void __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*) {
+void CLoadGameDialog_FillList(CLoadGameDialog* self, void*) {
     if (self->campaign_tab != 0) {
         self->FillCampaignList();
     } else {
@@ -70,7 +70,7 @@ S3RE_HOOK(0x0047a7b0, CLoadGameDialog_FillList, decltype(&CLoadGameDialog_FillLi
 
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.
-void __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, ui::CScreenElement* sender) {
+void CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, ui::CScreenElement* sender) {
     auto* dialog = self;
     CButton* const button = msvc6::DynamicCast<CButton>(sender, type_descriptor::kCScreenElement, type_descriptor::kCButton);
     if (button->IsChecked() == 0) {

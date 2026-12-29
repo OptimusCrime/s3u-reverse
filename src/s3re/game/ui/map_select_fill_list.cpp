@@ -76,27 +76,27 @@
 // The functions called here.
 namespace s3re::msvc6 {
 struct Msvc6Tm;
-s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
+s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-void __fastcall String_Destroy(String* self, void*);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
+void String_Destroy(String* self, void*);
 // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-VectorBase* __fastcall VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-std::uint32_t __fastcall VectorDestructor_4992f0(VectorBase* self, void*);
+VectorBase* VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+VectorBase* VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
+std::uint32_t VectorDestructor_4992f0(VectorBase* self, void*);
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -106,7 +106,7 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
+std::uint32_t CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
 
 namespace {
@@ -377,7 +377,7 @@ void Body(CMapSelectDialog* self, Locals& l) {
 
 }  // namespace
 
-void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void* edx);
+void CMapSelectDialog_FillMapList(CMapSelectDialog* self, void* edx);
 using FillMapListFn = decltype(&CMapSelectDialog_FillMapList);
 
 S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, decltype(&CMapSelectDialog_FillMapList), Original_CMapSelectDialog_FillMapList,
@@ -385,7 +385,7 @@ S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, decltype(&CMapSelectDialog_F
 
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).
-void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
+void CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
     static_assert(offsetof(Locals, found) == sizeof(String));
     Locals l;
     int constructed = 0;  // the EH state + 1

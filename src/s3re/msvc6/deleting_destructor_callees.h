@@ -149,213 +149,213 @@ struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
-void __fastcall CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*);  // 0x41a900 game/ui/button.cpp
-void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void*);  // 0x441740 game/framework/string_members.cpp
-void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060 game/framework/string_members.cpp
-std::uint32_t __fastcall CExecuteType_Destroy(s3re::game::net::OwnedBlock* self, void*);  // 0x49d980 game/net/net_help_types.cpp
-void __fastcall CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void*);  // 0x4a5b50 game/fileformats/map_file_io.cpp
-void __fastcall CTeam_Destroy(s3re::game::CTeam* self, void*);  // 0x4a04d0 game/ui/game_teams.cpp
-void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
-void __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void*);  // 0x5c1830 game/framework/directx_sound_files.cpp
-void __fastcall DirectX_CAppNotActiveException_Destroy(s3re::game::framework::CAppNotActiveException* self, void*);  // 0x5b88e0 game/framework/directx_sound_files.cpp
-void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void*);  // 0x614150 game/framework/directx_sound_files.cpp
-void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void*);  // 0x5b94c0 game/framework/win32_throwers.cpp
-void __fastcall DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void*);  // 0x5be3e0 game/framework/win32_throwers.cpp
-void __fastcall DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void*);  // 0x5c0010 game/framework/win32_throwers.cpp
-void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // 0x60e490 game/framework/win32_throwers.cpp
-void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CRunTimeError* self, void*);  // 0x5b93c0 game/framework/win32_throwers.cpp
-void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void*);  // 0x610830 game/framework/win32_throwers.cpp
-void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::COutOfMemory* self, void*);  // 0x612790 game/framework/win32_throwers.cpp
-void __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void*);  // 0x612d80 game/framework/win32_throwers.cpp
-void __fastcall Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void*);  // 0x613340 game/framework/win32_throwers.cpp
-void __fastcall Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void*);  // 0x613bd0 game/framework/win32_throwers.cpp
-void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CProgrammingError* self, void*);  // 0x612c80 game/framework/win32_throwers.cpp
-void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CTimeout* self, void*);  // 0x615170 game/framework/win32_throwers.cpp
-void __fastcall Lobby_CDataError_Destroy(s3re::game::lobby::CDataError* self, void*);  // 0x600400 game/framework/win32_throwers.cpp
-void __fastcall Lobby_CSyncError_Destroy(s3re::game::lobby::CSyncError* self, void*);  // 0x600770 game/framework/win32_throwers.cpp
-void __fastcall Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* self, void*);  // 0x600ae0 game/framework/win32_throwers.cpp
-void __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void*);  // 0x5c0740 game/framework/directx_play.cpp
-void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // 0x5c0d20 game/framework/directx_play.cpp
-void __fastcall LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* session, void*);  // 0x5c4d30 game/net/lobby_session_lifetime.cpp
-void __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void*);  // 0x5d9bc0 game/net/lobby_player_records.cpp
-void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);  // 0x5da200 game/net/lobby_player_records.cpp
-void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);  // 0x5dac50 game/net/lobby_group.cpp
-void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // 0x5dc6f0 game/net/lobby_private_chat.cpp
-void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void*);  // 0x5dca40 game/net/lobby_client_destroy.cpp
-void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980 game/framework/string_members.cpp
-void __fastcall CScreen_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*);  // 0x42a750 game/ui/ui_control_destructors.cpp
-void __fastcall CListBox_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*);  // 0x421fc0 game/ui/ui_list_destructors.cpp
-void __fastcall CDropdown_Destroy(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*);  // 0x42b380 game/ui/ui_list_destructors.cpp
-void __fastcall CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self, void*);  // 0x49b650 game/ui/menu_dialog_destructors.cpp
-void __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void*);  // 0x41c580 game/ui/ui_static_text.cpp
-void __fastcall CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* control, void*);  // 0x41dea0 game/ui/ui_text_control_constructors.cpp
-void __fastcall CColumn_Destroy(s3re::game::ListColumn* column, void*);  // 0x4275e0 game/ui/ui_group_members.cpp
-void __fastcall CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void*);  // 0x429c70 game/ui/ui_control_destructors.cpp
-void __fastcall CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*);  // 0x42a0a0 game/ui/ui_control_destructors.cpp
-void __fastcall CTextView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*);  // 0x42a380 game/ui/ui_control_destructors.cpp
-void __fastcall CScreenGroup_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*);  // 0x416da0 game/ui/ui_group_members.cpp
-void __fastcall CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*);  // 0x4180a0 game/ui/control.cpp
-void __fastcall CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*);  // 0x42ab70 game/ui/text_button.cpp
-void __fastcall CEditControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*);  // 0x421f50 game/ui/ui_control_members.cpp
-void __fastcall CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*);  // 0x41e210 game/ui/ui_control_destructors.cpp
-void __fastcall CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void*);  // 0x42b100 game/ui/ui_control_destructors.cpp
-void __fastcall CListView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*);  // 0x423870 game/ui/ui_list_destructors.cpp
-void __fastcall CVScrollBar_Destroy(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*);  // 0x41f010 game/ui/ui_control_destructors.cpp
-void __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void*);  // 0x42ca00 game/graphics/drawer_lifetime.cpp
-void __fastcall CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void*);  // 0x430460 game/logic/event_queue_overflow.cpp
-void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // 0x4308e0 game/logic/message_queue_lifetime.cpp
-void __fastcall CSiedlerMainWindow_Destroy(s3re::game::CSiedlerMainWindow* self, void*);  // 0x45ad60 game/framework/main_window_members.cpp
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*);  // 0x463020 game/framework/win32_app_destructors.cpp
-void __fastcall CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
-void __fastcall CCampaignEndDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self, void*);  // 0x49a1d0 game/ui/menu_dialog_destructors.cpp
-void __fastcall CCreditsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, void*);  // 0x492620 game/ui/menu_dialog_destructors.cpp
-void __fastcall CMessageBox_Destroy(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self, void*);  // 0x492c50 game/ui/menu_dialog_destructors.cpp
-void __fastcall CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self, void*);  // 0x49a7e0 game/ui/menu_dialog_destructors_large.cpp
-void __fastcall CGameSetupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self, void*);  // 0x486950 game/ui/menu_dialog_destructors_large.cpp
-void __fastcall CNationSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self, void*);  // 0x49ad10 game/ui/menu_dialog_destructors_large.cpp
-void __fastcall CBriefingDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void*);  // 0x49b1c0 game/ui/menu_dialog_destructors.cpp
-void __fastcall CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self, void*);  // 0x4797e0 game/ui/menu_dialog_destructors_large.cpp
-void __fastcall CMapSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void*);  // 0x4816f0 game/ui/menu_dialog_destructors_large.cpp
-void __fastcall CGameStatsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self, void*);  // 0x492270 game/ui/menu_dialog_destructors.cpp
-void __fastcall CGameLaunchDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self, void*);  // 0x49bcf0 game/ui/menu_dialog_destructors_large.cpp
-void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*);  // 0x49dab0 game/net/net_help_types.cpp
-void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void*);  // 0x4a7860 game/graphics/text_surface.cpp
-void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void*);  // 0x5b5d30 game/framework/win32_windows.cpp
-void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
-void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void*);  // 0x5b8460 game/framework/win32_app_destructors.cpp
-void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void*);  // 0x5b7670 game/framework/directx_devices.cpp
-void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void*);  // 0x5b9e40 game/framework/directx_input.cpp
-void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void*);  // 0x5ba1c0 game/framework/directx_input.cpp
-void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60beb0 game/framework/win32_thread_destructors.cpp
-void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x60f9a0 game/framework/win32_windows.cpp
-void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
-void __fastcall Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound* self, void*);  // 0x612060 game/framework/win32_describe.cpp
-void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void*);  // 0x615500 game/framework/win32_cdaudio.cpp
-void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* info, void*);  // 0x616320 game/framework/win32_registry.cpp
-void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void*);  // 0x616490 game/framework/win32_registry.cpp
-void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x5b60a0 game/framework/win32_thread_destructors.cpp
-void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*);  // 0x5b65a0 game/framework/directx_draw_thread.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bfe0 game/framework/win32_thread_destructors.cpp
-void __fastcall Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*);  // 0x60cfa0 game/framework/win32_timer.cpp
-void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60dff0 game/framework/win32_thread_destructors.cpp
-void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // 0x5dc350 game/net/lobby_chat_message.cpp
-void __fastcall CLobbyDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLobbyDialog>* self, void*);  // 0x441850 game/ui/lobby_dialog_destroy.cpp
+void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
+void CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*);  // 0x41a900 game/ui/button.cpp
+void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void*);  // 0x441740 game/framework/string_members.cpp
+void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060 game/framework/string_members.cpp
+std::uint32_t CExecuteType_Destroy(s3re::game::net::OwnedBlock* self, void*);  // 0x49d980 game/net/net_help_types.cpp
+void CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void*);  // 0x4a5b50 game/fileformats/map_file_io.cpp
+void CTeam_Destroy(s3re::game::CTeam* self, void*);  // 0x4a04d0 game/ui/game_teams.cpp
+void DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
+void DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void*);  // 0x5c1830 game/framework/directx_sound_files.cpp
+void DirectX_CAppNotActiveException_Destroy(s3re::game::framework::CAppNotActiveException* self, void*);  // 0x5b88e0 game/framework/directx_sound_files.cpp
+void Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void*);  // 0x614150 game/framework/directx_sound_files.cpp
+void DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void*);  // 0x5b94c0 game/framework/win32_throwers.cpp
+void DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void*);  // 0x5be3e0 game/framework/win32_throwers.cpp
+void DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void*);  // 0x5c0010 game/framework/win32_throwers.cpp
+void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // 0x60e490 game/framework/win32_throwers.cpp
+void Win32_CRunTimeError_Destroy(s3re::game::framework::CRunTimeError* self, void*);  // 0x5b93c0 game/framework/win32_throwers.cpp
+void Win32_CException_Destroy(s3re::game::framework::CException* self, void*);  // 0x610830 game/framework/win32_throwers.cpp
+void Win32_COutOfMemory_Destroy(s3re::game::framework::COutOfMemory* self, void*);  // 0x612790 game/framework/win32_throwers.cpp
+void Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void*);  // 0x612d80 game/framework/win32_throwers.cpp
+void Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void*);  // 0x613340 game/framework/win32_throwers.cpp
+void Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void*);  // 0x613bd0 game/framework/win32_throwers.cpp
+void Win32_CProgrammingError_Destroy(s3re::game::framework::CProgrammingError* self, void*);  // 0x612c80 game/framework/win32_throwers.cpp
+void Win32_CTimeout_Destroy(s3re::game::framework::CTimeout* self, void*);  // 0x615170 game/framework/win32_throwers.cpp
+void Lobby_CDataError_Destroy(s3re::game::lobby::CDataError* self, void*);  // 0x600400 game/framework/win32_throwers.cpp
+void Lobby_CSyncError_Destroy(s3re::game::lobby::CSyncError* self, void*);  // 0x600770 game/framework/win32_throwers.cpp
+void Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* self, void*);  // 0x600ae0 game/framework/win32_throwers.cpp
+void DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void*);  // 0x5c0740 game/framework/directx_play.cpp
+void DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // 0x5c0d20 game/framework/directx_play.cpp
+void LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* session, void*);  // 0x5c4d30 game/net/lobby_session_lifetime.cpp
+void LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void*);  // 0x5d9bc0 game/net/lobby_player_records.cpp
+void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);  // 0x5da200 game/net/lobby_player_records.cpp
+void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*);  // 0x5dac50 game/net/lobby_group.cpp
+void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void*);  // 0x5dc6f0 game/net/lobby_private_chat.cpp
+void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void*);  // 0x5dca40 game/net/lobby_client_destroy.cpp
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980 game/framework/string_members.cpp
+void CScreen_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, void*);  // 0x42a750 game/ui/ui_control_destructors.cpp
+void CListBox_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self, void*);  // 0x421fc0 game/ui/ui_list_destructors.cpp
+void CDropdown_Destroy(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, void*);  // 0x42b380 game/ui/ui_list_destructors.cpp
+void CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self, void*);  // 0x49b650 game/ui/menu_dialog_destructors.cpp
+void CStaticText_Destroy(s3re::game::ui::CStaticText* self, void*);  // 0x41c580 game/ui/ui_static_text.cpp
+void CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* control, void*);  // 0x41dea0 game/ui/ui_text_control_constructors.cpp
+void CColumn_Destroy(s3re::game::ListColumn* column, void*);  // 0x4275e0 game/ui/ui_group_members.cpp
+void CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, void*);  // 0x429c70 game/ui/ui_control_destructors.cpp
+void CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*);  // 0x42a0a0 game/ui/ui_control_destructors.cpp
+void CTextView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*);  // 0x42a380 game/ui/ui_control_destructors.cpp
+void CScreenGroup_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*);  // 0x416da0 game/ui/ui_group_members.cpp
+void CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*);  // 0x4180a0 game/ui/control.cpp
+void CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*);  // 0x42ab70 game/ui/text_button.cpp
+void CEditControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*);  // 0x421f50 game/ui/ui_control_members.cpp
+void CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*);  // 0x41e210 game/ui/ui_control_destructors.cpp
+void CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void*);  // 0x42b100 game/ui/ui_control_destructors.cpp
+void CListView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void*);  // 0x423870 game/ui/ui_list_destructors.cpp
+void CVScrollBar_Destroy(s3re::game::ui::ElementThis<s3re::game::CVScrollBar>* self, void*);  // 0x41f010 game/ui/ui_control_destructors.cpp
+void CDrawer_Destroy(s3re::game::CDrawer* self, void*);  // 0x42ca00 game/graphics/drawer_lifetime.cpp
+void CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void*);  // 0x430460 game/logic/event_queue_overflow.cpp
+void CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // 0x4308e0 game/logic/message_queue_lifetime.cpp
+void CSiedlerMainWindow_Destroy(s3re::game::CSiedlerMainWindow* self, void*);  // 0x45ad60 game/framework/main_window_members.cpp
+void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*);  // 0x463020 game/framework/win32_app_destructors.cpp
+void CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
+void CCampaignEndDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self, void*);  // 0x49a1d0 game/ui/menu_dialog_destructors.cpp
+void CCreditsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, void*);  // 0x492620 game/ui/menu_dialog_destructors.cpp
+void CMessageBox_Destroy(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self, void*);  // 0x492c50 game/ui/menu_dialog_destructors.cpp
+void CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self, void*);  // 0x49a7e0 game/ui/menu_dialog_destructors_large.cpp
+void CGameSetupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self, void*);  // 0x486950 game/ui/menu_dialog_destructors_large.cpp
+void CNationSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self, void*);  // 0x49ad10 game/ui/menu_dialog_destructors_large.cpp
+void CBriefingDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, void*);  // 0x49b1c0 game/ui/menu_dialog_destructors.cpp
+void CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self, void*);  // 0x4797e0 game/ui/menu_dialog_destructors_large.cpp
+void CMapSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void*);  // 0x4816f0 game/ui/menu_dialog_destructors_large.cpp
+void CGameStatsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self, void*);  // 0x492270 game/ui/menu_dialog_destructors.cpp
+void CGameLaunchDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self, void*);  // 0x49bcf0 game/ui/menu_dialog_destructors_large.cpp
+void CEventFile_Destroy(s3re::game::net::CEventFile* self, void*);  // 0x49dab0 game/net/net_help_types.cpp
+void CTextSurface_Destroy(s3re::game::CTextSurface* self, void*);  // 0x4a7860 game/graphics/text_surface.cpp
+void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void*);  // 0x5b5d30 game/framework/win32_windows.cpp
+void DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
+void Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void*);  // 0x5b8460 game/framework/win32_app_destructors.cpp
+void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void*);  // 0x5b7670 game/framework/directx_devices.cpp
+void DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void*);  // 0x5b9e40 game/framework/directx_input.cpp
+void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void*);  // 0x5ba1c0 game/framework/directx_input.cpp
+void Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60beb0 game/framework/win32_thread_destructors.cpp
+void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x60f9a0 game/framework/win32_windows.cpp
+void Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
+void Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound* self, void*);  // 0x612060 game/framework/win32_describe.cpp
+void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void*);  // 0x615500 game/framework/win32_cdaudio.cpp
+void Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* info, void*);  // 0x616320 game/framework/win32_registry.cpp
+void Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void*);  // 0x616490 game/framework/win32_registry.cpp
+void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x5b60a0 game/framework/win32_thread_destructors.cpp
+void DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*);  // 0x5b65a0 game/framework/directx_draw_thread.cpp
+void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bfe0 game/framework/win32_thread_destructors.cpp
+void Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*);  // 0x60cfa0 game/framework/win32_timer.cpp
+void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60dff0 game/framework/win32_thread_destructors.cpp
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // 0x5dc350 game/net/lobby_chat_message.cpp
+void CLobbyDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLobbyDialog>* self, void*);  // 0x441850 game/ui/lobby_dialog_destroy.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
-void __fastcall CLobbyManager_Destroy(s3re::game::CLobbyManager* manager, void*);  // 0x450c10 game/ui/lobby_dialog_destructors.cpp
-void __fastcall CCreatePlayerDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self, void*);  // 0x44ec50 game/ui/lobby_dialog_destructors.cpp
-void __fastcall CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self, void*);  // 0x44efc0 game/ui/lobby_dialog_destructors.cpp
-void __fastcall CLogonDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonDialog>* self, void*);  // 0x44f340 game/ui/lobby_dialog_destructors.cpp
-void __fastcall CDownloadDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CDownloadDialog>* self, void*);  // 0x43d090 game/ui/lobby_dialog_destructors.cpp
-void __fastcall CLogonStatusDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonStatusDialog>* self, void*);  // 0x44f780 game/ui/lobby_dialog_destructors.cpp
+void CLobbyManager_Destroy(s3re::game::CLobbyManager* manager, void*);  // 0x450c10 game/ui/lobby_dialog_destructors.cpp
+void CCreatePlayerDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self, void*);  // 0x44ec50 game/ui/lobby_dialog_destructors.cpp
+void CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self, void*);  // 0x44efc0 game/ui/lobby_dialog_destructors.cpp
+void CLogonDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonDialog>* self, void*);  // 0x44f340 game/ui/lobby_dialog_destructors.cpp
+void CDownloadDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CDownloadDialog>* self, void*);  // 0x43d090 game/ui/lobby_dialog_destructors.cpp
+void CLogonStatusDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonStatusDialog>* self, void*);  // 0x44f780 game/ui/lobby_dialog_destructors.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-void __fastcall String_Destroy(s3re::msvc6::String* self, void*);  // 0x401b60 msvc6/string.cpp
-void __cdecl JmpThunk_41d9b0();  // 0x41d9b0 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_434680();  // 0x434680 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_5c27a0();  // 0x5c27a0 msvc6/thunks_adjustor.cpp
-void __cdecl AdjustorThunk_42a280();  // 0x42a280 msvc6/thunks_adjustor.cpp
-void __cdecl AdjustorThunk_41b630();  // 0x41b630 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_42c340();  // 0x42c340 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_497e40();  // 0x497e40 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_6100c0();  // 0x6100c0 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_5befd0();  // 0x5befd0 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_619600();  // 0x619600 msvc6/thunks_adjustor.cpp
-void __cdecl JmpThunk_60c790();  // 0x60c790 msvc6/thunks_adjustor.cpp
+void String_Destroy(s3re::msvc6::String* self, void*);  // 0x401b60 msvc6/string.cpp
+void JmpThunk_41d9b0();  // 0x41d9b0 msvc6/thunks_adjustor.cpp
+void JmpThunk_434680();  // 0x434680 msvc6/thunks_adjustor.cpp
+void JmpThunk_5c27a0();  // 0x5c27a0 msvc6/thunks_adjustor.cpp
+void AdjustorThunk_42a280();  // 0x42a280 msvc6/thunks_adjustor.cpp
+void AdjustorThunk_41b630();  // 0x41b630 msvc6/thunks_adjustor.cpp
+void JmpThunk_42c340();  // 0x42c340 msvc6/thunks_adjustor.cpp
+void JmpThunk_497e40();  // 0x497e40 msvc6/thunks_adjustor.cpp
+void JmpThunk_6100c0();  // 0x6100c0 msvc6/thunks_adjustor.cpp
+void JmpThunk_5befd0();  // 0x5befd0 msvc6/thunks_adjustor.cpp
+void JmpThunk_619600();  // 0x619600 msvc6/thunks_adjustor.cpp
+void JmpThunk_60c790();  // 0x60c790 msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {
-void __fastcall Host_Ofstream_Dtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ofstream>* self, void*);  // 0x61cd79 msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ios_Dtor(s3re::msvc6::old_ios::Ios* self, void*);  // 0x61cb9e msvc6/host_crt_iostream.cpp
+void Host_Ofstream_Dtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ofstream>* self, void*);  // 0x61cd79 msvc6/host_crt_iostream.cpp
+void Host_Ios_Dtor(s3re::msvc6::old_ios::Ios* self, void*);  // 0x61cb9e msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
-void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // 0x499620 watcom/list_iterators.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50 watcom/string_vector.cpp
-std::uint32_t __fastcall VectorDestructor_4143b0(s3re::watcom::VectorBase* self, void*);  // 0x4143b0 watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_427de0(s3re::watcom::VectorBase* self, void*);  // 0x427de0 watcom/vectors_framework.cpp
-std::uint32_t __fastcall VectorDestructor_427e40(s3re::watcom::VectorBase* self, void*);  // 0x427e40 watcom/vectors_ui.cpp
-std::uint32_t __fastcall VectorDestructor_4141a0(s3re::watcom::VectorBase* self, void*);  // 0x4141a0 watcom/vectors_settings.cpp
-std::uint32_t __fastcall VectorDestructor_437570(s3re::watcom::VectorBase* self, void*);  // 0x437570 watcom/vectors_values.cpp
-std::uint32_t __fastcall StringVectorDestructor_44c980(s3re::watcom::VectorBase* self, void*);  // 0x44c980 watcom/string_vector.cpp
-std::uint32_t __fastcall VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);  // 0x44caa0 watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_44cca0(s3re::watcom::VectorBase* self, void*);  // 0x44cca0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // 0x457a10 watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_462870(s3re::watcom::VectorBase* self, void*);  // 0x462870 watcom/vectors_sessions.cpp
-std::uint32_t __fastcall VectorDestructor_462b00(s3re::watcom::VectorBase* self, void*);  // 0x462b00 watcom/vectors_sessions.cpp
-std::uint32_t __fastcall VectorDestructor_4721c0(s3re::watcom::VectorBase* self, void*);  // 0x4721c0 watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_472240(s3re::watcom::VectorBase* self, void*);  // 0x472240 watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_4722e0(s3re::watcom::VectorBase* self, void*);  // 0x4722e0 watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_472360(s3re::watcom::VectorBase* self, void*);  // 0x472360 watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_472440(s3re::watcom::VectorBase* self, void*);  // 0x472440 watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_4990c0(s3re::watcom::VectorBase* self, void*);  // 0x4990c0 watcom/vectors_ui.cpp
-std::uint32_t __fastcall VectorDestructor_4992f0(s3re::watcom::VectorBase* self, void*);  // 0x4992f0 watcom/vectors_ui.cpp
-std::uint32_t __fastcall VectorDestructor_414240(s3re::watcom::VectorBase* self, void*);  // 0x414240 watcom/vectors_settings.cpp
-std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5c33e0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5c3450(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5c3450 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffa60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffa60 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffb60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffb60 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffac0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffac0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_5ffc00(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffc00 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SListDestructor_427ea0(s3re::watcom::IsvSList* self, void*);  // 0x427ea0 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_427f10(s3re::watcom::IsvSList* self, void*);  // 0x427f10 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_428290(s3re::watcom::IsvSList* self, void*);  // 0x428290 watcom/slist_destructors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_427fe0(s3re::watcom::VectorBase* self, void*);  // 0x427fe0 watcom/vectors_ui.cpp
-std::uint32_t __fastcall ElementVectorDestructor_428070(s3re::watcom::VectorBase* self, void*);  // 0x428070 watcom/vectors_ui.cpp
-std::uint32_t __fastcall SkipListDestructor_428120(s3re::watcom::SkipNonTempBase* self, void*);  // 0x428120 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4283a0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4283a0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457a90(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*);  // 0x457a90 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457bb0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457d90(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*);  // 0x457d90 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_457cb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457cb0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_45d500(s3re::watcom::SkipNonTempBase* self, void*);  // 0x45d500 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase* self, void*);  // 0x45d580 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SListDestructor_4628f0(s3re::watcom::IsvSList* self, void*);  // 0x4628f0 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_462bc0(s3re::watcom::IsvSList* self, void*);  // 0x462bc0 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SkipListDestructor_499150(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*);  // 0x499150 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_499290(s3re::watcom::SkipNonTempBase* self, void*);  // 0x499290 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6a40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6a40 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6c40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6c40 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6b40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6b40 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6ce0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6ce0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a8e10(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a8e10 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a8eb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a8eb0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SListDestructor_5b7950(s3re::watcom::IsvSList* self, void*);  // 0x5b7950 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_5b79c0(s3re::watcom::IsvSList* self, void*);  // 0x5b79c0 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_5b7a30(s3re::watcom::IsvSList* self, void*);  // 0x5b7a30 watcom/slist_destructors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(s3re::watcom::VectorBase* self, void*);  // 0x5b7ac0 watcom/vectors_framework.cpp
-std::uint32_t __fastcall VectorDestructor_5b7c10(s3re::watcom::VectorBase* self, void*);  // 0x5b7c10 watcom/vectors_framework.cpp
-std::uint32_t __fastcall SListDestructor_5b7d90(s3re::watcom::IsvSList* self, void*);  // 0x5b7d90 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_5b7e50(s3re::watcom::IsvSList* self, void*);  // 0x5b7e50 watcom/slist_destructors.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10 watcom/list_iterators.cpp
-std::uint32_t __fastcall SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616050 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_616150(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616150 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall VectorDestructor_61aab0(s3re::watcom::VectorBase* self, void*);  // 0x61aab0 watcom/vectors_framework.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44c4e0(s3re::watcom::VectorBase* self, void*);  // 0x44c4e0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44cb20(s3re::watcom::VectorBase* self, void*);  // 0x44cb20 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44cbe0(s3re::watcom::VectorBase* self, void*);  // 0x44cbe0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_4629a0(s3re::watcom::VectorBase* self, void*);  // 0x4629a0 watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ElementVectorDestructor_4627b0(s3re::watcom::VectorBase* self, void*);  // 0x4627b0 watcom/vectors_sessions.cpp
-std::uint32_t __fastcall SkipListDestructor_472060(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*);  // 0x472060 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472120 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_472580(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472580 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_472600(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472600 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall VectorDestructor_541690(s3re::watcom::VectorBase* self, void*);  // 0x541690 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall VectorDestructor_5bdbd0(s3re::watcom::VectorBase* self, void*);  // 0x5bdbd0 watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // 0x5dd760 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(s3re::watcom::VectorBase* self, void*);  // 0x5dd8a0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self, void*);  // 0x5dd9c0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall SListDestructor_5ddaf0(s3re::watcom::IsvSList* self, void*);  // 0x5ddaf0 watcom/slist_destructors.cpp
-std::uint32_t __fastcall SListDestructor_5ddd70(s3re::watcom::IsvSList* self, void*);  // 0x5ddd70 watcom/slist_destructors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5ddba0(s3re::watcom::VectorBase* self, void*);  // 0x5ddba0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall VectorDestructor_5f3de0(s3re::watcom::VectorBase* self, void*);  // 0x5f3de0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_609940(s3re::watcom::VectorBase* self, void*);  // 0x609940 watcom/vectors_protocol.cpp
-std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*);  // 0x609aa0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x609bb0 watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall ElementVectorDestructor_609c40(s3re::watcom::VectorBase* self, void*);  // 0x609c40 watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_609d10(s3re::watcom::VectorBase* self, void*);  // 0x609d10 watcom/vectors_protocol.cpp
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // 0x499620 watcom/list_iterators.cpp
+std::uint32_t StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50 watcom/string_vector.cpp
+std::uint32_t VectorDestructor_4143b0(s3re::watcom::VectorBase* self, void*);  // 0x4143b0 watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_427de0(s3re::watcom::VectorBase* self, void*);  // 0x427de0 watcom/vectors_framework.cpp
+std::uint32_t VectorDestructor_427e40(s3re::watcom::VectorBase* self, void*);  // 0x427e40 watcom/vectors_ui.cpp
+std::uint32_t VectorDestructor_4141a0(s3re::watcom::VectorBase* self, void*);  // 0x4141a0 watcom/vectors_settings.cpp
+std::uint32_t VectorDestructor_437570(s3re::watcom::VectorBase* self, void*);  // 0x437570 watcom/vectors_values.cpp
+std::uint32_t StringVectorDestructor_44c980(s3re::watcom::VectorBase* self, void*);  // 0x44c980 watcom/string_vector.cpp
+std::uint32_t VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);  // 0x44caa0 watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_44cca0(s3re::watcom::VectorBase* self, void*);  // 0x44cca0 watcom/vectors_lobby.cpp
+std::uint32_t VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // 0x457a10 watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_462870(s3re::watcom::VectorBase* self, void*);  // 0x462870 watcom/vectors_sessions.cpp
+std::uint32_t VectorDestructor_462b00(s3re::watcom::VectorBase* self, void*);  // 0x462b00 watcom/vectors_sessions.cpp
+std::uint32_t VectorDestructor_4721c0(s3re::watcom::VectorBase* self, void*);  // 0x4721c0 watcom/vectors_net_thread.cpp
+std::uint32_t VectorDestructor_472240(s3re::watcom::VectorBase* self, void*);  // 0x472240 watcom/vectors_net_thread.cpp
+std::uint32_t VectorDestructor_4722e0(s3re::watcom::VectorBase* self, void*);  // 0x4722e0 watcom/vectors_net_thread.cpp
+std::uint32_t VectorDestructor_472360(s3re::watcom::VectorBase* self, void*);  // 0x472360 watcom/vectors_net_thread.cpp
+std::uint32_t VectorDestructor_472440(s3re::watcom::VectorBase* self, void*);  // 0x472440 watcom/vectors_net_thread.cpp
+std::uint32_t VectorDestructor_4990c0(s3re::watcom::VectorBase* self, void*);  // 0x4990c0 watcom/vectors_ui.cpp
+std::uint32_t VectorDestructor_4992f0(s3re::watcom::VectorBase* self, void*);  // 0x4992f0 watcom/vectors_ui.cpp
+std::uint32_t VectorDestructor_414240(s3re::watcom::VectorBase* self, void*);  // 0x414240 watcom/vectors_settings.cpp
+std::uint32_t SkipListDestructor_5c33e0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5c33e0 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_5c3450(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5c3450 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_5ffa60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffa60 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_5ffb60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffb60 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_5ffac0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffac0 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_5ffc00(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffc00 watcom/skiplist_dicts.cpp
+std::uint32_t SListDestructor_427ea0(s3re::watcom::IsvSList* self, void*);  // 0x427ea0 watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_427f10(s3re::watcom::IsvSList* self, void*);  // 0x427f10 watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_428290(s3re::watcom::IsvSList* self, void*);  // 0x428290 watcom/slist_destructors.cpp
+std::uint32_t ElementVectorDestructor_427fe0(s3re::watcom::VectorBase* self, void*);  // 0x427fe0 watcom/vectors_ui.cpp
+std::uint32_t ElementVectorDestructor_428070(s3re::watcom::VectorBase* self, void*);  // 0x428070 watcom/vectors_ui.cpp
+std::uint32_t SkipListDestructor_428120(s3re::watcom::SkipNonTempBase* self, void*);  // 0x428120 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_4283a0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4283a0 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_457a90(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*);  // 0x457a90 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_457bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457bb0 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_457d90(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*);  // 0x457d90 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_457cb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457cb0 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_45d500(s3re::watcom::SkipNonTempBase* self, void*);  // 0x45d500 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase* self, void*);  // 0x45d580 watcom/skiplist_dicts.cpp
+std::uint32_t SListDestructor_4628f0(s3re::watcom::IsvSList* self, void*);  // 0x4628f0 watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_462bc0(s3re::watcom::IsvSList* self, void*);  // 0x462bc0 watcom/slist_destructors.cpp
+std::uint32_t SkipListDestructor_499150(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*);  // 0x499150 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_499290(s3re::watcom::SkipNonTempBase* self, void*);  // 0x499290 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_4a6a40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6a40 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_4a6c40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6c40 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_4a6b40(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6b40 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_4a6ce0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a6ce0 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_4a8e10(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a8e10 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_4a8eb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x4a8eb0 watcom/skiplist_dicts.cpp
+std::uint32_t SListDestructor_5b7950(s3re::watcom::IsvSList* self, void*);  // 0x5b7950 watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_5b79c0(s3re::watcom::IsvSList* self, void*);  // 0x5b79c0 watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_5b7a30(s3re::watcom::IsvSList* self, void*);  // 0x5b7a30 watcom/slist_destructors.cpp
+std::uint32_t ElementVectorDestructor_5b7ac0(s3re::watcom::VectorBase* self, void*);  // 0x5b7ac0 watcom/vectors_framework.cpp
+std::uint32_t VectorDestructor_5b7c10(s3re::watcom::VectorBase* self, void*);  // 0x5b7c10 watcom/vectors_framework.cpp
+std::uint32_t SListDestructor_5b7d90(s3re::watcom::IsvSList* self, void*);  // 0x5b7d90 watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_5b7e50(s3re::watcom::IsvSList* self, void*);  // 0x5b7e50 watcom/slist_destructors.cpp
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10 watcom/list_iterators.cpp
+std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616050 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_616150(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616150 watcom/skiplist_dicts.cpp
+std::uint32_t VectorDestructor_61aab0(s3re::watcom::VectorBase* self, void*);  // 0x61aab0 watcom/vectors_framework.cpp
+std::uint32_t ElementVectorDestructor_44c4e0(s3re::watcom::VectorBase* self, void*);  // 0x44c4e0 watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580 watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_44cb20(s3re::watcom::VectorBase* self, void*);  // 0x44cb20 watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_44cbe0(s3re::watcom::VectorBase* self, void*);  // 0x44cbe0 watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_4629a0(s3re::watcom::VectorBase* self, void*);  // 0x4629a0 watcom/vectors_sessions.cpp
+std::uint32_t ElementVectorDestructor_4627b0(s3re::watcom::VectorBase* self, void*);  // 0x4627b0 watcom/vectors_sessions.cpp
+std::uint32_t SkipListDestructor_472060(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*);  // 0x472060 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472120 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_472580(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472580 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_472600(s3re::watcom::SkipNonTempBase* self, void*);  // 0x472600 watcom/skiplist_dicts.cpp
+std::uint32_t VectorDestructor_541690(s3re::watcom::VectorBase* self, void*);  // 0x541690 watcom/vectors_lobby.cpp
+std::uint32_t VectorDestructor_5bdbd0(s3re::watcom::VectorBase* self, void*);  // 0x5bdbd0 watcom/vectors_sessions.cpp
+std::uint32_t ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // 0x5dd760 watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_5dd8a0(s3re::watcom::VectorBase* self, void*);  // 0x5dd8a0 watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self, void*);  // 0x5dd9c0 watcom/vectors_lobby.cpp
+std::uint32_t SListDestructor_5ddaf0(s3re::watcom::IsvSList* self, void*);  // 0x5ddaf0 watcom/slist_destructors.cpp
+std::uint32_t SListDestructor_5ddd70(s3re::watcom::IsvSList* self, void*);  // 0x5ddd70 watcom/slist_destructors.cpp
+std::uint32_t ElementVectorDestructor_5ddba0(s3re::watcom::VectorBase* self, void*);  // 0x5ddba0 watcom/vectors_lobby.cpp
+std::uint32_t VectorDestructor_5f3de0(s3re::watcom::VectorBase* self, void*);  // 0x5f3de0 watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_609940(s3re::watcom::VectorBase* self, void*);  // 0x609940 watcom/vectors_protocol.cpp
+std::uint32_t SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*);  // 0x609aa0 watcom/skiplist_dicts.cpp
+std::uint32_t SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x609bb0 watcom/skiplist_dicts.cpp
+std::uint32_t ElementVectorDestructor_609c40(s3re::watcom::VectorBase* self, void*);  // 0x609c40 watcom/vectors_protocol.cpp
+std::uint32_t ElementVectorDestructor_609d10(s3re::watcom::VectorBase* self, void*);  // 0x609d10 watcom/vectors_protocol.cpp
 }  // namespace s3re::watcom

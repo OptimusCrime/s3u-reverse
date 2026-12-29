@@ -68,13 +68,13 @@
 
 // Our replacements called here.
 namespace s3re::game {
-net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self,
-                                                        void*);  // game/net/net_thread_base.cpp
+net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self,
+                                             void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -213,8 +213,8 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 
 }  // namespace
 
-s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
-void __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
+s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
+void CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
 
 using ConstructFn = decltype(&CNetBounceThread_Construct);
 S3RE_HOOK(0x0046f4e0, CNetBounceThread_Construct, ConstructFn, Original_CNetBounceThread_Construct,
@@ -225,7 +225,7 @@ S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_S
 
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
-s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThread* thread, void*) {
+s3re::game::net::BounceThread* CNetBounceThread_Construct(BounceThread* thread, void*) {
     return ::new (thread) BounceThread;
 }
 
@@ -266,7 +266,7 @@ net::BounceThread::BounceThread() {
 // Purpose: One step of the single-player network thread: echoes the logic
 // thread's commands back with the acknowledgement of each step, recording
 // them or adding the replayed ones for -record / -play.
-void __fastcall CNetBounceThread_Step(BounceThread* thread, void*) {
+void CNetBounceThread_Step(BounceThread* thread, void*) {
     thread->BounceThread::Step();
 }
 

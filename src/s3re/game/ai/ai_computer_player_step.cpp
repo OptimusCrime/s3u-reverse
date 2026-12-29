@@ -47,12 +47,12 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
-void __fastcall AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cells.cpp
-void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
-void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
-void __fastcall COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_area_events.cpp
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
+void AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
+void AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cells.cpp
+void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
+void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
+void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_area_events.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 
 namespace {
 
@@ -66,7 +66,7 @@ constexpr std::uint32_t kEconomyStart = 4;
 constexpr std::uint32_t kNoArea = 0xffffffff;    // area before the first step (Init)
 constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): Run
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using ThisFn = std::uint32_t (*)(void* self, void* edx);
 AiLandEvaluation* LandOf(const ComputerPlayer* self) {
     return self->land_evaluation;
 }
@@ -115,7 +115,7 @@ std::uint32_t WordSlot(std::uint32_t value) {
 
 }  // namespace
 
-void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* edx);
+void CComputerPlayer_Step(ComputerPlayer* self, void* edx);
 
 using StepFn = decltype(&CComputerPlayer_Step);
 S3RE_HOOK(0x00550f80, CComputerPlayer_Step, StepFn, Original_CComputerPlayer_Step, CComputerPlayer_Step);
@@ -124,7 +124,7 @@ S3RE_HOOK(0x00550f80, CComputerPlayer_Step, StepFn, Original_CComputerPlayer_Ste
 // current, then works on one of its economy areas in turn (the blackboard
 // agents, the next building), with slower periodic checks (resources,
 // foresters, tools, mine food) staggered between the computer players.
-void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
+void CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
     ++self->steps;
     ++self->timer274;
     if (self->timer274 > self->player + kCountdownPeriod) {

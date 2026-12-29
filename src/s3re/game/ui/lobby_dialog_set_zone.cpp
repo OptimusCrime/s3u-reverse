@@ -39,13 +39,13 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
 // ui/lobby_manager_members.cpp
-std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, CImageButton* button);
+std::uint32_t Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, CImageButton* button);
 
 namespace {
 
@@ -69,7 +69,7 @@ bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
 // Purpose: Switches the lobby dialog to another zone (rooms, groups, chat,
 // games, game setup): shows that zone's panel, resets the chat input
 // outside the chat zone and presses the matching tab button.
-void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
+void CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
     const bool chatShown = Contains(self, self->chat_page.Element());
     ui::CScreenGroup* const group = self;
     group->ShowChild(1u, self->menu_page.Element());
@@ -112,7 +112,7 @@ void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zo
     }
 }
 
-using SetZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t zone);
+using SetZoneFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t zone);
 
 S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone,decltype(&CLobbyDialog_SetZone), Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
 

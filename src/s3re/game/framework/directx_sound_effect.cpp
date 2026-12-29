@@ -116,18 +116,18 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void __cdecl SoundEffectList_DestroyBufferAt4();  // framework/forwarding_thunks.cpp
+void SoundEffectList_DestroyBufferAt4();  // framework/forwarding_thunks.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 struct SkipListIterBase;
 struct SkipNonTempBase;
-SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*,
-                                                            s3re::watcom::SkipNonTempBase* dictionary);  // ../watcom/list_iterators.cpp
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
-void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);                     // ../watcom/list_iterators.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // ../watcom/vector_insert.cpp
+SkipListIterBase* SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*,
+                                                 s3re::watcom::SkipNonTempBase* dictionary);  // ../watcom/list_iterators.cpp
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);                     // ../watcom/list_iterators.cpp
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 // The values of the dictionary of duplicates (watcom/dictionary_values.h).
@@ -151,24 +151,24 @@ void ClassValue<CSoundEffectBuffer>::Destroy(CSoundEffectBuffer* value) {
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* /*edx*/,
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // framework/win32_errors.cpp
+s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* /*edx*/,
                                             s3re::game::framework::CSoundEffectBuffer* result);  // framework/directx_sound_effect.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
-s3re::game::framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_Construct(
+s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(
     s3re::game::framework::CAppNotActiveException* self, void* /*edx*/, const msvc6::String* msg,
     std::uint32_t mostDerived);                                                     // framework/directx_sound_files.cpp
-s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
-std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
-void __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
-framework::CSoundEffect* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/,
+s3re::game::framework::CApplication* DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
+void DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
+framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/,
                                                           s3re::game::framework::CSoundEffectBuffer* dest);  // framework/directx_sound_effect.cpp
-framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(watcom::SkipNonTempBase* self, void* /*edx*/,
+framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self, void* /*edx*/,
                                         const std::int32_t* key);  // framework/directx_sound_effect.cpp
-std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(
+std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(
     framework::CSoundEffect* self, void* /*edx*/);  // framework/directx_sound_effect.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity,
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity,
                                                std::uint32_t b);  // framework/framework_small.cpp
 
 namespace {
@@ -337,27 +337,27 @@ bool ApplicationActive() {
 }  // namespace
 
 // Purpose: destroys the buffer of a dictionary's pair.
-void __fastcall EffectBufferPair_Destroy(EffectBufferDict::Pair* self, void* /*edx*/) {
+void EffectBufferPair_Destroy(EffectBufferDict::Pair* self, void* /*edx*/) {
     self->value->Destroy();
 }
 S3RE_FOLDED(0x005c3730, SoundEffectList_DestroyBufferAt4, EffectBufferPair_Destroy);
 
-framework::CSoundEffect* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* edx, framework::CSoundFile* file, std::uint32_t unused);
-std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* edx);
-std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan,
-                                                  std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
-framework::CSoundEffect* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
-watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, void* edx, const void* pair, std::uint32_t level);
-std::uint32_t __fastcall EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, void* edx, watcom::SkipLinks* node,
-                                                      std::uint32_t level);
-framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(watcom::SkipNonTempBase* self, void* edx, const std::int32_t* key);
-s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
+framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
+void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
+void DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* edx);
+void DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* edx, framework::CSoundFile* file, std::uint32_t unused);
+std::uint32_t DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* edx);
+std::int32_t DirectX_CSoundEffect_Play(framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan,
+                                       std::uint32_t flags);
+std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* edx);
+std::uint32_t DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
+std::uint32_t DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
+framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
+watcom::SkipLinks* EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, void* edx, const void* pair, std::uint32_t level);
+std::uint32_t EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, void* edx, watcom::SkipLinks* node,
+                                           std::uint32_t level);
+framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self, void* edx, const std::int32_t* key);
+s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 
 // ---------------------------------------------------------------------------
 // CSoundEffect
@@ -368,7 +368,7 @@ S3RE_HOOK(0x005c2aa0, DirectX_CSoundEffect_Construct, EffectThisFn, Original_Dir
           DirectX_CSoundEffect_Construct);
 
 // Purpose: constructor of a sound effect (no sample loaded yet).
-framework::CSoundEffect* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
+framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
     return ::new (self) CSoundEffect();
 }
 
@@ -381,7 +381,7 @@ S3RE_HOOK(0x005c2b00, DirectX_CSoundEffect_Destroy, decltype(&DirectX_CSoundEffe
           DirectX_CSoundEffect_Destroy);
 
 // Purpose: destructor of a sound effect: releases its buffers and file.
-void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
+void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
     self->~CSoundEffect();
 }
 
@@ -394,7 +394,7 @@ S3RE_HOOK(0x005c2ce0, DirectX_CSoundEffect_Unload, decltype(&DirectX_CSoundEffec
           DirectX_CSoundEffect_Unload);
 
 // Purpose: releases the effect's buffers and deletes its sound file.
-void __fastcall DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/) {
+void DirectX_CSoundEffect_Unload(framework::CSoundEffect* self, void* /*edx*/) {
     self->duplicates.Clear();
     self->master.Release();
     delete self->file;
@@ -407,7 +407,7 @@ S3RE_HOOK(0x005c2ba0, DirectX_CSoundEffect_Load, decltype(&DirectX_CSoundEffect_
 
 // Purpose: loads a sample from a sound file into the effect's own
 // DirectSound buffer (the effect keeps the file for restoring).
-void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /*edx*/, framework::CSoundFile* file, std::uint32_t /*unused*/) {
+void DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /*edx*/, framework::CSoundFile* file, std::uint32_t /*unused*/) {
     CSoundEffect* const effect = self;
     effect->file = file;
     effect->file->Open();
@@ -429,7 +429,7 @@ S3RE_HOOK(0x005c2d20, DirectX_CSoundEffect_Restore, decltype(&DirectX_CSoundEffe
 
 // Purpose: refills the effect's buffers from its file after DirectSound
 // lost their memory.
-std::uint32_t __fastcall DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* /*edx*/) {
+std::uint32_t DirectX_CSoundEffect_Restore(framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     SkipListIterBase iter;
     StartIterator(&iter, effect);
@@ -464,8 +464,8 @@ S3RE_HOOK(0x005c2fc0, DirectX_CSoundEffect_Play, decltype(&DirectX_CSoundEffect_
 // Purpose: plays the effect with a volume and pan: on its own buffer if
 // that is idle, else on a stopped duplicate, else on a new duplicate.
 // Returns the key of the buffer used (0 for the effect's own).
-std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self, void* /*edx*/, std::int32_t volume, std::int32_t pan,
-                                                  std::uint32_t flags) {
+std::int32_t DirectX_CSoundEffect_Play(framework::CSoundEffect* self, void* /*edx*/, std::int32_t volume, std::int32_t pan,
+                                       std::uint32_t flags) {
     CSoundEffect* const effect = self;
     EffectBufferDict& dict = effect->duplicates;
     SkipListIterBase iter;
@@ -501,7 +501,7 @@ S3RE_HOOK(0x005c3210, DirectX_CSoundEffect_PurgeStoppedDuplicates, decltype(&Dir
 // Purpose: at most every 2.5 s, deletes the duplicate buffers that have
 // stopped; true when the effect is idle (no duplicates, its own buffer
 // stopped), so that the sound data may delete it.
-std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* /*edx*/) {
+std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     EffectBufferDict& dict = effect->duplicates;
     SkipListIterBase iter;
@@ -539,7 +539,7 @@ S3RE_HOOK(0x005c28e0, DirectX_CSoundEffectBuffer_Restore, decltype(&DirectX_CSou
 
 // Purpose: a lost effect buffer: refills its effect if the game is the
 // active application, else throws "application not active".
-std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(CSoundEffectBuffer* self, void* /*edx*/) {
+std::uint32_t DirectX_CSoundEffectBuffer_Restore(CSoundEffectBuffer* self, void* /*edx*/) {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
@@ -555,7 +555,7 @@ S3RE_HOOK(0x005c1dc0, DirectX_CDirectSound_RestoreIfActive, decltype(&DirectX_CD
 
 // Purpose: restores every sound buffer (the subclass's slot 3, CSoundData::
 // Restore) if the game is the active application, else throws.
-std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* /*edx*/) {
+std::uint32_t DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* /*edx*/) {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
@@ -568,7 +568,7 @@ S3RE_HOOK(0x005c2a60, DirectX_CSoundEffectBuffer_DuplicateInto, EffectDuplicateF
 
 // Purpose: makes `dest` a duplicate of this buffer (a second DirectSound
 // buffer on the same sample memory).
-framework::CSoundEffect* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(CSoundEffectBuffer* source, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* dest) {
+framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(CSoundEffectBuffer* source, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* dest) {
     *dest = *source;
     dest->buffer->Release();
     g_directSound.get()->DSDuplicateSoundBuffer(source->buffer, &dest->buffer);
@@ -586,7 +586,7 @@ S3RE_HOOK(0x005c3510, EffectBufferDict_NewNode, NewNodeFn, Original_EffectBuffer
 
 // Purpose: allocates a node of the duplicates' dictionary with a copy of
 // the key and buffer.
-watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, void* /*edx*/, const void* pair, std::uint32_t level) {
+watcom::SkipLinks* EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, void* /*edx*/, const void* pair, std::uint32_t level) {
     return watcom::DictionaryOf<int, CSoundEffectBuffer>(self)->EffectBufferDict::NewNode(
         pair, static_cast<std::int32_t>(level));
 }
@@ -597,8 +597,8 @@ S3RE_HOOK(0x005c35c0, EffectBufferDict_DestroyNode, DestroyNodeFn, Original_Effe
 
 // Purpose: frees a node of the duplicates' dictionary (releasing its
 // buffer).
-std::uint32_t __fastcall EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, void* /*edx*/, watcom::SkipLinks* node,
-                                                      std::uint32_t level) {
+std::uint32_t EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, void* /*edx*/, watcom::SkipLinks* node,
+                                           std::uint32_t level) {
     return watcom::DictionaryOf<int, CSoundEffectBuffer>(self)->EffectBufferDict::DestroyNode(node, level);
 }
 
@@ -606,7 +606,7 @@ using DictIndexFn = decltype(&EffectBufferDict_Index);
 S3RE_HOOK(0x005c3600, EffectBufferDict_Index, DictIndexFn, Original_EffectBufferDict_Index, EffectBufferDict_Index);
 
 // Purpose: the duplicate buffer of a key (inserted if missing).
-framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(watcom::SkipNonTempBase* self, void* /*edx*/, const std::int32_t* key) {
+framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self, void* /*edx*/, const std::int32_t* key) {
     return watcom::DictionaryOf<int, CSoundEffectBuffer>(self)->ValueOf(*key);
 }
 
@@ -615,7 +615,7 @@ S3RE_HOOK(0x005c3640, EffectBufferDictIter_Value, IterValueFn, Original_EffectBu
           EffectBufferDictIter_Value);
 
 // Purpose: a copy of the iterator's current duplicate buffer.
-s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(SkipListIterBase* iter, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* result) {
+s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(SkipListIterBase* iter, void* /*edx*/, s3re::game::framework::CSoundEffectBuffer* result) {
     if (iter->current == 0) {
         watcom::ErrorHook(iter);
         const CSoundEffectBuffer empty(nullptr);

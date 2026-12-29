@@ -41,8 +41,8 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-void __fastcall AI_SendPromoteSoldiers(const void* player, const void* kind);  // ai/ai_commands.cpp
+void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
+void AI_SendPromoteSoldiers(const void* player, const void* kind);  // ai/ai_commands.cpp
 
 namespace {
 
@@ -61,10 +61,10 @@ void DestroyBuilding(std::uint32_t building) {
 
 }  // namespace
 
-using AgentFn = void(__fastcall*)(EconomyAgent* self, void* edx);
+using AgentFn = void (*)(EconomyAgent* self, void* edx);
 
-void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* edx);
 
 S3RE_HOOK(0x0056a000, T_ECONOMY_AGENT_DemolishSurplusResidence, decltype(&T_ECONOMY_AGENT_DemolishSurplusResidence),
           Original_T_ECONOMY_AGENT_DemolishSurplusResidence, T_ECONOMY_AGENT_DemolishSurplusResidence);
@@ -74,7 +74,7 @@ S3RE_HOOK(0x0056a0f0, T_ECONOMY_AGENT_PromoteSoldiers, decltype(&T_ECONOMY_AGENT
 // Purpose: Tears down one of a computer player's residences when there are
 // many more beds than settlers (the larger the surplus, the larger the
 // house).
-void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* /*self*/, void* /*edx*/) {
+void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* /*self*/, void* /*edx*/) {
     const CGameData* world = g_aiWorld;
     const layout::Player& player = world->players[g_aiPlayerNumber];
     const auto spare = static_cast<std::int32_t>(player.population_limit - player.population);
@@ -122,7 +122,7 @@ void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* /*self*/,
 
 // Purpose: Lets a computer player promote its soldiers now and then (up to
 // three times a game), once it has barracks and a small temple.
-void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* /*edx*/) {
     ComputerPlayer* computer = g_aiPlayer;
     const std::uint32_t interval = g_aiPlayerSetup.get()->promotion_interval * kStepsPerInterval;
     if (static_cast<std::int32_t>(computer->steps) <= static_cast<std::int32_t>(interval) ||

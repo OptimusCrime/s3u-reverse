@@ -81,17 +81,17 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 
 }  // namespace
 
-std::uint16_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
+std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 
-using PositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using PositionFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
-void __fastcall CGameData_WearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-void __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
+void CGameData_WearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+void CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
                                                                   std::uint32_t y);
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+void CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
-void __fastcall CLogicThread_RemoveSettlerFromGroups(void* self, void* edx, std::uint32_t settler,
-                                                     std::uint32_t group);
+void CLogicThread_RemoveSettlerFromGroups(void* self, void* edx, std::uint32_t settler,
+                                          std::uint32_t group);
 
 S3RE_HOOK(0x0051b7f0, CGameData_WearPath, decltype(&CGameData_WearPath), Original_CGameData_WearPath,
           CGameData_WearPath);
@@ -99,7 +99,7 @@ S3RE_HOOK(0x0051b7f0, CGameData_WearPath, decltype(&CGameData_WearPath), Origina
 // Purpose: Turns a much-walked grass tile into a worn path (which decays
 // back to grass in UpdateEnvironment) if its neighbours are grass or path,
 // smoothing grass variants around it.
-void __fastcall CGameData_WearPath(CGameData* world, void* /*edx*/, std::uint32_t x,
+void CGameData_WearPath(CGameData* world, void* /*edx*/, std::uint32_t x,
                                                      std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(world, centre);
@@ -130,7 +130,7 @@ S3RE_HOOK(0x0051d000, CGameData_QueueMarkedTileWithRoom, decltype(&CGameData_Que
 // Purpose: One step of a flood fill over marked tiles that only spreads to
 // places with room: no blocked tile and no mountain within two steps
 // (probably to find space for something large).
-void __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* /*edx*/, std::uint32_t x,
+void CGameData_QueueMarkedTileWithRoom(CGameData* world, void* /*edx*/, std::uint32_t x,
                                                                   std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(world, centre);
@@ -165,7 +165,7 @@ S3RE_HOOK(0x0050e2c0, CGameData_SetSettlerAnimation, SettlerAnimationFn, Origina
 
 // Purpose: Gives a settler the animation of a kind of activity for its race
 // (graphics id and frame count, probably walking, carrying, working...).
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* /*edx*/, std::uint32_t settler,
+void CGameData_SetSettlerAnimation(CGameData* world, void* /*edx*/, std::uint32_t settler,
                                                        std::uint32_t kind) {
     Settler& record = world->settlers[settler];
     const std::uint32_t entry = Value(record.race) + kind * kRaces;  // one id per kind and race
@@ -182,8 +182,8 @@ S3RE_HOOK(0x005428e0, CLogicThread_RemoveSettlerFromGroups, RemoveFromGroupsFn,
 // Purpose: Takes a settler out of the player's numbered settler groups
 // (the selection groups), except the given one (nothing at all for group
 // 0).
-void __fastcall CLogicThread_RemoveSettlerFromGroups(void* /*self*/, void* /*edx*/, std::uint32_t settler,
-                                                     std::uint32_t group) {
+void CLogicThread_RemoveSettlerFromGroups(void* /*self*/, void* /*edx*/, std::uint32_t settler,
+                                          std::uint32_t group) {
     if (group == 0) {
         return;
     }

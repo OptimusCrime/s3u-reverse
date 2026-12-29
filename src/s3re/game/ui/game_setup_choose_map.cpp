@@ -69,10 +69,10 @@ namespace s3re::game::ui {
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
+void String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -85,22 +85,22 @@ namespace s3re::game {
 // Our replacements called here.
 // fileformats/map_file.cpp
 // framework/string_members.cpp
-void __fastcall DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void*);
+void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void*);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_setup_apply_teams.cpp
 // ui/game_setup_ok.cpp
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_update_controls.cpp
 // ui/map_select_result.cpp
-void __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, msvc6::String* directory,
+void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, msvc6::String* directory,
                                                         msvc6::String* name, std::uint8_t* isType1,
                                                         fileformats::CMapFile** map);
 // ui/map_select_set_current.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -294,7 +294,7 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void* edx, const ui::CScreenElement* sender);
+std::uint32_t CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void* edx, const ui::CScreenElement* sender);
 using OnChooseMapFn = decltype(&CGameSetupDialog_OnChooseMap);
 
 S3RE_HOOK(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGameSetupDialog_OnChooseMap,
@@ -302,7 +302,7 @@ S3RE_HOOK(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGam
 
 // Purpose: Opens the map selection dialog from the game setup screen and,
 // when the player picks a map, takes over its players and team setups.
-std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void*, const ui::CScreenElement* sender) {
+std::uint32_t CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void*, const ui::CScreenElement* sender) {
     self->ReadControls();
     CMapSelectDialog* const dialog = NewMapSelectDialog(self);
     if (dialog == 0) {

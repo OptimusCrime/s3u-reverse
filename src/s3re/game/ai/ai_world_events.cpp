@@ -87,8 +87,8 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
-void __fastcall Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -97,9 +97,9 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void*, void*, std::uint32_t player);  // below
-std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
+std::int32_t AI_MilitaryBuildingNearestStart(void*, void*, std::uint32_t player);  // below
+std::int32_t AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -136,7 +136,7 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
     return TileDistance(x0, y0, x1, y1);
 }
 
-using ArmyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
+using ArmyFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     AI_ResetUnitGroup(player, group);
@@ -521,10 +521,10 @@ void RefreshHomeAreas() {
 
 }  // namespace
 
-using NoArgFn = std::uint32_t(__fastcall*)(void* ecx, void* edx);
+using NoArgFn = std::uint32_t (*)(void* ecx, void* edx);
 
-void __fastcall AI_ProcessWorldEvents(void* ecx, void* edx);
-std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* self, void* edx, std::uint32_t player);
+void AI_ProcessWorldEvents(void* ecx, void* edx);
+std::int32_t AI_MilitaryBuildingNearestStart(void* self, void* edx, std::uint32_t player);
 
 S3RE_HOOK(0x00590da0, AI_ProcessWorldEvents, decltype(&AI_ProcessWorldEvents), Original_AI_ProcessWorldEvents, AI_ProcessWorldEvents);
 using NearestStartFn = decltype(&AI_MilitaryBuildingNearestStart);
@@ -534,7 +534,7 @@ S3RE_HOOK(0x0058b1a0, AI_MilitaryBuildingNearestStart, NearestStartFn, Original_
 // Purpose: Lets the computer players react to what happened in the world
 // since their last turn: dead settlers and catapults, lost, captured and
 // attacked buildings, changed areas.
-void __fastcall AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
+void AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
     bool areasChanged = false;
     while (g_aiMapWorld.get()->event_index.write != g_aiMapWorld.get()->event_index.read) {
         CGameData* world = g_aiMapWorld;
@@ -579,7 +579,7 @@ void __fastcall AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
 // Purpose: The computer player's castle (else large, else small tower)
 // nearest to its start position: where its unit groups retreat when it is
 // attacked by a much stronger enemy.
-std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* /*self*/, void* /*edx*/, std::uint32_t player) {
+std::int32_t AI_MilitaryBuildingNearestStart(void* /*self*/, void* /*edx*/, std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     const auto startX = static_cast<std::uint32_t>(record.start_x);
     const auto startY = static_cast<std::uint32_t>(record.start_y);

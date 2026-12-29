@@ -39,11 +39,11 @@
 
 namespace s3re::game::credits {
 // Our replacement called here.
-void __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);  // ui/credits_view.cpp
+void Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);  // ui/credits_view.cpp
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
-framework::CSurface* __cdecl Dialog_Surface();  // ui/screen_element.cpp
+framework::CSurface* Dialog_Surface();  // ui/screen_element.cpp
 
 namespace {
 
@@ -81,7 +81,7 @@ S3RE_CONSTRUCT_PART(CCreditsDialog, CCreditsDialog_ConstructPart, gfx::CGraphics
 // Purpose: Builds the credits screen: a full-screen background with the
 // scrolling credits view, one invisible button over the whole screen that
 // closes it, and starts the credits music on the CD audio.
-s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
+s3re::game::CCreditsDialog* CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                    std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CCreditsDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, mostDerived);

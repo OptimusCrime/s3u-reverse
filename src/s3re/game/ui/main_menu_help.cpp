@@ -39,10 +39,10 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/host_crt_files.cpp
-std::intptr_t __cdecl HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
+std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-void __fastcall String_Destroy(String* self, void*);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+void String_Destroy(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -94,7 +94,7 @@ void SetFromFolder(String* to, const char* text) {
 
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
-void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::CScreenElement* sender) {
+void CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String folder;
     folder.Default(&allocator);
@@ -131,7 +131,7 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::C
     folder.Destroy();
 }
 
-using OnHelpButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, ui::CScreenElement* sender);
+using OnHelpButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, ui::CScreenElement* sender);
 S3RE_HOOK(0x004763c0, CMainMenu_OnHelpButton,decltype(&CMainMenu_OnHelpButton), Original_CMainMenu_OnHelpButton, CMainMenu_OnHelpButton);
 
 }  // namespace s3re::game

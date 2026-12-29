@@ -35,9 +35,9 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/skiplist_nodes2.cpp
-void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);
+void VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -45,11 +45,11 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n);
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -79,7 +79,7 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
 
 // Purpose: Lists the network ids of the local player setups, sorted (for
 // the network threads and the drawer's connection messages).
-watcom::WCValSortedVector<int>* __fastcall GameSettings_SortedPlayerIdsOfType1(
+watcom::WCValSortedVector<int>* GameSettings_SortedPlayerIdsOfType1(
     GameSettings* self, void*, watcom::WCValSortedVector<int>* result) {
     GameLock lock(&self->lock);
     watcom::WCValSortedVector<int> local;

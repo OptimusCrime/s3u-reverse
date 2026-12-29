@@ -73,7 +73,7 @@ bool IsLeadByte(char c) {
 
 // Purpose: time: the current time in seconds since 1970 (the game's
 // random seeds and timestamps).
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer) {
+std::int32_t HostCrt_Time(std::int32_t* timer) {
     const std::int32_t now = static_cast<std::int32_t>(std::time(nullptr));
     if (timer != nullptr) {
         *timer = now;
@@ -90,7 +90,7 @@ constexpr std::uint32_t kAsctimeSize = 0x1a;
 }  // namespace
 
 // Purpose: localtime: a time as local calendar fields.
-Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer) {
+Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer) {
     if (*timer < 0) {
         return nullptr;
     }
@@ -125,7 +125,7 @@ char* StoreTwo(char* out, std::int32_t value) {
 }  // namespace
 
 // Purpose: asctime: a calendar time as "Www Mmm dd hh:mm:ss yyyy\n".
-char* __cdecl HostCrt_Asctime(const Msvc6Tm* time) {
+char* HostCrt_Asctime(const Msvc6Tm* time) {
     ThreadData* data = host_crt::CurrentThreadData();
     char* buffer = static_cast<char*>(data->asctimeBuffer);
     if (buffer == nullptr) {
@@ -500,8 +500,8 @@ void ExpandTime(Output& o, char specifier) {
 
 // Purpose: _Strftime: formats a calendar time with the locale's names
 // (strftime; the game formats dates of savegames and the clock).
-std::uint32_t __cdecl HostCrt_Strftime(char* buffer, std::uint32_t size, const char* format, const Msvc6Tm* time,
-                                       const void* names) {
+std::uint32_t HostCrt_Strftime(char* buffer, std::uint32_t size, const char* format, const Msvc6Tm* time,
+                               const void* names) {
     static std::mutex lock;  // the original's _strftime lock
     std::lock_guard<std::mutex> guard(lock);
     Output o;

@@ -10,26 +10,26 @@
 
 namespace s3re::game {
 
-void __fastcall CNetSession_CloseJoining(s3re::game::net::NetSession* self, void* edx);
-void __fastcall CNetSession_CloseSession(s3re::game::net::NetSession* self, void* edx);
-std::uint32_t __fastcall CNetSession_CombinedSyncFlags(s3re::game::net::NetSession* self, void* edx);
-s3re::game::net::NetSession* __fastcall CNetSession_Construct(s3re::game::net::NetSession* self, void* edx);
-s3re::game::framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(s3re::game::net::NetSession* self, void* edx, const s3re::msvc6::String* name, std::uint32_t clan, s3re::msvc6::String* text);
-void __fastcall CNetSession_Destroy(s3re::game::net::NetSession* self, void* edx);
-s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(s3re::game::net::NetSession* self, void* edx, s3re::watcom::VectorBase* result);
-void __fastcall CNetSession_KillPlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t target, std::uint32_t reason);
-std::uint32_t __fastcall CNetSession_OpenGame(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
-std::uint32_t __fastcall CNetSession_ReadConnectionSettings(s3re::game::net::NetSession* self, void* edx);
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(s3re::game::net::NetSession* self, void* edx);
-void __fastcall CNetSession_RememberRemotePlayer(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CPlayer* player);
-s3re::game::framework::CPlayer* __fastcall CNetSession_RemotePlayer(s3re::game::net::NetSession* self, void* edx);
-s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void* edx, std::uint32_t flags);
-void __fastcall CNetSession_SendAliveToPlayers(s3re::game::net::NetSession* self, void* edx);
-void __fastcall CNetSession_SendKillPlayer(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
-void __fastcall CNetSession_SendPlayerSetups(s3re::game::net::NetSession* self, void* edx, std::uint32_t closed);
-void __fastcall CNetSession_SendTypedKeys(s3re::game::net::NetSession* self, void* edx, const s3re::watcom::VectorBase* keys);
-void __fastcall CNetSession_SetMaxPlayers(s3re::game::net::NetSession* self, void* edx, std::uint32_t count);
-void __fastcall CNetSession_SyncPlayerList(s3re::game::net::NetSession* self, void* edx, const std::uint8_t* records);
+void CNetSession_CloseJoining(s3re::game::net::NetSession* self, void* edx);
+void CNetSession_CloseSession(s3re::game::net::NetSession* self, void* edx);
+std::uint32_t CNetSession_CombinedSyncFlags(s3re::game::net::NetSession* self, void* edx);
+s3re::game::net::NetSession* CNetSession_Construct(s3re::game::net::NetSession* self, void* edx);
+s3re::game::framework::CLocalPlayer* CNetSession_CreateLocalPlayer(s3re::game::net::NetSession* self, void* edx, const s3re::msvc6::String* name, std::uint32_t clan, s3re::msvc6::String* text);
+void CNetSession_Destroy(s3re::game::net::NetSession* self, void* edx);
+s3re::watcom::VectorBase* CNetSession_GetUsableConnections(s3re::game::net::NetSession* self, void* edx, s3re::watcom::VectorBase* result);
+void CNetSession_KillPlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t target, std::uint32_t reason);
+std::uint32_t CNetSession_OpenGame(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
+std::uint32_t CNetSession_ReadConnectionSettings(s3re::game::net::NetSession* self, void* edx);
+std::uint32_t CNetSession_ReceiveSetupMessage(s3re::game::net::NetSession* self, void* edx);
+void CNetSession_RememberRemotePlayer(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CPlayer* player);
+s3re::game::framework::CPlayer* CNetSession_RemotePlayer(s3re::game::net::NetSession* self, void* edx);
+s3re::game::net::NetSession* CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void* edx, std::uint32_t flags);
+void CNetSession_SendAliveToPlayers(s3re::game::net::NetSession* self, void* edx);
+void CNetSession_SendKillPlayer(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
+void CNetSession_SendPlayerSetups(s3re::game::net::NetSession* self, void* edx, std::uint32_t closed);
+void CNetSession_SendTypedKeys(s3re::game::net::NetSession* self, void* edx, const s3re::watcom::VectorBase* keys);
+void CNetSession_SetMaxPlayers(s3re::game::net::NetSession* self, void* edx, std::uint32_t count);
+void CNetSession_SyncPlayerList(s3re::game::net::NetSession* self, void* edx, const std::uint8_t* records);
 
 }  // namespace s3re::game
 

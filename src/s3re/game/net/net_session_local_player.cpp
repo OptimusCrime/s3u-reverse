@@ -34,15 +34,15 @@
 
 // Our replacements called here.
 namespace s3re::game {
-framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
+framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  const msvc6::String* text);  // game/net/net_help_types.cpp
-framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self,
+framework::CPlayer* DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self,
                                                     void*);  // game/framework/directx_netsession_game.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
+void DirectX_CLocalPlayer_CreateWithDefaultFlags(
     framework::CLocalPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp
 }  // namespace s3re::game
@@ -68,9 +68,9 @@ void CopyText(char* to, const char* from) {
 
 }  // namespace
 
-using CreateLocalPlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, const void* name,
-                                                       std::uint32_t clan, std::uint32_t text);
-framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name,
+using CreateLocalPlayerFn = std::uint32_t (*)(net::NetSession* self, void* edx, const void* name,
+                                              std::uint32_t clan, std::uint32_t text);
+framework::CLocalPlayer* CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, msvc6::String* text);
 
 S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_CreateLocalPlayer), Original_CNetSession_CreateLocalPlayer,
@@ -79,7 +79,7 @@ S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_Creat
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
-framework::CLocalPlayer* __fastcall CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const s3re::msvc6::String* name,
+framework::CLocalPlayer* CNetSession_CreateLocalPlayer(net::NetSession* self, void*, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, msvc6::String* text) {
     msvc6::ObjectBytes<framework::CLMGeneric> playerdata;  // a Dirk::priv::CLMPlayerdata
     CLMPlayerdata_Construct(playerdata.get(), nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan, text);

@@ -37,18 +37,18 @@
 namespace s3re::msvc6 {
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
-void* __cdecl Crt_memchr(const void* p, int c, std::size_t n);
+void* Crt_memchr(const void* p, int c, std::size_t n);
 
 // Purpose: Standard string c_str(): the text, or "" for a string without a
 // buffer.
-const char* __fastcall String_CStr(const String* self, void*) {
+const char* String_CStr(const String* self, void*) {
     return detail::CStr(self);
 }
 
 // Purpose: Standard string find(text, pos, n): where the first n characters
 // of `s` first occur at or after `pos` (npos if nowhere); the command-line
 // parser looks for its switches with it.
-std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos, std::uint32_t n) {
+std::uint32_t String_Find(const String* self, void*, const char* s, std::uint32_t pos, std::uint32_t n) {
     if (n == 0 && pos <= self->len) {
         return pos;
     }
@@ -75,7 +75,7 @@ std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, s
 // Purpose: Standard string find(text, pos): where the C text `s` (null
 // meaning "") first occurs at or after `pos` (npos if nowhere); used by the
 // lobby client.
-std::uint32_t __fastcall String_FindText(const String* self, void* edx, const char* s, std::uint32_t pos) {
+std::uint32_t String_FindText(const String* self, void* edx, const char* s, std::uint32_t pos) {
     if (s == nullptr) {
         s = game::texts::kEmpty.c_str();  // "" (0x7a7868)
     }
@@ -84,7 +84,7 @@ std::uint32_t __fastcall String_FindText(const String* self, void* edx, const ch
 
 // Purpose: Standard string comparison with C text (null counts as ""):
 // whether they differ.
-std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text) {
+std::uint32_t String_NotEqualText(const String* self, const char* text) {
     if (text == nullptr) {
         text = game::texts::kEmpty.c_str();  // "" (0x7a7868)
     }
@@ -99,7 +99,7 @@ std::uint32_t __fastcall String_NotEqualText(const String* self, const char* tex
 
 // Purpose: Standard string compare with another string (<0, 0, >0); the
 // lobby code orders its name lists with it.
-std::int32_t __fastcall String_CompareString(const String* self, void*, const String* other) {
+std::int32_t String_CompareString(const String* self, void*, const String* other) {
     const char* otherText = other->ptr != nullptr ? other->ptr : detail::CStr(other);
     const std::uint32_t common = self->len < other->len ? self->len : other->len;
     const int order = common != 0 ? std::memcmp(self->ptr, otherText, common) : 0;
@@ -135,11 +135,11 @@ S3RE_HOOK(0x00441690, String_CompareString, CompareStringFn, Original_String_Com
 
 // Purpose: Standard string comparison with C text (null counts as ""):
 // whether they are equal.
-std::uint8_t __fastcall String_EqualsText(const String* self, const char* text) {
+std::uint8_t String_EqualsText(const String* self, const char* text) {
     return String_NotEqualText(self, text) == 0 ? 1 : 0;
 }
 
-using EqualsTextFn = std::uint8_t(__fastcall*)(const String*, const char*);
+using EqualsTextFn = std::uint8_t (*)(const String*, const char*);
 
 S3RE_HOOK(0x00444710, String_EqualsText, decltype(&String_EqualsText), Original_String_EqualsText, String_EqualsText);
 

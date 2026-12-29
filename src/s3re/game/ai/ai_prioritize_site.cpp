@@ -45,8 +45,8 @@
 
 namespace s3re::replay {
 // Our replacements called here.
-void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+                              std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 
@@ -75,7 +75,7 @@ void Push(MessageQueue* queue, const std::uint8_t* message) {
 
 // The body: `leftovers` holds the eight bytes the original's message buffer
 // starts with (see the file header).
-void __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std::uint8_t* player,
+void SendPrioritizeSiteBody(const std::uint32_t* building, const std::uint8_t* player,
                                                 const std::uint8_t* leftovers) {
     const std::uint32_t number = *building;
     CGameData* world = g_aiWorld;
@@ -102,12 +102,12 @@ void __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std:
 // bytes are 0, what the original's messages held in the games observed
 // (docs/known_differences.md). So the command names player 0 and does
 // nothing for another player's site.
-void __fastcall AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
+void AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
     const std::uint8_t leftovers[kMessageBytes] = {};
     SendPrioritizeSiteBody(building, player, leftovers);
 }
 
-using PrioritizeFn = void(__fastcall*)(const std::uint32_t* building, const std::uint8_t* player);
+using PrioritizeFn = void (*)(const std::uint32_t* building, const std::uint8_t* player);
 
 S3RE_HOOK_NAKED(0x0058e510, AI_SendPrioritizeSite, PrioritizeFn, Original_AI_SendPrioritizeSite,
                 AI_SendPrioritizeSite);

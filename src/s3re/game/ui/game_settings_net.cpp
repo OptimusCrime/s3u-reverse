@@ -25,12 +25,12 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
+std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 
 namespace {
 
-using Member0 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-using Member2 = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t a, std::uint32_t b);
+using Member0 = std::uint32_t (*)(GameSettings* self, void* edx);
+using Member2 = std::uint32_t (*)(GameSettings* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 GameSettings* Settings(GameSettings* self) {
     return self;
@@ -39,18 +39,18 @@ GameSettings* Settings(GameSettings* self) {
 }  // namespace
 
 // Purpose: Clears the "slot infos requested" flag after they were sent.
-void __fastcall GameSettings_ClearSlotInfosRequested(GameSettings* self, void*) {
+void GameSettings_ClearSlotInfosRequested(GameSettings* self, void*) {
     self->slot_infos_requested = 0;
 }
 
 // Purpose: The local player's network id.
-std::uint32_t __fastcall GameSettings_LocalNetId(GameSettings* self, void*) {
+std::uint32_t GameSettings_LocalNetId(GameSettings* self, void*) {
     return self->local_net_id;
 }
 
 // Purpose: A loaded savegame's tick and random word, for the network
 // session's start.
-void __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::uint32_t* tick,
+void GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::uint32_t* tick,
                                                        std::uint16_t* seed) {
     const GameSettings* const settings = self;
     const std::uint32_t savedTick = settings->saved_tick;
@@ -60,7 +60,7 @@ void __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::ui
 }
 
 // Purpose: Resizes the team vector, shortening its length when it shrinks.
-std::uint32_t __fastcall TeamVector_ResizeClampLength(TeamVector* vector, void*, std::uint32_t n) {
+std::uint32_t TeamVector_ResizeClampLength(TeamVector* vector, void*, std::uint32_t n) {
     const std::uint32_t resized =
         TeamVector_Resize(vector, nullptr, n);
     if (resized != 0 && vector->length > n) {

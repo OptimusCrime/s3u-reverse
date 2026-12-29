@@ -51,14 +51,14 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/deleting_destructors.cpp
-s3re::game::ListColumn* __fastcall ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, void*, std::uint32_t flags);
+s3re::game::ListColumn* ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, void*, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
+std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -124,44 +124,44 @@ std::uint32_t BareResize(watcom::WCBareVectorBase<T>* self, std::uint32_t n) {
 
 }  // namespace
 
-using IndexCheckFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
+using IndexCheckFn = std::uint32_t (*)(VectorBase* self, void* edx, std::int32_t index);
+using ResizeFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
 
 // Purpose: The checked index of a vector of strings' operator[] (clamps it,
 // makes an empty vector one long).
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(VectorBase* self, void*, std::int32_t index) {
+std::uint32_t WCValOrderedVector_String_IndexCheck(VectorBase* self, void*, std::int32_t index) {
     return watcom::CheckedIndex(
         self, index, [&] { return watcom::StringVector_Resize(self, nullptr, 1); });
 }
 
 // Purpose: The checked index of the list view's column vector.
-std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index) {
+std::uint32_t WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index) {
     return watcom::CheckedIndex(self->Plain(), index, [&] {
         return WCBareVectorBase_CColumn_resize(self, nullptr, 1);
     });
 }
 
 // Purpose: The checked index of the list view's line vector.
-std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index) {
+std::uint32_t WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index) {
     return watcom::CheckedIndex(self->Plain(), index, [&] {
         return WCBareVectorBase_CLine_resize(self, nullptr, 1);
     });
 }
 
 // Purpose: Reallocates the list view's column storage to n entries.
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n) {
+std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n) {
     return BareResize<ListColumn>(self, n);
 }
 
 // Purpose: Reallocates the list view's line storage to n entries.
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n) {
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n) {
     return BareResize<ListLine>(self, n);
 }
 
 // Purpose: Inserts a column into the list view's column vector at a
 // position (growing it by its step when full).
-std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(ColumnVector* self, void*, std::int32_t index,
-                                                             ListColumn* value) {
+std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, void*, std::int32_t index,
+                                                  ListColumn* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -213,8 +213,8 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(ColumnVector* self,
 
 // Purpose: Finds the next element equal to a value from a start position
 // on (the vector's own equality slot).
-std::uint32_t __fastcall WCOrderedVectorBase_base_find(VectorBase* self, void*, const void* value, std::uint32_t,
-                                                       std::int32_t* index) {
+std::uint32_t WCOrderedVectorBase_base_find(VectorBase* self, void*, const void* value, std::uint32_t,
+                                            std::int32_t* index) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
         if (self->EqualElements(self->BytesAt(static_cast<std::uint32_t>(i), kLineBytes), value) != 0) {
             *index = i;

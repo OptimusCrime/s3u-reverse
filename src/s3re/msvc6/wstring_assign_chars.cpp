@@ -21,8 +21,8 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-void __fastcall WString_Tidy(WString* self, void* edx, std::uint32_t built);  // msvc6/wstring.cpp
-void __cdecl Std_Xlen();                                                      // msvc6/std_xthrow.cpp
+void WString_Tidy(WString* self, void* edx, std::uint32_t built);  // msvc6/wstring.cpp
+void Std_Xlen();                                                      // msvc6/std_xthrow.cpp
 
 namespace {
 
@@ -42,7 +42,7 @@ void Copy(WString* self, std::uint32_t n) {
 }  // namespace
 
 // Purpose: Sets a wide string to n characters from a buffer.
-WString* __fastcall WString_AssignChars(WString* self, void*, const char16_t* s, std::uint32_t n) {
+WString* WString_AssignChars(WString* self, void*, const char16_t* s, std::uint32_t n) {
     if (n > kMaxSize) {
         Std_Xlen();
     }

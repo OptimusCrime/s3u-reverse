@@ -26,8 +26,8 @@
 namespace s3re::msvc6 {
 
 // A stub as the hooks see it: cdecl, no arguments.
-using StubFn = std::uint32_t(__cdecl*)();
-using VoidStubFn = void(__cdecl*)();
+using StubFn = std::uint32_t (*)();
+using VoidStubFn = void (*)();
 
 S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);   // std::string(const char*, n), thiscall
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestructor = S3RE_CODE(0x00401b60, String_Destroy);  // std::string::~string, thiscall

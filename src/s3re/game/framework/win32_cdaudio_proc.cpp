@@ -37,8 +37,8 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
-                                               void* const* value);  // ../watcom/skiplist_base.cpp
+std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
+                                    void* const* value);  // ../watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -65,7 +65,7 @@ framework::CCDAudio* AudioOf(WindowHandle hwnd) {
 // Purpose: Handles the messages of the hidden CD-audio window: the play /
 // stop requests that CCDAudio::Play and Stop post from other threads, and
 // the MCI's "finished" notification, which it passes on to the game window.
-std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam, std::intptr_t lParam) {
+std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam, std::intptr_t lParam) {
     switch (message) {
     case kWindowCreated: {
         void* const key = hwnd;

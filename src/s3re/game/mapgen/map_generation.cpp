@@ -132,15 +132,15 @@ void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
 
 }  // namespace
 
-using Scatter2Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
-using Scatter3Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                              std::uint32_t c);
-using Scatter6Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                              std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f);
+using Scatter2Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
+using Scatter3Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
+                                     std::uint32_t c);
+using Scatter6Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
+                                     std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f);
 
 // Purpose: Map generation: scatters clusters of a resource value over suitable land (probably the hidden
 // resources a geologist finds: coal, iron, gold, stone).
-void __fastcall CGameData_ScatterTileByte11(CGameData* world, void*, std::uint32_t base,
+void CGameData_ScatterTileByte11(CGameData* world, void*, std::uint32_t base,
                                                      std::uint32_t density) {
     for (std::uint32_t round = 0; round < BlockArea(world, density) >> 3; ++round) {
         const std::int32_t x = RandomCoordinate(world, MapSize(world));
@@ -168,7 +168,7 @@ void __fastcall CGameData_ScatterTileByte11(CGameData* world, void*, std::uint32
 }
 
 // Purpose: Map generation: sprinkles patches of a terrain type into another terrain, to vary the landscape.
-void __fastcall CGameData_ScatterTerrainNear(CGameData* world, void*, std::uint32_t required,
+void CGameData_ScatterTerrainNear(CGameData* world, void*, std::uint32_t required,
                                                       std::uint32_t terrain, std::uint32_t density) {
     auto rounds = [&] { return static_cast<std::int32_t>(BlockArea(world, density)) / 8; };
     if (rounds() <= 0) {
@@ -197,9 +197,9 @@ void __fastcall CGameData_ScatterTerrainNear(CGameData* world, void*, std::uint3
 
 // Purpose: Map generation: places single objects (probably trees, stones and decorations) on random
 // suitable tiles, optionally making them block movement.
-std::uint32_t __fastcall CGameData_ScatterObjects(CGameData* world, void*, std::uint32_t required,
-                                                  std::uint32_t object, std::uint32_t density,
-                                                  std::uint32_t blockMode, std::uint32_t extra) {
+std::uint32_t CGameData_ScatterObjects(CGameData* world, void*, std::uint32_t required,
+                                       std::uint32_t object, std::uint32_t density,
+                                       std::uint32_t blockMode, std::uint32_t extra) {
     for (std::uint32_t round = 0; round < BlockArea(world, density) >> 1; ++round) {
         const std::int32_t x = RandomCoordinate(world, MapSize(world) - 2) + 1;
         const std::int32_t y = RandomCoordinate(world, MapSize(world) - 2) + 1;
@@ -215,7 +215,7 @@ std::uint32_t __fastcall CGameData_ScatterObjects(CGameData* world, void*, std::
 
 // Purpose: Map generation: places groups of objects around random centres (probably forests or rock
 // fields), each object picked from a range of types.
-void __fastcall CGameData_ScatterObjectGroups(CGameData* world, void*, std::uint32_t required,
+void CGameData_ScatterObjectGroups(CGameData* world, void*, std::uint32_t required,
                                                        std::uint32_t low, std::uint32_t high, std::uint32_t density,
                                                        std::uint32_t blockMode, std::uint32_t extra) {
     for (std::uint32_t round = 0; round < BlockArea(world, density) >> 4; ++round) {
@@ -266,8 +266,8 @@ S3RE_HOOK(0x0051b1a0, CGameData_ScatterObjectGroups, decltype(&CGameData_Scatter
 
 // Purpose: Map generation: turns tiles of one terrain into another where they border a third (probably to
 // add transition terrain, e.g. shore along water).
-void __fastcall CGameData_ReplaceTerrainNextTo(CGameData* world, void*, std::uint32_t terrain, std::uint32_t neighbour,
-                                               std::uint32_t replacement) {
+void CGameData_ReplaceTerrainNextTo(CGameData* world, void*, std::uint32_t terrain, std::uint32_t neighbour,
+                                    std::uint32_t replacement) {
     // mapSize re-read per step.
     for (std::int32_t x = 1; x < MapSize(world) - 1; ++x) {
         for (std::int32_t y = 1; y < MapSize(world) - 1; ++y) {
@@ -309,9 +309,9 @@ S3RE_HOOK(0x00519270, CGameData_ReplaceTerrainNextTo, ReplaceNextToFn, Original_
 // thiscall, ret 4. Called 4 times by CGameData::GenerateRandomMap, always with 0x10.
 // ---------------------------------------------------------------------------
 
-using ExpandTerrainFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t terrain,
-                                                   std::uint32_t into);
-using MarkTerrainEdgeFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t terrain);
+using ExpandTerrainFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t terrain,
+                                          std::uint32_t into);
+using MarkTerrainEdgeFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t terrain);
 
 namespace {
 constexpr std::uint32_t kGrowthMark = 0xf0;
@@ -321,14 +321,14 @@ constexpr std::int32_t kSixNeighbours[] = {-kRow, kRow, -kColumn, kColumn, kRow 
 
 // Purpose: Map generation: lets a terrain (e.g. mountains, desert) grow by one tile into a neighbouring
 // terrain all along its border.
-void __fastcall CGameData_ExpandTerrain(CGameData* world, void*, std::uint32_t terrain, std::uint32_t into) {
+void CGameData_ExpandTerrain(CGameData* world, void*, std::uint32_t terrain, std::uint32_t into) {
     CGameData_ReplaceTerrainNextTo(world, nullptr, into, terrain, kGrowthMark);
     CGameData_ReplaceTerrainType(world, nullptr, kGrowthMark, terrain);
 }
 
 // Purpose: Map generation: marks the outer edge of a terrain (tiles bordering another terrain) so that a
 // later step can turn the edge into transition terrain.
-void __fastcall CGameData_MarkTerrainEdge(CGameData* world, void*, std::uint32_t terrain) {
+void CGameData_MarkTerrainEdge(CGameData* world, void*, std::uint32_t terrain) {
     // mapSize re-read per step.
     for (std::int32_t x = 1; x < MapSize(world) - 1; ++x) {
         for (std::int32_t y = 1; y < MapSize(world) - 1; ++y) {

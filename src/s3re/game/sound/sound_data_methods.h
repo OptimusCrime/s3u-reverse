@@ -10,21 +10,21 @@
 
 namespace s3re::game {
 
-void __fastcall CSoundData_Close(s3re::game::sound::CSoundData* self, void* edx);
-s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
-s3re::game::sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
-void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_DetachFromMedium(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t otherwise);
-s3re::msvc6::String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
-s3re::game::framework::CSoundEffect* __fastcall CSoundData_GetEffect(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
-std::uint32_t __fastcall CSoundData_GetSetNumber(s3re::game::sound::CSoundData* self, void* edx);
-std::int32_t __fastcall CSoundData_GetVolume(s3re::game::sound::CSoundData* self, void* edx);
-std::uint8_t __fastcall CSoundData_IsEnabled(s3re::game::sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_Open(s3re::game::sound::CSoundData* self, void* edx, s3re::WindowHandle window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
-void __fastcall CSoundData_PurgeEffects(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
-void __fastcall CSoundData_ReleaseBuffers(s3re::game::sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_Restore(s3re::game::sound::CSoundData* self, void* edx);
-void __fastcall CSoundData_SetVolume(s3re::game::sound::CSoundData* self, void* edx, std::int32_t volume);
+void CSoundData_Close(s3re::game::sound::CSoundData* self, void* edx);
+s3re::game::sound::CSoundData* CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
+s3re::game::sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
+void CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* edx);
+void CSoundData_DetachFromMedium(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t otherwise);
+s3re::msvc6::String* CSoundData_FindDirectoryContainingFile(void* self, void* edx, s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
+s3re::game::framework::CSoundEffect* CSoundData_GetEffect(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
+std::uint32_t CSoundData_GetSetNumber(s3re::game::sound::CSoundData* self, void* edx);
+std::int32_t CSoundData_GetVolume(s3re::game::sound::CSoundData* self, void* edx);
+std::uint8_t CSoundData_IsEnabled(s3re::game::sound::CSoundData* self, void* edx);
+void CSoundData_Open(s3re::game::sound::CSoundData* self, void* edx, s3re::WindowHandle window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
+void CSoundData_PurgeEffects(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
+void CSoundData_ReleaseBuffers(s3re::game::sound::CSoundData* self, void* edx);
+void CSoundData_Restore(s3re::game::sound::CSoundData* self, void* edx);
+void CSoundData_SetVolume(s3re::game::sound::CSoundData* self, void* edx, std::int32_t volume);
 
 }  // namespace s3re::game
 

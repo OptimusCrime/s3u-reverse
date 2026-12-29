@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CTeam_AddPlayerId(s3re::game::CTeam* self, void* edx, std::int32_t id);
-void __fastcall CTeam_AddWaitingPlayer(s3re::game::CTeam* self, void* edx, const s3re::game::DirkPlayer* player);
-void __fastcall CTeam_CheckClans(s3re::game::CTeam* self, void* edx, std::uint32_t arg2);
-std::uint32_t __fastcall CTeam_FirstClan(s3re::game::CTeam* self, void* edx);
-std::uint32_t __fastcall CTeam_FitsPlayerCounts(s3re::game::CTeam* self, void* edx, std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
-std::int32_t __fastcall CTeam_MissingFreeSlots(s3re::game::CTeam* self, void* edx);
-void __fastcall CTeam_PlaceWaitingPlayers(s3re::game::CTeam* self, void* edx);
+std::uint32_t CTeam_AddPlayerId(s3re::game::CTeam* self, void* edx, std::int32_t id);
+void CTeam_AddWaitingPlayer(s3re::game::CTeam* self, void* edx, const s3re::game::DirkPlayer* player);
+void CTeam_CheckClans(s3re::game::CTeam* self, void* edx, std::uint32_t arg2);
+std::uint32_t CTeam_FirstClan(s3re::game::CTeam* self, void* edx);
+std::uint32_t CTeam_FitsPlayerCounts(s3re::game::CTeam* self, void* edx, std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
+std::int32_t CTeam_MissingFreeSlots(s3re::game::CTeam* self, void* edx);
+void CTeam_PlaceWaitingPlayers(s3re::game::CTeam* self, void* edx);
 
 }  // namespace s3re::game
 

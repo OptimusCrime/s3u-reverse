@@ -92,28 +92,28 @@ void AssignTextViaTemporaries(String* member, const char* text) {
 
 }  // namespace
 
-using DestroyFn = void(__fastcall*)(void* self, void* edx);
-using SetStringFn = void(__fastcall*)(void* self, void* edx, const String* x);
+using DestroyFn = void (*)(void* self, void* edx);
+using SetStringFn = void (*)(void* self, void* edx, const String* x);
 
-void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void* edx);
-void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void* edx);
-void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* edx);
-void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* edx);
-void __fastcall DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* edx);
-void __fastcall DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);
-void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* edx);
-void __fastcall DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* edx);
-void __fastcall DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);
-void __fastcall DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void* edx);
-void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void* edx, const String* x);
-void __fastcall SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* edx, const String* x);
-lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, const s3re::game::framework::CRunningSession* x);
-s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, const s3re::game::framework::SessionDescription* desc);
-framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid, const char* description,
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void* edx);
+void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void* edx);
+void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* edx);
+void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* edx);
+void DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* edx);
+void DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);
+void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* edx);
+void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* edx);
+void DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);
+void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void* edx);
+void SetStringMember14_412130(s3re::game::GameConfig* self, void* edx, const String* x);
+void SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* edx, const String* x);
+lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, void* edx, const s3re::game::framework::CRunningSession* x);
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, void* edx, const s3re::game::framework::SessionDescription* desc);
+framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* edx, const void* guid, const char* description,
                                              const char* name);
-s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
+s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, void* edx, String name, std::uint32_t value);
 
 // ---------------------------------------------------------------------------
 // Destructors
@@ -123,7 +123,7 @@ S3RE_HOOK(0x00411980, DestroyStringMember14_411980, decltype(&DestroyStringMembe
 
 // Purpose: Destructor of a lobby socket address (Lobby::CSocketAddress: its
 // host name at +0x14; also run by exception cleanup).
-void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void* /*edx*/) {
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->host, nullptr);
 }
 
@@ -132,7 +132,7 @@ S3RE_HOOK(0x00441740, DestroyStringMember08_441740, decltype(&DestroyStringMembe
 // Purpose: Destructor of a lobby picture description (CImageDescription: its
 // name at +0x08; the elements of WCValOrderedVector<CImageDescription>,
 // 0x44e320 deletes one; also run by exception cleanup).
-void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void* /*edx*/) {
+void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->name, nullptr);
 }
 
@@ -140,7 +140,7 @@ S3RE_HOOK(0x00450ae0, DestroyStringMember14_450ae0, decltype(&DestroyStringMembe
 
 // Purpose: Destructor of a lobby group entry (Lobby::CGroupEntry: the host
 // name of its address at +0x14; also run by exception cleanup).
-void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
+void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->address->host, nullptr);
 }
 
@@ -148,7 +148,7 @@ S3RE_HOOK(0x00455170, DestroyStringMember14_455170, decltype(&DestroyStringMembe
 
 // Purpose: Destructor of a lobby group info (Lobby::CGroupInfo: the host
 // name of its address at +0x14; also run by exception cleanup).
-void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
+void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->address->host, nullptr);
 }
 
@@ -156,7 +156,7 @@ S3RE_HOOK(0x004581a0, DestroyStringMember04_4581a0, decltype(&DestroyStringMembe
 
 // Purpose: Destructor of a string dictionary's key and value pair (the
 // string at +0x04); only reached from exception cleanup.
-void __fastcall DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+void DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->value, nullptr);
 }
 
@@ -164,7 +164,7 @@ S3RE_HOOK(0x00459440, DestroyStringMember04_459440, decltype(&DestroyStringMembe
 
 // Purpose: Destructor of a lobby string dictionary's key and value pair (the
 // string at +0x04; the skip list's node destructor 0x458ff0 calls it).
-void __fastcall DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+void DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->value, nullptr);
 }
 
@@ -174,7 +174,7 @@ S3RE_HOOK(0x0045f060, DestroyStringMember50_45f060, decltype(&DestroyStringMembe
 // up is a string at +0x50 (also run by exception cleanup); probably the
 // session description (CRunningSession, whose only class-type member is its
 // name at +0x50; Dirk\MenuNetThread.cpp handles network sessions).
-void __fastcall DestroyStringMember50_45f060(CRunningSession* self, void* /*edx*/) {
+void DestroyStringMember50_45f060(CRunningSession* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->name, nullptr);
 }
 
@@ -183,7 +183,7 @@ S3RE_HOOK(0x00499470, DestroyStringMember04_499470, decltype(&DestroyStringMembe
 // Purpose: Destructor of a key and value pair (the string at +0x04), the
 // team setup pair the game setup dialog inserts; only reached from
 // exception cleanup.
-void __fastcall DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->value, nullptr);
 }
 
@@ -191,7 +191,7 @@ S3RE_HOOK(0x0049a070, DestroyStringMember04_49a070, decltype(&DestroyStringMembe
 
 // Purpose: Destructor of a menus' string dictionary's key and value pair
 // (the string at +0x04; the skip list's node destructor 0x499d60 calls it).
-void __fastcall DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
+void DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->value, nullptr);
 }
 
@@ -200,7 +200,7 @@ S3RE_HOOK(0x005e1b10, DestroyStringMembers10And00_5e1b10, decltype(&DestroyStrin
 
 // Purpose: Destructor of a lobby server record (CServerData /
 // CLobbyServer: two strings, at +0x10, then +0).
-void __fastcall DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void* /*edx*/) {
+void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->address, nullptr);
     msvc6::String_Destroy(&self->name, nullptr);
 }
@@ -214,7 +214,7 @@ S3RE_HOOK(0x00412130, SetStringMember14_412130, decltype(&SetStringMember14_4121
 
 // Purpose: Sets the configuration's player name (GameConfig, string member
 // at +0x14).
-void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void* /*edx*/, const String* x) {
+void SetStringMember14_412130(s3re::game::GameConfig* self, void* /*edx*/, const String* x) {
     msvc6::String_AssignSubstr(&self->player_name, nullptr, x, 0, sd::Npos());
 }
 
@@ -223,7 +223,7 @@ S3RE_HOOK(0x004181f0, SetStringMember10_4181f0, decltype(&SetStringMember10_4181
 
 // Purpose: Sets a control's tooltip text (CControl, string member at
 // +0x10).
-void __fastcall SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* /*edx*/, const String* x) {
+void SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* /*edx*/, const String* x) {
     msvc6::String_AssignSubstr(&self->tooltip_text, nullptr, x, 0, sd::Npos());
 }
 
@@ -237,7 +237,7 @@ S3RE_HOOK(0x004499e0, AssignTwoDwordsAndString_4499e0, AssignFn,
 
 // Purpose: Copies a lobby picture description (CImageDescription: two
 // numbers and a string; operator=).
-lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* /*edx*/, lobby::ImageDescription* x) {
+lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* /*edx*/, lobby::ImageDescription* x) {
     self->id = x->id;
     self->second = x->second;
     AssignMember(&self->name, &x->name);
@@ -249,7 +249,7 @@ S3RE_HOOK(0x005be000, DirectX_CRunningSession_Assign, decltype(&DirectX_CRunning
 
 // Purpose: Copies a network session description (operator=): the 80-byte
 // DirectPlay record and the session name string.
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Assign(CRunningSession* to, void* /*edx*/, const s3re::game::framework::CRunningSession* x) {
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_Assign(CRunningSession* to, void* /*edx*/, const s3re::game::framework::CRunningSession* x) {
     const CRunningSession* const from = x;
     to->desc = from->desc;
     AssignMember(&to->name, &from->name);
@@ -262,7 +262,7 @@ S3RE_HOOK(0x005ed590, LobbyRecord_Assign_5ed590, decltype(&LobbyRecord_Assign_5e
 // Purpose: Copies a lobby socket address (Lobby::CSocketAddress::operator=;
 // Dirk/Lobby.cpp): the sockaddr_in at +4 and the host name at +0x14, nothing
 // when assigned to itself; the vtable stays.
-s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* x) {
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const s3re::game::lobby::SocketAddress* x) {
     if (self != x) {
         CopyDwords(&self->family, &x->family, 4);  // the sockaddr_in
         AssignMember(&self->host, &x->host);
@@ -281,7 +281,7 @@ S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionD
 // Purpose: Builds a network session description from a DirectPlay one
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, const s3re::game::framework::SessionDescription* desc) {
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, const s3re::game::framework::SessionDescription* desc) {
     const auto low = msvc6::AllocatorByteFrom(desc);
     String* name = &session->name;
     name->allocator = low;
@@ -315,7 +315,7 @@ S3RE_HOOK(0x005b6790, CDirectDrawDevice_Construct, DirectDrawDeviceConstructFn,
 // GUID, description and name), used when the game lists the display devices
 // (CGameDrawer::EnumDevicesCallback): the GUID defaults to GUID_NULL, null
 // names stay empty.
-framework::DirectDrawDevice* __fastcall CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid,
+framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, void* /*edx*/, const void* guid,
                                              const char* description, const char* name) {
     DirectDrawDevice* const device = self;
     CopyDwords(device->guid, &g_guidNull, kGuidDwords);
@@ -346,7 +346,7 @@ S3RE_HOOK(0x006161e0, CRegistryValueInfo_Construct, RegistryValueInfoConstructFn
 // Purpose: Constructor of Win32::CRegistryValueInfo (a registry value's name
 // and a number, probably its type or size), used when the game lists
 // registry values.
-s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(CRegistryValueInfo* info, void* /*edx*/, String name,
+s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(CRegistryValueInfo* info, void* /*edx*/, String name,
                                               std::uint32_t value) {
     ::new (info) CRegistryValueInfo(name, value, static_cast<std::uint8_t>(value));
     // ~string of the by-value parameter (its fields are not cleared: the

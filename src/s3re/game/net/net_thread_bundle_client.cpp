@@ -47,8 +47,8 @@ constexpr std::uint32_t kBundleDwords = 125;
 constexpr std::uint8_t kClientMessageType = 0x20;
 constexpr int kSendTimes = 2;
 
-using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
+using Member4 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c, std::uint32_t d);
 
 // A packet: byte 2 its size, byte 3 counts how often it was sent.
 // acknowledge_vector[index]'s packet (a CAcknowledgeType's block).
@@ -63,10 +63,10 @@ std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-using BundleNetDataClientFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t unused1,
-                                                         const net::PingInfoMessage* unused2);
+using BundleNetDataClientFn = std::uint32_t (*)(net::NetThread* self, void* edx, std::uint32_t unused1,
+                                                const net::PingInfoMessage* unused2);
 
-void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void* edx, std::uint32_t unused1,
+void CNetThread_BundleNetDataClient(net::NetThread* self, void* edx, std::uint32_t unused1,
                                                         const net::PingInfoMessage* unused2);
 
 S3RE_HOOK(0x0046b940, CNetThread_BundleNetDataClient,decltype(&CNetThread_BundleNetDataClient), Original_CNetThread_BundleNetDataClient,
@@ -74,7 +74,7 @@ S3RE_HOOK(0x0046b940, CNetThread_BundleNetDataClient,decltype(&CNetThread_Bundle
 
 // Purpose: A client's packet to the host: its current step and the packets
 // it still has to deliver or repeat, checksummed and sent twice.
-void __fastcall CNetThread_BundleNetDataClient(net::NetThread* self, void*, std::uint32_t, const net::PingInfoMessage*) {
+void CNetThread_BundleNetDataClient(net::NetThread* self, void*, std::uint32_t, const net::PingInfoMessage*) {
     if (self->ttp_refused != 0) {
         return;
     }

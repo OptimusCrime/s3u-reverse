@@ -92,24 +92,24 @@
 // Our replacements called here.
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl Crt_atoi(const char* text);                                               // ../msvc6/crt_misc.cpp
-std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
+std::int32_t Crt_atoi(const char* text);                                               // ../msvc6/crt_misc.cpp
+std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
+s3re::msvc6::String* Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
-                                                      msvc6::String value,
-                                                      std::uint32_t expand);  // framework/win32_registry.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
+                                           msvc6::String value,
+                                           std::uint32_t expand);  // framework/win32_registry.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -335,7 +335,7 @@ void FindPendingPatch(Runner* r) {
     framework::ConstructFromText(&location, texts::kEmpty, &allocator);
     S3RE_TRY {
         const std::uint32_t error = LastSystemError();
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
+        using ThrowFn = void (*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
         Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle,
                                           texts::kConsoleFile, line, error, &location);
     } S3RE_FINALLY {
@@ -512,7 +512,7 @@ void RunWithStrings(Runner* r) {
 // Update.exe, or FileConvert.exe when the registry asks for a graphics
 // conversion, and handles an update that failed; the game ends when one
 // is started.
-void __fastcall CConsoleThread_RunPatches(s3re::game::CConsoleThread* self, void*) {
+void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self, void*) {
     Runner r{};
     r.self = self;
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte

@@ -10,17 +10,17 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CMainMenu_CheckSerialNumber(s3re::game::CMainMenu* self, void* edx);
-s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
-void __fastcall CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self, void* edx);
-void __fastcall CMainMenu_OnCampaignButton(s3re::game::CMainMenu* self, void* edx, s3re::game::ui::CScreenElement* sender);
-std::uint32_t __fastcall CMainMenu_OnCredits(s3re::game::CMainMenu* self, void* edx, std::uintptr_t arg2);
-void __fastcall CMainMenu_OnHelpButton(s3re::game::CMainMenu* self, void* edx, s3re::game::ui::CScreenElement* sender);
-void __fastcall CMainMenu_OnInternetButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
-std::uint32_t __fastcall CMainMenu_OnLanButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
-void __fastcall CMainMenu_OnOptionButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
-std::uint32_t __fastcall CMainMenu_OnSinglePlayerButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
-void __fastcall CMainMenu_OnTutorialButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
+std::uint32_t CMainMenu_CheckSerialNumber(s3re::game::CMainMenu* self, void* edx);
+s3re::game::CMainMenu* CMainMenu_Construct(s3re::game::CMainMenu* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
+void CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self, void* edx);
+void CMainMenu_OnCampaignButton(s3re::game::CMainMenu* self, void* edx, s3re::game::ui::CScreenElement* sender);
+std::uint32_t CMainMenu_OnCredits(s3re::game::CMainMenu* self, void* edx, std::uintptr_t arg2);
+void CMainMenu_OnHelpButton(s3re::game::CMainMenu* self, void* edx, s3re::game::ui::CScreenElement* sender);
+void CMainMenu_OnInternetButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
+std::uint32_t CMainMenu_OnLanButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
+void CMainMenu_OnOptionButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
+std::uint32_t CMainMenu_OnSinglePlayerButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
+void CMainMenu_OnTutorialButton(s3re::game::CMainMenu* self, void* edx, std::uintptr_t sender);
 
 }  // namespace s3re::game
 

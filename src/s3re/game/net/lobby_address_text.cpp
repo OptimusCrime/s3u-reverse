@@ -41,19 +41,19 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         // ../msvc6/crt_convert.cpp
+char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         // ../msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);  // lobby_socket_error.cpp
-std::uint32_t __fastcall Lobby_Winsock_ntohs(std::uint32_t value);
-char* __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address);
+void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);  // lobby_socket_error.cpp
+std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value);
+char* Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
 using msvc6::String;
 
-using AddressTextFn = String*(__fastcall*)(lobby::SocketAddress* self, void* edx, String* result, std::uint32_t withPort);
-String* __fastcall Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* edx, String* result, std::uint32_t withPort);
+using AddressTextFn = String* (*)(lobby::SocketAddress* self, void* edx, String* result, std::uint32_t withPort);
+String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* edx, String* result, std::uint32_t withPort);
 S3RE_HOOK(0x005ecee0, Lobby_CSocketAddress_GetText, decltype(&Lobby_CSocketAddress_GetText), Original_Lobby_CSocketAddress_GetText,
           Lobby_CSocketAddress_GetText);
 
@@ -169,7 +169,7 @@ String* GetText(SocketAddress* a, String* result, std::uint32_t withPort, String
 
 // Purpose: the lobby address as text ("a.b.c.d", or the unresolved host
 // name), optionally with ":port".
-String* __fastcall Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* /*edx*/, String* result, std::uint32_t withPort) {
+String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* /*edx*/, String* result, std::uint32_t withPort) {
     String text;
     return GetText(self, result, withPort, &text);
 }

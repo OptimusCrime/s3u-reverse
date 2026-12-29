@@ -48,13 +48,13 @@
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; framework/framework_small.cpp).
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; isv_slist.cpp).
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* edx);
+std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* edx);
 
 namespace vt = game::vtables;
 
@@ -64,7 +64,7 @@ namespace ui = game::ui;
 
 namespace {
 
-using ThisFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx);
+using ThisFn = std::uint32_t (*)(IsvSList* self, void* edx);
 
 // The destructor of List on an object in place. EAX: what ~WCIsvListBase
 // leaves, the last link, null by then (no caller uses it).
@@ -89,72 +89,72 @@ SLink* DestroyIsvSList(IsvSList* self) {
 // the network thread's waitable lists, the draw thread's surface, palette
 // and thread lists and the lobby's status-message queues: destroy every
 // link, then the list base.
-std::uint32_t __fastcall SListDestructor_427ea0(IsvSList* self, void*) {
+std::uint32_t SListDestructor_427ea0(IsvSList* self, void*) {
     return DestroyValueList<WCStack<ui::CScreenElement*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_427f10(IsvSList* self, void*) {
+std::uint32_t SListDestructor_427f10(IsvSList* self, void*) {
     return DestroyValueList<WCStack<bool>>(self);
 }
-std::uint32_t __fastcall SListDestructor_428290(IsvSList* self, void*) {
+std::uint32_t SListDestructor_428290(IsvSList* self, void*) {
     return DestroyValueList<WCQueue<ui::Message>>(self);
 }
-std::uint32_t __fastcall SListDestructor_4628f0(IsvSList* self, void*) {
+std::uint32_t SListDestructor_4628f0(IsvSList* self, void*) {
     return DestroyValueList<WCPtrSList<framework::CWin32Waitable>>(self);
 }
-std::uint32_t __fastcall SListDestructor_462bc0(IsvSList* self, void*) {
+std::uint32_t SListDestructor_462bc0(IsvSList* self, void*) {
     return DestroyValueList<WCValSList<framework::CWin32Waitable*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_462f80(IsvSList* self, void*) {
+std::uint32_t SListDestructor_462f80(IsvSList* self, void*) {
     return DestroyValueList<WCValListBase<framework::CWin32Waitable*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7950(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5b7950(IsvSList* self, void*) {
     return DestroyValueList<WCPtrSList<framework::CGameThread>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b79c0(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5b79c0(IsvSList* self, void*) {
     return DestroyValueList<WCPtrSList<framework::CSurface>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7a30(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5b7a30(IsvSList* self, void*) {
     return DestroyValueList<WCPtrSList<framework::CPalette>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7d90(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5b7d90(IsvSList* self, void*) {
     return DestroyValueList<WCValSList<framework::CSurface*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7e50(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5b7e50(IsvSList* self, void*) {
     return DestroyValueList<WCValSList<framework::CPalette*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5ddaf0(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5ddaf0(IsvSList* self, void*) {
     return DestroyValueList<WCQueue<lobby::StatusMessage>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5ddd70(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5ddd70(IsvSList* self, void*) {
     return DestroyValueList<WCValSList<lobby::StatusMessage>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5dfe80(IsvSList* self, void*) {
+std::uint32_t SListDestructor_5dfe80(IsvSList* self, void*) {
     return DestroyValueList<WCValListBase<lobby::StatusMessage>>(self);
 }
 
 // Purpose: Destructors of the intrusive list bases of those lists.
-SLink* __fastcall IsvSListDestructor_428fd0(IsvSList* self, void*) {
+SLink* IsvSListDestructor_428fd0(IsvSList* self, void*) {
     return DestroyIsvSList<ui::CScreenElement*>(self);
 }
-SLink* __fastcall IsvSListDestructor_428fe0(IsvSList* self, void*) {
+SLink* IsvSListDestructor_428fe0(IsvSList* self, void*) {
     return DestroyIsvSList<bool>(self);
 }
-SLink* __fastcall IsvSListDestructor_428ff0(IsvSList* self, void*) {
+SLink* IsvSListDestructor_428ff0(IsvSList* self, void*) {
     return DestroyIsvSList<ui::Message>(self);
 }
-SLink* __fastcall IsvSListDestructor_462f70(IsvSList* self, void*) {
+SLink* IsvSListDestructor_462f70(IsvSList* self, void*) {
     return DestroyIsvSList<framework::CWin32Waitable*>(self);
 }
-SLink* __fastcall IsvSListDestructor_5b7fd0(IsvSList* self, void*) {
+SLink* IsvSListDestructor_5b7fd0(IsvSList* self, void*) {
     return DestroyIsvSList<framework::CGameThread*>(self);
 }
-SLink* __fastcall IsvSListDestructor_5b7fe0(IsvSList* self, void*) {
+SLink* IsvSListDestructor_5b7fe0(IsvSList* self, void*) {
     return DestroyIsvSList<framework::CSurface*>(self);
 }
-SLink* __fastcall IsvSListDestructor_5b8030(IsvSList* self, void*) {
+SLink* IsvSListDestructor_5b8030(IsvSList* self, void*) {
     return DestroyIsvSList<framework::CPalette*>(self);
 }
-SLink* __fastcall IsvSListDestructor_5dfe30(IsvSList* self, void*) {
+SLink* IsvSListDestructor_5dfe30(IsvSList* self, void*) {
     return DestroyIsvSList<lobby::StatusMessage>(self);
 }
 

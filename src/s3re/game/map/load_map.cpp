@@ -83,11 +83,11 @@ constexpr std::uint32_t kDeepWater = 7;     // everything further out
 
 }  // namespace
 
-using PrepareTerrainFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using PrepareTerrainFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // Purpose: After a map's landscape is loaded, turns all water into plain water and then gives it depth
 // levels by its distance from the shore (shallow along the coast, deep further out).
-void __fastcall CGameData_PrepareLoadedTerrain(CGameData* world, void*) {
+void CGameData_PrepareLoadedTerrain(CGameData* world, void*) {
     for (std::uint32_t x = 0; x < world->map_size; ++x) {
         for (std::uint32_t y = 0; y < world->map_size; ++y) {
             // The original walks y in the outer loop; the writes are independent.
@@ -723,7 +723,7 @@ void ApplyMissionFixUps(CGameData* world) {
 // the map's buildings, settlers and piles for the players that take part
 // (the start towns when the map has no buildings), its victory conditions,
 // the players' colours and the fix-ups of some campaign missions.
-void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* file, const std::uint32_t* slotToPlayer) {
+void CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* file, const std::uint32_t* slotToPlayer) {
     // 0x4fd558..0x4fd8a1: the landscape, the buildings of untaken slots
     // removed from it, then the regions and areas.
     if (const auto* const landscape = GetChunk(file, MapChunk::Landscape)) {

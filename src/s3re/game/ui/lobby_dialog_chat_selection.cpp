@@ -31,12 +31,12 @@
 
 // The functions called here.
 namespace s3re::game {
-void __cdecl NoOp();  // 0x59f200
+void NoOp();  // 0x59f200
 }  // namespace s3re::game
 
 namespace s3re::game {
 // Our replacement called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -84,7 +84,7 @@ std::int32_t FindSelected(CLobbyDialog* self) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, std::uintptr_t a, Dword index);
+void CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, std::uintptr_t a, Dword index);
 using OnChatPlayerSelectionFn = decltype(&CLobbyDialog_OnChatPlayerSelection);
 
 S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, decltype(&CLobbyDialog_OnChatPlayerSelection),
@@ -93,7 +93,7 @@ S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, decltype(&CLobbyDialog
 // Purpose: The chat player list's selection moved: remembers the id of the
 // player at the new position and where the selected chat partner is
 // relative to it (probably to keep the selection on screen).
-void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, std::uintptr_t, Dword index) {
+void CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, std::uintptr_t, Dword index) {
     if (self->players.length == 0) {
         self->shown_offset = 0;
         self->first_shown = cs::kNone;

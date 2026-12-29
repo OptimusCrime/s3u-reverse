@@ -66,11 +66,11 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
 
 }  // namespace
 
-void __fastcall DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self, void* edx,
-                                                        const std::uint32_t* message);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* message);
+void DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self, void* edx,
+                                             const std::uint32_t* message);  // game/framework/directx_netsession_game.cpp
+std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* message);
 using OnDeletePlayerFn = decltype(&CNetSession_OnDeletePlayer);
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* message);
+std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* message);
 
 S3RE_HOOK(0x00470980, CNetSession_OnDeletePlayer, decltype(&CNetSession_OnDeletePlayer), Original_CNetSession_OnDeletePlayer,
           CNetSession_OnDeletePlayer);
@@ -79,7 +79,7 @@ void net::NetSession::OnDestroyPlayer(const std::uint32_t* message) { CNetSessio
 
 // Purpose: handles a player leaving the network session: notes it, updates
 // the game settings' player slot and drops the player's sync entry.
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*, const std::uint32_t* message) {
+std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, void*, const std::uint32_t* message) {
     const std::uint32_t* const leaving = &message[kMessageId];
     Log(texts::kNetOnDeletePlayer, *leaving);
     const std::uint32_t index =

@@ -111,7 +111,7 @@ void TutorialWalkIfDue(game::CLogicThread* self) {
         return;
     }
     S3RE_LOG("tutorial-walk: tick %u: step %d not reached in %u ticks; AdvanceTutorialStep", tick, step, ticks);
-    using AdvanceFn = void(__fastcall*)(game::CLogicThread*, void*);
+    using AdvanceFn = void (*)(game::CLogicThread*, void*);
     reinterpret_cast<AdvanceFn>(kAdvanceTutorialStep)(self, nullptr);
 }
 

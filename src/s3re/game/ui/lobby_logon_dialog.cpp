@@ -72,9 +72,9 @@
 
 namespace s3re::game {
 
-msvc6::String* __fastcall Lobby_AskSerial(CLogonDialog* self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
-void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);            // ui/lobby_serial_prompt.cpp
-void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
+msvc6::String* Lobby_AskSerial(CLogonDialog* self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
+void Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);            // ui/lobby_serial_prompt.cpp
+void Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
 
 namespace {
 
@@ -183,7 +183,7 @@ S3RE_CONSTRUCT_PART(CLogonDialog, CLogonDialog_ConstructPart, gfx::CGraphicsData
 // Purpose: Builds the internet lobby's log-on dialog (name, password,
 // "remember me", log-on and two other buttons), filled in from the
 // configuration or, when asked to, from the caller's name and password.
-s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(
+s3re::game::CLogonDialog* CLogonDialog_Construct(
     CLogonDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
     std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
     std::uint32_t mostDerived) {

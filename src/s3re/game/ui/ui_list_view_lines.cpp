@@ -54,8 +54,8 @@
 // The functions called here.
 namespace s3re::game {
 struct ListLine;
-s3re::game::ListLine* __fastcall CListView_CLine_CLine(s3re::game::ListLine* self, void*, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);  // 0x429b50
+s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, void*, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);  // 0x429b50
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -65,11 +65,11 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_group_members.cpp
-void __fastcall CLine_Destroy(s3re::game::ListLine* self, void*);
+void CLine_Destroy(s3re::game::ListLine* self, void*);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
-std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*);
+std::uint32_t CListView_LayoutLines(ui::CListView* self, void*);
 // ui/ui_list_view_setters.cpp
 
 namespace {
@@ -95,7 +95,7 @@ void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
 // Purpose: Places the lines of a list view from its top line down, shows
 // those that fit (and are not hidden), hides the rest, and updates the
 // scroll bar.
-std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
+std::uint32_t CListView_LayoutLines(ui::CListView* self, void*) {
     PixelRect& client = self->client;
     if (self->headers_shown != 0) {
         client.top = self->Element()->rect.top + static_cast<std::int32_t>(self->header_height) + kClientInset;
@@ -153,7 +153,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
 
 // Purpose: Appends a line to a list view (with a cell for every column) and
 // lays the view out again.
-void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::uint32_t flag) {
+void CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
         height = self->default_line_height;
     }
@@ -206,8 +206,8 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
     self->LayoutCells();
 }
 
-using LayoutFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx);
-using AddLineFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag);
+using LayoutFn = std::uint32_t (*)(ui::CListView* self, void* edx);
+using AddLineFn = std::uint32_t (*)(ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag);
 
 S3RE_HOOK(0x004252c0, CListView_LayoutLines, decltype(&CListView_LayoutLines), Original_CListView_LayoutLines, CListView_LayoutLines);
 S3RE_HOOK(0x004240f0, CListView_AddLine,decltype(&CListView_AddLine), Original_CListView_AddLine, CListView_AddLine);

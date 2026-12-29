@@ -40,11 +40,11 @@
 
 namespace s3re::watcom {
 
-using SkipBaseConstructFn = SkipNonTempBase*(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
-                                                          std::uint32_t b, std::uint32_t c);
-using SkipInsertFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const SkipLinks* node);
-using SkipInsertPairFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const std::uint32_t* key,
-                                                    const std::uint32_t* value);
+using SkipBaseConstructFn = SkipNonTempBase* (*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
+                                                 std::uint32_t b, std::uint32_t c);
+using SkipInsertFn = std::uint32_t (*)(SkipNonTempBase* self, void* edx, const SkipLinks* node);
+using SkipInsertPairFn = std::uint32_t (*)(SkipNonTempBase* self, void* edx, const std::uint32_t* key,
+                                           const std::uint32_t* value);
 
 namespace {
 
@@ -71,8 +71,8 @@ std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const 
 }  // namespace
 
 // Purpose: Constructor of the skip-list base of every Watcom dictionary.
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels, std::uint32_t allowDuplicates) {
+SkipNonTempBase* WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
+                                             std::uint32_t levels, std::uint32_t allowDuplicates) {
     self->unk04 = 0;
     self->allocate = 0;
     self->deallocate = 0;
@@ -86,53 +86,53 @@ SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, v
 
 // Purpose: Constructors of the map file's chunk-reference, the lobby's
 // message-block and the menus' string dictionaries.
-SkipNonTempBase* __fastcall SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b, std::uint32_t c) {
+SkipNonTempBase* SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
+                                            std::uint32_t b, std::uint32_t c) {
     self->Construct(a, b, c);
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntInt);  // (abstract)
     return self;
 }
-SkipNonTempBase* __fastcall SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b, std::uint32_t c) {
+SkipNonTempBase* SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
+                                            std::uint32_t b, std::uint32_t c) {
     self->Construct(a, b, c);
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntMessageBlock);  // (abstract)
     return self;
 }
-SkipNonTempBase* __fastcall SkipListConstructor_458030(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b, std::uint32_t c) {
+SkipNonTempBase* SkipListConstructor_458030(SkipNonTempBase* self, void*, std::uint32_t a,
+                                            std::uint32_t b, std::uint32_t c) {
     self->Construct(a, b, c);
     S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntString);  // (abstract)
     return self;
 }
 
 // Purpose: Constructor of the CD audio's dictionary of windows.
-SkipNonTempBase* __fastcall SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b) {
+SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b) {
     ConstructDictionaryOf<SystemWindow*, game::framework::CCDAudio*>(self, a, b);
     return self;
 }
 
 // Purpose: Inserts a value into the lobby's message-block and the
 // network's sync dictionaries.
-std::uint32_t __fastcall SkipInsert_609b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
+std::uint32_t SkipInsert_609b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
     return InsertNode<MessageBlockKeyVal>(self, node);
 }
-std::uint32_t __fastcall SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
+std::uint32_t SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
     return InsertNode<SyncInfoKeyVal>(self, node);
 }
 // (0x499270: the game setup dialog's <int, String> dictionary; its slot
 // 5, the node behind a 0x14-byte header; wip/netdialogs-r16.)
-std::uint32_t __fastcall SkipInsert_499270(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
+std::uint32_t SkipInsert_499270(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
     return InsertNode<StringKeyVal>(self, node);
 }
 
 // Purpose: Inserts a key and a value into the map file's dictionaries of
 // chunk sizes and chunk buffers.
-std::uint32_t __fastcall SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value) {
+std::uint32_t SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
+                                    const std::uint32_t* value) {
     return InsertPair(self, key, value);
 }
-std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               void* const* value) {
+std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
+                                    void* const* value) {
     return InsertPair(self, key, value);
 }
 
@@ -176,8 +176,8 @@ std::uint32_t InsertKeyValue(SkipNonTempBase* self, void* const* key, void* cons
 
 // Purpose: Inserts a window and its CD audio object into the CD audio's
 // dictionary of windows.
-std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
-                                               void* const* value) {
+std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
+                                    void* const* value) {
     return InsertKeyValue(self, key, value);
 }
 

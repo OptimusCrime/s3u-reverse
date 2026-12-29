@@ -39,26 +39,26 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::size_t __cdecl Crt_strlen(const char* s);                            // msvc6/crt_strings.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_isspace(std::int32_t c);                          // msvc6/crt_misc.cpp
-std::int32_t __cdecl HostCrt_Fflush(void* file);                          // msvc6/host_crt_files.cpp
+std::size_t Crt_strlen(const char* s);                            // msvc6/crt_strings.cpp
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
+std::int32_t Crt_isspace(std::int32_t c);                          // msvc6/crt_misc.cpp
+std::int32_t HostCrt_Fflush(void* file);                          // msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {
 
 // msvc6/host_crt_streambuf.cpp
-void __cdecl Host_MtLockInit(void* lock);
-void __cdecl Host_MtLockTerm(void* lock);
-void __cdecl Host_MtLock(void* lock);
-void __cdecl Host_MtUnlock(void* lock);
+void Host_MtLockInit(void* lock);
+void Host_MtLockTerm(void* lock);
+void Host_MtLock(void* lock);
+void Host_MtUnlock(void* lock);
 // Defined below.
-void __fastcall Host_Ios_Clear(Ios* self, void* edx, std::int32_t state);
-std::int32_t __fastcall Host_Ostream_Opfx(Ostream* self, void* edx);
-void __fastcall Host_Ostream_Osfx(Ostream* self, void* edx);
-Ostream* __fastcall Host_Ostream_Writepad(Ostream* self, void* edx, const char* leader, const char* text);
-Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void* edx);
-void __fastcall Host_Istream_Eatwhite(Istream* self, void* edx);
+void Host_Ios_Clear(Ios* self, void* edx, std::int32_t state);
+std::int32_t Host_Ostream_Opfx(Ostream* self, void* edx);
+void Host_Ostream_Osfx(Ostream* self, void* edx);
+Ostream* Host_Ostream_Writepad(Ostream* self, void* edx, const char* leader, const char* text);
+Ostream* Host_Ostream_Flush(Ostream* self, void* edx);
+void Host_Istream_Eatwhite(Istream* self, void* edx);
 
 namespace {
 
@@ -180,18 +180,18 @@ Ios::~Ios() noexcept(false) {
 // Purpose: Old iostream: constructs a stream's ios base (no buffer: badbit;
 // precision 6, fill ' ', locking on; the first ios also creates the static
 // lock).
-Ios* __fastcall Host_Ios_Ctor(Ios* self, void*) {
+Ios* Host_Ios_Ctor(Ios* self, void*) {
     return ::new (self) Ios(FromMostDerived{});
 }
 
 // Purpose: Old iostream: destroys a stream's ios base (its locks; its buffer
 // when it owns it).
-void __fastcall Host_Ios_Dtor(Ios* self, void*) {
+void Host_Ios_Dtor(Ios* self, void*) {
     self->Ios::~Ios();
 }
 
 // Purpose: Old iostream: ios's deleting destructor (vtable slot 0).
-Ios* __fastcall Host_Ios_DeletingDtor(Ios* self, void*, std::uint32_t flags) {
+Ios* Host_Ios_DeletingDtor(Ios* self, void*, std::uint32_t flags) {
     Host_Ios_Dtor(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
@@ -201,7 +201,7 @@ Ios* __fastcall Host_Ios_DeletingDtor(Ios* self, void*, std::uint32_t flags) {
 
 // Purpose: Old iostream: attaches a stream buffer (deleting an owned old
 // one); badbit when there is none.
-void __fastcall Host_Ios_Init(Ios* self, void*, Streambuf* buffer) {
+void Host_Ios_Init(Ios* self, void*, Streambuf* buffer) {
     if (self->deleteBuffer != 0 && self->bp != nullptr) {
         delete self->bp;
     }
@@ -214,7 +214,7 @@ void __fastcall Host_Ios_Init(Ios* self, void*, Streambuf* buffer) {
 }
 
 // Purpose: Old iostream: sets format flags (ios::setf(long)); the old ones.
-std::uint32_t __fastcall Host_Ios_SetfOr(Ios* self, void*, std::uint32_t flags) {
+std::uint32_t Host_Ios_SetfOr(Ios* self, void*, std::uint32_t flags) {
     LockIos(self);
     const std::uint32_t old = self->flags;
     self->flags = old | flags;
@@ -223,7 +223,7 @@ std::uint32_t __fastcall Host_Ios_SetfOr(Ios* self, void*, std::uint32_t flags) 
 }
 
 // Purpose: Old iostream: sets a stream's state (ios::clear).
-void __fastcall Host_Ios_Clear(Ios* self, void*, std::int32_t state) {
+void Host_Ios_Clear(Ios* self, void*, std::int32_t state) {
     LockIos(self);
     self->state = state;
     UnlockIos(self);
@@ -242,7 +242,7 @@ S3RE_HOST_IOS(0x0061cd8c, ios_clear, Host_Ios_Clear);
 
 // Purpose: Old iostream: before output: locks the stream, flushes the tied
 // stream, locks the buffer; 0 (and failbit) when the stream is in error.
-std::int32_t __fastcall Host_Ostream_Opfx(Ostream* self, void*) {
+std::int32_t Host_Ostream_Opfx(Ostream* self, void*) {
     Ios* ios = self;
     LockIos(ios);
     if (ios->state != 0) {
@@ -259,7 +259,7 @@ std::int32_t __fastcall Host_Ostream_Opfx(Ostream* self, void*) {
 
 // Purpose: Old iostream: after output: resets the width, flushes unit
 // buffered (and stdio) streams, unlocks.
-void __fastcall Host_Ostream_Osfx(Ostream* self, void*) {
+void Host_Ostream_Osfx(Ostream* self, void*) {
     Ios* ios = self;
     ios->width = 0;
     if ((ios->flags & kUnitbuf) != 0 && ios->bp->Sync() == kEof) {
@@ -278,7 +278,7 @@ void __fastcall Host_Ostream_Osfx(Ostream* self, void*) {
 }
 
 // Purpose: Old iostream: writes out a stream's buffer (ostream::flush).
-Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void*) {
+Ostream* Host_Ostream_Flush(Ostream* self, void*) {
     Ios* ios = self;
     LockIos(ios);
     ios->bp->Lock();
@@ -292,7 +292,7 @@ Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void*) {
 
 // Purpose: Old iostream: writes a leader ("0x", "+") and a text padded to
 // the stream's width (fill before, between or after, by the adjust flags).
-Ostream* __fastcall Host_Ostream_Writepad(Ostream* self, void*, const char* leader, const char* text) {
+Ostream* Host_Ostream_Writepad(Ostream* self, void*, const char* leader, const char* text) {
     const auto leaderLength = static_cast<std::int32_t>(Crt_strlen(leader));
     const auto textLength = static_cast<std::int32_t>(Crt_strlen(text));
     Ios* ios = self;
@@ -341,7 +341,7 @@ Ostream* __fastcall Host_Ostream_Writepad(Ostream* self, void*, const char* lead
 
 // Purpose: Old iostream: writes one character (padded to the width), e.g.
 // the line ends of the -help text and the crash report.
-Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c) {
+Ostream* Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c) {
     if (Opfx(self) == 0) {
         return self;
     }
@@ -361,7 +361,7 @@ Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c) 
 }
 
 // Purpose: Old iostream: writes a C string (padded to the width).
-Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text) {
+Ostream* Host_Ostream_PutText(Ostream* self, void*, const char* text) {
     if (Opfx(self) != 0) {
         Writepad(self, game::texts::kEmpty, text);
         Osfx(self);
@@ -370,7 +370,7 @@ Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text)
 }
 
 // Purpose: Old iostream: writes a block of characters (ostream::write).
-Ostream* __fastcall Host_Ostream_Write(Ostream* self, void*, const char* data, std::int32_t count) {
+Ostream* Host_Ostream_Write(Ostream* self, void*, const char* data, std::int32_t count) {
     if (Opfx(self) != 0) {
         if (self->bp->Xsputn(data, count) != count) {
             AddState(self, kStreamError);
@@ -420,18 +420,18 @@ Ostream* PutNumber(Ostream* self, ShortText format, std::size_t letter, std::uin
 
 // Purpose: Old iostream: writes an int ("%d"; hex / oct / showbase /
 // showpos), e.g. the config writer's values.
-Ostream* __fastcall Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value) {
+Ostream* Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value) {
     return PutNumber(self, CopyShortText(game::texts::kDecimalFormat), 1, static_cast<std::uint32_t>(value),
                      value > 0, true);
 }
 
 // Purpose: Old iostream: writes an unsigned int ("%u").
-Ostream* __fastcall Host_Ostream_PutUnsigned(Ostream* self, void*, std::uint32_t value) {
+Ostream* Host_Ostream_PutUnsigned(Ostream* self, void*, std::uint32_t value) {
     return PutNumber(self, CopyShortText(game::texts::kFormatUnsigned), 1, value, true, false);
 }
 
 // Purpose: Old iostream: writes an unsigned long ("%lu").
-Ostream* __fastcall Host_Ostream_PutUnsignedLong(Ostream* self, void*, std::uint32_t value) {
+Ostream* Host_Ostream_PutUnsignedLong(Ostream* self, void*, std::uint32_t value) {
     ShortText format{};
     std::memcpy(format.text, game::texts::kFormatUnsignedLong.c_str(), sizeof(format.text));  // the dword "%lu\0"
     return PutNumber(self, format, 2, value, true, false);
@@ -439,7 +439,7 @@ Ostream* __fastcall Host_Ostream_PutUnsignedLong(Ostream* self, void*, std::uint
 
 // Purpose: Old iostream: writes a pointer ("0x" and "%p"; "0X" with
 // ios::uppercase), e.g. addresses in the crash report.
-Ostream* __fastcall Host_Ostream_PutPointer(Ostream* self, void*, const void* value) {
+Ostream* Host_Ostream_PutPointer(Ostream* self, void*, const void* value) {
     const ShortText format = CopyShortText(game::texts::kFormatPointer);
     ShortText leader = CopyShortText(game::texts::kPointerLeader);
     if (Opfx(self) == 0) {
@@ -456,7 +456,7 @@ Ostream* __fastcall Host_Ostream_PutPointer(Ostream* self, void*, const void* va
 }
 
 // Purpose: Old iostream: moves the put position (ostream::seekp(streampos)).
-Ostream* __fastcall Host_Ostream_SeekpPos(Ostream* self, void*, std::int32_t position) {
+Ostream* Host_Ostream_SeekpPos(Ostream* self, void*, std::int32_t position) {
     Streambuf* buffer = self->bp;
     buffer->Lock();
     if (self->bp->Seekpos(position, kModeOut) == kEof) {
@@ -469,7 +469,7 @@ Ostream* __fastcall Host_Ostream_SeekpPos(Ostream* self, void*, std::int32_t pos
 
 // Purpose: Old iostream: moves the put position relative to the start,
 // the current position or the end.
-Ostream* __fastcall Host_Ostream_SeekpOff(Ostream* self, void*, std::int32_t offset, std::int32_t direction) {
+Ostream* Host_Ostream_SeekpOff(Ostream* self, void*, std::int32_t offset, std::int32_t direction) {
     self->bp->Lock();
     if (self->bp->Seekoff(offset, direction, kModeOut) == kEof) {
         Ios* ios = self;
@@ -500,12 +500,12 @@ Ostream::~Ostream() noexcept(false) {
 
 // Purpose: Old iostream: constructs an ostream on a stream buffer (the most
 // derived class also builds the ios base).
-Ostream* __fastcall Host_Ostream_Ctor(Ostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
+Ostream* Host_Ostream_Ctor(Ostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
     return OldOstream_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: ostream's destructor (without the ios base).
-void __fastcall Host_Ostream_Dtor(IosPlaceOf<Ostream>* self, void*) {
+void Host_Ostream_Dtor(IosPlaceOf<Ostream>* self, void*) {
     OldOstream_DestroyPart(self);
 }
 
@@ -514,7 +514,7 @@ namespace {
 // The deleting destructors of the streams: the class's destructor, ~ios,
 // operator delete.
 template <typename Stream>
-Stream* DeletingDestroy(IosPlaceOf<Stream>* self, void(__fastcall* destroy)(IosPlaceOf<Stream>* self, void* edx),
+Stream* DeletingDestroy(IosPlaceOf<Stream>* self, void(* destroy)(IosPlaceOf<Stream>* self, void* edx),
                         std::uint32_t flags) {
     Stream* const stream = StreamAt(self);
     destroy(self, nullptr);
@@ -529,7 +529,7 @@ Stream* DeletingDestroy(IosPlaceOf<Stream>* self, void(__fastcall* destroy)(IosP
 
 // Purpose: Old iostream: ostream's deleting destructor (vtable slot 0, in
 // the ios part).
-Ostream* __fastcall Host_Ostream_DeletingDtor(IosPlaceOf<Ostream>* self, void*, std::uint32_t flags) {
+Ostream* Host_Ostream_DeletingDtor(IosPlaceOf<Ostream>* self, void*, std::uint32_t flags) {
     return DeletingDestroy(self, &Host_Ostream_Dtor, flags);
 }
 
@@ -557,7 +557,7 @@ S3RE_HOST_IOS(0x0061c763, ostream_deleting_dtor, Host_Ostream_DeletingDtor);
 // Purpose: Old iostream: before input: locks the stream, flushes the tied
 // stream (when the buffer holds fewer than `need` characters), locks the
 // buffer, skips white space (need 0, ios::skipws); 0 when in error.
-std::int32_t __fastcall Host_Istream_Ipfx(Istream* self, void*, std::int32_t need) {
+std::int32_t Host_Istream_Ipfx(Istream* self, void*, std::int32_t need) {
     Ios* ios = self;
     LockIos(ios);
     if (need != 0) {
@@ -586,14 +586,14 @@ std::int32_t __fastcall Host_Istream_Ipfx(Istream* self, void*, std::int32_t nee
 }
 
 // Purpose: Old iostream: after input: unlocks the buffer and the stream.
-void __fastcall Host_Istream_Isfx(Istream* self, void*) {
+void Host_Istream_Isfx(Istream* self, void*) {
     self->bp->Unlock();
     UnlockIos(self);
 }
 
 // Purpose: Old iostream: skips white space in the input (eofbit at the
 // end).
-void __fastcall Host_Istream_Eatwhite(Istream* self, void*) {
+void Host_Istream_Eatwhite(Istream* self, void*) {
     self->bp->Lock();
     std::int32_t c = self->bp->Sgetc();
     for (;;) {
@@ -612,7 +612,7 @@ void __fastcall Host_Istream_Eatwhite(Istream* self, void*) {
 
 // Purpose: Old iostream: reads a block of characters (istream::read;
 // eofbit and failbit when fewer came), e.g. CEventFile's records.
-Istream* __fastcall Host_Istream_Read(Istream* self, void*, char* out, std::int32_t count) {
+Istream* Host_Istream_Read(Istream* self, void*, char* out, std::int32_t count) {
     if (Host_Istream_Ipfx(self, nullptr, 1) != 0) {
         const std::int32_t got = self->bp->Xsgetn(out, count);
         self->gcount = got;
@@ -625,7 +625,7 @@ Istream* __fastcall Host_Istream_Read(Istream* self, void*, char* out, std::int3
 }
 
 // Purpose: Old iostream: moves the get position (istream::seekg(streampos)).
-Istream* __fastcall Host_Istream_SeekgPos(Istream* self, void*, std::int32_t position) {
+Istream* Host_Istream_SeekgPos(Istream* self, void*, std::int32_t position) {
     self->bp->Lock();
     if (self->bp->Seekpos(position, kModeIn) == kEof) {
         Ios* ios = self;
@@ -637,7 +637,7 @@ Istream* __fastcall Host_Istream_SeekgPos(Istream* self, void*, std::int32_t pos
 
 // Purpose: Old iostream: moves the get position relative to the start, the
 // current position or the end.
-Istream* __fastcall Host_Istream_SeekgOff(Istream* self, void*, std::int32_t offset, std::int32_t direction) {
+Istream* Host_Istream_SeekgOff(Istream* self, void*, std::int32_t offset, std::int32_t direction) {
     self->bp->Lock();
     if (self->bp->Seekoff(offset, direction, kModeIn) == kEof) {
         Ios* ios = self;
@@ -649,7 +649,7 @@ Istream* __fastcall Host_Istream_SeekgOff(Istream* self, void*, std::int32_t off
 
 // Purpose: Old iostream: the get position (istream::tellg), e.g. a file's
 // size after seeking to its end.
-std::int32_t __fastcall Host_Istream_Tellg(Istream* self, void*) {
+std::int32_t Host_Istream_Tellg(Istream* self, void*) {
     self->bp->Lock();
     const std::int32_t position = self->bp->Seekoff(0, kSeekCur, kModeIn);
     if (position == kEof) {
@@ -681,17 +681,17 @@ Istream::~Istream() noexcept(false) {
 
 // Purpose: Old iostream: constructs an istream on a stream buffer (skipws
 // on).
-Istream* __fastcall Host_Istream_Ctor(Istream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
+Istream* Host_Istream_Ctor(Istream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
     return OldIstream_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: istream's destructor (without the ios base).
-void __fastcall Host_Istream_Dtor(IosPlaceOf<Istream>* self, void*) {
+void Host_Istream_Dtor(IosPlaceOf<Istream>* self, void*) {
     OldIstream_DestroyPart(self);
 }
 
 // Purpose: Old iostream: istream's deleting destructor (vtable slot 0).
-Istream* __fastcall Host_Istream_DeletingDtor(IosPlaceOf<Istream>* self, void*, std::uint32_t flags) {
+Istream* Host_Istream_DeletingDtor(IosPlaceOf<Istream>* self, void*, std::uint32_t flags) {
     return DeletingDestroy(self, &Host_Istream_Dtor, flags);
 }
 
@@ -733,17 +733,17 @@ Iostream::~Iostream() noexcept(false) {
 
 // Purpose: Old iostream: constructs an iostream (istream and ostream parts
 // over one buffer).
-Iostream* __fastcall Host_Iostream_Ctor(Iostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
+Iostream* Host_Iostream_Ctor(Iostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
     return OldIostream_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: iostream's destructor (without the ios base).
-void __fastcall Host_Iostream_Dtor(IosPlaceOf<Iostream>* self, void*) {
+void Host_Iostream_Dtor(IosPlaceOf<Iostream>* self, void*) {
     OldIostream_DestroyPart(self);
 }
 
 // Purpose: Old iostream: iostream's deleting destructor (vtable slot 0).
-Iostream* __fastcall Host_Iostream_DeletingDtor(IosPlaceOf<Iostream>* self, void*, std::uint32_t flags) {
+Iostream* Host_Iostream_DeletingDtor(IosPlaceOf<Iostream>* self, void*, std::uint32_t flags) {
     return DeletingDestroy(self, &Host_Iostream_Dtor, flags);
 }
 
@@ -763,17 +763,17 @@ Fstream::~Fstream() noexcept(false) {
 
 // Purpose: Old iostream: constructs a closed fstream (CEventFile's
 // -record / -play file) with its own filebuf.
-Fstream* __fastcall Host_Fstream_Ctor(Fstream* self, void* edx, std::int32_t mostDerived) {
+Fstream* Host_Fstream_Ctor(Fstream* self, void* edx, std::int32_t mostDerived) {
     return OldFstream_ConstructPart(self, S3RE_PART_EDX(edx) mostDerived);
 }
 
 // Purpose: Old iostream: fstream's destructor (without the ios base).
-void __fastcall Host_Fstream_Dtor(IosPlaceOf<Fstream>* self, void*) {
+void Host_Fstream_Dtor(IosPlaceOf<Fstream>* self, void*) {
     OldFstream_DestroyPart(self);
 }
 
 // Purpose: Old iostream: fstream's deleting destructor (vtable slot 0).
-Fstream* __fastcall Host_Fstream_DeletingDtor(IosPlaceOf<Fstream>* self, void*, std::uint32_t flags) {
+Fstream* Host_Fstream_DeletingDtor(IosPlaceOf<Fstream>* self, void*, std::uint32_t flags) {
     return DeletingDestroy(self, &Host_Fstream_Dtor, flags);
 }
 
@@ -792,7 +792,7 @@ void FailTwice(Ios* stream) {
 
 // Purpose: Old iostream: opens an fstream's file (failbit if it is open
 // already or the open fails), e.g. CEventFile's.
-void __fastcall Host_Fstream_Open(Fstream* self, void*, const char* name, std::int32_t mode, std::int32_t prot) {
+void Host_Fstream_Open(Fstream* self, void*, const char* name, std::int32_t mode, std::int32_t prot) {
     Filebuf* buffer = FilebufOf(self);
     if (buffer->fd == -1 && buffer->Open(name, mode, prot) != nullptr) {
         return;
@@ -803,7 +803,7 @@ void __fastcall Host_Fstream_Open(Fstream* self, void*, const char* name, std::i
 // Purpose: Old iostream: closes an fstream's (or ofstream's: the linker
 // merged the two, and only the ios is used) file; clears the state, or
 // failbit when the close fails.
-void __fastcall Host_Fstream_Close(Fstream* self, void*) {
+void Host_Fstream_Close(Fstream* self, void*) {
     if (FilebufOf(self)->Close() != nullptr) {
         Clear(self, 0);
         Clear(self, 0);
@@ -848,23 +848,23 @@ Ofstream::~Ofstream() noexcept(false) {
 
 // Purpose: Old iostream: constructs a closed ofstream (the config writer's)
 // with its own filebuf.
-Ofstream* __fastcall Host_Ofstream_Ctor(Ofstream* self, void* edx, std::int32_t mostDerived) {
+Ofstream* Host_Ofstream_Ctor(Ofstream* self, void* edx, std::int32_t mostDerived) {
     return OldOfstream_ConstructPart(self, S3RE_PART_EDX(edx) mostDerived);
 }
 
 // Purpose: Old iostream: ofstream's destructor (without the ios base).
-void __fastcall Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*) {
+void Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*) {
     OldOfstream_DestroyPart(self);
 }
 
 // Purpose: Old iostream: ofstream's deleting destructor (vtable slot 0).
-Ofstream* __fastcall Host_Ofstream_DeletingDtor(IosPlaceOf<Ofstream>* self, void*, std::uint32_t flags) {
+Ofstream* Host_Ofstream_DeletingDtor(IosPlaceOf<Ofstream>* self, void*, std::uint32_t flags) {
     return DeletingDestroy(self, &Host_Ofstream_Dtor, flags);
 }
 
 // Purpose: Old iostream: opens an ofstream's file for output (failbit if
 // open already or the open fails), e.g. the config file.
-void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name, std::int32_t mode, std::int32_t prot) {
+void Host_Ofstream_Open(Ofstream* self, void*, const char* name, std::int32_t mode, std::int32_t prot) {
     Filebuf* buffer = FilebufOf(self);
     if (buffer->fd == -1 &&
         buffer->Open(name, mode | kModeOut, prot) != nullptr) {
@@ -892,18 +892,18 @@ Ostrstream::~Ostrstream() noexcept(false) {
 
 // Purpose: Old iostream: constructs an ostrstream over a caller's array
 // (ate / app: writing starts at its NUL), e.g. the crash report's text.
-Ostrstream* __fastcall Host_Ostrstream_Ctor(Ostrstream* self, void* edx, char* text, std::int32_t size,
-                                            std::int32_t mode, std::int32_t mostDerived) {
+Ostrstream* Host_Ostrstream_Ctor(Ostrstream* self, void* edx, char* text, std::int32_t size,
+                                 std::int32_t mode, std::int32_t mostDerived) {
     return OldOstrstream_ConstructPart(self, S3RE_PART_EDX(edx) text, size, mode, mostDerived);
 }
 
 // Purpose: Old iostream: ostrstream's destructor (without the ios base).
-void __fastcall Host_Ostrstream_Dtor(IosPlaceOf<Ostrstream>* self, void*) {
+void Host_Ostrstream_Dtor(IosPlaceOf<Ostrstream>* self, void*) {
     OldOstrstream_DestroyPart(self);
 }
 
 // Purpose: Old iostream: ostrstream's deleting destructor (vtable slot 0).
-Ostrstream* __fastcall Host_Ostrstream_DeletingDtor(IosPlaceOf<Ostrstream>* self, void*, std::uint32_t flags) {
+Ostrstream* Host_Ostrstream_DeletingDtor(IosPlaceOf<Ostrstream>* self, void*, std::uint32_t flags) {
     return DeletingDestroy(self, &Host_Ostrstream_Dtor, flags);
 }
 
@@ -920,21 +920,21 @@ OstreamWithassign::~OstreamWithassign() noexcept(false) {
 
 // Purpose: Old iostream: constructs an ostream_withassign (cout, cerr) on a
 // stream buffer.
-OstreamWithassign* __fastcall Host_OstreamWithassign_Ctor(OstreamWithassign* self, void* edx, Streambuf* buffer,
-                                                          std::int32_t mostDerived) {
+OstreamWithassign* Host_OstreamWithassign_Ctor(OstreamWithassign* self, void* edx, Streambuf* buffer,
+                                               std::int32_t mostDerived) {
     return OldOstreamWithassign_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: ostream_withassign's destructor (cout's and
 // cerr's at exit; without the ios base).
-void __fastcall Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self, void*) {
+void Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self, void*) {
     OldOstreamWithassign_DestroyPart(self);
 }
 
 // Purpose: Old iostream: ostream_withassign's deleting destructor (vtable
 // slot 0).
-OstreamWithassign* __fastcall Host_OstreamWithassign_DeletingDtor(IosPlaceOf<OstreamWithassign>* self, void*,
-                                                                  std::uint32_t flags) {
+OstreamWithassign* Host_OstreamWithassign_DeletingDtor(IosPlaceOf<OstreamWithassign>* self, void*,
+                                                       std::uint32_t flags) {
     return DeletingDestroy(self, &Host_OstreamWithassign_Dtor, flags);
 }
 
@@ -956,7 +956,7 @@ S3RE_HOST_IOS(0x0061c802, ostream_withassign_deleting_dtor, Host_OstreamWithassi
 // Purpose: Old iostream: Iostream_init's constructor: makes the stream own
 // its buffer, ties it to cout (sflg >= 0) and makes it unit buffered
 // (sflg > 0: cerr).
-std::uint8_t* __fastcall Host_IostreamInit_Ctor(std::uint8_t* self, void*, Ios* ios, std::int32_t mode) {
+std::uint8_t* Host_IostreamInit_Ctor(std::uint8_t* self, void*, Ios* ios, std::int32_t mode) {
     ios->deleteBuffer = 1;
     if (mode >= kTieOnly) {
         ios->tie = &game::g_cout.get();
@@ -969,7 +969,7 @@ std::uint8_t* __fastcall Host_IostreamInit_Ctor(std::uint8_t* self, void*, Ios* 
 
 // Purpose: Old iostream: Iostream_init's destructor (does nothing; cout's
 // and cerr's registrations at exit jump here).
-void __fastcall Host_IostreamInit_Dtor(void*, void*) {}
+void Host_IostreamInit_Dtor(void*, void*) {}
 
 namespace {
 
@@ -981,24 +981,24 @@ void ConstructStandardStream(OstreamWithassign* stream, std::int32_t fd) {
 
 // Purpose: Old iostream: constructs cout on a filebuf over descriptor 1
 // (C++ initializer).
-void __cdecl Host_InitCout() {
+void Host_InitCout() {
     ConstructStandardStream(&game::g_cout.get(), kStdoutDescriptor);
 }
 
 // Purpose: Old iostream: cout's Iostream_init (owns its buffer, not tied).
-void __cdecl Host_InitCoutIostreamInit() {
+void Host_InitCoutIostreamInit() {
     Host_IostreamInit_Ctor(&game::g_coutIostreamInit.get(), nullptr, &game::g_cout.get(), kCoutAlone);
 }
 
 // Purpose: Old iostream: constructs cerr on a filebuf over descriptor 2
 // (C++ initializer).
-void __cdecl Host_InitCerr() {
+void Host_InitCerr() {
     ConstructStandardStream(&game::g_cerr.get(), kStderrDescriptor);
 }
 
 // Purpose: Old iostream: cerr's Iostream_init (owns its buffer, tied to
 // cout, unit buffered).
-void __cdecl Host_InitCerrIostreamInit() {
+void Host_InitCerrIostreamInit() {
     Host_IostreamInit_Ctor(&game::g_cerrIostreamInit.get(), nullptr, &game::g_cerr.get(), kUnitbufToo);
 }
 

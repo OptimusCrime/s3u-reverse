@@ -100,7 +100,7 @@
 
 namespace s3re::game {
 // Our replacement called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -166,7 +166,7 @@ S3RE_CONSTRUCT_PART(ui::CDialog, CDialog_ConstructPart, PixelRect place, gfx::Gf
 
 // Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
-s3re::game::ui::CDialog* __fastcall CDialog_Construct(ui::CDialog* control, void*, PixelRect rect, gfx::GfxDword background,
+s3re::game::ui::CDialog* CDialog_Construct(ui::CDialog* control, void*, PixelRect rect, gfx::GfxDword background,
                                             std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CDialog_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, background, mostDerived);
@@ -198,7 +198,7 @@ ui::CProgressBar::CProgressBar(const PixelRect* place)
 S3RE_CONSTRUCT_PART(ui::CProgressBar, CProgressBar_ConstructPart, const PixelRect* place, std::uint32_t mostDerived);
 
 // Purpose: Builds a progress bar (a bar with its number as text).
-s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar* control, void*, const PixelRect* rect,
+s3re::game::ui::CProgressBar* CProgressBar_Construct(ui::CProgressBar* control, void*, const PixelRect* rect,
                                                  std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CProgressBar_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
@@ -237,7 +237,7 @@ S3RE_CONSTRUCT_PART(CUpDown, CUpDown_ConstructPart, const PixelRect* place, std:
 
 // Purpose: Builds a number spinner (a text and up / down buttons) with its
 // range; the value starts at the minimum.
-s3re::game::CUpDown* __fastcall CUpDown_Construct(CUpDown* control, void*, const PixelRect* rect, std::uint32_t minimum,
+s3re::game::CUpDown* CUpDown_Construct(CUpDown* control, void*, const PixelRect* rect, std::uint32_t minimum,
                                             std::uint32_t maximum, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CUpDown_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, minimum, maximum, mostDerived);
@@ -290,7 +290,7 @@ S3RE_CONSTRUCT_PART(ui::CListView, CListView_ConstructPart, const PixelRect* pla
 
 // Purpose: Builds a list view (a table of typed cells with a header row and
 // a scroll bar); no columns or lines yet.
-s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control, void*, const PixelRect* rect, std::uint32_t flags,
+s3re::game::ui::CListView* CListView_Construct(ui::CListView* control, void*, const PixelRect* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CListView_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, flags, lineHeight, mostDerived);
@@ -333,7 +333,7 @@ S3RE_CONSTRUCT_PART(CVScrollBar, CVScrollBar_ConstructPart, const PixelRect* pla
 
 // Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
 // track between them); no range yet.
-s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, void*, const PixelRect* rect, std::uint32_t unused,
+s3re::game::CVScrollBar* CVScrollBar_Construct(CVScrollBar* control, void*, const PixelRect* rect, std::uint32_t unused,
                                                 std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CVScrollBar_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, unused, mostDerived);

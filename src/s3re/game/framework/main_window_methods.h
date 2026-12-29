@@ -10,43 +10,43 @@
 
 namespace s3re::game {
 
-void __fastcall CSiedlerMainWindow_ClipCursorToPoint(s3re::game::CSiedlerMainWindow* self, void* edx);
-void __fastcall CSiedlerMainWindow_Create(s3re::game::CSiedlerMainWindow* self, void* edx, const s3re::msvc6::String* title);
-void __fastcall CSiedlerMainWindow_FlushMouseDelta(s3re::game::CSiedlerMainWindow* self, void* edx);
-s3re::WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::WindowClass* result);
-std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
-void __fastcall CSiedlerMainWindow_OnChar(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t ch, std::uint32_t arg4);
-std::uint32_t __fastcall CSiedlerMainWindow_OnClose(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
-std::uint32_t __fastcall CSiedlerMainWindow_OnDestroy(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
-void* __fastcall CSiedlerMainWindow_OnDisplayChange(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t bits, std::uint32_t width, std::uint32_t height);
-void __fastcall CSiedlerMainWindow_OnKey(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t vk, std::uint32_t down, std::uint32_t arg5, std::uint32_t arg6);
-void __fastcall CSiedlerMainWindow_OnLButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-void __fastcall CSiedlerMainWindow_OnLButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-void __fastcall CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t flags, std::uint32_t arg4);
-std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindow* self, void* edx, const s3re::game::framework::DirectInputEvent* data);
-void __fastcall CSiedlerMainWindow_OnMouseMove(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-void __fastcall CSiedlerMainWindow_OnNcLButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-void __fastcall CSiedlerMainWindow_OnNcLButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-void __fastcall CSiedlerMainWindow_OnNcMouseMove(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-void __fastcall CSiedlerMainWindow_OnNcRButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-void __fastcall CSiedlerMainWindow_OnNcRButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-void __fastcall CSiedlerMainWindow_OnRButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
-void __fastcall CSiedlerMainWindow_OnRButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
-std::uint32_t __fastcall CSiedlerMainWindow_OnSetCursor(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5);
-std::uint32_t __fastcall CSiedlerMainWindow_OnSysKey(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags);
-void __fastcall CSiedlerMainWindow_PostMouseDelta(s3re::game::CSiedlerMainWindow* self, void* edx, std::int32_t dx, std::int32_t dy, std::uint32_t post);
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindow* self, void* edx);
-void __fastcall CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t id);
-std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface);
-std::uintptr_t __fastcall CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-std::uint32_t __fastcall CSiedlerMainWindow_IsRightButtonHeld(const s3re::game::CSiedlerMainWindow* self, void* edx);
+void CSiedlerMainWindow_ClipCursorToPoint(s3re::game::CSiedlerMainWindow* self, void* edx);
+void CSiedlerMainWindow_Create(s3re::game::CSiedlerMainWindow* self, void* edx, const s3re::msvc6::String* title);
+void CSiedlerMainWindow_FlushMouseDelta(s3re::game::CSiedlerMainWindow* self, void* edx);
+s3re::WindowClass* CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::WindowClass* result);
+std::uint32_t CSiedlerMainWindow_OnActivateApp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
+void CSiedlerMainWindow_OnChar(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t ch, std::uint32_t arg4);
+std::uint32_t CSiedlerMainWindow_OnClose(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+std::uint32_t CSiedlerMainWindow_OnDestroy(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd);
+void* CSiedlerMainWindow_OnDisplayChange(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t bits, std::uint32_t width, std::uint32_t height);
+void CSiedlerMainWindow_OnKey(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t vk, std::uint32_t down, std::uint32_t arg5, std::uint32_t arg6);
+void CSiedlerMainWindow_OnLButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
+void CSiedlerMainWindow_OnLButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+void CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t flags, std::uint32_t arg4);
+std::uintptr_t CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+void CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindow* self, void* edx, const s3re::game::framework::DirectInputEvent* data);
+void CSiedlerMainWindow_OnMouseMove(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+void CSiedlerMainWindow_OnNcLButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
+void CSiedlerMainWindow_OnNcLButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+void CSiedlerMainWindow_OnNcMouseMove(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+void CSiedlerMainWindow_OnNcRButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
+void CSiedlerMainWindow_OnNcRButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+void CSiedlerMainWindow_OnRButtonDown(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
+void CSiedlerMainWindow_OnRButtonUp(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
+std::uint32_t CSiedlerMainWindow_OnSetCursor(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5);
+std::uint32_t CSiedlerMainWindow_OnSysKey(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags);
+void CSiedlerMainWindow_PostMouseDelta(s3re::game::CSiedlerMainWindow* self, void* edx, std::int32_t dx, std::int32_t dy, std::uint32_t post);
+void CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindow* self, void* edx);
+void CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t id);
+std::uint32_t CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface);
+std::uintptr_t CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
+std::uint32_t CSiedlerMainWindow_IsRightButtonHeld(const s3re::game::CSiedlerMainWindow* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(s3re::game::CSiedlerMainWindow* self, void* edx, std::uint32_t mode, std::uint32_t active);
+std::uint32_t CSiedlerMainWindow_SetActiveMode(s3re::game::CSiedlerMainWindow* self, void* edx, std::uint32_t mode, std::uint32_t active);
 
 }  // namespace s3re::game::ui
 

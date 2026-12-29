@@ -82,12 +82,12 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ai/ai_constant_slots.cpp
-void __cdecl NoOp_ret4();
+void NoOp_ret4();
 
 // Purpose: The handler of the main menu's quit button: nothing (the button's
 // result ends the menu): NoOp_ret4 (0x582530) under this type (S3RE_FOLDED,
 // game/call.h).
-void __fastcall CMainMenu_OnQuitButton(CMainMenu* /*self*/, void* /*edx*/, ui::CScreenElement* /*sender*/) {}
+void CMainMenu_OnQuitButton(CMainMenu* /*self*/, void* /*edx*/, ui::CScreenElement* /*sender*/) {}
 S3RE_FOLDED(0x00582530, NoOp_ret4, CMainMenu_OnQuitButton);
 
 namespace {
@@ -258,7 +258,7 @@ S3RE_CONSTRUCT_PART(CMainMenu, CMainMenu_ConstructPart, gfx::CGraphicsData* grap
 // (tutorial, campaigns, single player, LAN, options, help, credits, quit and
 // others; the Amazon add-on or another graphics set re-skins them), the
 // handlers behind them and the version text.
-s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CMainMenu_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mostDerived);

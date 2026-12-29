@@ -50,74 +50,74 @@ using game::framework::SessionPlayerIndex;
 
 // Purpose: Destructors of the network menus' and sessions' vectors of plain
 // values and pointers: free the element block.
-std::uint32_t __fastcall VectorDestructor_462870(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_462870(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned short>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_462b00(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_462b00(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_462eb0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_462eb0(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_462f10(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_462f10(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_4a1140(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4a1140(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned short>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_5bdf70(VectorBase* self, void*) {  // (libs-r7; was a "constructor")
+std::uint32_t VectorDestructor_5bdf70(VectorBase* self, void*) {  // (libs-r7; was a "constructor")
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_5bdbd0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_5bdbd0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<SessionPlayerIndex>>(self);
 }
 
 // Purpose: Destructors of the network's vectors of connection shortcuts:
 // destroy each element, then free the block.
-std::uint32_t __fastcall ElementVectorDestructor_4627b0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_4627b0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_468420(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_468420(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_472b10(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_472b10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
 
 // Purpose: Destructors of the network's vectors of running sessions: destroy
 // each element's name, then free the block.
-std::uint32_t __fastcall ElementVectorDestructor_4629a0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_4629a0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_463730(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_463730(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5bde60(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5bde60(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_4633d0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_4633d0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
 
 // Purpose: Constructors of the network menus' vectors, with room for
 // `capacity` elements and a growth step (of the abstract bases, whose vtables
 // they leave; the elements are constructed later).
-VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_462c70(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_voidp);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_472820(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_472820(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CConnectionShortcut>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CConnectionShortcut);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_462cf0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_462cf0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<CRunningSession>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CRunningSession);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_468330(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_voidp);
     return self;
@@ -125,10 +125,10 @@ VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void*, std::ui
 
 // Purpose: Constructors of the bare part of the network menus' vectors; the
 // derived constructors inlined around them set the rest.
-VectorBase* __fastcall BareVectorConstructor_4683b0(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_4683b0(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<CConnectionShortcut>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_499690(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_499690(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<CRunningSession>(self, capacity);
 }
 

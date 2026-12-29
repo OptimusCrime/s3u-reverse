@@ -27,8 +27,8 @@ namespace s3re::game {
 
 using namespace ai;
 
-AiAreaNode** __fastcall AI_FindNode(AiAreaNode** out, std::uint32_t player, std::uint32_t area);
-std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area);
+AiAreaNode** AI_FindNode(AiAreaNode** out, std::uint32_t player, std::uint32_t area);
+std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);
 
 using FindNodeFn = decltype(&AI_FindNode);
 S3RE_HOOK(0x00573be0, AI_FindNode, FindNodeFn, Original_AI_FindNode, AI_FindNode);
@@ -38,7 +38,7 @@ S3RE_HOOK(0x00572fa0, AI_IsForceProduction, ForceProductionFn, Original_AI_IsFor
 
 // Purpose: Finds a computer player's data for one economy area (its build
 // priorities, building counts and flags).
-AiAreaNode** __fastcall AI_FindNode(AiAreaNode** out, std::uint32_t player, std::uint32_t area) {
+AiAreaNode** AI_FindNode(AiAreaNode** out, std::uint32_t player, std::uint32_t area) {
     const auto* land = g_aiLandEvaluation.get();
     const AiAreaNode* head = land->lists[player & 0xffff].head;  // (not range-checked)
     for (AiAreaNode* node = head->next; node != head; node = node->next) {
@@ -53,7 +53,7 @@ AiAreaNode** __fastcall AI_FindNode(AiAreaNode** out, std::uint32_t player, std:
 
 // Purpose: Whether the computer player has ordered forced production in an
 // economy area (probably to get goods it urgently needs).
-std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
+std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
     AiAreaNode* node = nullptr;
     AI_FindNode(&node, player, area);
     return node->value.force_production;

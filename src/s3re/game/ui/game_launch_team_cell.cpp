@@ -47,7 +47,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -148,7 +148,7 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // local player asks to join that player's team, unless the game's settings
 // don't allow team changes (host, savegame, fixed teams: then a message
 // says so).
-void __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*edx*/, std::uintptr_t /*column*/,
+void CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*edx*/, std::uintptr_t /*column*/,
                                                       std::uint32_t row, std::uint32_t /*c*/) {
     const std::uint32_t party = Settings().FirstSetupHasParty();
     if ((party & 0xff) == 0) {
@@ -177,8 +177,8 @@ void __fastcall CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*ed
     JoinTeamOfRow(self, row);
 }
 
-using OnTeamCellFn = std::uint32_t(__fastcall*)(CGameLaunchDialog* self, void* edx, std::uint32_t column,
-                                                std::uint32_t row, std::uint32_t c);
+using OnTeamCellFn = std::uint32_t (*)(CGameLaunchDialog* self, void* edx, std::uint32_t column,
+                                       std::uint32_t row, std::uint32_t c);
 S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell,decltype(&CGameLaunchDialog_OnTeamCell), Original_CGameLaunchDialog_OnTeamCell,
           CGameLaunchDialog_OnTeamCell);
 

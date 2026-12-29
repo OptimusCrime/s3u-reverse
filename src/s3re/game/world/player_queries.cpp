@@ -55,8 +55,8 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindPlayerByField0C: -1
 
 // Purpose: Finds the active player whose index/team field matches a value. Probably used to map between a
 // player's slot and their in-game number.
-std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
-                                                       std::uint32_t value) {
+std::uint32_t CGameData_FindPlayerByField0C(CGameData* world, void*,
+                                            std::uint32_t value) {
     // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         const Player& record = world->players[player];
@@ -71,7 +71,7 @@ std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
 // Purpose: Some goods exist only for certain races (wine for the Romans,
 // rice for the Asians, ...). The goods panels and charts ask this whether to
 // show a good to the local player's race. Only the low byte of `race` counts.
-std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
+std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
     const auto r = static_cast<Race>(static_cast<std::uint8_t>(race));
     switch (good) {
     case Value(Good::Wine): return r == Race::Roman;
@@ -100,11 +100,11 @@ std::uint32_t SurveyWeight(std::uint32_t index) {
 
 }  // namespace
 
-using LogLandFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player);
+using LogLandFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t player);
 
 // Purpose: Debug output only: how much land and how many resources (trees, stone, coal, ...) lie around a
 // player's start position. Probably a leftover from tuning the maps or the computer players.
-void __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player) {
+void CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player) {
     const Player& record = world->players[player];  // player is not checked
     const auto px = static_cast<std::uint32_t>(record.start_x);
     const auto py = static_cast<std::uint32_t>(record.start_y);

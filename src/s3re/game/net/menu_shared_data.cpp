@@ -59,14 +59,14 @@
 
 // Our replacements called here.
 namespace s3re::game {
-const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self,
-                                                           void*);  // game/framework/directx_netsession.cpp
+const void* DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self,
+                                                void*);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
-std::uint32_t __fastcall ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                             std::uint32_t n);  // watcom/vector_copies.cpp
+std::uint32_t ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                  std::uint32_t n);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -84,30 +84,30 @@ framework::CCriticalSection* SettingsLock() {
 }  // namespace
 
 // Purpose: The critical section that guards the menus' shared data.
-framework::CCriticalSection* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*) {
+framework::CCriticalSection* CMenuSharedData_GetLock(MenuSharedData*, void*) {
     return SettingsLock();
 }
 
 // Purpose: Locks the menus' shared data.
-std::uint32_t __fastcall CMenuSharedData_Lock(MenuSharedData*, void*) {
+std::uint32_t CMenuSharedData_Lock(MenuSharedData*, void*) {
     return SettingsLock()->Enter();
 }
 
 // Purpose: Unlocks the menus' shared data.
-std::uint32_t __fastcall CMenuSharedData_Unlock(MenuSharedData*, void*) {
+std::uint32_t CMenuSharedData_Unlock(MenuSharedData*, void*) {
     return SettingsLock()->Leave();
 }
 
 // Purpose: Tells whether the net thread is still busy with an older request
 // than the one the menus asked for last.
-std::uint32_t __fastcall CMenuSharedData_IsRequestSuperseded(const MenuSharedData* self, void*) {
+std::uint32_t CMenuSharedData_IsRequestSuperseded(const MenuSharedData* self, void*) {
     const std::int32_t processing = self->processing_request;
     return processing != kNoRequest && processing != self->requested_state ? 1 : 0;
 }
 
 // Purpose: The net thread marks itself busy before a blocking network call
 // (and takes over the current request).
-void __fastcall CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
+void CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
     self->Lock();
     self->busy = 1;
     if (static_cast<std::uint8_t>(keep) == 0) {
@@ -117,7 +117,7 @@ void __fastcall CMenuSharedData_BeginNetOperation(MenuSharedData* self, void*, s
 }
 
 // Purpose: The net thread marks itself idle after a blocking network call.
-void __fastcall CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
+void CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std::uint32_t keep) {
     self->Lock();
     self->busy = 0;
     if (static_cast<std::uint8_t>(keep) == 0) {
@@ -128,7 +128,7 @@ void __fastcall CMenuSharedData_EndNetOperation(MenuSharedData* self, void*, std
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
-void __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code) {
+void CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::int32_t code) {
     self->Lock();
     const bool superseded =
         static_cast<std::uint8_t>(self
@@ -147,7 +147,7 @@ void __fastcall CMenuSharedData_SetNetError(MenuSharedData* self, void*, std::in
 
 // Purpose: The menus ask the net thread to leave the current session: go
 // offline in the lobby, else back to the open connection or the session list.
-void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*) {
+void CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*) {
     GameLock lock(SettingsLock());
     if (self->online != 0) {
         self->requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
@@ -161,7 +161,7 @@ void __fastcall CMenuSharedData_RequestLeaveSession(MenuSharedData* self, void*)
 }
 
 // Purpose: Logs off from the online lobby.
-void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*) {
+void CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*) {
     GameLock lock(self->GetLock());
     self->lobby_client->Logout();
     self->online = 0;
@@ -170,7 +170,7 @@ void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*)
 
 // Purpose: Tells the lobby that this game has left its lobby entry (so the
 // shared data's destructor doesn't log off).
-void __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
+void CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*) {
     self->unlinked = 1;
     const std::uint32_t kind =
         g_gameSettings->TeamLayoutKind();
@@ -179,7 +179,7 @@ void __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*)
 }
 
 // Purpose: The checked index of the connection-shortcut vector's operator[].
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
                                                                           std::int32_t index) {
     return watcom::CheckedIndex(self, index, [self] {
         return watcom::ConnectionShortcutVector_BareResize(
@@ -188,7 +188,7 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watco
 }
 
 // Purpose: Reallocates the connection-shortcut vector to n entries.
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
+std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
                                                                       std::uint32_t n) {
     const std::uint32_t result = watcom::ConnectionShortcutVector_BareResize(
         self, nullptr, n);
@@ -198,11 +198,11 @@ std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::V
     return result;
 }
 
-using LockFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
-using KeepFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::uint32_t keep);
-using SetErrorFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx, std::int32_t code);
-using VoidFn = void(__fastcall*)(MenuSharedData* self, void* edx);
-using UnlinkFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx);
+using LockFn = std::uint32_t (*)(MenuSharedData* self, void* edx);
+using KeepFn = std::uint32_t (*)(MenuSharedData* self, void* edx, std::uint32_t keep);
+using SetErrorFn = std::uint32_t (*)(MenuSharedData* self, void* edx, std::int32_t code);
+using VoidFn = void (*)(MenuSharedData* self, void* edx);
+using UnlinkFn = std::uint32_t (*)(MenuSharedData* self, void* edx);
 using GetLockFn = decltype(&CMenuSharedData_GetLock);
 S3RE_HOOK(0x004672d0, CMenuSharedData_GetLock, GetLockFn, Original_CMenuSharedData_GetLock, CMenuSharedData_GetLock);
 S3RE_HOOK(0x00467290, CMenuSharedData_Lock, decltype(&CMenuSharedData_Lock), Original_CMenuSharedData_Lock, CMenuSharedData_Lock);

@@ -45,9 +45,9 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -114,7 +114,7 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
 
 // Purpose: Switches the lobby to the zone of the pressed button (probably
 // the lobby rooms, groups, game list and game setup tabs).
-void __fastcall CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* button) {
+void CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* button) {
     WithSharedLock(self->shared, [&](const framework::CLock& lock) {
         std::uint32_t state = msvc6::PointerLeftover(lock.section);  // the original's leftover register value
         for (std::size_t k = 0; k < 4; ++k) {
@@ -130,11 +130,11 @@ void __fastcall CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game:
     });
 }
 
-using ZoneButtonFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t button);
+using ZoneButtonFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t button);
 
 // Purpose: Leaves the current lobby zone (probably the dialog's back or
 // leave button): the lobby manager changes to state -1.
-void __fastcall CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uintptr_t /*button*/) {
+void CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uintptr_t /*button*/) {
     WithSharedLock(self->shared, [&] { ChangeStateWithEmptyText(self, zb::kStateLeave); });
 }
 

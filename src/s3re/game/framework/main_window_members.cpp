@@ -56,11 +56,11 @@ namespace s3re::watcom {
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
-SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
-                                                const void* createStruct);                // framework/win32_windows.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+void CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
+SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
+                                     const void* createStruct);                // framework/win32_windows.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -86,8 +86,8 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 
 // Purpose: Constructs the game's main window object (before the window
 // itself exists).
-Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::CConsoleThread* consoleThread,
-                                              s3re::game::MessageQueue* consoleQueue) {
+Self* CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::CConsoleThread* consoleThread,
+                                   s3re::game::MessageQueue* consoleQueue) {
     return ::new (self) Self(consoleThread, consoleQueue);
 }
 
@@ -113,14 +113,14 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
 
 // Purpose: Gives the window the DirectInput mouse, which it acquires while
 // the game is active.
-void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*, framework::CDIMouse* mouse) {
+void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*, framework::CDIMouse* mouse) {
     self->mouse = mouse;
 }
 S3RE_FOLDED(0x004276a0, CColumn_SetTooltipTextId, CSiedlerMainWindow_SetMouse);
 
 // Purpose: Destroys the main window object: its cursor cache, then the
 // base window.
-void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
+void CSiedlerMainWindow_Destroy(Self* self, void*) {
     self->CSiedlerMainWindow::~CSiedlerMainWindow();
 }
 
@@ -131,7 +131,7 @@ CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
 
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.
-void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const String* title) {
+void CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const String* title) {
     WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
     create.extended_style = kExStyleTopmost;
     create.title = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
@@ -151,7 +151,7 @@ void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const
 
 // Purpose: Describes the game's window class (double clicks, no
 // background brush, the arrow cursor, the game's icon).
-WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, void*, WindowClass* result) {
+WindowClass* CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, void*, WindowClass* result) {
     self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (self->cursor == nullptr) {
         String location;

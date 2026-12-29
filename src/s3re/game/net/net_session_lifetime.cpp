@@ -61,16 +61,16 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void __cdecl NoOp();  // 0x59f200
-void* __fastcall ReturnThis(void* self, void*);  // 0x5b6c20
+void NoOp();  // 0x59f200
+void* ReturnThis(void* self, void*);  // 0x5b6c20
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 struct SkipNonTempBase;  // watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                                const char* where);  // game/graphics/directx_surface.cpp
+std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
+                                      const char* where);  // game/graphics/directx_surface.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -107,12 +107,12 @@ void ResetPlayerFields(net::NetSession* session) {
 
 }  // namespace
 
-s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void* edx);
-void __fastcall CNetSession_CloseSession(net::NetSession* self, void* edx);
+s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self, void* edx);
+void CNetSession_CloseSession(net::NetSession* self, void* edx);
 using SessionFn = decltype(&CNetSession_CloseSession);
 
 S3RE_HOOK(0x0046f9c0, CNetSession_Construct, decltype(&CNetSession_Construct), Original_CNetSession_Construct, CNetSession_Construct);
-void __fastcall CNetSession_Destroy(net::NetSession* self, void* edx);
+void CNetSession_Destroy(net::NetSession* self, void* edx);
 S3RE_HOOK(0x0046fad0, CNetSession_Destroy, decltype(&CNetSession_Destroy), Original_CNetSession_Destroy, CNetSession_Destroy);
 S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSession), Original_CNetSession_CloseSession,
           CNetSession_CloseSession);
@@ -128,7 +128,7 @@ net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
 
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
-s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void*) {
+s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self, void*) {
     return ::new (self) net::NetSession();
 }
 
@@ -152,7 +152,7 @@ net::NetSession::~NetSession() noexcept(false) {
 
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
-void __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
+void CNetSession_Destroy(net::NetSession* self, void*) {
     self->NetSession::~NetSession();
 }
 
@@ -197,7 +197,7 @@ void CloseUnderLock(net::NetSession* self) {
 
 }  // namespace
 
-void __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
+void CNetSession_CloseSession(net::NetSession* self, void*) {
     framework::CLock lock{};  // Win32::CLock (its critical section)
     framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get(), nullptr));
     lock.Lock(settings);

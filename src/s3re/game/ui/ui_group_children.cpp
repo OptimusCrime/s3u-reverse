@@ -58,7 +58,7 @@ struct TypeDescriptor;
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/isv_slist.cpp
-SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void*, void* const* value);
+SLink* WCPtrListBase_NewLink(IsvSList* self, void*, void* const* value);
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
@@ -71,9 +71,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 // ui/ui_dialog_setters.cpp
-watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value);
+watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value);
 
 namespace {
 
@@ -86,7 +86,7 @@ std::uint32_t FindChild(ui::CScreenGroup* group, ui::CScreenElement* const* chil
 }
 
 // WCPtrSList<CScreenElement>'s NewLink: folded with every pointer list's.
-watcom::SLink* __fastcall ElementList_NewLink(watcom::IsvSList* self, void*, ui::CScreenElement* const* element) {
+watcom::SLink* ElementList_NewLink(watcom::IsvSList* self, void*, ui::CScreenElement* const* element) {
     void* const value = *element;
     return watcom::WCPtrListBase_NewLink(self, nullptr, &value);
 }
@@ -107,12 +107,12 @@ void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
 
 }  // namespace
 
-using ChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, ui::CScreenElement* child);
-using PostCommandFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b);
+using ChildFn = std::uint32_t (*)(ui::CScreenGroup* self, void* edx, ui::CScreenElement* child);
+using PostCommandFn = std::uint32_t (*)(ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
+std::uint32_t CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
     ui::ChildVector& children = *self->children;
     auto index = static_cast<std::int32_t>(children.length);
     if (index < 0) {
@@ -157,7 +157,7 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
 
 // Purpose: Takes a child element out of a UI group (dropping the focus if
 // it had it) and redraws the group.
-std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
+std::uint32_t CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
     if (self->focus == child) {
         child->KillFocus();
         self->Element()->SetFocus(nullptr);
@@ -178,7 +178,7 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
 
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
-void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
+void CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
     PushElement(*self->saved_focus.get(), self->focus);
     PushElement(*self->saved_captured.get(), self->captured);
     const ui::ChildVector& children = *self->children;
@@ -198,7 +198,7 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
 
 // Purpose: Sends a command notification (a type 0x40 message with two
 // values) up to the screen's message queue.
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b) {
+std::uint32_t CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b) {
     ui::Message message;  // bytes 1..11 uninitialized, as in the original
     message.type = ui::message_type::kCommand;
     message.command = a;

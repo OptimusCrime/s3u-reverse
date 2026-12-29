@@ -71,7 +71,7 @@ void* HeapAllocate(std::uint32_t size) {
 // Purpose: The C runtime's allocator under malloc and operator new: a heap
 // block, null when the heap is full (after asking the new handler, if the
 // mode says so).
-void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
+void* HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
     if (size > kLargestRequest) {
         return nullptr;
     }
@@ -87,7 +87,7 @@ void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
 }
 
 // free's work for a real block.
-void __cdecl HostCrt_FreeBlock(void* block) {
+void HostCrt_FreeBlock(void* block) {
     if (!host::ReleaseGuardedBlock(block)) {
         std::free(block);
     }
@@ -96,7 +96,7 @@ void __cdecl HostCrt_FreeBlock(void* block) {
 // Purpose: The C runtime's free: gives a block back to the heap; a null
 // block returns at once with EAX unchanged (operator delete hands that
 // EAX to its callers), so this is a naked thunk.
-void __cdecl HostCrt_Free(void* block) {
+void HostCrt_Free(void* block) {
     if (block != nullptr) {
         HostCrt_FreeBlock(block);
     }
@@ -105,7 +105,7 @@ void __cdecl HostCrt_Free(void* block) {
 // Purpose: The C runtime's calloc: a zero-filled block of count * size
 // bytes (the product wraps at 32 bits as in the original); used by libpng,
 // zlib and the per-thread data.
-void* __cdecl HostCrt_Calloc(std::uint32_t count, std::uint32_t size) {
+void* HostCrt_Calloc(std::uint32_t count, std::uint32_t size) {
     const std::uint32_t total = count * size;
     std::uint32_t request = total;  // what the new handler is told
     if (request <= kLargestRequest) {

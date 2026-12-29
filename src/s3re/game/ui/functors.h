@@ -39,12 +39,12 @@ inline constexpr std::size_t kVbptrOffset = sizeof(void*);
 // member's owner and arguments are, it is called with the object in ECX and
 // its result read from EAX.
 template <typename Result, typename... Parameters>
-std::uintptr_t MemberCode(Result(__fastcall* function)(Parameters...)) noexcept {
+std::uintptr_t MemberCode(Result(* function)(Parameters...)) noexcept {
     return reinterpret_cast<std::uintptr_t>(function);
 }
 template <typename... Args>
 auto MemberFunction(std::uintptr_t code) noexcept {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void* self, void* edx, Args...)>(code);
+    return reinterpret_cast<std::uint32_t (*)(void* self, void* edx, Args...)>(code);
 }
 
 // A pointer to a member function of Owner, in the form the original's
@@ -59,7 +59,7 @@ public:
     // The member is one of our hooked functions, named with S3RE_CALL. Some
     // still take the sender or an index as a number of another type.
     template <typename Result, typename... Parameters>
-    MemberPointer(Result(__fastcall* function)(Owner* self, void* edx, Parameters...))
+    MemberPointer(Result(* function)(Owner* self, void* edx, Parameters...))
         : code(MemberCode(function)), this_delta(0), vbtable_offset(0) {
         static_assert(sizeof...(Parameters) == sizeof...(Args));
         static_assert(((std::is_convertible_v<Args, Parameters> ||

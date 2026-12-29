@@ -36,7 +36,7 @@ struct Group;
 }  // namespace s3re::game::lobby
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall LobbyGroupVector_Insert(s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::Group* value);  // 0x458a20
+std::uint32_t LobbyGroupVector_Insert(s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::Group* value);  // 0x458a20
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -94,7 +94,7 @@ void AssignOptionGroup(Group* option, std::uint32_t bit) {
 
 }  // namespace
 
-void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void* edx, Dword mask);
+void CLobbyManager_StartGame(CLobbyManager* self, void* edx, Dword mask);
 using StartGameFn = decltype(&CLobbyManager_StartGame);
 
 S3RE_HOOK(0x00455340, CLobbyManager_StartGame, decltype(&CLobbyManager_StartGame), Original_CLobbyManager_StartGame, CLobbyManager_StartGame);
@@ -102,7 +102,7 @@ S3RE_HOOK(0x00455340, CLobbyManager_StartGame, decltype(&CLobbyManager_StartGame
 // Purpose: Starts the lobby game: creates the group of the game's first
 // chosen option in the game group, updates the game group (no longer
 // flag 0x1000, probably "open") and remembers the game as started.
-void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) {
+void CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) {
     msvc6::ObjectBytes<Group> option{};  // CGroup() leaves bytes unset: frame leftovers in the original
     option->Construct();
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {

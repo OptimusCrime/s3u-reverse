@@ -53,22 +53,22 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
+char* Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
-const char* __fastcall Win32_GetFilePart(const char* path, void* edx);
-const char* __fastcall Win32_GetExceptionDescription(std::uint32_t code, void* edx);
+const char* Win32_GetFilePart(const char* path, void* edx);
+const char* Win32_GetExceptionDescription(std::uint32_t code, void* edx);
 
-using RecordFileFn = void(__fastcall*)(void* file);
+using RecordFileFn = void (*)(void* file);
 
-void __cdecl Win32_hprintf(void* file, const char* format, ...);
-void __fastcall Win32_PrintTime(char* output, void* edx, FILETIME time);
-void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module);
-void __fastcall Win32_RecordModuleList(void* file);
-void __fastcall Win32_RecordSystemInformation(void* file);
-int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message);
+void Win32_hprintf(void* file, const char* format, ...);
+void Win32_PrintTime(char* output, void* edx, FILETIME time);
+void Win32_ShowModuleInfo(void* file, const std::uint8_t* module);
+void Win32_RecordModuleList(void* file);
+void Win32_RecordSystemInformation(void* file);
+int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message);
 
 using HprintfFn = decltype(&Win32_hprintf);
 S3RE_HOOK(0x0061be90, Win32_hprintf, HprintfFn, Original_Win32_hprintf, Win32_hprintf);
@@ -257,7 +257,7 @@ void ShowModule(void* file, const std::uint8_t* module) {
 
 // Purpose: The printf of the crash report: formats into a buffer and
 // writes it to the report file.
-void __cdecl Win32_hprintf(void* file, const char* format, ...) {
+void Win32_hprintf(void* file, const char* format, ...) {
     char buffer[kPrintBufferSize];
     va_list arguments;
     va_start(arguments, format);
@@ -270,7 +270,7 @@ void __cdecl Win32_hprintf(void* file, const char* format, ...) {
 
 // Purpose: A file time as local "month/day/year hh:mm:ss" for the crash
 // report (an empty text when it can't be converted).
-void __fastcall Win32_PrintTime(char* output, void* /*edx*/, FILETIME time) {
+void Win32_PrintTime(char* output, void* /*edx*/, FILETIME time) {
     std::uint16_t date;
     std::uint16_t timeOfDay;
     if (g_importFileTimeToLocalFileTime.get()(&time, &time) == 0 ||
@@ -284,7 +284,7 @@ void __fastcall Win32_PrintTime(char* output, void* /*edx*/, FILETIME time) {
 
 // Purpose: One line of the crash report's module list: a loaded module's
 // path, address, size on disk, time stamp and file date.
-void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
+void Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
     __try {
         ShowModule(file, module);
     } __except (msvc6::kCaught) {
@@ -294,7 +294,7 @@ void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
 // Purpose: The crash report's module list: every module found by walking
 // the address space.
 // (In 64 bits up to the program's highest address, region by region.)
-void __fastcall Win32_RecordModuleList(void* file) {
+void Win32_RecordModuleList(void* file) {
     Win32_hprintf(file, t::kCrashModuleList.c_str());
     SYSTEM_INFO system;
     DescribeComputer(&system);
@@ -317,7 +317,7 @@ void __fastcall Win32_RecordModuleList(void* file) {
 
 // Purpose: The crash report's system part: when, which program and user,
 // the processors and the memory.
-void __fastcall Win32_RecordSystemInformation(void* file) {
+void Win32_RecordSystemInformation(void* file) {
     FILETIME now;
     g_importGetSystemTimeAsFileTime.get()(&now);
     char timeText[kTimeTextSize];
@@ -346,7 +346,7 @@ void __fastcall Win32_RecordSystemInformation(void* file) {
 // Purpose: Writes the crash report errorlog.txt next to the game's
 // executable for the first exception that reaches the game's structured
 // exception handler; the exception goes on to the next handler.
-int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message) {
+int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message) {
     if (g_crashReportWritten.get() != 0) {
         return msvc6::kNotCaught;
     }

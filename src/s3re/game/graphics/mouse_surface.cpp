@@ -52,7 +52,7 @@ using gfx::CMouseSurface;
 
 }  // namespace
 
-void __fastcall CMouseSurface_SetHotspot(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
+void CMouseSurface_SetHotspot(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
 using SetHotspotFn = decltype(&CMouseSurface_SetHotspot);
 
 S3RE_HOOK(0x00469130, CMouseSurface_SetHotspot, decltype(&CMouseSurface_SetHotspot), Original_CMouseSurface_SetHotspot,
@@ -60,21 +60,21 @@ S3RE_HOOK(0x00469130, CMouseSurface_SetHotspot, decltype(&CMouseSurface_SetHotsp
 
 // Purpose: sets the cursor image's hotspot (the point of the image that is
 // at the mouse position).
-void __fastcall CMouseSurface_SetHotspot(gfx::CMouseSurface* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
+void CMouseSurface_SetHotspot(gfx::CMouseSurface* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
     self->lock.Enter();
     self->hotspot_y = y;
     self->hotspot_x = x;
     self->lock.Leave();
 }
 
-void __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_Clear(gfx::CMouseSurface* self, void* edx);
 using ClearFn = decltype(&CMouseSurface_Clear);
 
 S3RE_HOOK(0x00469310, CMouseSurface_Clear, decltype(&CMouseSurface_Clear), Original_CMouseSurface_Clear, CMouseSurface_Clear);
 
 // Purpose: blanks the cursor surface (all pixels 0) before a new cursor
 // image is drawn into it.
-void __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
+void CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
     framework::CLock lock{};  // the scoped Win32::CLock
     lock.Lock(&self->lock);
     S3RE_TRY {
@@ -180,14 +180,14 @@ void UpdateOverlay(CMouseSurface* surface, PixelRect* source, PixelRect* clip) {
 
 }  // namespace
 
-s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* edx);
-void __fastcall CMouseSurface_Destroy(gfx::CMouseSurface* self, void* edx);
-void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* edx, framework::CPrimarySurface* target, std::uint32_t width,
+s3re::game::gfx::CMouseSurface* CMouseSurface_Construct(gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_Destroy(gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_Create(gfx::CMouseSurface* self, void* edx, framework::CPrimarySurface* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
-void __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* edx);
-void __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
-std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_Show(gfx::CMouseSurface* self, void* edx);
+std::uint32_t CMouseSurface_Hide(gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
+std::uint8_t CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* edx);
 using MouseCreateFn = decltype(&CMouseSurface_Create);
 using MouseSetPositionFn = decltype(&CMouseSurface_SetPosition);
 
@@ -196,7 +196,7 @@ S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, decltype(&CMouseSurface_Construct
 
 // Purpose: constructor of the software cursor's overlay surface (shown,
 // at the screen centre of 800 x 600, no target yet).
-s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* /*edx*/) {
+s3re::game::gfx::CMouseSurface* CMouseSurface_Construct(gfx::CMouseSurface* self, void* /*edx*/) {
     return ::new (self) CMouseSurface();
 }
 
@@ -214,7 +214,7 @@ gfx::CMouseSurface::CMouseSurface() {
 S3RE_HOOK(0x00469070, CMouseSurface_Destroy,decltype(&CMouseSurface_Destroy), Original_CMouseSurface_Destroy, CMouseSurface_Destroy);
 
 // Purpose: destructor of the cursor surface.
-void __fastcall CMouseSurface_Destroy(gfx::CMouseSurface* self, void* /*edx*/) {
+void CMouseSurface_Destroy(gfx::CMouseSurface* self, void* /*edx*/) {
     self->CMouseSurface::~CMouseSurface();
 }
 
@@ -228,7 +228,7 @@ S3RE_HOOK(0x004690c0, CMouseSurface_Create, decltype(&CMouseSurface_Create), Ori
 
 // Purpose: creates the cursor overlay of the given size on the target
 // surface, with the image's hotspot.
-void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* /*edx*/, framework::CPrimarySurface* target, std::uint32_t width,
+void CMouseSurface_Create(gfx::CMouseSurface* self, void* /*edx*/, framework::CPrimarySurface* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
     self->lock.Enter();
     DirectX_COverlaySurface_Create(self, nullptr, width, height);
@@ -245,7 +245,7 @@ void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* /*edx*/, fr
 S3RE_HOOK(0x00469160, CMouseSurface_Show, decltype(&CMouseSurface_Show), Original_CMouseSurface_Show, CMouseSurface_Show);
 
 // Purpose: shows the cursor (counted: as many Shows as Hides).
-void __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* /*edx*/) {
+void CMouseSurface_Show(gfx::CMouseSurface* self, void* /*edx*/) {
     self->lock.Enter();
     ++self->shown;
     self->SetPosition(self->x, self->y);
@@ -257,7 +257,7 @@ S3RE_HOOK(0x00469190, CMouseSurface_Hide, MouseThisFn, Original_CMouseSurface_Hi
 
 // Purpose: hides the cursor (the overlay disappears when the count drops to
 // 0).
-std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* /*edx*/) {
+std::uint32_t CMouseSurface_Hide(gfx::CMouseSurface* self, void* /*edx*/) {
     self->lock.Enter();
     if (--self->shown <= 0) {
         DirectX_COverlaySurface_Hide(self, nullptr, self->target);
@@ -270,7 +270,7 @@ S3RE_HOOK(0x004691e0, CMouseSurface_SetPosition, decltype(&CMouseSurface_SetPosi
 
 // Purpose: moves the cursor overlay to the mouse position (clipped to the
 // target surface).
-void __fastcall CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
+void CMouseSurface_SetPosition(gfx::CMouseSurface* self, void* /*edx*/, std::int32_t x, std::int32_t y) {
     self->lock.Enter();
     self->x = x;
     self->y = y;
@@ -297,7 +297,7 @@ S3RE_HOOK(0x00469470, CMouseSurface_IsOverlaySupported, decltype(&CMouseSurface_
 
 // Purpose: whether the display driver can show the cursor as a hardware
 // overlay (otherwise the game draws it itself).
-std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* /*edx*/) {
+std::uint8_t CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self, void* /*edx*/) {
     framework::CLock lock{};  // the scoped Win32::CLock
     lock.Lock(&self->lock);
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too

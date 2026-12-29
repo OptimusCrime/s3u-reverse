@@ -59,20 +59,20 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+bool String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);
-std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);
+std::uint32_t GameConfig_Byte39(const GameConfig* self, void*);
+std::uint32_t GameConfig_HasDirectPlay(const GameConfig* self, void*);
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
 // ui/menu_thread_members.cpp
@@ -223,7 +223,7 @@ std::uint32_t ReleaseMessage(String* message) {
 // Purpose: The main menu's LAN button: opens the network game screens when
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
-std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+std::uint32_t CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     if (ConfigFlag(g_config.get().HasDirectPlay())) {
         return StartNetwork(self, kCommandLan);
     }
@@ -235,7 +235,7 @@ std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, s
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
-void __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     const CMainMenu* menu = self;
     String message;
     if (!ConfigFlag(g_config.get().Byte39())) {
@@ -249,7 +249,7 @@ void __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::
     Tidy(&message, 1);
 }
 
-using OnButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uint32_t sender);
+using OnButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x00475e70, CMainMenu_OnLanButton, decltype(&CMainMenu_OnLanButton), Original_CMainMenu_OnLanButton, CMainMenu_OnLanButton);
 S3RE_HOOK(0x004760b0, CMainMenu_OnInternetButton,decltype(&CMainMenu_OnInternetButton), Original_CMainMenu_OnInternetButton,
           CMainMenu_OnInternetButton);

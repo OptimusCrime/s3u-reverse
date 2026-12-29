@@ -55,18 +55,18 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-void __fastcall String_TidyFree(String* self, void*);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
+void String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -77,11 +77,11 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/game_config.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
 // ui/main_menu_serial.cpp
 // ui/prompt_for_cd.cpp
@@ -207,13 +207,13 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
 
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
-void __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
     StartTutorial(self, listA.Plain(), listB.Plain());
 }
 
-using OnTutorialButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+using OnTutorialButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uintptr_t sender);
 S3RE_HOOK(0x004753c0, CMainMenu_OnTutorialButton,decltype(&CMainMenu_OnTutorialButton), Original_CMainMenu_OnTutorialButton,
           CMainMenu_OnTutorialButton);
 

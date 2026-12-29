@@ -85,17 +85,17 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                             std::uint32_t n);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
-                                                std::uint32_t n);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall UShortVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall RunningSessionVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                         std::uint32_t n);  // watcom/running_session_vector.cpp
+std::uint32_t ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                  std::uint32_t n);  // watcom/vector_copies.cpp
+std::uint32_t UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
+                                     std::uint32_t n);  // watcom/vector_insert.cpp
+std::uint32_t UShortVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                  const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t RunningSessionVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                              std::uint32_t n);  // watcom/running_session_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);       // game/framework/framework_helpers.cpp
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -113,8 +113,8 @@ constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text 
 constexpr std::uint32_t kFtpTextOffset = 0x94;                  // the FTP transfer object's string
 constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text id
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator= into the
 // shared list (0x460180..0x46023d).
@@ -164,13 +164,13 @@ void ClearPointers(watcom::WCPtrSortedVector<framework::CPlayer>* pointers) {
 
 }  // namespace
 
-void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void* edx, std::uint32_t state);
-String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, String* result);
+void MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void* edx);
+void MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void* edx);
+void MenuCNetThread_ResetSessions(menus::CNetThread* self, void* edx, std::uint32_t state);
+String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, String* result);
 
-using RefreshFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
-using ResetFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t state);
+using RefreshFn = std::uint32_t (*)(menus::CNetThread* self, void* edx);
+using ResetFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, std::uint32_t state);
 
 S3RE_HOOK(0x00460120, MenuCNetThread_RefreshConnectionShortcuts,decltype(&MenuCNetThread_RefreshConnectionShortcuts),
           Original_MenuCNetThread_RefreshConnectionShortcuts, MenuCNetThread_RefreshConnectionShortcuts);
@@ -183,7 +183,7 @@ S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseTex
 
 // Purpose: Fetches the list of available connections (DirectPlay service
 // providers) for the multiplayer menu and stores it in the shared menu data.
-void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void*) {
+void MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self, void*) {
     const menus::CNetThread* const thread = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
@@ -209,7 +209,7 @@ void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* sel
 
 // Purpose: While joining or hosting a network game, sends the keys the
 // local player typed (in the game setup's chat) through the net session.
-void __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
+void MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
     const menus::CNetThread* const thread = self;
     KeyVector keys;
     thread->shared->Lock();
@@ -243,7 +243,7 @@ void __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
 // Purpose: Moves the multiplayer menu's net state to `state` and forgets
 // the listed sessions and the chosen one (used by the menu net thread's step
 // when a connection or session is closed or fails).
-void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std::uint32_t state) {
+void MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std::uint32_t state) {
     const menus::CNetThread* const thread = self;
     framework::CLock lock{};
     lock.Lock(thread->shared->GetLock());
@@ -273,7 +273,7 @@ void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
-String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, String* result) {
+String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void*, String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     result->ptr = nullptr;
     result->len = 0;

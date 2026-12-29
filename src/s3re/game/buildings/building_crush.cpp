@@ -172,7 +172,7 @@ void ClearFootprintTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // Callees reached through their S3.EXE addresses: verified ones (Detours
 // sends the call to our replacement, behind its counting thunk) whose effects
 // the tests replace by recording stubs, and those of other work packages.
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using TileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
     world->ResetSettlerToIdle(settler);
@@ -220,19 +220,19 @@ void ResetFetchers(CGameData* world, const layout::Pile& pile) {
 
 }  // namespace
 
-using BuildingFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
-using DropPileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
+using BuildingFn = void (*)(CGameData* world, void* edx, std::uint32_t building);
+using DropPileFn = void (*)(CGameData* world, void* edx, std::uint32_t pile);
 
-std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void* edx, std::uint32_t settler, std::uint32_t x,
-                                                    std::uint32_t y);
-void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
-void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
+std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, void* edx, std::uint32_t settler, std::uint32_t x,
+                                         std::uint32_t y);
+void CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: Takes a building (or construction site) off the map: clears its
 // footprint marks and stakes, unblocks the tiles it stood on and, for a site
 // still being levelled, the levelling marks and its slot in the site cache.
 // CGameData::ClearBuildingFootprint (0x51aae0).
-void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::uint32_t number) {
+void CGameData_ClearBuildingFootprint(CGameData* world, void*, std::uint32_t number) {
     Building& building = world->buildings[number];
     const std::uint32_t x = building.x;
     const std::uint32_t y = building.y;
@@ -278,7 +278,7 @@ void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::u
 // Purpose: Blocks a tile for a building, removing its landscape object and
 // sending a settler standing there to the nearest free tile.
 // CGameData::BlockTileAndMoveSettler (0x4dbb10).
-void __fastcall CGameData_BlockTileAndMoveSettler(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_BlockTileAndMoveSettler(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint32_t settler = tile.settler;
     if (settler != 0) {
@@ -297,7 +297,7 @@ void __fastcall CGameData_BlockTileAndMoveSettler(CGameData* world, void*, std::
 // its work tile in one direction down to the shore (probably a shipyard's
 // slipway or a harbour's landing) and forgets the direction.
 // CGameData::BlockBuildingLine (0x4dbb90).
-void __fastcall CGameData_BlockBuildingLine(CGameData* world, void*, std::uint32_t number) {
+void CGameData_BlockBuildingLine(CGameData* world, void*, std::uint32_t number) {
     Building& building = world->buildings[number];
     if (building.buildup != 0 || building.dock_direction == kNoDirection) {
         return;
@@ -316,7 +316,7 @@ void __fastcall CGameData_BlockBuildingLine(CGameData* world, void*, std::uint32
 // Purpose: Gives up a building's input pile: carriers bringing goods to it
 // and ships loading from it stop, and its goods are left on the ground.
 // CGameData::DropInputPile (0x504a00).
-void __fastcall CGameData_DropInputPile(CGameData* world, void*, std::uint32_t number) {
+void CGameData_DropInputPile(CGameData* world, void*, std::uint32_t number) {
     layout::Pile& pile = world->piles[number];
     if ((pile.leaving >> 4) != 0) {  // units coming, in the high nibble
         ResetSettlersWhere(world, [&](const layout::Settler& s) {
@@ -346,7 +346,7 @@ void __fastcall CGameData_DropInputPile(CGameData* world, void*, std::uint32_t n
 // Purpose: Gives up a storage pile of a building: deliveries to it and
 // fetches from it are cancelled and its goods are left on the ground.
 // CGameData::DropStoragePile (0x504b70).
-void __fastcall CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t number) {
+void CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t number) {
     layout::Pile& pile = world->piles[number];
     const std::uint32_t area = TileAt(world, pile.x, pile.y).area;
     std::uint32_t coming = pile.coming;
@@ -398,7 +398,7 @@ void __fastcall CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t
 // Purpose: Gives up a building's output pile: settlers about to fetch from it
 // stop, and its goods are left on the ground.
 // CGameData::DropOutputPile (0x504e20).
-void __fastcall CGameData_DropOutputPile(CGameData* world, void*, std::uint32_t number) {
+void CGameData_DropOutputPile(CGameData* world, void*, std::uint32_t number) {
     layout::Pile& pile = world->piles[number];
     if (pile.amount == 0) {
         CGameData_RemovePileFromTile(world, nullptr, number);
@@ -531,16 +531,16 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
-void __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building);
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
+                                              std::uint32_t index, std::uint32_t amount);
+void CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building);
 
 // Purpose: Empties a building that is being removed (or a construction
 // site): the goods in its piles go on the ground nearby, carriers and
 // workers busy with them stop, its piles are given up, and half of its
 // construction materials (of what was delivered, for a site) are left on the
 // ground. CGameData::RemoveBuildingGoods (0x4de430).
-void __fastcall CGameData_RemoveBuildingGoods(CGameData* world, void*, std::uint32_t number) {
+void CGameData_RemoveBuildingGoods(CGameData* world, void*, std::uint32_t number) {
     Building& b = world->buildings[number];
     // The input piles' goods go on the ground (the third only for a finished building); the pile fields
     // are re-read after each call, as in the original.
@@ -663,19 +663,19 @@ bool IsSiteWorker(const layout::Settler& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-void __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void* edx, std::uint32_t settler);
-void __fastcall CGameData_ClearBuildingFlag02(CGameData* world, void* edx, std::uint32_t b);
-void __fastcall CGameData_ClearBuildingFlag04(CGameData* world, void* edx, std::uint32_t b);
-void __fastcall CGameData_ClearBuildingFlag08(CGameData* world, void* edx, std::uint32_t b);
-void __fastcall CGameData_ClearBuildingFlag10(CGameData* world, void* edx, std::uint32_t b);
+std::uint32_t CGameData_TileScreenX(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+std::uint32_t CGameData_TileScreenY(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+void CGameData_LeaveBuildingSlot(CGameData* world, void* edx, std::uint32_t settler);
+void CGameData_ClearBuildingFlag02(CGameData* world, void* edx, std::uint32_t b);
+void CGameData_ClearBuildingFlag04(CGameData* world, void* edx, std::uint32_t b);
+void CGameData_ClearBuildingFlag08(CGameData* world, void* edx, std::uint32_t b);
+void CGameData_ClearBuildingFlag10(CGameData* world, void* edx, std::uint32_t b);
 
 // Purpose: Sends away everybody working at or for a building that is being
 // removed: diggers, builders and tool fetchers of a site, the worker of a
 // finished building, and the garrison of a military building, whose
 // territory is then recalculated without it. CGameData::ReleaseSiteWorkers (0x50e3b0).
-void __fastcall CGameData_ReleaseSiteWorkers(CGameData* world, void*, std::uint32_t number) {
+void CGameData_ReleaseSiteWorkers(CGameData* world, void*, std::uint32_t number) {
     Building& b = world->buildings[number];
     // Only logged: the occupied digger and builder slots.
     constexpr std::uint32_t kSiteSlots = 8;
@@ -766,7 +766,7 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
 // queues the events for the UI and statistics, shows the destruction effect,
 // and removes footprint, workers, goods and the building record. EAX = 1 if
 // it was destroyed, 0 if protected. CGameData::CrushBuilding (0x4d9250).
-std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::uint32_t number) {
+std::uint32_t CGameData_CrushBuilding(CGameData* world, void*, std::uint32_t number) {
     Building& b = world->buildings[number];
     GameDebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
     std::uint32_t protectedBuilding = 0;
@@ -854,7 +854,7 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
 // over the offset table for a building whose layout covers the tile and
 // crushes it. Logs every step past 9900 entries and keeps searching.
 // CGameData::DestroyBuildingAt (0x4d97b0).
-void __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     std::uint32_t found = 0;
     std::uint32_t number = y;  // the original's register starts with y (never used unless found)
     for (std::uint32_t k = 0; found == 0; ++k) {

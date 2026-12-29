@@ -98,12 +98,12 @@ std::string SaveFolder() {
 bool g_done = false;  // only touched by the logic thread
 
 void MakeString(String* self, const char* text) {
-    using Fn = String*(__fastcall*)(String*, void*, const char*, U);
+    using Fn = String* (*)(String*, void*, const char*, U);
     reinterpret_cast<Fn>(kStringFromChars)(self, nullptr, text, static_cast<U>(std::strlen(text)));
 }
 
 void DestroyString(String* self) {
-    using Fn = void(__fastcall*)(String*, void*);
+    using Fn = void (*)(String*, void*);
     reinterpret_cast<Fn>(kStringDestroy)(self, nullptr);
 }
 
@@ -134,17 +134,17 @@ U Low8(U value) {
 }
 
 U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
-    using Fn = U(__fastcall*)(game::CLogicThread*, void*, U, U);
+    using Fn = U (*)(game::CLogicThread*, void*, U, U);
     return Low8(reinterpret_cast<Fn>(kSaveGameToSlot)(self, nullptr, multiplayer, slot));
 }
 
 U CallNoArgs(game::CLogicThread* self, std::uintptr_t address) {
-    using Fn = U(__fastcall*)(game::CLogicThread*, void*);
+    using Fn = U (*)(game::CLogicThread*, void*);
     return Low8(reinterpret_cast<Fn>(address)(self, nullptr));
 }
 
 void LogSlotInfos(game::CLogicThread* self) {
-    using Fn = U(__fastcall*)(game::CLogicThread*, void*, U, U, String*, String*, String*);
+    using Fn = U (*)(game::CLogicThread*, void*, U, U, String*, String*, String*);
     for (U slot = 1; slot <= kSlots; ++slot) {
         String label{}, race{}, date{};
         MakeString(&label, "");

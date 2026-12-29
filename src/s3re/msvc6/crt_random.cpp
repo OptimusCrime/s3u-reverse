@@ -25,8 +25,8 @@ constexpr std::uint32_t kRandMax = 0x7FFF;
 
 }  // namespace
 
-void __cdecl Crt_srand(std::uint32_t seed);
-std::uint32_t __cdecl Crt_rand();
+void Crt_srand(std::uint32_t seed);
+std::uint32_t Crt_rand();
 
 using SrandFn = decltype(&Crt_srand);
 S3RE_HOOK(0x0061f7f5, Crt_srand, SrandFn, Original_Crt_srand, Crt_srand);
@@ -34,13 +34,13 @@ using RandFn = decltype(&Crt_rand);
 S3RE_HOOK(0x0061f802, Crt_rand, RandFn, Original_Crt_rand, Crt_rand);
 
 // Purpose: Seeds the calling thread's rand() (C runtime srand).
-void __cdecl Crt_srand(std::uint32_t seed) {
+void Crt_srand(std::uint32_t seed) {
     CrtGetPtd()->holdrand = seed;
 }
 
 // Purpose: The next pseudo-random number 0..32767 of the calling thread
 // (C runtime rand).
-std::uint32_t __cdecl Crt_rand() {
+std::uint32_t Crt_rand() {
     ThreadData* data = CrtGetPtd();
     data->holdrand = data->holdrand * kMultiplier + kIncrement;
     return (data->holdrand >> 16) & kRandMax;

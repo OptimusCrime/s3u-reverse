@@ -31,10 +31,10 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);         // msvc6/crt_output.cpp
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);  // msvc6/crt_input.cpp
-std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);  // msvc6/host_crt_stdio.cpp (_flsbuf)
-std::size_t __cdecl Crt_strlen(const char* s);                                  // msvc6/crt_strings.cpp
+std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);         // msvc6/crt_output.cpp
+std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);  // msvc6/crt_input.cpp
+std::int32_t HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);  // msvc6/host_crt_stdio.cpp (_flsbuf)
+std::size_t Crt_strlen(const char* s);                                  // msvc6/crt_strings.cpp
 
 namespace {
 
@@ -51,10 +51,10 @@ const auto CrtStrlen = &Crt_strlen;                   // strlen
 
 }  // namespace
 
-std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);
-std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list args);
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
-std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...);
+std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);
+std::int32_t Crt_vsscanf(const char* text, const char* format, va_list args);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sscanf(const char* text, const char* format, ...);
 
 using VsprintfFn = decltype(&Crt_vsprintf);
 S3RE_HOOK(0x00621408, Crt_vsprintf, VsprintfFn, Original_Crt_vsprintf, Crt_vsprintf);
@@ -63,7 +63,7 @@ S3RE_HOOK_NAKED(0x00621a4c, Crt_sscanf, decltype(&Crt_sscanf), Original_Crt_ssca
 
 // Purpose: Formats text into a buffer from an argument list (C runtime
 // vsprintf; DrawTextF and the sound code).
-std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args) {
+std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args) {
     Msvc6File stream;
     stream.ptr = buffer;
     stream.base = buffer;
@@ -79,7 +79,7 @@ std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args
 }
 
 // Scans fields from a text (the work of sscanf; not an S3.EXE function).
-std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list args) {
+std::int32_t Crt_vsscanf(const char* text, const char* format, va_list args) {
     Msvc6File stream;
     stream.flag = kIoRead | kIoString | kIoMyBuf;
     stream.base = const_cast<char*>(text);
@@ -91,7 +91,7 @@ std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list a
 // Purpose: Formats text into a buffer (C runtime sprintf: names, numbers and
 // paths all over the game). The thunk hands the caller's arguments to
 // Crt_vsprintf.
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...) {
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...) {
     va_list args;
     va_start(args, format);
     const std::int32_t count = Crt_vsprintf(buffer, format, args);
@@ -102,7 +102,7 @@ std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...) {
 // Purpose: Reads values from a text by a format (C runtime sscanf; the
 // credits text's tags). The thunk hands the caller's arguments to
 // Crt_vsscanf.
-std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...) {
+std::int32_t Crt_sscanf(const char* text, const char* format, ...) {
     va_list args;
     va_start(args, format);
     const std::int32_t count = Crt_vsscanf(text, format, args);

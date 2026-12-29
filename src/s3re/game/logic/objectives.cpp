@@ -67,7 +67,7 @@ std::uint8_t* NgoObjectives(CGameData* world) {
 
 // Purpose: Whether an objective has already been chosen for this game's "new game objectives" (used while
 // drawing the seven objectives at random, so none is picked twice).
-bool __fastcall CGameData_IsNgoObjectiveChosen(CGameData* world, void*, std::uint32_t id) {
+bool CGameData_IsNgoObjectiveChosen(CGameData* world, void*, std::uint32_t id) {
     const std::uint8_t* chosen = NgoObjectives(world);
     for (std::uint32_t i = 0; i < kNgoObjectiveCount; ++i) {
         if (chosen[i] == static_cast<std::uint8_t>(id)) {
@@ -85,7 +85,7 @@ constexpr std::uint32_t kNgoDraw = 2;
 // Purpose: Decides a "new game objectives" game when its time is up: the local player's team wins an
 // objective if its players together hold more of that good than everyone else, and the game is won if the
 // team wins more objectives than it loses (drawn if as many).
-std::uint32_t __fastcall CGameData_DecideNgoOutcome(CGameData* world, void*) {
+std::uint32_t CGameData_DecideNgoOutcome(CGameData* world, void*) {
     std::uint32_t won = 0;
     std::uint32_t lost = 0;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount; ++k) {
@@ -119,7 +119,7 @@ std::uint32_t __fastcall CGameData_DecideNgoOutcome(CGameData* world, void*) {
 
 // Purpose: Finds the player who plays a given colour (maps use colours to name players in their victory
 // conditions); 0 if no active player has it.
-std::int32_t __fastcall CGameData_PlayerOfColour(CGameData* world, void*, std::uint32_t colour) {
+std::int32_t CGameData_PlayerOfColour(CGameData* world, void*, std::uint32_t colour) {
     std::int32_t found = -1;
     std::uint32_t player = 0;
     while (player != layout::kPlayers) {
@@ -158,11 +158,11 @@ bool IsExcludedObjective(std::uint8_t id) {
 
 }  // namespace
 
-void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void* edx);
+void CGameData_ChooseNewGameObjectives(CGameData* world, void* edx);
 
 // Purpose: At the start of a game with "new game objectives", sets their
 // time limit and draws the seven goods the teams compete for.
-void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
+void CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
     if (NgoEnabled(world) == 0) {
         return;
     }

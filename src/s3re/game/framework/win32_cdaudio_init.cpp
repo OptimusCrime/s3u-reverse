@@ -52,8 +52,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
-                                    std::uint32_t code);  // framework/win32_throwers.cpp
+void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
+                         std::uint32_t code);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -65,8 +65,8 @@ constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuatio
 
 constexpr char kMCIExceptionName[] = ".PAVCMCIException@Win32@@";
 
-using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* out);
-using ConcatTextLeftFn = String*(__fastcall*)(String* self, const char* left, const String* right);
+using DescribeFn = String* (*)(void* self, void* edx, String* out);
+using ConcatTextLeftFn = String* (*)(String* self, const char* left, const String* right);
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(framework::CException* caught, String* described, String* message) {
@@ -128,7 +128,7 @@ int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CExceptio
 // the hidden window that receives the MCI notifications, opens the MCI
 // "cdaudio" device and sets its time format to tracks; an MCI error leaves
 // the CD music off (probably the normal case without a music CD).
-std::uint32_t __fastcall Win32_CCDAudio_Init(CCDAudio* self, void*, void* instance, void* notifyWindow) {
+std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void*, void* instance, void* notifyWindow) {
     self->notifyWindow = notifyWindow;
     self->instance = instance;
     CreateAndOpen(self);

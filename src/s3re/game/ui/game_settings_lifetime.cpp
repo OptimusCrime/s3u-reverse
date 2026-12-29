@@ -57,35 +57,35 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_random.cpp
-void __cdecl Crt_srand(std::uint32_t seed);
+void Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_random.cpp
-void __cdecl Crt_srand(std::uint32_t seed);
+void Crt_srand(std::uint32_t seed);
 // msvc6/host_crt_time.cpp
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
+std::int32_t HostCrt_Time(std::int32_t* timer);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
+watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/win32_synchronize.cpp
 // framework/win32_thread_destructors.cpp
 // ui/game_settings_lifetime.cpp
-void __fastcall GameSettings_Reset(GameSettings* self, void*);
+void GameSettings_Reset(GameSettings* self, void*);
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
+std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
+std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 
 namespace {
 
-using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using ResetFn = void(__fastcall*)(GameSettings* self, void* edx);
+using DeletingDestructorFn = void* (*)(void* self, void* edx, std::uint32_t flags);
+using ResetFn = void (*)(GameSettings* self, void* edx);
 
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
@@ -107,7 +107,7 @@ void AssignText(msvc6::String* target, const char* text) {
 
 // Purpose: Puts the settings back to "no game set up": default texts, no
 // teams or players, no map file, no network ids.
-void __fastcall GameSettings_Reset(GameSettings* self, void*) {
+void GameSettings_Reset(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     AssignText(&self->string18, texts::kSiedler3Evt.c_str());
     AssignText(&self->map_name, texts::kEmpty.c_str());
@@ -144,7 +144,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
 }
 
 // Purpose: Builds the global game settings object at program start.
-GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
+GameSettings* GameSettings_Construct(GameSettings* self, void*) {
     self->lock.Construct();
     framework::MakeEmpty(&self->string18, kFrameAllocator);
     self->map_name.allocator = kFrameAllocator;
@@ -162,7 +162,7 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
 }
 
 // Purpose: Destroys the global game settings object at program exit.
-void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
+void GameSettings_Destruct(GameSettings* self, void*) {
     watcom::DestroyInPlace(self->net_ids.get());
     watcom::DestroyInPlace(self->player_setups.get());
     watcom::DestroyInPlace(self->teams.get());

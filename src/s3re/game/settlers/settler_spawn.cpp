@@ -72,8 +72,8 @@
 
 namespace s3re::game {
 
-std::uint16_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
+void CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 
 namespace {
@@ -132,17 +132,17 @@ constexpr std::uint32_t kAnimationRaces = 4;
 
 }  // namespace
 
-using SpawnFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t count, std::uint32_t type,
-                                           std::uint32_t player, std::uint32_t x, std::uint32_t y);
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-using SevenTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t type,
-                                               std::uint32_t player, std::uint32_t x, std::uint32_t y);
-using SettlerKindFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler,
-                                                 std::uint32_t kind);
+using SpawnFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t count, std::uint32_t type,
+                                  std::uint32_t player, std::uint32_t x, std::uint32_t y);
+using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
+using SevenTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t type,
+                                      std::uint32_t player, std::uint32_t x, std::uint32_t y);
+using SettlerKindFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler,
+                                        std::uint32_t kind);
 
 // Purpose: Creates a number of new settlers of one type for a player on free land of that player near a
 // place (probably new inhabitants from a residence, or the start settlers).
-void __fastcall CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count,
+void CGameData_SpawnSettlersAround(CGameData* world, void*, std::uint32_t count,
                                                        std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                                        std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -194,7 +194,7 @@ bool HasSettlerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Places a map's ships (and other water units) when a map is loaded: creates settlers of one type
 // on free water tiles near a place, none next to another settler.
-void __fastcall CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uint32_t count,
+void CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uint32_t count,
                                                         std::uint32_t type, std::uint32_t player, std::uint32_t x,
                                                         std::uint32_t y) {
     std::uint32_t remaining = count;
@@ -213,7 +213,7 @@ void __fastcall CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uin
 
 // Purpose: A worker takes its place inside its building: the first free tile of the building's row
 // becomes its spot, and the slot number tells where it is drawn.
-void __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler) {
     Settler& worker = world->settlers[settler];
     if ((worker.flags & kSettlerInSlot) != 0) {
         return;
@@ -241,7 +241,7 @@ void __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32
 
 // Purpose: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked
 // in a chain (the catapult, and probably what the gong workshop makes).
-void __fastcall CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
+void CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
                                                        std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t main = CGameData_CreateSettler(world, nullptr, x, y, type, player);
     world->settlers[main].slot = kSevenTileMainSlot;
@@ -260,7 +260,7 @@ void __fastcall CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint
 
 // Purpose: Shows a soldier inside a military building with the animation for its kind of soldier, the
 // building's size and the race.
-void __fastcall CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint32_t settler) {
+void CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*, std::uint32_t settler) {
     const Settler& soldier = world->settlers[settler];
     std::uint32_t kind = kSoldierInBuildingAnimation;
     for (std::uint32_t k = 0; k < std::size(kSoldierAnimationOrder); ++k) {
@@ -287,7 +287,7 @@ void __fastcall CGameData_SetSoldierAnimationInBuilding(CGameData* world, void*,
 
 // Purpose: Prepares the animation a settler goes back to after an interruption (e.g. after a pause in
 // its work): the animation id and its frame count are stored in the saved fields.
-void __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
+void CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
                                                             std::uint32_t kind) {
     Settler& record = world->settlers[settler];
     // The original reads the table twice.

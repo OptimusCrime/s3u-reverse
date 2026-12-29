@@ -23,9 +23,9 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall MapEffect_Reset(layout::MapEffect* self, void*);  // environment/map_effect_spawns.cpp
+std::uint32_t MapEffect_Reset(layout::MapEffect* self, void*);  // environment/map_effect_spawns.cpp
 // environment/map_effect_spawns.cpp
-std::uint32_t __fastcall MapEffects_Unlink(layout::MapEffectTable* self, void*, std::uint32_t slot);
+std::uint32_t MapEffects_Unlink(layout::MapEffectTable* self, void*, std::uint32_t slot);
 
 namespace {
 
@@ -35,7 +35,7 @@ using layout::MapEffectTable;
 }  // namespace
 
 // Purpose: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
-std::uint32_t __fastcall MapEffect_IsExpired(MapEffect* self, void*, std::uint32_t tick) {
+std::uint32_t MapEffect_IsExpired(MapEffect* self, void*, std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
     const auto now = static_cast<std::int32_t>(tick);
     if (self->duration != -1) {
@@ -46,7 +46,7 @@ std::uint32_t __fastcall MapEffect_IsExpired(MapEffect* self, void*, std::uint32
 }
 
 // Purpose: Removes finished map effects, checking a sixteenth of the map's blocks per step.
-void __fastcall MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t tick) {
+void MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t tick) {
     const auto isExpired = &MapEffect_IsExpired;
     const auto unlink = &MapEffects_Unlink;
     const auto reset = &MapEffect_Reset;

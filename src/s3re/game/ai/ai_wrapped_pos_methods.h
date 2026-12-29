@@ -10,15 +10,15 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall AI_WrappedPos_Advance(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t direction, std::uint32_t countArg);
-s3re::game::ai::WrappedPos* __fastcall AI_WrappedPos_Construct(s3re::game::ai::WrappedPos* self, void* edx);
-s3re::game::ai::WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
-std::uint16_t __fastcall AI_WrappedPos_Distance(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-void __fastcall AI_WrappedPos_SetPosition(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
-void __fastcall AI_WrappedPos_SetSize(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t width, std::uint32_t height);
-void __fastcall AI_WrappedPos_Step(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t direction);
-void __fastcall AI_WrappedPos_Wrap(s3re::game::ai::WrappedPos* self, void* edx);
-std::uint32_t __fastcall AI_WrappedPos_WrapCoords(s3re::game::ai::WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
+std::uint32_t AI_WrappedPos_Advance(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t direction, std::uint32_t countArg);
+s3re::game::ai::WrappedPos* AI_WrappedPos_Construct(s3re::game::ai::WrappedPos* self, void* edx);
+s3re::game::ai::WrappedPos* AI_WrappedPos_ConstructXywh(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
+std::uint16_t AI_WrappedPos_Distance(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
+void AI_WrappedPos_SetPosition(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
+void AI_WrappedPos_SetSize(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t width, std::uint32_t height);
+void AI_WrappedPos_Step(s3re::game::ai::WrappedPos* self, void* edx, std::uint32_t direction);
+void AI_WrappedPos_Wrap(s3re::game::ai::WrappedPos* self, void* edx);
+std::uint32_t AI_WrappedPos_WrapCoords(s3re::game::ai::WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
 
 }  // namespace s3re::game
 

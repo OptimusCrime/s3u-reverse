@@ -97,38 +97,38 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatChars2(String* self, const String* left, const char* right);
+String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
+std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*);
 // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 // fileformats/map_file.cpp
-void __fastcall CMapFile_AddChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+void CMapFile_AddChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex, const game::fileformats::ChunkHeader* data);
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
+std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
 
 namespace {
 
@@ -337,7 +337,7 @@ bool IsRandomMapName(GameSettings* self) {
 
 }  // namespace
 
-std::uint8_t __fastcall GameSettings_RemoteSetup(
+std::uint8_t GameSettings_RemoteSetup(
     GameSettings* self, void* edx, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
@@ -351,7 +351,7 @@ S3RE_HOOK(0x004322e0, GameSettings_RemoteSetup, RemoteSetupFn, Original_GameSett
 // sent (map or savegame, options, the number of players) into the game
 // settings and opens the same map file (or the saved game, or builds the
 // same random map); false when the file is missing or differs.
-std::uint8_t __fastcall GameSettings_RemoteSetup(
+std::uint8_t GameSettings_RemoteSetup(
     GameSettings* self, void*, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,

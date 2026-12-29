@@ -24,8 +24,8 @@ namespace s3re::game {
 // `copyConstruct` and `destruct`: the element's members.
 template <typename Vector, typename T = typename Vector::Element>
 T* InlinedVectorAt(Vector* vector, std::int32_t index,
-                   T*(__fastcall* copyConstruct)(T* self, void* edx, const T* from),
-                   void(__fastcall* destruct)(T* self, void* edx)) {
+                   T*(* copyConstruct)(T* self, void* edx, const T* from),
+                   void(* destruct)(T* self, void* edx)) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -68,7 +68,7 @@ T* InlinedVectorAt(Vector* vector, std::int32_t index,
 // `ClampLength`, a length above 1 afterwards becomes 1 (never: it is 0).
 template <bool ClampLength, typename Vector>
 typename Vector::Element* InlinedVectorAtResize(
-    Vector* vector, std::int32_t index, std::uint32_t(__fastcall* resize)(Vector* self, void* edx, std::uint32_t length)) {
+    Vector* vector, std::int32_t index, std::uint32_t(* resize)(Vector* self, void* edx, std::uint32_t length)) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {

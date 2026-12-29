@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-void* __fastcall DirectX_CPlayerIndex_Construct(s3re::game::framework::SessionPlayerIndex* self, void* edx, s3re::game::framework::CPlayer* player);
-s3re::game::framework::SessionPlayerIndex* __fastcall DirectX_CPlayerIndex_ConstructFromId(s3re::game::framework::SessionPlayerIndex* self, void* edx, std::uint32_t id, s3re::game::framework::CPlayer* player);
-void __fastcall DirectX_CPlayerIndex_DeletePlayer(s3re::game::framework::SessionPlayerIndex* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayerIndex_Less(s3re::game::framework::SessionPlayerIndex* self, void* edx, const s3re::game::framework::SessionPlayerIndex* other);
+void* DirectX_CPlayerIndex_Construct(s3re::game::framework::SessionPlayerIndex* self, void* edx, s3re::game::framework::CPlayer* player);
+s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(s3re::game::framework::SessionPlayerIndex* self, void* edx, std::uint32_t id, s3re::game::framework::CPlayer* player);
+void DirectX_CPlayerIndex_DeletePlayer(s3re::game::framework::SessionPlayerIndex* self, void* edx);
+std::uint32_t DirectX_CPlayerIndex_Less(s3re::game::framework::SessionPlayerIndex* self, void* edx, const s3re::game::framework::SessionPlayerIndex* other);
 
 }  // namespace s3re::game
 

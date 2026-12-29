@@ -50,8 +50,8 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
-                                                           const framework::Guid* guid);            // framework/directx_input.cpp
+std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
+                                                const framework::Guid* guid);            // framework/directx_input.cpp
 
 namespace {
 
@@ -149,7 +149,7 @@ public:
 // Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw,
 // DirectPlay (its version) and DirectSound work, by creating and releasing
 // each once.
-void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
+void GameConfig_DetectDirectX(GameConfig* self, void*) {
     DirectXProbes probes;
     TryInput(self, probes.input.get());
     TryDraw(self, probes.draw.get());

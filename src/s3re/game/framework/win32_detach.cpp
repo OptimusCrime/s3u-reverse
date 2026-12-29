@@ -47,10 +47,10 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                                   const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -62,10 +62,10 @@ constexpr std::uint32_t kLineProtect = 123;
 constexpr std::uint32_t kLineRestore = 149;
 constexpr std::uint32_t kLineQuery = 159;
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const msvc6::String* message);
-using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                         std::uint32_t result, const msvc6::String* message);
+using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
+                                   std::uint32_t error, const msvc6::String* message);
+using ThrowHResultFn = void (*)(const char* expression, const char* file, std::uint32_t line,
+                                std::uint32_t result, const msvc6::String* message);
 
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
@@ -97,7 +97,7 @@ void TouchPages(std::uint8_t* begin, const std::uint8_t* end) {
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);
 using DetachMemoryFn = decltype(&Win32_DetachMemory);
 
 S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachMemory, Win32_DetachMemory);
@@ -105,7 +105,7 @@ S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachM
 // Purpose: copies a mapped file's pages into private memory, so the game
 // keeps running when its CD is taken out ("detach" option of the graphics
 // and sound loaders).
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
     if (g_detachPageSize.get() == 0) {
         SystemProperties info;
         DescribeComputer(&info);
@@ -180,7 +180,7 @@ std::uint32_t ReadDword(const std::uint8_t* p, std::uint32_t offset) {
 
 // Purpose: Decides how a section of a module is detached from its medium
 // (code, resources, writable or read-only data, or left alone).
-std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
+std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
     const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
     if ((flags & kSectionCode) != 0) {
         return kDetachExecutable;

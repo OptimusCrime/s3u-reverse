@@ -44,11 +44,11 @@ constexpr std::uint32_t kStepY = kTileBytes;
 
 }  // namespace
 
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using TileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Recomputes how light the tile and its six neighbours are drawn after the tile's height
 // changed (e.g. while diggers level a building site).
-void __fastcall CGameData_UpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_UpdateShadeAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     struct Step {
         std::int32_t dx, dy;
     };
@@ -72,7 +72,7 @@ bool IsGrassVariant(std::uint8_t terrain) {
 
 // Purpose: A farmer, rice farmer or winegrower turns a grass tile whose surroundings are all grass into a
 // field (terrain 0x16), making the grass variants around it plain grass.
-void __fastcall CGameData_MakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_MakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t tile = TileOffset(x, y);
     Tile& centre = TileAtOffset(world, tile);
     if (centre.terrain != kTerrainGrass && !IsGrassVariant(centre.terrain)) {

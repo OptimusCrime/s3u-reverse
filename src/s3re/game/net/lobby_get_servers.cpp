@@ -46,29 +46,29 @@
 // Our replacements called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void __fastcall DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void*);  // 0x5e1b10
+void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void*);  // 0x5e1b10
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct ServerData;
 }  // namespace s3re::game::lobby
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self, void*);  // 0x5dd9c0
+std::uint32_t ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self, void*);  // 0x5dd9c0
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // game/logic/draw_data.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void*);  // game/logic/draw_data.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_5f3f40(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ServerDataVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                   const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
-void* __fastcall ServerDataVector_Assign(
+::s3re::watcom::VectorBase* VectorConstructor_5f3f40(::s3re::watcom::VectorBase* self, void*,
+                                                     std::uint32_t capacity,
+                                                     std::uint32_t grow);  // watcom/vectors_lobby.cpp
+std::uint32_t ServerDataVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                        const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
+void* ServerDataVector_Assign(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5df7a0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_5df7a0(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_lobby.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -128,11 +128,11 @@ struct GetServersArgs {
     VectorBase* result;
 };
 
-VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
-                                      const GetServersArgs* args);
+VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
+                           const GetServersArgs* args);
 
-VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message, void*,
-                                                           VectorBase* result) {
+VectorBase* Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message, void*,
+                                                VectorBase* result) {
     return RunInFrame(&GetServersBody, message, GetServersArgs{result});
 }
 
@@ -143,8 +143,8 @@ S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,
 
 // Purpose: reads the lobby server list (pairs of texts, probably name and
 // address of each server) out of the lobby server's answer to the logon.
-VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
-                                      const GetServersArgs* args) {
+VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
+                           const GetServersArgs* args) {
     ServerDataVector* const result = watcom::VectorOf<ServerDataVector>(args->result);
     ServerData& pair = frame->pair;
     ServerDataVector& list = *frame->list.get();

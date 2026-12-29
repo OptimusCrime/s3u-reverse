@@ -10,17 +10,17 @@
 
 namespace s3re::game {
 
-s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Assign(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
-s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
-s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::Group* group, const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address, std::uint32_t flag175);
-s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t id);
-s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Copy(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
-void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
-s3re::game::lobby::SocketAddress** __fastcall LobbyClient_CPrivateChat_GetAddress(s3re::game::lobby::PrivateChat* self, void* edx);
-s3re::game::lobby::Player* __fastcall LobbyClient_CPrivateChat_GetPartner(s3re::game::lobby::PrivateChat* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(s3re::game::lobby::PrivateChat* self, void* edx);
-void __fastcall LobbyClient_CPrivateChat_SetFlag174(s3re::game::lobby::PrivateChat* self, void* edx);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Assign(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* edx);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::Group* group, const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address, std::uint32_t flag175);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* edx, std::uint32_t id);
+s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Copy(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
+void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* edx);
+std::uint32_t LobbyClient_CPrivateChat_Equal(s3re::game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
+s3re::game::lobby::SocketAddress** LobbyClient_CPrivateChat_GetAddress(s3re::game::lobby::PrivateChat* self, void* edx);
+s3re::game::lobby::Player* LobbyClient_CPrivateChat_GetPartner(s3re::game::lobby::PrivateChat* self, void* edx);
+std::uint32_t LobbyClient_CPrivateChat_IsFlag174(s3re::game::lobby::PrivateChat* self, void* edx);
+void LobbyClient_CPrivateChat_SetFlag174(s3re::game::lobby::PrivateChat* self, void* edx);
 
 }  // namespace s3re::game
 

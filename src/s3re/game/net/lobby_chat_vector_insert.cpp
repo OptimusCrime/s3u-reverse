@@ -36,8 +36,8 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -51,7 +51,7 @@ struct ChatVector {  // WCValOrderedVector<CChatMessage>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
 
 ChatMessage* Entries(const watcom::VectorBase& v) {
     return static_cast<ChatMessage*>(v.data);
@@ -75,8 +75,8 @@ void Assign(ChatMessage* to, const ChatMessage* from) {
 
 }  // namespace
 
-std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
-                                                    const ChatMessage* value);
+std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
+                                         const ChatMessage* value);
 
 using ChatInsertAtFn = decltype(&ChatMessageVector_InsertAt);
 S3RE_HOOK(0x00458ad0, ChatMessageVector_InsertAt, ChatInsertAtFn, Original_ChatMessageVector_InsertAt,
@@ -84,8 +84,8 @@ S3RE_HOOK(0x00458ad0, ChatMessageVector_InsertAt, ChatInsertAtFn, Original_ChatM
 
 // Purpose: Inserts a copy of a lobby chat message into a vector of them
 // (the lobby's chat lines), growing it when full.
-std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index,
-                                                    const ChatMessage* value) {
+std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index,
+                                         const ChatMessage* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         EmptyHook(*self);
         index = static_cast<std::int32_t>(self->length);

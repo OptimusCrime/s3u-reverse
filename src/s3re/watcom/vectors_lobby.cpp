@@ -83,160 +83,160 @@ using game::lobby::StatusMessage;
 
 // Purpose: Destructors of the lobby's vectors of plain records and of
 // pointers to socket addresses: free the element block.
-std::uint32_t __fastcall VectorDestructor_44cca0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_44cca0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<StatusMessage>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_44e240(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_44e240(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<StatusMessage>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_541690(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_541690(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<GamePlayerStatus>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_5f3de0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_5f3de0(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<SocketAddress>>(self);
 }
 
 // Purpose: Destructors of the lobby's vectors of players, groups, chat
 // messages and private chats: destroy each element, then free the block.
-std::uint32_t __fastcall ElementVectorDestructor_44c4e0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44c4e0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Player>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44d290(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44d290(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Player>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5de3b0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5de3b0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Player>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5de450(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5de450(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Player>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44c580(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44c580(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Group>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44d690(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44d690(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Group>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_458770(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_458770(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Group>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_458980(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_458980(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Group>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44dd10(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44dd10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44de40(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44de40(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_458d80(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_458d80(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<PrivateChat>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_44db90(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_44db90(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<PrivateChat>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5dfd90(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5dfd90(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<PrivateChat>>(self);
 }
 
 // Purpose: Destructors of the lobby's image descriptions, socket addresses
 // and server lists: destroy each element's strings, then free the block.
-std::uint32_t __fastcall ElementVectorDestructor_5dd760(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5dd760(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5dd8a0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SocketAddress>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5dd9c0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ServerData>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5df7a0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5df7a0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ServerData>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5ddba0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5ddba0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5e0390(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5e0390(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5de5e0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5de5e0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5deb60(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5deb60(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SocketAddress>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5dff70(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5dff70(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5de9d0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5de9d0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5df1a0(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5df1a0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SocketAddress>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_5e0170(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_5e0170(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
 }
 
 // Purpose: Constructors of the lobby's vectors, with room for `capacity`
 // elements and a growth step (the elements are constructed later, as they are
 // added). They are constructors of the abstract bases, whose vtable they leave.
-VectorBase* __fastcall VectorConstructor_44ce90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_44ce90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ChatMessage>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CChatMessage);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_457fb0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_457fb0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ChatMessage>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CChatMessage);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_457f20(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_457f20(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<Group>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_CGroup);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_458500(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_458500(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<Group>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CGroup);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5dde00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5dde00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<CLobbyServer>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_CLobbyServer);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5de010(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5de010(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ServerData>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CServerData);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5de090(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5de090(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<CLobbyServer>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CLobbyServer);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5f3f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5f3f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ServerData>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CServerData);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5dde80(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5dde80(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<Player>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_LobbyPlayer);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5ddf90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5ddf90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<SocketAddress>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CSocketAddress);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5ddf10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5ddf10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ImageDescription>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CImageDescription);
     return self;
@@ -244,19 +244,19 @@ VectorBase* __fastcall VectorConstructor_5ddf10(VectorBase* self, void*, std::ui
 
 // Purpose: Constructors of the bare part of the lobby's vectors; the derived
 // constructors inlined around them set the rest.
-VectorBase* __fastcall BareVectorConstructor_458a60(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_458a60(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<ChatMessage>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_4586f0(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_4586f0(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<Group>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_5de330(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_5de330(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<Player>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_5df8d0(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_5df8d0(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<PrivateChat>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_5de570(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_5de570(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<ImageDescription>(self, capacity);
 }
 

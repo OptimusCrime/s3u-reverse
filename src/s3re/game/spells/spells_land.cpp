@@ -81,7 +81,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -92,13 +92,13 @@ namespace s3re::game {
 // map/map.cpp
 // map/map.cpp
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file,
-                                            std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file,
+                                 std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -134,10 +134,10 @@ struct TerrainGrid {
 };
 
 // Defined below; the helpers above them call them through S3RE_CALL.
-U __fastcall CGameData_IsTransformableTerrain(CGameData* world, void*, U kind, U terrain);
-U __fastcall CGameData_NextTransformTerrain(CGameData* world, void*, const TerrainGrid* grid, U from, U to);
-U __fastcall CGameData_CanTerrainsBorder(CGameData* world, void*, const TerrainGrid* grid, U a, U b);
-void __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy);
+U CGameData_IsTransformableTerrain(CGameData* world, void*, U kind, U terrain);
+U CGameData_NextTransformTerrain(CGameData* world, void*, const TerrainGrid* grid, U from, U to);
+U CGameData_CanTerrainsBorder(CGameData* world, void*, const TerrainGrid* grid, U a, U b);
+void CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy);
 
 namespace {
 static_assert(sizeof(TerrainGrid) == 0x2018);
@@ -263,7 +263,7 @@ std::int32_t GridOrigin(std::int32_t centre, std::int32_t half, std::int32_t lim
 
 // Purpose: Tells whether a land-changing spell (or the fire of a burning
 // tree) may change a tile of this terrain.
-U __fastcall CGameData_IsTransformableTerrain(CGameData*, void*, U kind, U terrain) {
+U CGameData_IsTransformableTerrain(CGameData*, void*, U kind, U terrain) {
     // 0x548a10, jump table 0x548b60 by kind.
     switch (kind) {
     case kKindSwamp:
@@ -291,7 +291,7 @@ U __fastcall CGameData_IsTransformableTerrain(CGameData*, void*, U kind, U terra
 // Purpose: The terrain a tile gets when the transform reaches it from a
 // tile of terrain `from`: each kind changes the land along a chain (e.g.
 // swamp: grass in the middle, then grass-swamp edges).
-U __fastcall CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid* grid, U from, U) {
+U CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid* grid, U from, U) {
     // 0x548bb0, jump table 0x548d0c by kind. Each chain: start, then the
     // terrain after each element; 0 for anything else.
     struct Chain {
@@ -350,7 +350,7 @@ U __fastcall CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid
 
 // Purpose: Tells whether a tile of terrain b may lie next to one of terrain
 // a, so that the transform needs no edge between them.
-U __fastcall CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, U a, U b) {
+U CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, U a, U b) {
     // 0x548d50.
     switch (a) {
     case kTerrainGrass:
@@ -378,7 +378,7 @@ U __fastcall CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, 
 // kind's main terrain and the land around it changes outwards as far as it
 // can, with edge terrains in between; if it would reach land that may not
 // change, the whole spread is undone.
-void __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy) {
+void CGameData_SpreadTerrainTransform(CGameData* world, void*, TerrainGrid* grid, U gx, U gy) {
     const std::size_t bytes = static_cast<U>(grid->side) * kGridStride;
     std::uint8_t marks[kGridStride * kGridStride];
     std::uint8_t savedTerrain[kGridStride * kGridStride];
@@ -443,7 +443,7 @@ void __fastcall CGameData_SpreadTerrainTransform(CGameData* world, void*, Terrai
 
 // Purpose: Changes the terrain around a spot (a land spell, or the ground
 // around a burning tree): returns whether any tile changed.
-U __fastcall CGameData_TransformTerrainAround(CGameData* world, void*, U kind, std::int32_t x, std::int32_t y) {
+U CGameData_TransformTerrainAround(CGameData* world, void*, U kind, std::int32_t x, std::int32_t y) {
     TerrainGrid grid;
     grid.kind = kind;
     const std::int32_t side = g_spellGridSides[kind];
@@ -529,7 +529,7 @@ U __fastcall CGameData_TransformTerrainAround(CGameData* world, void*, U kind, s
 
 // Purpose: Spells 0..3: change the land around a spot (dry a swamp, melt
 // snow, turn land into desert, green a desert).
-void __fastcall CGameData_SpellTransformLand(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U spell) {
+void CGameData_SpellTransformLand(CGameData* world, void*, U player, std::int32_t x, std::int32_t y, U spell) {
     if (!HasMana(world, player, spell)) {
         return;
     }
@@ -540,7 +540,7 @@ void __fastcall CGameData_SpellTransformLand(CGameData* world, void*, U player, 
 }
 
 // Purpose: Spell 4: puts stones on free land around a spot.
-void __fastcall CGameData_SpellCreateStones(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellCreateStones(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::Spell4);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -636,7 +636,7 @@ bool CanPlantCursedTree(CGameData* world, std::int32_t x, std::int32_t y) {
 
 // Purpose: Spell 30 ("TreeCurse"): plants young trees on free grass around a
 // spot, probably to block an enemy's building land.
-void __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+void CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::TreeCurse);
     if (!HasMana(world, player, kSpell)) {
         return;
@@ -661,10 +661,10 @@ void __fastcall CGameData_SpellTreeCurse(CGameData* world, void*, U player, std:
     }
 }
 
-using GridTerrainFn = U(__fastcall*)(CGameData*, void*, const TerrainGrid* grid, U a, U b);
-using SpreadFn = U(__fastcall*)(CGameData*, void*, TerrainGrid* grid, U gx, U gy);
-using TransformLandFn = void(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y, U spell);
-using LandSpellFn = void(__fastcall*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y);
+using GridTerrainFn = U (*)(CGameData*, void*, const TerrainGrid* grid, U a, U b);
+using SpreadFn = U (*)(CGameData*, void*, TerrainGrid* grid, U gx, U gy);
+using TransformLandFn = void (*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y, U spell);
+using LandSpellFn = void (*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y);
 
 using KindTerrainFn = decltype(&CGameData_IsTransformableTerrain);
 S3RE_HOOK(0x00548a10, CGameData_IsTransformableTerrain, KindTerrainFn, Original_CGameData_IsTransformableTerrain,

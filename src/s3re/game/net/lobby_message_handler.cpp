@@ -37,14 +37,14 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(
+void Lobby_CLMMessageHandler_OnInvalidMessage(
     void*, void*, const void*, framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 // framework/win32_exceptions.cpp
-void __fastcall Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
 
 namespace {
 
@@ -87,8 +87,8 @@ void AssignThroughTemporaries(String* target, const char* text) {
     LobbyAssertFailed(texts::kFalse, line);
 }
 
-using HandlerFn = void(__fastcall*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* sender,
-                                    framework::CLMGeneric* message);
+using HandlerFn = void (*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* sender,
+                           framework::CLMGeneric* message);
 
 // Purpose (each): A lobby message the client doesn't expect: the base
 // handler class's slot for it is an assertion that throws a data error
@@ -97,7 +97,7 @@ using HandlerFn = void(__fastcall*)(lobby::CLMMessageHandler* self, void* edx, l
     void lobby::CLMMessageHandler::slot(lobby::SocketAddress* /*sender*/, framework::CLMGeneric* /*message*/) { \
         LobbyAssertFalse(line);                                                                                 \
     }                                                                                                           \
-    void __fastcall name(lobby::CLMMessageHandler* self, void* /*edx*/, lobby::SocketAddress* sender, framework::CLMGeneric* message) { \
+    void name(lobby::CLMMessageHandler* self, void* /*edx*/, lobby::SocketAddress* sender, framework::CLMGeneric* message) { \
         self->CLMMessageHandler::slot(sender, message);                                                         \
     }
 
@@ -108,9 +108,9 @@ void lobby::CLMMessageHandler::OnConnectionClosed(lobby::SocketAddress* /*player
                                                   std::uint32_t /*kind*/) {
     LobbyAssertFalse(0xa8f);
 }
-void __fastcall Lobby_CLMMessageHandler_OnConnectionClosed(lobby::CLMMessageHandler* self, void* /*edx*/,
-                                                           lobby::SocketAddress* player, std::uint32_t lost,
-                                                           std::uint32_t kind) {
+void Lobby_CLMMessageHandler_OnConnectionClosed(lobby::CLMMessageHandler* self, void* /*edx*/,
+                                                lobby::SocketAddress* player, std::uint32_t lost,
+                                                std::uint32_t kind) {
     self->CLMMessageHandler::OnConnectionClosed(player, lost, kind);
 }
 
@@ -246,8 +246,8 @@ void lobby::CLMMessageHandler::Dispatch(framework::CLMMessageBlock* block, frame
     Lobby_CLMMessageHandler_OnInvalidMessage(this, nullptr, block, message);
 }
 
-void __fastcall Lobby_CLMMessageHandler_Dispatch(lobby::CLMMessageHandler* self, void* /*edx*/,
-                                                 framework::CLMMessageBlock* block, framework::CLMGeneric* message) {
+void Lobby_CLMMessageHandler_Dispatch(lobby::CLMMessageHandler* self, void* /*edx*/,
+                                      framework::CLMMessageBlock* block, framework::CLMGeneric* message) {
     self->CLMMessageHandler::Dispatch(block, message);
 }
 

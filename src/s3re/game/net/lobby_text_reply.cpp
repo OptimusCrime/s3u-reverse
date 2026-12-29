@@ -68,90 +68,90 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
-                                             std::uint32_t n);  // watcom/string_vector.cpp
-void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
-                                      const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
-std::uint32_t __fastcall LobbyGroupVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t indexArg,
-                                                   const s3re::game::lobby::Group* value);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyGroupVector_Resize(::s3re::watcom::VectorBase* self, void*,
-                                                 std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                   std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-void __fastcall VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_lobby.cpp
-void __fastcall VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
-std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(s3re::watcom::VectorBase* self, void*,
-                                                       const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
-std::uint32_t __fastcall VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_lobby.cpp
-std::uint32_t __fastcall StringVectorDestructor_44c980(s3re::watcom::VectorBase* self, void*);   // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_44cf50(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
+std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
+                                  std::uint32_t n);  // watcom/string_vector.cpp
+void StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+                           const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
+std::uint32_t LobbyGroupVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t indexArg,
+                                        const s3re::game::lobby::Group* value);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyGroupVector_Resize(::s3re::watcom::VectorBase* self, void*,
+                                      std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                        std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+void VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
+std::uint32_t ElementVectorDestructor_5dd9c0(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_lobby.cpp
+void VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
+std::uint32_t DwordVector_AssignFull_5de1a0(s3re::watcom::VectorBase* self, void*,
+                                            const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
+std::uint32_t VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_values.cpp
+std::uint32_t VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);
+std::uint32_t ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t StringVectorDestructor_44c980(s3re::watcom::VectorBase* self, void*);   // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_44cf50(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-::s3re::watcom::VectorBase* __fastcall Lobby_CLMTextList_GetTextList(
+::s3re::watcom::VectorBase* Lobby_CLMTextList_GetTextList(
     s3re::game::framework::CLMGeneric* self, void*, ::s3re::watcom::VectorBase* result);             // game/net/lobby_message_readers.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);     // game/net/lobby_socket_address.cpp
-void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void*);        // game/framework/string_members.cpp
-s3re::watcom::VectorBase* __fastcall Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*,
-                                                            s3re::watcom::VectorBase* result);  // game/net/lobby_read_id_list.cpp
-s3re::watcom::VectorBase* __fastcall Lobby_CLMImageList_GetImageList(
+std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);     // game/net/lobby_socket_address.cpp
+void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void*);        // game/framework/string_members.cpp
+s3re::watcom::VectorBase* Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void*,
+                                                 s3re::watcom::VectorBase* result);  // game/net/lobby_read_id_list.cpp
+s3re::watcom::VectorBase* Lobby_CLMImageList_GetImageList(
     framework::CLMGeneric* self, void*, s3re::watcom::VectorBase* result);                         // game/net/lobby_message_readers.cpp
-lobby::GroupRecord* __fastcall Lobby_CLMUpdateGroup_GetGroup(framework::CLMGeneric* self, void*, lobby::GroupRecord* result);
-msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
-lobby::GroupRecord* __fastcall Lobby_CLMMessage33_GetGroup(framework::CLMGeneric* self, void*, lobby::GroupRecord* result);
-msvc6::String* __fastcall Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
-msvc6::String* __fastcall Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
+lobby::GroupRecord* Lobby_CLMUpdateGroup_GetGroup(framework::CLMGeneric* self, void*, lobby::GroupRecord* result);
+msvc6::String* Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
+lobby::GroupRecord* Lobby_CLMMessage33_GetGroup(framework::CLMGeneric* self, void*, lobby::GroupRecord* result);
+msvc6::String* Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, void*, msvc6::String* result);
+msvc6::String* Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, void*, msvc6::String* result);
 // The hidden-result getters with naked entries.
-watcom::VectorBase* __fastcall Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message, void* edx,
+watcom::VectorBase* Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message, void* edx,
                                                                 watcom::VectorBase* result);  // game/net/lobby_message18_lists.cpp (naked)
-watcom::VectorBase* __fastcall Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* message, void* edx,
+watcom::VectorBase* Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* message, void* edx,
                                                                watcom::VectorBase* result);  // game/net/lobby_message18_lists.cpp (naked)
-watcom::VectorBase* __fastcall Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message, void* edx,
+watcom::VectorBase* Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message, void* edx,
                                                              watcom::VectorBase* result);  // game/net/lobby_message18_lists.cpp (naked)
-std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self, void*);  // game/net/lobby_message_fields.cpp
-std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self, void*);
-const void* __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(framework::CLMGeneric* self, void*);  // game/net/lobby_user_description_data.cpp
-const void* __fastcall Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* self, void*);
+std::uint32_t Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self, void*);  // game/net/lobby_message_fields.cpp
+std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self, void*);
+const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(framework::CLMGeneric* self, void*);  // game/net/lobby_user_description_data.cpp
+const void* Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* self, void*);
 void NoOp();                                                            // game/ai/ai_constant_slots.cpp
-void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result);  // game/net/lobby_socket_address.cpp
-void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);               // game/framework/string_members.cpp
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);               // game/net/lobby_socket_address.cpp
-void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
-                                     std::int32_t line);  // game/framework/win32_exceptions.cpp
-void __fastcall Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
-                                     std::int32_t line);  // game/framework/win32_exceptions.cpp
-s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, void*,
+void* Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result);  // game/net/lobby_socket_address.cpp
+void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);               // game/framework/string_members.cpp
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);               // game/net/lobby_socket_address.cpp
+void Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                          std::int32_t line);  // game/framework/win32_exceptions.cpp
+void Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                          std::int32_t line);  // game/framework/win32_exceptions.cpp
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, void*,
                                         const s3re::game::lobby::GroupRecord* other);            // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);   // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);   // game/net/lobby_socket_address.cpp
-void __fastcall Lobby_SetSessionFields(s3re::game::lobby::Group* selfPtr, void*, std::uint32_t flags, const ::s3re::msvc6::String* a,
-                                       const ::s3re::msvc6::String* b, const s3re::msvc6::String*, std::uint32_t d,
-                                       std::uint32_t e, const s3re::game::lobby::GroupRecord* record, const void* bytes,
-                                       std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
-void __fastcall Lobby_HideGroup(s3re::game::lobby::Group* self, void*, lobby::Group* group);       // game/net/lobby_hide_group.cpp
-s3re::watcom::StringVector* __fastcall Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void*,
+std::uint32_t Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
+std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);   // game/net/lobby_socket_address.cpp
+std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);   // game/net/lobby_socket_address.cpp
+void Lobby_SetSessionFields(s3re::game::lobby::Group* selfPtr, void*, std::uint32_t flags, const ::s3re::msvc6::String* a,
+                            const ::s3re::msvc6::String* b, const s3re::msvc6::String*, std::uint32_t d,
+                            std::uint32_t e, const s3re::game::lobby::GroupRecord* record, const void* bytes,
+                            std::uint32_t count);  // game/net/lobby_session_set_fields.cpp
+void Lobby_HideGroup(s3re::game::lobby::Group* self, void*, lobby::Group* group);       // game/net/lobby_hide_group.cpp
+s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void*,
                                              s3re::watcom::StringVector* result);  // game/net/lobby_message_fields.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                              std::int32_t index);  // game/ui/ui_list_vectors.cpp
-::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
-                                                             ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
-std::uint32_t __fastcall Lobby_CLMRemoveGroupFromGroup_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // lobby_message_fields.cpp
-std::uint32_t __fastcall Lobby_CLMRemoveGroupFromGroup_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // lobby_message_fields.cpp
-std::uint32_t __fastcall Lobby_CLMMessage18_GetDword4(s3re::game::framework::CLMGeneric* self, void*);             // lobby_message_fields.cpp
-watcom::VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneric* message, void* edx,
+std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                   std::int32_t index);  // game/ui/ui_list_vectors.cpp
+::s3re::msvc6::String* Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
+                                                  ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
+std::uint32_t Lobby_CLMRemoveGroupFromGroup_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // lobby_message_fields.cpp
+std::uint32_t Lobby_CLMRemoveGroupFromGroup_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // lobby_message_fields.cpp
+std::uint32_t Lobby_CLMMessage18_GetDword4(s3re::game::framework::CLMGeneric* self, void*);             // lobby_message_fields.cpp
+watcom::VectorBase* Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneric* message, void* edx,
                                                                  watcom::VectorBase* result);  // game/net/lobby_get_servers.cpp (naked)
 }  // namespace s3re::game
 
@@ -160,29 +160,29 @@ namespace s3re::game {
 using lobby::LobbySession;
 using lobby::VectorOf;
 
-using TextReplyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
+using TextReplyFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
-void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
 
 namespace {
@@ -413,7 +413,7 @@ S3RE_HOOK(0x005d8270, LobbyClient_CLobbySession_vf34_sub48, decltype(&LobbyClien
 // Purpose: receives the lobby server's answer to a text-message request
 // (GetTextMessage): when it is the text asked for, keeps its text and
 // arguments for GetTextMessage to hand out.
-void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
         self->Session();
@@ -441,8 +441,8 @@ std::uint32_t Find(watcom::VectorBase* vector, const lobby::Group* value, std::u
 
 }  // namespace
 
-using AddVisibleGroupFn = std::uint32_t(__fastcall*)(lobby::Group* self, void* edx, lobby::Group* group);
-void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* edx, lobby::Group* group);
+using AddVisibleGroupFn = std::uint32_t (*)(lobby::Group* self, void* edx, lobby::Group* group);
+void LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* edx, lobby::Group* group);
 
 S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup,decltype(&LobbyClient_CGroup_AddVisibleGroup), Original_LobbyClient_CGroup_AddVisibleGroup,
           LobbyClient_CGroup_AddVisibleGroup);
@@ -450,7 +450,7 @@ S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup,decltype(&LobbyClient_C
 // Purpose: adds a group to this group's sorted list of visible groups
 // (asserting that it isn't there yet); used by the lobby protocol's group
 // list handlers (vf07 / vf08).
-void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*edx*/, lobby::Group* group) {
+void LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*edx*/, lobby::Group* group) {
     watcom::VectorBase* const groups = &self->groups;
     if (groups->length != 0) {
         std::uint32_t found = 0;
@@ -523,7 +523,7 @@ S3RE_HOOK(0x005d96b0, LobbyClient_CLobbySession_vf31_sub48, decltype(&LobbyClien
 // Purpose: probably the lobby server's player-status update for the game
 // groups: every group whose flag bit 7 is set takes the status from the
 // message.
-void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
         self->Session();
@@ -808,7 +808,7 @@ S3RE_HOOK(0x005d7d60, LobbyClient_CLobbySession_vf35_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's id list of a group (its players or
 // subgroups): stored in the session's copy of that group.
-void __fastcall LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     HandleGroupList<GroupIds>(self, sender, message);
 }
@@ -842,7 +842,7 @@ S3RE_HOOK(0x005d4e50, LobbyClient_CLobbySession_vf39_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's image list of a group: stored in
 // the session's copy of that group.
-void __fastcall LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     HandleGroupList<GroupImages>(self, sender, message);
 }
@@ -1075,7 +1075,7 @@ S3RE_HOOK(0x005d8a50, LobbyClient_CLobbySession_vf36_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's update of a group: every group that
 // shows it among its visible groups gets the new data.
-void __fastcall LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     UpdateVisibleGroups<UpdateGroupMessage>(self, sender, message);
 }
@@ -1091,7 +1091,7 @@ S3RE_HOOK(0x005d9090, LobbyClient_CLobbySession_vf37_sub48, decltype(&LobbyClien
 
 // Purpose: probably another group update from the lobby server (message
 // 33), applied like vf36's to every group that shows the group.
-void __fastcall LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     UpdateVisibleGroups<Message33>(self, sender, message);
 }
@@ -1117,7 +1117,7 @@ S3RE_HOOK(0x005d8580, LobbyClient_CLobbySession_vf21_sub48, decltype(&LobbyClien
 
 // Purpose: probably the lobby server's new settings of a group: applied to
 // every group that shows it among its visible groups.
-void __fastcall LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
         self->Session();
@@ -1257,7 +1257,7 @@ S3RE_HOOK(0x005d5360, LobbyClient_CLobbySession_vf27_sub48, decltype(&LobbyClien
 
 // Purpose: the lobby server removed a group from another group: the parent
 // group (in the session's list) forgets it.
-void __fastcall LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
         self->Session();
@@ -1276,7 +1276,7 @@ void __fastcall LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessa
         Lobby_CLMRemoveGroupFromGroup_GetDword8(message, nullptr);
     const std::uint32_t parent =
         Lobby_CLMRemoveGroupFromGroup_GetDword4(message, nullptr);
-    using DebugLogFn = void(__cdecl*)(const char* format, ...);
+    using DebugLogFn = void (*)(const char* format, ...);
     GameDebugLog(texts::kLogRemoveGroupFromGroup, parent, child);
 }
 
@@ -1325,7 +1325,7 @@ S3RE_HOOK(0x005cd310, LobbyClient_CLobbySession_vf22_sub48, decltype(&LobbyClien
 
 // Purpose: the lobby server's answer to the logon (its server list): stores
 // the servers and updates the protocol's players.
-void __fastcall LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
         self->Session();
@@ -1461,7 +1461,7 @@ S3RE_HOOK(0x005ccc50, LobbyClient_CLobbySession_vf29_sub48, decltype(&LobbyClien
 
 // Purpose: the index server's answer to the logon: stores its lists, makes
 // the sender the session's server and updates the protocol's players.
-void __fastcall LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
         self->Session();
@@ -1575,7 +1575,7 @@ void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
         if (text == nullptr) {
             text = g_stringNullBuffer.get();  // "" (0x6553a0)
         }
-        using DebugLogFn = void(__cdecl*)(const char* format, ...);
+        using DebugLogFn = void (*)(const char* format, ...);
         GameDebugLog(texts::kLogChatResponse, text);
         // The local's destruction, inlined.
         stage = 13;
@@ -1601,7 +1601,7 @@ S3RE_HOOK(0x005d2420, LobbyClient_CLobbySession_vf18_sub48, decltype(&LobbyClien
 
 // Purpose: the lobby server's chat response: each of its texts becomes a
 // chat message for the session (and is logged).
-void __fastcall LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
+void LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message) {
     auto* const session =
         self->Session();

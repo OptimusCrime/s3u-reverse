@@ -23,25 +23,25 @@ namespace s3re::watcom {
 
 // Purpose: Destructors of the vectors of player setups and the game settings'
 // sorted vector of teams: destroy each element, then free the block.
-std::uint32_t __fastcall VectorDestructor_4141a0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4141a0(VectorBase* self, void*) {
     return DestroyVectorOf<game::PlayerSetupVector>(self);
 }
-std::uint32_t __fastcall VectorDestructor_4a11a0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4a11a0(VectorBase* self, void*) {
     return DestroyVectorOf<game::PlayerSetupVector>(self);
 }
-std::uint32_t __fastcall VectorDestructor_4146d0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4146d0(VectorBase* self, void*) {
     return DestroyVectorOf<game::PlayerSetupVector>(self);
 }
-std::uint32_t __fastcall VectorDestructor_414240(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_414240(VectorBase* self, void*) {
     return DestroyVectorOf<game::TeamVector>(self);
 }
 
 // Purpose: Constructors of the bare part of the vectors of player setups and
 // teams; the derived constructors inlined around them set the rest.
-VectorBase* __fastcall BareVectorConstructor_437c90(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_437c90(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<game::CTeam>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_4377a0(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_4377a0(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<game::DirkPlayer>(self, capacity);
 }
 

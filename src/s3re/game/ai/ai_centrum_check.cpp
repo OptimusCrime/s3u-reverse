@@ -48,21 +48,21 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
-void __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
-std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_land_queries.cpp
-std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_MineSuccessPercent(const std::uint16_t* id);  // ai/ai_building_queries.cpp
-std::uint32_t __fastcall AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_WorkCellHasTrees(const layout::Building* building);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_WorkCellHasStones(const layout::Building* building);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t __fastcall AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
+void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
+void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
+std::uint32_t AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
+std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_land_queries.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+std::uint32_t AI_MineSuccessPercent(const std::uint16_t* id);  // ai/ai_building_queries.cpp
+std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_WorkCellHasTrees(const layout::Building* building);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_WorkCellHasStones(const layout::Building* building);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
 
 namespace {
 
@@ -149,7 +149,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 
 }  // namespace
 
-void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* edx);
+void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* edx);
 using CentrumRunFn = decltype(&CCentrumCheckAgent_Run);
 S3RE_HOOK(0x00560e00, CCentrumCheckAgent_Run, CentrumRunFn, Original_CCentrumCheckAgent_Run, CCentrumCheckAgent_Run);
 
@@ -217,7 +217,7 @@ void CentrumCheckAgent::Run() {
 // buildings: woodcutters and stonecutters get new work areas or are torn
 // down when their surroundings are used up, waterworks get new work areas
 // now and then, and mines that hardly find anything are torn down.
-void __fastcall CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*/) {
+void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* /*edx*/) {
     self->CentrumCheckAgent::Run();
 }
 

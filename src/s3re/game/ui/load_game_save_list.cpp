@@ -71,29 +71,29 @@
 // The functions called here.
 namespace s3re::msvc6 {
 struct Msvc6Tm;
-s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
+s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall GameChunkVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t GameChunkVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n);
-std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n);
+std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -102,7 +102,7 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 // graphics/graphics_helpers.cpp
-const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
@@ -309,7 +309,7 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 }  // namespace
 
-void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
+void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
 using FillSaveGameListFn = decltype(&CLoadGameDialog_FillSaveGameList);
 
 S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, decltype(&CLoadGameDialog_FillSaveGameList),
@@ -318,7 +318,7 @@ S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, decltype(&CLoadGameDialo
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
-void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
+void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     String folder{};
     String pattern{};
     String joinedFolder{};

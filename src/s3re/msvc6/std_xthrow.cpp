@@ -28,7 +28,7 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::size_t __cdecl Crt_strlen(const char* s);                                         // msvc6/crt_strings.cpp
+std::size_t Crt_strlen(const char* s);                                         // msvc6/crt_strings.cpp
 
 namespace {
 
@@ -62,23 +62,23 @@ LengthError::LengthError(const String& text) : LogicError(text) {
     S3RE_ORIGINAL_VTABLE(this, kStdLengthError);
 }
 
-using ThrowerFn = void(__cdecl*)();
+using ThrowerFn = void (*)();
 
-void __cdecl Std_Xlen();
-void __cdecl Std_Xran();
+void Std_Xlen();
+void Std_Xran();
 
 S3RE_HOOK(0x0061e4fa, Std_Xlen, decltype(&Std_Xlen), Original_Std_Xlen, Std_Xlen);
 S3RE_HOOK(0x0061e646, Std_Xran, decltype(&Std_Xran), Original_Std_Xran, Std_Xran);
 
 // Purpose: Throws std::length_error("string too long") (a string would grow
 // past max_size).
-void __cdecl Std_Xlen() {
+void Std_Xlen() {
     ThrowStdError<LengthError>(game::texts::kStdStringTooLong.c_str(), game::throw_info::kStdLengthError);
 }
 
 // Purpose: Throws std::out_of_range("invalid string position") (a string
 // position past the end).
-void __cdecl Std_Xran() {
+void Std_Xran() {
     ThrowStdError<OutOfRange>(game::texts::kStdInvalidStringPosition.c_str(), game::throw_info::kStdOutOfRange);
 }
 

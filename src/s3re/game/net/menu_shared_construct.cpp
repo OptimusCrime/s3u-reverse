@@ -50,8 +50,8 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -100,8 +100,8 @@ void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t lin
 
 }  // namespace
 
-MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void* edx, s3re::game::lobby::LobbyClient* lobbyClient,
-                                                     s3re::game::CLobbyManager* lobbyManager);
+MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, void* edx, s3re::game::lobby::LobbyClient* lobbyClient,
+                                          s3re::game::CLobbyManager* lobbyManager);
 using MenuSharedConstructFn = decltype(&CMenuSharedData_Construct);
 
 S3RE_HOOK(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original_CMenuSharedData_Construct,
@@ -110,8 +110,8 @@ S3RE_HOOK(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original
 // Purpose: builds the data the menus share with the menu net thread: empty
 // lists and strings, the two thread events, and (when the game was started
 // from the lobby) the logon to the lobby game.
-MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*, s3re::game::lobby::LobbyClient* lobbyClient,
-                                                     s3re::game::CLobbyManager* lobbyManager) {
+MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, void*, s3re::game::lobby::LobbyClient* lobbyClient,
+                                          s3re::game::CLobbyManager* lobbyManager) {
     self->net_to_event = nullptr;
     self->net_from_event = nullptr;
     self->net_state = 0;

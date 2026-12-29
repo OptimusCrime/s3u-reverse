@@ -94,7 +94,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_random.cpp
-std::uint32_t __cdecl Crt_rand();
+std::uint32_t Crt_rand();
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -102,7 +102,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -111,22 +111,22 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_local_player.cpp
-void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, framework::CPlayer* netPlayer,
+void GameSettings_SetupLocalPlayer(GameSettings* self, void*, framework::CPlayer* netPlayer,
                                                        std::uint32_t clan);
 // ui/game_settings_players.cpp
-std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
-                                            std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
-                                            std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
+std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+                                 std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
+                                 std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from);
-CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from);
-std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
-std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
+CTeam* CTeam_Assign(CTeam* self, void*, const CTeam* from);
+CTeam* CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from);
+std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
+std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 // ui/game_teams.cpp
-CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void __fastcall CTeam_Destroy(CTeam* self, void*);
+CTeam* CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
+void CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 
@@ -333,11 +333,11 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 // the options, and one player setup per player of each party (human or
 // computer, start position from the map or a random free one), grouped into
 // teams.
-void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t multiplayer, std::uint32_t option2a,
-                                     std::uint32_t byClan, VectorBase* playersPerParty, VectorBase* computersPerParty,
-                                     CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
-                                     std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
-                                     std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+void GameSettings_NewGame(GameSettings* self, void*, std::uint32_t multiplayer, std::uint32_t option2a,
+                          std::uint32_t byClan, VectorBase* playersPerParty, VectorBase* computersPerParty,
+                          CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
+                          std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
+                          std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     GameLock lock(&self->lock);
     NewGameState s{self, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     GameDebugLog(texts::kGameParamGameSetup);

@@ -63,19 +63,19 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-void __fastcall String_TidyFree(String* self, void*);
+String* String_ConcatChars2(String* self, const String* left, const char* right);
+void String_TidyFree(String* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);
-std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
-std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);
+std::uint32_t VectorDestructor_4145f0(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
+std::uint32_t VectorDestructor_499630(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -86,10 +86,10 @@ void NoOp();
 // fileformats/map_file_io.cpp
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 // framework/game_config.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/game_settings_access.cpp
 // ui/prompt_for_cd.cpp
 // ui/ui_group_children.cpp
@@ -279,7 +279,7 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // Purpose: Starts the selected campaign mission when the campaign dialog's
 // start button is pressed: checks for the mission's CD, opens the mission
 // map and sets up a new game with it.
-std::uint32_t __fastcall CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*/,
+std::uint32_t CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*/,
                                                        std::uintptr_t /*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
@@ -287,7 +287,7 @@ std::uint32_t __fastcall CCampaignDialog_OnStartMission(CCampaignDialog* self, v
     return 0;
 }
 
-using OnStartMissionFn = std::uint32_t(__fastcall*)(CCampaignDialog* self, void* edx, std::uintptr_t sender);
+using OnStartMissionFn = std::uint32_t (*)(CCampaignDialog* self, void* edx, std::uintptr_t sender);
 S3RE_HOOK(0x00479a30, CCampaignDialog_OnStartMission, decltype(&CCampaignDialog_OnStartMission),
           Original_CCampaignDialog_OnStartMission, CCampaignDialog_OnStartMission);
 

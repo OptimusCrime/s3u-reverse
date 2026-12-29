@@ -52,9 +52,9 @@
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*,
+s3re::game::framework::CRunningSession* ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);            // msvc6/crt_strings.cpp
+void* Crt_memmove(void* to, const void* from, std::size_t n);            // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -68,8 +68,8 @@ constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
 
 namespace {
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 // The inlined clear of a vector: the block freed, data, capacity and length
 // 0, filled 0 unless it was negative.
@@ -109,11 +109,11 @@ void ClearPointers(MenuSharedData* shared) {
 
 }  // namespace
 
-using OpenConnectionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
-using SelectSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, framework::CRunningSession session);
+using OpenConnectionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
+using SelectSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, framework::CRunningSession session);
 
-void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
-void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx, framework::CRunningSession session);
+void MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
+void MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx, framework::CRunningSession session);
 
 S3RE_HOOK(0x004602d0, MenuCNetThread_OpenConnection,decltype(&MenuCNetThread_OpenConnection), Original_MenuCNetThread_OpenConnection,
           MenuCNetThread_OpenConnection);
@@ -122,7 +122,7 @@ S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession,decltype(&MenuCNetThread_Sele
 
 // Purpose: Opens the chosen connection (service provider) for the
 // multiplayer menus and forgets the sessions listed so far.
-void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut) {
+void MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
     thread->session->Connect(shortcut.get());
@@ -147,7 +147,7 @@ void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, ms
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's
 // list and forgets the list.
-void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void*, framework::CRunningSession session) {
+void MenuCNetThread_SelectSession(menus::CNetThread* self, void*, framework::CRunningSession session) {
     framework::CLock lock{};
     lock.Lock(self->shared->GetLock());
     S3RE_TRY {

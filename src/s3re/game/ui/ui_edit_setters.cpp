@@ -49,7 +49,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
+char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 // ui/ui_edit_text.cpp
 
 namespace {
@@ -118,7 +118,7 @@ void AssignFromLocal(WString& text, WString& local) {
 
 // Purpose: Sets an edit field's (wide) text, cut to its maximum length, and
 // puts the cursor at the end.
-std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, const WString* text) {
+std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, void*, const WString* text) {
     WString& current = self->text;
     if (current.CompareChars(0, current.len, CharsOf(*text),
                                                               text->len) == 0) {
@@ -141,7 +141,7 @@ std::uint32_t __fastcall CEditControl_SetTextW(ui::CEditControl* self, void*, co
 
 // Purpose: Sets how many characters an edit field takes (player names, the
 // logon dialog); a longer text keeps its last characters.
-void __fastcall CEditControl_SetMaxLength(ui::CEditControl* self, void*, std::uint32_t n) {
+void CEditControl_SetMaxLength(ui::CEditControl* self, void*, std::uint32_t n) {
     std::uint32_t& maximum = self->max_length;
     if (maximum == n) {
         return;
@@ -157,8 +157,8 @@ void __fastcall CEditControl_SetMaxLength(ui::CEditControl* self, void*, std::ui
     DestroyLocal(tail);
 }
 
-using SetTextWFn = std::uint32_t(__fastcall*)(ui::CEditControl* self, void* edx, const WString* text);
-using SetMaxLengthFn = void(__fastcall*)(ui::CEditControl* self, void* edx, std::uint32_t n);
+using SetTextWFn = std::uint32_t (*)(ui::CEditControl* self, void* edx, const WString* text);
+using SetMaxLengthFn = void (*)(ui::CEditControl* self, void* edx, std::uint32_t n);
 
 S3RE_HOOK(0x00418d40, CEditControl_SetTextW, decltype(&CEditControl_SetTextW), Original_CEditControl_SetTextW, CEditControl_SetTextW);
 S3RE_HOOK(0x00418e50, CEditControl_SetMaxLength, decltype(&CEditControl_SetMaxLength), Original_CEditControl_SetMaxLength,

@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(s3re::game::framework::CLock* self, void* edx, s3re::game::framework::CCriticalSection* section);
-void __fastcall Win32_CLock_Destroy(s3re::game::framework::CLock* self, void* edx);
+s3re::game::framework::CLock* Win32_CLock_Construct(s3re::game::framework::CLock* self, void* edx, s3re::game::framework::CCriticalSection* section);
+void Win32_CLock_Destroy(s3re::game::framework::CLock* self, void* edx);
 
 }  // namespace s3re::game
 

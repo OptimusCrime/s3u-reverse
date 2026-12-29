@@ -250,7 +250,7 @@ void ForEachLeadByte(const CodePage& info, Visit visit) {
 
 // Purpose: LC_CTYPE's part of setlocale: the character-class tables and
 // the largest character size of the locale's code page.
-std::int32_t __cdecl HostCrt_InitCtype() {
+std::int32_t HostCrt_InitCtype() {
     if (g_crtLcHandle[kLcCtype] == 0) {
         g_pctype = &game::g_crtCtypeC[1];
         g_crtPwctype = &game::g_crtCtypeC[1];
@@ -689,7 +689,7 @@ const char* GetAll() {
 // Purpose: setlocale: switches the C runtime to a locale (the game: the
 // system's ANSI code page and its user's language) or asks for the
 // current one.
-const char* __cdecl HostCrt_Setlocale(std::int32_t category, const char* locale) {
+const char* HostCrt_Setlocale(std::int32_t category, const char* locale) {
     if (category < kLcAll || category > kLcTime) {
         return nullptr;
     }
@@ -882,7 +882,7 @@ bool g_mbTableInitialized = false;  // __mbctype_initialized 0x7eaabc
 
 // Purpose: The C runtime's start-up step that sets the multi-byte tables
 // for the system's ANSI code page (once).
-void __cdecl HostCrt_InitMbcTable() {
+void HostCrt_InitMbcTable() {
     if (!g_mbTableInitialized) {
         SetMultiByteCodePage(kSetMbcpAnsi);
         g_mbTableInitialized = true;
@@ -891,7 +891,7 @@ void __cdecl HostCrt_InitMbcTable() {
 
 // Purpose: _setmbcp: the multi-byte tables for a code page (the host's
 // start-up calls it for the ANSI code page).
-std::int32_t __cdecl HostCrt_SetMbcp(std::int32_t codePage) {
+std::int32_t HostCrt_SetMbcp(std::int32_t codePage) {
     return SetMultiByteCodePage(codePage);
 }
 
@@ -912,7 +912,7 @@ bool IsMbLeadByte(std::uint8_t c) {
 
 // Purpose: mblen: the size of the multi-byte character at `text` (the
 // main window's character input).
-std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count) {
+std::int32_t HostCrt_Mblen(const char* text, std::uint32_t count) {
     if (text == nullptr || *text == '\0' || count == 0) {
         return 0;
     }
@@ -929,7 +929,7 @@ std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count) {
 
 // Purpose: mbtowc: one multi-byte character as a wide character (the
 // window's character input, sscanf's %C).
-std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count) {
+std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count) {
     if (text == nullptr || count == 0) {
         return 0;
     }
@@ -967,7 +967,7 @@ std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint3
 }
 
 // Purpose: wctomb: one wide character as multi-byte bytes (printf's %C).
-std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide) {
+std::int32_t HostCrt_Wctomb(char* text, std::uint32_t wide) {
     if (text == nullptr) {
         return 0;
     }
@@ -1014,7 +1014,7 @@ std::uint32_t WideNCount(const char16_t* text, std::uint32_t count) {
 
 // Purpose: wcstombs: a wide string as multi-byte text (the game's wide
 // strings, CWString).
-std::int32_t __cdecl HostCrt_Wcstombs(char* text, const char16_t* wide, std::uint32_t count) {
+std::int32_t HostCrt_Wcstombs(char* text, const char16_t* wide, std::uint32_t count) {
     const auto failed = [] {
         host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
         return -1;
@@ -1091,7 +1091,7 @@ std::int32_t __cdecl HostCrt_Wcstombs(char* text, const char16_t* wide, std::uin
 }
 
 // Purpose: mbstowcs: multi-byte text as a wide string (CWString).
-std::int32_t __cdecl HostCrt_Mbstowcs(char16_t* wide, const char* text, std::uint32_t count) {
+std::int32_t HostCrt_Mbstowcs(char16_t* wide, const char* text, std::uint32_t count) {
     const auto failed = [] {
         host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
         return -1;
@@ -1139,7 +1139,7 @@ std::int32_t __cdecl HostCrt_Mbstowcs(char16_t* wide, const char* text, std::uin
 
 // Purpose: The bytes of the first `characters` characters of a text
 // (_mbsnbcnt): CWString's conversion.
-std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text, std::uint32_t characters) {
+std::uint32_t HostCrt_MbsCharacterBytes(const unsigned char* text, std::uint32_t characters) {
     const unsigned char* p = text;
     for (std::uint32_t left = characters; left != 0 && *p != 0; --left) {
         if (IsMbLeadByte(*p)) {
@@ -1156,7 +1156,7 @@ std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text, std::
 
 // Purpose: _mbsrchr: the last occurrence of a (multi-byte) character in a
 // text (the program name in the command line).
-const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text, std::uint32_t character) {
+const unsigned char* HostCrt_Mbsrchr(const unsigned char* text, std::uint32_t character) {
     if (g_crtIsMbCodePage == 0) {
         // strrchr: the low byte of the character; 0 finds the end.
         const unsigned char* last = nullptr;
@@ -1194,7 +1194,7 @@ const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text, std::uin
 
 // Purpose: _mbsupr: a text in upper case, in place (the lobby's player
 // names).
-unsigned char* __cdecl HostCrt_Mbsupr(unsigned char* text) {
+unsigned char* HostCrt_Mbsupr(unsigned char* text) {
     for (unsigned char* p = text; *p != 0; ++p) {
         const std::uint8_t type = g_crtMbCtype[*p + 1u];
         if ((type & kMbLead) != 0) {
@@ -1217,13 +1217,13 @@ unsigned char* __cdecl HostCrt_Mbsupr(unsigned char* text) {
 }
 
 // Purpose: iswascii: below 0x80 (the edit fields' character filter).
-std::int32_t __cdecl HostCrt_Iswascii(std::uint32_t wide) {
+std::int32_t HostCrt_Iswascii(std::uint32_t wide) {
     return static_cast<std::uint16_t>(wide) < kFirstNonAscii ? 1 : 0;
 }
 
 // Purpose: iswctype: the classes of a wide character (the edit fields and
 // the message lines).
-std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask) {
+std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask) {
     const auto character = static_cast<std::uint16_t>(wide);
     if (character == kWideEof) {
         return 0;
@@ -1242,7 +1242,7 @@ std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask) {
 
 // Purpose: _isctype: the classes of a (multi-byte) character (isdigit and
 // friends outside the single-byte range, sscanf).
-std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask) {
+std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask) {
     if (static_cast<std::uint32_t>(c + 1) <= kByteValues) {
         return g_pctype[c] & mask;
     }

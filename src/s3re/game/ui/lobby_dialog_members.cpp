@@ -68,18 +68,18 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/game_config_lobby.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -133,7 +133,7 @@ void CopyEditText(ui::CEditControl& edit, String* result) {
 
 // Purpose: Ends the lobby log-on status dialog: disconnects from the lobby,
 // passes the result on as a command and shows the closing text.
-std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void*, std::uint32_t command) {
+std::uint32_t CLogonStatusDialog_Close(CLogonStatusDialog* self, void*, std::uint32_t command) {
     self->state = -1;
     self->shared->DisconnectFromLobby();
     GameDebugLog(texts::kSurvived);
@@ -154,7 +154,7 @@ std::uint32_t __fastcall CLogonStatusDialog_Close(CLogonStatusDialog* self, void
 
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
-void __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
+void CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, void*) {
     auto* const block = static_cast<CDownloadDialog*>(
         msvc6::Crt_OperatorNew(logon_status::kDownloadDialogBytes));
     CDownloadDialog* const dialog = block != nullptr ? ConstructDownloadDialog(block, self) : nullptr;
@@ -173,7 +173,7 @@ void __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, v
 
 // Purpose: Reads the player name and password typed into the dialog that
 // creates a lobby player account.
-std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self, void*, String* name, String* password) {
+std::uint32_t CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self, void*, String* name, String* password) {
     CopyEditText(self->name_edit, name);
     // (The original inlines this assign; the same steps.)
     CopyEditText(self->password_edit, password);
@@ -182,28 +182,28 @@ std::uint32_t __fastcall CCreatePlayerDialog_GetTexts(CCreatePlayerDialog* self,
 
 // Purpose: Forgets the serial number stored in the game's configuration
 // (probably after the lobby server rejected it).
-void __fastcall Lobby_ClearSerial(CLogonStatusDialog*, void*) {
+void Lobby_ClearSerial(CLogonStatusDialog*, void*) {
     String serial;
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
-    using SetSerialFn = void(__fastcall*)(void*, void*, const String*);
+    using SetSerialFn = void (*)(void*, void*, const String*);
     g_config->SetSerial(&serial);
     msvc6::String_Destroy(&serial, nullptr);
 }
 
 // Purpose: Reads the three texts typed into the dialog that creates a lobby
 // group: its name, description and password.
-std::uint32_t __fastcall CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, void*, String* name, String* description, String* password) {
+std::uint32_t CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, void*, String* name, String* description, String* password) {
     CopyEditText(self->name_edit, name);
     CopyEditText(self->description_edit, description);
     CopyEditText(self->password_edit, password);
     return 0;  // EAX unused
 }
 
-using GetTextsFn = std::uint32_t(__fastcall*)(CCreatePlayerDialog* self, void* edx, String* name, String* password);
-using GetGroupTextsFn = std::uint32_t(__fastcall*)(CCreateGroupDialog* self, void* edx, String* a, String* b, String* c);
-using ClearSerialFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using CloseFn = std::uint32_t(__fastcall*)(CLogonStatusDialog* self, void* edx, std::uint32_t command);
+using GetTextsFn = std::uint32_t (*)(CCreatePlayerDialog* self, void* edx, String* name, String* password);
+using GetGroupTextsFn = std::uint32_t (*)(CCreateGroupDialog* self, void* edx, String* a, String* b, String* c);
+using ClearSerialFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using CloseFn = std::uint32_t (*)(CLogonStatusDialog* self, void* edx, std::uint32_t command);
 
 S3RE_HOOK(0x0043c460, CCreatePlayerDialog_GetTexts, decltype(&CCreatePlayerDialog_GetTexts), Original_CCreatePlayerDialog_GetTexts,
           CCreatePlayerDialog_GetTexts);

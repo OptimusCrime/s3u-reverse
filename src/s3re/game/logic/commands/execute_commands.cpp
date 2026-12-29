@@ -51,15 +51,15 @@
 
 namespace s3re::replay {
 // Our replacements called here.
-void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+                              std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 
 namespace commands {
 
@@ -132,7 +132,7 @@ bool IsMilitaryBuilding(BuildingType type) {
 }  // namespace
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
-    using PushFn = std::uint32_t(__fastcall*)(MessageQueue*, void*, const void*, std::uint32_t, std::uint32_t);
+    using PushFn = std::uint32_t (*)(MessageQueue*, void*, const void*, std::uint32_t, std::uint32_t);
     replay::Hooked_MessageQueue_Push(thread->toNet, nullptr, message,
                                      static_cast<std::int32_t>(dwordCount), 1);
 }
@@ -840,7 +840,7 @@ bool ExecuteMessagesGuarded(CLogicThread* thread, FrameLocals* frame, std::uint3
 // Purpose: runs the commands of the next lockstep step (all players' input
 // and the computer players' decisions) and asks the network thread for the
 // step after it; returns 1 when the logic may run a step.
-std::uint32_t __fastcall CLogicThread_ExecuteCommands(CLogicThread* self, void*) {
+std::uint32_t CLogicThread_ExecuteCommands(CLogicThread* self, void*) {
     commands::FrameLocals frame;
     // 0x5359b3..0x5359e1: the outgoing messages the frame keeps.
     constexpr std::uint8_t kStepMessage[8] = {Value(NetMessage::StepRequest), 0, 8, 0, 0, 0, 0, 0};

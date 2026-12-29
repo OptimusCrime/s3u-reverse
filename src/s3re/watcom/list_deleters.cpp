@@ -28,16 +28,16 @@
 
 namespace s3re::watcom {
 
-using ListDeleteFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx, SLink* link);
+using ListDeleteFn = std::uint32_t (*)(IsvSList* self, void* edx, SLink* link);
 
 // Purpose: Frees a link of the console message queue (MsgConsole list).
-std::uint32_t __fastcall ValListDelete_429000(IsvSList* self, void*, SLink* link) {
+std::uint32_t ValListDelete_429000(IsvSList* self, void*, SLink* link) {
     using List = WCValListBase<game::ui::Message>;
     return static_cast<List*>(self)->List::DestroyLink(link);
 }
 
 // Purpose: Frees a link of the lobby client's status message queue.
-std::uint32_t __fastcall ValListDelete_5dfe40(IsvSList* self, void*, SLink* link) {
+std::uint32_t ValListDelete_5dfe40(IsvSList* self, void*, SLink* link) {
     using List = WCValListBase<game::lobby::StatusMessage>;
     return static_cast<List*>(self)->List::DestroyLink(link);
 }

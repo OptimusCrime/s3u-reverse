@@ -135,7 +135,7 @@ std::uint32_t g_heapAllocBytes = 0x153a130;  // the world: 0x153a128 rounded up 
 std::atomic<bool> g_heapAllocFailed{false};
 game::HeapAllocImport g_realHeapAlloc = nullptr;
 
-void* __stdcall FaultHeapAlloc(void* heap, std::uint32_t flags, std::uintptr_t bytes) {
+void* FaultHeapAlloc(void* heap, std::uint32_t flags, std::uintptr_t bytes) {
     if (bytes == g_heapAllocBytes && !g_heapAllocFailed.exchange(true)) {
         S3RE_LOG("fault: HeapAlloc(%u bytes) -> null", static_cast<unsigned>(bytes));
         return nullptr;
@@ -158,8 +158,8 @@ std::string RegistryCopyPath(RegistryKeyHandle key, const char* subKey) {
     return std::string(kCopyRoot) + (subKey + sizeof("SOFTWARE\\") - 1);
 }
 
-std::int32_t __stdcall CopyRegOpenKeyEx(RegistryKeyHandle key, const char* subKey, std::uint32_t options, std::uint32_t sam,
-                                        RegistryKeyHandle* result) {
+std::int32_t CopyRegOpenKeyEx(RegistryKeyHandle key, const char* subKey, std::uint32_t options, std::uint32_t sam,
+                              RegistryKeyHandle* result) {
     const std::string copy = RegistryCopyPath(key, subKey);
     if (copy.empty()) return g_realRegOpenKeyEx(key, subKey, options, sam, result);
     const std::int32_t status = g_realRegOpenKeyEx(reinterpret_cast<RegistryKeyHandle>(HKEY_CURRENT_USER), copy.c_str(), options, sam, result);
@@ -167,9 +167,9 @@ std::int32_t __stdcall CopyRegOpenKeyEx(RegistryKeyHandle key, const char* subKe
     return status;
 }
 
-std::int32_t __stdcall CopyRegCreateKeyEx(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
-                                          const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                          const void* security, RegistryKeyHandle* result, std::uint32_t* disposition) {
+std::int32_t CopyRegCreateKeyEx(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
+                                const char* keyClass, std::uint32_t options, std::uint32_t sam,
+                                const void* security, RegistryKeyHandle* result, std::uint32_t* disposition) {
     const std::string copy = RegistryCopyPath(key, subKey);
     if (copy.empty()) {
         return g_realRegCreateKeyEx(key, subKey, reserved, keyClass, options, sam, security, result, disposition);
@@ -188,7 +188,7 @@ game::GetProcAddressImport g_realGetProcAddress = nullptr;
 game::TimeSetEventImport g_realTimeSetEvent = nullptr;
 game::MessageBoxAImport g_realMessageBox = nullptr;
 
-using DirectSoundCreateFn = std::int32_t(__stdcall*)(const GUID* device, void** sound, void* outer);
+using DirectSoundCreateFn = std::int32_t (*)(const GUID* device, void** sound, void* outer);
 DirectSoundCreateFn g_realDirectSoundCreate = nullptr;
 
 template <typename T>
@@ -201,8 +201,8 @@ T SwapImport(T& slot, T value) {
     return previous;
 }
 
-std::uint32_t __stdcall FaultMciSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
-                                            void* parameters) {
+std::uint32_t FaultMciSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
+                                  void* parameters) {
     if (message == kMciOpen) {
         S3RE_LOG("fault: mciSendCommandA(MCI_OPEN, flags 0x%x) -> MCIERR_INVALID_DEVICE_NAME (%u)", flags,
                  kMciErrInvalidDeviceName);
@@ -211,7 +211,7 @@ std::uint32_t __stdcall FaultMciSendCommand(std::uint32_t device, std::uint32_t 
     return g_realMciSendCommand(device, message, flags, parameters);
 }
 
-std::int32_t __stdcall FaultDirectSoundCreate(const GUID* device, void** sound, void* outer) {
+std::int32_t FaultDirectSoundCreate(const GUID* device, void** sound, void* outer) {
     const long call = ++g_dsoundCalls;
     if (call >= g_dsoundFrom) {
         S3RE_LOG("fault: DirectSoundCreate call %ld -> DSERR_NODRIVER", call);
@@ -221,7 +221,7 @@ std::int32_t __stdcall FaultDirectSoundCreate(const GUID* device, void** sound, 
     return g_realDirectSoundCreate(device, sound, outer);
 }
 
-void* __stdcall FaultGetProcAddress(void* module, const char* name) {
+void* FaultGetProcAddress(void* module, const char* name) {
     void* const result = g_realGetProcAddress(module, name);
     if ((reinterpret_cast<std::uintptr_t>(name) >> 16) == 0) {
         return result;  // an ordinal
@@ -237,8 +237,8 @@ void* __stdcall FaultGetProcAddress(void* module, const char* name) {
     return result;
 }
 
-std::uint32_t __stdcall FaultTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, game::TimerProcedure proc,
-                                          std::uintptr_t user, std::uint32_t flags) {
+std::uint32_t FaultTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, game::TimerProcedure proc,
+                                std::uintptr_t user, std::uint32_t flags) {
     if (delay == g_mmTimerDelay && !g_mmTimerFailed.exchange(true)) {
         if (g_sehTimer) {
             S3RE_LOG("fault: timeSetEvent(%u ms, resolution %u, flags 0x%x) -> access violation (read from 0x10)",
@@ -253,7 +253,7 @@ std::uint32_t __stdcall FaultTimeSetEvent(std::uint32_t delay, std::uint32_t res
     return g_realTimeSetEvent(delay, resolution, proc, user, flags);
 }
 
-std::int32_t __stdcall FaultCoCreateGuid(void* guid) {
+std::int32_t FaultCoCreateGuid(void* guid) {
     if (g_coCreateGuid.exchange(false)) {
         S3RE_LOG("fault: CoCreateGuid -> E_FAIL");
         return static_cast<std::int32_t>(0x80004005);  // E_FAIL
@@ -269,7 +269,7 @@ std::string OneLine(const char* text) {
     return out;
 }
 
-int __stdcall FaultMessageBox(void* window, const char* text, const char* caption, std::uint32_t type) {
+int FaultMessageBox(void* window, const char* text, const char* caption, std::uint32_t type) {
     const bool no = g_boxNo && (type & MB_TYPEMASK) == MB_YESNO;
     S3RE_LOG("fault: box '%s': '%s' (style 0x%x, window %s) -> %s", OneLine(caption).c_str(), OneLine(text).c_str(),
              type, window != nullptr ? "set" : "none", no ? "IDNO" : "IDOK");

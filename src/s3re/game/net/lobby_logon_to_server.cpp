@@ -49,28 +49,28 @@
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::game {
-void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct SocketAddress;
 }  // namespace s3re::game::lobby
 
 namespace s3re::game {
-void __cdecl NoOp();  // 0x59f200
+void NoOp();  // 0x59f200
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                    std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t __fastcall SocketAddressVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
-                                                      const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
-std::uint32_t __fastcall SocketAddressVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                        std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
-std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t LobbyPairVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                         std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
+std::uint32_t SocketAddressVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
+                                           const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
+std::uint32_t SocketAddressVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                             std::uint32_t n);  // watcom/lobby_pair_vectors.cpp
+std::uint32_t LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
+                                            std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(
+lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(
     s3re::game::lobby::SocketAddress* self, void*, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
 }  // namespace s3re::game
 
@@ -159,10 +159,10 @@ struct LogonToServerArgs {
 };
 static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
 
-std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
+std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 
-std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, void*, const String* server,
-                                                                std::uint32_t a, std::uint32_t b) {
+std::uint32_t LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, void*, const String* server,
+                                                     std::uint32_t a, std::uint32_t b) {
     return RunInFrame(&LogonToServerBody, self, LogonToServerArgs{server, a, b});
 }
 
@@ -173,7 +173,7 @@ S3RE_HOOK_NAKED(0x005dd090, LobbyClient_CLobbyClient_LogonToServer, LogonToServe
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the
 // session log on to them.
-std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args) {
+std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args) {
     LobbyClient* const client = self;
     const String* const server = args->server;
     std::uint32_t flags = 0;

@@ -15,16 +15,16 @@
 
 namespace s3re::watcom {
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // net/menu_shared_data.cpp, net/net_small.cpp
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
-                                                                           std::int32_t index);
-void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);
-std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
+                                                                std::int32_t index);
+void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);
+std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);
 
 // The element block of a vector of objects.
 template <typename T>

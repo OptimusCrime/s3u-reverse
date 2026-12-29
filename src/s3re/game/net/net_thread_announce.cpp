@@ -84,9 +84,9 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall CRequestType_GetValue(const net::CRequestType* self, void*);  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // 0x49d980
-void __cdecl NoOp();  // 0x59f200
+std::uint32_t CRequestType_GetValue(const net::CRequestType* self, void*);  // game/framework/folded_getters.cpp
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self, void*);  // 0x49d980
+void NoOp();  // 0x59f200
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -94,12 +94,12 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 // game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
-lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(lobby::StatusMessage* self, void*, std::uint32_t a,
-                                                                      std::uint32_t b, std::uint32_t c);
-::s3re::game::framework::SessionPlayerIndex* __fastcall DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(lobby::StatusMessage* self, void*, std::uint32_t a,
+                                                           std::uint32_t b, std::uint32_t c);
+::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
         ::s3re::game::framework::CPlayer* player);
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -127,8 +127,8 @@ constexpr std::uint32_t kPairBytes = sizeof(net::CAcknowledgeType);  // 8
 
 // CExecuteType's constructor, folded with LobbyClient::CStatusMessage's
 // (three dwords stored).
-net::CExecuteType* __fastcall CExecuteType_Construct(net::CExecuteType* self, void*, std::uint8_t* block, std::int32_t sender,
-                                                     std::int32_t sequence) {
+net::CExecuteType* CExecuteType_Construct(net::CExecuteType* self, void*, std::uint8_t* block, std::int32_t sender,
+                                          std::int32_t sequence) {
     self->block = block;
     self->sender = sender;
     self->sequence = sequence;
@@ -137,8 +137,8 @@ net::CExecuteType* __fastcall CExecuteType_Construct(net::CExecuteType* self, vo
 S3RE_FOLDED(0x005dc820, LobbyClient_CStatusMessage_Construct, CExecuteType_Construct);
 
 // CAcknowledgeType's constructor, folded with the other pairs of dwords.
-net::CAcknowledgeType* __fastcall CAcknowledgeType_Construct(net::CAcknowledgeType* self, void*, std::uint8_t* block,
-                                                             std::uint32_t step) {
+net::CAcknowledgeType* CAcknowledgeType_Construct(net::CAcknowledgeType* self, void*, std::uint8_t* block,
+                                                  std::uint32_t step) {
     self->block = block;
     self->step = step;
     return self;
@@ -304,7 +304,7 @@ std::uint8_t* NewCommandBlock(const std::uint8_t* packet) {
 // Purpose: Takes an announced command (a player's, or a computer player's)
 // into the queue of its ExecuteStep, records it with -record, matches our
 // own announces with their sent requests and acknowledges the packet.
-std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, const std::uint8_t* packet) {
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, void*, const std::uint8_t* packet) {
     net::NetThread* const view = self;
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {

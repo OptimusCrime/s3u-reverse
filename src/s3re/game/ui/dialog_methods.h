@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, s3re::PixelRect rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived);
-void __fastcall CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx);
-std::uint32_t __fastcall CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
-std::uint32_t __fastcall CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::Message message);
-void __fastcall CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
-s3re::game::CButton* __fastcall CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
-std::uint32_t __fastcall CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::CScreenGroup* parent);
+s3re::game::ui::CDialog* CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, s3re::PixelRect rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived);
+void CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx);
+std::uint32_t CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
+std::uint32_t CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::Message message);
+void CDialog_SetCancelButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
+s3re::game::CButton* CDialog_SetDefaultButton(s3re::game::ui::CDialog* self, void* edx, s3re::game::CButton* button);
+std::uint32_t CDialog_SetParent(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::CScreenGroup* parent);
 
 }  // namespace s3re::game
 

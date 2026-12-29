@@ -79,21 +79,21 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void*);  // sound/sound_data.cpp
-std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self, void*);  // sound/sound_data.cpp
+std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
+std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -569,9 +569,9 @@ void QueueMarkers(Drawing& d) {
 
 }  // namespace
 
-void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
-                                             std::uint32_t row, std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t object);
+void CDrawer_QueueLandscapeObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
+                                  std::uint32_t row, std::uint32_t x, std::uint32_t y,
+                                  std::uint32_t object);
 using QueueLandscapeObjectFn = decltype(&CDrawer_QueueLandscapeObject);
 S3RE_HOOK(0x004d3050, CDrawer_QueueLandscapeObject, QueueLandscapeObjectFn, Original_CDrawer_QueueLandscapeObject,
           CDrawer_QueueLandscapeObject);
@@ -579,9 +579,9 @@ S3RE_HOOK(0x004d3050, CDrawer_QueueLandscapeObject, QueueLandscapeObjectFn, Orig
 // Purpose: Queues the landscape object of a visible map cell (trees,
 // stones, fields, the water animation) and the markers drawn on the cell,
 // with their sounds, for drawing in the frame.
-void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
-                                             std::uint32_t row, std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t object) {
+void CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
+                                  std::uint32_t row, std::uint32_t x, std::uint32_t y,
+                                  std::uint32_t object) {
     // 32-bit cell address arithmetic, as the original.
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kNoParamMask) * 4, 0};

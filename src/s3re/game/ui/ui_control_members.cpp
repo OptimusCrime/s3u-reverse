@@ -117,24 +117,24 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
+std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, void* edx, ui::Message message);  // ui/screen_element.cpp
 // debug_log.cpp
-void __cdecl Hooked_DebugLog(const char*, ...);
+void Hooked_DebugLog(const char*, ...);
 // graphics/directx_surface.cpp
 // graphics/graphics_helpers.cpp
 // ui/control.cpp
-void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
+void CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* self, void* edx, ui::Message message);
+std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, void* edx, ui::Message message);
 
 using ui::ObjectFromElement;
 
@@ -144,11 +144,11 @@ namespace {
 // member's `this` points (the field offsets in the comments are from it;
 // the ones other files need are in game/ui/ui_control_fields.h).
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
-using MessageHandlerFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
+using MessageHandlerFn = std::uint32_t (*)(std::uintptr_t self, void* edx, Message message);
 
 constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
 constexpr std::int32_t kDropButtonWidth = 12;     // the dropdown's and up-down's buttons
@@ -170,20 +170,20 @@ std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::i
 }  // namespace
 
 // Purpose: Draws a control (its element part's DrawRect).
-std::uint32_t __fastcall CControl_Draw(ui::ElementThis<ui::CControl>* self, void*, framework::CSurface* surface, const PixelRect* a,
-                                       const PixelRect* b) {
+std::uint32_t CControl_Draw(ui::ElementThis<ui::CControl>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                            const PixelRect* b) {
     auto* const control = ObjectFromElement<ui::CControl>(self);
     return control->Element()->CScreenElement::Draw(surface, a, b);
 }
 
 // Purpose: Enables or disables a control (buttons, edit fields).
-std::uint32_t __fastcall CControl_SetEnabled(ui::CControl* self, void*, std::uint32_t enabled) {
+std::uint32_t CControl_SetEnabled(ui::CControl* self, void*, std::uint32_t enabled) {
     self->disabled = static_cast<std::uint8_t>(enabled) == 0 ? 1 : 0;
     return self->disabled;  // (only AL is defined in the original; callers overwrite EAX)
 }
 
 // Purpose: Sets the text id of a control's tooltip (0: none).
-void __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId) {
+void CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId) {
     auto* tooltipText = &self->tooltip_text;
     if (textId == 0) {
         tooltipText->AssignTextOrEmpty(texts::kEmpty.c_str());
@@ -197,13 +197,13 @@ void __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32
 }
 
 // Purpose: Whether a screen has UI messages waiting.
-std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void*) {
+std::uint32_t CScreen_HasQueuedMessages(const ui::CScreen* self, void*) {
     return self->messages->last != nullptr ? 1 : 0;
 }
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an
 // enabled one handles it as a control (focus, tooltip).
-std::uint32_t __fastcall CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditControl>* self, void*, Message message) {
+std::uint32_t CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditControl>* self, void*, Message message) {
     auto* const edit = ObjectFromElement<ui::CEditControl>(self);
     if (edit->disabled != 0) {
         return CScreenElement_OnLButtonDown(edit->Element(), nullptr, message);
@@ -213,7 +213,7 @@ std::uint32_t __fastcall CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditCon
 
 // Purpose: Moves a vertical scroll bar: its group moves, and the track
 // between the arrow buttons follows.
-std::uint32_t __fastcall CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, void*, const PixelRect* rect, const std::int32_t* delta) {
+std::uint32_t CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, void*, const PixelRect* rect, const std::int32_t* delta) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
     bar->CScreenGroup::OnMoved(rect, delta);
     PixelRect& track = bar->track;
@@ -227,7 +227,7 @@ std::uint32_t __fastcall CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self,
 
 // Purpose: Sets a dropdown's "transparent" flag (its group), keeping its
 // edit field opaque.
-std::uint32_t __fastcall CDropdown_SetFlag1F(ui::ElementThis<CDropdown>* self, void*, std::uint32_t flag) {
+std::uint32_t CDropdown_SetFlag1F(ui::ElementThis<CDropdown>* self, void*, std::uint32_t flag) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     const std::uint32_t result = dropdown->CScreenGroup::SetFlag1F(flag);
     dropdown->Element()->flag1f = 0;
@@ -235,25 +235,25 @@ std::uint32_t __fastcall CDropdown_SetFlag1F(ui::ElementThis<CDropdown>* self, v
 }
 
 // Purpose: The height of a list view's header row (0 when hidden).
-std::uint32_t __fastcall CListView_GetHeaderHeight(const ui::CListView* self, void*) {
+std::uint32_t CListView_GetHeaderHeight(const ui::CListView* self, void*) {
     return self->headers_shown != 0 ? self->header_height : 0;
 }
 
 // Purpose: Copy constructors and assignments of the list view's columns and
 // lines (they take over the source's header text / row group).
-ListColumn* __fastcall CColumn_CopyConstruct(ListColumn* self, void*, ListColumn* other) {
+ListColumn* CColumn_CopyConstruct(ListColumn* self, void*, ListColumn* other) {
     *self = *other;
     other->header = nullptr;
     return self;
 }
-ListColumn* __fastcall CColumn_Assign(ListColumn* self, void*, ListColumn* other) {
+ListColumn* CColumn_Assign(ListColumn* self, void*, ListColumn* other) {
     if (self != other) {
         *self = *other;
         other->header = nullptr;
     }
     return self;
 }
-ListLine* __fastcall CLine_CopyConstruct(ListLine* self, void*, ListLine* other) {
+ListLine* CLine_CopyConstruct(ListLine* self, void*, ListLine* other) {
     self->index = other->index;
     self->height = other->height;
     self->y = other->y;
@@ -262,7 +262,7 @@ ListLine* __fastcall CLine_CopyConstruct(ListLine* self, void*, ListLine* other)
     other->cells = nullptr;
     return self;
 }
-ListLine* __fastcall CLine_Assign(ListLine* self, void*, ListLine* other) {
+ListLine* CLine_Assign(ListLine* self, void*, ListLine* other) {
     if (self != other) {
         CLine_CopyConstruct(self, nullptr, other);
     }
@@ -270,12 +270,12 @@ ListLine* __fastcall CLine_Assign(ListLine* self, void*, ListLine* other) {
 }
 
 // Purpose: Whether two list view columns are the same column (by index).
-std::uint32_t __fastcall CColumn_Equal(const ListColumn* self, void*, const ListColumn* other) {
+std::uint32_t CColumn_Equal(const ListColumn* self, void*, const ListColumn* other) {
     return (self->index & 0xFFFFFF00u) | (self->index == other->index ? 1u : 0u);
 }
 
 // Purpose: Places a list view column (and its header text) at x.
-void __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
+void CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height) {
     self->x = x;
     if (self->header == nullptr) {
@@ -305,15 +305,15 @@ ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, s
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
 // frame, a colour-indexed frame).
-ui::CStaticImage* __fastcall CStaticImage_Construct(ui::CStaticImage* self, void*, const PixelRect* rect,
+ui::CStaticImage* CStaticImage_Construct(ui::CStaticImage* self, void*, const PixelRect* rect,
                                                    std::uint32_t image) {
     return ::new (self) ui::CStaticImage(rect, image);
 }
-ui::CStaticFrame* __fastcall CStaticFrame_Construct(ui::CStaticFrame* self, void*, const PixelRect* rect,
+ui::CStaticFrame* CStaticFrame_Construct(ui::CStaticFrame* self, void*, const PixelRect* rect,
                                                    std::uint32_t file, std::uint32_t frame) {
     return ::new (self) ui::CStaticFrame(rect, file, frame);
 }
-ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(ui::CStaticColorIndexedFrame* self, void*,
+ui::CStaticColorIndexedFrame* CStaticColorIndexedFrame_Construct(ui::CStaticColorIndexedFrame* self, void*,
                                                                            const PixelRect* rect, std::uint32_t file,
                                                                            std::uint32_t frame, std::uint32_t colour) {
     return ::new (self) ui::CStaticColorIndexedFrame(rect, file, frame, colour);
@@ -321,7 +321,7 @@ ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(ui::
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
 // the ends and the track between them.
-std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
+std::uint32_t CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
     const std::int32_t arrow = static_cast<std::int32_t>(kScrollArrowHeight);
     PlaceMember(bar->buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
@@ -337,7 +337,7 @@ std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* sel
 
 // Purpose: A dropdown was resized: places its edit field, its button and
 // its (closed) drop list.
-std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
+std::uint32_t CDropdown_OnResized(ui::ElementThis<CDropdown>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     PlaceMember(dropdown->edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
     PlaceMember(dropdown->arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
@@ -347,7 +347,7 @@ std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, v
 
 // Purpose: An up-down control was resized: its number field on the left,
 // the up and down buttons stacked on the right.
-std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
+std::uint32_t CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const PixelRect* rect, const std::int32_t* /*delta*/) {
     auto* const spinner = ObjectFromElement<CUpDown>(self);
     PlaceMember(&spinner->text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
     const std::int32_t upMiddle = (rect->top + rect->bottom) / 2;
@@ -377,14 +377,14 @@ ui::CEditControl::~CEditControl() noexcept(false) {
 S3RE_DESTROY_PART(ui::ElementThis<ui::CEditControl>, CEditControl_DestroyPart);
 
 // Purpose: Destroys an edit field: releases its text, then the control.
-void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*) {
+void CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*) {
     CEditControl_DestroyPart(self);
 }
 
 // Purpose: Draws a list view: its frame, header, border and the visible
 // rows (clipped to the client area).
-std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const PixelRect* a,
-                                        const PixelRect* b) {
+std::uint32_t CListView_Draw(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const PixelRect* a,
+                             const PixelRect* b) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     const auto* clip = a;
     view->Element()->CScreenElement::Draw(surface, clip, b);
@@ -404,7 +404,7 @@ std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, vo
 
 // Purpose: Fills a list view's background: the rows group's, then the
 // client area in the list's colour (nothing for a transparent list).
-std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const PixelRect* rect) {
+std::uint32_t CListView_FillBackground(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const PixelRect* rect) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     if (view->Element()->flag1f != 0) {
         return msvc6::PointerLeftover(ui::Vbtable(view));  // (EAX left over)
@@ -419,12 +419,12 @@ std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>
 }
 
 // Purpose: The Watcom column vector's element comparison (CColumn ==).
-std::uint32_t __stdcall CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b) {
+std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b) {
     return a->Equal(b) & 0xff;
 }
 
 // Purpose: Frees a link of a Watcom intrusive list.
-void __stdcall WCIsvSListBase_ListDelete(watcom::SLink* link) {
+void WCIsvSListBase_ListDelete(watcom::SLink* link) {
     if (link == nullptr) {
         return;
     }
@@ -434,7 +434,7 @@ void __stdcall WCIsvSListBase_ListDelete(watcom::SLink* link) {
 
 // Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
 // field's text when inserting or deleting).
-char16_t* __fastcall UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
+char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
     if (from < to && to < from + count) {
         for (std::uint32_t i = count; i > 0; --i) {
             to[i - 1] = from[i - 1];
@@ -447,14 +447,14 @@ char16_t* __fastcall UI_MoveWords(char16_t* to, const char16_t* from, std::uint3
     return to;
 }
 
-using ColumnCopyFn = ListColumn*(__fastcall*)(ListColumn*, void*, ListColumn*);
-using LineCopyFn = ListLine*(__fastcall*)(ListLine*, void*, ListLine*);
-using SetPositionFn = std::uint32_t(__fastcall*)(ListColumn*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
+using ColumnCopyFn = ListColumn* (*)(ListColumn*, void*, ListColumn*);
+using LineCopyFn = ListLine* (*)(ListLine*, void*, ListLine*);
+using SetPositionFn = std::uint32_t (*)(ListColumn*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using StaticImageFn = decltype(&CStaticImage_Construct);
 using StaticFrameFn = decltype(&CStaticFrame_Construct);
 using StaticColorFrameFn = decltype(&CStaticColorIndexedFrame_Construct);
-using OnResizedFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const PixelRect*, std::uint32_t);
-using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*);
+using OnResizedFn = std::uint32_t (*)(std::uintptr_t, void*, const PixelRect*, std::uint32_t);
+using DestroyFn = std::uint32_t (*)(std::uintptr_t, void*);
 
 S3RE_HOOK(0x004187d0, CControl_Draw, decltype(&CControl_Draw), Original_CControl_Draw, CControl_Draw);
 using SetEnabledFn = decltype(&CControl_SetEnabled);

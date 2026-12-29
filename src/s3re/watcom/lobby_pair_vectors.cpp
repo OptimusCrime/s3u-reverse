@@ -63,12 +63,12 @@ using msvc6::String;
 using game::lobby::ServerData;
 using game::lobby::SocketAddress;
 
-using PairVectorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
+using PairVectorFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t a);
 
-std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
+std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
 using PairCopyFn = decltype(&LobbyPairVector_CopyPart);
-std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 namespace {
 
@@ -216,7 +216,7 @@ S3RE_HOOK(0x005deca0, SocketAddressVector_BareResize, decltype(&SocketAddressVec
 
 // Purpose: reallocates a lobby vector of string pairs (the server list's
 // records, probably) to n entries, keeping the first ones.
-std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     ServerData* block = nullptr;
     if (n != 0) {
@@ -243,7 +243,7 @@ std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* /*ed
 
 // Purpose: copies another string-pair vector into an unbuilt one (the copy
 // part of its copy constructor and operator=).
-std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -271,7 +271,7 @@ std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* /*edx*
 
 // Purpose: reallocates a lobby vector of socket addresses to n entries,
 // keeping the first ones.
-std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     SocketAddress* block = nullptr;
     if (n != 0) {
@@ -306,7 +306,7 @@ std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* 
 // drop by one. EAX = the new filled. No unwinding.
 // ---------------------------------------------------------------------------
 
-std::uint32_t __fastcall LobbyRecordVector_RemoveAt(VectorBase* self, void* edx, std::int32_t index);
+std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, void* edx, std::int32_t index);
 using RecordRemoveFn = decltype(&LobbyRecordVector_RemoveAt);
 S3RE_HOOK(0x005e0ab0, LobbyRecordVector_RemoveAt, RecordRemoveFn, Original_LobbyRecordVector_RemoveAt,
           LobbyRecordVector_RemoveAt);
@@ -332,7 +332,7 @@ LobbyRecord* Record(const VectorBase* v, std::int32_t i) {
 
 // Purpose: removes one record from a lobby session vector, moving the later
 // ones down and destroying the last slot.
-std::uint32_t __fastcall LobbyRecordVector_RemoveAt(VectorBase* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, void* /*edx*/, std::int32_t index) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length) - 1; ++i) {
         LobbyRecord* const to = Record(self, i);
         const LobbyRecord* const from = Record(self, i + 1);

@@ -96,15 +96,15 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);           // game/net/lobby_socket_address.cpp
-s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
+std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);           // game/net/lobby_socket_address.cpp
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
+s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
+void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 namespace {
 
@@ -197,7 +197,7 @@ String* ReadText(framework::CLMGeneric* self, String* result, std::int32_t curso
     return result;
 }
 
-using TextGetterFn = String*(__fastcall*)(framework::CLMGeneric* self, void* edx, String* result);
+using TextGetterFn = String* (*)(framework::CLMGeneric* self, void* edx, String* result);
 
 // The length of a text through its getter.
 std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter, String* text) {
@@ -248,25 +248,25 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 
 }  // namespace
 
-using DwordGetterFn = std::uint32_t(__fastcall*)(framework::CLMGeneric* self, void* edx);
-using AddressGetterFn = void*(__fastcall*)(framework::CLMGeneric* self, void* edx, void* result);
+using DwordGetterFn = std::uint32_t (*)(framework::CLMGeneric* self, void* edx);
+using AddressGetterFn = void* (*)(framework::CLMGeneric* self, void* edx, void* result);
 
 // Purpose (each): Reads a numeric field of a message received from the
 // lobby server (checking the message's size first).
 #define S3RE_LOBBY_DWORD(name, check, offset)                       \
-    std::uint32_t __fastcall name(framework::CLMGeneric* self, void* /*edx*/) {      \
+    std::uint32_t name(framework::CLMGeneric* self, void* /*edx*/) {      \
         return DwordField(self, check, offset);                     \
     }
 // Purpose (each): Reads a text field of a message received from the lobby
 // server (checking the message's size first).
 #define S3RE_LOBBY_TEXT(name, check, offset)                                 \
-    String* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, String* result) {     \
+    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) {     \
         return TextField(self, result, check, offset);                       \
     }
 // Purpose (each): Reads the network address (a sockaddr) in a message
 // received from the lobby server (checking the message's size first).
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                                         \
-    lobby::SocketAddress* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, lobby::SocketAddress* result) {  \
+    lobby::SocketAddress* name(framework::CLMGeneric* self, void* /*edx*/, lobby::SocketAddress* result) {  \
         return AddressField(self, result, check, offset,                                                \
                             static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()));               \
     }
@@ -274,15 +274,15 @@ using AddressGetterFn = void*(__fastcall*)(framework::CLMGeneric* self, void* ed
 // the lobby server (the first one at a fixed place, the next ones after
 // the texts before them).
 #define S3RE_LOBBY_READ_TEXT(name, cursor)                               \
-    String* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
+    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
         return ReadText(self, result, cursor);                           \
     }
 #define S3RE_LOBBY_SECOND_TEXT(name, first, skip)                        \
-    String* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
+    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
         return ReadSecondText(self, result, first, skip);                \
     }
 #define S3RE_LOBBY_THIRD_TEXT(name, first, second, skip)                 \
-    String* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
+    String* name(framework::CLMGeneric* self, void* /*edx*/, String* result) { \
         return ReadThirdText(self, result, first, second, skip);         \
     }
 
@@ -555,7 +555,7 @@ TextGetters<3> Message38Texts() {
 }  // namespace
 
 #define S3RE_LOBBY_GROUP(name, getters, record, flag)                                          \
-    lobby::GroupRecord* __fastcall name(framework::CLMGeneric* self, void* /*edx*/, lobby::GroupRecord* result) { \
+    lobby::GroupRecord* name(framework::CLMGeneric* self, void* /*edx*/, lobby::GroupRecord* result) { \
         return GroupRecordField(self, result, getters, record, flag,                         \
                                 static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT())); \
     }
@@ -569,38 +569,38 @@ S3RE_LOBBY_GROUP(Lobby_CLMMessage33_GetGroup, Message33Texts(), Record::kEntry, 
 
 // Purpose: The optional value behind a group record of a lobby server
 // message (0 when the flags say there is none).
-std::uint32_t __fastcall Lobby_CLMAddGroupToGroup_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMAddGroupToGroup_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return ValueAfterGroup(self, AddGroupTexts(), kGroupInfoReadBytes);
 }
 // Purpose: As Lobby_CLMAddGroupToGroup_GetValue, for the larger records.
-std::uint32_t __fastcall Lobby_CLMAddGroupToGroup2_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMAddGroupToGroup2_GetValue(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return ValueAfterGroup(self, AddGroup2Texts(), kGroupEntryReadBytes);
 }
 // Purpose: The optional data behind a group record of a lobby server
 // message (null when the flags say there is none).
-const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const std::uint8_t* Lobby_CLMAddGroupToGroup_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return PointerAfterGroup(self, AddGroupTexts(), kGroupInfoReadBytes);
 }
 // Purpose: As Lobby_CLMAddGroupToGroup_GetData, for the larger records.
-const std::uint8_t* __fastcall Lobby_CLMAddGroupToGroup2_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+const std::uint8_t* Lobby_CLMAddGroupToGroup2_GetData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return PointerAfterGroup(self, AddGroup2Texts(), kGroupEntryReadBytes);
 }
 
 // Purpose (each): Reads a count (probably of the entries that follow) behind
 // the texts of a lobby server message.
-std::uint32_t __fastcall Lobby_CLMMessage37_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage37_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, Message37Texts(), 0x1a);
 }
-std::uint32_t __fastcall Lobby_CLMMessage38_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage38_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, Message38Texts2(), 0x1a);
 }
-std::uint32_t __fastcall Lobby_CLMMessage38_GetCount2(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage38_GetCount2(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, Message38Texts(), 0x1f);
 }
-std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMUpdateGroup_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, UpdateGroupTexts(), 0x3f);
 }
-std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
+std::uint32_t Lobby_CLMMessage33_GetCount(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordAfterTexts(self, Message33Texts(), 0x47);
 }
 
@@ -627,18 +627,18 @@ namespace {
 
 constexpr std::int32_t kTextsCursor = 8;              // the list follows the header and one dword
 
-using TextListFn = watcom::StringVector*(__fastcall*)(framework::CLMGeneric* self, void* edx, watcom::StringVector* result);
+using TextListFn = watcom::StringVector* (*)(framework::CLMGeneric* self, void* edx, watcom::StringVector* result);
 
 }  // namespace
 
-s3re::watcom::StringVector* __fastcall Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* edx, s3re::watcom::StringVector* result);
+s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* edx, s3re::watcom::StringVector* result);
 
 S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, decltype(&Lobby_CLMMessage35_GetTexts), Original_Lobby_CLMMessage35_GetTexts,
           Lobby_CLMMessage35_GetTexts);
 
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts
 // after its first dword), probably a list of names.
-s3re::watcom::StringVector* __fastcall Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* /*edx*/, s3re::watcom::StringVector* result) {
+s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* /*edx*/, s3re::watcom::StringVector* result) {
     std::int32_t cursor = kTextsCursor;
     self->ReadTextList(result, &cursor);
     return result;

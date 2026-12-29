@@ -74,7 +74,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CGameData_AllocBuildingExtra(CGameData* world, void* edx, std::uint32_t value);
+std::uint32_t CGameData_AllocBuildingExtra(CGameData* world, void* edx, std::uint32_t value);
 
 namespace {
 
@@ -355,13 +355,13 @@ void CreateInputPiles(CGameData* world, Building& building) {
 
 }  // namespace
 
-void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: Turns a finished construction site into a working building: resets
 // its construction state, puts the garrison's first soldier into a military
 // building, and creates the building's goods piles (output, input and
 // storage piles, by type and race). CGameData::BuildingDone (0x4dbc50).
-void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId) {
+void CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId) {
     CGameData_QueuePendingEvent(world, nullptr, kEventBuildingDone, buildingId, 0);
     Building& building = world->buildings[buildingId];
     ResetSite(building);

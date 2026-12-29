@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CPrimaryBuffer* __fastcall DirectX_CPrimaryBuffer_Construct(s3re::game::framework::CPrimaryBuffer* self, void* edx);
-s3re::game::framework::DirectSoundBuffer* __fastcall DirectX_CPrimaryBuffer_Create(s3re::game::framework::CPrimaryBuffer* self, void* edx);
-s3re::game::framework::CPrimaryBuffer* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CPrimaryBuffer* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CPrimaryBuffer* DirectX_CPrimaryBuffer_Construct(s3re::game::framework::CPrimaryBuffer* self, void* edx);
+s3re::game::framework::DirectSoundBuffer* DirectX_CPrimaryBuffer_Create(s3re::game::framework::CPrimaryBuffer* self, void* edx);
+s3re::game::framework::CPrimaryBuffer* DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CPrimaryBuffer* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
 

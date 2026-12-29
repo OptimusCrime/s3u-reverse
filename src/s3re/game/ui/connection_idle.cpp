@@ -75,13 +75,13 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_convert.cpp
-char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
+char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatChars2(String* self, const String* left, const char* right);
+String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -93,21 +93,21 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/directx_drawer.cpp
-void* __fastcall ReturnThis(void* self, void*);
+void* ReturnThis(void* self, void*);
 // framework/directx_input.cpp
-msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 // framework/directx_play.cpp
 // framework/win32_locks.cpp
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo);
+void CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo);
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -435,7 +435,7 @@ void ReleaseInline(const String& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void* edx, std::uintptr_t unused);
+std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, void* edx, std::uintptr_t unused);
 using OnIdleFn = decltype(&CConnectionDialog_OnIdle);
 
 S3RE_HOOK(0x0047e270, CConnectionDialog_OnIdle, OnIdleFn, Original_CConnectionDialog_OnIdle, CConnectionDialog_OnIdle);
@@ -444,7 +444,7 @@ S3RE_HOOK(0x0047e270, CConnectionDialog_OnIdle, OnIdleFn, Original_CConnectionDi
 // open: reports a DirectPlay error, fills the list of connection types
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
-std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void*, std::uintptr_t) {
+std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, void*, std::uintptr_t) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;

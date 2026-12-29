@@ -68,8 +68,8 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -89,8 +89,8 @@ constexpr std::uint32_t kUnk504 = 300;
 constexpr std::uint32_t kUnk50c = 500;
 
 std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                          std::uint32_t);
+    using Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
+                                 std::uint32_t);
     return TileDistance(x1, y1, x2, y2);
 }
 
@@ -101,20 +101,20 @@ bool IsMilitary(BuildingType type) {
 
 }  // namespace
 
-using NearFn = std::uint32_t(__fastcall*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                          std::uint32_t distance, std::uint32_t player);
-using ResetGroupFn = std::uint32_t(__stdcall*)(std::uint32_t player, std::uint32_t group);
+using NearFn = std::uint32_t (*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t distance, std::uint32_t player);
+using ResetGroupFn = std::uint32_t (*)(std::uint32_t player, std::uint32_t group);
 
-std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);
-std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t distance, std::uint32_t player);
-std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                               std::uint32_t distance, std::uint32_t player);
-std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* edx, AiAreaNode* data);
-void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
-std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
-s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(AiArmyState* self, void* edx);
+std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t distance, std::uint32_t player);
+std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
+                                    std::uint32_t distance, std::uint32_t player);
+std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void* edx, AiAreaNode* data);
+void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
+std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self, void* edx);
 
 using HasNoteFn = decltype(&AI_HasSiteNoteInArea);
 S3RE_HOOK(0x00571d00, AI_HasSiteNoteInArea, HasNoteFn, Original_AI_HasSiteNoteInArea, AI_HasSiteNoteInArea);
@@ -135,7 +135,7 @@ S3RE_HOOK(0x00593f50, AI_ArmyState_Reset, ArmyResetFn, Original_AI_ArmyState_Res
 // Purpose: Whether the computer player already has a building order for
 // this type (or a ground request for another type) in an economy area,
 // probably so that it doesn't plan the same site twice.
-std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area) {
+std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
         const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id]);
         if (note == nullptr) {
@@ -154,8 +154,8 @@ std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const s
 
 // Purpose: Whether the player has a building of a type within a distance
 // of a position (e.g. a tower near a planned site).
-std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t distance, std::uint32_t player) {
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t distance, std::uint32_t player) {
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     for (;;) {
@@ -174,8 +174,8 @@ std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x,
 
 // Purpose: How many of the player's buildings of a type (0xffff: of any
 // type) lie within a distance of a position.
-std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                               std::uint32_t distance, std::uint32_t player) {
+std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
+                                    std::uint32_t distance, std::uint32_t player) {
     std::uint32_t error = 0;
     std::uint32_t count = 0;
     std::uint32_t id = 0;
@@ -196,8 +196,8 @@ std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t
 // Purpose: The player's next military building with soldiers inside,
 // going round the building ids (probably to pick the next one to take
 // soldiers from or to check).
-std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
-    using LookupFn = std::uint32_t(__fastcall*)(std::uint32_t id);
+std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
+    using LookupFn = std::uint32_t (*)(std::uint32_t id);
     const auto player = static_cast<std::uint8_t>(playerArg);
     const auto last = static_cast<std::uint16_t>(g_aiWorld.get()->building_high_water);
     // 0x571ef4..0x571f06: the id after `start`, or 0.
@@ -231,7 +231,7 @@ std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startAr
 // Purpose: Whether a computer player's node has its basic economy (a
 // sawmill, woodcutters, a small tower and the race's stone and forestry
 // buildings), stored in the node.
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* /*edx*/, AiAreaNode* data) {
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, void* /*edx*/, AiAreaNode* data) {
     const auto& counts = data->value.building_counts;
     // The race is compared as a word (0x5720d0).
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race);
@@ -257,7 +257,7 @@ std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*
 // Purpose: Recounts the player's buildings per type in one of its economy
 // areas (the T_ECONOMY_AGENT's build decisions read these counts), when
 // the land evaluation adds or updates the area.
-void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
+void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
     const auto* land = g_aiLandEvaluation.get();
     const AiAreaNode* head = land->lists[*player].head;
     AiAreaNode* node = nullptr;
@@ -288,7 +288,7 @@ void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const s
 
 // Purpose: Forgets what the computer players planned for one of a player's
 // unit groups (probably when the group is disbanded or re-formed).
-std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
+std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     // Flat index, not range-checked (like the original's address arithmetic).
     const std::uint32_t index = player * kUnitGroups + group;
     AiAgentData& census = g_aiCensus;
@@ -307,7 +307,7 @@ std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t gr
 
 // Purpose: Resets the computer players' shared army state (at game start
 // and when the AI state is loaded).
-s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(AiArmyState* self, void* /*edx*/) {
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self, void* /*edx*/) {
     for (std::size_t p = 0; p < kPlayers; ++p) {
         self->military_steps[p] = kPlayerStep000 * static_cast<std::uint32_t>(p);
         self->spell_steps[p] = 0;

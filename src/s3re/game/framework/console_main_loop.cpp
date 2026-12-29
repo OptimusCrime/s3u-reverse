@@ -73,11 +73,11 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
-                                                     void*);  // framework/main_window_input.cpp
-void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*,
-                                               const framework::DirectInputEvent* data);  // framework/main_window.cpp
-std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
+void CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
+                                          void*);  // framework/main_window_input.cpp
+void CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*,
+                                    const framework::DirectInputEvent* data);  // framework/main_window.cpp
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
 namespace {
 
@@ -123,7 +123,7 @@ int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
 }
 
 [[noreturn]] void Rethrow(const CaughtInput& caught) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+    using ThrowFn = void (*)(void* object, const void* throwInfo);
     void* thrown = caught.thrown;
     msvc6::ThrowObject(&thrown, caught.info);
     S3RE_UNREACHABLE();
@@ -200,7 +200,7 @@ void WaitForMouse(CConsoleThread* thread) {
 // passes the buffered DirectInput mouse events to the window and handles
 // the window messages; otherwise it empties the mouse buffer and waits for
 // the next message. Returns the WM_QUIT exit code.
-std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
     CConsoleThread* const thread = framework::ObjectFromThread(part);
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1

@@ -87,19 +87,19 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-using AroundFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                            std::uint32_t y);
+using AroundFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
+                                   std::uint32_t y);
 
 // Purpose: Map generation: turns the placeholder terrain 0xf3 into a real terrain type.
-std::uint32_t __fastcall CGameData_ReplaceTerrainF3(CGameData* world, void*, std::uint32_t newType) {
+std::uint32_t CGameData_ReplaceTerrainF3(CGameData* world, void*, std::uint32_t newType) {
     return CGameData_ReplaceTerrainType(world, nullptr, kPlaceholderTerrain, newType);
 }
 
 // Purpose: Map generation: tiles of one terrain next to another terrain randomly change, so terrain edges
 // look natural instead of straight.
-std::uint32_t __fastcall CGameData_SpreadTerrainRandomly(CGameData* world, void*, std::uint32_t from,
-                                                         std::uint32_t neighbour, std::uint32_t to,
-                                                         std::uint32_t percent) {
+std::uint32_t CGameData_SpreadTerrainRandomly(CGameData* world, void*, std::uint32_t from,
+                                              std::uint32_t neighbour, std::uint32_t to,
+                                              std::uint32_t percent) {
     auto last = [&] { return static_cast<std::int32_t>(world->map_size - 1); };
     for (std::int32_t x = 1; x < last(); ++x) {
         for (std::int32_t y = 1; y < last(); ++y) {
@@ -128,7 +128,7 @@ std::uint32_t __fastcall CGameData_SpreadTerrainRandomly(CGameData* world, void*
 // Purpose: Updates the 'territory border' mark of a tile and its neighbours: a tile is on the border if it
 // is owned land next to land of another owner. Probably what the game uses to draw the border
 // stones.
-void __fastcall CGameData_UpdateBorderFlagsAround(CGameData* world, void*, std::uint32_t x,
+void CGameData_UpdateBorderFlagsAround(CGameData* world, void*, std::uint32_t x,
                                                            std::uint32_t y) {
     static constexpr std::int32_t kNeighbours[6] = {kRow, kRow + kColumn, kColumn, -kRow, -kRow - kColumn, -kColumn};
     for (std::uint32_t entry = 0; entry < kAroundEntries; ++entry) {
@@ -163,19 +163,19 @@ S3RE_HOOK(0x00519330, CGameData_SpreadTerrainRandomly, SpreadTerrainFn,
 S3RE_HOOK(0x0051a460, CGameData_UpdateBorderFlagsAround, decltype(&CGameData_UpdateBorderFlagsAround), Original_CGameData_UpdateBorderFlagsAround,
           CGameData_UpdateBorderFlagsAround);
 
-using NoArgsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using NoArgsFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // Purpose: Map generation: lets one terrain grow randomly into its neighbour terrain by one step (via a
 // temporary marker, so new tiles don't keep growing in the same pass).
-std::uint32_t __fastcall CGameData_GrowTerrain(CGameData* world, void*, std::uint32_t from, std::uint32_t into,
-                                               std::uint32_t percent) {
+std::uint32_t CGameData_GrowTerrain(CGameData* world, void*, std::uint32_t from, std::uint32_t into,
+                                    std::uint32_t percent) {
     CGameData_SpreadTerrainRandomly(world, nullptr, from, into, kGrowMarkerTerrain, percent);
     return CGameData_ReplaceTerrainType(world, nullptr, kGrowMarkerTerrain, into);
 }
 
 // Purpose: Recomputes the territory border marks of the whole map (e.g. at game start or after big
 // territory changes).
-std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(CGameData* world, void*) {
+std::uint32_t CGameData_UpdateAllBorderFlags(CGameData* world, void*) {
     auto size = [&] { return world->map_size; };
     for (std::uint32_t x = 0; x < size(); ++x) {
         for (std::uint32_t y = 0; y < size(); ++y) {
@@ -202,7 +202,7 @@ S3RE_HOOK(0x0051a420, CGameData_UpdateAllBorderFlags, decltype(&CGameData_Update
 
 // Purpose: How light a tile is drawn: computed from the slope of the land around it (probably the
 // landscape's lighting, so hills look three-dimensional).
-std::uint32_t __fastcall CGameData_TileShade(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData_TileShade(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t tile = TileOffset(x, y);
     const std::int32_t own = TileAtOffset(world, tile).height;
     auto f = [&](std::int32_t step) {
@@ -238,7 +238,7 @@ Tile& TileAtXY(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // Purpose: Prepares a freshly loaded map for drawing and play: the shading
 // of every tile from the heights, a border of deep water around the map,
 // and the border flags of the territories.
-std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, void*) {
+std::uint32_t CGameData_InitTileShadesAndMapEdge(CGameData* world, void*) {
     for (std::uint32_t y = 1; y < world->map_size - 1; ++y) {
         for (std::uint32_t x = 1; x < world->map_size - 1; ++x) {
             const std::uint32_t shade = world->TileShade(x, y);

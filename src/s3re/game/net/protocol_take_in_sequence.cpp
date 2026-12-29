@@ -41,13 +41,13 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t index);  // game/net/protocol_lists.cpp
+std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -76,7 +76,7 @@ void InsertSorted(IdVector* v, const std::uint32_t* value) {
 // advances the in-sequence counter (also over ids that arrived early),
 // remembers ids that arrived ahead of sequence, and queues the id for
 // acknowledgement; tells whether the id was new.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
+std::uint32_t Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
     const std::uint32_t id = msgid;
     if (id >= kMaxId) {
         protocol::CheckFailed(texts::kMsgIdBelowMax, kLineMsgId);

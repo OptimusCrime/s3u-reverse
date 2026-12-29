@@ -83,16 +83,16 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
-void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
+s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
+void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
-framework::CPlayer* __fastcall DirectX_CGameRemotePlayer_Construct(
+framework::CPlayer* DirectX_CGameRemotePlayer_Construct(
     s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* name);  // game/framework/directx_netsession_game.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
+std::uint32_t Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -137,16 +137,16 @@ union ConnectionBuffer {
 // A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
 using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
 static_assert(sizeof(void*) != 4 || (sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12));
-using DestroyPairFn = std::uint32_t(__fastcall*)(watcom::KeyValue<std::uint32_t>* self, void* edx);
+using DestroyPairFn = std::uint32_t (*)(watcom::KeyValue<std::uint32_t>* self, void* edx);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 }  // namespace
 
 // Purpose: Takes a player's "max execute to" message: up to which step the
 // player may run, and its current step (lockstep pacing in multiplayer).
-void __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, const s3re::game::net::MaxExecuteToMessage* message,
+void CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, const s3re::game::net::MaxExecuteToMessage* message,
                                                    std::uint32_t player) {
     const std::uint32_t executeTo = message->execute_to;
     const std::uint32_t step = message->step;
@@ -161,7 +161,7 @@ void __fastcall CNetThread_OnMaxExecuteTo(net::NetThread* self, void*, const s3r
 
 // Purpose: Reacts to a new session host: the local player tells the host
 // (or, being the host, itself) how far it may execute.
-void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*, std::uint32_t player) {
+void CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*, std::uint32_t player) {
     net::MaxExecuteToMessage message{{kMessageMaxExecuteTo, 0, static_cast<std::uint8_t>(kMaxExecuteToBytes), 0}, 0, 0};
     self->host_player = nullptr;
     self->ttp_refused = 1;
@@ -185,7 +185,7 @@ void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::
 
 // Purpose: Destroys the single-player bounce thread (its helper object,
 // then the shared net thread base).
-void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
+void CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
     framework::ObjectOfHandle<net::BounceThread>(part)->BounceThread::~BounceThread();
 }
 
@@ -200,7 +200,7 @@ net::BounceThread::~BounceThread() noexcept(false) {
 }
 
 // Purpose: Sets the session's player limit (never below its minimum).
-void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uint32_t count) {
+void CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uint32_t count) {
     SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
     self->DPGetSessionDesc(&buffer.desc, &size);
@@ -216,7 +216,7 @@ void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uin
 // Purpose: Takes the lobby's connection settings (a game launched from a
 // lobby, probably): the player's names, then the session made a 20-player
 // session that keeps alive and migrates its host.
-std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* self, void*) {
+std::uint32_t CNetSession_ReadConnectionSettings(net::NetSession* self, void*) {
     ConnectionBuffer buffer;
     std::uint32_t size = kConnectionBytes;
     self->DPLGetConnectionSettings(0, buffer.bytes, &size);
@@ -237,7 +237,7 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
 
 // Purpose: Closes the session to new players (the game is starting,
 // probably).
-void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
+void CNetSession_CloseJoining(net::NetSession* self, void*) {
     SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
     self->DPGetSessionDesc(&buffer.desc, &size);
@@ -251,16 +251,16 @@ void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     watcom::ErrorHook(self);
 }
 
-std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void* edx, const std::uint32_t* message);
-framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, void* edx, std::uint32_t id,
-                                                              const framework::DirectPlayName* data);
+std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, void* edx, const std::uint32_t* message);
+framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, void* edx, std::uint32_t id,
+                                                   const framework::DirectPlayName* data);
 
 constexpr std::size_t kMessagePlayerId = 2;  // DPMSG_SETPLAYERORGROUPDATA: the DirectPlay id (+8)
 
 void net::NetSession::OnSetPlayerData(const std::uint32_t* message) { CNetSession_SetPlayerData(this, nullptr, message); }
 
 // Purpose: Passes a remote player's changed data on to the game settings.
-std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*, const std::uint32_t* message) {
+std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, void*, const std::uint32_t* message) {
     net::NetSession* const session = self;
     if (session->closed != 0) {
         return 0;
@@ -286,8 +286,8 @@ framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const 
 }
 
 // Purpose: Creates the record of a player who joined the session.
-framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, void*, std::uint32_t id,
-                                                              const framework::DirectPlayName* data) {
+framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, void*, std::uint32_t id,
+                                                   const framework::DirectPlayName* data) {
     GameDebugLog(texts::kNetCreateRemotePlayer, id);
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
     framework::CPlayer* const player =
@@ -304,7 +304,7 @@ framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* s
 
 // Purpose: Combines the flags of all synchronisation entries (with a log
 // line per entry).
-std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
+std::uint32_t CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
     std::uint32_t flags = 0;
     for (const watcom::SkipLinks* links = self->sync_list->header->next[0]; links != nullptr; links = links->next[0]) {
         const net::SyncInfoNode* const node = net::SyncInfoNode::Of(links);
@@ -316,8 +316,8 @@ std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, vo
 
 // Purpose: Frees a node of a skip list of unsigned ints (through the
 // list's own deallocator when it has one).
-std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* links,
-                                                  std::uint32_t level) {
+std::uint32_t SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* links,
+                                       std::uint32_t level) {
     if (links == nullptr) {
         return 0;
     }
@@ -329,8 +329,8 @@ std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase*
     return msvc6::GameOperatorDelete(node);
 }
 
-using SetMaxFn = void(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t count);
-using VoidFn = void(__fastcall*)(net::NetSession* self, void* edx);
+using SetMaxFn = void (*)(net::NetSession* self, void* edx, std::uint32_t count);
+using VoidFn = void (*)(net::NetSession* self, void* edx);
 
 S3RE_HOOK(0x0046d7c0, CNetThread_OnMaxExecuteTo,decltype(&CNetThread_OnMaxExecuteTo), Original_CNetThread_OnMaxExecuteTo,
           CNetThread_OnMaxExecuteTo);
@@ -347,7 +347,7 @@ S3RE_HOOK(0x00470d50, CNetSession_CreateRemotePlayer, decltype(&CNetSession_Crea
           CNetSession_CreateRemotePlayer);
 S3RE_HOOK(0x00471df0, CNetSession_CombinedSyncFlags, decltype(&CNetSession_CombinedSyncFlags), Original_CNetSession_CombinedSyncFlags,
           CNetSession_CombinedSyncFlags);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using DestroyNodeFn = decltype(&SkipListUInt_DestroyNode);
 S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, DestroyNodeFn, Original_SkipListUInt_DestroyNode, SkipListUInt_DestroyNode);
 

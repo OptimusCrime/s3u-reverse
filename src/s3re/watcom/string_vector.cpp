@@ -95,14 +95,14 @@ String* Entries(PtrVector* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
+std::uint32_t StringVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
 
 S3RE_HOOK(0x0040a580, StringVector_Resize, PtrVectorResizeFn, Original_StringVector_Resize, StringVector_Resize);
 
 // Purpose: Changes the number of strings a string vector has room for,
 // keeping the ones that fit (used by the console/menu code for lists of
 // texts).
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t n) {
+std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     String* block = nullptr;
     if (n != 0) {
@@ -129,36 +129,36 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std
     return 1;
 }
 
-using StringVectorDestructorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx);
+using StringVectorDestructorFn = std::uint32_t (*)(VectorBase* self, void* edx);
 
 // Purpose: Destructors of the console's and menus' vectors of strings:
 // destroy each string, then free the block.
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_40a280(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_44cf50(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t __fastcall StringVectorDestructor_5df310(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_5df310(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*) {
+std::uint32_t StringVectorDestructor_414770(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 // (0x4583d0 destroys the vector at +4 of its object: an object's member
 // destructor that is only this.)
-std::uint32_t __fastcall StringVectorDestructor_4583d0(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+std::uint32_t StringVectorDestructor_4583d0(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(&self->value);
 }
 // (0x459550 is the same for the menus' dictionary pairs <key, vector of
 // strings>: the pair's destructor, the value at +4.)
-std::uint32_t __fastcall StringVectorDestructor_459550(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
+std::uint32_t StringVectorDestructor_459550(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(&self->value);
 }
 
@@ -175,7 +175,7 @@ void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {
 
 // Purpose: Inserts a copy of a string into a string vector at a position
 // (the console's history, the menus' text lists), growing it when full.
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index, const String* value) {
+std::uint32_t StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index, const String* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -221,7 +221,7 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
 
 // Purpose: Removes the string at a position from a string vector (the
 // later ones move down).
-std::uint32_t __fastcall StringVector_RemoveAt(PtrVector* self, void* /*edx*/, std::int32_t index) {
+std::uint32_t StringVector_RemoveAt(PtrVector* self, void* /*edx*/, std::int32_t index) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length - 1); ++i) {
         msvc6::String_AssignSubstr(&Entries(self)[i], nullptr, &Entries(self)[i + 1], 0, msvc6::detail::Npos());
     }
@@ -242,13 +242,13 @@ VectorBase* CopyStrings(VectorBase* self, const VectorBase* from) {
 }
 }  // namespace
 
-VectorBase* __fastcall StringVector_CopyConstruct(VectorBase* self, void* /*edx*/, const VectorBase* from) {
+VectorBase* StringVector_CopyConstruct(VectorBase* self, void* /*edx*/, const VectorBase* from) {
     return CopyStrings(self, from);
 }
 
 // Purpose: Copies the contents of a vector of strings into another one's
 // base (the derived classes' copy constructors and assignments call it).
-void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
+void StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
     self->capacity = from->capacity;
@@ -283,8 +283,8 @@ S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_St
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
 // of strings (copies both; the vector as the copy constructor above, whose
 // loop counter again gives each string's allocator byte).
-KeyedStringVector* __fastcall KeyedStringVector_Construct(KeyedStringVector* self, void* /*edx*/,
-                                                          const std::uint32_t* key, const VectorBase* value) {
+KeyedStringVector* KeyedStringVector_Construct(KeyedStringVector* self, void* /*edx*/,
+                                               const std::uint32_t* key, const VectorBase* value) {
     self->key = *key;
     CopyStrings(&self->value, value);
     return self;

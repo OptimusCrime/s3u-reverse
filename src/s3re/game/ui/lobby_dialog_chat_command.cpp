@@ -56,7 +56,7 @@ namespace {
 void ChatCommandBody(CLobbyDialog* self, const ui::CScreenElement* sender, String* text);
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
+std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
 using OnChatCommandFn = decltype(&CLobbyDialog_OnChatCommandButton);
 
 S3RE_HOOK(0x00446270, CLobbyDialog_OnChatCommandButton, OnChatCommandFn, Original_CLobbyDialog_OnChatCommandButton,
@@ -64,7 +64,7 @@ S3RE_HOOK(0x00446270, CLobbyDialog_OnChatCommandButton, OnChatCommandFn, Origina
 
 // Purpose: Puts a chat command (/help, /whisper, /ignore) into the lobby's
 // chat line when its button is pressed; /help is sent right away.
-std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
+std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
     String text;
     StartEmpty(&text);
     framework::UndoOnUnwind([&] { ChatCommandBody(self, sender, &text); },  // state 0

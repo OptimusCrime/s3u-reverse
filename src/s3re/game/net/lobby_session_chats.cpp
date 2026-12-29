@@ -79,40 +79,40 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __cdecl JmpThunk_434680();                                             // msvc6/thunks_adjustor.cpp
+void JmpThunk_434680();                                             // msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);  // game/net/lobby_messages.cpp
 void NoOp();                                                                 // game/ai/ai_constant_slots.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
+s3re::game::framework::CLMGeneric* Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
                                            std::uint32_t b);             // game/net/lobby_messages.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
+s3re::game::framework::CLMGeneric* Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a,
                                                           std::uint32_t b);  // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyPrivateChatVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 using lobby::LobbySession;
 
-using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using Session1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
 
-using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using Session2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key);
-void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key,
+void LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key);
+void LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key,
                                                                          const msvc6::String* text);
-std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key,
+std::uint32_t LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key,
                                                                     std::uint32_t accept);
-std::uint32_t __fastcall LobbyClient_CLobbySession_LeaveGroup(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group);
+std::uint32_t LobbyClient_CLobbySession_LeaveGroup(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group);
 
 namespace {
 
@@ -125,10 +125,10 @@ constexpr std::uint32_t kSendLast = 0;
 constexpr std::uint32_t kPrivateMessage = 1;  // CChatMessage's last argument
 constexpr std::uint32_t kFindModeIndex = 1;
 
-using This0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+using This0Fn = std::uint32_t (*)(void* self, void* edx);
+using This1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
+using This2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using This3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
     msvc6::ObjectBytes<lobby::PrivateChat> local;
@@ -167,7 +167,7 @@ S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat,decltype(&Lobby
 
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
-void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key) {
+void LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key) {
     msvc6::ObjectBytes<lobby::PrivateChat> chat;
     chat->Construct();
     S3RE_TRY {
@@ -233,7 +233,7 @@ S3RE_HOOK(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage,decltype(
 
 // Purpose: sends a text to the partner of a private chat through the lobby
 // server and adds it to the session's own chat messages.
-void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key,
+void LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key,
                                                                          const msvc6::String* text) {
     auto* const session = self;
     msvc6::ObjectBytes<lobby::PrivateChat> chat;
@@ -310,7 +310,7 @@ S3RE_HOOK(0x005ca210, LobbyClient_CLobbySession_AnswerPrivateChat, decltype(&Lob
 // Purpose: answers another player's request for a private chat (accept or
 // decline) through the lobby server; an accepted chat is marked (probably
 // as open).
-std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key,
+std::uint32_t LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key,
                                                                     std::uint32_t accept) {
     auto* const session = self;
     auto* const chats = &session->privateChats;
@@ -398,7 +398,7 @@ S3RE_HOOK(0x005ca5e0, LobbyClient_CLobbySession_LeaveGroup, decltype(&LobbyClien
 
 // Purpose: leaves a lobby group (tells the server) and drops the private
 // chats that belong to it.
-std::uint32_t __fastcall LobbyClient_CLobbySession_LeaveGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group) {
+std::uint32_t LobbyClient_CLobbySession_LeaveGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group) {
     auto* const session = self;
     const std::uint32_t lost =
         session->IsConnectionLost();

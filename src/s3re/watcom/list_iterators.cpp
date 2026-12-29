@@ -66,37 +66,37 @@ IsvListBase* ConstructIsvList(IsvListBase* self) {
 
 }  // namespace
 
-using IsvListConstructFn = IsvListBase*(__fastcall*)(IsvListBase* self, void* edx);
+using IsvListConstructFn = IsvListBase* (*)(IsvListBase* self, void* edx);
 
 // Purpose: Constructors of empty intrusive lists (the screen groups' child
 // lists, the network thread's waitables).
-IsvListBase* __fastcall IsvListConstructor_41b080(IsvListBase* self, void*) {
+IsvListBase* IsvListConstructor_41b080(IsvListBase* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
     return ConstructIsvList(self);
 }
-IsvListBase* __fastcall IsvListConstructor_428bd0(IsvListBase* self, void*) {
+IsvListBase* IsvListConstructor_428bd0(IsvListBase* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CScreenElementP);
     return ConstructIsvList(self);
 }
-IsvListBase* __fastcall IsvListConstructor_428bf0(IsvListBase* self, void*) {
+IsvListBase* IsvListConstructor_428bf0(IsvListBase* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_bool);
     return ConstructIsvList(self);
 }
-IsvListBase* __fastcall IsvListConstructor_5de110(IsvListBase* self, void*) {
+IsvListBase* IsvListConstructor_5de110(IsvListBase* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CStatusMessage);
     return ConstructIsvList(self);
 }
-IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*) {
+IsvListBase* IsvListConstructor_53ea60(IsvListBase* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CWin32WaitableP);
     return ConstructIsvList(self);
 }
 
-using SListConstructFn = IsvSList*(__fastcall*)(IsvSList* self, void* edx, IsvSList::Allocator allocate,
-                                                IsvSList::Deallocator deallocate);
+using SListConstructFn = IsvSList* (*)(IsvSList* self, void* edx, IsvSList::Allocator allocate,
+                                       IsvSList::Deallocator deallocate);
 
 // Purpose: Constructors of the network thread's waitable list and the draw
 // thread's surface and palette lists (with their link allocators).
-IsvSList* __fastcall SListConstructor_4639e0(IsvSList* self, void*, IsvSList::Allocator allocate,
+IsvSList* SListConstructor_4639e0(IsvSList* self, void*, IsvSList::Allocator allocate,
                                               IsvSList::Deallocator deallocate) {
     S3RE_ORIGINAL_VTABLE(self, kWCPtrListBase_CWin32Waitable);  // (abstract)
     ConstructIsvList(self);
@@ -104,42 +104,42 @@ IsvSList* __fastcall SListConstructor_4639e0(IsvSList* self, void*, IsvSList::Al
     self->deallocator = deallocate;
     return self;
 }
-IsvSList* __fastcall SListConstructor_5b7d40(IsvSList* self, void*, IsvSList::Allocator allocate,
+IsvSList* SListConstructor_5b7d40(IsvSList* self, void*, IsvSList::Allocator allocate,
                                               IsvSList::Deallocator deallocate) {
     return ::new (self) WCValSList<game::framework::CSurface*>(allocate, deallocate);
 }
-IsvSList* __fastcall SListConstructor_5b7e00(IsvSList* self, void*, IsvSList::Allocator allocate,
+IsvSList* SListConstructor_5b7e00(IsvSList* self, void*, IsvSList::Allocator allocate,
                                               IsvSList::Deallocator deallocate) {
     return ::new (self) WCValSList<game::framework::CPalette*>(allocate, deallocate);
 }
 
 // Purpose: Constructors of iterators over the skip-list dictionaries (the
 // network's request tables, the string dictionaries of the menus).
-SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
+SkipListIterBase* SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructIteratorBaseOf<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>(self, dictionary);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_472780(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
+SkipListIterBase* SkipListIterConstructor_472780(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructIteratorBaseOf<UnsignedLong, game::net::SyncInfo>(self, dictionary);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
+SkipListIterBase* SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructIteratorBaseOf<int, msvc6::String>(self, dictionary);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
+SkipListIterBase* SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructIteratorBaseOf<int, game::framework::CSoundEffectBuffer>(self, dictionary);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
+SkipListIterBase* SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructIteratorBaseOf<unsigned, game::framework::CSoundEffect*>(self, dictionary);
 }
-SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
+SkipListIterBase* SkipListIterConstructor_609fd0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructIteratorBaseOf<unsigned, game::framework::CLMMessageBlock>(self, dictionary);
 }
 
 // Purpose: Constructors of iterators over the network thread's waitables
 // and the game threads' list.
-s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
+s3re::watcom::IsvSListIter* ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
     return ::new (self) WCPtrSListIter<game::framework::CWin32Waitable>(list);
 }
-s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
+s3re::watcom::IsvSListIter* ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
     S3RE_ORIGINAL_VTABLE(self, kWCValListIterBase_CGameThreadP);  // (abstract)
     self->exceptions = 0;
     self->list = list;
@@ -148,20 +148,20 @@ s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::
 }
 
 template <typename Base>
-using BaseDestructorFn = void(__fastcall*)(Base* self, void* edx);
+using BaseDestructorFn = void (*)(Base* self, void* edx);
 
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).
-void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*) {
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCIterExcept);
 }
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*) {
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCExcept);
 }
 
 // Purpose: Advances an iterator over a skip-list dictionary (the menus'
 // string tables, the network's request tables); false at the end.
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*) {
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*) {
     if (self->dictionary == nullptr || self->at_end != 0) {
         self->at_end = 1;  // (then the library's empty error hook 0x59f200)
         return 0;

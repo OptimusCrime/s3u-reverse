@@ -98,8 +98,8 @@ using S = SettlerType;
 // world in ECX and the four values on the stack (callee-popped) is the same
 // call.
 std::uint32_t Distance(CGameData* world, std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                          std::uint32_t);
+    using Fn = std::uint32_t (*)(CGameData*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+                                 std::uint32_t);
     return TileDistance(x1, y1, x2, y2);
 }
 
@@ -252,12 +252,12 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 
 }  // namespace
 
-using PlaceTownFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player, std::uint32_t x,
-                                               std::uint32_t y);
+using PlaceTownFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t player, std::uint32_t x,
+                                      std::uint32_t y);
 
 // Purpose: Builds a player's start town at a start position: the first tower with its soldier, the start
 // settlers and the start goods (by the game's start-goods setting).
-void __fastcall CGameData_PlaceTown(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
+void CGameData_PlaceTown(CGameData* world, void*, std::uint32_t player, std::uint32_t x,
                                              std::uint32_t y) {
     GameDebugLog(texts::kPlacingTown, player, x, y);
     const std::uint32_t building = world->AddBuildingSite(x, y, player, Value(kStartBuilding));
@@ -503,11 +503,11 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
 
 }  // namespace
 
-using AddPlayerTownsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
+using AddPlayerTownsFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // Purpose: Gives every player of a map without buildings a start town: at its given start position or a
 // random good one, mirrored for the other teams on a symmetric random map.
-void __fastcall CGameData_AddPlayerTowns(CGameData* world, void*) {
+void CGameData_AddPlayerTowns(CGameData* world, void*) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         Player& record = world->players[player];
         if (record.active == 0 || record.town_placed != 0) {  // +0x18: the town is placed

@@ -76,7 +76,7 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl Crt_atexit(std::uintptr_t function);  // ../msvc6/crt_support.cpp
+std::int32_t Crt_atexit(std::uintptr_t function);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -135,7 +135,7 @@ void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
 // --- the C++ parts ----------------------------------------------------------
 
 // The try block: the thread's start, main loop and end (0x60e2f6..0x60e325).
-std::uint32_t __cdecl ThreadExecute_Body(CThread* self) {
+std::uint32_t ThreadExecute_Body(CThread* self) {
     self->state = kStateStarting;
     self->OnStart();
     self->state = (self->state & ~kStateNotStartedBit) | kStateRunningBit;
@@ -162,38 +162,38 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
 }
 
 // The catch blocks' work.
-void __cdecl ThreadExecute_CatchException(ThreadExecuteFrame* frame) {
+void ThreadExecute_CatchException(ThreadExecuteFrame* frame) {
     ReportUnhandled(frame->self, kKindException, frame->caughtException);
 }
 
-void __cdecl ThreadExecute_CatchStructured(ThreadExecuteFrame* frame) {
+void ThreadExecute_CatchStructured(ThreadExecuteFrame* frame) {
     ThreadExecute_KeepStructuredCopy(frame);
     ReportUnhandled(frame->self, kKindStructured, &g_caughtStructuredException);
 }
 
-void __cdecl ThreadExecute_CatchStdException(ThreadExecuteFrame* frame) {
+void ThreadExecute_CatchStdException(ThreadExecuteFrame* frame) {
     const char* const what = frame->caughtStdException->what();
     GameDebugLog(texts::kStlExceptionOccurred, what);
     ReportUnhandled(frame->self, kKindUnknown, nullptr);
 }
 
-void __cdecl ThreadExecute_CatchUnsignedInt(ThreadExecuteFrame* frame) {
+void ThreadExecute_CatchUnsignedInt(ThreadExecuteFrame* frame) {
     ReportUnhandled(frame->self, kKindUnsignedInt, nullptr);
 }
 
-void __cdecl ThreadExecute_CatchAll(ThreadExecuteFrame* frame) {
+void ThreadExecute_CatchAll(ThreadExecuteFrame* frame) {
     ReportUnhandled(frame->self, kKindUnknown, nullptr);
 }
 
 // After a catch block (0x60e459): the thread has ended, exit code -1.
-std::uint32_t __cdecl ThreadExecute_AfterCatch(CThread* self) {
+std::uint32_t ThreadExecute_AfterCatch(CThread* self) {
     self->state = kStateEnded;
     return kExitCodeAfterException;
 }
 
 // --- the parts the runtime calls ----------------------------------------------
 
-std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
+std::uint32_t Win32_CThread_Execute(framework::CThread* self, void* edx);
 
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
 std::uint32_t framework::CThread::Execute() { return Win32_CThread_Execute(this, nullptr); }
@@ -205,7 +205,7 @@ S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CTh
 // (Main) and its end (OnExit), and reports an exception any of them lets
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
-std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* /*edx*/) {
+std::uint32_t Win32_CThread_Execute(framework::CThread* self, void* /*edx*/) {
     ThreadExecuteFrame frame{};
     frame.self = self;
     try {

@@ -34,8 +34,8 @@ std::string& GameFile() {
 }
 
 // DirectDrawEnumerateA: the primary display and no other.
-std::int32_t __stdcall EnumerateDisplays(std::int32_t(__stdcall* callback)(const void*, char*, char*, void*),
-                                         void* context) {
+std::int32_t EnumerateDisplays(std::int32_t(* callback)(const void*, char*, char*, void*),
+                               void* context) {
     char description[] = "Primary Display Driver";
     char name[] = "display";
     callback(nullptr, description, name, context);
@@ -62,7 +62,7 @@ private:
     std::unique_ptr<platform::SoundOutput> output_;  // (last: it ends first)
 };
 
-std::int32_t __stdcall CreateDirectSound(const void*, void** object, void*) {
+std::int32_t CreateDirectSound(const void*, void** object, void*) {
     constexpr std::int32_t kNoDriver = static_cast<std::int32_t>(0x88780078);  // DSERR_NODRIVER
     *object = host::CreateOwnDirectSound(&host::OpenSoundOutput, [](void*) { return platform::IsActive(); });
     return *object != nullptr ? 0 : kNoDriver;

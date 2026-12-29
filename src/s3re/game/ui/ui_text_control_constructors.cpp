@@ -117,7 +117,7 @@
 
 // The functions called here.
 namespace s3re::game {
-void __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);  // 0x5bf2b0
+void DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);  // 0x5bf2b0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CSurface;
@@ -141,14 +141,14 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/directx_draw.cpp
 // framework/wide_strings.cpp
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
 // net/lobby_memory_block.cpp
 // ui/screen_element.cpp
-framework::CSurface* __cdecl Dialog_Surface();
-void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
+framework::CSurface* Dialog_Surface();
+void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_constructors.cpp
 // ui/ui_group_members.cpp
 // ui/ui_text_control_constructors.cpp
@@ -175,7 +175,7 @@ Place ScrollBarPlace(const PixelRect& rect) {
 
 // The dialog surface's DirectDraw object (its owner at +0x0c, read through
 // the folded getter 0x601270 the original calls).
-framework::CDirectDraw* __fastcall CSimpleSurface_GetOwner(const framework::CSimpleSurface* self, void*) {
+framework::CDirectDraw* CSimpleSurface_GetOwner(const framework::CSimpleSurface* self, void*) {
     return self->owner;
 }
 S3RE_FOLDED(0x00601270, Lobby_MemoryBlock_Size, CSimpleSurface_GetOwner);
@@ -251,7 +251,7 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(plac
 // Purpose: Builds a static control that shows an off-screen surface of its
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
-s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(ui::CStaticSurface* control, void*, const PixelRect* rect) {
+s3re::game::ui::CStaticSurface* CStaticSurface_Construct(ui::CStaticSurface* control, void*, const PixelRect* rect) {
     return ::new (control) ui::CStaticSurface(rect);
 }
 
@@ -265,7 +265,7 @@ ui::CStaticSurface::~CStaticSurface() noexcept(false) {
 
 // Purpose: Destroys a surface control: frees its off-screen surface and
 // takes it off the game drawer's list.
-void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
+void CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->CStaticSurface::~CStaticSurface();
 }
 
@@ -295,7 +295,7 @@ S3RE_CONSTRUCT_PART(ui::CEditControl, CEditControl_ConstructPart, PixelRect plac
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
 // length limit.
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl* control, void*, PixelRect rect, String text,
+s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, void*, PixelRect rect, String text,
                                                  std::uint32_t mostDerived) {
     framework::UndoOnUnwind([&] { CEditControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, &text, mostDerived); },
                             [&] { text.Destroy(); });  // state 0
@@ -349,7 +349,7 @@ S3RE_CONSTRUCT_PART(ui::CTextView, CTextView_ConstructPart, const PixelRect* pla
 
 // Purpose: Builds a multi-line text display with a scroll bar (the lobby
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
-s3re::game::ui::CTextView* __fastcall CTextView_Construct(ui::CTextView* control, void*, const PixelRect* rect, std::uint32_t flags,
+s3re::game::ui::CTextView* CTextView_Construct(ui::CTextView* control, void*, const PixelRect* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return WithAllocatorByte(control, mostDerived,
@@ -409,7 +409,7 @@ S3RE_CONSTRUCT_PART(ui::CListBox, CListBox_ConstructPart, PixelRect place, std::
 
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),
 // empty; its line height is the list box font's.
-s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, void*, PixelRect rect, std::uint32_t flags,
+s3re::game::ui::CListBox* CListBox_Construct(ui::CListBox* control, void*, PixelRect rect, std::uint32_t flags,
                                              std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CListBox_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, flags, mostDerived);
@@ -449,7 +449,7 @@ S3RE_CONSTRUCT_PART(CDropdown, CDropdown_ConstructPart, const PixelRect* place, 
 
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
 // a list box that opens below the field), empty.
-s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*, const PixelRect* rect,
+s3re::game::CDropdown* CDropdown_Construct(CDropdown* control, void*, const PixelRect* rect,
                                               std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CDropdown_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);

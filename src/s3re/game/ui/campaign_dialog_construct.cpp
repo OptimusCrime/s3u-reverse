@@ -63,14 +63,14 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
+String* String_ConcatChars2(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // ui/briefing_audio.cpp
-void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
+void Menus_PlayBriefingAudio(const msvc6::String* file);
 
 namespace {
 
@@ -199,7 +199,7 @@ S3RE_CONSTRUCT_PART(CCampaignDialog, CCampaignDialog_ConstructPart, gfx::CGraphi
 // second text, a picture of the campaign, start and back buttons; asks
 // for the mission's CD and plays the spoken briefing, and marks the
 // missions of the group up to this one as available (probably).
-s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CCampaignDialog* CCampaignDialog_Construct(CCampaignDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {

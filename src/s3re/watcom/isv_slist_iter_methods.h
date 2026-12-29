@@ -10,7 +10,7 @@
 
 namespace s3re::watcom {
 
-s3re::watcom::SLink* __fastcall WCIsvSListIter_Advance(s3re::watcom::IsvSListIter* self, void* edx, std::int32_t steps);
+s3re::watcom::SLink* WCIsvSListIter_Advance(s3re::watcom::IsvSListIter* self, void* edx, std::int32_t steps);
 
 }  // namespace s3re::watcom
 

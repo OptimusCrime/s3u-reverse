@@ -143,7 +143,7 @@ std::int32_t LineCount(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
+std::uint32_t CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 using OnPlayersPerTeamChangedFn = decltype(&CGameSetupDialog_OnPlayersPerTeamChanged);
 
 S3RE_HOOK(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged, OnPlayersPerTeamChangedFn,
@@ -153,7 +153,7 @@ S3RE_HOOK(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged, OnPlayersPerTeam
 // the game setup dialog changed: every team's size and its second value
 // are set from it, then the allowed game settings and the controls are
 // refreshed.
-std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
+std::uint32_t CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = self->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original

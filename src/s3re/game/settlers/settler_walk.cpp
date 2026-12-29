@@ -69,10 +69,10 @@ namespace s3re::game {
 // settlers/settler_idle.cpp
 // map/map.cpp
 // map/map.cpp
-std::uint32_t __stdcall DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
+std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
 // environment/map_effect_spawns.cpp
 // environment/map_effects.cpp
-std::uint32_t __fastcall Pathing_FindPath(CGameData* world, void*, std::uint32_t number);  // pathing/pathing.cpp
+std::uint32_t Pathing_FindPath(CGameData* world, void*, std::uint32_t number);  // pathing/pathing.cpp
 
 namespace {
 
@@ -149,11 +149,11 @@ constexpr std::uint8_t kTrafficMakesPath = 12;
 
 }  // namespace
 
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using JobFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t job);
+using TileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using JobFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t job);
 
 // Purpose: Counts a settler's step onto a tile; tiles walked on often enough become paths.
-void __fastcall CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
     if (tile.traffic == kTrafficSaturated) {
         return;
@@ -166,13 +166,13 @@ void __fastcall CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t 
 }
 
 // Purpose: Whether a job is one of the walking jobs (the settler is on its way somewhere).
-std::uint32_t __fastcall CGameData_IsWalkingJob(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData_IsWalkingJob(CGameData*, void*, std::uint32_t job) {
     return WithFlagInAl(job, InWalkingList(job));
 }
 
 // Purpose: Whether a settler with this job stays where it is (it is neither walking nor idle), so
 // the pathfinder treats its tile as blocked.
-std::uint32_t __fastcall CGameData_IsStationaryJob(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData_IsStationaryJob(CGameData*, void*, std::uint32_t job) {
     const bool moving = InWalkingList(job) || job == Value(Job::Nothing) || job == Value(Job::UnitIdle);
     return WithFlagInAl(job, !moving);
 }
@@ -193,8 +193,8 @@ using layout::Settler;
 
 // TileDistance (stdcall) called as a thiscall on the world, as the original
 // does (the world in ECX is unused): S3RE_CALL_AS with this type.
-using TileDistanceThisFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                                      std::uint32_t x1, std::uint32_t y1);
+using TileDistanceThisFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
+                                             std::uint32_t x1, std::uint32_t y1);
 
 std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) {
     return NeighbourX(x, direction);
@@ -1127,7 +1127,7 @@ std::uint32_t Arrive(Walk& w) {
 // waiting for or swapping with settlers in the way), or, when it has arrived, goes on with the
 // next part of its job (soldiers look for targets to shoot at, settlers board ships, ships follow
 // their waypoints).
-std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settler) {
+std::uint32_t CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settler) {
     Settler& s = world->settlers[settler];
     Walk w{world, settler, s, 0};
     const std::uint32_t frames = s.art == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;

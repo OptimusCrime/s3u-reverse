@@ -34,46 +34,46 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void* edx);  // ai/ai_economy_conditions.cpp
-void __fastcall T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent, void*);  // ai/ai_economy_conditions.cpp
-void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderForester(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderWeaponsmith(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderFishery(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderFarm(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderMill(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderBakery(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderHospital(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(ai::EconomyAgent* agent, void*);
-void __fastcall T_ECONOMY_AGENT_ConsiderApiary(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void* edx);  // ai/ai_economy_conditions.cpp
+void T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent, void*);  // ai/ai_economy_conditions.cpp
+void NoOp();  // ai/ai_constant_slots.cpp
+void T_ECONOMY_AGENT_ConsiderWoodcutter(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderStonecutter(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderSawmill(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderForester(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderCoalMine(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderIronMine(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderIronSmelter(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderToolsmith(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderWeaponsmith(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderFishery(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderFarm(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderMill(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderBakery(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderWaterworks(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderPigFarm(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderSlaughterhouse(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderBarracks(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderGoldMine(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderGoldSmelter(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderStorehouse(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderHospital(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderCharcoalBurner(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderDrinkBuilding(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderSmallTemple(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderGemMine(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderSulfurMine(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderPowderMaker(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderRiceFarm(ai::EconomyAgent* agent, void*);
+void T_ECONOMY_AGENT_ConsiderApiary(ai::EconomyAgent* agent, void*);
 
 namespace {
 
 using B = BuildingType;
 
 // The types without a condition: the original calls the shared empty function.
-void __fastcall NoCondition(EconomyAgent* /*agent*/, void* /*edx*/) {}
+void NoCondition(EconomyAgent* /*agent*/, void* /*edx*/) {}
 S3RE_FOLDED(0x0059f200, NoOp, NoCondition);
 
 using ConditionFn = decltype(&T_ECONOMY_AGENT_ConsiderResidences);
@@ -163,7 +163,7 @@ void ConsiderAmazon(EconomyAgent* agent) {
 
 }  // namespace
 
-void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* edx);
 
 using ConsiderBuildingsFn = decltype(&T_ECONOMY_AGENT_ConsiderBuildings);
 S3RE_HOOK(0x0056a1a0, T_ECONOMY_AGENT_ConsiderBuildings, ConsiderBuildingsFn,
@@ -172,7 +172,7 @@ S3RE_HOOK(0x0056a1a0, T_ECONOMY_AGENT_ConsiderBuildings, ConsiderBuildingsFn,
 // Purpose: The economy agent's look at every building type its race can
 // use: each type that isn't waiting (countdown) or blocked gets its
 // condition, which may ask for that building.
-void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*edx*/) {
     ConsiderCommonBeforeResidences(self);
     bool residencesFree = true;
     for (B type : kResidenceTypes) {

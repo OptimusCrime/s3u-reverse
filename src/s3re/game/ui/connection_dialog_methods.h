@@ -10,15 +10,15 @@
 
 namespace s3re::game {
 
-s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
-void __fastcall CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx);
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
-std::uint32_t __fastcall CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
-void __fastcall CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender);
-void __fastcall CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
-void __fastcall CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender, std::int32_t index);
-void __fastcall CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
-s3re::game::CConnectionDialog* __fastcall CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx, std::uint32_t flags);
+s3re::game::CConnectionDialog* CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
+void CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx);
+std::uint32_t CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
+std::uint32_t CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
+void CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender);
+void CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
+void CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender, std::int32_t index);
+void CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
+s3re::game::CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
 

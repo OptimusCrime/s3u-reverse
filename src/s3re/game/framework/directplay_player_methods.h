@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
-void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Equals(s3re::game::framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
-std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(s3re::game::framework::CPlayer* self, void* edx);
-const s3re::msvc6::String* __fastcall DirectX_CPlayer_GetName(s3re::game::framework::CPlayer* self, void* edx);
-std::uint32_t __fastcall DirectX_CPlayer_Less(s3re::game::framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
-void __fastcall DirectX_CPlayer_SetDirectPlay(s3re::game::framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
-void __fastcall DirectX_CPlayer_SetPlayerData(s3re::game::framework::CPlayer* self, void* edx, const void* data, std::uint32_t size, std::uint32_t flags);
+s3re::game::framework::CPlayer* DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* edx);
+void DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
+std::uint32_t DirectX_CPlayer_Equals(s3re::game::framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
+std::uint32_t DirectX_CPlayer_GetDirectPlayVersion(s3re::game::framework::CPlayer* self, void* edx);
+const s3re::msvc6::String* DirectX_CPlayer_GetName(s3re::game::framework::CPlayer* self, void* edx);
+std::uint32_t DirectX_CPlayer_Less(s3re::game::framework::CPlayer* self, void* edx, const s3re::game::framework::CPlayer* other);
+void DirectX_CPlayer_SetDirectPlay(s3re::game::framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
+void DirectX_CPlayer_SetPlayerData(s3re::game::framework::CPlayer* self, void* edx, const void* data, std::uint32_t size, std::uint32_t flags);
 
 }  // namespace s3re::game
 

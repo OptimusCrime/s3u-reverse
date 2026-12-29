@@ -53,39 +53,39 @@
 namespace s3re::game {
 
 // ai_helpers.cpp, ai_computer_player.cpp
-void __fastcall BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
-void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
+void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
+void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
 
 using namespace ai;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using DeletingFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using Init3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
-                                           std::uint32_t y);
-using Init4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
-                                           std::uint32_t y, std::uint32_t value);
+using ThisFn = std::uint32_t (*)(void* self, void* edx);
+using DeletingFn = void* (*)(void* self, void* edx, std::uint32_t flags);
+using Init3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
+                                  std::uint32_t y);
+using Init4Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
+                                  std::uint32_t y, std::uint32_t value);
 
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self, void* edx);
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self, void* edx);
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self, void* edx);
-void __fastcall LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, void* edx, std::uint32_t type, std::uint32_t x,
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self, void* edx);
+std::uint32_t HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self, void* edx);
+std::uint32_t T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self, void* edx);
+void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, void* edx, std::uint32_t type, std::uint32_t x,
                                                      std::uint32_t y);
-void __fastcall HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, void* edx, std::uint32_t type, std::uint32_t x,
+void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, void* edx, std::uint32_t type, std::uint32_t x,
                                                 std::uint32_t y, std::uint32_t value);
-void __fastcall T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, void* edx, std::uint32_t type, std::uint32_t x,
+void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, void* edx, std::uint32_t type, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t value);
-ai::DoBuildHouseNote* __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(ai::DoBuildHouseNote* self, void* edx, std::uint32_t type,
+ai::DoBuildHouseNote* T_DO_BUILD_HOUSE_NOTE_Construct(ai::DoBuildHouseNote* self, void* edx, std::uint32_t type,
                                                         std::uint32_t x, std::uint32_t y, std::uint32_t value);
-void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x,
-                                               std::uint32_t y, std::uint32_t radius);
-s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_Construct(s3re::game::ai::BlackBoardNote* self, void* edx);
-void __fastcall BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self, void* edx);
-ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
-ai::BlackBoardNote* __fastcall RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
+void HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x,
+                                    std::uint32_t y, std::uint32_t radius);
+s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_Construct(s3re::game::ai::BlackBoardNote* self, void* edx);
+void BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self, void* edx);
+ai::BlackBoardNote* BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
+ai::BlackBoardNote* RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
 
 // Our replacements called here.
-void __fastcall BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
+void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -112,7 +112,7 @@ S3RE_HOOK(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Init, decltype(&LOCAL_WARE_REQUES
 
 // Purpose: Sets up the agent that handles requests for goods at a
 // building site, probably (kind 0, handles LOCAL_WARE_REQUEST_NOTEs).
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self, void* /*edx*/) {
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::LocalWareRequest);
     return 0;
 }
@@ -122,7 +122,7 @@ S3RE_HOOK(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Init, decltype(&HOUSE_GROUND_RE
 
 // Purpose: Sets up the agent that finds ground for a requested
 // building, probably (kind 1).
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self, void* /*edx*/) {
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::HouseGroundRequest);
     return 0;
 }
@@ -132,7 +132,7 @@ S3RE_HOOK(0x005787a0, HOUSE_REQUEST_AGENT_Init, decltype(&HOUSE_REQUEST_AGENT_In
 
 // Purpose: Sets up the agent that handles building requests (kind 2;
 // it asks for ground and goods with sub-notes).
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self, void* /*edx*/) {
+std::uint32_t HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::HouseRequest);
     return 0;
 }
@@ -142,7 +142,7 @@ S3RE_HOOK(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Init, decltype(&T_DO_BUILD_HOUSE_AG
 
 // Purpose: Sets up the agent that carries out "build this house"
 // orders (kind 4; it turns them into building requests).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self, void* /*edx*/) {
+std::uint32_t T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self, void* /*edx*/) {
     SetKind(self, AgentKind::DoBuildHouse);
     return 0;
 }
@@ -173,7 +173,7 @@ S3RE_HOOK(0x0057ab20, LOCAL_WARE_REQUEST_NOTE_Init,decltype(&LOCAL_WARE_REQUEST_
 
 // Purpose: Sets up a request for goods for a building (made by the house
 // request agent's slot 3 from its house request).
-void __fastcall LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, void* /*edx*/, std::uint32_t buildingType,
+void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, void* /*edx*/, std::uint32_t buildingType,
                                                      std::uint32_t x, std::uint32_t y) {
     BLACK_BOARD_NOTE_Init(self, nullptr, Value(NoteType::LocalWareRequest));
     self->building_type = static_cast<std::uint16_t>(buildingType);
@@ -185,7 +185,7 @@ S3RE_HOOK(0x00578760, HOUSE_REQUEST_NOTE_Init, decltype(&HOUSE_REQUEST_NOTE_Init
 
 // Purpose: Sets up a building request (made by the build-house agent's slot
 // 3 from its order).
-void __fastcall HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, void* /*edx*/, std::uint32_t buildingType,
+void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, void* /*edx*/, std::uint32_t buildingType,
                                                 std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     SetRequest(self, NoteType::HouseRequest, buildingType, x, y, value);
 }
@@ -195,7 +195,7 @@ S3RE_HOOK(0x00565470, T_DO_BUILD_HOUSE_NOTE_Init,decltype(&T_DO_BUILD_HOUSE_NOTE
 
 // Purpose: Sets up an order to build a house (e.g. a small tower to expand
 // the land, 0x56d510).
-void __fastcall T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, void* /*edx*/, std::uint32_t buildingType,
+void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, void* /*edx*/, std::uint32_t buildingType,
                                                    std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     SetRequest(self, NoteType::DoBuildHouse, buildingType, x, y, value);
 }
@@ -204,7 +204,7 @@ S3RE_HOOK(0x005801c0, T_DO_BUILD_HOUSE_NOTE_Construct, decltype(&T_DO_BUILD_HOUS
           T_DO_BUILD_HOUSE_NOTE_Construct);
 
 // Purpose: Constructor of an order to build a house.
-ai::DoBuildHouseNote* __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(ai::DoBuildHouseNote* self, void* /*edx*/, std::uint32_t buildingType,
+ai::DoBuildHouseNote* T_DO_BUILD_HOUSE_NOTE_Construct(ai::DoBuildHouseNote* self, void* /*edx*/, std::uint32_t buildingType,
                                                         std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return ::new (self) DoBuildHouseNote(buildingType, x, y, value);
 }
@@ -223,8 +223,8 @@ S3RE_HOOK(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init, GroundInitFn, Original_HOU
 // Purpose: Sets up a request for ground for a building (made by the house
 // request agent's slot 3): where the search for a site starts, how far it
 // may go, and whether the building needs a military site.
-void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(HouseGroundRequestNote* note, void* /*edx*/, std::uint32_t buildingType,
-                                               std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
+void HOUSE_GROUND_REQUEST_NOTE_Init(HouseGroundRequestNote* note, void* /*edx*/, std::uint32_t buildingType,
+                                    std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
     note->BlackBoardNote::Init(Value(NoteType::HouseGroundRequest));
     note->building_type = static_cast<std::uint16_t>(buildingType);
     note->x = static_cast<std::uint16_t>(x);
@@ -282,7 +282,7 @@ S3RE_HOOK(0x005801b0, BLACK_BOARD_NOTE_Construct, decltype(&BLACK_BOARD_NOTE_Con
           BLACK_BOARD_NOTE_Construct);
 
 // Purpose: The base notes' constructor (only the vtable).
-s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_Construct(BlackBoardNote* self, void* /*edx*/) {
+s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_Construct(BlackBoardNote* self, void* /*edx*/) {
     return ::new (self) BlackBoardNote();
 }
 
@@ -291,7 +291,7 @@ S3RE_HOOK(0x00565590, BLACK_BOARD_NOTE_Destroy, VoidThisFn, Original_BLACK_BOARD
           BLACK_BOARD_NOTE_Destroy);
 
 // Purpose: The base notes' destructor (only the vtable).
-void __fastcall BLACK_BOARD_NOTE_Destroy(BlackBoardNote* self, void* /*edx*/) {
+void BLACK_BOARD_NOTE_Destroy(BlackBoardNote* self, void* /*edx*/) {
     self->BlackBoardNote::~BlackBoardNote();
 }
 
@@ -300,7 +300,7 @@ S3RE_HOOK(0x005655a0, BLACK_BOARD_NOTE_DeletingDestroy, decltype(&BLACK_BOARD_NO
 
 // Purpose: "Delete this note" of a plain BLACK_BOARD_NOTE (vtable slot 0;
 // CComputerPlayer::DeleteNote calls it).
-ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t flags) {
+ai::BlackBoardNote* BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t flags) {
     self->BlackBoardNote::~BlackBoardNote();  // inlined in the original
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -313,7 +313,7 @@ S3RE_HOOK(0x0056f6b0, RequestNote_DeletingDestroy, decltype(&RequestNote_Deletin
 
 // Purpose: "Delete this note" of the four request notes (their vtables
 // share it): they add nothing to destroy.
-ai::BlackBoardNote* __fastcall RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t flags) {
+ai::BlackBoardNote* RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t flags) {
     BLACK_BOARD_NOTE_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

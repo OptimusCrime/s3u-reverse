@@ -61,8 +61,8 @@ std::int32_t Truncate(double value) {
 
 }  // namespace
 
-using SetTimesFn = std::uint32_t(__fastcall*)(NetThread* self, void* edx);
-void __fastcall CNetThread_SetTimesFromPing(NetThread* self, void* edx);
+using SetTimesFn = std::uint32_t (*)(NetThread* self, void* edx);
+void CNetThread_SetTimesFromPing(NetThread* self, void* edx);
 
 S3RE_HOOK(0x0046f100, CNetThread_SetTimesFromPing, decltype(&CNetThread_SetTimesFromPing), Original_CNetThread_SetTimesFromPing,
           CNetThread_SetTimesFromPing);
@@ -70,7 +70,7 @@ S3RE_HOOK(0x0046f100, CNetThread_SetTimesFromPing, decltype(&CNetThread_SetTimes
 // Purpose: Derives the multiplayer lockstep's lead and transfer times from
 // the measured ping (longer pings: commands planned further ahead, rarer
 // transfers).
-void __fastcall CNetThread_SetTimesFromPing(NetThread* self, void*) {
+void CNetThread_SetTimesFromPing(NetThread* self, void*) {
     const std::uint32_t ping = self->ping;
     const double p = static_cast<double>(ping);
     self->ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);

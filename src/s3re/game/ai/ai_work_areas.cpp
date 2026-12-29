@@ -53,9 +53,9 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 
 namespace {
 
@@ -73,11 +73,11 @@ constexpr unsigned kCellShift = 3;
 
 }  // namespace
 
-std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
-                                                    const std::uint8_t* player, const std::uint16_t* x,
-                                                    const std::uint16_t* y);
-std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                   std::uint16_t* y);
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
+                                         const std::uint8_t* player, const std::uint16_t* x,
+                                         const std::uint16_t* y);
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
+                                        std::uint16_t* y);
 
 using SameTypeFn = decltype(&AI_HasSameTypeWorkAreaNear);
 S3RE_HOOK(0x0058e390, AI_HasSameTypeWorkAreaNear, SameTypeFn, Original_AI_HasSameTypeWorkAreaNear,
@@ -89,9 +89,9 @@ S3RE_HOOK(0x0059ba90, AI_FindWaterworksWorkArea, WaterworksFn, Original_AI_FindW
 // Purpose: Whether another finished building of the same type and player
 // already works near a place (its work area within twice the type's work
 // radius), so a new work area there would overlap.
-std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
-                                                    const std::uint8_t* player, const std::uint16_t* x,
-                                                    const std::uint16_t* y) {
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
+                                         const std::uint8_t* player, const std::uint16_t* x,
+                                         const std::uint16_t* y) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(*x, *y));
     if (area == kNoArea) {
         return 0;
@@ -109,7 +109,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
             continue;
         }
         const std::uint32_t number = id;
-        using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
+        using BuildingAreaFn = std::uint32_t (*)(const std::uint32_t* building);
         if (static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number))) != area) {
             continue;
         }
@@ -132,8 +132,8 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
 
 // Purpose: Looks for owned land with water in the grid cells near a
 // computer player's waterworks, as its work area.
-std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                   std::uint16_t* y) {
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
+                                        std::uint16_t* y) {
     const std::uint16_t owner = building->owner;
     auto cellX = static_cast<std::uint16_t>(building->x >> kCellShift);
     auto cellY = static_cast<std::uint16_t>(building->y >> kCellShift);

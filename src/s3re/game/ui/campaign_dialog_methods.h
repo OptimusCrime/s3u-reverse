@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
-void __fastcall CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self, void* edx);
-std::uint32_t __fastcall CCampaignDialog_OnStartMission(s3re::game::CCampaignDialog* self, void* edx, std::uintptr_t sender);
+s3re::game::CCampaignDialog* CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
+void CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self, void* edx);
+std::uint32_t CCampaignDialog_OnStartMission(s3re::game::CCampaignDialog* self, void* edx, std::uintptr_t sender);
 
 }  // namespace s3re::game
 

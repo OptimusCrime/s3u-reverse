@@ -20,7 +20,7 @@ S3RE_INSTANCE_VTABLE(kCScreenGroup, ::s3re::game::ui::CScreenGroup);
 namespace s3re::game {
 
 // Our replacement called here.
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);  // ui/ui_static_text.cpp
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);  // ui/ui_static_text.cpp
 
 // The rectangle of a member, passed to its constructor by address.
 struct Place {

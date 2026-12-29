@@ -46,9 +46,9 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CNetThread_OnNetRequest(net::NetThread* self, void* edx, const std::uint8_t* message,
-                                                 std::uint32_t player);
-std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
+std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, void* edx, const std::uint8_t* message,
+                                      std::uint32_t player);
+std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
 using OnNetRequestFn = decltype(&CNetThread_OnNetRequest);
 using OnLogicRequestFn = decltype(&CNetThread_OnLogicRequest);
 extern OnNetRequestFn Original_CNetThread_OnNetRequest;
@@ -115,7 +115,7 @@ std::uint32_t Extend(std::uint16_t low, std::uint32_t reference) {
 
 }  // namespace
 
-std::uint32_t __fastcall OnLogicRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message) {
+std::uint32_t OnLogicRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message) {
     if (Delay() <= 0) {
         return RunLogicRequest(self, edx, message);
     }
@@ -136,8 +136,8 @@ std::uint32_t __fastcall OnLogicRequestWithTooling(NetThread* self, void* edx, c
     return result;
 }
 
-std::uint32_t __fastcall OnNetRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message,
-                                                 std::uint32_t player) {
+std::uint32_t OnNetRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message,
+                                      std::uint32_t player) {
     const int delay = Delay();
     if (delay <= 0 || self->ttp_refused != 0) {
         return RunNetRequest(self, edx, message, player);
@@ -146,7 +146,7 @@ std::uint32_t __fastcall OnNetRequestWithTooling(NetThread* self, void* edx, con
     std::memcpy(&low, message + kIssueStepOffset, 2);
     const std::uint32_t issue = g_localRequest ? g_localIssueStep : Extend(low, self->last_step);
     const std::int32_t target = static_cast<std::int32_t>(issue) + delay;
-    using MinStepFn = std::int32_t(__fastcall*)(NetThread*, void*);
+    using MinStepFn = std::int32_t (*)(NetThread*, void*);
     const std::int32_t minStep = reinterpret_cast<MinStepFn>(kMinActivePlayerStep)(self, nullptr);
     const std::int32_t ping = self->ping_steps22c;
     if (minStep == -1 || target < minStep + ping) {

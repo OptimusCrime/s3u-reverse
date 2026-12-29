@@ -10,17 +10,17 @@
 
 namespace s3re::game {
 
-s3re::game::lobby::SocketAddress* __fastcall Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, const s3re::game::lobby::SocketAddress* address);
-std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* edx);
-void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* edx);
-void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
-std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self, void* edx);
-std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t port);
-std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length, s3re::game::lobby::SocketAddress** lplpFrom);
-void __fastcall Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* address);
-s3re::game::lobby::CUDPSession* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
-std::int32_t __fastcall Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
-std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t milliseconds, std::uint32_t throwOnTimeout);
+s3re::game::lobby::SocketAddress* Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, const s3re::game::lobby::SocketAddress* address);
+std::int32_t Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self, void* edx);
+void* Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* edx);
+void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* edx);
+std::uint32_t Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self, void* edx);
+std::uint32_t Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t port);
+std::uint32_t Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length, s3re::game::lobby::SocketAddress** lplpFrom);
+void Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* address);
+s3re::game::lobby::CUDPSession* Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t flags);
+std::int32_t Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, void* edx, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
+std::uint32_t Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void* edx, std::uint32_t milliseconds, std::uint32_t throwOnTimeout);
 
 }  // namespace s3re::game
 

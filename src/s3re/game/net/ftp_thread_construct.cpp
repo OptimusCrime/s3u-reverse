@@ -59,16 +59,16 @@
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 namespace s3re::game {
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                              std::int32_t index);  // game/ui/ui_list_vectors.cpp
+std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                   std::int32_t index);  // game/ui/ui_list_vectors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
-                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
+std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                 const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -241,17 +241,17 @@ S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilePart, const String* url, 
 // Purpose: Sets up the lobby's FTP download thread for a list of files on
 // one server (the download dialog): splits the ftp:// address into host
 // and directory and remembers the file names and their sizes.
-CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url, const VectorBase* files,
-                                                 const VectorBase* sizes, std::uint32_t owner,
-                                                 std::uint32_t mostDerived) {
+CFTPThread* CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url, const VectorBase* files,
+                                      const VectorBase* sizes, std::uint32_t owner,
+                                      std::uint32_t mostDerived) {
     return FTPThread_ConstructFilesPart(ftp, S3RE_PART_EDX(nullptr) url, files, sizes, owner, mostDerived);
 }
 
 // Purpose: Sets up the lobby's FTP download thread for one file given by
 // its full ftp:// address (the lobby banner): host, directory and file
 // name are split off the address.
-CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
-                                                std::uint32_t owner, std::uint32_t mostDerived) {
+CFTPThread* CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
+                                     std::uint32_t owner, std::uint32_t mostDerived) {
     CFTPThread* const self = FTPThread_ConstructFilePart(ftp, S3RE_PART_EDX(nullptr) url, value, owner, mostDerived);
     self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)
     return self;

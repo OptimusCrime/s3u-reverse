@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::layout::MapEffect* __fastcall MapEffect_Construct(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15, std::uint32_t a16, std::uint32_t a17, std::uint32_t a18, std::uint32_t a19, std::uint32_t a20);
-s3re::game::layout::MapEffect* __fastcall MapEffect_DefaultConstruct(s3re::game::layout::MapEffect* self, void* edx);
-std::uint32_t __fastcall MapEffect_IsExpired(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t tick);
-bool __fastcall MapEffect_IsVisibleIn(s3re::game::layout::MapEffect* self, void* edx, std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-void __fastcall MapEffect_PositionAt(s3re::game::layout::MapEffect* self, void* edx, std::int32_t tick, std::int32_t* x, std::int32_t* y);
-std::uint32_t __fastcall MapEffect_Reset(s3re::game::layout::MapEffect* self, void* edx);
-std::uint32_t __fastcall MapEffect_SetLinks(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t list, std::uint32_t previous, std::uint32_t next);
-std::int32_t __fastcall MapEffect_TileAt(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t tick, std::int32_t* x, std::int32_t* y);
+s3re::game::layout::MapEffect* MapEffect_Construct(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15, std::uint32_t a16, std::uint32_t a17, std::uint32_t a18, std::uint32_t a19, std::uint32_t a20);
+s3re::game::layout::MapEffect* MapEffect_DefaultConstruct(s3re::game::layout::MapEffect* self, void* edx);
+std::uint32_t MapEffect_IsExpired(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t tick);
+bool MapEffect_IsVisibleIn(s3re::game::layout::MapEffect* self, void* edx, std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+void MapEffect_PositionAt(s3re::game::layout::MapEffect* self, void* edx, std::int32_t tick, std::int32_t* x, std::int32_t* y);
+std::uint32_t MapEffect_Reset(s3re::game::layout::MapEffect* self, void* edx);
+std::uint32_t MapEffect_SetLinks(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t list, std::uint32_t previous, std::uint32_t next);
+std::int32_t MapEffect_TileAt(s3re::game::layout::MapEffect* self, void* edx, std::uint32_t tick, std::int32_t* x, std::int32_t* y);
 
 }  // namespace s3re::game
 

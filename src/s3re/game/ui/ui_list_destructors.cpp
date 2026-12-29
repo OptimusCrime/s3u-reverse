@@ -60,7 +60,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/deleting_destructors.cpp
-void __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
+void CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
@@ -95,13 +95,13 @@ S3RE_DESTROY_PART(ui::ElementThis<CDropdown>, CDropdown_DestroyPart);
 
 // Purpose: Destructor of a list box: its items, its scroll bar, then the
 // control.
-void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
+void CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
     CListBox_DestroyPart(self);
 }
 
 // Purpose: Destructor of a dropdown: its list box, its arrow button, its
 // edit field, then the control.
-void __fastcall CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
+void CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
     CDropdown_DestroyPart(self);
 }
 
@@ -120,7 +120,7 @@ S3RE_DESTROY_PART(ui::ElementThis<ui::CListView>, CListView_DestroyPart);
 // Purpose: Destructor of a list view (the multi-column lists of the menus):
 // its cells, rows, scroll bar, cell dictionary and column/line vectors, then
 // the control.
-void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
+void CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
     CListView_DestroyPart(self);
 }
 

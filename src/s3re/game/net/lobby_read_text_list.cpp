@@ -42,22 +42,22 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(
+::s3re::watcom::VectorBase* BareVectorConstructor_428c10(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
-                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
-                                      const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+void StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+                           const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
+s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*,
                                                           std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
@@ -74,12 +74,12 @@ constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local v
 
 }  // namespace
 
-using ReadTextListFn = VectorBase*(__fastcall*)(framework::CLMGeneric* self, void* edx, VectorBase* result, std::int32_t* cursor);
+using ReadTextListFn = VectorBase* (*)(framework::CLMGeneric* self, void* edx, VectorBase* result, std::int32_t* cursor);
 
 // Purpose: Reads a counted list of texts out of a lobby message at the
 // cursor (a dword count, then the texts).
-VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result,
-                                                     std::int32_t* cursor) {
+VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result,
+                                          std::int32_t* cursor) {
     VectorBase list;
     String temp;
     bool tempLive = false;

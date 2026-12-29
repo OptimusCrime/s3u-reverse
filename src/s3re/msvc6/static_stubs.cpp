@@ -16,7 +16,7 @@
 namespace s3re::msvc6 {
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_support.cpp).
-std::int32_t __cdecl Crt_atexit(std::uintptr_t function);
+std::int32_t Crt_atexit(std::uintptr_t function);
 
 std::uint32_t CallThenJump(std::uintptr_t init, std::uintptr_t reg) {
     reinterpret_cast<StubFn>(init)();
@@ -28,7 +28,7 @@ std::uint32_t RegisterAtexit(std::uintptr_t function) {
 }
 
 std::uint32_t JumpWithThis(std::uintptr_t function, std::uintptr_t self) {
-    using ThisFn = std::uint32_t(__fastcall*)(std::uintptr_t self, std::uintptr_t edx);
+    using ThisFn = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t edx);
     return reinterpret_cast<ThisFn>(function)(self, 0);
 }
 
@@ -37,7 +37,7 @@ std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self) {
 }
 
 std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self, std::uintptr_t a1, std::uint32_t a2) {
-    using ThisFn = std::uint32_t(__fastcall*)(std::uintptr_t self, std::uintptr_t edx, std::uintptr_t, std::uint32_t);
+    using ThisFn = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t edx, std::uintptr_t, std::uint32_t);
     return reinterpret_cast<ThisFn>(function)(self, 0, a1, a2);
 }
 

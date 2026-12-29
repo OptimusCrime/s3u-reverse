@@ -113,10 +113,10 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 // msvc6/thunks_adjustor.cpp
-void __cdecl AdjustorThunk_422110();  // naked
+void AdjustorThunk_422110();  // naked
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -128,14 +128,14 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_init.cpp
-void* __fastcall Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
+void* Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
@@ -151,63 +151,63 @@ constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "conne
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
 constexpr std::uint32_t kLinkBytes = sizeof(watcom::ValueLink<std::uint8_t>);         // WCValSList<bool> link: next, value
 
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 }  // namespace
 
-using Set1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Set2Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Set1Fn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Set2Fn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 // ---------------------------------------------------------------------------
 // Getters
 // ---------------------------------------------------------------------------
 
 // Purpose: The root screen of an element tree (a CScreen answers with itself).
-ui::CScreen* __fastcall CScreen_GetScreen(ui::ElementThis<ui::CScreen>* self, void*) {
+ui::CScreen* CScreen_GetScreen(ui::ElementThis<ui::CScreen>* self, void*) {
     return ui::ObjectFromElement<ui::CScreen>(self);
 }
 
 // Purpose: Whether a toggle button is checked.
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*) {
+std::uint8_t CButton_IsChecked(CButton* self, void*) {
     return self->checked;
 }
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
-framework::CSurface* __fastcall CStaticSurface_GetSurface(ui::CStaticSurface* self, void*) {
+framework::CSurface* CStaticSurface_GetSurface(ui::CStaticSurface* self, void*) {
     return self->surface;
 }
 
 // Purpose: The item strings of a list box.
-watcom::StringVector* __fastcall CListBox_GetItems(ui::CListBox* self, void*) {
+watcom::StringVector* CListBox_GetItems(ui::CListBox* self, void*) {
     return watcom::StringVectorOf(&self->items);
 }
 
 // Purpose: The selected item of a list box (-1: none).
-std::uint32_t __fastcall CListBox_GetSelection(ui::CListBox* self, void*) {
+std::uint32_t CListBox_GetSelection(ui::CListBox* self, void*) {
     return static_cast<std::uint32_t>(self->selection);
 }
 
 // Purpose: The selected item of a dropdown (-1: none): its list's. The
 // adjustor thunk 0x422110 (add ecx,1C8h; jmp CListBox::GetSelection) under
 // this type (S3RE_FOLDED, game/call.h).
-std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*) {
+std::uint32_t CDropdown_GetSelection(CDropdown* self, void*) {
     return CListBox_GetSelection(&self->list, nullptr);
 }
 S3RE_FOLDED(0x00422110, msvc6::AdjustorThunk_422110, CDropdown_GetSelection);
 
 // Purpose: How many lines of a list view fit into its client area.
-std::uint32_t __fastcall CListView_GetFullyVisibleLineCount(ui::CListView* self, void*) {
+std::uint32_t CListView_GetFullyVisibleLineCount(ui::CListView* self, void*) {
     return static_cast<std::uint32_t>(self->fully_visible_lines);
 }
 
 // Purpose: The number of lines of a list view.
-std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*) {
+std::uint32_t CListView_GetLineCount(ui::CListView* self, void*) {
     return self->lines.length;
 }
 
 // Purpose: The line height a list view uses when a line is added without one.
-std::uint32_t __fastcall CListView_GetDefaultLineHeight(ui::CListView* self, void*) {
+std::uint32_t CListView_GetDefaultLineHeight(ui::CListView* self, void*) {
     return self->default_line_height;
 }
 
@@ -216,53 +216,53 @@ std::uint32_t __fastcall CListView_GetDefaultLineHeight(ui::CListView* self, voi
 // ---------------------------------------------------------------------------
 
 // Purpose: Selects the GFX file an image button's frames come from.
-void __fastcall CImageButton_SetGfxFile(ui::CImageButton* self, void*, std::uint32_t file) {
+void CImageButton_SetGfxFile(ui::CImageButton* self, void*, std::uint32_t file) {
     self->file = file;
 }
 
 // Purpose: Sets a static text's DrawTextA format flags (its alignment).
-void __fastcall CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format) {
+void CStaticText_SetFormat(ui::CStaticText* self, void*, std::uint32_t format) {
     self->format = format;
 }
 
 // Purpose: Sets the text id of a list view column's tooltip (the same code
 // sets a map file's error code).
-void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId) {
+void CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId) {
     self->tooltip_text = textId;
 }
 
 // Purpose: The button a dialog clicks on Enter.
-s3re::game::CButton* __fastcall CDialog_SetDefaultButton(ui::CDialog* self, void*, s3re::game::CButton* button) {
+s3re::game::CButton* CDialog_SetDefaultButton(ui::CDialog* self, void*, s3re::game::CButton* button) {
     self->default_button = button;
     return button;
 }
 
 // Purpose: The button a dialog clicks on Escape.
-void __fastcall CDialog_SetCancelButton(ui::CDialog* self, void*, s3re::game::CButton* button) {
+void CDialog_SetCancelButton(ui::CDialog* self, void*, s3re::game::CButton* button) {
     self->cancel_button = button;
 }
 
 // Purpose: Highlights a static text (a list view's selected line) or not.
-void __fastcall CStaticText_SetHighlight(ui::CStaticText* self, void*, std::uint32_t highlight) {
+void CStaticText_SetHighlight(ui::CStaticText* self, void*, std::uint32_t highlight) {
     self->unk38 = static_cast<std::uint8_t>(highlight);
     self->Invalidate();
 }
 
 // Purpose: Gives a static text its own colour.
-void __fastcall CStaticText_SetColor(ui::CStaticText* self, void*, std::uint32_t colour) {
+void CStaticText_SetColor(ui::CStaticText* self, void*, std::uint32_t colour) {
     self->unk20 = 1;
     self->text_colour = colour;
     self->Invalidate();
 }
 
 // Purpose: Changes the GUI image a static image shows.
-void __fastcall CStaticImage_SetImage(ui::CStaticImage* self, void*, std::uint32_t image) {
+void CStaticImage_SetImage(ui::CStaticImage* self, void*, std::uint32_t image) {
     self->image = image;
     self->Invalidate();
 }
 
 // Purpose: Changes the sprite (file, frame) a static frame shows.
-void __fastcall CStaticFrame_SetFrame(ui::CStaticFrame* self, void*, std::uint32_t file,
+void CStaticFrame_SetFrame(ui::CStaticFrame* self, void*, std::uint32_t file,
                                                std::uint32_t frame) {
     self->file = file;
     self->frame = frame;
@@ -270,7 +270,7 @@ void __fastcall CStaticFrame_SetFrame(ui::CStaticFrame* self, void*, std::uint32
 }
 
 // Purpose: Changes the palette-indexed image a static frame shows.
-void __fastcall CStaticColorIndexedFrame_SetFrame(ui::CStaticColorIndexedFrame* self, void*,
+void CStaticColorIndexedFrame_SetFrame(ui::CStaticColorIndexedFrame* self, void*,
                                                            std::uint32_t file, std::uint32_t frame,
                                                            std::uint32_t colour) {
     self->file = file;
@@ -280,8 +280,8 @@ void __fastcall CStaticColorIndexedFrame_SetFrame(ui::CStaticColorIndexedFrame* 
 }
 
 // Purpose: Sets an image button's GFX file and its normal, pressed and hover frames.
-std::uint32_t __fastcall CImageButton_SetImages(ui::CImageButton* self, void*, std::uint32_t file, std::uint32_t normal,
-                                                std::uint32_t pressed, std::uint32_t hover) {
+std::uint32_t CImageButton_SetImages(ui::CImageButton* self, void*, std::uint32_t file, std::uint32_t normal,
+                                     std::uint32_t pressed, std::uint32_t hover) {
     self->file = file;
     self->normal = normal;
     self->pressed = pressed;
@@ -290,13 +290,13 @@ std::uint32_t __fastcall CImageButton_SetImages(ui::CImageButton* self, void*, s
 }
 
 // Purpose: Sets a text button's text style.
-void __fastcall CTextButton_SetStyle(ui::CTextButton* self, void*, std::uint32_t style) {
+void CTextButton_SetStyle(ui::CTextButton* self, void*, std::uint32_t style) {
     self->style = style;
     self->Element()->Invalidate();
 }
 
 // Purpose: Redraws an edit field when it gains or loses the focus (the cursor).
-std::uint32_t __fastcall CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditControl>* self, void*, std::uint32_t /*focused*/) {
+std::uint32_t CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditControl>* self, void*, std::uint32_t /*focused*/) {
     const std::uint32_t result =
         ui::ObjectFromElement<ui::CEditControl>(self)->Element()->Invalidate();
     return (result & 0xffffff00u) | 1;  // mov al, 1 over Invalidate's EAX
@@ -307,14 +307,14 @@ std::uint32_t __fastcall CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditCo
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
-void* __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
+void* CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
                                              gfx::CGraphicsData* graphicsData) {
     return Dialog_Init(
         self->Element(), nullptr, surface, graphicsData);
 }
 
 // Purpose: Limits how many lines a text view keeps (older lines are dropped).
-void __fastcall CTextView_SetMaxLines(ui::CTextView* self, void*, std::uint32_t maxLines) {
+void CTextView_SetMaxLines(ui::CTextView* self, void*, std::uint32_t maxLines) {
     if (maxLines == self->max_lines) {
         return;
     }
@@ -323,7 +323,7 @@ void __fastcall CTextView_SetMaxLines(ui::CTextView* self, void*, std::uint32_t 
 }
 
 // Purpose: Empties a text view (chat and message windows).
-std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
+std::uint32_t CTextView_Clear(ui::CTextView* self, void*) {
     (&self->text)
         ->AssignTextOrEmpty(texts::kEmpty.c_str());
     self->first_line = 0;
@@ -331,20 +331,20 @@ std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
 }
 
 // Purpose: Scrolls a text view so that `line` is its first visible line.
-std::uint32_t __fastcall CTextView_ScrollTo(ui::CTextView* self, void*, std::uint32_t line) {
+std::uint32_t CTextView_ScrollTo(ui::CTextView* self, void*, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
     return self->Element()->Invalidate();
 }
 
 // Purpose: Scrolls a list view so that `line` is its top line.
-std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line) {
+std::uint32_t CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
     return self->Element()->Invalidate();
 }
 
 // Purpose: Sets a static text to one of the game's texts (by text id).
-void __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
-    using GraphicsDataFn = std::uint32_t(__stdcall*)();
+void CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
+    using GraphicsDataFn = std::uint32_t (*)();
     auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
     (&self->text)
@@ -353,14 +353,14 @@ void __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_
 }
 
 // Purpose: Enables or disables a dropdown together with its drop list.
-std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled) {
+std::uint32_t CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled) {
     self->ui::CControl::SetEnabled(enabled);
     return self->list.SetEnabled(enabled);
 }
 
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
-void __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
+void CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
     ui::SenderCallback* functor = self->reject_functor;
     if (functor == nullptr) {
         return;
@@ -373,14 +373,14 @@ using ScrollFunctor = ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CList
 
 // Purpose: Calls the member function a two-argument UI callback (button
 // click, scroll, selection) is bound to.
-std::uint32_t __fastcall CFunctor2_Invoke(ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>* self, void*,
-                                          ui::CScreenElement* sender, std::int32_t value) {
+std::uint32_t CFunctor2_Invoke(ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>* self, void*,
+                               ui::CScreenElement* sender, std::int32_t value) {
     return self->CFunctor2::Invoke(sender, value);
 }
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
-std::uint32_t __fastcall CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, const PixelRect* /*rect*/,
-                                             const std::int32_t* /*delta*/) {
+std::uint32_t CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, const PixelRect* /*rect*/,
+                                  const std::int32_t* /*delta*/) {
     return ui::ObjectFromElement<ui::CListView>(self)->UpdateScrollBar();
 }
 
@@ -393,7 +393,7 @@ void RemoveLines(ui::CListView* self) {
 }
 
 // Purpose: Removes every column and line of a list view.
-std::uint32_t __fastcall CListView_Clear(ui::CListView* self, void*) {
+std::uint32_t CListView_Clear(ui::CListView* self, void*) {
     for (auto column = static_cast<std::int32_t>(self->columns.length - 1); column >= 0; --column) {
         self->RemoveColumn(static_cast<std::uint32_t>(column));
     }
@@ -402,7 +402,7 @@ std::uint32_t __fastcall CListView_Clear(ui::CListView* self, void*) {
 }
 
 // Purpose: Removes every line of a list view (keeps the columns).
-void __fastcall CListView_RemoveAllLines(ui::CListView* self, void*) {
+void CListView_RemoveAllLines(ui::CListView* self, void*) {
     RemoveLines(self);
     self->LayoutLines();
     self->LayoutCells();
@@ -410,14 +410,14 @@ void __fastcall CListView_RemoveAllLines(ui::CListView* self, void*) {
 
 // Purpose: The control in a list view cell (line, column), creating an
 // empty entry for it if there is none.
-ui::CScreenElement* __fastcall CListView_GetCell(ui::CListView* self, void*, std::uint32_t line,
-                                                 std::uint32_t column) {
+ui::CScreenElement* CListView_GetCell(ui::CListView* self, void*, std::uint32_t line,
+                                      std::uint32_t column) {
     return ui::list_view::LookUpCell(self, ui::list_view::CellKey(line, column));
 }
 
 // Purpose: The skip-list dictionaries' insert slot: inserts an entry (its
 // key two dwords before the address given), true on success.
-std::uint32_t __fastcall WCSkipListBase_insert(watcom::SkipNonTempBase* self, void*, const std::uint32_t* item) {
+std::uint32_t WCSkipListBase_insert(watcom::SkipNonTempBase* self, void*, const std::uint32_t* item) {
     return self->BaseInsert(item - 2) != nullptr ? 1 : 0;
 }
 
@@ -432,24 +432,24 @@ std::uint32_t ResizeAndClamp(Vector* vector, BareResize bareResize, std::uint32_
 
 // The list box's ScrollTo: the same code as the text view's (the scroll bar
 // lies at the same offset), folded into one function by the linker.
-std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line) {
+std::uint32_t CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
     return self->Element()->Invalidate();
 }
 S3RE_FOLDED(0x00420d60, CTextView_ScrollTo, CListBox_ScrollTo);
 
 // Purpose: Resizes a list view's column vector.
-std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size) {
+std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size) {
     return ResizeAndClamp(self, &WCBareVectorBase_CColumn_resize, size);
 }
 
 // Purpose: Resizes a list view's line vector.
-std::uint32_t __fastcall WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size) {
+std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size) {
     return ResizeAndClamp(self, &WCBareVectorBase_CLine_resize, size);
 }
 
 // Purpose: Allocates a link of a list of bools.
-watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value) {
+watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value) {
     void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes)
                                                    : msvc6::Crt_OperatorNew(kLinkBytes);
     if (block != nullptr) {
@@ -461,7 +461,7 @@ watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*,
 }
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
-std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, ddraw::DeviceContext* dcOut) {
+std::int32_t DirectX_CSurface_DDGetDC(framework::CSurface* self, void*, ddraw::DeviceContext* dcOut) {
     const std::int32_t hr =
         self->surface->GetDC(dcOut);
     if (hr == 0 || hr == ddraw::kWasStillDrawing) {
@@ -471,13 +471,13 @@ std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).
-std::int32_t __fastcall CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, void*, framework::CSurface* surface,
-                                                 ddraw::DeviceContext dc) {
+std::int32_t CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, void*, framework::CSurface* surface,
+                                      ddraw::DeviceContext dc) {
     return ddraw::ReleaseDCChecked(surface, dc);
 }
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
-std::uint32_t __fastcall CScreenElement_QueueMessage(ui::CScreenElement* self, void*, Message message) {
+std::uint32_t CScreenElement_QueueMessage(ui::CScreenElement* self, void*, Message message) {
     const auto* const parent = self->parent;
     if (parent == nullptr) {
         Win32_ThrowAssertmentFailed(texts::kNotConnectedToScreen, texts::kDialogFile,

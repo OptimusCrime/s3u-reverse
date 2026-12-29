@@ -57,14 +57,14 @@ namespace s3re::game {
 // Our replacements called here.
 // graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_group_members.cpp
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(ColumnVector* self, void*, std::int32_t index,
-                                                             ListColumn* value);
+std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, void*, std::int32_t index,
+                                                  ListColumn* value);
 // ui/ui_list_parts.cpp
-ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
-                                                 std::uint32_t type, std::uint32_t width, std::uint32_t image);
+ListColumn* CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
+                                      std::uint32_t type, std::uint32_t width, std::uint32_t image);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_setters.cpp
@@ -126,8 +126,8 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 
 // Purpose: Appends a column without a caption to a list view (a cell in
 // every line, its header if headers are shown).
-void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t type, std::uint32_t width,
-                                    std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+void CListView_AddColumn(ui::CListView* self, void*, std::uint32_t type, std::uint32_t width,
+                         std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString(a);
     String empty = EmptyString(a);
     AssignText(&empty, texts::kEmpty.c_str());
@@ -143,8 +143,8 @@ void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t ty
 }
 
 // Purpose: Appends a column with a caption (a text id) to a list view.
-void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+void CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
+                                   std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString(textId);
     auto* graphics = Dialog_GraphicsData();
     const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);
@@ -161,11 +161,11 @@ void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::u
     DestroyCaption(&caption);
 }
 
-using AddColumnFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width,
-                                      std::uint32_t a, ui::CellCallback* listener);
-using AddColumnWithTextIdFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t textId,
-                                                std::uint32_t type, std::uint32_t width, std::uint32_t a,
-                                                ui::CellCallback* listener);
+using AddColumnFn = void (*)(ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width,
+                             std::uint32_t a, ui::CellCallback* listener);
+using AddColumnWithTextIdFn = void (*)(ui::CListView* self, void* edx, std::uint32_t textId,
+                                       std::uint32_t type, std::uint32_t width, std::uint32_t a,
+                                       ui::CellCallback* listener);
 
 S3RE_HOOK(0x00423ab0, CListView_AddColumn, decltype(&CListView_AddColumn), Original_CListView_AddColumn, CListView_AddColumn);
 S3RE_HOOK(0x00423d30, CListView_AddColumnWithTextId, decltype(&CListView_AddColumnWithTextId), Original_CListView_AddColumnWithTextId,

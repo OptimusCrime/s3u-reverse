@@ -106,7 +106,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void __fastcall Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -115,24 +115,24 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
-void __fastcall AI_Army_CheckGroupTargets(std::uint32_t player, void*, float ratio);  // ai/ai_army_orders.cpp
-void __fastcall AI_StartAttack(std::uint32_t player, void*, float ratio);  // ai/ai_army_attack.cpp
-void __fastcall AI_SendThieves(std::uint32_t player, void*);  // ai/ai_army_orders.cpp
-void __fastcall AI_SendGeologists(std::uint32_t player, void*);  // ai/ai_army_orders.cpp
-ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
-void __fastcall AI_CastBattleSpells(ai::AiGroupOrders* self, void*, std::uint32_t player);  // ai/ai_battle_spells.cpp
-void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders*, void*);  // ai/ai_army_attack.cpp
-std::uint32_t __fastcall AI_Census_CountSettlers(ai::AiAgentData* self, void*);  // ai/ai_census_settlers.cpp
-std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
-ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
-std::uint32_t __fastcall AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
-std::uint32_t __fastcall AI_NearestFreeInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
-std::uint32_t __fastcall AI_FirstUnassignedMilitaryBuilding(void*, void*, std::uint32_t player);  // ai/ai_army_orders.cpp
-void __fastcall AI_ArmyState_TickAttackDelays(ai::AiArmyState* self, void*);  // ai/ai_army_attack.cpp
-void __fastcall AI_ProcessWorldEvents(void*, void*);  // ai/ai_world_events.cpp
+std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+void AI_Army_CheckGroupTargets(std::uint32_t player, void*, float ratio);  // ai/ai_army_orders.cpp
+void AI_StartAttack(std::uint32_t player, void*, float ratio);  // ai/ai_army_attack.cpp
+void AI_SendThieves(std::uint32_t player, void*);  // ai/ai_army_orders.cpp
+void AI_SendGeologists(std::uint32_t player, void*);  // ai/ai_army_orders.cpp
+ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
+std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
+void AI_CastBattleSpells(ai::AiGroupOrders* self, void*, std::uint32_t player);  // ai/ai_battle_spells.cpp
+void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders*, void*);  // ai/ai_army_attack.cpp
+std::uint32_t AI_Census_CountSettlers(ai::AiAgentData* self, void*);  // ai/ai_census_settlers.cpp
+std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
+ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
+std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
+std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void*, void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
+std::uint32_t AI_FirstUnassignedMilitaryBuilding(void*, void*, std::uint32_t player);  // ai/ai_army_orders.cpp
+void AI_ArmyState_TickAttackDelays(ai::AiArmyState* self, void*);  // ai/ai_army_attack.cpp
+void AI_ProcessWorldEvents(void*, void*);  // ai/ai_world_events.cpp
 
 namespace {
 
@@ -210,8 +210,8 @@ AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get()
 
 void SendToBuilding(std::uint32_t player, std::uint32_t group, std::uint32_t building) {
     const layout::Building& record = BuildingAt(building);
-    using Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group,
-                                          std::uint32_t x, std::uint32_t y);
+    using Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t group,
+                                 std::uint32_t x, std::uint32_t y);
     Sender()->SendMoveGroup(player, group, record.x, record.y);
 }
 
@@ -351,8 +351,8 @@ void CallGarrison(std::uint32_t player, std::uint32_t building) {
         if (TileDistance(record.x, record.y, soldier.x, soldier.y) >= kGarrisonReach) {
             continue;
         }
-        using QueueFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t building,
-                                                   std::uint32_t op);
+        using QueueFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t building,
+                                          std::uint32_t op);
         Sender()->QueueChangeGarrison(player, building, bowman ? kBowmanGarrison : kSwordsmanGarrison);
         CheckGarrisonIndex(building);
         GarrisonWord(building) |= 1u << (building & 31);
@@ -413,7 +413,7 @@ void RenewPatrols(std::uint32_t player) {
             LogDebugString(texts::kAiRenewPatrolPoint0, player, group, target.patrol0);
             SendToBuilding(player, group, GroupTarget(index).patrol0);
         } else if (target.prey == 0) {
-            using HomeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
+            using HomeFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
             Army()->ReturnGroupHome(player, group);
         }
     }
@@ -456,7 +456,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
     const std::uint32_t y = first.y;
     if ((&g_aiMapWorld.get()->tiles[0][0])[x * layout::kMapRowTiles + y].area == 0) {
         // 0x5904bf: off its land, the group goes home
-        using HomeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
+        using HomeFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
         Army()->ReturnGroupHome(player, group);
         const std::uint32_t draw = LoggedRandom();
         AttackDelay(index) += kStrayDelay - (draw & 7);
@@ -568,8 +568,8 @@ void AttackPart(std::uint32_t player) {
                 continue;
             }
             if ((&orders.group_flags[0][0])[index] == 0) {
-                using ShareFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player,
-                                                           std::uint32_t group, std::int32_t percent);
+                using ShareFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player,
+                                                  std::uint32_t group, std::int32_t percent);
                 if ((Army()->GroupFightingShareAbove(player, group, kFightingPercent) & 0xff) != 0) {
                     continue;
                 }
@@ -589,9 +589,9 @@ void AttackPart(std::uint32_t player) {
 
 }  // namespace
 
-void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
+void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
                                         std::uint32_t reset);
-void __fastcall T_ATTACK_AGENT_Run(ai::AttackAgent* self, void* edx);
+void T_ATTACK_AGENT_Run(ai::AttackAgent* self, void* edx);
 
 using RunMilitaryFn = decltype(&AI_RunMilitary);
 S3RE_HOOK(0x0058f990, AI_RunMilitary, RunMilitaryFn, Original_AI_RunMilitary, AI_RunMilitary);
@@ -601,7 +601,7 @@ S3RE_HOOK(0x0055ec10, T_ATTACK_AGENT_Run, AgentRunFn, Original_T_ATTACK_AGENT_Ru
 // Purpose: The computer players' military turn: reacts to the world's
 // events, then does one military task (hunts, attacks, garrisons, patrols,
 // or upkeep such as counting the settlers), chosen by step counters.
-void __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
+void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue,
                                         std::uint32_t reset) {
     if ((reset & 0xff) != 0) {
         ResetMilitary();
@@ -652,7 +652,7 @@ void AttackAgent::Run() {
 
 // Purpose: The attack agent's turn: runs the military AI for the current
 // computer player.
-void __fastcall T_ATTACK_AGENT_Run(ai::AttackAgent* self, void* /*edx*/) {
+void T_ATTACK_AGENT_Run(ai::AttackAgent* self, void* /*edx*/) {
     self->AttackAgent::Run();
 }
 

@@ -56,11 +56,11 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assi
 
 }  // namespace
 
-using OverflowDestroyFn = std::uint32_t(__fastcall*)(CEventQueueOverflow* self, void* edx);
+using OverflowDestroyFn = std::uint32_t (*)(CEventQueueOverflow* self, void* edx);
 
-s3re::game::CEventQueueOverflow* __fastcall CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived);
-void __fastcall CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void* edx);
-String* __fastcall CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, void* edx, String* result);
+s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void* edx);
+String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, void* edx, String* result);
 
 using OverflowConstructFn = decltype(&CEventQueueOverflow_Construct);
 // The constructors under their second names, with the most-derived flag
@@ -80,7 +80,7 @@ S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
-CEventQueueOverflow* __fastcall CEventQueueOverflow_Construct(CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+CEventQueueOverflow* CEventQueueOverflow_Construct(CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived) {
     return CEventQueueOverflow_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
 }
 
@@ -91,14 +91,14 @@ CEventQueueOverflow::CEventQueueOverflow(const String* text)
 }
 
 // Purpose: Destructor of the queue-overflow exception (frees its message).
-void __fastcall CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void* /*edx*/) {
+void CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void* /*edx*/) {
     self->CEventQueueOverflow::~CEventQueueOverflow();
 }
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
 // Die Queue ist voll at: <message>", "the queue is full"), for the error
 // report.
-String* __fastcall CEventQueueOverflow_Describe(CEventQueueOverflow* self, void* /*edx*/, String* result) {
+String* CEventQueueOverflow_Describe(CEventQueueOverflow* self, void* /*edx*/, String* result) {
     return self->CEventQueueOverflow::Describe(result);
 }
 

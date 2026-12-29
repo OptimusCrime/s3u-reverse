@@ -64,7 +64,7 @@ void FailWithOsError() {
 }  // namespace
 
 // Purpose: rename: renames a file (the console's map renaming).
-std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName) {
+std::int32_t HostCrt_Rename(const char* oldName, const char* newName) {
     if (MoveFileTo(oldName, newName) == 0) {
         FailWithOsError();
         return kFailed;
@@ -74,7 +74,7 @@ std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName) {
 
 // Purpose: _access: whether a file exists and may be written (the game
 // configuration's CD checks).
-std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode) {
+std::int32_t HostCrt_Access(const char* path, std::uint32_t mode) {
     const std::uint32_t attributes = FileAttributes(path);
     if (attributes == kNoAttributes) {
         FailWithOsError();
@@ -89,7 +89,7 @@ std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode) {
 }
 
 // Purpose: _mkdir: creates a folder (the savegame folder).
-std::int32_t __cdecl HostCrt_Mkdir(const char* path) {
+std::int32_t HostCrt_Mkdir(const char* path) {
     if (CreateFolder(path, nullptr) == 0) {
         FailWithOsError();
         return kFailed;
@@ -165,7 +165,7 @@ void FailFind() {
 
 // Purpose: _findfirst: the first file matching a pattern (the savegame and
 // map lists).
-std::intptr_t __cdecl HostCrt_FindFirst(const char* pattern, Msvc6FindData* data) {
+std::intptr_t HostCrt_FindFirst(const char* pattern, Msvc6FindData* data) {
     FoundFile found;
     void* const handle = FindFirst(pattern, &found);
     if (handle == NoFile()) {
@@ -177,7 +177,7 @@ std::intptr_t __cdecl HostCrt_FindFirst(const char* pattern, Msvc6FindData* data
 }
 
 // Purpose: _findnext: the next matching file.
-std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data) {
+std::int32_t HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data) {
     FoundFile found;
     if (!FindNextFileLike(HandleOfCrtNumber(handle), &found)) {
         FailFind();
@@ -188,7 +188,7 @@ std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data)
 }
 
 // Purpose: _findclose: ends a search.
-std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle) {
+std::int32_t HostCrt_FindClose(std::intptr_t handle) {
     if (FindEnd(HandleOfCrtNumber(handle)) == 0) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
         return kFailed;
@@ -236,7 +236,7 @@ std::vector<const char*> ArgumentsFrom(const char* first, va_list rest) {
 }  // namespace
 
 // Purpose: _spawnl: starts a program (the help viewer).
-std::intptr_t __cdecl HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...) {
+std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...) {
     va_list rest;
     va_start(rest, arg0);
     const std::vector<const char*> arguments = ArgumentsFrom(arg0, rest);
@@ -246,7 +246,7 @@ std::intptr_t __cdecl HostCrt_Spawnl(std::int32_t mode, const char* path, const 
 
 // Purpose: _execl: replaces the game by a program (the patch runner, the
 // mission CD's FileConvert); returns only on failure.
-std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...) {
+std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...) {
     va_list rest;
     va_start(rest, arg0);
     const std::vector<const char*> arguments = ArgumentsFrom(arg0, rest);
@@ -257,7 +257,7 @@ std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...) {
 // Purpose: fflush of the old iostreams' stdout and stderr, only called for
 // a stream with ios::stdio set, which the game never sets. The host has no
 // MSVC 6.0 stdio, so there is nothing to write out.
-std::int32_t __cdecl HostCrt_Fflush(void* /*file*/) {
+std::int32_t HostCrt_Fflush(void* /*file*/) {
     return 0;
 }
 

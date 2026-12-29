@@ -78,7 +78,7 @@ void EndByFault(std::uint32_t code) {
 }
 
 // _threadstartex 0x622805 and _endthreadex 0x6228a1.
-std::uint32_t __stdcall ThreadStart(void* parameter) {
+std::uint32_t ThreadStart(void* parameter) {
     auto* data = static_cast<ThreadData*>(parameter);
     t_threadData = data;
     data->threadId = ThisThreadNumber();
@@ -98,7 +98,7 @@ std::recursive_mutex& Lockit() {
 
 // Purpose: The C runtime's per-thread data (rand's seed, errno, the
 // time functions' buffers, the SE translator), made on a thread's first use.
-ThreadData* __cdecl HostCrt_GetPtd() {
+ThreadData* HostCrt_GetPtd() {
     const std::uint32_t lastError = LastSystemError();
     ThreadData* data = t_threadData;
     if (data == nullptr) {
@@ -117,8 +117,8 @@ ThreadData* __cdecl HostCrt_GetPtd() {
 
 // Purpose: Starts a thread with its own C runtime data (Win32::CThread's
 // threads: logic, drawing, network).
-std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, ThreadFunction start, void* argument,
-                                             std::uint32_t flags, std::uint32_t* threadId) {
+std::uintptr_t HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, ThreadFunction start, void* argument,
+                                     std::uint32_t flags, std::uint32_t* threadId) {
     std::uint32_t error = kNoThreadError;
     auto* data = static_cast<ThreadData*>(host_crt::AllocateZeroed(1, sizeof(ThreadData)));
     if (data != nullptr) {
@@ -142,13 +142,13 @@ std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stack
 
 // Purpose: std::_Lockit's constructor: takes the one lock of the C++
 // library (the shared nodes of every std::map / std::set).
-GameLockit* __fastcall HostCrt_LockitEnter(GameLockit* self, void* /*edx*/) {
+GameLockit* HostCrt_LockitEnter(GameLockit* self, void* /*edx*/) {
     Lockit().lock();
     return self;
 }
 
 // Purpose: std::_Lockit's destructor: gives the library lock back.
-void __fastcall HostCrt_LockitLeave(void* /*self*/, void* /*edx*/) {
+void HostCrt_LockitLeave(void* /*self*/, void* /*edx*/) {
     Lockit().unlock();
 }
 

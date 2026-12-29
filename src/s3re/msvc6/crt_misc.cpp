@@ -34,21 +34,21 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);  // msvc6/host_crt_locale.cpp (_isctype)
-int __cdecl Crt_strcmp(const char* a, const char* b);                     // msvc6/crt_strings.cpp
+std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);  // msvc6/host_crt_locale.cpp (_isctype)
+int Crt_strcmp(const char* a, const char* b);                     // msvc6/crt_strings.cpp
 
-using CharClassFn = std::int32_t(__cdecl*)(std::int32_t c);
-using AtolFn = std::int32_t(__cdecl*)(const char* text);
+using CharClassFn = std::int32_t (*)(std::int32_t c);
+using AtolFn = std::int32_t (*)(const char* text);
 
-std::int32_t __cdecl Crt_isdigit(std::int32_t c);
-std::int32_t __cdecl Crt_isspace(std::int32_t c);
-std::int32_t __cdecl Crt_atol(const char* text);
-std::int32_t __cdecl Crt_atoi(const char* text);
-std::size_t __cdecl Crt_wcslen(const char16_t* text);
-char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from);
-char* __cdecl Crt_strcpy(char* to, const char* from);
-std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
-SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator);
+std::int32_t Crt_isdigit(std::int32_t c);
+std::int32_t Crt_isspace(std::int32_t c);
+std::int32_t Crt_atol(const char* text);
+std::int32_t Crt_atoi(const char* text);
+std::size_t Crt_wcslen(const char16_t* text);
+char16_t* Crt_wcscpy(char16_t* to, const char16_t* from);
+char* Crt_strcpy(char* to, const char* from);
+std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
+SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator);
 
 S3RE_HOOK(0x0061f824, Crt_isdigit, decltype(&Crt_isdigit), Original_Crt_isdigit, Crt_isdigit);
 S3RE_HOOK(0x0061f84c, Crt_isspace, decltype(&Crt_isspace), Original_Crt_isspace, Crt_isspace);
@@ -85,18 +85,18 @@ std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
 }  // namespace
 
 // Purpose: Whether a character is a decimal digit (C runtime isdigit).
-std::int32_t __cdecl Crt_isdigit(std::int32_t c) {
+std::int32_t Crt_isdigit(std::int32_t c) {
     return CharIs(c, kDigit);
 }
 
 // Purpose: Whether a character is white space (C runtime isspace).
-std::int32_t __cdecl Crt_isspace(std::int32_t c) {
+std::int32_t Crt_isspace(std::int32_t c) {
     return CharIs(c, kSpace);
 }
 
 // Purpose: Reads a decimal number from a text (C runtime atol), e.g. values
 // of the game's configuration and serial texts.
-std::int32_t __cdecl Crt_atol(const char* text) {
+std::int32_t Crt_atol(const char* text) {
     const auto next = [&text] { return static_cast<std::int32_t>(static_cast<unsigned char>(*text++)); };
     std::int32_t c = next();
     while (CharIs(c, kSpace) != 0) {
@@ -115,12 +115,12 @@ std::int32_t __cdecl Crt_atol(const char* text) {
 }
 
 // Purpose: Reads a decimal number from a text (C runtime atoi).
-std::int32_t __cdecl Crt_atoi(const char* text) {
+std::int32_t Crt_atoi(const char* text) {
     return Crt_atol(text);
 }
 
 // Purpose: The length of a wide text (C runtime wcslen).
-std::size_t __cdecl Crt_wcslen(const char16_t* text) {
+std::size_t Crt_wcslen(const char16_t* text) {
     std::size_t n = 0;
     while (text[n] != 0) {
         ++n;
@@ -129,7 +129,7 @@ std::size_t __cdecl Crt_wcslen(const char16_t* text) {
 }
 
 // Purpose: Copies a wide text (C runtime wcscpy).
-char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from) {
+char16_t* Crt_wcscpy(char16_t* to, const char16_t* from) {
     std::size_t i = 0;
     do {
         to[i] = from[i];
@@ -138,7 +138,7 @@ char16_t* __cdecl Crt_wcscpy(char16_t* to, const char16_t* from) {
 }
 
 // Purpose: Copies a text (C runtime strcpy).
-char* __cdecl Crt_strcpy(char* to, const char* from) {
+char* Crt_strcpy(char* to, const char* from) {
     std::size_t i = 0;
     do {
         to[i] = from[i];
@@ -147,14 +147,14 @@ char* __cdecl Crt_strcpy(char* to, const char* from) {
 }
 
 // Purpose: Compares two run-time type descriptors (typeid(a) == typeid(b)).
-std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* /*edx*/, const rtti::TypeDescriptor* other) {
+std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, void* /*edx*/, const rtti::TypeDescriptor* other) {
     return CrtStrcmp(other->name + 1, self->name + 1) == 0 ? 1 : 0;
 }
 
 // Purpose: Installs the function that turns Win32 structured exceptions
 // into C++ exceptions for the calling thread (C runtime _set_se_translator;
 // Win32::CThread::OnStart).
-SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
+SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator) {
 #if !defined(S3RE_PORTABLE)
     // The 64-bit CThread::Execute is a real try / catch, handled by today's C++
     // runtime, which has its own setting. (C4535: only that function,

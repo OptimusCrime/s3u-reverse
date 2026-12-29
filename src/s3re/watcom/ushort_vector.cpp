@@ -25,7 +25,7 @@ struct UShortVectorBase {
 };
 static_assert(sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>));
 
-UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* edx, std::uint32_t n);
+UShortVectorBase* WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* edx, std::uint32_t n);
 
 using UShortVectorConstructFn = decltype(&WCBareVectorBase_UShort_Construct);
 S3RE_HOOK(0x00462df0, WCBareVectorBase_UShort_Construct, UShortVectorConstructFn,
@@ -33,8 +33,8 @@ S3RE_HOOK(0x00462df0, WCBareVectorBase_UShort_Construct, UShortVectorConstructFn
 
 // Purpose: Sets up an empty Watcom vector of 16-bit values with room for n
 // of them (a member of the player setups and of menu objects).
-UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* /*edx*/,
-                                                               std::uint32_t n) {
+UShortVectorBase* WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* /*edx*/,
+                                                    std::uint32_t n) {
     ::new (static_cast<void*>(self)) BareVectorPart<unsigned short>(n);
     return self;
 }

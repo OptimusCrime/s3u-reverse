@@ -36,8 +36,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall Render_PutPixel16(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_PutPixel16(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
 
 namespace {
 
@@ -63,9 +63,9 @@ void DrawColumn(CDrawer* target, std::uint32_t x, std::uint32_t top, std::uint32
 
 }  // namespace
 
-void __fastcall Render_DrawValueBar(CDrawer* target, void* edx, std::uint32_t left, std::uint32_t top,
-                                    std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                                    std::uint32_t limit);
+void Render_DrawValueBar(CDrawer* target, void* edx, std::uint32_t left, std::uint32_t top,
+                         std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
+                         std::uint32_t limit);
 
 using DrawValueBarFn = decltype(&Render_DrawValueBar);
 S3RE_HOOK(0x004d79c0, Render_DrawValueBar, DrawValueBarFn, Original_Render_DrawValueBar, Render_DrawValueBar);
@@ -73,9 +73,9 @@ S3RE_HOOK(0x004d79c0, Render_DrawValueBar, DrawValueBarFn, Original_Render_DrawV
 // Purpose: Draws a framed bar for a value against a limit: a gradient filled
 // in proportion when the value is above the limit, otherwise stripes
 // (probably one bar of a statistics screen).
-void __fastcall Render_DrawValueBar(CDrawer* target, void* /*edx*/, std::uint32_t left, std::uint32_t top,
-                                    std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                                    std::uint32_t limit) {
+void Render_DrawValueBar(CDrawer* target, void* /*edx*/, std::uint32_t left, std::uint32_t top,
+                         std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
+                         std::uint32_t limit) {
     const std::uint32_t dark = PackColour(0, kDarkShade, kDarkShade);
     const std::uint32_t light = PackColour(0, kLightShade, kLightShade);
     const std::uint32_t white = PackColour(kWhite, kWhite, kWhite);

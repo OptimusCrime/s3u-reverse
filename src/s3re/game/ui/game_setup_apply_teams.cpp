@@ -49,24 +49,24 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+std::uint32_t PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 // fileformats/map_party_setup.cpp
-std::uint32_t __fastcall CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
-                                                 watcom::VectorBase* parties, watcom::VectorBase* computers,
-                                                 std::uint8_t* hasComputer);
+std::uint32_t CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
+                                      watcom::VectorBase* parties, watcom::VectorBase* computers,
+                                      std::uint8_t* hasComputer);
 
 namespace {
 
@@ -218,7 +218,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
 
 }  // namespace
 
-void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void* edx);
+void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void* edx);
 using ApplyTeamsFn = decltype(&CGameSetupDialog_ApplyTeamSetup);
 
 S3RE_HOOK(0x0048a150, CGameSetupDialog_ApplyTeamSetup, decltype(&CGameSetupDialog_ApplyTeamSetup), Original_CGameSetupDialog_ApplyTeamSetup,
@@ -227,7 +227,7 @@ S3RE_HOOK(0x0048a150, CGameSetupDialog_ApplyTeamSetup, decltype(&CGameSetupDialo
 // Purpose: Turns the chosen team setup of the game setup dialog (from the
 // map, free, or one of the fixed setups) into the per-team lists the
 // dialog shows and the game starts with.
-void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
+void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
     bool fromMap = false;
     const bool clearC4 = SetUpTeams(self, fromMap);
     if (!fromMap) {

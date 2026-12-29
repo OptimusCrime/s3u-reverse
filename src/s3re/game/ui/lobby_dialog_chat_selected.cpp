@@ -39,23 +39,23 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // net/lobby_player_records.cpp
-msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
+msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void*, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
+std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 
 namespace {
@@ -106,8 +106,8 @@ void PutWhisper(CLobbyDialog* self, String* name) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void* edx, std::uintptr_t a,
-                                                           std::uint32_t index);
+std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void* edx, std::uintptr_t a,
+                                                std::uint32_t index);
 using OnChatPlayerSelectedFn = decltype(&CLobbyDialog_OnChatPlayerSelected);
 
 S3RE_HOOK(0x004447a0, CLobbyDialog_OnChatPlayerSelected, OnChatPlayerSelectedFn,
@@ -115,8 +115,8 @@ S3RE_HOOK(0x004447a0, CLobbyDialog_OnChatPlayerSelected, OnChatPlayerSelectedFn,
 
 // Purpose: A player picked in the lobby's chat player list: the chat line
 // starts a whisper to that player ("/whisper name:") and gets the focus.
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void*, std::uintptr_t,
-                                                           std::uint32_t index) {
+std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void*, std::uintptr_t,
+                                                std::uint32_t index) {
     if (index == kNone) {
         return index;
     }

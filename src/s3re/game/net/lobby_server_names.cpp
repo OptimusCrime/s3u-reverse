@@ -46,33 +46,33 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t index);  // watcom/lobby_vector_members.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorResize_5e1140(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_containers.cpp
-void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
+std::uint32_t LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
+                                            std::uint32_t index);  // watcom/lobby_vector_members.cpp
+::s3re::watcom::VectorBase* VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
+                                                     std::uint32_t capacity,
+                                                     std::uint32_t grow);  // watcom/vectors_values.cpp
+std::uint32_t VectorResize_5e1140(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_containers.cpp
+void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5ddba0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_lobby.cpp
-std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
-                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(
+std::uint32_t ElementVectorDestructor_5ddba0(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_lobby.cpp
+std::uint32_t ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self,
+                                             void*);  // watcom/vectors_lobby.cpp
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+::s3re::watcom::VectorBase* BareVectorConstructor_428c10(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_values.cpp
-void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
-                                      const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_44c980(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
+void StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+                           const s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_44c980(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
+std::uint32_t StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
+                                            void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-lobby::LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(lobby::LobbySession* self, void* edx,
+lobby::LobbyServerVector* LobbyClient_CLobbySession_GetLobbyServer(lobby::LobbySession* self, void* edx,
                                                                        lobby::LobbyServerVector* result);  // game/net/lobby_get_lobby_server.cpp (naked)
 }  // namespace s3re::game
 
@@ -99,7 +99,7 @@ const String* ServerName(LobbyServerVector* servers, std::uint32_t i) {
 
 // Purpose: The sorted list of the lobby servers' names (refreshed from the
 // session first), probably for the server selection list.
-VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*edx*/, VectorBase* result,
+VectorBase* LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*edx*/, VectorBase* result,
                                                      std::uint32_t /*unused*/) {
     auto* const self = static_cast<lobby::LobbyClient*>(selfPtr);
     NameVector* const names = watcom::VectorOf<NameVector>(result);

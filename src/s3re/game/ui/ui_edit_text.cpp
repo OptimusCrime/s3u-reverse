@@ -93,31 +93,31 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 // msvc6/wstring.cpp
-WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right);
-void __fastcall WString_Tidy(WString* self, void*, std::uint32_t built);
+WString* WString_Concat(WString* result, const WString* left, const WString* right);
+void WString_Tidy(WString* self, void*, std::uint32_t built);
 // msvc6/host_crt_locale.cpp
-std::int32_t __cdecl HostCrt_Iswascii(std::uint32_t wide);
-std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
+std::int32_t HostCrt_Iswascii(std::uint32_t wide);
+std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void*, std::uint32_t n);
+char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
+std::uint32_t std_wstring_Eos(msvc6::WString* self, void*, std::uint32_t n);
 // framework/wide_strings.cpp
-msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
+msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // ui/screen_element.cpp
-void* __cdecl Dialog_Pen();
-framework::CSurface* __cdecl Dialog_Surface();
+void* Dialog_Pen();
+framework::CSurface* Dialog_Surface();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_edit_text.cpp
-void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*);
+void CEditControl_ScrollToCursor(ui::CEditControl* self, void*);
 
 namespace {
 
@@ -319,7 +319,7 @@ std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t wi
 
 // Purpose: Scrolls the edit control's text so that the cursor is visible,
 // in steps of three characters.
-void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
+void CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
     using namespace ui::gdi;
     DeviceContext dc = nullptr;
     framework::CSurface* surface = Dialog_Surface();
@@ -372,7 +372,7 @@ void __fastcall CEditControl_ScrollToCursor(ui::CEditControl* self, void*) {
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
 // (as '*' for a password), and the cursor line while it has the focus.
-void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*, framework::CSurface* surface, const PixelRect* area,
+void CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*, framework::CSurface* surface, const PixelRect* area,
                                            const PixelRect* b) {
     using namespace ui::gdi;
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
@@ -454,7 +454,7 @@ void __fastcall CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, void*
 
 // Purpose: Moves the edit control's cursor with End/Home/Left/Right and
 // deletes the character under it (or the whole text) with Delete.
-std::uint32_t __fastcall CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, void*, ui::Message message) {
+std::uint32_t CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, void*, ui::Message message) {
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     const std::int32_t key = static_cast<std::int8_t>(message.key);
     auto& cursor = edit->cursor;
@@ -505,7 +505,7 @@ std::uint32_t __fastcall CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl
 // Purpose: Types a character into the edit control at the cursor (if the
 // control accepts it and there is room), or removes the one before the
 // cursor on Backspace.
-std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, void*, ui::Message message) {
+std::uint32_t CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, void*, ui::Message message) {
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     std::uint8_t handled = 0;
     if (edit->disabled == 0) {

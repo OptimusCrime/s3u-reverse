@@ -24,7 +24,7 @@
 
 namespace s3re::msvc6 {
 
-using SetjmpFn = std::int32_t(__cdecl*)(std::uint32_t* buffer, std::uint32_t count, ...);
+using SetjmpFn = std::int32_t (*)(std::uint32_t* buffer, std::uint32_t count, ...);
 
 void Crt_setjmp3();
 

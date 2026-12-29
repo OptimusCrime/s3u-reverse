@@ -31,8 +31,8 @@ namespace s3re::game {
 
 // Purpose: The number of steps between two tiles on the six-neighbour grid. Used whenever the game needs
 // 'how far away is this', e.g. to pick the nearest settler or to check a work radius.
-std::uint32_t __stdcall TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
-                                     std::uint32_t y1) {
+std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
+                           std::uint32_t y1) {
     if (x0 < x1) {
         const std::uint32_t dx = x1 - x0;
         if (y0 < y1) {
@@ -55,7 +55,7 @@ S3RE_HOOK(0x004ff320, TileDistance, TileDistanceFn, Original_TileDistance, TileD
 // Purpose: Searches over the map mark the tiles they have visited. Instead of clearing all marks before
 // every search, the game uses a new mark number per search; this starts the next one, and only
 // clears the marks when the number runs out.
-void __fastcall CGameData_NextSearchGeneration(CGameData* world, void* /*edx*/) {
+void CGameData_NextSearchGeneration(CGameData* world, void* /*edx*/) {
     auto& generation = world->search_generation;
     world->draw_call_counter = 0;
     ++generation;

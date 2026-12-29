@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
-void __fastcall CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self, void* edx);
-void __fastcall CLoadGameDialog_FillCampaignList(s3re::game::CLoadGameDialog* self, void* edx);
-void __fastcall CLoadGameDialog_FillList(s3re::game::CLoadGameDialog* self, void* edx);
-void __fastcall CLoadGameDialog_FillSaveGameList(s3re::game::CLoadGameDialog* self, void* edx);
-std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(s3re::game::CLoadGameDialog* self, void* edx, std::uintptr_t arg2, std::int32_t index);
-void __fastcall CLoadGameDialog_OnTabButton(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
+s3re::game::CLoadGameDialog* CLoadGameDialog_Construct(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
+void CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self, void* edx);
+void CLoadGameDialog_FillCampaignList(s3re::game::CLoadGameDialog* self, void* edx);
+void CLoadGameDialog_FillList(s3re::game::CLoadGameDialog* self, void* edx);
+void CLoadGameDialog_FillSaveGameList(s3re::game::CLoadGameDialog* self, void* edx);
+std::uint32_t CLoadGameDialog_OnEntryChosen(s3re::game::CLoadGameDialog* self, void* edx, std::uintptr_t arg2, std::int32_t index);
+void CLoadGameDialog_OnTabButton(s3re::game::CLoadGameDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 
 }  // namespace s3re::game
 

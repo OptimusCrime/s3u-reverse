@@ -26,17 +26,17 @@ constexpr std::uint32_t kTextOffsets[3] = {0x6c, 0x80, 0x90};
 
 }  // namespace
 
-using LobbyClientSetTextsFn = void(__fastcall*)(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
-                                                const String* c);
-void __fastcall LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
-                                                  const String* c);
+using LobbyClientSetTextsFn = void (*)(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
+                                       const String* c);
+void LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
+                                       const String* c);
 S3RE_HOOK(0x005dce50, LobbyClient_CLobbyClient_SetTexts, decltype(&LobbyClient_CLobbyClient_SetTexts),
           Original_LobbyClient_CLobbyClient_SetTexts, LobbyClient_CLobbyClient_SetTexts);
 
 // Purpose: stores three texts in the lobby client (probably the login
 // name, password and a third login field).
-void __fastcall LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* /*edx*/, const String* a, const String* b,
-                                                  const String* c) {
+void LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* /*edx*/, const String* a, const String* b,
+                                       const String* c) {
     msvc6::String_AssignSubstr(&self->logon6c, nullptr, a, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&self->logon80, nullptr, b, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&self->logon90, nullptr, c, 0, msvc6::detail::Npos());

@@ -70,47 +70,47 @@ namespace s3re::game {
 // Our replacements called here.
 // graphics/directx_surface.cpp
 // ui/credits_debug.cpp
-void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void*, std::int32_t now);
-void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void*, std::int32_t now);
-void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
-                                              std::uint32_t line);
-void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
+void cmy_impuls_Timer_Restart(cmy::Timer* self, void*, std::int32_t now);
+void cmy_impuls_Timer_Update(cmy::Timer* self, void*, std::int32_t now);
+void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
+                                   std::uint32_t line);
+void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
 // Our replacements called here.
 // ui/credits_fonts.cpp
-void __fastcall Credits_Scroller_Draw(Scroller* self, void*, void* dc, const std::int32_t* rect);
+void Credits_Scroller_Draw(Scroller* self, void*, void* dc, const std::int32_t* rect);
 // ui/credits_layout.cpp
-Scanner* __fastcall Credits_Scanner_Construct(Scanner* self, void*, FileData** source);
-Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void*, TextLayout* layout, std::int32_t interval);
-std::uint32_t __fastcall Credits_Scanner_NextToken(Scanner* self, void*);
-void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void*, const char* token, std::uint32_t length, void* dc,
-                                            std::int32_t width, std::int32_t);
+Scanner* Credits_Scanner_Construct(Scanner* self, void*, FileData** source);
+Scroller* Credits_Scroller_Construct(Scroller* self, void*, TextLayout* layout, std::int32_t interval);
+std::uint32_t Credits_Scanner_NextToken(Scanner* self, void*);
+void Credits_TextLayout_AddToken(TextLayout* self, void*, const char* token, std::uint32_t length, void* dc,
+                                 std::int32_t width, std::int32_t);
 // ui/credits_view.cpp
-std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void*, const char* file, void* dc,
-                                                  std::int32_t width, std::int32_t height);
-s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void*, const char* name);
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, void*, const char* file, void* dc,
+                                       std::int32_t width, std::int32_t height);
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void*, const char* name);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-void* __cdecl Crt_Malloc(std::uint32_t size);
+void* Crt_Malloc(std::uint32_t size);
 // msvc6/crt_support.cpp
 // msvc6/host_crt_heap.cpp
-void __cdecl HostCrt_Free(void* block);
+void HostCrt_Free(void* block);
 // msvc6/host_crt_stdio.cpp
 struct Msvc6File;
-Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);
-std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin);
-std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file);
-std::uint32_t __cdecl HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode);
+std::int32_t HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin);
+std::int32_t HostCrt_Ftell(Msvc6File* file);
+std::uint32_t HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
+std::int32_t HostCrt_Fclose(Msvc6File* file);
 // msvc6/import_thunks.cpp
 void Impuls_Now();
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatChars(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
@@ -121,15 +121,15 @@ using msvc6::Msvc6File;
 namespace {
 
 // Purpose: The time in milliseconds (cmy::impuls::Now 0x59f2b0, a jump to GetTickCount).
-std::int32_t __stdcall Now() { return static_cast<std::int32_t>(MillisecondsSinceStart()); }
+std::int32_t Now() { return static_cast<std::int32_t>(MillisecondsSinceStart()); }
 S3RE_FOLDED(0x0059f2b0, msvc6::Impuls_Now, Now);
 
 }  // namespace
 
-void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* edx);
-s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* edx, const char* name);
-std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
-                                                  std::int32_t width, std::int32_t height);
+void Credits_CreditsView_Draw(CreditsView* self, void* edx);
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void* edx, const char* name);
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
+                                       std::int32_t width, std::int32_t height);
 
 using ViewFn = decltype(&Credits_CreditsView_Draw);
 S3RE_HOOK(0x005a4160, Credits_CreditsView_Draw, ViewFn, Original_Credits_CreditsView_Draw, Credits_CreditsView_Draw);
@@ -138,12 +138,12 @@ S3RE_HOOK(0x0059fcd0, Credits_FileData_Construct, FileDataConstructFn, Original_
           Credits_FileData_Construct);
 using LoadFn = decltype(&Credits_CreditsText_Load);
 S3RE_HOOK(0x005a1f70, Credits_CreditsText_Load, LoadFn, Original_Credits_CreditsText_Load, Credits_CreditsText_Load);
-void __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
+void Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
 S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_Init), Original_Credits_CreditsView_Init, Credits_CreditsView_Init);
 
 // Purpose: Draws one frame of the credits: advances the scrolling by the
 // time and draws the visible text onto the dialog's surface.
-void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
+void Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
     CSurface* surface = self->surface;
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(surface, &dc);
@@ -268,7 +268,7 @@ void FreeOwner(FileData* owner) {
 }  // namespace
 
 // Purpose: Reads a whole file into memory (the credits text).
-s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
     Msvc6File* const file = msvc6::HostCrt_Fopen(name, texts::kReadMode.c_str());
     S3RE_TRY {
         if (file == nullptr) {
@@ -287,8 +287,8 @@ s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* s
 
 // Purpose: Reads the credits text file once and lays it out into pieces,
 // then sets up the scroller that moves it.
-std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx*/, const char* file, void* dc,
-                                                  std::int32_t width, std::int32_t height) {
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, void* /*edx*/, const char* file, void* dc,
+                                       std::int32_t width, std::int32_t height) {
     if (self->notLoaded == 0) {
         return 0;
     }
@@ -356,7 +356,7 @@ void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state
 // Purpose: Prepares the credits view on the dialog's surface: its size,
 // the credits text laid out (DATA.DAT's folder + "data.dat"), the
 // scroller's timer started.
-void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
+void Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
     self->surface = surface;
     const std::int32_t now = Now();
     ddraw::SurfaceDesc desc{};

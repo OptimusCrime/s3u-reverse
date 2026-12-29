@@ -61,22 +61,22 @@ using framework::CWindowBase;
 
 }  // namespace
 
-using CtorFn = void*(__fastcall*)(void* self, void* edx);
-using DtorFn = void(__fastcall*)(void* self, void* edx);
-using Ctor2Fn = void*(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using CtorFn = void* (*)(void* self, void* edx);
+using DtorFn = void (*)(void* self, void* edx);
+using Ctor2Fn = void* (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
-framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
-s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
-s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, SystemWindow* window);
-s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self, void* edx);
-s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* edx, framework::CDirectDraw* a, ddraw::Surface* b,
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
+framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CWin32Handle* Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWindowBase* Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
+s3re::game::framework::CMessageQueue* Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, SystemWindow* window);
+s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self, void* edx);
+s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* edx, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d);
-s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
-s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
+s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self, void* edx);
+s3re::game::framework::CSurface* DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 
 framework::CObject::CObject() {
     S3RE_ORIGINAL_VTABLE(this, kCObject);
@@ -95,7 +95,7 @@ S3RE_HOOK(0x00610320, Win32_CObject_Construct, decltype(&Win32_CObject_Construct
 
 // Purpose: Constructor of the root class of the game's Win32 framework
 // (threads, handles, windows, exceptions and the world object derive from it).
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/) {
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/) {
     return ::new (self) CObject();
 }
 
@@ -103,7 +103,7 @@ S3RE_HOOK(0x00610330, Win32_CObject_Destroy, decltype(&Win32_CObject_Destroy), O
 
 // Purpose: Destructor of the framework root class; the last step of every
 // framework object's destruction.
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/) {
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/) {
     self->CObject::~CObject();
 }
 
@@ -113,7 +113,7 @@ S3RE_HOOK(0x0060bfc0, Win32_CObject_DeletingDestroy, DeletingDtorFn, Original_Wi
 
 // Purpose: The compiler-generated "delete this object" entry of the root
 // class's vtable: destroys the object and frees it if asked to.
-framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* /*edx*/, std::uint32_t flags) {
+framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* /*edx*/, std::uint32_t flags) {
     Win32_CObject_Destroy(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -140,7 +140,7 @@ S3RE_HOOK(0x0060be60, Win32_CWin32Handle_Construct, decltype(&Win32_CWin32Handle
 
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
-s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, void* handle, std::uint32_t b) {
+s3re::game::framework::CWin32Handle* Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, void* handle, std::uint32_t b) {
     return ::new (object) CWin32Handle(handle, b);
 }
 
@@ -149,7 +149,7 @@ S3RE_HOOK(0x0060bf50, Win32_CWin32Waitable_Construct, decltype(&Win32_CWin32Wait
 
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(CWin32Waitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
+s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(CWin32Waitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
     return ::new (object) CWin32Waitable(handle, b);
 }
 
@@ -158,7 +158,7 @@ S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_C
 
 // Purpose: Constructor of the base class of the game's windows (no window
 // handle yet).
-s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(CWindowBase* self, void* /*edx*/) {
+s3re::game::framework::CWindowBase* Win32_CWindowBase_Construct(CWindowBase* self, void* /*edx*/) {
     return ::new (self) CWindowBase();
 }
 
@@ -169,7 +169,7 @@ S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMe
           Win32_CMessageQueue_Construct);
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, SystemWindow* window) {
+s3re::game::framework::CMessageQueue* Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, SystemWindow* window) {
     return ::new (self) CMessageQueue(window);
 }
 
@@ -182,7 +182,7 @@ S3RE_HOOK(0x005befb0, DirectX_CSimpleSurface_Construct, decltype(&DirectX_CSimpl
 
 // Purpose: Default constructor of a DirectDraw surface wrapper (no surface
 // yet).
-s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(CSimpleSurface* object, void* /*edx*/) {
+s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct(CSimpleSurface* object, void* /*edx*/) {
     return ::new (object) CSimpleSurface();
 }
 
@@ -199,7 +199,7 @@ S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_Direc
 
 // Purpose: Constructor of a DirectDraw surface wrapper from its four fields
 // (owner, created interface, drawing interface, interface version).
-s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
+s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d) {
     return ::new (object) CSimpleSurface(a, b, c, d);
 }
@@ -214,7 +214,7 @@ S3RE_HOOK(0x005c1f70, DirectX_CDirectSoundBuffer_Construct, decltype(&DirectX_CD
           Original_DirectX_CDirectSoundBuffer_Construct, DirectX_CDirectSoundBuffer_Construct);
 
 // Purpose: Constructor of a DirectSound buffer wrapper (no buffer yet).
-s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(CDirectSoundBuffer* object, void* /*edx*/) {
+s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Construct(CDirectSoundBuffer* object, void* /*edx*/) {
     return ::new (object) CDirectSoundBuffer();
 }
 
@@ -227,7 +227,7 @@ S3RE_HOOK(0x005bf200, DirectX_CSurface_Construct, decltype(&DirectX_CSurface_Con
 
 // Purpose: Default constructor of DirectX::CSurface, a CSimpleSurface with
 // more state (+0x14, +0x18 and +0x48 start at 0; meaning unknown).
-s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(CSurface* object, void* /*edx*/) {
+s3re::game::framework::CSurface* DirectX_CSurface_Construct(CSurface* object, void* /*edx*/) {
     return ::new (object) CSurface();
 }
 

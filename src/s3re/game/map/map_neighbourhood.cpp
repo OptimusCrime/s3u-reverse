@@ -80,15 +80,15 @@ constexpr int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0
 
 }  // namespace
 
-using TileCheckFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                               std::uint32_t y);
-using TileValueCheckFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                                    std::uint32_t y, std::uint32_t value);
+using TileCheckFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
+                                      std::uint32_t y);
+using TileValueCheckFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
+                                           std::uint32_t y, std::uint32_t value);
 
 // Purpose: Changes every tile of one terrain type into another. Used by map generation and by GrowTerrain.
-std::uint32_t __fastcall CGameData_ReplaceTerrainType(CGameData* world, void* /*edx*/,
-                                                      std::uint32_t oldType,
-                                                      std::uint32_t newType) {
+std::uint32_t CGameData_ReplaceTerrainType(CGameData* world, void* /*edx*/,
+                                           std::uint32_t oldType,
+                                           std::uint32_t newType) {
     // Signed loop bounds, as in the original.
     const auto last = static_cast<std::int32_t>(world->map_size) - 1;
     for (std::int32_t x = 1; x < last; ++x) {
@@ -105,8 +105,8 @@ std::uint32_t __fastcall CGameData_ReplaceTerrainType(CGameData* world, void* /*
 
 // Purpose: Whether a tile and its six neighbours all have a certain field clear (meaning unknown). Probably
 // a building placement check.
-std::uint32_t __fastcall CGameData_IsNeighbourhoodByte9Clear(CGameData* world, void* /*edx*/,
-                                                             std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData_IsNeighbourhoodByte9Clear(CGameData* world, void* /*edx*/,
+                                                  std::uint32_t x, std::uint32_t y) {
     if (TileAt(world, x, y).shade != 0) {
         return 0;
     }
@@ -120,8 +120,8 @@ std::uint32_t __fastcall CGameData_IsNeighbourhoodByte9Clear(CGameData* world, v
 
 // Purpose: Whether at most two of a tile's neighbours have a certain terrain (0x70/0xf0, probably mountain
 // or rock). Probably a placement check.
-std::uint32_t __fastcall CGameData_HasAtMostTwoType70Neighbours(CGameData* world, void* /*edx*/,
-                                                                std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData_HasAtMostTwoType70Neighbours(CGameData* world, void* /*edx*/,
+                                                     std::uint32_t x, std::uint32_t y) {
     int count = 0;
     for (const auto& d : kNeighbours) {
         const std::uint8_t terrain = TileAt(world, x + d[0], y + d[1]).terrain;
@@ -134,8 +134,8 @@ std::uint32_t __fastcall CGameData_HasAtMostTwoType70Neighbours(CGameData* world
 
 // Purpose: Whether no tile around a position has terrain 0x70 (probably mountain or rock). Probably a
 // placement check.
-std::uint32_t __fastcall CGameData_IsClearOfType70Nearby(CGameData* world, void* /*edx*/,
-                                                         std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData_IsClearOfType70Nearby(CGameData* world, void* /*edx*/,
+                                              std::uint32_t x, std::uint32_t y) {
     static constexpr int kTiles[10][2] = {{0, 0},  {1, 0},  {-1, 0}, {0, 1},  {0, -1},
                                           {1, 1},  {-1, -1}, {0, 2}, {-1, 1}, {1, 2}};
     for (const auto& d : kTiles) {
@@ -148,7 +148,7 @@ std::uint32_t __fastcall CGameData_IsClearOfType70Nearby(CGameData* world, void*
 
 // Purpose: Whether a tile is free and no catapult stands on the tiles around it (a catapult covers seven
 // tiles). Used before taking the seven extra tiles of a war machine workshop.
-std::uint32_t __fastcall CGameData_IsFreeOfCatapultsNearby(CGameData* world, void* /*edx*/,
+std::uint32_t CGameData_IsFreeOfCatapultsNearby(CGameData* world, void* /*edx*/,
                                                                std::uint32_t x, std::uint32_t y) {
     if (TileOccupant(world, x, y) != 0) {
         return 0;
@@ -172,7 +172,7 @@ std::uint32_t __fastcall CGameData_IsFreeOfCatapultsNearby(CGameData* world, voi
 
 // Purpose: Whether a tile and its six neighbours all have the same given terrain. Used by map generation to
 // place things only in the middle of suitable terrain.
-std::uint32_t __fastcall CGameData_IsNeighbourhoodTerrain(CGameData* world, void* /*edx*/,
+std::uint32_t CGameData_IsNeighbourhoodTerrain(CGameData* world, void* /*edx*/,
                                                          std::uint32_t x, std::uint32_t y,
                                                          std::uint32_t terrain) {
     static constexpr int kTiles[7][2] = {{0, 0}, {1, 0},  {-1, 0}, {0, 1},
@@ -187,9 +187,9 @@ std::uint32_t __fastcall CGameData_IsNeighbourhoodTerrain(CGameData* world, void
 
 // Purpose: Whether all tiles in a given radius around a position are free of objects and not blocked. Used
 // by map generation before placing trees, stones and the like.
-std::uint32_t __fastcall CGameData_AreOffsetTilesClear(CGameData* world, void* /*edx*/,
-                                                       std::uint32_t x, std::uint32_t y,
-                                                       std::uint32_t count) {
+std::uint32_t CGameData_AreOffsetTilesClear(CGameData* world, void* /*edx*/,
+                                            std::uint32_t x, std::uint32_t y,
+                                            std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         // No bounds check on i (count is unsigned), like the original.
         const layout::MapOffset& entry = world->offsets[i];

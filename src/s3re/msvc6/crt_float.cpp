@@ -45,15 +45,15 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_float.cpp,
 // the host's C runtime functions).
-char* __cdecl HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
-char* __cdecl HostCftof(const double* value, char* buffer, std::int32_t precision);
-char* __cdecl HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
-std::int32_t __cdecl HostAtodbl(void* result, const char* text);
-std::int32_t __cdecl HostAtoflt(void* result, const char* text);
-std::int32_t __cdecl HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum);
-std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
-                                           std::int32_t lengthA, const char* b, std::int32_t lengthB,
-                                           std::uint32_t codePage);
+char* HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
+char* HostCftof(const double* value, char* buffer, std::int32_t precision);
+char* HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
+std::int32_t HostAtodbl(void* result, const char* text);
+std::int32_t HostAtoflt(void* result, const char* text);
+std::int32_t HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum);
+std::int32_t HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
+                                   std::int32_t lengthA, const char* b, std::int32_t lengthB,
+                                   std::uint32_t codePage);
 
 namespace {
 
@@ -70,15 +70,15 @@ constexpr std::int32_t kCompareError = 0x7FFFFFFF;  // _NLSCMPERROR
 
 }  // namespace
 
-using NakedFn = void(__cdecl*)();
+using NakedFn = void (*)();
 
-char* __cdecl Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
-                          std::int32_t capitals);
-void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text);
-double __cdecl Crt_frnd(double value);
-std::int32_t __cdecl Crt_add_12(std::uint32_t* x, const std::uint32_t* y);
+char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
+                  std::int32_t capitals);
+void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
+double Crt_frnd(double value);
+std::int32_t Crt_add_12(std::uint32_t* x, const std::uint32_t* y);
 void Crt_fload_withFB();
-std::int32_t __cdecl Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count);
+std::int32_t Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count);
 
 using CfltcvtFn = decltype(&Crt_cfltcvt);
 S3RE_HOOK(0x0062498c, Crt_cfltcvt, CfltcvtFn, Original_Crt_cfltcvt, Crt_cfltcvt);
@@ -93,8 +93,8 @@ using MbsnbicollFn = decltype(&Crt_mbsnbicoll);
 S3RE_HOOK(0x0062decc, Crt_mbsnbicoll, MbsnbicollFn, Original_Crt_mbsnbicoll, Crt_mbsnbicoll);
 
 // Purpose: Formats a floating point value for printf's %e / %f / %g.
-char* __cdecl Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
-                          std::int32_t capitals) {
+char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
+                  std::int32_t capitals) {
     if (format == 'e' || format == 'E') {
         return CrtCftoe(value, buffer, precision, capitals);
     }
@@ -105,7 +105,7 @@ char* __cdecl Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std:
 }
 
 // Purpose: Stores a number scanf read as text into a double or a float.
-void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text) {
+void* Crt_fassign(std::int32_t isDouble, void* target, char* text) {
     if (isDouble != 0) {
         std::uint32_t value[2];
         CrtAtodbl(value, text);
@@ -119,13 +119,13 @@ void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text) {
 }
 
 // Purpose: Rounds a value to an integer (the C runtime's pow helpers).
-double __cdecl Crt_frnd(double value) {
+double Crt_frnd(double value) {
     return std::nearbyint(value);
 }
 
 // Purpose: Adds two 96-bit numbers (the long double arithmetic of the
 // floating point conversion code).
-std::int32_t __cdecl Crt_add_12(std::uint32_t* x, const std::uint32_t* y) {
+std::int32_t Crt_add_12(std::uint32_t* x, const std::uint32_t* y) {
     if (CrtAddl(x[0], y[0], &x[0]) != 0 && CrtAddl(x[1], 1, &x[1]) != 0) {
         ++x[2];
     }
@@ -143,7 +143,7 @@ void Crt_fload_withFB() {
 
 // Purpose: Compares the first bytes of two texts ignoring case, by the
 // multi-byte code page's collation (C runtime _mbsnbicoll).
-std::int32_t __cdecl Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count) {
+std::int32_t Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count) {
     if (count == 0) {
         return 0;
     }

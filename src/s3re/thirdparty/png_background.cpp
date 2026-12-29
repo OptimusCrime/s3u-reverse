@@ -31,11 +31,11 @@
 
 namespace s3re::thirdparty {
 
-void __cdecl png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
-                               const PngColor16* background, const PngColor16* background1,
-                               const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
-                               const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
-                               std::uint16_t** gamma16To1, std::int32_t gammaShift);
+void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
+                       const PngColor16* background, const PngColor16* background1,
+                       const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
+                       const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
+                       std::uint16_t** gamma16To1, std::int32_t gammaShift);
 
 using PngDoBackgroundFn = decltype(&png_do_background);
 S3RE_HOOK(0x005a7900, png_do_background, PngDoBackgroundFn, Original_png_do_background, png_do_background);
@@ -117,11 +117,11 @@ void GreyPacked(std::uint8_t* row, std::uint32_t width, std::uint32_t bits, cons
 // background colour, compositing partly transparent ones, and drops the
 // alpha channel. The game never asks for a background, so this is not
 // reached in play.
-void __cdecl png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
-                               const PngColor16* background, const PngColor16* background1,
-                               const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
-                               const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
-                               std::uint16_t** gamma16To1, std::int32_t gammaShift) {
+void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
+                       const PngColor16* background, const PngColor16* background1,
+                       const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
+                       const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
+                       std::uint16_t** gamma16To1, std::int32_t gammaShift) {
     const std::uint32_t width = info->width;
     if (background == nullptr) {
         return;

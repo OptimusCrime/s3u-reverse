@@ -39,7 +39,7 @@
 namespace s3re::game {
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -89,8 +89,8 @@ void ResetSelection(CLobbyManager* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void* edx, Dword state, const Group* group,
-                                                  const String* password);
+std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, void* edx, Dword state, const Group* group,
+                                       const String* password);
 using EnterStateFn = decltype(&CLobbyManager_EnterState);
 
 S3RE_HOOK(0x00451160, CLobbyManager_EnterState, EnterStateFn, Original_CLobbyManager_EnterState,
@@ -98,8 +98,8 @@ S3RE_HOOK(0x00451160, CLobbyManager_EnterState, EnterStateFn, Original_CLobbyMan
 
 // Purpose: Switches the lobby manager to another screen state (or one back)
 // and resets that state's group slot to a fresh group.
-std::uint32_t __fastcall CLobbyManager_EnterState(CLobbyManager* self, void*, Dword state, const Group* group,
-                                                  const String* password) {
+std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, void*, Dword state, const Group* group,
+                                       const String* password) {
     Dword& current = self->state;
     if (state != es::kBack) {
         current = state;

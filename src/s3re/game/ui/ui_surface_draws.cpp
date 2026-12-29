@@ -56,19 +56,19 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
+void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
                                      gfx::ClipRect clip, std::uint32_t brightness);
 // Our replacement called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
 // graphics/directx_surface.cpp
 // graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);
+std::uint32_t GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);
 // graphics/graphics_helpers.cpp
-s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
+s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 
@@ -83,7 +83,7 @@ constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
 
-using GraphicsDataFn = std::uint32_t(__stdcall*)();
+using GraphicsDataFn = std::uint32_t (*)();
 
 // The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX is
 // the low dword (0 for NaN and out of range).
@@ -150,8 +150,8 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framework::CSurface* surface, const PixelRect* clip,
-                                         const PixelRect* rect) {
+std::int32_t CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framework::CSurface* surface, const PixelRect* clip,
+                              const PixelRect* rect) {
     auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
     const PixelRect thumb = ThumbRect(*bar);
     bar->CScreenGroup::Draw(surface, clip, rect);
@@ -173,8 +173,8 @@ std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, voi
 
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t __fastcall CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface,
-                                                const PixelRect* clip) {
+std::uint32_t CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface,
+                                     const PixelRect* clip) {
     auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
     const std::int32_t top = dialog->Element()->Rect()->top;
     const std::int32_t left = dialog->Element()->Rect()->left;

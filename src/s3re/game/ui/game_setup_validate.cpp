@@ -65,8 +65,8 @@
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/map_checksum_check.cpp
-std::uint32_t __fastcall CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
-                                          std::uint32_t kind);
+std::uint32_t CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
+                               std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {
@@ -77,9 +77,9 @@ namespace s3re::watcom {
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
+String* String_FromChars(String* self, void*, const char* s, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -87,9 +87,9 @@ namespace s3re::game {
 // Our replacements called here.
 // fileformats/map_file.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
-const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
+const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
 // ui/game_setup_read_controls.cpp
 
 namespace {
@@ -289,7 +289,7 @@ void ShowEconomicWar(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void* edx);
+std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self, void* edx);
 using ValidateFn = decltype(&CGameSetupDialog_Validate);
 
 S3RE_HOOK(0x0048abd0, CGameSetupDialog_Validate, ValidateFn, Original_CGameSetupDialog_Validate,
@@ -299,7 +299,7 @@ S3RE_HOOK(0x0048abd0, CGameSetupDialog_Validate, ValidateFn, Original_CGameSetup
 // game (map available, a team setup, a game name, the player limit, the
 // ladder and Economic War rules) and explains each problem in a message
 // box; the OK button only goes on when it returns true.
-std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void*) {
+std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self, void*) {
     bool ok = true;
     self->ReadControls();
     if (self->map_needs_s3 != 0 && self->random_amazons == 0) {

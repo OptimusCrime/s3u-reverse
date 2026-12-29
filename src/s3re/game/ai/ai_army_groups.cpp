@@ -132,7 +132,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -141,12 +141,12 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-void __fastcall AI_Army_MoveLastGroupInto(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t group);  // below
-ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
-std::uint32_t __stdcall AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
-std::uint32_t __stdcall AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
-std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+void AI_Army_MoveLastGroupInto(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t group);  // below
+ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
+std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
+std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
+std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -265,27 +265,27 @@ bool IsMeleeSoldier(SettlerType type) {
 
 }  // namespace
 
-using ArmyPlayerFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player);
-using ArmyPlayerGroupFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                                     std::uint32_t second);
-using ArmyNoArgFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx);
+using ArmyPlayerFn = std::uint32_t (*)(AiGroupOrders* self, void* edx, std::uint32_t player);
+using ArmyPlayerGroupFn = std::uint32_t (*)(AiGroupOrders* self, void* edx, std::uint32_t player,
+                                            std::uint32_t second);
+using ArmyNoArgFn = std::uint32_t (*)(AiGroupOrders* self, void* edx);
 
-AiGroupOrders* __fastcall AI_Army_Army(AiGroupOrders* self, void* edx);
-AiArmyState* __fastcall AI_ArmyState_ArmyState(AiArmyState* self, void* edx);
-std::uint32_t __fastcall AI_Army_CountSpareGroups(AiGroupOrders* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* edx, std::uint32_t player,
+AiGroupOrders* AI_Army_Army(AiGroupOrders* self, void* edx);
+AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self, void* edx);
+std::uint32_t AI_Army_CountSpareGroups(AiGroupOrders* self, void* edx, std::uint32_t player);
+std::uint32_t AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* edx, std::uint32_t player);
+void AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* edx, std::uint32_t player,
                                                    std::uint32_t group);
-std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage);
-std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                               std::uint32_t soldier);
-void __fastcall AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* edx);
-void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* edx, std::uint32_t player,
+std::uint32_t AI_Army_AssignMage(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage);
+std::uint32_t AI_Army_AssignSoldier(AiGroupOrders* self, void* edx, std::uint32_t player,
+                                    std::uint32_t soldier);
+void AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* edx);
+void AI_Army_ReturnGroupHome(AiGroupOrders* self, void* edx, std::uint32_t player,
                                                  std::uint32_t group);
-std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                               std::uint32_t building, std::uint8_t anyDelay);
-void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* edx);
-void __fastcall AI_Army_AssignIdleUnits(AiGroupOrders* self, void* edx, std::uint32_t player);
+std::int32_t AI_Army_FindSpareGroup(AiGroupOrders* self, void* edx, std::uint32_t player,
+                                    std::uint32_t building, std::uint8_t anyDelay);
+void AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* edx);
+void AI_Army_AssignIdleUnits(AiGroupOrders* self, void* edx, std::uint32_t player);
 
 using ArmyCtorFn = decltype(&AI_Army_Army);
 S3RE_HOOK(0x00591c10, AI_Army_Army, ArmyCtorFn, Original_AI_Army_Army, AI_Army_Army);
@@ -316,7 +316,7 @@ S3RE_HOOK(0x00592620, AI_Army_ReturnGroupHome, decltype(&AI_Army_ReturnGroupHome
           AI_Army_ReturnGroupHome);
 
 // Purpose: Builds the computer players' army object at program start.
-AiGroupOrders* __fastcall AI_Army_Army(AiGroupOrders* self, void* /*edx*/) {
+AiGroupOrders* AI_Army_Army(AiGroupOrders* self, void* /*edx*/) {
     for (std::uint32_t& bits : self->settlers_with_orders) {  // the bitset's constructor
         bits = 0;
     }
@@ -326,7 +326,7 @@ AiGroupOrders* __fastcall AI_Army_Army(AiGroupOrders* self, void* /*edx*/) {
 
 // Purpose: Builds the computer players' attack timers object at program
 // start.
-AiArmyState* __fastcall AI_ArmyState_ArmyState(AiArmyState* self, void* /*edx*/) {
+AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self, void* /*edx*/) {
     AI_ArmyState_Reset(self, nullptr);
     return self;
 }
@@ -334,7 +334,7 @@ AiArmyState* __fastcall AI_ArmyState_ArmyState(AiArmyState* self, void* /*edx*/)
 // Purpose: How many of a computer player's unit groups could join an attack
 // (groups that share their home area with another group and are at least
 // half full), for the decision to start one.
-std::uint32_t __fastcall AI_Army_CountSpareGroups(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+std::uint32_t AI_Army_CountSpareGroups(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
     FindSpareGroups(self, world, player, spare);
@@ -352,7 +352,7 @@ std::uint32_t __fastcall AI_Army_CountSpareGroups(AiGroupOrders* self, void* /*e
 // Purpose: How many soldiers a computer player has in spare unit groups
 // (groups sharing their home area with another one, without a target), to
 // weigh an attack.
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+std::uint32_t AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
     FindSpareGroups(self, world, player, spare);
@@ -369,7 +369,7 @@ std::uint32_t __fastcall AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* /
 // Purpose: Fills the slot of a dissolved unit group with the computer
 // player's highest group, so that the groups in use stay numbered 1..n,
 // and lets new groups be a little smaller.
-void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+void AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
                                                    std::uint32_t group) {
     const std::int32_t smaller = static_cast<std::int32_t>(static_cast<std::uint32_t>(self->group_size[player]) -
                                                            kGroupSizeStep);
@@ -413,8 +413,8 @@ void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, st
 
 // Purpose: Puts a computer player's new mage into the unit group with the
 // fewest mages, so that every group gets magic support.
-std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
-                                            std::uint32_t mage) {
+std::uint32_t AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+                                 std::uint32_t mage) {
     std::uint32_t* bits = self->settlers_with_orders;
     const std::uint32_t mask = OrderMask(mage);
     if (OrderWord(bits, mage) & mask) {
@@ -447,8 +447,8 @@ std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, 
 // Purpose: Puts a computer player's new soldier into the first unit group
 // with room (growing the groups when all are full); a new group's gather
 // point is set next to the player's nearest building.
-std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
-                                               std::uint32_t soldier) {
+std::uint32_t AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+                                    std::uint32_t soldier) {
     std::uint32_t* bits = self->settlers_with_orders;
     const std::uint32_t mask = OrderMask(soldier);
     const std::uint32_t wordOffset = (soldier >> 5) * 4;
@@ -532,7 +532,7 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
 
 // Purpose: Dissolves the computer players' unit groups that are too small
 // or have no melee soldiers left, so their members can be regrouped.
-void __fastcall AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* /*edx*/) {
+void AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* /*edx*/) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (g_aiMapWorld.get()->players[player].active != kComputerControlled) {
             continue;
@@ -562,7 +562,7 @@ void __fastcall AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* /*edx*/) {
 
 // Purpose: Sends a computer player's unit group back to its gather point
 // (unless enemy bowmen are close to it).
-void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+void AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
                                                  std::uint32_t group) {
     CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
@@ -586,8 +586,8 @@ void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std:
 // Purpose: Picks a computer player's spare unit group for an attack: the
 // one nearest to the target building, or (without a building) the first
 // one ready to go.
-std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
-                                               std::uint32_t building, std::uint8_t anyDelay) {
+std::int32_t AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+                                    std::uint32_t building, std::uint8_t anyDelay) {
     bool spare[kUnitGroups];
     FindSpareGroups(self, g_aiMapWorld, player, spare);
     const std::uint32_t* delays = &g_aiArmyState.get().attack_delays[0][0];
@@ -621,7 +621,7 @@ std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*
 // Purpose: Rebuilds the bitset of settlers that have military orders from
 // the computer players' unit groups and hunters (and recounts the mages per
 // group), every so often.
-void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx*/) {
+void AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx*/) {
     for (std::uint32_t& bits : self->settlers_with_orders) {
         bits = 0;
     }
@@ -652,7 +652,7 @@ void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx
 
 // Purpose: Puts all of a computer player's soldiers and mages that are not
 // in a unit group yet into one, every so often.
-void __fastcall AI_Army_AssignIdleUnits(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void AI_Army_AssignIdleUnits(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     // 0x593cf0..0x593d62: the chains in the original's order.
     constexpr SettlerType kSoldierTypes[] = {
         SettlerType::Swordsman1, SettlerType::Swordsman2, SettlerType::Swordsman3,

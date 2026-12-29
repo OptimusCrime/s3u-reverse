@@ -10,12 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
-std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void* edx, s3re::game::ui::CScreenElement* element);
-std::uint32_t __fastcall MenuDrawer_PlayVideo(s3re::game::menus::CDrawer* self, void* edx, const s3re::msvc6::String* file);
-std::uint32_t __fastcall MenuDrawer_SetCursor(s3re::game::menus::CDrawer* self, void* edx, std::int32_t cursor);
-void __fastcall MenuDrawer_StopVideo(s3re::game::menus::CDrawer* self, void* edx);
-s3re::game::framework::CSurface* __fastcall MenuDrawer_BackSurface(const s3re::game::menus::CDrawer* self, void* edx);
+s3re::game::menus::CDrawer* MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
+std::uint32_t MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void* edx, s3re::game::ui::CScreenElement* element);
+std::uint32_t MenuDrawer_PlayVideo(s3re::game::menus::CDrawer* self, void* edx, const s3re::msvc6::String* file);
+std::uint32_t MenuDrawer_SetCursor(s3re::game::menus::CDrawer* self, void* edx, std::int32_t cursor);
+void MenuDrawer_StopVideo(s3re::game::menus::CDrawer* self, void* edx);
+s3re::game::framework::CSurface* MenuDrawer_BackSurface(const s3re::game::menus::CDrawer* self, void* edx);
 
 }  // namespace s3re::game
 

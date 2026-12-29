@@ -56,8 +56,8 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void String_Destroy(String* self, void*);
+void String_Tidy(String* self, void*, std::uint32_t built);
 // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
@@ -106,7 +106,7 @@ bool NameIsEmpty(CCreateGroupDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby group: with no
 // group name typed it shows a message (probably "enter a name"), otherwise
 // it closes the dialog with the OK result.
-void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, std::uintptr_t) {
+void CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, std::uintptr_t) {
     CCreateGroupDialog* const dialog = self;
     if (!NameIsEmpty(dialog)) {
         dialog->Element()->PostCommand(kConfirmCommand, 0);
@@ -206,7 +206,7 @@ bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby player account:
 // complains about an empty name, an empty password or a mistyped password
 // repetition, otherwise closes the dialog with the OK result.
-void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uintptr_t) {
+void CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uintptr_t) {
     CCreatePlayerDialog* const dialog = self;
     if (EditIsEmpty(&dialog->name_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);
@@ -232,7 +232,7 @@ void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, 
     message.Destroy();
 }
 
-using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
+using FunctorFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t sender);
 S3RE_HOOK(0x0043e510, CCreateGroupDialog_OnConfirm,decltype(&CCreateGroupDialog_OnConfirm), Original_CCreateGroupDialog_OnConfirm,
           CCreateGroupDialog_OnConfirm);
 S3RE_HOOK(0x0043c670, CCreatePlayerDialog_OnConfirm,decltype(&CCreatePlayerDialog_OnConfirm), Original_CCreatePlayerDialog_OnConfirm,

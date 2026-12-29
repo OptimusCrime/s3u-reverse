@@ -70,9 +70,9 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);  // ai/ai_land_queries.cpp
-std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);  // ai/ai_land_queries.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 
 namespace {
 
@@ -164,9 +164,9 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 
 using CheckSiteFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_CheckSite);
 S3RE_HOOK(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite, CheckSiteFn, Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite,
@@ -181,8 +181,8 @@ S3RE_HOOK(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, decltype(&HO
 // resources for a mine, too close to its fields or to a building of the
 // same type), else how much earth would have to be moved (lower is
 // better).
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestNote* self, void* /*edx*/, const void* xArg,
-                                                             const void* yArg) {
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestNote* self, void* /*edx*/, const void* xArg,
+                                                  const void* yArg) {
     const auto& note = *self;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
     const auto* yPointer = static_cast<const std::uint16_t*>(yArg);
@@ -289,7 +289,7 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
 // requested building and looks around it for a better one (the richest
 // spot for a mine, a flatter one for other buildings); stores the place and
 // returns 1 if the building can go there.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNote* self, void* /*edx*/) {
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNote* self, void* /*edx*/) {
     auto& note = *self;
     // CheckSite reads the words of these dwords
     const std::uint32_t spiralX = static_cast<std::uint16_t>(note.spiral.x);
@@ -322,7 +322,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGrou
 // Purpose: Moves a ground request's search one tile further along its
 // spiral around the requested place; 0 when the spiral has reached its
 // maximum radius.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroundRequestNote* self, void* /*edx*/) {
+std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroundRequestNote* self, void* /*edx*/) {
     auto& note = *self;
     const auto step = [&note](std::uint16_t direction) {
         note.spiral.Step(direction);

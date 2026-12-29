@@ -70,9 +70,9 @@ void SavePath(String* folder, String* path, const String* name) {
 
 }  // namespace
 
-using MultiplayerSaveFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* self, void* edx);
+using MultiplayerSaveFn = std::uint32_t (*)(CLogicThread* self, void* edx);
+std::uint32_t CLogicThread_CommitMultiplayerSave(CLogicThread* self, void* edx);
+std::uint32_t CLogicThread_DiscardMultiplayerTempSave(CLogicThread* self, void* edx);
 
 S3RE_HOOK(0x0050af70, CLogicThread_CommitMultiplayerSave, decltype(&CLogicThread_CommitMultiplayerSave), Original_CLogicThread_CommitMultiplayerSave,
           CLogicThread_CommitMultiplayerSave);
@@ -82,7 +82,7 @@ S3RE_HOOK(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave, decltype(&CLogicT
 // Purpose: Ends a multiplayer save once every player has saved: the
 // temporary file "Save\Multi\temp.mps" becomes the game's own save file
 // (named after the game's GUID), replacing an older one.
-std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self*/, void* /*edx*/) {
+std::uint32_t CLogicThread_CommitMultiplayerSave(CLogicThread* /*self*/, void* /*edx*/) {
     // 0x50af8c..0x50b034: the GUID text, in a string built empty (0x407880).
     String guidText;
     msvc6::String_Default(&guidText, nullptr, &kAllocator);
@@ -148,7 +148,7 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self
 
 // Purpose: Rolls a failed multiplayer save back by deleting the temporary
 // file "Save\Multi\temp.mps".
-std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /*self*/, void* /*edx*/) {
+std::uint32_t CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /*self*/, void* /*edx*/) {
     // 0x50b3d8..0x50b49f: the GUID text (unused), in a string built in place.
     String guidText;
     MakeEmpty(&guidText, kAllocator);

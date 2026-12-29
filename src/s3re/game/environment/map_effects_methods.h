@@ -10,29 +10,29 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall MapEffects_Add(s3re::game::layout::MapEffectTable* self, void* edx, const s3re::game::layout::MapEffect* effect);
-std::int32_t __fastcall MapEffects_CellOfPosition(s3re::game::layout::MapEffectTable* self, void* edx, std::int32_t x, std::int32_t y);
-void __fastcall MapEffects_ExpireSome(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t tick);
-std::uint32_t __fastcall MapEffects_FindFreeSlot(s3re::game::layout::MapEffectTable* self, void* edx);
-std::uint32_t __fastcall MapEffects_LinkIntoCell(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t cell, std::uint32_t slot);
-void __fastcall MapEffects_RemoveMatching(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y);
-void __fastcall MapEffects_SetMapSize(s3re::game::layout::MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
-void __fastcall MapEffects_SpawnArrow(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-std::uint32_t __fastcall MapEffects_SpawnProjectile(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t kind, std::uint32_t b3, std::uint32_t b4, std::uint32_t b5, std::uint32_t b6, std::uint32_t b7, std::uint32_t b8, std::uint32_t b9, std::uint32_t b10);
-std::uint32_t __fastcall MapEffects_SpawnProjectile0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-std::uint32_t __fastcall MapEffects_SpawnProjectile1(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-std::uint32_t __fastcall MapEffects_SpawnProjectile2(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-void __fastcall MapEffects_Spawn_544630(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
-void __fastcall MapEffects_Spawn_5449f0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
-void __fastcall MapEffects_Spawn_544dc0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
-std::uint32_t __fastcall MapEffects_Spawn_544e70(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
-void __fastcall MapEffects_Spawn_544f20(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-void __fastcall MapEffects_Spawn_544f80(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-void __fastcall MapEffects_Spawn_545070(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-void __fastcall MapEffects_Spawn_5450d0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-void __fastcall MapEffects_Spawn_545120(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6);
-std::uint32_t __fastcall MapEffects_Spawn_545860(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8, std::uint32_t arg9, std::uint32_t arg10);
-std::uint32_t __fastcall MapEffects_Unlink(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t slot);
+std::uint32_t MapEffects_Add(s3re::game::layout::MapEffectTable* self, void* edx, const s3re::game::layout::MapEffect* effect);
+std::int32_t MapEffects_CellOfPosition(s3re::game::layout::MapEffectTable* self, void* edx, std::int32_t x, std::int32_t y);
+void MapEffects_ExpireSome(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t tick);
+std::uint32_t MapEffects_FindFreeSlot(s3re::game::layout::MapEffectTable* self, void* edx);
+std::uint32_t MapEffects_LinkIntoCell(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t cell, std::uint32_t slot);
+void MapEffects_RemoveMatching(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y);
+void MapEffects_SetMapSize(s3re::game::layout::MapEffectTable* self, void* edx, std::int32_t a, std::int32_t b);
+void MapEffects_SpawnArrow(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+std::uint32_t MapEffects_SpawnProjectile(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t kind, std::uint32_t b3, std::uint32_t b4, std::uint32_t b5, std::uint32_t b6, std::uint32_t b7, std::uint32_t b8, std::uint32_t b9, std::uint32_t b10);
+std::uint32_t MapEffects_SpawnProjectile0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+std::uint32_t MapEffects_SpawnProjectile1(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+std::uint32_t MapEffects_SpawnProjectile2(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+void MapEffects_Spawn_544630(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
+void MapEffects_Spawn_5449f0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
+void MapEffects_Spawn_544dc0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
+std::uint32_t MapEffects_Spawn_544e70(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
+void MapEffects_Spawn_544f20(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+void MapEffects_Spawn_544f80(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+void MapEffects_Spawn_545070(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+void MapEffects_Spawn_5450d0(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+void MapEffects_Spawn_545120(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6);
+std::uint32_t MapEffects_Spawn_545860(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8, std::uint32_t arg9, std::uint32_t arg10);
+std::uint32_t MapEffects_Unlink(s3re::game::layout::MapEffectTable* self, void* edx, std::uint32_t slot);
 
 }  // namespace s3re::game
 

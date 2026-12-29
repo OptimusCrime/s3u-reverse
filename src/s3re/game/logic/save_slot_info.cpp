@@ -45,15 +45,15 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 struct Msvc6Tm;
-Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
-std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format,
-                                   const Msvc6Tm* time);  // msvc6/crt_time.cpp
+Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format,
+                           const Msvc6Tm* time);  // msvc6/crt_time.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const fileformats::ChunkHeader* chunk);  // fileformats/map_file_io.cpp
+void CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const fileformats::ChunkHeader* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
 
@@ -158,9 +158,9 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* self, void* edx, std::int32_t slot,
-                                                       std::uint32_t unused, String* label, String* race,
-                                                       String* date);
+std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* self, void* edx, std::int32_t slot,
+                                            std::uint32_t unused, String* label, String* race,
+                                            String* date);
 
 using ReadSaveSlotInfoFn = decltype(&CLogicThread_ReadSaveSlotInfo);
 S3RE_HOOK(0x0050b670, CLogicThread_ReadSaveSlotInfo, ReadSaveSlotInfoFn, Original_CLogicThread_ReadSaveSlotInfo,
@@ -168,9 +168,9 @@ S3RE_HOOK(0x0050b670, CLogicThread_ReadSaveSlotInfo, ReadSaveSlotInfoFn, Origina
 
 // Purpose: Reads what the save/load menu shows for one savegame slot: the
 // map or mission, the race and the date, and whether the slot can be loaded.
-std::uint32_t __fastcall CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, void* /*edx*/, std::int32_t slot,
-                                                       std::uint32_t /*unused*/, String* label, String* race,
-                                                       String* date) {
+std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* /*self*/, void* /*edx*/, std::int32_t slot,
+                                            std::uint32_t /*unused*/, String* label, String* race,
+                                            String* date) {
     const std::uint8_t allocator = 0;
     // 0x50b68e..0x50b6f7: folder = g_gameFolder + "Save\".
     String folder;

@@ -79,19 +79,19 @@
 
 // Our replacements called here.
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
+std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -136,7 +136,7 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
     framework::ConstructFromText(&location, texts::kEmpty, &allocator);
     S3RE_TRY {
         const std::uint32_t error = LastSystemError();
-        using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
+        using ThrowFn = void (*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
         Win32_ThrowWin32Error(expression, texts::kConsoleFile, line, error,
                                           &location);
     } S3RE_FINALLY {
@@ -233,7 +233,7 @@ void HandleCopyError(const CaughtHResult& caught) {
         msvc6::DeleteCaughtException(caught.object);
         Exit(kExitFailure);
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+    using ThrowFn = void (*)(void* object, const void* throwInfo);
     void* thrown = caught.thrown;
     msvc6::ThrowObject(&thrown, caught.info);
 }
@@ -322,7 +322,7 @@ void DestroyQuotedPath(QuotedPath* path) {
 // graphics file is there; if not, asks for the CD, copies the file and
 // starts Update.exe (with FileConvert.exe) to convert it, then ends the
 // game.
-void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*) {
+void CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*) {
     if (!AlOf(g_config.get().HasMissionCD())) {
         return;
     }

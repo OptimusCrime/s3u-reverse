@@ -22,16 +22,16 @@ struct StringVector;
 
 namespace s3re::game {
 // framework/framework_small.cpp, ui/ui_list_vectors.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
+watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self, void*);
+std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
 
 struct StringVector : VectorBase {
     // operator[]: an index out of range gives the first or last string.

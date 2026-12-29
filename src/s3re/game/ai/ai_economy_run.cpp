@@ -43,10 +43,10 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
-void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
-std::uint32_t __cdecl AI_HasBasicEconomy();  // ai/ai_has_basic_economy.cpp
-std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent, void*);  // ai/ai_economy_snapshot.cpp
+void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
+void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
+std::uint32_t AI_HasBasicEconomy();  // ai/ai_has_basic_economy.cpp
+std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent, void*);  // ai/ai_economy_snapshot.cpp
 
 namespace {
 
@@ -56,7 +56,7 @@ constexpr std::uint32_t kShortageStage = 1;        // the column the limits come
 constexpr std::uint8_t kShortBelow = 8;            // start below entry / 8
 constexpr std::int32_t kEnoughAbove = 6;           // end above entry / 6
 
-using AgentStepFn = void(__fastcall*)(EconomyAgent* self, void* edx);
+using AgentStepFn = void (*)(EconomyAgent* self, void* edx);
 using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 
 // Player::race of a player of g_aiWorld (the number is not range-checked).
@@ -90,8 +90,8 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
 
 }  // namespace
 
-void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_Run(EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* edx);
 
 S3RE_HOOK(0x00567890, T_ECONOMY_AGENT_Run, decltype(&T_ECONOMY_AGENT_Run), Original_T_ECONOMY_AGENT_Run, T_ECONOMY_AGENT_Run);
 S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONOMY_AGENT_UpdateMaterialShortages),
@@ -117,13 +117,13 @@ void EconomyAgent::Run() {
 // current economy area and decides what to build; every few turns also
 // tears down surplus residences, promotes soldiers, adjusts the weapon split
 // and handles wood and stone emergencies.
-void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
     self->EconomyAgent::Run();
 }
 
 // Purpose: Starts or ends a computer player's wood and stone emergencies in
 // the current economy area, from its boards and stones in stock.
-void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* /*edx*/) {
+void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* /*edx*/) {
     UpdateShortage(self, self->boards, StockEntry(g_aiWantedWoodStock.get(), self->race),
                    &AiArea::short_of_wood, &COMP_EmergencyPowersActWood);
     UpdateShortage(self, self->stones, StockEntry(g_aiWantedStoneStock.get(), self->race),

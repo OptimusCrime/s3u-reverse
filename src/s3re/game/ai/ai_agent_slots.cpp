@@ -43,7 +43,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
+std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -62,18 +62,18 @@ std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) 
 
 }  // namespace
 
-using TypesFn = std::uint16_t(__fastcall*)(ai::BlackBoardAgent* self, void* edx, std::uint16_t* types);
-using ArgFn = std::uint32_t(__fastcall*)(ai::BlackBoardAgent* self, void* edx, std::uint32_t arg);
+using TypesFn = std::uint16_t (*)(ai::BlackBoardAgent* self, void* edx, std::uint16_t* types);
+using ArgFn = std::uint32_t (*)(ai::BlackBoardAgent* self, void* edx, std::uint32_t arg);
 
-std::uint16_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* edx, std::uint16_t* types);
-std::uint16_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* edx, std::uint16_t* types);
-std::uint16_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* edx, std::uint16_t* types);
-std::uint16_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* edx, std::uint16_t* types);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
-std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* edx, std::uint32_t arg);
-void __fastcall BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* edx);
-ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
-ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
+std::uint16_t T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* edx, std::uint16_t* types);
+std::uint16_t HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* edx, std::uint16_t* types);
+std::uint16_t HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* edx, std::uint16_t* types);
+std::uint16_t LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* edx, std::uint16_t* types);
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
+std::uint32_t T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* edx, std::uint32_t arg);
+void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* edx);
+ai::BlackBoardAgent* BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
+ai::BlackBoardAgent* BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
 
 S3RE_HOOK(0x005654c0, T_DO_BUILD_HOUSE_AGENT_GetNoteTypes, decltype(&T_DO_BUILD_HOUSE_AGENT_GetNoteTypes), Original_T_DO_BUILD_HOUSE_AGENT_GetNoteTypes,
           T_DO_BUILD_HOUSE_AGENT_GetNoteTypes);
@@ -132,49 +132,49 @@ void EconomyAgent::Unknown11(std::uint32_t value) {
 
 // Purpose: Tells the computer player which notes the build agent handles
 // (T_DO_BUILD_HOUSE_NOTE).
-std::uint16_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* /*edx*/, std::uint16_t* types) {
+std::uint16_t T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* /*edx*/, std::uint16_t* types) {
     return self->DoBuildHouseAgent::GetNoteTypes(types);
 }
 
 // Purpose: The same for the ground request agent (HOUSE_GROUND_REQUEST_NOTE).
-std::uint16_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* /*edx*/,
-                                                                 std::uint16_t* types) {
+std::uint16_t HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* /*edx*/,
+                                                      std::uint16_t* types) {
     return self->HouseGroundRequestAgent::GetNoteTypes(types);
 }
 
 // Purpose: The same for the house request agent (HOUSE_REQUEST_NOTE).
-std::uint16_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* /*edx*/, std::uint16_t* types) {
+std::uint16_t HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* /*edx*/, std::uint16_t* types) {
     return self->HouseRequestAgent::GetNoteTypes(types);
 }
 
 // Purpose: The same for the local ware request agent (LOCAL_WARE_REQUEST_NOTE).
-std::uint16_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* /*edx*/,
-                                                               std::uint16_t* types) {
+std::uint16_t LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* /*edx*/,
+                                                    std::uint16_t* types) {
     return self->LocalWareRequestAgent::GetNoteTypes(types);
 }
 
 // Purpose: A request agent takes a new note: records itself as the note's
 // handler and puts the note on the active list.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, void* /*edx*/, BlackBoardNote* note) {
+std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, void* /*edx*/, BlackBoardNote* note) {
     return static_cast<HouseGroundRequestAgent*>(self)->HouseGroundRequestAgent::TakeNote(
         note);  // (or the LocalWareRequestAgent's, folded)
 }
 
 // Purpose: Unknown (slot 11 of the economy agent): passes the argument to
 // the empty base slot and clears the agent's dword +0x14.
-std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* /*edx*/, std::uint32_t arg) {
+std::uint32_t T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* /*edx*/, std::uint32_t arg) {
     self->EconomyAgent::Unknown11(arg);
     return arg;
 }
 
 // Purpose: The computer-player agent base class's destructor (restores the
 // base vtable).
-void __fastcall BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* /*edx*/) {
+void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* /*edx*/) {
     self->BlackBoardAgent::~BlackBoardAgent();
 }
 
 // Purpose: "Delete this agent" of the ten derived agents.
-ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/,
+ai::BlackBoardAgent* BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/,
                                                                       std::uint32_t flags) {
     BLACK_BOARD_AGENT_Destructor(self, nullptr);
     if ((flags & 1) != 0) {
@@ -184,7 +184,7 @@ ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai:
 }
 
 // Purpose: "Delete this agent" of the base class itself.
-ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t flags) {
+ai::BlackBoardAgent* BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t flags) {
     self->BlackBoardAgent::~BlackBoardAgent();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);

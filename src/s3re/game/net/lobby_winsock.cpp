@@ -80,7 +80,7 @@ void MarkFailed() {
 
 // Purpose: Loads wsock32.dll and its functions the first time a lobby
 // socket object is made (the lobby talks UDP through them).
-lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void*) {
+lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void*) {
     if (g_winsockLoadTried.get() != 0) {
         return self;
     }
@@ -112,64 +112,64 @@ S3RE_HOOK(0x005ec550, Lobby_CWinsockLoader_Construct, ConstructFn, Original_Lobb
 // The wrappers. Entry-point types: stdcall with N dword arguments.
 // ---------------------------------------------------------------------------
 
-using Api0 = std::uint32_t(__stdcall*)();
-using Api1 = std::uint32_t(__stdcall*)(std::uint32_t);
-using Api2 = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t);
-using Api3 = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-using Api5 = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Api6 = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t);
+using Api0 = std::uint32_t (*)();
+using Api1 = std::uint32_t (*)(std::uint32_t);
+using Api2 = std::uint32_t (*)(std::uint32_t, std::uint32_t);
+using Api3 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t);
+using Api5 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+using Api6 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                               std::uint32_t);
 
 // Wrapper types (the wrappers' own conventions).
-using Wrap0 = std::uint32_t(__stdcall*)();
-using Wrap1 = std::uint32_t(__fastcall*)(std::uint32_t);
-using Wrap2 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t);
-using Wrap3 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-using Wrap5 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Wrap6 = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t);
+using Wrap0 = std::uint32_t (*)();
+using Wrap1 = std::uint32_t (*)(std::uint32_t);
+using Wrap2 = std::uint32_t (*)(std::uint32_t, std::uint32_t);
+using Wrap3 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t);
+using Wrap5 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+using Wrap6 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                std::uint32_t);
 
 namespace {
 
 template <WinsockEntry E, std::uint32_t Missing>
-std::uint32_t __stdcall Call0() {
+std::uint32_t Call0() {
     auto api = framework::ProcedureAs<Api0>(Entry(E));
     return api != nullptr ? api() : Missing;
 }
 
 template <WinsockEntry E>
-char* __stdcall CallStack1(std::uint32_t a) {
-    auto api = framework::ProcedureAs<char*(__stdcall*)(std::uint32_t)>(Entry(E));
+char* CallStack1(std::uint32_t a) {
+    auto api = framework::ProcedureAs<char* (*)(std::uint32_t)>(Entry(E));
     return api != nullptr ? api(a) : nullptr;
 }
 
 template <WinsockEntry E, std::uint32_t Missing, typename A>
-std::uint32_t __fastcall Call1(A a) {
-    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A)>(Entry(E));
+std::uint32_t Call1(A a) {
+    auto api = framework::ProcedureAs<std::uint32_t (*)(A)>(Entry(E));
     return api != nullptr ? api(a) : Missing;
 }
 
 template <WinsockEntry E, typename A, typename B>
-std::uint32_t __fastcall Call2(A a, B b) {
-    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B)>(Entry(E));
+std::uint32_t Call2(A a, B b) {
+    auto api = framework::ProcedureAs<std::uint32_t (*)(A, B)>(Entry(E));
     return api != nullptr ? api(a, b) : kWsaEFault;
 }
 
 template <WinsockEntry E, typename A, typename B, typename C>
-std::uint32_t __fastcall Call3(A a, B b, C c) {
-    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B, C)>(Entry(E));
+std::uint32_t Call3(A a, B b, C c) {
+    auto api = framework::ProcedureAs<std::uint32_t (*)(A, B, C)>(Entry(E));
     return api != nullptr ? api(a, b, c) : kWsaEFault;
 }
 
 template <WinsockEntry E, typename A, typename B, typename C, typename D, typename F>
-std::uint32_t __fastcall Call5(A a, B b, C c, D d, F e) {
-    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B, C, D, F)>(Entry(E));
+std::uint32_t Call5(A a, B b, C c, D d, F e) {
+    auto api = framework::ProcedureAs<std::uint32_t (*)(A, B, C, D, F)>(Entry(E));
     return api != nullptr ? api(a, b, c, d, e) : kWsaEFault;
 }
 
 template <WinsockEntry E, typename A, typename B, typename C, typename D, typename F, typename G>
-std::uint32_t __fastcall Call6(A a, B b, C c, D d, F e, G f) {
-    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B, C, D, F, G)>(Entry(E));
+std::uint32_t Call6(A a, B b, C c, D d, F e, G f) {
+    auto api = framework::ProcedureAs<std::uint32_t (*)(A, B, C, D, F, G)>(Entry(E));
     return api != nullptr ? api(a, b, c, d, e, f) : kWsaEFault;
 }
 
@@ -179,61 +179,61 @@ std::uint32_t __fastcall Call6(A a, B b, C c, D d, F e, G f) {
 // loader found (the lobby's UDP sockets, address conversion, start-up and
 // clean-up of WinSock); WSAEFAULT when the function is missing. A socket is
 // a SOCKET, pointer-sized.
-std::uintptr_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type, std::uint32_t protocol) {
+std::uintptr_t Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type, std::uint32_t protocol) {
     const auto api =
-        framework::ProcedureAs<std::uintptr_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t)>(Entry(kSocket));
+        framework::ProcedureAs<std::uintptr_t (*)(std::uint32_t, std::uint32_t, std::uint32_t)>(Entry(kSocket));
     return api != nullptr ? api(af, type, protocol) : kWsaEFault;
 }
-std::uint32_t __fastcall Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length) {
+std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length) {
     return Call3<kBind>(s, name, length);
 }
-std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length) {
+std::uint32_t Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length) {
     return Call3<kGetSockName>(s, name, length);
 }
-std::uint32_t __fastcall Lobby_Winsock_htonl(std::uint32_t value) {
+std::uint32_t Lobby_Winsock_htonl(std::uint32_t value) {
     return Call1<kHtonl, kWsaEFault>(value);
 }
-std::uint32_t __fastcall Lobby_Winsock_htons(std::uint32_t value) {
+std::uint32_t Lobby_Winsock_htons(std::uint32_t value) {
     return Call1<kHtons, kWsaEFault>(value);
 }
-std::uint32_t __fastcall Lobby_Winsock_inet_addr(const char* text) {
+std::uint32_t Lobby_Winsock_inet_addr(const char* text) {
     return Call1<kInetAddr, kWsaEFault>(text);
 }
-std::uint32_t __fastcall Lobby_Winsock_ntohs(std::uint32_t value) {
+std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value) {
     return Call1<kNtohs, kWsaEFault>(value);
 }
-char* __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address) {
+char* Lobby_Winsock_inet_ntoa(std::uint32_t address) {
     return CallStack1<kInetNtoa>(address);
 }
-std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError() {
+std::uint32_t Lobby_Winsock_WSAGetLastError() {
     return Call0<kWSAGetLastError, kWsaEFault>();
 }
-const lobby::HostEnt* __fastcall Lobby_Winsock_gethostbyname(const char* name) {
-    const auto api = framework::ProcedureAs<const lobby::HostEnt*(__stdcall*)(const char*)>(Entry(kGetHostByName));
+const lobby::HostEnt* Lobby_Winsock_gethostbyname(const char* name) {
+    const auto api = framework::ProcedureAs<const lobby::HostEnt* (*)(const char*)>(Entry(kGetHostByName));
     return api != nullptr ? api(name) : nullptr;
 }
-std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data) {
+std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version, void* data) {
     return Call2<kWSAStartup>(version, data);
 }
-std::uint32_t __stdcall Lobby_Winsock_WSACleanup() {
+std::uint32_t Lobby_Winsock_WSACleanup() {
     return Call0<kWSACleanup, kWsaEFault>();
 }
-std::uint32_t __fastcall Lobby_Winsock_closesocket(std::uintptr_t s) {
+std::uint32_t Lobby_Winsock_closesocket(std::uintptr_t s) {
     return Call1<kCloseSocket, kWsaEFault>(s);
 }
-std::uint32_t __fastcall Lobby_Winsock_shutdown(std::uintptr_t s, std::uint32_t how) {
+std::uint32_t Lobby_Winsock_shutdown(std::uintptr_t s, std::uint32_t how) {
     return Call2<kShutdown>(s, how);
 }
-std::uint32_t __fastcall Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::uint32_t length,
-                                              std::uint32_t flags, const void* to, std::uint32_t toLength) {
+std::uint32_t Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::uint32_t length,
+                                   std::uint32_t flags, const void* to, std::uint32_t toLength) {
     return Call6<kSendTo>(s, buffer, length, flags, to, toLength);
 }
-std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
-                                                std::uint32_t flags, void* from, std::uint32_t* fromLength) {
+std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
+                                     std::uint32_t flags, void* from, std::uint32_t* fromLength) {
     return Call6<kRecvFrom>(s, buffer, length, flags, from, fromLength);
 }
-std::uint32_t __fastcall Lobby_Winsock_select(std::uint32_t count, void* read, void* write,
-                                              void* except, const void* timeout) {
+std::uint32_t Lobby_Winsock_select(std::uint32_t count, void* read, void* write,
+                                   void* except, const void* timeout) {
     return Call5<kSelect>(count, read, write, except, timeout);
 }
 

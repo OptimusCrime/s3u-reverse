@@ -142,24 +142,24 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_rand();  // ../msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // ../watcom/vector_insert.cpp
+std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, void* /*edx*/, const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, void* /*edx*/, const char* name, std::uint32_t type, const void* data, std::uint32_t size);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
-                                                      msvc6::String value,
-                                                      std::uint32_t expand);      // framework/win32_registry.cpp
+std::uint32_t Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, void* /*edx*/, const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);  // framework/win32_registry.cpp
+std::uint32_t Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, void* /*edx*/, const char* name, std::uint32_t type, const void* data, std::uint32_t size);  // framework/win32_registry.cpp
+std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
+                                           msvc6::String value,
+                                           std::uint32_t expand);      // framework/win32_registry.cpp
 void NoOp();                                                                      // ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 
@@ -284,7 +284,7 @@ char* DecodeSlot(String* s, std::uint32_t i) {
 // Purpose: At startup, reads the serial number the game stored in the
 // registry (with the seed of its encoding); without a seed the serial is
 // taken as it is and marked to be stored encoded later.
-void __fastcall GameConfig_ReadSerial(GameConfig* self, void*) {
+void GameConfig_ReadSerial(GameConfig* self, void*) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     String raw;
@@ -335,7 +335,7 @@ S3RE_HOOK(0x0040fb40, GameConfig_ReadSerial, decltype(&GameConfig_ReadSerial), O
 // Purpose: Stores the serial number in the registry, encoded under a new
 // random seed, if it was read without one (the registry writer calls it
 // when the settings are saved).
-void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
+void GameConfig_WriteSerial(GameConfig* self, void*) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     String twice;
@@ -372,8 +372,8 @@ void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
             nameLive = true;
             String value;  // the by-value argument; SetString frees it
             msvc6::String_FromSubstrDefault(&value, nullptr, &quad, 0, 0xFFFFFFFFu);
-            using SetStringFn = std::uint32_t(__fastcall*)(framework::CRegistryKey*, void*, std::uint32_t name, String value,
-                                                           std::uint32_t expand);
+            using SetStringFn = std::uint32_t (*)(framework::CRegistryKey*, void*, std::uint32_t name, String value,
+                                                  std::uint32_t expand);
             Win32_CRegistryKey_SetString(key.get(), nullptr, &name, value, 0);
             nameLive = false;
             framework::CallEraseAndFree(&name);
@@ -485,8 +485,8 @@ constexpr std::int32_t kFindInsertPosition = 3;
 std::int32_t InsertPosition(watcom::VectorBase* ids, const std::int32_t* value) {
     std::int32_t index = 0;
     if (ids->length != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
-                                                  std::int32_t occurrence, std::int32_t* index);
+        using FindFn = std::uint32_t (*)(void* self, void* edx, const std::int32_t* value,
+                                         std::int32_t occurrence, std::int32_t* index);
         ids->Find(value, kFindInsertPosition, &index);
     }
     return index;
@@ -512,7 +512,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
             return;
         }
         const std::uint32_t capacity = ids->capacity + ids->grow;
-        using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
+        using ResizeFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t count);
         if (ids->Resize(capacity) == 0) {
             return;
         }
@@ -543,7 +543,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
 
 // Purpose: At startup, reads which campaign missions were won from the
 // registry (two coded bit sets) into the configuration's sorted id list.
-void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
+void GameConfig_ReadCampaigns(GameConfig* self, void*) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     S3RE_TRY {
@@ -557,7 +557,7 @@ void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
         std::uint32_t seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
 
         watcom::VectorBase* ids = &self->campaign_ids;
-        using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
+        using ResizeFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t count);
         ids->Resize(0);
         ids->length = 0;
 
@@ -656,8 +656,8 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
 // The sorted vector's virtual find (slot 3) of an exact value: nonzero when
 // the vector holds it (its index written to *index).
 std::uint32_t FindId(watcom::VectorBase* ids, const std::int32_t* value, std::int32_t* index) {
-    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
-                                              std::int32_t occurrence, std::int32_t* index);
+    using FindFn = std::uint32_t (*)(void* self, void* edx, const std::int32_t* value,
+                                     std::int32_t occurrence, std::int32_t* index);
     return ids->Find(value, 0, index);
 }
 
@@ -704,7 +704,7 @@ void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaig
 // Purpose: Stores which campaign missions were won in the registry (the two
 // coded bit sets ReadCampaigns reads), when the list changed and the seed of
 // the coding is there.
-void __fastcall GameConfig_WriteCampaigns(GameConfig* self, void*) {
+void GameConfig_WriteCampaigns(GameConfig* self, void*) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     S3RE_TRY {
@@ -741,8 +741,8 @@ S3RE_HOOK(0x00410910, GameConfig_WriteCampaigns, decltype(&GameConfig_WriteCampa
 
 namespace {
 
-using SetStringFn = std::uint32_t(__fastcall*)(framework::CRegistryKey*, void*, std::uint32_t name, String value,
-                                               std::uint32_t expand);
+using SetStringFn = std::uint32_t (*)(framework::CRegistryKey*, void*, std::uint32_t name, String value,
+                                      std::uint32_t expand);
 
 // How WriteSettings starts a value name's local string: _Tidy(false), or the
 // default constructor 0x407880.
@@ -775,7 +775,7 @@ void StoreDword(framework::CRegistryKey* key, String* name, bool* nameLive, cons
 // Purpose: Stores the settings in the registry (player name, display and
 // mouse options, font, lobby banner, ...), with the serial number and the
 // campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
-void __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
+void GameConfig_WriteSettings(GameConfig* self, void*) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     // An exception passing through destroys the live name and the key (the

@@ -10,10 +10,10 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
-void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
-s3re::game::framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void* edx);
+void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
+s3re::game::framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 
 }  // namespace s3re::game
 

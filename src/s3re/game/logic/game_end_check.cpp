@@ -1287,7 +1287,7 @@ void CheckMission(Check& m, std::uint32_t mission) {
 // Purpose: Decides whether the game is won or lost, every 50 ticks: by the "new game objectives" when their
 // time is up, else by the map's victory conditions or the campaign mission's own goals. The result goes to
 // g_gameOutcome, from which the logic thread announces the end of the game.
-std::uint8_t __fastcall CLogicThread_CheckGameEnd(CLogicThread* self, void*) {
+std::uint8_t CLogicThread_CheckGameEnd(CLogicThread* self, void*) {
     const std::uint32_t tick = g_gameTick;
     if (tick - self->last_game_end_check < kCheckInterval || g_gameOutcome != kUndecided) {
         return kNotChecked;

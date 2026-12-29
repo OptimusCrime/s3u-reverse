@@ -50,17 +50,17 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size);  // 0x450560
-s3re::msvc6::String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, void*, s3re::msvc6::String* result);  // 0x450590
+s3re::game::framework::CLMGeneric* CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size);  // 0x450560
+s3re::msvc6::String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, void*, s3re::msvc6::String* result);  // 0x450590
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
 }  // namespace s3re::game::framework
 namespace s3re::msvc6 {
 struct String;
-void __cdecl AdjustorThunk_425140();  // 0x425140
-void __cdecl AdjustorThunk_5dc1a0();  // 0x5dc1a0
-void __cdecl AdjustorThunk_5dc1b0();  // 0x5dc1b0
+void AdjustorThunk_425140();  // 0x425140
+void AdjustorThunk_5dc1a0();  // 0x5dc1a0
+void AdjustorThunk_5dc1b0();  // 0x5dc1b0
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
@@ -87,13 +87,13 @@ constexpr Dword kHighlight = 0xff;
 
 // Three getters the linker folded with others; the original calls their
 // thunks (`add ecx, offset; jmp`).
-std::int32_t __fastcall CListView_GetTopLine(const ui::CListView* self, void*) {
+std::int32_t CListView_GetTopLine(const ui::CListView* self, void*) {
     return static_cast<std::int32_t>(self->scroll_bar.GetPosition());
 }
 S3RE_FOLDED(0x00425140, msvc6::AdjustorThunk_425140, CListView_GetTopLine);
-std::uint32_t __fastcall CGroup_GetUserDataSize(Group* self, void*) { return self->user_data->Size(); }
+std::uint32_t CGroup_GetUserDataSize(Group* self, void*) { return self->user_data->Size(); }
 S3RE_FOLDED(0x005dc1a0, msvc6::AdjustorThunk_5dc1a0, CGroup_GetUserDataSize);
-const void* __fastcall CGroup_GetUserData(Group* self, void*) { return self->user_data->GetData(); }
+const void* CGroup_GetUserData(Group* self, void*) { return self->user_data->GetData(); }
 S3RE_FOLDED(0x005dc1b0, msvc6::AdjustorThunk_5dc1b0, CGroup_GetUserData);
 
 Group* Game(GroupVector& games, Dword k) {
@@ -199,7 +199,7 @@ void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, ui::CListView* list);
+void CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, ui::CListView* list);
 using FillGameListFn = decltype(&CLobbyDialog_FillGameList);
 
 S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, decltype(&CLobbyDialog_FillGameList), Original_CLobbyDialog_FillGameList,
@@ -207,7 +207,7 @@ S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, decltype(&CLobbyDialog_FillGame
 
 // Purpose: Refills the lobby's list of games on offer (name, description,
 // a number, players and league per game) and keeps the scroll position.
-void __fastcall CLobbyDialog_FillGameList(CLobbyDialog* self, void*, ui::CListView* list) {
+void CLobbyDialog_FillGameList(CLobbyDialog* self, void*, ui::CListView* list) {
     std::int32_t top = CListView_GetTopLine(list, nullptr);
     list->RemoveAllLines();
     if (self->games.length == 0) {

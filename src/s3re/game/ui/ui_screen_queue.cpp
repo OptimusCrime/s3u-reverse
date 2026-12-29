@@ -48,7 +48,7 @@ namespace s3re::game {
 
 namespace {
 
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -84,12 +84,12 @@ std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
 
 }  // namespace
 
-using ProcessFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t child);
+using ProcessFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using PopModalFn = std::uint32_t (*)(ui::CScreenGroup* self, void* edx, std::uint32_t child);
 
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
-void __fastcall CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
+void CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
     const std::uint32_t queued =
         self->HasQueuedMessages();
     if (static_cast<std::uint8_t>(queued) == 0) {
@@ -102,7 +102,7 @@ void __fastcall CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
 
 // Purpose: A screen's message handler: first the messages its elements
 // posted, then the new one.
-std::uintptr_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
+std::uintptr_t CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     ui::CScreen* const screen = ui::ObjectFromElement(self);  // the element place - 0x98
     std::uint32_t result = 0;
     while (HasQueued(screen) != 0) {
@@ -116,7 +116,7 @@ std::uintptr_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, 
 
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
-void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
+void CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
     ui::CScreenElement* captured = nullptr;
     if (watcom::SLink* const link = TakeFirst(*self->saved_captured.get()); link != nullptr) {
         captured = static_cast<ui::CScreenElement*>(link->element);

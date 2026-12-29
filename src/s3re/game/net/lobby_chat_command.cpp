@@ -63,7 +63,7 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const s3re::msvc6::String* text, std::uint32_t c);  // 0x5e2c80
+s3re::game::framework::CLMGeneric* Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const s3re::msvc6::String* text, std::uint32_t c);  // 0x5e2c80
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -73,34 +73,34 @@ struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);  // game/net/lobby_group.cpp
-void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
+s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void*);  // game/net/lobby_group.cpp
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
+std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
-void __fastcall LobbyClient_CLobbySession_IgnorePlayer(lobby::LobbySession* self, void* edx, const msvc6::String* name,
-                                                       const lobby::Group* group,
-                                                       std::uint32_t ignore);  // game/net/lobby_ignore_player.cpp
-void __fastcall LobbyClient_CLobbySession_ToggleChatLog(lobby::LobbySession* self, void* edx,
-                                                        const lobby::Group* group);  // game/net/lobby_chat_log.cpp
+void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
+void LobbyClient_CLobbySession_IgnorePlayer(lobby::LobbySession* self, void* edx, const msvc6::String* name,
+                                            const lobby::Group* group,
+                                            std::uint32_t ignore);  // game/net/lobby_ignore_player.cpp
+void LobbyClient_CLobbySession_ToggleChatLog(lobby::LobbySession* self, void* edx,
+                                             const lobby::Group* group);  // game/net/lobby_chat_log.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game::ui {
-msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
-                                            msvc6::String* result);  // game/ui/lobby_manager_members.cpp
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*,
+                                 msvc6::String* result);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
-std::uint32_t __fastcall String_FindText(const ::s3re::msvc6::String* self, void* edx, const char* s,
-                                         std::uint32_t pos);  // msvc6/string_search.cpp
-std::int32_t __fastcall String_CompareString(const ::s3re::msvc6::String* self, void*,
-                                             const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
+std::uint32_t String_FindText(const ::s3re::msvc6::String* self, void* edx, const char* s,
+                              std::uint32_t pos);  // msvc6/string_search.cpp
+std::int32_t String_CompareString(const ::s3re::msvc6::String* self, void*,
+                                  const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -526,10 +526,10 @@ struct RunChatCommandArgs {
     const String* text;
 };
 
-void __fastcall RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args);
+void RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args);
 
-std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, void*, const lobby::Group* group,
-                                                                  const String* text) {
+std::uint32_t LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, void*, const lobby::Group* group,
+                                                       const String* text) {
     RunInFrame(&RunChatCommandBody, self, RunChatCommandArgs{group, text});
     return 0;  // (left over in the original, no caller reads it)
 }
@@ -541,7 +541,7 @@ S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCom
 // Purpose: runs a "/" command typed into the lobby chat: ignoring or
 // no longer ignoring a player, switching the chat log, whispering to a
 // player of the group; any other command goes to the lobby server.
-void __fastcall RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args) {
+void RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args) {
     LobbySession* const session = self;
     const lobby::Group* const group = args->group;
     const String* const text = args->text;

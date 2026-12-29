@@ -64,19 +64,19 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __cdecl Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
-std::size_t __cdecl Crt_wcslen(const char16_t* text);                                     // msvc6/crt_misc.cpp
+void Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
+std::size_t Crt_wcslen(const char16_t* text);                                     // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-std::uint32_t __fastcall UShortVector_CopyPart(
+std::uint32_t UShortVector_CopyPart(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
-                                                std::uint32_t n);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall UShortVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                              const void* value);  // watcom/vector_insert.cpp
+std::uint32_t UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
+                                     std::uint32_t n);  // watcom/vector_insert.cpp
+std::uint32_t UShortVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                   const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
+framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  const msvc6::String* text);  // game/net/net_help_types.cpp
@@ -133,16 +133,16 @@ void CopyKeys(VectorBase* to, const VectorBase* from) {
 
 }  // namespace
 
-using ChatLineFn = WString*(__fastcall*)(DirkPlayer* self, void* edx, WString* result);
-using TypeKeyFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t ch);
-using TakeKeysFn = VectorBase*(__fastcall*)(DirkPlayer* self, void* edx, VectorBase* result);
-using SendSetupFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx);
+using ChatLineFn = WString* (*)(DirkPlayer* self, void* edx, WString* result);
+using TypeKeyFn = std::uint32_t (*)(DirkPlayer* self, void* edx, std::uint32_t ch);
+using TakeKeysFn = VectorBase* (*)(DirkPlayer* self, void* edx, VectorBase* result);
+using SendSetupFn = std::uint32_t (*)(DirkPlayer* self, void* edx);
 
-WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void* edx, WString* result);
-WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
-void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void* edx, std::uint32_t ch);
-VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void* edx, VectorBase* result);
-void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void* edx);
+WString* DirkPlayer_ChatLine(DirkPlayer* self, void* edx, WString* result);
+WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
+void DirkPlayer_TypeChatKey(DirkPlayer* self, void* edx, std::uint32_t ch);
+VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, void* edx, VectorBase* result);
+void DirkPlayer_SendSetup(DirkPlayer* self, void* edx);
 
 S3RE_HOOK(0x0049f620, DirkPlayer_ChatLine, decltype(&DirkPlayer_ChatLine), Original_DirkPlayer_ChatLine,
           DirkPlayer_ChatLine);
@@ -157,7 +157,7 @@ S3RE_HOOK(0x0049fdf0, DirkPlayer_SendSetup,decltype(&DirkPlayer_SendSetup), Orig
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
-WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, WString* result) {
+WString* DirkPlayer_ChatLine(DirkPlayer* self, void*, WString* result) {
     const WString& line = self->wtext28;
     InitEmpty(result, line.allocator);
     AssignWhole(result, &line);
@@ -166,7 +166,7 @@ WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, WString* result
 
 // Purpose: Standard 16-bit string: string + one character as a new string
 // (a typed key appended to the chat line).
-WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uint32_t ch) {
+WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch) {
     WString local;
     InitEmpty(&local, left->allocator);
     Assign(&local, left, 0, g_wstringNpos.get());
@@ -196,7 +196,7 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
 // Purpose: A key typed into the chat line of the game launch dialog: clear,
 // backspace or a character; an attached player also collects the keys to
 // send them to the others. The line keeps its last 100 characters.
-void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
+void DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
     DirkPlayer* const setup = self;
     WString& line = setup->wtext28;
     VectorBase* const keys = Keys(setup);
@@ -251,7 +251,7 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
 
 // Purpose: Hands over the keys typed since the last call (to send them to
 // the other players) and empties the setup's list.
-VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorBase* result) {
+VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorBase* result) {
     VectorBase* const keys = Keys(self);
     KeyVector local(0, 0);
     CopyKeys(local.Plain(), keys);
@@ -265,7 +265,7 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorB
 
 // Purpose: Sends the player's setup (race, party, team request, clan and
 // name) to the others as the network player's DirectPlay data.
-void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
+void DirkPlayer_SendSetup(DirkPlayer* self, void*) {
     DirkPlayer* const setup = self;
     if (setup->net_player == nullptr) {
         return;

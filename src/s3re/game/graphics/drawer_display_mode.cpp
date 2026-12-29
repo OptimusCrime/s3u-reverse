@@ -105,8 +105,8 @@ void ApplyModeLayout(const ModeLayout& layout) {
 
 // Purpose: Switches the screen to another resolution (unless it is already
 // set), recreating the drawing surfaces around the switch.
-std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint32_t width, std::uint32_t height,
-                                                std::uint32_t bpp, std::uint32_t refresh, std::uint32_t) {
+std::uint32_t CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint32_t width, std::uint32_t height,
+                                     std::uint32_t bpp, std::uint32_t refresh, std::uint32_t) {
     const std::uint32_t index = ModeIndex(width);
     const bool hadSurfaces = self->surfacesMade != 0;
     if (hadSurfaces) {
@@ -135,7 +135,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
 
 // Purpose: Applies the display resolution chosen in the in-game options:
 // sets the screen layout for it and switches the display mode.
-std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DrawDataView* data) {
+std::uint32_t CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DrawDataView* data) {
     const std::int32_t chosen = static_cast<std::int32_t>(data->logic_start_state);
     const bool known = (chosen >= 1 && chosen <= 3) || chosen == kAnyMode;  // (1..3 compared unsigned)
     if (!known && g_fastForwarding == 0) {

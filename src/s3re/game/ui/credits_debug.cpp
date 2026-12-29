@@ -60,7 +60,7 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
 struct Msvc6File;
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);  // msvc6/host_crt_stdio.cpp
+std::int32_t HostCrt_Fclose(Msvc6File* file);  // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -69,17 +69,17 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // ui/credits_debug.cpp
-void __fastcall Credits_DebugPrint(const char* text);
-void __fastcall Credits_DebugPrint2(const char* a, const char* b);
-void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line);
-void __fastcall Credits_DebugPrintLine(const char* text);
+void Credits_DebugPrint(const char* text);
+void Credits_DebugPrint2(const char* a, const char* b);
+void Credits_DebugPrintFileLine(const char* file, std::uint32_t line);
+void Credits_DebugPrintLine(const char* text);
 
 namespace {
 
 S3RE_CODE_CONSTANT std::uintptr_t kTimerFire = S3RE_CODE(0x0059f230, cmy_impuls_Timer_Fire);
 constexpr std::size_t kFileLineBuffer = 128;
 
-using PrintFn = void(__fastcall*)(const char* text);
+using PrintFn = void (*)(const char* text);
 
 void Print(const char* text) { Credits_DebugPrint(text); }
 void PrintFileLine(const char* file, std::uint32_t line) {
@@ -88,21 +88,21 @@ void PrintFileLine(const char* file, std::uint32_t line) {
 
 }  // namespace
 
-using ReportFn = void(__fastcall*)(const char* message, const char* file, std::uint32_t line);
+using ReportFn = void (*)(const char* message, const char* file, std::uint32_t line);
 
-void __fastcall Credits_DebugPrint(const char* text);
-void __fastcall Credits_DebugPrintLine(const char* text);
-void __fastcall Credits_DebugPrint2(const char* a, const char* b);
-void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line);
-void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
-void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
-                                              std::uint32_t line);
-void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, credits::Taktbar* owner);
-std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std::int32_t now);
-void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
-void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
-std::uint32_t __fastcall Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* edx);
+void Credits_DebugPrint(const char* text);
+void Credits_DebugPrintLine(const char* text);
+void Credits_DebugPrint2(const char* a, const char* b);
+void Credits_DebugPrintFileLine(const char* file, std::uint32_t line);
+void Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
+void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
+                                   std::uint32_t line);
+void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
+cmy::Timer* cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, credits::Taktbar* owner);
+std::uint32_t cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std::int32_t now);
+void cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
+void cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
+std::uint32_t Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* edx);
 
 S3RE_HOOK(0x0059e6f0, Credits_DebugPrint, decltype(&Credits_DebugPrint), Original_Credits_DebugPrint, Credits_DebugPrint);
 S3RE_HOOK(0x0059e700, Credits_DebugPrintLine, decltype(&Credits_DebugPrintLine), Original_Credits_DebugPrintLine, Credits_DebugPrintLine);
@@ -131,22 +131,22 @@ S3RE_HOOK(0x0059fdf0, Credits_FileHandle_Destroy, FileHandleFn, Original_Credits
           Credits_FileHandle_Destroy);
 
 // Purpose: The credits code's debug output of a text.
-void __fastcall Credits_DebugPrint(const char* text) { TellDebugger(text); }
+void Credits_DebugPrint(const char* text) { TellDebugger(text); }
 
 // Purpose: The credits code's debug output of a text and a line break.
-void __fastcall Credits_DebugPrintLine(const char* text) {
+void Credits_DebugPrintLine(const char* text) {
     TellDebugger(text);
     TellDebugger(texts::kNewline.c_str());
 }
 
 // Purpose: The credits code's debug output of two texts.
-void __fastcall Credits_DebugPrint2(const char* a, const char* b) {
+void Credits_DebugPrint2(const char* a, const char* b) {
     Print(a);
     Print(b);
 }
 
 // Purpose: The credits code's debug output of a source file and line.
-void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line) {
+void Credits_DebugPrintFileLine(const char* file, std::uint32_t line) {
     char text[kFileLineBuffer];
     msvc6::Sprintf(
         text, texts::kFileLineFormat.c_str(), file, line);
@@ -154,7 +154,7 @@ void __fastcall Credits_DebugPrintFileLine(const char* file, std::uint32_t line)
 }
 
 // Purpose: The credits code's report of an unknown exception it caught.
-void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line) {
+void Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line) {
     Print(texts::kCaughtUnknown.c_str());
     Print(message);
     PrintFileLine(file, line);
@@ -162,12 +162,12 @@ void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* fil
 
 // Purpose: The exception's description, which this build compiled empty:
 // NoOp (0x59f200) under this type (S3RE_FOLDED, game/call.h).
-void __fastcall Credits_DescribeException(const void* /*exception*/) {}
+void Credits_DescribeException(const void* /*exception*/) {}
 S3RE_FOLDED(0x0059f200, NoOp, Credits_DescribeException);
 
 // Purpose: The credits code's report of one of its own exceptions it caught.
-void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
-                                              std::uint32_t line) {
+void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
+                                   std::uint32_t line) {
     Print(texts::kCaughtCmy.c_str());
     Print(message);
     Print(texts::kColonSpace.c_str());
@@ -176,13 +176,13 @@ void __fastcall Credits_ReportCaughtException(void* exception, const char* messa
 }
 
 // Purpose: The credits code's report of an exception it is about to throw.
-void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line) {
+void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line) {
     Credits_DebugPrint2(texts::kCreatingException.c_str(), message);
     PrintFileLine(file, line);
 }
 
 // Purpose: Constructor of the credits' tick timer.
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*/, credits::Taktbar* owner) {
+cmy::Timer* cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*/, credits::Taktbar* owner) {
     self->owner = owner;
     self->catch_up = 0;
     self->clamp = 0;
@@ -191,7 +191,7 @@ cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*
 
 // Purpose: One tick of the credits' timer: tells its owner and schedules
 // the next tick.
-std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
+std::uint32_t cmy_impuls_Timer_Fire(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
     self->owner->Tick(now);
     self->next += self->interval;
     return static_cast<std::uint32_t>(self->interval);
@@ -199,7 +199,7 @@ std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* /*edx*/, 
 
 // Purpose: Lets the credits' timer tick when its time has come (catching
 // up on missed ticks, or skipping them).
-void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
+void cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
     if (self->next > now) {
         return;
     }
@@ -217,13 +217,13 @@ void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/, std::in
 }
 
 // Purpose: Restarts the credits' timer: the next tick one interval from now.
-void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
+void cmy_impuls_Timer_Restart(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
     self->next = self->interval + now;
 }
 
 // Purpose: Closes the credits text loader's file when an exception leaves it
 // (the destructor of its local file holder).
-std::uint32_t __fastcall Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* /*edx*/) {
+std::uint32_t Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* /*edx*/) {
     msvc6::Msvc6File* const file = *self;
     if (file == nullptr) {
         return 0;

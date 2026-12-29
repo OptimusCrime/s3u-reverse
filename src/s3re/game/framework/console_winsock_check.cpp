@@ -42,18 +42,18 @@
 namespace s3re::game {
 
 // net/lobby_socket_address.cpp, net/lobby_winsock.cpp, framework/string_members.cpp
-void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t address, std::uint32_t port);
-lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
-void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
-lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
-s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
-std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
-std::uintptr_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
-std::uint32_t __fastcall Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length);
-std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length);
-std::uint32_t __stdcall Lobby_Winsock_WSACleanup();
-void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
-                                       std::int32_t code);  // net/lobby_socket_error.cpp
+void* Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t address, std::uint32_t port);
+lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
+void* Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
+lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
+s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
+std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
+std::uintptr_t Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
+std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length);
+std::uint32_t Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length);
+std::uint32_t Lobby_Winsock_WSACleanup();
+void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
+                            std::int32_t code);  // net/lobby_socket_error.cpp
 
 namespace {
 
@@ -140,7 +140,7 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
 // Purpose: At startup, checks whether WinSock works (it starts, and a UDP
 // socket can be made and bound to a free port), probably to decide whether
 // the internet lobby can be offered; the result is the flag at +0x39.
-void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
+void GameConfig_CheckWinsock(GameConfig* self, void*) {
     GameConfig* const config = self;
     msvc6::ObjectBytes<SocketAddress> local;
     Lobby_CSocketAddress_Construct(local.get(), nullptr, 0, 0);

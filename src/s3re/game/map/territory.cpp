@@ -61,7 +61,7 @@ constexpr std::uint8_t kFree = 0xff;         // Tile::owner / Settler::owner of 
 // Callees reached through their S3.EXE addresses (so that the tests can
 // replace them by recording stubs): ResetSettlerToIdle belongs to another
 // work package; SplitAreaAtTile (verified, area_split.cpp) floods regions.
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using TileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
     world->ResetSettlerToIdle(settler);
@@ -90,14 +90,14 @@ bool IsFetchingJob(Job job) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
+std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
+                                              std::uint32_t index, std::uint32_t amount);
 
-using PositionFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+using PositionFn = void (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: When a tile changes hands, a civilian of the old owner standing on
 // it stops what he is doing.
-void __fastcall CGameData_ResetCivilianOnTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_ResetCivilianOnTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     const Tile& tile = TileAt(world, x, y);
     const std::uint32_t settler = tile.settler;
     if (settler == 0) {
@@ -113,7 +113,7 @@ void __fastcall CGameData_ResetCivilianOnTile(CGameData* world, void*, std::uint
 // Purpose: When a tile changes hands, the goods pile lying on it is lost to
 // its old owner: settlers on their way to fetch from it give up, it leaves
 // the area's goods lists and the owner's goods counter.
-void __fastcall CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint32_t area = tile.area;
     if (!IsLandArea(static_cast<std::uint16_t>(area))) {
@@ -155,7 +155,7 @@ void __fastcall CGameData_LosePileOnTile(CGameData* world, void*, std::uint32_t 
 // Purpose: Takes a tile away from its owner (e.g. when territory is lost):
 // civilians on it stop, a pile on it is lost, and the economy area is split
 // if the tile connected parts of it.
-void __fastcall CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     std::uint8_t& owner = TileAt(world, x, y).owner;
     if (owner == kFree) {
         return;
@@ -234,7 +234,7 @@ std::uint32_t StrongestClaim(CGameData* world, std::int32_t i, std::int32_t j) {
 
 }  // namespace
 
-void __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Recomputes who owns the land within 50 tiles of (x, y) after a
 // military building there changed (built, garrisoned, lost or destroyed):
@@ -242,7 +242,7 @@ void __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uin
 // strongest near it; free tiles go to the strongest claim, owned tiles
 // without a claim of their owner go to the strongest other claim (destroying
 // buildings standing there), and the border marks are redrawn.
-void __fastcall CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     world->draw_call_counter = 0;
     std::memset(world->territory_scratch, 0, sizeof(world->territory_scratch));
     const std::int32_t cx = static_cast<std::int32_t>(x);

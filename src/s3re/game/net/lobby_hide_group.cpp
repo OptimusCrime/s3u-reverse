@@ -35,12 +35,12 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void __fastcall Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
-                                     std::int32_t line);  // game/framework/win32_exceptions.cpp
+void Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                          std::int32_t line);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall GroupVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
-                                              std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t GroupVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
+                                   std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -96,7 +96,7 @@ void FailContains(std::uint8_t allocator) {
 
 // Purpose: Removes a group (a lobby chat/game group, probably) from the
 // client's visible groups; it must be among them.
-void __fastcall Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, lobby::Group* group) {
+void Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, lobby::Group* group) {
     VectorBase* const groups = &self->groups;
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {

@@ -29,8 +29,8 @@ using game::MessageQueue;
 
 // Outside the anonymous namespace: game/logic/logic_step.cpp calls it
 //.
-void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
-                                         const void* dwords, int count, int signal);
+void Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
+                              const void* dwords, int count, int signal);
 
 namespace {
 
@@ -40,8 +40,8 @@ namespace {
 // message_queue.cpp, wip/logic-r8); the hook stays installed in original
 // mode for the recorder and replay, and pushes through the original code
 // there and through ours otherwise (ForwardPush).
-using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const std::uint32_t* dwords,
-                                 int count, int signal);
+using PushFn = void (*)(MessageQueue* self, void* edx, const std::uint32_t* dwords,
+                        int count, int signal);
 
 S3RE_HOOK_ALWAYS(0x004309c0, MessageQueue_Push, PushFn, Original_MessageQueue_Push,
                  Hooked_MessageQueue_Push);
@@ -382,8 +382,8 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
 
 }  // namespace
 
-void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
-                                         const void* data, int count, int signal) {
+void Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
+                              const void* data, int count, int signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     const void* const queue = g_logicQueue.load(std::memory_order_acquire);
     if (queue == nullptr || count <= 0 || self != queue) {

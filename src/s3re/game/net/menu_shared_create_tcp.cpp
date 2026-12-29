@@ -40,7 +40,7 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CConnectionShortcut* __fastcall DirectX_CTCPConnectionShortcut_Construct(
+s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 }  // namespace s3re::game
 
@@ -52,8 +52,8 @@ constexpr std::uint32_t kCurrentShortcut = 0x7c;  // CMenuSharedData: the curren
 constexpr std::uint32_t kShortcutBytes = 0x40;    // a CConnectionShortcut (local)
 constexpr std::uint8_t kSharedRefMax = 0xff;      // reference count byte: shared for ever
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 // An empty string object as the compiler lays it out before _Tidy.
 msvc6::String NewString(std::uint8_t allocator) {
@@ -79,12 +79,12 @@ void DestroyInline(msvc6::String& s) {
 
 }  // namespace
 
-using RequestCreateSessionTcpFn = std::uint32_t(__fastcall*)(MenuSharedData* self, void* edx,
-                                                             const msvc6::String* gameName,
-                                                             const msvc6::String* playerName);
+using RequestCreateSessionTcpFn = std::uint32_t (*)(MenuSharedData* self, void* edx,
+                                                    const msvc6::String* gameName,
+                                                    const msvc6::String* playerName);
 
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName,
-                                                                 const s3re::msvc6::String* playerName);
+std::uint32_t CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName,
+                                                      const s3re::msvc6::String* playerName);
 
 S3RE_HOOK(0x00467c80, CMenuSharedData_RequestCreateSessionTCP, decltype(&CMenuSharedData_RequestCreateSessionTCP),
           Original_CMenuSharedData_RequestCreateSessionTCP, CMenuSharedData_RequestCreateSessionTCP);
@@ -126,8 +126,8 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
 // Purpose: Hosts a new multiplayer game over TCP/IP: makes a TCP connection
 // shortcut (no address: this machine) the current one, then requests the
 // session as for the other connection types.
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
-                                                                 const s3re::msvc6::String* playerName) {
+std::uint32_t CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
+                                                      const s3re::msvc6::String* playerName) {
     // The shortcut's string allocator byte: the low byte of playerName's
     // address (a leftover register value in the original).
     return RequestCreateSessionTcp(self, gameName, playerName,

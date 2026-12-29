@@ -125,7 +125,7 @@ SoundOutput* OpenSoundOutput(FillSound fill) {
     return output;
 }
 
-std::int32_t __stdcall OwnDirectSoundCreate(const void*, void** sound, void*) {
+std::int32_t OwnDirectSoundCreate(const void*, void** sound, void*) {
     *sound = CreateOwnDirectSound(&OpenSoundOutput,
                                   [](void* window) { return GetForegroundWindow() == static_cast<HWND>(window); });
     S3RE_LOG("sound: our own DirectSound%s", *sound != nullptr ? "" : ": no device");

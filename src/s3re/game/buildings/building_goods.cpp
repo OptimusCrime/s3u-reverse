@@ -114,33 +114,33 @@ void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std:
 
 }  // namespace
 
-using GetInputFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building,
-                                              std::uint32_t goods);
+using GetInputFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t building,
+                                     std::uint32_t goods);
 
 // Purpose: Every building takes in up to three kinds of goods (a construction site takes building
 // materials). For one kind of goods, this reads the link to the next building in the area's 'wants
 // these goods' list.
-std::uint32_t __fastcall CGameData_BuildingInputWord2A(CGameData* world, void*, std::uint32_t building,
-                                                       std::uint32_t goods) {
+std::uint32_t CGameData_BuildingInputWord2A(CGameData* world, void*, std::uint32_t building,
+                                            std::uint32_t goods) {
     return GetWord(world, building, goods, kWord2A, texts::kIllegalGoodCheck1);
 }
 
 // Purpose: For one kind of goods a building takes in, reads how many it has asked for.
-std::uint32_t __fastcall CGameData_BuildingInputWord24(CGameData* world, void*, std::uint32_t building,
-                                                       std::uint32_t goods) {
+std::uint32_t CGameData_BuildingInputWord24(CGameData* world, void*, std::uint32_t building,
+                                            std::uint32_t goods) {
     return GetWord(world, building, goods, kWord24, texts::kIllegalGoodCheck2);
 }
 
 // Purpose: Sets the 'next building wanting these goods' link of one of a building's inputs (see
 // BuildingInputWord2A).
-void __fastcall CGameData_SetBuildingInputWord2A(CGameData* world, void*, std::uint32_t building,
+void CGameData_SetBuildingInputWord2A(CGameData* world, void*, std::uint32_t building,
                                                           std::uint32_t goods, std::uint32_t value) {
     SetWord(world, building, goods, value, kWord2A, texts::kIllegalGoodCheck3);
 }
 
 // Purpose: Sets how many of one kind of goods a building has asked for.
-void __fastcall CGameData_SetBuildingInputWord24(CGameData* world, void*, std::uint32_t building,
-                                                 std::uint32_t goods, std::uint32_t value) {
+void CGameData_SetBuildingInputWord24(CGameData* world, void*, std::uint32_t building,
+                                      std::uint32_t goods, std::uint32_t value) {
     SetWord(world, building, goods, value, kWord24, texts::kIllegalGoodCheck4);
 }
 
@@ -176,8 +176,8 @@ std::uint16_t& RequestHead(CGameData* world, std::uint32_t area, std::uint32_t g
 
 // Purpose: A building asks for goods: it is added to its area's list of buildings that want that kind of
 // goods, together with the amount. Carriers serve these lists.
-void __fastcall CGameData_AddBuildingGoodsRequest(CGameData* world, void*, std::uint32_t building,
-                                                  std::uint32_t goods, std::uint32_t amount, std::uint32_t condition) {
+void CGameData_AddBuildingGoodsRequest(CGameData* world, void*, std::uint32_t building,
+                                       std::uint32_t goods, std::uint32_t amount, std::uint32_t condition) {
     const std::uint32_t area = BuildingArea(world, building);
     if (condition != 0 && world->areas[area].condition_enabled[condition] == 0) {
         return;
@@ -193,7 +193,7 @@ void __fastcall CGameData_AddBuildingGoodsRequest(CGameData* world, void*, std::
 
 // Purpose: Takes a building off all of its area's 'wants goods' lists (a finished harbour or marketplace
 // off the area's two trade lists instead). Used when a building no longer needs goods or is removed.
-void __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void*, std::uint32_t building) {
+void CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void*, std::uint32_t building) {
     const std::uint32_t area = BuildingArea(world, building);
     const Building& record = world->buildings[building];
     const BuildingType type = record.art;
@@ -244,7 +244,7 @@ S3RE_HOOK(0x004def80, CGameData_RemoveBuildingFromAreaRequests, RemoveRequestsFn
 
 // Purpose: How urgently a building asks for more of an input good: high when its input pile is empty and
 // nothing is on the way, lower for every unit there or coming (probably the request priority).
-std::uint32_t __fastcall CGameData_GoodsRequestPriority(CGameData*, void*, std::uint32_t amount, std::uint32_t coming) {
+std::uint32_t CGameData_GoodsRequestPriority(CGameData*, void*, std::uint32_t amount, std::uint32_t coming) {
     constexpr std::uint32_t kEmptyPriority = 64000;
     constexpr std::uint32_t kPerUnitThere = 8000;
     constexpr std::uint32_t kPerUnitComing = 4000;

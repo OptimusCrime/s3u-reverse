@@ -81,8 +81,8 @@ void PushDestroy(game::CLogicThread* self, std::uint32_t building, std::uint8_t 
     message[4] = static_cast<std::uint8_t>(building >> 8);
     message[5] = static_cast<std::uint8_t>(building);
     message[6] = player;
-    using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, std::uint32_t count,
-                                 std::uint32_t signal);
+    using Fn = void (*)(void* queue, void* edx, const std::uint8_t* dwords, std::uint32_t count,
+                        std::uint32_t signal);
     reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, kCommandBytes / 4, kSignal);
 }
 
@@ -95,7 +95,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
         S3RE_LOG("finish: tick %lu: FinishGame (--finish-at %lu; game outcome %ld)",
                  static_cast<unsigned long>(game::g_gameTick), static_cast<unsigned long>(finishAt),
                  static_cast<long>(game::g_gameOutcome));
-        using Fn = void(__fastcall*)(game::CLogicThread* thread, void* edx);
+        using Fn = void (*)(game::CLogicThread* thread, void* edx);
         reinterpret_cast<Fn>(kFinishGame)(self, nullptr);
     }
     const std::uint32_t at = GiveUpTick();

@@ -94,7 +94,7 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -103,17 +103,17 @@ struct VectorBase;
 namespace s3re::game {
 
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
-                                          s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
-::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
+                               s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
+::s3re::game::framework::CTimer* Win32_CTimer_Construct(
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
+s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
                                              std::uint32_t key);  // game/net/net_small.cpp
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
-void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
+void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
+void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -136,10 +136,10 @@ constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: t
 static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
+using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c);
 std::uint32_t Now() {
     return Milliseconds();
 }
@@ -148,7 +148,7 @@ std::uint32_t Now() {
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void*, s3re::game::net::NetSession* session,
+s3re::game::menus::CNetThread* MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void*, s3re::game::net::NetSession* session,
                                                   s3re::game::MenuSharedData* shared, std::uint32_t flag) {
     return ::new (self) menus::CNetThread(session, shared, flag);
 }
@@ -185,7 +185,7 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
 
 // Purpose: Destroys the menu's network thread (timer, texts, the objects it
 // waits for, then the game thread).
-void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
+void MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
     framework::ObjectOfHandle<menus::CNetThread>(self)->CNetThread::~CNetThread();
 }
 
@@ -211,7 +211,7 @@ menus::CNetThread::~CNetThread() noexcept(false) {
 
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects
 // it waits for (the shared data's event and the timer).
-void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
+void MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
     self->CNetThread::OnStart();
 }
 
@@ -238,7 +238,7 @@ void menus::CNetThread::OnStart() {
 
 // Purpose: While a game is being joined or created, keeps the session
 // polled (at once while the countdown lasts, then every 2.5 seconds).
-void __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
+void MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
     self->shared->Lock();
     const std::int32_t state = self->shared->net_state;
     self->shared->Unlock();
@@ -256,7 +256,7 @@ void __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
 
 // Purpose: Copies a running-session record (a session found in the
 // network: plain data and its name string).
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
     self->desc = other->desc;
     String* const name = &self->name;
     name->allocator = msvc6::AllocatorByteFrom(other);  // the allocator argument's stack slot
@@ -279,7 +279,7 @@ S3RE_DESTROY_PART(framework::CThread, FTPThread_DestroyPart);
 
 // Purpose: Destroys the FTP download thread's own parts (its texts, lists
 // and internet handles), then the messaged thread.
-void __fastcall CFTPThread_Destroy(framework::ThreadThis<menus::CFTPThread>* part, void*) {
+void CFTPThread_Destroy(framework::ThreadThis<menus::CFTPThread>* part, void*) {
     FTPThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
 }
 

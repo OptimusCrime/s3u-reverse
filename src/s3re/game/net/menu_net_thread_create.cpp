@@ -74,7 +74,7 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
+s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -83,15 +83,15 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
+std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
+s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(
+msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(
     msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                                const char* where);  // game/graphics/directx_surface.cpp
+std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
+                                      const char* where);  // game/graphics/directx_surface.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -123,8 +123,8 @@ constexpr std::uint32_t kHostedLobbyState1 = 3;  // the lobby manager's states t
 constexpr std::uint32_t kHostedLobbyState2 = 4;
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t self, void* edx);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // string() with the given allocator byte (_Tidy(false)).
@@ -309,9 +309,9 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
 
 }  // namespace
 
-using CreateSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t playerName,
-                                                   const String* sessionName, const String* password);
-void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void* edx, const msvc6::String* playerName,
+using CreateSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, std::uint32_t playerName,
+                                          const String* sessionName, const String* password);
+void MenuCNetThread_CreateSession(menus::CNetThread* self, void* edx, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password);
 
 S3RE_HOOK(0x004611e0, MenuCNetThread_CreateSession,decltype(&MenuCNetThread_CreateSession), Original_MenuCNetThread_CreateSession,
@@ -320,7 +320,7 @@ S3RE_HOOK(0x004611e0, MenuCNetThread_CreateSession,decltype(&MenuCNetThread_Crea
 // Purpose: In the network game menu, creates (hosts) a new multiplayer
 // session with the given name and password, adds the local player to it
 // and, when playing through the lobby, announces the game there.
-void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void*, const msvc6::String* playerName,
+void MenuCNetThread_CreateSession(menus::CNetThread* self, void*, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password) {
     const auto allocator = msvc6::AllocatorByteFrom(sessionName, msvc6::LeftoverByte::High);
     String map;

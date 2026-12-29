@@ -30,15 +30,15 @@
 
 namespace s3re::msvc6 {
 
-using LongArithFn = std::uint64_t(__stdcall*)(std::uint64_t a, std::uint64_t b);
-using RegisterFn = void(__cdecl*)();
+using LongArithFn = std::uint64_t (*)(std::uint64_t a, std::uint64_t b);
+using RegisterFn = void (*)();
 
-std::uint64_t __stdcall Crt_alldiv(std::uint64_t a, std::uint64_t b);
-std::uint64_t __stdcall Crt_allmul(std::uint64_t a, std::uint64_t b);
-std::uint64_t __stdcall Crt_aulldiv(std::uint64_t a, std::uint64_t b);
-std::uint64_t __stdcall Crt_aullrem(std::uint64_t a, std::uint64_t b);
-void __cdecl Crt_allshl();
-void __cdecl Crt_ftol();
+std::uint64_t Crt_alldiv(std::uint64_t a, std::uint64_t b);
+std::uint64_t Crt_allmul(std::uint64_t a, std::uint64_t b);
+std::uint64_t Crt_aulldiv(std::uint64_t a, std::uint64_t b);
+std::uint64_t Crt_aullrem(std::uint64_t a, std::uint64_t b);
+void Crt_allshl();
+void Crt_ftol();
 
 S3RE_HOOK(0x006226f0, Crt_alldiv, decltype(&Crt_alldiv), Original_Crt_alldiv, Crt_alldiv);
 S3RE_HOOK(0x00622a60, Crt_allmul, decltype(&Crt_allmul), Original_Crt_allmul, Crt_allmul);
@@ -62,24 +62,24 @@ std::uint64_t Magnitude(std::uint64_t value) {
 // Purpose: Signed 64-bit division for compiled `__int64` code (truncates
 // toward zero). Done on the magnitudes like the original, so the one
 // overflowing case (minimum / -1) gives the minimum again, as there.
-std::uint64_t __stdcall Crt_alldiv(std::uint64_t a, std::uint64_t b) {
+std::uint64_t Crt_alldiv(std::uint64_t a, std::uint64_t b) {
     const bool negative = ((a ^ b) & kSignBit) != 0;
     const std::uint64_t quotient = Magnitude(a) / Magnitude(b);
     return negative ? 0 - quotient : quotient;
 }
 
 // Purpose: 64-bit multiplication for compiled `__int64` code.
-std::uint64_t __stdcall Crt_allmul(std::uint64_t a, std::uint64_t b) {
+std::uint64_t Crt_allmul(std::uint64_t a, std::uint64_t b) {
     return a * b;
 }
 
 // Purpose: Unsigned 64-bit division for compiled code.
-std::uint64_t __stdcall Crt_aulldiv(std::uint64_t a, std::uint64_t b) {
+std::uint64_t Crt_aulldiv(std::uint64_t a, std::uint64_t b) {
     return a / b;
 }
 
 // Purpose: Unsigned 64-bit remainder for compiled code.
-std::uint64_t __stdcall Crt_aullrem(std::uint64_t a, std::uint64_t b) {
+std::uint64_t Crt_aullrem(std::uint64_t a, std::uint64_t b) {
     return a % b;
 }
 
@@ -89,7 +89,7 @@ namespace {
 
 // Purpose: Shifts a 64-bit value left for compiled code (EDX:EAX << CL).
 // The thunk passes the registers to ShiftLeft and takes the CL it computes.
-void __cdecl Crt_allshl() {
+void Crt_allshl() {
     NotIn64Bit("Crt_allshl");
 }
 
@@ -98,7 +98,7 @@ void __cdecl Crt_allshl() {
 // exactly and keeps every register but EDX:EAX, like the original.
 // (Compiled code uses SSE2 conversions in 64 bits, whose result out of range
 // is the same integer indefinite; png_gamma.cpp has the only call by name.)
-void __cdecl Crt_ftol() {
+void Crt_ftol() {
     NotIn64Bit("Crt_ftol");
 }
 

@@ -79,17 +79,17 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 // framework/game_config_lobby.cpp
 // framework/string_members.cpp
-void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
+void SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/lobby_serial_prompt.cpp
-msvc6::String* __fastcall Lobby_AskSerial(s3re::game::CLogonDialog* self, void*, msvc6::String* result);
+msvc6::String* Lobby_AskSerial(s3re::game::CLogonDialog* self, void*, msvc6::String* result);
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
+std::uint8_t CButton_IsChecked(CButton* self, void*);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
@@ -200,7 +200,7 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
 // Purpose: Logs on to the internet lobby with the name and password typed
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
-void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender) {
+void CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender) {
     String serial{};
     framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
     S3RE_TRY {

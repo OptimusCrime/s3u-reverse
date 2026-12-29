@@ -30,39 +30,39 @@ using game::lobby_protocol::PlayerIndex;
 
 // Purpose: Destructors of the lobby protocol's vectors of messages, message
 // blocks and player indices: destroy each element, then free the block.
-std::uint32_t __fastcall ElementVectorDestructor_609940(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_609940(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_60a130(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_60a130(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_60a590(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_60a590(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_60a630(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_60a630(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_609c40(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_609c40(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<PlayerIndex>>(self);
 }
-std::uint32_t __fastcall ElementVectorDestructor_609d10(VectorBase* self, void*) {
+std::uint32_t ElementVectorDestructor_609d10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CLMMessageBlock>>(self);
 }
 
 // Purpose: Constructors of the lobby protocol's vectors, with room for
 // `capacity` elements and a growth step (the elements are constructed later):
 // of the abstract bases, whose vtables they leave.
-VectorBase* __fastcall VectorConstructor_609ff0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_609ff0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CLMMessageBlock>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CLMMessageBlock);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_609e50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_609e50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CLMGeneric);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_60a070(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_60a070(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CLMGeneric);
     return self;

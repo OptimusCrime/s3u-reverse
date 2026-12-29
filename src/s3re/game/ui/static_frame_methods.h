@@ -10,9 +10,9 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CStaticFrame* __fastcall CStaticFrame_Construct(s3re::game::ui::CStaticFrame* self, void* edx, const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame);
-std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-void __fastcall CStaticFrame_SetFrame(s3re::game::ui::CStaticFrame* self, void* edx, std::uint32_t file, std::uint32_t frame);
+s3re::game::ui::CStaticFrame* CStaticFrame_Construct(s3re::game::ui::CStaticFrame* self, void* edx, const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame);
+std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
+void CStaticFrame_SetFrame(s3re::game::ui::CStaticFrame* self, void* edx, std::uint32_t file, std::uint32_t frame);
 
 }  // namespace s3re::game
 

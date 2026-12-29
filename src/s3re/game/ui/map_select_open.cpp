@@ -68,34 +68,34 @@
 // The functions called here.
 namespace s3re::msvc6 {
 struct Msvc6Tm;
-s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
+s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 // Our replacements called here.
 // ui/map_checksum_check.cpp
-std::uint32_t __fastcall CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
-                                          std::uint32_t kind);
+std::uint32_t CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
+                               std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
+std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_random.cpp
-std::uint32_t __cdecl Crt_rand();
+std::uint32_t Crt_rand();
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+String* String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
+std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -104,12 +104,12 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // debug_log.cpp
-void __cdecl Hooked_DebugLog(const char*, ...);
+void Hooked_DebugLog(const char*, ...);
 // fileformats/map_file.cpp
 // framework/game_config.cpp
 // ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+void CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
 
 namespace {
 
@@ -439,7 +439,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self, void* edx);
+std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self, void* edx);
 using OpenMapFn = decltype(&CMapSelectDialog_OpenSelectedMap);
 
 S3RE_HOOK(0x00483760, CMapSelectDialog_OpenSelectedMap, OpenMapFn, Original_CMapSelectDialog_OpenSelectedMap,
@@ -449,7 +449,7 @@ S3RE_HOOK(0x00483760, CMapSelectDialog_OpenSelectedMap, OpenMapFn, Original_CMap
 // selection dialog to show its details: its name, date and players, or the
 // map's information; reports a map that can't be read or needs the
 // Amazons. The random map gets default settings and a new seed.
-std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self, void*) {
+std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self, void*) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f) - sizeof(f.date));
     volatile int state = -1;

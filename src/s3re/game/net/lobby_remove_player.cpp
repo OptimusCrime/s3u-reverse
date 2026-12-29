@@ -57,21 +57,21 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void __cdecl NoOp();  // 0x59f200
-std::uint32_t __fastcall Lobby_CLMRemovePlayerFromGroup_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e7b60
-std::uint32_t __fastcall Lobby_CLMRemovePlayerFromGroup_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e7db0
+void NoOp();  // 0x59f200
+std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword4(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e7b60
+std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword8(s3re::game::framework::CLMGeneric* self, void*);  // 0x5e7db0
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall PrivateChatVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
-                                                    std::uint32_t index);  // watcom/lobby_vector_members.cpp
-std::uint32_t __fastcall GroupVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
-                                              std::uint32_t index);  // watcom/lobby_vector_members.cpp
-std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                   std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(
+std::uint32_t LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                              std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t PrivateChatVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
+                                         std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t GroupVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
+                                   std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                        std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t PrivateChatVector_RemoveAtChecked(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
@@ -195,9 +195,9 @@ void HandleRemovePlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::
 
 }  // namespace
 
-using HandlerFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
+using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
-void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx,
+void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx,
                                                                            s3re::game::lobby::SocketAddress* sender,
                                                                            s3re::game::framework::CLMGeneric* message);
 
@@ -209,7 +209,7 @@ S3RE_HOOK(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup, decltyp
 // copy of the group loses the player, private chats with that player in
 // the group are closed, and when the player is us, the group and all its
 // private chats are dropped.
-void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/,
+void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/,
                                                                            s3re::game::lobby::SocketAddress* sender,
                                                                            s3re::game::framework::CLMGeneric* message) {
     HandleRemovePlayer(self, sender, message, Options{});

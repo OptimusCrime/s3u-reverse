@@ -75,13 +75,13 @@ namespace s3re::game {
 // The download thread for a list of files on one server (url: its folder),
 // and for one file given by its full address. `mostDerived` builds the
 // virtual bases too.
-menus::CFTPThread* __fastcall CFTPThread_ConstructFiles(menus::CFTPThread* self, void* edx, const msvc6::String* url,
-                                                        const watcom::VectorBase* files,
-                                                        const watcom::VectorBase* sizes, std::uint32_t owner,
-                                                        std::uint32_t mostDerived);
-menus::CFTPThread* __fastcall CFTPThread_ConstructFile(menus::CFTPThread* self, void* edx, const msvc6::String* url,
-                                                       std::uint32_t value, std::uint32_t owner,
-                                                       std::uint32_t mostDerived);
+menus::CFTPThread* CFTPThread_ConstructFiles(menus::CFTPThread* self, void* edx, const msvc6::String* url,
+                                             const watcom::VectorBase* files,
+                                             const watcom::VectorBase* sizes, std::uint32_t owner,
+                                             std::uint32_t mostDerived);
+menus::CFTPThread* CFTPThread_ConstructFile(menus::CFTPThread* self, void* edx, const msvc6::String* url,
+                                            std::uint32_t value, std::uint32_t owner,
+                                            std::uint32_t mostDerived);
 
 }  // namespace s3re::game
 #include "game/net/ftp_thread_methods.h"

@@ -99,12 +99,12 @@
 // Our replacements called here.
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
-                                             std::uint32_t n);  // ../watcom/string_vector.cpp
-void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/,
-                                      const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
-VectorBase* __fastcall StringVector_CopyConstruct(VectorBase* self, void* /*edx*/,
-                                                  const VectorBase* from);        // ../watcom/string_vector.cpp
+std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/,
+                                  std::uint32_t n);  // ../watcom/string_vector.cpp
+void StringVector_BaseCopy(VectorBase* self, void* /*edx*/,
+                           const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
+VectorBase* StringVector_CopyConstruct(VectorBase* self, void* /*edx*/,
+                                       const VectorBase* from);        // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
@@ -113,33 +113,33 @@ namespace s3re::game::ui {
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // ../msvc6/crt_strings.cpp
+void* Crt_memmove(void* to, const void* from, std::size_t n);  // ../msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
 
 // Our replacements called here.
-MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
-                                               std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
-CSiedlerMainWindow* __fastcall CSiedlerMainWindow_Construct(
+MessageQueue* CEventQueue_Construct(MessageQueue* self, void*,
+                                    std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
+CSiedlerMainWindow* CSiedlerMainWindow_Construct(
     CSiedlerMainWindow* self, void*, s3re::game::CConsoleThread* consoleThread,
     s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Init(framework::CCDAudio* self, void*, void* instance,
-                                             void* notifyWindow);            // framework/win32_cdaudio_init.cpp
-const char* __fastcall String_Refcnt(const msvc6::String* self, void*, const char* text);  // framework/console_thread_small.cpp
+std::uint32_t Win32_CCDAudio_Init(framework::CCDAudio* self, void*, void* instance,
+                                  void* notifyWindow);            // framework/win32_cdaudio_init.cpp
+const char* String_Refcnt(const msvc6::String* self, void*, const char* text);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
-void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*,
-                                            framework::CDIMouse* mouse);  // framework/main_window_members.cpp
-void __fastcall CConsoleThread_EnterMenus(CConsoleThread* self, void*,
-                                          std::uint32_t flag);               // framework/console_thread_small.cpp
-void __fastcall CConsoleThread_EnterGame(CConsoleThread* self, void*);  // framework/console_thread_small.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);                            // framework/win32_errors.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*,
+                                 framework::CDIMouse* mouse);  // framework/main_window_members.cpp
+void CConsoleThread_EnterMenus(CConsoleThread* self, void*,
+                               std::uint32_t flag);               // framework/console_thread_small.cpp
+void CConsoleThread_EnterGame(CConsoleThread* self, void*);  // framework/console_thread_small.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);                            // framework/win32_errors.cpp
+std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -185,7 +185,7 @@ GameConfig* ConfigAddress() { return &g_config.get(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
-    using Fn = void(__fastcall*)(const char*, const char*, std::uint32_t);
+    using Fn = void (*)(const char*, const char*, std::uint32_t);
     Win32_ThrowOutOfMemory(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
@@ -286,7 +286,7 @@ void CreateMainWindow(CConsoleThread* self) {
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t(__stdcall*)(std::int32_t, const char*);
+    using Fn = std::uint32_t (*)(std::int32_t, const char*);
     DirectX_ThrowIfDDFailed(hr, where.c_str());
 }
 
@@ -367,8 +367,8 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
 
 }  // namespace
 
-lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(lobby::LobbyClient* self, void* edx,
-                                                                  lobby::LobbyClientArgs args);  // net/lobby_client_construct.cpp
+lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(lobby::LobbyClient* self, void* edx,
+                                                       lobby::LobbyClientArgs args);  // net/lobby_client_construct.cpp
 
 namespace {
 
@@ -421,7 +421,7 @@ std::uint8_t CreateNetSession(CConsoleThread* self) {
 // queue, main window, DirectDraw in full screen, the DirectInput mouse,
 // the lobby client and manager, the network session), ending the game when
 // DirectX 3 is missing.
-void __fastcall CConsoleThread_EnterState(CConsoleThread* self, void*) {
+void CConsoleThread_EnterState(CConsoleThread* self, void*) {
     std::uint8_t lobbyConnected = 0;
     CheckDevices(self);
     CreateConsoleQueue(self);
@@ -443,14 +443,14 @@ void __fastcall CConsoleThread_EnterState(CConsoleThread* self, void*) {
     case kStateGame: self->EnterGame();
     return;
     default: {
-        using Fn = std::uint32_t(__fastcall*)(const char*, const char*, std::uint32_t);
+        using Fn = std::uint32_t (*)(const char*, const char*, std::uint32_t);
         Win32_ThrowAssertmentFailed(texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);
         return;
     }
     }
 }
 
-using EnterStateFn = std::uint32_t(__fastcall*)(CConsoleThread* self, void* edx);
+using EnterStateFn = std::uint32_t (*)(CConsoleThread* self, void* edx);
 S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, decltype(&CConsoleThread_EnterState), Original_CConsoleThread_EnterState,
           CConsoleThread_EnterState);
 

@@ -10,15 +10,15 @@
 
 namespace s3re::game {
 
-void __fastcall CMouseSurface_Clear(s3re::game::gfx::CMouseSurface* self, void* edx);
-s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(s3re::game::gfx::CMouseSurface* self, void* edx);
-void __fastcall CMouseSurface_Create(s3re::game::gfx::CMouseSurface* self, void* edx, s3re::game::framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
-void __fastcall CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void* edx);
-std::uint32_t __fastcall CMouseSurface_Hide(s3re::game::gfx::CMouseSurface* self, void* edx);
-std::uint8_t __fastcall CMouseSurface_IsOverlaySupported(s3re::game::gfx::CMouseSurface* self, void* edx);
-void __fastcall CMouseSurface_SetHotspot(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
-void __fastcall CMouseSurface_SetPosition(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
-void __fastcall CMouseSurface_Show(s3re::game::gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_Clear(s3re::game::gfx::CMouseSurface* self, void* edx);
+s3re::game::gfx::CMouseSurface* CMouseSurface_Construct(s3re::game::gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_Create(s3re::game::gfx::CMouseSurface* self, void* edx, s3re::game::framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
+void CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void* edx);
+std::uint32_t CMouseSurface_Hide(s3re::game::gfx::CMouseSurface* self, void* edx);
+std::uint8_t CMouseSurface_IsOverlaySupported(s3re::game::gfx::CMouseSurface* self, void* edx);
+void CMouseSurface_SetHotspot(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
+void CMouseSurface_SetPosition(s3re::game::gfx::CMouseSurface* self, void* edx, std::int32_t x, std::int32_t y);
+void CMouseSurface_Show(s3re::game::gfx::CMouseSurface* self, void* edx);
 
 }  // namespace s3re::game
 

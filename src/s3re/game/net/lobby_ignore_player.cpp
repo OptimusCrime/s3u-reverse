@@ -56,24 +56,24 @@
 
 // Our replacements called here.
 namespace s3re::game {
-lobby::ChatMessage* __fastcall LobbyClient_CChatMessage_ConstructFull(
+lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(
     s3re::game::lobby::ChatMessage* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
     std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
-void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
+void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
-                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
+std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game::ui {
-msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
-                                            msvc6::String* result);  // game/ui/lobby_manager_members.cpp
+msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*,
+                                 msvc6::String* result);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
-std::int32_t __fastcall String_CompareString(const ::s3re::msvc6::String* self, void*,
-                                             const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
+std::int32_t String_CompareString(const ::s3re::msvc6::String* self, void*,
+                                  const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -276,10 +276,10 @@ struct IgnorePlayerArgs {
 };
 static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 
-void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
+void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
-void __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
-                                                       const lobby::Group* group, std::uint32_t ignore) {
+void LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
+                                            const lobby::Group* group, std::uint32_t ignore) {
     RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
 }
 
@@ -290,7 +290,7 @@ S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayer
 // Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
 // the players of that name on the session's ignore list (or takes them off)
 // and tells the user in the chat.
-void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args) {
+void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args) {
     static_assert(kFrameBelow == 0xdc);
     LobbySession* const session = self;
     const String* const name = args->name;

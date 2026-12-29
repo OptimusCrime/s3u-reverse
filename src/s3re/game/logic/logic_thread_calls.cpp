@@ -35,7 +35,7 @@
 
 namespace s3re::game::ui {
 // Our replacements called here.
-std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, std::uint32_t);  // ui/lobby_manager_update.cpp
+std::uint32_t CLobbyManager_Update(CLobbyManager* self, void*, std::uint32_t);  // ui/lobby_manager_update.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {
@@ -56,21 +56,21 @@ struct CTimer;
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
+std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
-std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
-void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // logic/logic_lobby.cpp
-void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void*);  // logic/logic_lobby.cpp
-void __fastcall CLogicThread_StopMusic(CLogicThread* self, void*);  // logic/logic_music.cpp
-std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
-std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void*, std::uint32_t count);  // framework/win32_synchronize.cpp
-void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);  // framework/win32_synchronize.cpp
-void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
+std::uint32_t Win32_CEvent_Reset(framework::CEvent* self, void*);  // framework/win32_synchronize.cpp
+std::uint32_t LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void*);  // net/lobby_client.cpp
+void CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // logic/logic_lobby.cpp
+void CLogicThread_PollLobbyChat(CLogicThread* self, void*);  // logic/logic_lobby.cpp
+void CLogicThread_StopMusic(CLogicThread* self, void*);  // logic/logic_music.cpp
+std::uint32_t Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
+std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, void*, std::uint32_t count);  // framework/win32_synchronize.cpp
+void DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);  // framework/win32_synchronize.cpp
+void DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
 
 namespace {
 
@@ -80,10 +80,10 @@ constexpr std::uint32_t kDeleteObject = 1;                // the deleting destru
 
 }  // namespace
 
-using ThreadVoidFn = void(__fastcall*)(CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* edx);
-void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* edx);
-void __fastcall CLogicThread_OnExit(CLogicThread* self, void* edx);
+using ThreadVoidFn = void (*)(CLogicThread* self, void* edx);
+std::uint32_t CLogicThread_TakeDrawRequest(CLogicThread* self, void* edx);
+void CLogicThread_UpdateLobby(CLogicThread* self, void* edx);
+void CLogicThread_OnExit(CLogicThread* self, void* edx);
 
 using TakeDrawRequestFn = decltype(&CLogicThread_TakeDrawRequest);
 S3RE_HOOK(0x0051f0b0, CLogicThread_TakeDrawRequest, TakeDrawRequestFn, Original_CLogicThread_TakeDrawRequest,
@@ -94,7 +94,7 @@ S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Origi
 
 // Purpose: Whether the draw thread asked for new draw data (the request
 // is taken: the event is reset).
-std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
+std::uint32_t CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
     framework::CEvent* const event = self->draw_request_event;
     const auto signalled = static_cast<std::uint8_t>(event->Wait(0, 0));
     Win32_CEvent_Reset(self->draw_request_event, nullptr);
@@ -103,7 +103,7 @@ std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* 
 
 // Purpose: Polls the lobby (multiplayer over the Blue Byte lobby) once per
 // step when it is connected.
-void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
+void CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
     if (self->lobby == nullptr ||
         static_cast<std::uint8_t>(LobbyClient_CLobbyClient_IsLoggedIn(
             static_cast<lobby::LobbyClient*>(self->lobby), nullptr)) == 0) {
@@ -117,7 +117,7 @@ void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
 // Purpose: The logic thread's shutdown: stops the music and the tick
 // timer, releases the graphics lock, frees the draw data and deletes the
 // computer players.
-void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
+void CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
     self->CLogicThread::OnExit();
 }
 

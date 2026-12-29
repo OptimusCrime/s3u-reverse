@@ -12,7 +12,7 @@ namespace s3re::game::framework {
 
 struct CSimpleSurface;
 
-using SurfaceCopyFn = std::uint32_t(__fastcall*)(CSimpleSurface* src, CSimpleSurface* dst, std::uint32_t count,
-                                                 const PixelRect* srcRects, const PixelRect* dstRects);
+using SurfaceCopyFn = std::uint32_t (*)(CSimpleSurface* src, CSimpleSurface* dst, std::uint32_t count,
+                                        const PixelRect* srcRects, const PixelRect* dstRects);
 
 }  // namespace s3re::game::framework

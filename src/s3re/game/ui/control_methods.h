@@ -10,19 +10,19 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CControl* __fastcall CControl_Construct(s3re::game::ui::CControl* self, void* edx, s3re::PixelRect rect, std::uint32_t mostDerived);
-void __fastcall CControl_DeleteTooltip(s3re::game::ui::CControl* self, void* edx);
-void __fastcall CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx);
-std::uint32_t __fastcall CControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
-std::uint32_t __fastcall CControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CControl_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
-std::uint32_t __fastcall CControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, std::uint32_t shown);
-std::uint32_t __fastcall CControl_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx);
-std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void* edx, std::uint32_t enabled);
-void __fastcall CControl_SetTooltipTextId(s3re::game::ui::CControl* self, void* edx, std::uint32_t textId);
-void __fastcall CControl_ShowTooltip(s3re::game::ui::CControl* self, void* edx);
+s3re::game::ui::CControl* CControl_Construct(s3re::game::ui::CControl* self, void* edx, s3re::PixelRect rect, std::uint32_t mostDerived);
+void CControl_DeleteTooltip(s3re::game::ui::CControl* self, void* edx);
+void CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx);
+std::uint32_t CControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
+std::uint32_t CControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CControl_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, s3re::game::ui::Message message);
+std::uint32_t CControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx, std::uint32_t shown);
+std::uint32_t CControl_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void* edx);
+std::uint32_t CControl_SetEnabled(s3re::game::ui::CControl* self, void* edx, std::uint32_t enabled);
+void CControl_SetTooltipTextId(s3re::game::ui::CControl* self, void* edx, std::uint32_t textId);
+void CControl_ShowTooltip(s3re::game::ui::CControl* self, void* edx);
 
 }  // namespace s3re::game
 

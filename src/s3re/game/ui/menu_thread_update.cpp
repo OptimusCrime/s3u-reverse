@@ -107,10 +107,10 @@ struct TypeDescriptor;
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_rtti.cpp
 // msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* String_ConcatChars(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -123,30 +123,30 @@ namespace s3re::game {
 // Our replacements called here.
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
-void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
+void CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
 // framework/game_config.cpp
-msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
+msvc6::String* GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
 // framework/game_config_cd.cpp
 // framework/game_config_fields.cpp
 // framework/wait_times.cpp
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
+std::uint32_t App_WaitTime(std::uint32_t kind);
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
-void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
-std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
-std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
-ui::Message* __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, ui::Message* out);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
+void MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
+std::uint32_t MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
+std::uint32_t MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
+ui::Message* MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, ui::Message* out);
+std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* element, void*);
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* element, void*);
 // ui/ui_screen_queue.cpp
 
 namespace {
@@ -201,8 +201,8 @@ constexpr int kEventDwords = 5;
 using Event = ui::Message;  // a menu event / message (its code: `type`)
 
 // CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
-using WaitForFn = void*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
-                                     std::uint32_t throwOnTimeout);
+using WaitForFn = void* (*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+                            std::uint32_t throwOnTimeout);
 
 ui::CScreen* ScreenPart(CDrawThread* self) { return self; }
 
@@ -452,7 +452,7 @@ std::uint32_t menus::CDrawThread::Draw(std::uint32_t fullRedraw) {
         this, nullptr, fullRedraw);
 }
 
-std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/, std::uint32_t redraw) {
+std::uint32_t MenuDrawThread_Update(CDrawThread* self, void* /*edx*/, std::uint32_t redraw) {
     if (self->menuState == kStateStartupMap && self->unk134 == 0) {
         StartStartupMap(self);
     }

@@ -48,26 +48,26 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
 
-using SettingsGetterFn = std::uint32_t(__fastcall*)(const GameSettings* self, void* edx);
+using SettingsGetterFn = std::uint32_t (*)(const GameSettings* self, void* edx);
 
 // Purpose: Tells the town placement how many goods and settlers the players start with.
-std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*) {
+std::uint32_t GameSettings_StartGoods(const GameSettings* self, void*) {
     return self->start_goods;
 }
 
 // Purpose: Tells the game start how many minutes the "new game objectives" run.
-std::uint32_t __fastcall GameSettings_NgoTimeout(const GameSettings* self, void*) {
+std::uint32_t GameSettings_NgoTimeout(const GameSettings* self, void*) {
     return self->ngo_timeout;
 }
 
 // Purpose: Tells the map loading which colour a player has.
-std::uint32_t __fastcall DirkPlayer_Colour(const DirkPlayer* self, void*) {
+std::uint32_t DirkPlayer_Colour(const DirkPlayer* self, void*) {
     return self->colour;
 }
 
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
-msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result) {
+msvc6::String* GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     // 0x436a7e: the inlined assign takes min(length, 0xffffffff) characters,
@@ -95,19 +95,19 @@ std::uint32_t RandomMapValue(const GameSettings* self) {
 
 // Purpose: The size of the random map being started (0 for a map file), for
 // the game launch dialog.
-std::uint32_t __fastcall GameSettings_RandomMapSize(const GameSettings* self, void*) {
+std::uint32_t GameSettings_RandomMapSize(const GameSettings* self, void*) {
     return RandomMapValue<&fileformats::RandomMapChunk::map_size>(self);
 }
 
 // Purpose: The symmetry of the random map being started (0 for a map file),
 // for the game launch dialog.
-std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const GameSettings* self, void*) {
+std::uint32_t GameSettings_RandomMapSymmetry(const GameSettings* self, void*) {
     return RandomMapValue<&fileformats::RandomMapChunk::symmetry>(self);
 }
 
 // Purpose: Destroys a player setup and frees it when asked (the deleting
 // destructor the vector code calls).
-DirkPlayer* __fastcall DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*,
+DirkPlayer* DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*,
                                                                      std::uint32_t flags) {
     self->Destruct();
     if ((flags & 1) != 0) {

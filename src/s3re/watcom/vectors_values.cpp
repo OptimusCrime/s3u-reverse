@@ -40,100 +40,100 @@
 namespace s3re::watcom {
 
 // Purpose: Destructors of the vectors of numbers: free the element block.
-std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_437570(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_44caa0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_457a10(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_457a10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<unsigned int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_466190(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_466190(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_4145f0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_42f8c0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_499630(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_5de270(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_5de270(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
 }
-std::uint32_t __fastcall VectorDestructor_5de2d0(VectorBase* self, void*) {
+std::uint32_t VectorDestructor_5de2d0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
 }
 
 // Purpose: Constructors of the vectors of numbers and strings, with room for
 // `capacity` elements and a growth step (all but 0x5fda00: of the abstract
 // bases, whose vtables they leave).
-VectorBase* __fastcall VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<int>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_int);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<unsigned int>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_uint);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<unsigned int>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_uint);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_457ea0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_457ea0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_String);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<int>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_int);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_609f50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_609f50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<unsigned int>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_uint);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_String);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<msvc6::String>>(self, capacity, grow);
     S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_String);
     return self;
 }
-VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
+VectorBase* VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     return ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
 }
 
 // Purpose: Constructors of the bare part of the vectors of numbers and
 // strings; the derived constructors inlined around them set the rest.
-VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<msvc6::String>(self, capacity);
 }
-VectorBase* __fastcall BareVectorConstructor_5de130(VectorBase* self, void*, std::uint32_t capacity) {
+VectorBase* BareVectorConstructor_5de130(VectorBase* self, void*, std::uint32_t capacity) {
     return ConstructBareVectorOf<unsigned int>(self, capacity);
 }
 
-using CopyConstructorFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
+using CopyConstructorFn = VectorBase* (*)(VectorBase* self, void* edx, const VectorBase* from);
 
 // Purpose: Copy constructors of the lobby's vectors of ids.
-VectorBase* __fastcall VectorCopy_5f3cc0(VectorBase* self, void*, const VectorBase* from) {
+VectorBase* VectorCopy_5f3cc0(VectorBase* self, void*, const VectorBase* from) {
     return CopyConstructVectorOf<WCValSortedVector<unsigned int>>(self, from);
 }
-VectorBase* __fastcall VectorCopy_5f3e40(VectorBase* self, void*, const VectorBase* from) {
+VectorBase* VectorCopy_5f3e40(VectorBase* self, void*, const VectorBase* from) {
     return CopyConstructVectorOf<WCValOrderedVector<unsigned int>>(self, from);
 }
 

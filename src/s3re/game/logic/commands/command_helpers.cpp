@@ -135,7 +135,7 @@ void RecallCarriers(CGameData* world, std::uint32_t building) {
 
 // Purpose: Sends the carriers working for a construction site back to idle and withdraws its goods requests
 // (the player stopped the site, or another site got priority).
-void __fastcall CGameData_RecallSiteCarriers(CGameData* world, void*, std::uint32_t building) {
+void CGameData_RecallSiteCarriers(CGameData* world, void*, std::uint32_t building) {
     if (world->buildings[building].buildup == 0) {
         world->RemoveBuildingFromAreaRequests(building);
         return;
@@ -145,13 +145,13 @@ void __fastcall CGameData_RecallSiteCarriers(CGameData* world, void*, std::uint3
 
 // Purpose: Sends the carriers working for a building back to idle and withdraws its goods requests (the
 // player stopped the building's work).
-void __fastcall CGameData_RecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
+void CGameData_RecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
     RecallCarriers(world, building);
 }
 
 // Purpose: When the player gives one construction site priority, the other waiting sites of the same economy
 // area lose their carriers, so the materials go to the chosen site first (probably).
-void __fastcall CGameData_RecallCarriersOfOtherSites(CGameData* world, void*, std::uint32_t building) {
+void CGameData_RecallCarriersOfOtherSites(CGameData* world, void*, std::uint32_t building) {
     const Building& chosen = world->buildings[building];
     const std::uint16_t area = world->tiles[chosen.door_x][chosen.door_y].area;
     for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
@@ -166,7 +166,7 @@ void __fastcall CGameData_RecallCarriersOfOtherSites(CGameData* world, void*, st
 
 // Purpose: Changes which goods an empty storehouse pile takes (or makes it take none), as the player set it
 // in the storehouse menu (probably).
-void __fastcall CGameData_ChangePileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
+void CGameData_ChangePileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
     const Pile& record = world->piles[pile];
     if (record.amount != 0 || record.coming != 0) {
         return;
@@ -181,7 +181,7 @@ void __fastcall CGameData_ChangePileGood(CGameData* world, void*, std::uint32_t 
 }
 
 // Purpose: Sets the mana price of the player's next soldier promotion, which rises with the promotions bought.
-void __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_t player) {
+void CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_t player) {
     static constexpr std::int32_t kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
     constexpr std::int32_t kNoMorePromotions = -1;
     Player& record = world->players[player];
@@ -195,8 +195,8 @@ void __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_
 
 // Purpose: Lays one tile of a shipyard's or harbour's dock line: the tile becomes the player's, walkable, and
 // gets the line marker.
-void __fastcall CGameData_OpenDockLineTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
-                                           std::uint32_t player) {
+void CGameData_OpenDockLineTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+                                std::uint32_t player) {
     Tile& tile = TileAt(world, x, y);
     if (tile.owner != kFree) {
         world->ClearTileOwner(x, y);
@@ -276,8 +276,8 @@ std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) {
 
 // Purpose: Places a shipyard's or harbour's dock line where the player clicked: finds the water tile next to
 // the shore of the building's area nearest to its door and lays the line from there to the shore.
-void __fastcall CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t number, std::uint32_t x,
-                                        std::uint32_t y) {
+void CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t number, std::uint32_t x,
+                             std::uint32_t y) {
     Building& building = world->buildings[number];
     DockResult best;
     // 0x4db74b..0x4db928: the start candidates.
@@ -342,7 +342,7 @@ constexpr std::uint8_t kConditionGroups[][8] = {
 
 // Purpose: When the player changes one of an economy area's settings (menu 3), the counters that belong to
 // that group of settings start again from 0 (probably the production counts the settings refer to).
-void __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, std::uint32_t area,
+void CGameData_ResetAreaConditionCounters(CGameData* world, void*, std::uint32_t area,
                                                               std::uint32_t kind) {
     for (const auto& group : kConditionGroups) {
         bool member = false;
@@ -362,11 +362,11 @@ void __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, st
     }
 }
 
-using OneArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a);
-using PromotionFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player);
-using ThreeArgFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                     std::uint32_t c);
-using TwoArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
+using OneArgFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a);
+using PromotionFn = std::int32_t (*)(CGameData* world, void* edx, std::uint32_t player);
+using ThreeArgFn = void (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
+                            std::uint32_t c);
+using TwoArgFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
 
 S3RE_HOOK(0x004dee20, CGameData_RecallSiteCarriers, decltype(&CGameData_RecallSiteCarriers), Original_CGameData_RecallSiteCarriers,
           CGameData_RecallSiteCarriers);

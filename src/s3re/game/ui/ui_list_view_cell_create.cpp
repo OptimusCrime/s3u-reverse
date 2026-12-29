@@ -76,9 +76,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, PixelRect rect, msvc6::String text,
+s3re::game::ui::CEditControl* CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, PixelRect rect, msvc6::String text,
                                                  std::uint32_t mostDerived);
 
 namespace {
@@ -180,7 +180,7 @@ ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui
 
 // Purpose: Creates the control of one list view cell (by its column's type),
 // places it and adds it to its line.
-void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+void CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
     const PixelRect& client = self->client;
     PixelRect rect;
     if (column == 0) {
@@ -320,7 +320,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
     LineBare(self, line).cells->AddChild(cell);
 }
 
-using CreateCellFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);
+using CreateCellFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);
 S3RE_HOOK(0x00425ca0, CListView_CreateCell, decltype(&CListView_CreateCell), Original_CListView_CreateCell, CListView_CreateCell);
 
 }  // namespace s3re::game

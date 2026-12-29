@@ -79,13 +79,13 @@ namespace s3re::game::ui {
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
+void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/crt_rtti.cpp
 // msvc6/string.cpp
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+String* String_ConcatString(String* self, const String* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -101,7 +101,7 @@ namespace s3re::game {
 // ui/menu_thread_screens.cpp
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* element, void*);
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* element, void*);
 
 namespace {
 
@@ -348,7 +348,7 @@ void ContinueCampaign(menus::CDrawThread* self, Frame& frame, volatile int& stat
 
 }  // namespace
 
-std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void* edx, std::uint32_t a, std::uint32_t b,
+std::uint32_t MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c, std::uint32_t d, std::uint32_t e);
 using OnGameEndedFn = decltype(&MenuDrawThread_OnGameEnded);
 
@@ -359,7 +359,7 @@ S3RE_HOOK(0x00496190, MenuDrawThread_OnGameEnded, OnGameEndedFn, Original_MenuDr
 // lobby logon after online play, to the main menu, or on in the campaign
 // (asking for the mission's CD, playing the campaign video between
 // missions, or the campaign end screen).
-std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t,
+std::uint32_t MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t,
                                                  std::uint32_t, std::uint32_t, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(Frame) - sizeof(frame.text));

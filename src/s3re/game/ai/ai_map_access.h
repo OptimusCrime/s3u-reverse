@@ -10,11 +10,11 @@
 #include <cstdint>
 
 namespace s3re::game {
-layout::Building* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
-std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_SiteKindOf(std::uint32_t type);
-std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);
-std::uint32_t __fastcall AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
+layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
+std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
+std::uint32_t AI_SiteKindOf(std::uint32_t type);
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);
+std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY);
 }  // namespace s3re::game
 

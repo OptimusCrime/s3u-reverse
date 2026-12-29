@@ -70,14 +70,14 @@
 // The functions called here.
 namespace s3re::msvc6 {
 struct Msvc6Tm;
-char* __cdecl HostCrt_Asctime(const s3re::msvc6::Msvc6Tm* time);  // 0x61f455
-s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);  // 0x61f6a7
+char* HostCrt_Asctime(const s3re::msvc6::Msvc6Tm* time);  // 0x61f455
+s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::int32_t HostCrt_Time(std::int32_t* timer);  // 0x61f6a7
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text,
-                                             std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
+const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
+                                     std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
 // Our replacement called here. Its registration is
@@ -85,24 +85,24 @@ const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text,
 // injected build still calls the address and so the tooling; the direct
 // build calls the replacement itself.
 namespace s3re::game::config_registry {
-void __fastcall GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
+void GameConfig_ReadSettings(GameConfig* self, void*);  // framework/console_config_read_settings.cpp
 }  // namespace s3re::game::config_registry
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
+void Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
-std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
-                                                   std::uint32_t priority);      // framework/win32_synchronize.cpp
-void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/,
+std::uint32_t Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
+                                        std::uint32_t priority);      // framework/win32_synchronize.cpp
+void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
-void __fastcall DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self,
-                                             void* /*edx*/);  // framework/directx_game_app.cpp
-std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* /*edx*/);  // framework/win32_app_start.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // framework/win32_errors.cpp
+void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self,
+                                  void* /*edx*/);  // framework/directx_game_app.cpp
+std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self, void* /*edx*/);  // framework/win32_app_start.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -184,7 +184,7 @@ void CreateSynchronization(CConsoleThread* thread) {
     }
     g_mouseTypeChanged = event;
     if (event == nullptr) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
+        using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line);
         Win32_ThrowOutOfMemory(texts::kLpMouseTypeChanged.c_str(),
                                            texts::kConsoleInitFile.c_str(), kEventLine);
     }
@@ -296,7 +296,7 @@ void LogVersion() {
 // finds the game folder, logs the version, raises the thread priority,
 // runs the console's own setup steps, detaches from the CD if configured,
 // then starts the DirectX application.
-void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
     CConsoleThread* const thread = framework::ObjectFromThread(part);
     CreateSynchronization(thread);
     S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings))
@@ -320,7 +320,7 @@ void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThr
         framework::ThreadOverridePlace<framework::CGameAppDraw>(thread), nullptr);
 }
 
-using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);
+using OnStartFn = std::uint32_t (*)(std::uint8_t* base, void* edx);
 S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, decltype(&CConsoleThread_OnStart), Original_CConsoleThread_OnStart, CConsoleThread_OnStart);
 
 void CConsoleThread::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }

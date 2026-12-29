@@ -108,13 +108,13 @@ void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 
 }  // namespace
 
-using SetPileGoodFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
-using DropGoodNearFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t good,
-                                                  std::uint32_t amount, std::uint32_t x, std::uint32_t y);
+using SetPileGoodFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
+using DropGoodNearFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t good,
+                                         std::uint32_t amount, std::uint32_t x, std::uint32_t y);
 
 // Purpose: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from
 // its area's list of empty piles to the list of piles of that goods type, where carriers look.
-void __fastcall CGameData_SetPileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
+void CGameData_SetPileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
     Pile& p = world->piles[pile];
     const std::uint32_t area = PileTile(world, p).area;
     Area& record = world->areas[area];
@@ -200,7 +200,7 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
 // Purpose: Puts goods on the ground near a place (e.g. what a settler carried when it lost its job, or
 // what is left of a destroyed building): first onto nearby dropped piles of the same goods, then as new
 // piles on free tiles further out.
-void __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
+void CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t good, std::uint32_t amount,
                                                 std::uint32_t x, std::uint32_t y) {
     std::uint32_t remaining = amount;
     for (std::uint32_t i = 0; remaining != 0 && i < kOffsetEntries; ++i) {
@@ -228,13 +228,13 @@ void __fastcall CGameData_DropGoodNear(CGameData* world, void*, std::uint32_t go
     }
 }
 
-std::uint32_t __fastcall CGameData_PileNeighbourBuildingByteE(CGameData* world, void* edx, std::uint32_t pile);
-void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
-void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
+std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
 
 // Purpose: A settler takes one unit from a pile it had reserved: the pile shrinks; an empty storehouse
 // pile is kept (and gets its storehouse's goods type back), an empty pile on the ground goes away.
-void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
+void CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
     p.amount = static_cast<std::uint8_t>(p.amount - 1);
@@ -259,8 +259,8 @@ void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void*, std::uint32_
     CGameData_RemovePileFromTile(world, nullptr, pile);
 }
 
-void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void* edx, std::uint32_t settler);
-void __fastcall CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
+void CGameData_ResetSettlerToIdle(CGameData* world, void* edx, std::uint32_t settler);
+void CGameData_PileDecAmountLeaving(CGameData* world, void* edx, std::uint32_t pile);
 
 namespace {
 
@@ -311,7 +311,7 @@ void CancelFirstTradeRingFetcher(CGameData* world, std::uint32_t pile) {
 // Purpose: A thief takes one unit from a pile. If every unit is already promised to a carrier, the
 // first carrier on its way there is sent back idle; a building's order pile that is fully promised
 // can't be robbed. Returns whether the theft worked (AL).
-std::uint32_t __fastcall CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
+std::uint32_t CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t pile) {
     Pile& p = world->piles[pile];
     if (p.amount == 0) {
         return (pile * 7u) & 0xffffff00u;  // the original's EAX: AL = 0

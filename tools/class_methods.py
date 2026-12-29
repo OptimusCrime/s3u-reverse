@@ -3,7 +3,7 @@
 Our replacement of a member function is a free function (it is what the hook
 jumps to):
 
-    std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y)
+    std::uint32_t CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y)
 
 This generates a method for each one, so that game code calls it as C++:
 
@@ -547,7 +547,7 @@ BY_VALUE = {"std::uint32_t", "s3re::PixelRect", "s3re::game::ddraw::DeviceContex
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
-DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)\)\s*\{", re.M)
+DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*\b(\w+)\(([^;{}]*?)\)\s*\{", re.M)
 HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
 RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
@@ -875,7 +875,7 @@ def generated():
             for _, function, where, _, returns, ps, own in rows:
                 if where == namespace:
                     arguments = "".join(f", {t} {n}" for t, n in ps)
-                    out.append(f"{returns} __fastcall {function}({own_type(own)} self, void* edx"
+                    out.append(f"{returns} {function}({own_type(own)} self, void* edx"
                                f"{arguments});")
             out += ["", f"}}  // namespace {namespace}", ""]
         out += [f"namespace {cls.namespace} {{", ""]

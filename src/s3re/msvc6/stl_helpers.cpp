@@ -18,7 +18,7 @@
 namespace s3re::msvc6 {
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace {
 
@@ -26,8 +26,8 @@ const auto GameMemmove = &Crt_memmove;
 
 }  // namespace
 
-void* __cdecl CharTraits_Move(void* to, const void* from, std::size_t n);
-void __fastcall Construct8(std::uint32_t* to, const std::uint32_t* from);
+void* CharTraits_Move(void* to, const void* from, std::size_t n);
+void Construct8(std::uint32_t* to, const std::uint32_t* from);
 
 using TraitsMoveFn = decltype(&CharTraits_Move);
 S3RE_HOOK(0x00459650, CharTraits_Move, TraitsMoveFn, Original_CharTraits_Move, CharTraits_Move);
@@ -35,13 +35,13 @@ using ConstructFn = decltype(&Construct8);
 S3RE_HOOK(0x00596650, Construct8, ConstructFn, Original_Construct8, Construct8);
 
 // Purpose: Moves characters of a string within its buffer (overlap-safe).
-void* __cdecl CharTraits_Move(void* to, const void* from, std::size_t n) {
+void* CharTraits_Move(void* to, const void* from, std::size_t n) {
     return GameMemmove(to, from, n);
 }
 
 // Purpose: Copies an 8-byte element into new vector storage (placement
 // copy construction).
-void __fastcall Construct8(std::uint32_t* to, const std::uint32_t* from) {
+void Construct8(std::uint32_t* to, const std::uint32_t* from) {
     if (to != nullptr) {
         to[0] = from[0];
         to[1] = from[1];

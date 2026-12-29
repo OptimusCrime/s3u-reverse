@@ -77,28 +77,28 @@ namespace s3re::msvc6 {
 namespace s3re::thirdparty {
 
 // Our replacements called here.
-std::uint8_t* __fastcall CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data,
-                                            std::uint32_t size);  // paintlib.cpp
-std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);    // paintlib.cpp
+std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, const char* name, std::uint8_t* data,
+                                 std::uint32_t size);  // paintlib.cpp
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);    // paintlib.cpp
 
-using ThisFn = void*(__fastcall*)(void* self, void* edx);
-using DeletingFn = void*(__fastcall*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
-using ResultFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CPicDecoder* self, void* edx);
-using ExceptionConstructFn = void*(__fastcall*)(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
-using OpenFn = std::uint32_t(__fastcall*)(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
+using ThisFn = void* (*)(void* self, void* edx);
+using DeletingFn = void* (*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
+using ResultFn = std::uint32_t (*)(s3re::thirdparty::CPicDecoder* self, void* edx);
+using ExceptionConstructFn = void* (*)(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
+using OpenFn = std::uint32_t (*)(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
 
-CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
-CPNGDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);
-void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);
-CPNGDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void* edx, std::uint32_t flags);
-s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
-void __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
-CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
-std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
-CTextException* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
-                                                        const s3re::thirdparty::CTextException* other);
-void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
+CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);
+void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);
+CPNGDecoder* CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void* edx, std::uint32_t flags);
+s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
+void CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
+CFileSource* CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
+std::uint32_t CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
+std::uint32_t CFileSource_Open(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
+CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
+                                             const s3re::thirdparty::CTextException* other);
+void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 
 S3RE_HOOK(0x005a4230, CTextException_Construct, decltype(&CTextException_Construct), Original_CTextException_Construct,
           CTextException_Construct);
@@ -165,7 +165,7 @@ CTextException::CTextException(std::int32_t code, const char* text) {
 }
 
 // The hooked constructor (PaintLib's throws).
-CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
+CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text) {
     return ::new (self) CTextException(code, text);
 }
 
@@ -188,8 +188,8 @@ CTextException::CTextException(const CTextException& other) {
 
 // The hooked copy constructor (the throw info's catchable type, the
 // lobby's banner).
-CTextException* __fastcall CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*,
-                                                        const s3re::thirdparty::CTextException* other) {
+CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void*,
+                                             const s3re::thirdparty::CTextException* other) {
     return ::new (self) CTextException(*other);
 }
 
@@ -204,7 +204,7 @@ const char* CTextException::GetText() const {
 
 // Purpose: libpng's read function for the PNG decoder: hands libpng the
 // next bytes of the file in memory, and throws when the file ends early.
-void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     auto* const source =
         static_cast<CFileSource*>(png_get_io_ptr(png));
     const std::uint8_t* const from = source->data;
@@ -225,7 +225,7 @@ CPNGDecoder::CPNGDecoder() {
 }
 
 // The hooked constructor (the lobby's banner calls it).
-CPNGDecoder* __fastcall CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void*) {
+CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void*) {
     return ::new (self) CPNGDecoder();
 }
 
@@ -235,12 +235,12 @@ CPNGDecoder::~CPNGDecoder() noexcept(false) {
 }
 
 // The hooked destructor.
-void __fastcall CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void*) {
+void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void*) {
     self->CPNGDecoder::~CPNGDecoder();
 }
 
 // Purpose: Destroys the PNG decoder and frees it if asked to.
-CPNGDecoder* __fastcall CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void*, std::uint32_t flags) {
+CPNGDecoder* CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void*, std::uint32_t flags) {
     self->CPNGDecoder::~CPNGDecoder();
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -256,7 +256,7 @@ CFileSource::CFileSource() {
 }
 
 // The hooked constructor (PaintLib's MakeBmpFromFile calls it).
-s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*) {
+s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*) {
     return ::new (self) CFileSource();
 }
 
@@ -269,13 +269,13 @@ CFileSource::~CFileSource() noexcept(false) {
 }
 
 // The hooked destructor.
-void __fastcall CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void*) {
+void CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void*) {
     self->CFileSource::~CFileSource();
 }
 
 // Purpose: Destroys the file source and frees it if asked to (vtable slot
 // 0; the compiler's own deleting destructor does the same).
-CFileSource* __fastcall CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags) {
+CFileSource* CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags) {
     self->CFileSource::~CFileSource();
     if ((flags & kDeleteSelf) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -290,7 +290,7 @@ std::uint32_t CFileSource::Close() {
     return 0;
 }
 
-std::uint32_t __fastcall CFileSource_Close(s3re::thirdparty::CFileSource* self, void*) {
+std::uint32_t CFileSource_Close(s3re::thirdparty::CFileSource* self, void*) {
     return self->CFileSource::Close();
 }
 
@@ -331,7 +331,7 @@ std::uint32_t CFileSource::Open(const char* path) {
     return kOpenOk;
 }
 
-std::uint32_t __fastcall CFileSource_Open(s3re::thirdparty::CFileSource* self, void*, const char* path) {
+std::uint32_t CFileSource_Open(s3re::thirdparty::CFileSource* self, void*, const char* path) {
     return self->CFileSource::Open(path);
 }
 

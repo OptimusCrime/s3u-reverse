@@ -21,17 +21,17 @@
 
 namespace s3re::msvc6 {
 
-using StrchrFn = char*(__cdecl*)(const char* s, int c);
+using StrchrFn = char* (*)(const char* s, int c);
 
-std::size_t __cdecl Crt_strlen(const char* s);
-int __cdecl Crt_strcmp(const char* a, const char* b);
-int __cdecl Crt_strncmp(const char* a, const char* b, std::size_t n);
-char* __cdecl Crt_strncpy(char* to, const char* from, std::size_t n);
-char* __cdecl Crt_strchr(const char* s, int c);
-char* __cdecl Crt_strrchr(const char* s, int c);
-void* __cdecl Crt_memset(void* to, int c, std::size_t n);
-void* __cdecl Crt_memchr(const void* p, int c, std::size_t n);
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+std::size_t Crt_strlen(const char* s);
+int Crt_strcmp(const char* a, const char* b);
+int Crt_strncmp(const char* a, const char* b, std::size_t n);
+char* Crt_strncpy(char* to, const char* from, std::size_t n);
+char* Crt_strchr(const char* s, int c);
+char* Crt_strrchr(const char* s, int c);
+void* Crt_memset(void* to, int c, std::size_t n);
+void* Crt_memchr(const void* p, int c, std::size_t n);
+void* Crt_memmove(void* to, const void* from, std::size_t n);
 
 using StrlenFn = decltype(&Crt_strlen);
 S3RE_HOOK(0x00622c50, Crt_strlen, StrlenFn, Original_Crt_strlen, Crt_strlen);
@@ -61,7 +61,7 @@ int CompareBytes(Byte a, Byte b) {
 }  // namespace
 
 // Purpose: The length of a C text.
-std::size_t __cdecl Crt_strlen(const char* s) {
+std::size_t Crt_strlen(const char* s) {
     std::size_t n = 0;
     while (s[n] != 0) {
         ++n;
@@ -70,7 +70,7 @@ std::size_t __cdecl Crt_strlen(const char* s) {
 }
 
 // Purpose: Compares two C texts (unsigned bytes): -1, 0 or 1.
-int __cdecl Crt_strcmp(const char* a, const char* b) {
+int Crt_strcmp(const char* a, const char* b) {
     for (std::size_t i = 0;; ++i) {
         const Byte x = static_cast<Byte>(a[i]);
         const Byte y = static_cast<Byte>(b[i]);
@@ -81,7 +81,7 @@ int __cdecl Crt_strcmp(const char* a, const char* b) {
 }
 
 // Purpose: Compares at most n bytes of two C texts: -1, 0 or 1.
-int __cdecl Crt_strncmp(const char* a, const char* b, std::size_t n) {
+int Crt_strncmp(const char* a, const char* b, std::size_t n) {
     if (n == 0) {
         return 0;
     }
@@ -100,7 +100,7 @@ int __cdecl Crt_strncmp(const char* a, const char* b, std::size_t n) {
 
 // Purpose: Copies at most n bytes of a C text, the rest of the n filled
 // with zeros.
-char* __cdecl Crt_strncpy(char* to, const char* from, std::size_t n) {
+char* Crt_strncpy(char* to, const char* from, std::size_t n) {
     std::size_t i = 0;
     for (; i < n && from[i] != 0; ++i) {
         to[i] = from[i];
@@ -113,7 +113,7 @@ char* __cdecl Crt_strncpy(char* to, const char* from, std::size_t n) {
 
 // Purpose: The first occurrence of a character in a C text (the terminator
 // for 0), or null.
-char* __cdecl Crt_strchr(const char* s, int c) {
+char* Crt_strchr(const char* s, int c) {
     const Byte wanted = static_cast<Byte>(c);
     for (;; ++s) {
         if (static_cast<Byte>(*s) == wanted) {
@@ -127,7 +127,7 @@ char* __cdecl Crt_strchr(const char* s, int c) {
 
 // Purpose: The last occurrence of a character in a C text (the terminator
 // for 0), or null.
-char* __cdecl Crt_strrchr(const char* s, int c) {
+char* Crt_strrchr(const char* s, int c) {
     const Byte wanted = static_cast<Byte>(c);
     const char* found = nullptr;
     for (;; ++s) {
@@ -141,7 +141,7 @@ char* __cdecl Crt_strrchr(const char* s, int c) {
 }
 
 // Purpose: Fills n bytes with a byte value.
-void* __cdecl Crt_memset(void* to, int c, std::size_t n) {
+void* Crt_memset(void* to, int c, std::size_t n) {
     volatile Byte* p = static_cast<Byte*>(to);  // (volatile: not turned into a call of our own CRT's memset)
     for (std::size_t i = 0; i < n; ++i) {
         p[i] = static_cast<Byte>(c);
@@ -150,7 +150,7 @@ void* __cdecl Crt_memset(void* to, int c, std::size_t n) {
 }
 
 // Purpose: The first byte of a block with a value, or null.
-void* __cdecl Crt_memchr(const void* p, int c, std::size_t n) {
+void* Crt_memchr(const void* p, int c, std::size_t n) {
     const Byte* bytes = static_cast<const Byte*>(p);
     for (std::size_t i = 0; i < n; ++i) {
         if (bytes[i] == static_cast<Byte>(c)) {
@@ -161,7 +161,7 @@ void* __cdecl Crt_memchr(const void* p, int c, std::size_t n) {
 }
 
 // Purpose: Copies n bytes; the blocks may overlap.
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n) {
+void* Crt_memmove(void* to, const void* from, std::size_t n) {
     volatile Byte* d = static_cast<Byte*>(to);
     const Byte* s = static_cast<const Byte*>(from);
     if (d <= s || d >= s + n) {

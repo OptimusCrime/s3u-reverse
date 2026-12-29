@@ -30,15 +30,15 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 struct Msvc6File;
-Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);            // msvc6/host_crt_stdio.cpp
-std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...);  // msvc6/host_crt_stdio.cpp
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                            // msvc6/host_crt_stdio.cpp
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode);            // msvc6/host_crt_stdio.cpp
+std::int32_t HostCrt_Fprintf(Msvc6File* file, const char* format, ...);  // msvc6/host_crt_stdio.cpp
+std::int32_t HostCrt_Fclose(Msvc6File* file);                            // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
 // Our replacements called here.
-CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
+CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 
 namespace {
 
@@ -64,7 +64,7 @@ void TraceMessage(const char* message) {
 // Purpose: Reports an error of the picture decoder (a bad PNG, e.g. the
 // online lobby's banner): logs it to PaintLib's trace file and throws it as a
 // CTextException.
-void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
+void CPicDecoder_raiseError(std::int32_t code, const char* text) {
     char message[256];
     msvc6::Sprintf(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
@@ -82,7 +82,7 @@ constexpr std::int32_t kPngErrorCode = 2;
 
 // Purpose: libpng's error function for the PNG decoder: reports a broken
 // PNG (e.g. the lobby's banner) as a PaintLib exception.
-void __cdecl CPNGDecoder_PngError(PngStruct*, const char* message) {
+void CPNGDecoder_PngError(PngStruct*, const char* message) {
     CPicDecoder_raiseError(kPngErrorCode, message);
 }
 

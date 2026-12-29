@@ -35,12 +35,12 @@
 
 namespace s3re::thirdparty {
 
-using PngInfoFn = void(__cdecl*)(PngStruct* png, PngInfo* info);
+using PngInfoFn = void (*)(PngStruct* png, PngInfo* info);
 
-void __cdecl png_read_info(PngStruct* png, PngInfo* info);
-void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow);
-void __cdecl png_read_image(PngStruct* png, std::uint8_t** image);
-void __cdecl png_read_end(PngStruct* png, PngInfo* info);
+void png_read_info(PngStruct* png, PngInfo* info);
+void png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow);
+void png_read_image(PngStruct* png, std::uint8_t** image);
+void png_read_end(PngStruct* png, PngInfo* info);
 
 S3RE_HOOK(0x005a5180, png_read_info, decltype(&png_read_info), Original_png_read_info, png_read_info);
 using ReadRowFn = decltype(&png_read_row);
@@ -51,7 +51,7 @@ S3RE_HOOK(0x005a58f0, png_read_end, decltype(&png_read_end), Original_png_read_e
 
 namespace {
 
-using ChunkHandlerFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t length);
+using ChunkHandlerFn = void (*)(PngStruct* png, PngInfo* info, std::uint32_t length);
 
 // The chunk handlers (png_rutil_chunks.cpp, png_rutil_chunks2.cpp).
 
@@ -230,7 +230,7 @@ void InflateRow(PngStruct* png) {
 
 // Purpose: Reads the PNG signature and the chunks before the image data
 // (header, palette, ancillary chunks) into the info structure.
-void __cdecl png_read_info(PngStruct* png, PngInfo* info) {
+void png_read_info(PngStruct* png, PngInfo* info) {
     namespace t = game::texts;
     if (png->sig_bytes < kSignatureBytes) {
         const std::uint32_t checked = png->sig_bytes;
@@ -265,7 +265,7 @@ void __cdecl png_read_info(PngStruct* png, PngInfo* info) {
 
 // Purpose: Reads, unfilters and transforms the next image row into `row`
 // (the final pixels) and/or `dsp_row` (a progressive display row).
-void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow) {
+void png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow) {
     if ((png->flags & kPngFlagRowInit) == 0) {
         png_read_start_row(png);
     }
@@ -316,7 +316,7 @@ void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRo
 }
 
 // Purpose: Reads the whole image into the row pointers (all passes).
-void __cdecl png_read_image(PngStruct* png, std::uint8_t** image) {
+void png_read_image(PngStruct* png, std::uint8_t** image) {
     const std::int32_t passes = png_set_interlace_handling(png);
     const std::uint32_t height = png->height;
     png->num_rows = height;
@@ -330,7 +330,7 @@ void __cdecl png_read_image(PngStruct* png, std::uint8_t** image) {
 }
 
 // Purpose: Reads the chunks after the image data up to IEND.
-void __cdecl png_read_end(PngStruct* png, PngInfo* info) {
+void png_read_end(PngStruct* png, PngInfo* info) {
     png_crc_finish(png, 0);  // the end of the last IDAT chunk
     do {
         const std::uint32_t length = ReadChunkHeader(png);

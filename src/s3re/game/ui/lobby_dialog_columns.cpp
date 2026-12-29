@@ -62,7 +62,7 @@
 
 namespace s3re::game {
 // framework/framework_small.cpp
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 }  // namespace s3re::game
 
@@ -115,7 +115,7 @@ ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
 // Purpose: Lays out the lobby dialog's side-by-side columns (probably the
 // game setup's lists): shows as many columns as lists are set, splits the
 // width among them and places each column's parts.
-void __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
+void CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
     std::int32_t count = 0;
     for (const std::uint32_t id : self->slot_ids) {
         if (id != cols::kNoList) {
@@ -146,7 +146,7 @@ void __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
                     self->spare_page.Element());
 }
 
-using LayoutColumnsFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);
+using LayoutColumnsFn = std::uint32_t (*)(CLobbyDialog* self, void* edx);
 
 S3RE_HOOK(0x0044c020, CLobbyDialog_LayoutColumns,decltype(&CLobbyDialog_LayoutColumns), Original_CLobbyDialog_LayoutColumns,
           CLobbyDialog_LayoutColumns);
@@ -154,7 +154,7 @@ S3RE_HOOK(0x0044c020, CLobbyDialog_LayoutColumns,decltype(&CLobbyDialog_LayoutCo
 // Purpose: Lays out the lobby dialog's chat zone: the optional list on top
 // (up to five lines high), the chat view, the input line and the buttons
 // beside it, then the side-by-side columns.
-void __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
+void CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
     auto* group = &self->chat_page;
     auto show = [&](std::uint32_t visible, ui::CScreenElement* element) { group->ShowChild(visible, element); };
     show(1, self->chat_view.Element());
@@ -212,7 +212,7 @@ void __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
     self->SetDefaultButton(button);
 }
 
-using LayoutChatZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);
+using LayoutChatZoneFn = std::uint32_t (*)(CLobbyDialog* self, void* edx);
 
 S3RE_HOOK(0x0044bb50, CLobbyDialog_LayoutChatZone,decltype(&CLobbyDialog_LayoutChatZone), Original_CLobbyDialog_LayoutChatZone,
           CLobbyDialog_LayoutChatZone);

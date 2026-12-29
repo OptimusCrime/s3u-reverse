@@ -70,15 +70,15 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
-                                          s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
-s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
+                               s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
+s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-s3re::game::lobby::StatusMessageLink* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self, void*,
+s3re::game::lobby::StatusMessageLink* StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self, void*,
                                               const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-SLink* __fastcall StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
+SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
                                             const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
@@ -86,10 +86,10 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-using ConnectionClosedFn = std::uint32_t(__fastcall*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* address,
+using ConnectionClosedFn = std::uint32_t (*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* address,
                                                         std::uint32_t byLocal, std::uint32_t reason);
 
-void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* address,
+void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* address,
                                                                       std::uint32_t byLocal, std::uint32_t reason);
 
 namespace {
@@ -291,7 +291,7 @@ S3RE_HOOK(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed, decltype(&Lo
 // Purpose: a lobby connection was closed: the server's (log out, report it
 // in the status messages, forget the server) or a private chat's (close the
 // chat or report its partner gone and drop it).
-void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/,
+void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/,
                                                                       s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal,
                                                                       std::uint32_t reason) {
     auto* const session =

@@ -10,11 +10,11 @@
 
 namespace s3re::game {
 
-void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(s3re::game::ai::EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_AdjustSoldierShares(s3re::game::ai::EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_ConsiderBuildings(s3re::game::ai::EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_DemolishSurplusResidence(s3re::game::ai::EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_PromoteSoldiers(s3re::game::ai::EconomyAgent* self, void* edx);
+void T_ECONOMY_AGENT_UpdateMaterialShortages(s3re::game::ai::EconomyAgent* self, void* edx);
 
 }  // namespace s3re::game
 

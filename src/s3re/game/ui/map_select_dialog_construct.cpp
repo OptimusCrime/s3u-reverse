@@ -90,14 +90,14 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
-std::uint32_t __cdecl Crt_rand();                                         // msvc6/crt_random.cpp
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
+std::uint32_t Crt_rand();                                         // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -273,9 +273,9 @@ S3RE_CONSTRUCT_PART(CMapSelectDialog, CMapSelectDialog_ConstructPart, gfx::CGrap
 // tabs (random, single, multi, user, saved), the map list, the random-map
 // settings (size, two options, seed) and the saved-game info, with OK and
 // Cancel; fills the list for the first tab.
-CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                        menus::CDrawThread* owner, std::uint32_t showSavedTab,
-                                                        std::uint32_t mostDerived) {
+CMapSelectDialog* CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gfx::CGraphicsData* graphics,
+                                             menus::CDrawThread* owner, std::uint32_t showSavedTab,
+                                             std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
         return CMapSelectDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, showSavedTab, mostDerived);
     });

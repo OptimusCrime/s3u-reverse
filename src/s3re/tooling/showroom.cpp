@@ -56,7 +56,7 @@ constexpr std::uint16_t kNewTowerGarrison = 0xffff;    // while its land is clai
 constexpr std::uint8_t kTileFlagsTaken = 0x0f;
 constexpr std::int32_t kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
 
-using SettlerFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
+using SettlerFn = U (*)(game::CGameData*, void*, U, U, U, U);
 
 bool IsMilitary(U type) {
     return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
@@ -67,7 +67,7 @@ bool IsMilitary(U type) {
 void Garrison(game::CGameData* world, U number, U player) {
     game::layout::Building& building = world->buildings[number];
     building.garrison = kNewTowerGarrison;
-    using RecalculateFn = void(__fastcall*)(game::CGameData*, void*, U, U);
+    using RecalculateFn = void (*)(game::CGameData*, void*, U, U);
     reinterpret_cast<RecalculateFn>(kRecalculateTerritory)(world, nullptr, building.x, building.y);
     const U settler = reinterpret_cast<SettlerFn>(kCreateSettler)(world, nullptr, building.x, building.y,
                                                                   Value(SettlerType::Swordsman1), player);
@@ -122,7 +122,7 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     if (type == 0 || type >= game::kBuildingTypeCount || !FindPlayerHome(world, player, homeX, homeY)) {
         return 0;
     }
-    using CheckFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U, U);
+    using CheckFn = U (*)(game::CGameData*, void*, U, U, U, U, U);
     const auto check = reinterpret_cast<CheckFn>(kCheckBuildingSite);
     const auto size = static_cast<std::int32_t>(world->map_size);
     // The nearest place; for a castle the one farthest from home, which makes the most room.
@@ -150,11 +150,11 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
         if (number != 0) BuildUp(world->buildings[number], stage);
         return number;
     }
-    using AddFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
+    using AddFn = U (*)(game::CGameData*, void*, U, U, U, U);
     const U number = reinterpret_cast<AddFn>(kAddBuildingSite)(world, nullptr, x, y, player, type);
     if (number == 0) return 0;
     world->buildings[number].buildup = 0;
-    using DoneFn = void(__fastcall*)(game::CGameData*, void*, U);
+    using DoneFn = void (*)(game::CGameData*, void*, U);
     reinterpret_cast<DoneFn>(kBuildingDone)(world, nullptr, number);
     if (IsMilitary(type)) Garrison(world, number, player);
     return number;

@@ -21,9 +21,9 @@ namespace s3re::thirdparty {
 struct InflateState;
 
 // zlib's alloc_func, free_func and check_func (zlib.h, infutil.h 1.1.3).
-using ZAllocFunc = void*(__cdecl*)(void* opaque, std::uint32_t items, std::uint32_t size);
-using ZFreeFunc = void(__cdecl*)(void* opaque, void* block);
-using ZCheckFunc = std::uint32_t(__cdecl*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);
+using ZAllocFunc = void* (*)(void* opaque, std::uint32_t items, std::uint32_t size);
+using ZFreeFunc = void (*)(void* opaque, void* block);
+using ZCheckFunc = std::uint32_t (*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);
 
 // zlib's z_stream (zlib.h 1.1.3), 0x38 bytes.
 struct ZStream {
@@ -88,10 +88,10 @@ static_assert(sizeof(PngTime) == 8);
 
 // png_struct's callbacks.
 struct PngStruct;
-using PngMessageFn = void(__cdecl*)(PngStruct* png, const char* message);
-using PngDataFn = void(__cdecl*)(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-using PngUserTransformFn = void(__cdecl*)(PngStruct* png, PngRowInfo* info, std::uint8_t* row);
-using PngRowCallbackFn = void(__cdecl*)(PngStruct* png, std::uint32_t rowNumber, std::int32_t pass);
+using PngMessageFn = void (*)(PngStruct* png, const char* message);
+using PngDataFn = void (*)(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+using PngUserTransformFn = void (*)(PngStruct* png, PngRowInfo* info, std::uint8_t* row);
+using PngRowCallbackFn = void (*)(PngStruct* png, std::uint32_t rowNumber, std::int32_t pass);
 
 // png_struct (png.h 1.0.2), 0x20c bytes (png_create_struct 0x5aa000).
 struct PngStruct {

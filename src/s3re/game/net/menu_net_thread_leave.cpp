@@ -55,7 +55,7 @@ namespace s3re::game {
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
+void* Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -86,10 +86,10 @@ framework::CWin32Waitable* PlayerLink(const menus::CNetThread* thread) {
 
 }  // namespace
 
-using LeaveSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, std::uint32_t state,
-                                                  std::uint32_t setRequest);
+using LeaveSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, std::uint32_t state,
+                                         std::uint32_t setRequest);
 
-void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void* edx, std::uint32_t state,
+void MenuCNetThread_LeaveSession(menus::CNetThread* self, void* edx, std::uint32_t state,
                                                      std::uint32_t setRequest);
 
 S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession,decltype(&MenuCNetThread_LeaveSession), Original_MenuCNetThread_LeaveSession,
@@ -98,7 +98,7 @@ S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession,decltype(&MenuCNetThread_Leave
 // Purpose: Probably leaves the multiplayer session from the menus: takes
 // the local player out of the list, resets the shared state to `state`,
 // tells the lobby when a lobby game was running and closes the session.
-void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
+void MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     self->shared->BeginNetOperation(setRequest);
     watcom::WCPtrSList<framework::CWin32Waitable>* const list = self->waits.get();

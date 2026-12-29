@@ -10,8 +10,8 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CSecondaryBuffer* __fastcall DirectX_CSecondaryBuffer_Construct(s3re::game::framework::CSecondaryBuffer* self, void* edx);
-s3re::game::framework::DirectSoundBuffer* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CSecondaryBuffer* self, void* edx, s3re::game::framework::WaveFormat* format, std::uint32_t bytes);
+s3re::game::framework::CSecondaryBuffer* DirectX_CSecondaryBuffer_Construct(s3re::game::framework::CSecondaryBuffer* self, void* edx);
+s3re::game::framework::DirectSoundBuffer* DirectX_CSecondaryBuffer_Create(s3re::game::framework::CSecondaryBuffer* self, void* edx, s3re::game::framework::WaveFormat* format, std::uint32_t bytes);
 
 }  // namespace s3re::game
 

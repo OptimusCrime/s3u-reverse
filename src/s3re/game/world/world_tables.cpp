@@ -112,20 +112,20 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-using QueueEventFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t type,
-                                                std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using QueuePendingEventFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t type,
-                                                       std::uint32_t a, std::uint32_t b);
-using QueueTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                               std::uint32_t y, std::uint32_t player);
-using ReplaceTileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t expected,
-                                                 std::uint32_t value);
+using QueueEventFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t type,
+                                       std::uint32_t a, std::uint32_t b, std::uint32_t c);
+using QueuePendingEventFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t type,
+                                              std::uint32_t a, std::uint32_t b);
+using QueueTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
+                                      std::uint32_t y, std::uint32_t player);
+using ReplaceTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
+                                        std::uint32_t y, std::uint32_t expected,
+                                        std::uint32_t value);
 
 // Purpose: Finds a free record in a table of extra data that some buildings need (probably for production
 // or storage details) and initialises it.
-std::uint32_t __fastcall CGameData_AllocBuildingExtra(CGameData* world, void*,
-                                                      std::uint32_t value) {
+std::uint32_t CGameData_AllocBuildingExtra(CGameData* world, void*,
+                                           std::uint32_t value) {
     std::uint32_t record = 1;
     while (world->trades[record].kind != 0xff) {
         if (record == kBuildingExtraLimit) {
@@ -156,7 +156,7 @@ std::uint32_t __fastcall CGameData_AllocBuildingExtra(CGameData* world, void*,
 
 // Purpose: Finds a free record in a table of small 20-byte records (purpose unknown) and stores ten values
 // in it.
-void __fastcall CGameData_AddTimer(CGameData* world, void*, std::uint32_t a0,
+void CGameData_AddTimer(CGameData* world, void*, std::uint32_t a0,
                                                          std::uint32_t a1, std::uint32_t a2,
                                                          std::uint32_t a3, std::uint32_t a4,
                                                          std::uint32_t a5, std::uint32_t a6,
@@ -185,7 +185,7 @@ void __fastcall CGameData_AddTimer(CGameData* world, void*, std::uint32_t a0,
 // Purpose: Adds an event to the world's event queue (e.g. 'settler changed', 'building finished'), from
 // which other parts of the game (probably the UI, sound and messages) learn what happened. Some
 // duplicate events are skipped.
-void __fastcall CGameData_QueueEvent(CGameData* world, void*, std::uint32_t type,
+void CGameData_QueueEvent(CGameData* world, void*, std::uint32_t type,
                                               std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     if (type == kDedupedType) {
         std::uint32_t read = world->pending_event_index.read;
@@ -229,7 +229,7 @@ void PushMarkedTile(CGameData* world, Tile& tile, std::uint32_t x, std::uint32_t
 
 // Purpose: One step of a flood fill over a player's marked tiles: queues a neighbour if it is marked and
 // belongs to that player, and unmarks it so it is visited only once.
-void __fastcall CGameData_QueueMarkedTile(CGameData* world, void*, std::uint32_t x,
+void CGameData_QueueMarkedTile(CGameData* world, void*, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t player) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
@@ -241,7 +241,7 @@ void __fastcall CGameData_QueueMarkedTile(CGameData* world, void*, std::uint32_t
 
 // Purpose: Like QueueMarkedTile, for marked tiles of three particular terrain types (probably water or
 // other non-land terrain).
-void __fastcall CGameData_QueueMarkedTileTerrain5To7(CGameData* world, void*,
+void CGameData_QueueMarkedTileTerrain5To7(CGameData* world, void*,
                                                               std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
@@ -253,7 +253,7 @@ void __fastcall CGameData_QueueMarkedTileTerrain5To7(CGameData* world, void*,
 }
 
 // Purpose: Like QueueMarkedTile, without the owner check.
-void __fastcall CGameData_QueueMarkedTileNoOwner(CGameData* world, void*, std::uint32_t x,
+void CGameData_QueueMarkedTileNoOwner(CGameData* world, void*, std::uint32_t x,
                                                           std::uint32_t y) {
     Tile& tile = TileAt(world, x, y);
     const std::uint8_t flags = tile.flags;
@@ -265,7 +265,7 @@ void __fastcall CGameData_QueueMarkedTileNoOwner(CGameData* world, void*, std::u
 
 // Purpose: Counts down the world's timers by one; timers that run out are removed. Called once per
 // simulation update; probably drives delayed actions.
-std::uint32_t __fastcall CGameData_CountDownTimers(CGameData* world, void*) {
+std::uint32_t CGameData_CountDownTimers(CGameData* world, void*) {
     for (std::uint32_t list = 0; list < kTimerLists; ++list) {
         NotificationTimer* const timers = world->notification_timers[list];
         for (std::uint32_t i = 0; i < kTimersPerList; ++i) {
@@ -293,7 +293,7 @@ std::uint32_t __fastcall CGameData_CountDownTimers(CGameData* world, void*) {
 
 // Purpose: Notes that a settler has claimed a goods pile (it expires after 128 steps), so other settlers
 // (UpdateSettlers job 0x152, CountOtherPileClaims) know how many units of the pile are already spoken for.
-void __fastcall CGameData_AddPileClaim(CGameData* world, void*, std::uint32_t settler, std::uint32_t pile) {
+void CGameData_AddPileClaim(CGameData* world, void*, std::uint32_t settler, std::uint32_t pile) {
     const auto settler16 = static_cast<std::uint16_t>(settler);
     const auto pile16 = static_cast<std::uint16_t>(pile);
     for (std::uint32_t slot = 0; slot < kPileClaimCount; ++slot) {
@@ -324,7 +324,7 @@ void PushTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: One step of a flood fill: if a tile still has the old region number, give it the new one and
 // remember it so its neighbours get checked next.
-void __fastcall CGameData_ReplaceTileWord16AndQueue(CGameData* world, void*, std::uint32_t x,
+void CGameData_ReplaceTileWord16AndQueue(CGameData* world, void*, std::uint32_t x,
                                                              std::uint32_t y, std::uint32_t expected,
                                                              std::uint32_t value) {
     std::uint16_t& field = TileAt(world, x, y).wide_region;
@@ -335,7 +335,7 @@ void __fastcall CGameData_ReplaceTileWord16AndQueue(CGameData* world, void*, std
 }
 
 // Purpose: Like ReplaceTileWord16AndQueue, for the other kind of region number stored in each tile.
-void __fastcall CGameData_ReplaceTileByte10AndQueue(CGameData* world, void*, std::uint32_t x,
+void CGameData_ReplaceTileByte10AndQueue(CGameData* world, void*, std::uint32_t x,
                                                              std::uint32_t y, std::uint32_t expected,
                                                              std::uint32_t value) {
     std::uint8_t& field = TileAt(world, x, y).walk_region;
@@ -348,7 +348,7 @@ void __fastcall CGameData_ReplaceTileByte10AndQueue(CGameData* world, void*, std
 // Purpose: Adds an entry to the world's second, smaller event queue (the one QueueEvent checks for
 // duplicates; probably events still to be handled, e.g. for areas); an entry of type 4 for the same
 // thing that is already queued is not added again.
-void __fastcall CGameData_QueuePendingEvent(CGameData* world, void*, std::uint32_t type,
+void CGameData_QueuePendingEvent(CGameData* world, void*, std::uint32_t type,
                                                      std::uint32_t a, std::uint32_t b) {
     if (type == kDedupedPendingType) {
         std::uint32_t read = world->pending_event_index.read;

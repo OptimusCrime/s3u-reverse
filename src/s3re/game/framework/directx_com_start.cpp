@@ -45,16 +45,16 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void __cdecl JmpThunk_60e5d0();  // ../msvc6/thunks_adjustor.cpp
+void JmpThunk_60e5d0();  // ../msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);            // framework/win32_throwers.cpp
-void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self,
-                                           void* /*edx*/);  // framework/win32_app_start.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);            // framework/win32_throwers.cpp
+void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self,
+                                void* /*edx*/);  // framework/win32_app_start.cpp
 
 namespace {
 
@@ -64,10 +64,10 @@ constexpr std::uint32_t kLineGamebase = 369;  // DirectX\Gamebase.cpp
 constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
 constexpr std::uint32_t kWindowedAppOffset = 4;  // CApplication::OnStart's ECX minus the CWindowedApp
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
-using CoInitializeExFn = std::int32_t(__stdcall*)(void* reserved, std::uint32_t flags);
+using ThisFn = std::uint32_t (*)(void* self, void* edx);
+using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
+                                   std::uint32_t error, const String* location);
+using CoInitializeExFn = std::int32_t (*)(void* reserved, std::uint32_t flags);
 
 // VERIFY(hKernel != NULL), then CoInitializeEx or, without it, CoInitialize.
 std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
@@ -93,11 +93,11 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
 
 }  // namespace
 
-void __fastcall Win32_CThread_OnStart(framework::CThread* self, void* edx);  // framework/win32_app_start.cpp
-void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
-void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* edx);
-std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* edx, std::uint32_t active);
-std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* edx);
+void Win32_CThread_OnStart(framework::CThread* self, void* edx);  // framework/win32_app_start.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
+void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* edx);
+std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* edx, std::uint32_t active);
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* edx);
 
 S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart,decltype(&DirectX_CGameThread_OnStart), Original_DirectX_CGameThread_OnStart,
           DirectX_CGameThread_OnStart);
@@ -105,7 +105,7 @@ S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart,decltype(&DirectX_CGameThread_
 // Purpose: start-up of every game thread (logic, draw, network): the base
 // thread's start-up, then COM for this thread (counted, so that the
 // destructor can check it was undone).
-void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* /*edx*/) {
+void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* /*edx*/) {
     self->CGameThread::OnStart();
 }
 
@@ -120,7 +120,7 @@ S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, decltype(&DirectX_CApplicati
 
 // Purpose: start-up of the application's (main) thread: the windowed
 // application's start-up (message queue), then COM for this thread.
-void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* /*edx*/) {
+void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* /*edx*/) {
     Win32_CWindowedApp_OnStart(
         framework::ThreadOverridePlace<framework::CWindowedApp>(framework::ObjectFromThread(self)), nullptr);
     InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
@@ -134,7 +134,7 @@ S3RE_HOOK(0x005b8c30, DirectX_CApplication_SetActive, AppSetActiveFn, Original_D
 
 // Purpose: remembers whether the application window is active (the DirectX
 // wrappers stop drawing and playing sound while it isn't).
-std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* /*edx*/, std::uint32_t active) {
+std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* /*edx*/, std::uint32_t active) {
     const auto flag = static_cast<std::uint8_t>(active);
     self->active = flag;
     return flag;
@@ -149,7 +149,7 @@ S3RE_HOOK(0x005b8c40, DirectX_CApplication_IsActive, IsActiveFn, Original_Direct
           DirectX_CApplication_IsActive);
 
 // Purpose: whether the application window is active (see SetActive).
-std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/) {
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/) {
     return self->active;
 }
 

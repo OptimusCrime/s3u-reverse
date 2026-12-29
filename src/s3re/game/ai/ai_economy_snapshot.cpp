@@ -37,8 +37,8 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -60,8 +60,8 @@ std::uint16_t NodeCount(B type) {
 
 }  // namespace
 
-std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* edx);
-std::uint32_t __fastcall AI_AreaPopulation(const std::uint16_t* area);
+std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* edx);
+std::uint32_t AI_AreaPopulation(const std::uint16_t* area);
 
 using SnapshotFn = decltype(&T_ECONOMY_AGENT_TakeAreaSnapshot);
 S3RE_HOOK(0x00567910, T_ECONOMY_AGENT_TakeAreaSnapshot, SnapshotFn, Original_T_ECONOMY_AGENT_TakeAreaSnapshot,
@@ -71,13 +71,13 @@ S3RE_HOOK(0x0059dcc0, AI_AreaPopulation, AreaPopulationFn, Original_AI_AreaPopul
 
 // Purpose: How many civilians the player has in an economy area (the
 // economy agent's population, and the land evaluation's).
-std::uint32_t __fastcall AI_AreaPopulation(const std::uint16_t* area) {
+std::uint32_t AI_AreaPopulation(const std::uint16_t* area) {
     return g_aiWorld->CountAreaSettlersOfClass0(*area);
 }
 
 // Purpose: Before the economy agent decides what to build, it notes the
 // area's population, carriers, goods in stock and buildings per type.
-std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*edx*/) {
+std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*edx*/) {
     const std::uint8_t carrier = kCarrierType;
     agent->carriers = static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(&carrier, &agent->area));
     const AiAgentData& census = g_aiCensus;

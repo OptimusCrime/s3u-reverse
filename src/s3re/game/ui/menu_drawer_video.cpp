@@ -58,24 +58,24 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_misc.cpp
-std::int32_t __cdecl Crt_atoi(const char* text);
+std::int32_t Crt_atoi(const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 // ui/menu_drawer_cursor.cpp
-std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
+std::uint32_t MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 
 namespace {
 
 using menus::CDrawer;
 using msvc6::String;
 
-using Slot1Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t argument);
+using Slot1Fn = std::uint32_t (*)(CDrawer* self, void* edx, std::uint32_t argument);
 
 constexpr std::uint32_t kSlotReleaseSurfaces = 5;       // +0x14: (keepGraphics)
 constexpr std::uint32_t kKeepGraphics = 1;
@@ -154,7 +154,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // releases the drawer's surfaces, hides the cursor, opens the AVI file
 // through MCI in a window placed over the menu window and starts it; the
 // window is notified when it ends (then StopVideo runs).
-std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, const String* file) {
+std::uint32_t MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, const String* file) {
     AliasString alias;
     framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
     self->ReleaseSurfaces(kKeepGraphics);

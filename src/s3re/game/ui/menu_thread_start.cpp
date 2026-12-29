@@ -75,7 +75,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_random.cpp
-void __cdecl Crt_srand(std::uint32_t seed);
+void Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::rtti {
@@ -85,37 +85,37 @@ struct TypeDescriptor;
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_random.cpp
-void __cdecl Crt_srand(std::uint32_t seed);
+void Crt_srand(std::uint32_t seed);
 // msvc6/crt_rtti.cpp
 // msvc6/host_crt_time.cpp
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
+std::int32_t HostCrt_Time(std::int32_t* timer);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
+void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
 
 // Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/directx_draw_thread.cpp
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 // framework/game_config.cpp
 // framework/game_config_fields.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/gfx_loader.cpp
 // net/net_player_setup.cpp
 // net/net_small.cpp
-s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);
+s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);
 // sound/sound_data.cpp
 // ui/game_stats_dialog_construct.cpp
-s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CGameStatsDialog* CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void*, gfx::CGraphicsData* graphicsData,
                                                      std::uint32_t mostDerived);
 // ui/load_game_dialog_construct.cpp
 // ui/main_menu_construct.cpp
-s3re::game::CMainMenu* __fastcall CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* CMainMenu_Construct(s3re::game::CMainMenu* self, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_cursor.cpp
 // ui/ui_dialog_setters.cpp
@@ -245,7 +245,7 @@ void AddWaitables(CDrawThread* thread) {
 // Purpose: start-up of the menu thread: loads the graphics and sound data,
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
-void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
+void MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     msvc6::Crt_srand(msvc6::HostCrt_Time(nullptr));
     self->graphics =
         NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });

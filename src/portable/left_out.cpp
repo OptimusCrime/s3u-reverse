@@ -60,7 +60,7 @@ void PatchDirectDraw(void*) {}  // (--windowed: S3RE_WINDOWED here)
 namespace s3re::game {
 // The game's debug texts (into the log with S3RE_PORTABLE_TRACE=1), and the empty
 // functions the linker had folded with them.
-void __cdecl Hooked_DebugLog(const char* format, ...) {
+void Hooked_DebugLog(const char* format, ...) {
     if (!portable::Tracing() || format == nullptr) {
         return;
     }
@@ -71,8 +71,8 @@ void __cdecl Hooked_DebugLog(const char* format, ...) {
     va_end(arguments);
     S3RE_LOG("game: %s", text);
 }
-void __fastcall EmptyDestructor(const void*, void*) {}
-void __cdecl EmptyCleanup(const void*, const void*) {}
+void EmptyDestructor(const void*, void*) {}
+void EmptyCleanup(const void*, const void*) {}
 S3RE_EXPORT_CODE(0x00428720, &Hooked_DebugLog);
 }  // namespace s3re::game
 
@@ -84,5 +84,5 @@ std::string RedirectedDump(const std::string& name) { return name; }
 
 // The report of a crash (thirdparty/exception_report.cpp): none is written.
 namespace s3re::thirdparty {
-int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers*, const char*) { return msvc6::kNotCaught; }
+int Win32_RecordExceptionInfo(const ExceptionPointers*, const char*) { return msvc6::kNotCaught; }
 }  // namespace s3re::thirdparty

@@ -99,8 +99,8 @@
 
 namespace s3re::replay {
 // Our replacements called here.
-void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+void Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
+                              std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 
@@ -111,21 +111,21 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t __fastcall CGameData_BuildMinimap(CGameData* world, void*);  // map/minimap.cpp
-std::uint32_t __fastcall CGameData_UpdateAllBorderFlags(CGameData* world, void*);  // map/map_terrain.cpp
-void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*);  // environment/environment.cpp
-std::uint32_t __fastcall CGameData_UpdateEconomy(CGameData* world, void*);  // economy/update_economy.cpp
-void __fastcall CComputerPlayer_Step(ai::ComputerPlayer* self, void*);  // ai/ai_computer_player_step.cpp
-std::uint8_t __fastcall CLogicThread_CheckGameEnd(CLogicThread* self, void*);  // logic/game_end_check.cpp
-void __fastcall CLogicThread_UpdateTutorial(CLogicThread* self, void*);  // logic/tutorial.cpp
-std::uint32_t __fastcall CGameData_FinishInitialising(CGameData* world, void*);  // world/finish_initialising.cpp
-void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-void __fastcall CLogicThread_ProcessEvents(CLogicThread* self, void*);  // logic/events/process_events.cpp
-void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void*);  // logic/logic_thread_calls.cpp
-std::uint32_t __fastcall CLogicThread_AgeMessages(CLogicThread* self, void*);  // logic/logic_thread_members.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+std::uint32_t CGameData_BuildMinimap(CGameData* world, void*);  // map/minimap.cpp
+std::uint32_t CGameData_UpdateAllBorderFlags(CGameData* world, void*);  // map/map_terrain.cpp
+void CGameData_UpdateEnvironment(CGameData* world, void*);  // environment/environment.cpp
+std::uint32_t CGameData_UpdateEconomy(CGameData* world, void*);  // economy/update_economy.cpp
+void CComputerPlayer_Step(ai::ComputerPlayer* self, void*);  // ai/ai_computer_player_step.cpp
+std::uint8_t CLogicThread_CheckGameEnd(CLogicThread* self, void*);  // logic/game_end_check.cpp
+void CLogicThread_UpdateTutorial(CLogicThread* self, void*);  // logic/tutorial.cpp
+std::uint32_t CGameData_FinishInitialising(CGameData* world, void*);  // world/finish_initialising.cpp
+void NoOp();  // ai/ai_constant_slots.cpp
+void CLogicThread_ProcessEvents(CLogicThread* self, void*);  // logic/events/process_events.cpp
+void CLogicThread_UpdateLobby(CLogicThread* self, void*);  // logic/logic_thread_calls.cpp
+std::uint32_t CLogicThread_AgeMessages(CLogicThread* self, void*);  // logic/logic_thread_members.cpp
 
 namespace {
 
@@ -178,8 +178,8 @@ constexpr std::uint8_t kTwoDwordsBytes = 8;
 constexpr std::uint8_t kThreeDwordsBytes = 12;
 constexpr std::uint32_t kSignal = 1;
 
-using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout);
-using StepFn = void(__fastcall*)(CLogicThread* self, void* edx);
+using WaitFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout);
+using StepFn = void (*)(CLogicThread* self, void* edx);
 
 // The "signalled" local of the original step, which its fast-forward
 // branch doesn't write (see 4. above). Only the logic thread uses it.
@@ -318,7 +318,7 @@ void RemindToSave(CLogicThread* self) {
     }
     g_global7deb50 = g_global7deb50 + 1;
     const std::int32_t minutes = g_global7deb50 * kSaveReminderMinutes;
-    using TextFn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
+    using TextFn = const char* (*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
     const char* format = g_gfxData.get()->TextAddress(kTextSaveReminder, kCurrentLanguage);
     char text[kTextBytes];
     msvc6::Sprintf(text, format, minutes);
@@ -440,7 +440,7 @@ void RunTick(CLogicThread* self) {
 // tick and runs it (the players' commands, the world updates, the computer
 // players, the game end check), and keeps the draw data and the on-screen
 // messages up to date.
-void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
+void CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
     if (Published(g_logicStartState) == kStartStateReady) {
         FirstStepOfGame(self);
     }

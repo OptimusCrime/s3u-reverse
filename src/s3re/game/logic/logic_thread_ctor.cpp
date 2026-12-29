@@ -73,23 +73,23 @@ struct IsvListBase;
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
+void WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
-IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  // watcom/list_iterators.cpp
+IsvListBase* IsvListConstructor_53ea60(IsvListBase* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);  // logic/draw_data.cpp
-framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self, void* edx);  // framework/win32_app_destructors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
-void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
+msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);  // logic/draw_data.cpp
+framework::CTimer* Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
+void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self, void* edx);  // framework/win32_app_destructors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
+void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -100,16 +100,16 @@ constexpr std::int32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 
 // The strings' constructor and destructors as the array iterators take them.
-void __fastcall ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
-void __fastcall DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
-void __fastcall DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
+void ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
+void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+void DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
 S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, ConstructString);  // std::string::string()
 S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);            // std::string::~string
 S3RE_FOLDED(0x00409a50, msvc6::WString_Destroy, DestroyMessageLine);
 
 }  // namespace
 
-CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* edx);
+CLogicThread* CLogicThread_Construct(CLogicThread* self, void* edx);
 
 using LogicThreadConstructFn = decltype(&CLogicThread_Construct);
 S3RE_HOOK(0x0053c5e0, CLogicThread_Construct, LogicThreadConstructFn, Original_CLogicThread_Construct,
@@ -225,7 +225,7 @@ void ConstructParts(CLogicThread* self) {
 
 // Purpose: Builds the logic thread object (the simulation's thread) with its
 // message lines, wait set and 64 ms timer, before the game starts it.
-CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/) {
+CLogicThread* CLogicThread_Construct(CLogicThread* self, void* /*edx*/) {
     return ::new (self) CLogicThread;
 }
 

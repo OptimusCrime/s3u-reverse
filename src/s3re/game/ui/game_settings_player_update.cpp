@@ -94,39 +94,39 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/game_settings_local_player.cpp
-void __fastcall CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
-std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
+void CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
+std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
 
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
+void DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
 // framework/win32_locks.cpp
 // net/lobby_memory_block.cpp
 // net/net_help_types.cpp
-std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
-framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
+std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
+framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
-s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
+s3re::game::framework::CPlayer* DirkPlayer_NetPlayer(DirkPlayer* self, void*);
 // ui/game_player_setup_net_data.cpp
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
 // ui/game_settings_local_player.cpp
-void __fastcall CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
-void __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
+void CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
+void DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
                                                     s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
-std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
-void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
+std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
+void DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 // ui/game_settings_players.cpp
-DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::uint32_t id);
-DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
+DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::uint32_t id);
+DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
 // ui/game_settings_team_requests.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
-std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*);
+std::int32_t PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::int32_t TeamVector_Index(TeamVector* self, void*, std::int32_t index);
+std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self, void*);
 
 namespace {
 
@@ -146,9 +146,9 @@ constexpr std::size_t kFindSlot = 3;                     // find(value*, occurre
 constexpr watcom::FindMode kFindMode{1};  // (an ordered vector ignores it)
 constexpr std::int32_t kNotFound = -1;
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* value, std::uint32_t occurrence,
-                                          std::int32_t* index);
+using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
+using FindFn = std::uint32_t (*)(void* self, void* edx, const void* value, std::uint32_t occurrence,
+                                 std::int32_t* index);
 
 PlayerSetupVector* Setups(GameSettings* self) { return self->player_setups.get(); }
 
@@ -221,7 +221,7 @@ DirkPlayer* SetupAtDeleting(PlayerSetupVector* vector, std::int32_t index) {
 
 }  // namespace
 
-std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void* edx, s3re::game::framework::CPlayer* player,
+std::uint8_t GameSettings_AddNetPlayer(GameSettings* self, void* edx, s3re::game::framework::CPlayer* player,
                                                    std::uint32_t netId);
 using AddFn = decltype(&GameSettings_AddNetPlayer);
 S3RE_HOOK(0x004342a0, GameSettings_AddNetPlayer, AddFn, Original_GameSettings_AddNetPlayer, GameSettings_AddNetPlayer);
@@ -229,11 +229,11 @@ S3RE_HOOK(0x004342a0, GameSettings_AddNetPlayer, AddFn, Original_GameSettings_Ad
 // Purpose: A network player joined the game setup: give it a free slot
 // (the one saved for it when a savegame is loaded, one in its clan's team,
 // or the first open one) and tell the others; true when it got a slot.
-std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3re::game::framework::CPlayer* player,
+std::uint8_t GameSettings_AddNetPlayer(GameSettings* self, void*, s3re::game::framework::CPlayer* player,
                                                    std::uint32_t netId) {
-    using IndexFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t index);
-    using AttachNetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t netId,
-                                                   std::uint32_t id, framework::CPlayer* player, std::uint32_t flag);
+    using IndexFn = std::int32_t (*)(void* self, void* edx, std::int32_t index);
+    using AttachNetFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t netId,
+                                          std::uint32_t id, framework::CPlayer* player, std::uint32_t flag);
     framework::CLock lock{};
     lock.Lock(&self->lock);
     std::uint8_t added = 0;
@@ -308,15 +308,15 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
     return added;
 }
 
-std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void* edx, std::uint32_t id);
+std::uint32_t GameSettings_NetIdOfPlayer(GameSettings* self, void* edx, std::uint32_t id);
 using NetIdFn = decltype(&GameSettings_NetIdOfPlayer);
 S3RE_HOOK(0x00434ec0, GameSettings_NetIdOfPlayer, NetIdFn, Original_GameSettings_NetIdOfPlayer,
           GameSettings_NetIdOfPlayer);
 
 // Purpose: The game-setup network id of the local or computer player slot
 // that belongs to the network player `id` (-1 if none).
-std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, std::uint32_t id) {
-    using IndexFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
+std::uint32_t GameSettings_NetIdOfPlayer(GameSettings* self, void*, std::uint32_t id) {
+    using IndexFn = std::int32_t (*)(watcom::VectorBase* self, void* edx, std::int32_t index);
     framework::CLock lock{};
     lock.Lock(&self->lock);
     std::uint32_t result = kNoNetId;
@@ -354,14 +354,14 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
     return result;
 }
 
-void __fastcall GameSettings_DestroyPlayer(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
-using DestroyFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
+void GameSettings_DestroyPlayer(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
+using DestroyFn = std::uint32_t (*)(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
 S3RE_HOOK(0x00434a00, GameSettings_DestroyPlayer, decltype(&GameSettings_DestroyPlayer), Original_GameSettings_DestroyPlayer,
           GameSettings_DestroyPlayer);
 
 // Purpose: A network player left the game setup: its slot is marked (type
 // 3 with the flag, probably "left"; otherwise reset to an open human slot).
-void __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std::uint32_t flag) {
+void GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std::uint32_t flag) {
     framework::CLock lock{};
     lock.Lock(&self->lock);
     S3RE_TRY {
@@ -382,17 +382,17 @@ void __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint3
     lock.Unlock();
 }
 
-void __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void* edx, s3re::game::framework::CPlayer* player);
-using AttachFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, framework::CPlayer* player);
+void GameSettings_AttachNetPlayerToSlot(GameSettings* self, void* edx, s3re::game::framework::CPlayer* player);
+using AttachFn = std::uint32_t (*)(GameSettings* self, void* edx, framework::CPlayer* player);
 S3RE_HOOK(0x00434690, GameSettings_AttachNetPlayerToSlot, decltype(&GameSettings_AttachNetPlayerToSlot), Original_GameSettings_AttachNetPlayerToSlot,
           GameSettings_AttachNetPlayerToSlot);
 
 // Purpose: On a client, attaches a network player that joined to the game
 // setup's slot with the same id.
-void __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, s3re::game::framework::CPlayer* player) {
-    using IndexFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
-    using AttachNetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t netId,
-                                                   std::uint32_t id, framework::CPlayer* player, std::uint32_t flag);
+void GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, s3re::game::framework::CPlayer* player) {
+    using IndexFn = std::int32_t (*)(watcom::VectorBase* self, void* edx, std::int32_t index);
+    using AttachNetFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t netId,
+                                          std::uint32_t id, framework::CPlayer* player, std::uint32_t flag);
     const std::uint32_t playerId = player->id;
     std::uint32_t i = 0;
     for (; i < self->player_setups->length; ++i) {
@@ -414,15 +414,15 @@ void __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, s3
         ->AttachNetPlayer(netId, playerId, player, 0);
 }
 
-void __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void* edx, std::uint32_t id);
-using UpdateFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
+void GameSettings_UpdatePlayerFromNet(GameSettings* self, void* edx, std::uint32_t id);
+using UpdateFn = std::uint32_t (*)(GameSettings* self, void* edx, std::uint32_t id);
 S3RE_HOOK(0x00435820, GameSettings_UpdatePlayerFromNet, decltype(&GameSettings_UpdatePlayerFromNet), Original_GameSettings_UpdatePlayerFromNet,
           GameSettings_UpdatePlayerFromNet);
 
 // Purpose: When a player's data arrives over the network during the game
 // setup, updates that player's setup; the host also applies the player's
 // race choice and settles the party (team) requests.
-void __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std::uint32_t id) {
+void GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std::uint32_t id) {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(&self->lock);
     S3RE_TRY {

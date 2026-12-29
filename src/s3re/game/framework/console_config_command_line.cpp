@@ -47,18 +47,18 @@ namespace s3re::msvc6 {
 
 // Our replacements called here.
 namespace s3re::msvc6::old_ios {
-Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);   // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
-Ofstream* __fastcall Host_Ofstream_Ctor(Ofstream* self, void*,
+Ostream* Host_Ostream_PutText(Ostream* self, void*, const char* text);   // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
+Ostream* Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
+Ofstream* Host_Ofstream_Ctor(Ofstream* self, void*,
                                        std::int32_t mostDerived);  // ../msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name, std::int32_t mode,
-                                   std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
+void Host_Ofstream_Open(Ofstream* self, void*, const char* name, std::int32_t mode,
+                        std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
 // Our replacements called here.
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
@@ -167,7 +167,7 @@ void WriteVersionFile(const String* fileName) {
 // Purpose: Reads the command-line switches that change the configuration:
 // -messe, -mouse, -blit, -noalpha, -map <start map>, and -version <file>
 // (writes the version and build numbers to the file and quits).
-void __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
+void GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
     String fileName;
     fileName.allocator = kAllocator;
     fileName.Tidy(0u);
@@ -201,7 +201,7 @@ void __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const Strin
     fileName.Tidy(1u);
 }
 
-using ParseFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const String* line);
+using ParseFn = std::uint32_t (*)(GameConfig* self, void* edx, const String* line);
 S3RE_HOOK(0x00410da0, GameConfig_ParseCommandLine, decltype(&GameConfig_ParseCommandLine), Original_GameConfig_ParseCommandLine,
           GameConfig_ParseCommandLine);
 

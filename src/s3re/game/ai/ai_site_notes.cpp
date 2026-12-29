@@ -40,8 +40,8 @@ constexpr std::uint16_t kBuildHouseNote = 4;     // T_DO_BUILD_HOUSE_NOTE
 
 }  // namespace
 
-std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t distance);
+std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t distance);
 
 using HasNoteNearFn = decltype(&AI_HasSiteNoteNear);
 S3RE_HOOK(0x00571c40, AI_HasSiteNoteNear, HasNoteNearFn, Original_AI_HasSiteNoteNear, AI_HasSiteNoteNear);
@@ -49,8 +49,8 @@ S3RE_HOOK(0x00571c40, AI_HasSiteNoteNear, HasNoteNearFn, Original_AI_HasSiteNote
 // Purpose: Whether the computer player already has a building order for
 // this type (or a ground request for another type) near a position, so that
 // it doesn't plan two sites close together.
-std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t distance) {
+std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t distance) {
     WrappedPos position;  // (the constructor sets every field)
     position.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const auto buildingType = static_cast<std::uint16_t>(type);

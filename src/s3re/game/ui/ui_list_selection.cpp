@@ -43,8 +43,8 @@ struct TypeDescriptor;
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_rtti.cpp
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
-                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+void* Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                       const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -56,15 +56,15 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line);
+std::uint32_t CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line);
 // ui/ui_list_selection.cpp
-void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
+void CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible);
 // ui/ui_list_view_setters.cpp
-void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t line);
+void CListView_SetSelection(ui::CListView* self, void*, std::uint32_t line);
 
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
+std::uint32_t CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
 
 namespace {
 
@@ -95,36 +95,36 @@ void EnsureVisible(std::int32_t selection, const std::int32_t& firstLine, const 
 
 }  // namespace
 
-using CellFn = std::uint32_t(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);
-using SelectFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t index, std::uint32_t flag);
+using CellFn = std::uint32_t (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);
+using SelectFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t index, std::uint32_t flag);
 
 // Purpose: The edit field in a list view cell (null if the cell is another control).
-ui::CEditControl* __fastcall CListView_GetCellEdit(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+ui::CEditControl* CListView_GetCellEdit(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CEditControl>(self, CellKey(line, column), type_descriptor::kCEditControl);
 }
 
 // Purpose: The text in a list view cell (null if the cell is another control).
-ui::CStaticText* __fastcall CListView_GetCellStaticText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+ui::CStaticText* CListView_GetCellStaticText(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CStaticText>(self, CellKey(line, column), type_descriptor::kCStaticText);
 }
 
 // Purpose: The image button in a list view cell (null if the cell is another control).
-ui::CImageButton* __fastcall CListView_GetCellImageButton(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+ui::CImageButton* CListView_GetCellImageButton(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CImageButton>(self, CellKey(line, column), type_descriptor::kCImageButton);
 }
 
 // Purpose: The sprite frame in a list view cell (null if the cell is another control).
-ui::CStaticFrame* __fastcall CListView_GetCellStaticFrame(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+ui::CStaticFrame* CListView_GetCellStaticFrame(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CStaticFrame>(self, CellKey(line, column), type_descriptor::kCStaticFrame);
 }
 
 // Purpose: The up-down number field in a list view cell (null if the cell is another control).
-CUpDown* __fastcall CListView_GetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
+CUpDown* CListView_GetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
     return CellAs<CUpDown>(self, CellKey(line, column), type_descriptor::kCUpDown);
 }
 
 // Purpose: Selects a line of a list view and optionally scrolls it into view.
-void __fastcall CListView_SelectLine(ui::CListView* self, void*, std::uint32_t line, std::uint32_t scroll) {
+void CListView_SelectLine(ui::CListView* self, void*, std::uint32_t line, std::uint32_t scroll) {
     self->SetSelection(line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
         EnsureVisible(self->selection, self->top_line, self->visible_lines,
@@ -134,7 +134,7 @@ void __fastcall CListView_SelectLine(ui::CListView* self, void*, std::uint32_t l
 }
 
 // Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
-void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
+void CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t index,
                                                std::uint32_t ensureVisible) {
     self->selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
@@ -145,7 +145,7 @@ void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t i
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
-void __fastcall CListBox_SelectString(ui::CListBox* self, void*, const msvc6::String* text,
+void CListBox_SelectString(ui::CListBox* self, void*, const msvc6::String* text,
                                                std::uint32_t ensureVisible) {
     std::uint32_t index = 0;
     std::uint32_t found = 0;

@@ -43,18 +43,18 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
-void __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-void __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building);  // ai/ai_building_orders.cpp
-void __fastcall AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
-std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t __fastcall AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t __fastcall AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
+std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
+void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
+s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+void AI_ClearToolGoodsSettings(const std::uint16_t* building);  // ai/ai_building_orders.cpp
+void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);  // ai/ai_commands.cpp
+std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
+std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
 
 namespace {
 
@@ -91,7 +91,7 @@ void SendWorkArea(WorkAreaFinder finder, const layout::Building* building, std::
 }
 
 void EnsureSupply(std::uint8_t goods, std::uint8_t owner, const std::uint32_t* area) {
-    using Fn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint8_t*, const void*);
+    using Fn = std::uint32_t (*)(const std::uint8_t*, const std::uint8_t*, const void*);
     AI_EnsureGoodsSupply(&goods, &owner, ai::LowWord(*area));
 }
 
@@ -101,7 +101,7 @@ void DestroyGoldIndustry(std::uint8_t owner) {
     std::uint32_t id = 0;
     do {
         ++id;
-        using GetFn = const layout::Building*(__fastcall*)(std::uint32_t, std::uint32_t*);
+        using GetFn = const layout::Building* (*)(std::uint32_t, std::uint32_t*);
         const layout::Building* other = ai::BuildingOf(id, &error);
         if (other != nullptr && other->owner == owner &&
             (other->art == BuildingType::GoldMine || other->art == BuildingType::GoldSmelter)) {
@@ -113,7 +113,7 @@ void DestroyGoldIndustry(std::uint8_t owner) {
 
 }  // namespace
 
-void __fastcall AI_OnBuildingFinished(std::uint32_t id);
+void AI_OnBuildingFinished(std::uint32_t id);
 using FinishedFn = decltype(&AI_OnBuildingFinished);
 S3RE_HOOK(0x00573890, AI_OnBuildingFinished, FinishedFn, Original_AI_OnBuildingFinished, AI_OnBuildingFinished);
 
@@ -121,8 +121,8 @@ S3RE_HOOK(0x00573890, AI_OnBuildingFinished, FinishedFn, Original_AI_OnBuildingF
 // planned again in that area, and some types need a follow-up order (a work
 // area, tool settings, goods, a garrison, or tearing down the gold industry
 // for a gem mine).
-void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
-    using LookupFn = const layout::Building*(__fastcall*)(std::uint32_t);
+void AI_OnBuildingFinished(std::uint32_t id) {
+    using LookupFn = const layout::Building* (*)(std::uint32_t);
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {
         GameDebugLog(texts::kAiFinishedHouseGone);
@@ -137,7 +137,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     const std::uint8_t type = Value(building->art);
     const std::uint32_t area = [&] {
         const std::uint32_t building32 = id;
-        using AreaFn = std::uint32_t(__fastcall*)(const void*);
+        using AreaFn = std::uint32_t (*)(const void*);
         return AI_BuildingArea(ai::LowWord(building32));
     }();
     UnblockType(owner, static_cast<std::uint16_t>(area), type);

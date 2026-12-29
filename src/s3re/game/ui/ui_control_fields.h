@@ -102,16 +102,16 @@ using ColumnVector = watcom::WCValOrderedVector<ListColumn>;
 using LineVector = watcom::WCValOrderedVector<ListLine>;
 
 // ui/ui_button_scroll.cpp
-std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*);
-void __fastcall CButton_Click(CButton* self, void*);
-void __fastcall CButton_SetChecked(CButton* self, void*, std::uint32_t checked);
+std::uint32_t CButton_IsPressed(const CButton* self, void*);
+void CButton_Click(CButton* self, void*);
+void CButton_SetChecked(CButton* self, void*, std::uint32_t checked);
 // ui/ui_control_members.cpp
-ListColumn* __fastcall CColumn_CopyConstruct(ListColumn* self, void*, ListColumn* other);
-ListColumn* __fastcall CColumn_Assign(ListColumn* self, void*, ListColumn* other);
-std::uint32_t __fastcall CColumn_Equal(const ListColumn* self, void*, const ListColumn* other);
-void __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
+ListColumn* CColumn_CopyConstruct(ListColumn* self, void*, ListColumn* other);
+ListColumn* CColumn_Assign(ListColumn* self, void*, ListColumn* other);
+std::uint32_t CColumn_Equal(const ListColumn* self, void*, const ListColumn* other);
+void CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height);
-std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void*);
+std::uint32_t CScreen_HasQueuedMessages(const ui::CScreen* self, void*);
 }  // namespace s3re::game
 
 #include "game/ui/list_column_methods.h"

@@ -48,7 +48,7 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void String_Tidy(String* self, void*, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -160,7 +160,7 @@ bool CheckSerial(const CMainMenu* menu, String* serial) {
 // Purpose: Makes sure a valid serial number is configured, asking the player
 // for one (again and again until it is valid or cancelled); multiplayer and
 // the campaigns need it.
-std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*edx*/) {
+std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*edx*/) {
     const CMainMenu* menu = self;
     String serial;
     serial.allocator = 0;  // an uninitialized stack byte in the original (header)
@@ -177,7 +177,7 @@ std::uint32_t __fastcall CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*ed
     return result ? 1 : 0;
 }
 
-using CheckSerialNumberFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx);
+using CheckSerialNumberFn = std::uint32_t (*)(CMainMenu* self, void* edx);
 S3RE_HOOK(0x00476920, CMainMenu_CheckSerialNumber, decltype(&CMainMenu_CheckSerialNumber), Original_CMainMenu_CheckSerialNumber,
           CMainMenu_CheckSerialNumber);
 

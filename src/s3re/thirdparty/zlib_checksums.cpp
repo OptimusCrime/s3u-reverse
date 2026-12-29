@@ -30,10 +30,10 @@ constexpr std::uint32_t kAdlerNmax = 5552;   // bytes before the sums could over
 
 }  // namespace
 
-std::uint32_t __cdecl zlib_crc32(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
-std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
-void* __cdecl zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
-void __cdecl zlib_zcfree(void* opaque, void* block);
+std::uint32_t zlib_crc32(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
+std::uint32_t zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
+void* zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
+void zlib_zcfree(void* opaque, void* block);
 
 using Crc32Fn = decltype(&zlib_crc32);
 S3RE_HOOK(0x005aa130, zlib_crc32, Crc32Fn, Original_zlib_crc32, zlib_crc32);
@@ -46,7 +46,7 @@ S3RE_HOOK(0x005b1540, zlib_zcfree, ZcfreeFn, Original_zlib_zcfree, zlib_zcfree);
 
 // Purpose: The CRC-32 of a block of bytes, continuing a running value
 // (libpng checks every PNG chunk with it).
-std::uint32_t __cdecl zlib_crc32(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length) {
+std::uint32_t zlib_crc32(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length) {
     if (buffer == nullptr) {
         return 0;
     }
@@ -59,7 +59,7 @@ std::uint32_t __cdecl zlib_crc32(std::uint32_t crc, const std::uint8_t* buffer, 
 
 // Purpose: The Adler-32 checksum of a block of bytes, continuing a running
 // value (zlib checks the inflated data of a PNG image with it).
-std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length) {
+std::uint32_t zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length) {
     std::uint32_t low = adler & 0xffff;
     std::uint32_t high = adler >> 16;
     if (buffer == nullptr) {
@@ -79,12 +79,12 @@ std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buff
 }
 
 // Purpose: zlib's default allocator (zeroed memory from the C runtime).
-void* __cdecl zlib_zcalloc(void* /*opaque*/, std::uint32_t items, std::uint32_t size) {
+void* zlib_zcalloc(void* /*opaque*/, std::uint32_t items, std::uint32_t size) {
     return msvc6::HostCrt_Calloc(items, size);
 }
 
 // Purpose: zlib's default deallocator.
-void __cdecl zlib_zcfree(void* /*opaque*/, void* block) {
+void zlib_zcfree(void* /*opaque*/, void* block) {
     msvc6::HostCrt_Free(block);
 }
 

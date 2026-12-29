@@ -76,21 +76,21 @@
 
 // Our replacements called here.
 namespace s3re::game {
-::s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(
+::s3re::watcom::VectorBase* DirectX_CDirectPlay_EnumSessions(
     framework::CDirectPlay* self, void*, ::s3re::watcom::VectorBase* result, framework::SessionDescription desc,
     std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                                const char* where);  // game/graphics/directx_surface.cpp
-std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
-                                                     std::uint32_t n);  // game/net/net_small.cpp
-void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,
+std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
+                                      const char* where);  // game/graphics/directx_surface.cpp
+std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
+                                          std::uint32_t n);  // game/net/net_small.cpp
+void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,
                                                      const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);         // game/framework/framework_helpers.cpp
+s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void*);         // game/framework/framework_helpers.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                 const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -113,9 +113,9 @@ using PlayerVector = watcom::WCPtrSortedVector<framework::CPlayer>;
 
 using framework::CRunningSession;
 using framework::SessionDescription;
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
+using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member3 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c);
 
 // The shared data's lock for a scope (CLock on GetLock's object).
 class SharedLock {
@@ -269,8 +269,8 @@ union DescriptionFrame {
 };
 static_assert(sizeof(void*) != 4 || sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
 
-using RefreshSessionListsFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
-void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
+using RefreshSessionListsFn = std::uint32_t (*)(menus::CNetThread* self, void* edx);
+void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
 
 S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists,decltype(&MenuCNetThread_RefreshSessionLists),
           Original_MenuCNetThread_RefreshSessionLists, MenuCNetThread_RefreshSessionLists);
@@ -278,7 +278,7 @@ S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists,decltype(&MenuCNetThrea
 // Purpose: In the network game menu, refreshes the list of open sessions
 // (games) and the players of the selected one for the dialogs, and falls
 // back to "no session" when the selected game disappeared.
-void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
+void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void*) {
     const menus::CNetThread* const thread = self;
     // The frame area the original's first fresh description shares with
     // the enumeration's description (at +0x10); the second one apart.
