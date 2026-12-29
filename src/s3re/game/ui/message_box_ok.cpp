@@ -26,9 +26,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/ui_group_children.cpp
-// ui/ui_text_getters.cpp
 
 namespace {
 

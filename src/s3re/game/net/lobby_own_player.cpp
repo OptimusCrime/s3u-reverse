@@ -14,7 +14,6 @@
 namespace s3re::game {
 std::uint32_t Lobby_CLMMessage14_GetDword4(framework::CLMGeneric* self);                           // 0x5e8000
 msvc6::String* Lobby_CLMMessage36_GetText(framework::CLMGeneric* self, msvc6::String* result);     // 0x5e8250
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // game/framework/win32_errors.cpp
 
 namespace {
 

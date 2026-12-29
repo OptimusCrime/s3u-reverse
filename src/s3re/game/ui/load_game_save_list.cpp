@@ -74,7 +74,6 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, 
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here.
 // watcom/lobby_record_vectors.cpp
 std::uint32_t GameChunkVector_FixIndex(VectorBase* self, std::uint32_t index);
 // watcom/string_vector.cpp
@@ -85,24 +84,9 @@ std::uint32_t ChunkDescriptionBareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// fileformats/map_file_io.cpp
-// graphics/graphics_helpers.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_list_view_columns.cpp
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 
 namespace {
 

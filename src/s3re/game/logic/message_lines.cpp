@@ -56,14 +56,12 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacement called here.
 // msvc6/host_crt_locale.cpp
 std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

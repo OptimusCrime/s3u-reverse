@@ -60,32 +60,16 @@
 #include <cstring>
 
 namespace s3re::game::ui {
-// Our replacements called here.
 // ui/map_checksum_check.cpp
 std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum,
                                std::uint32_t kind);
 }  // namespace s3re::game::ui
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// graphics/graphics_helpers.cpp
-// ui/game_setup_read_controls.cpp
 
 namespace {
 

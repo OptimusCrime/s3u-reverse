@@ -22,8 +22,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// environment/map_effect_spawns.cpp
 
 namespace {
 

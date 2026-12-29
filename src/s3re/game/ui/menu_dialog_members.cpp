@@ -53,33 +53,14 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_manager_start_game.cpp
-}  // namespace s3re::game::ui
 
 namespace s3re::game::credits {
-// Our replacements called here.
 // ui/credits_view.cpp
 void Credits_CreditsView_Draw(CreditsView* self);
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config.cpp
-// framework/win32_cdaudio.cpp
-// framework/win32_locks.cpp
-// net/menu_shared_data.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_counts.cpp
-// ui/game_settings_lifetime.cpp
-// ui/game_setup_choose_map.cpp
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_type_options.cpp
-// ui/game_setup_update_controls.cpp
-// ui/screen_element.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

@@ -23,8 +23,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/game_settings_vectors.cpp
 
 // Purpose: Clears the "slot infos requested" flag after they were sent.
 void GameSettings::ClearSlotInfosRequested() {

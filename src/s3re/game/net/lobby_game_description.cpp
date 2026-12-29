@@ -24,9 +24,6 @@
 
 #include <cstdint>
 
-// Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 

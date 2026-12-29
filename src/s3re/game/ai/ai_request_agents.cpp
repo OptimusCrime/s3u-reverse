@@ -55,7 +55,6 @@ using namespace ai;
 // Our replacements called here.
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

@@ -35,19 +35,13 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-}  // namespace s3re::game::ui
 
 namespace s3re::watcom {
 // Types of the declarations below.
-struct IsvSList;
-struct SLink;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 // Types of the declarations below.
-struct DrawDataView;
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
@@ -55,9 +49,6 @@ namespace s3re::game::framework {
 struct CTimer;
 }  // namespace s3re::game::framework
 
-namespace s3re::watcom {
-// Our replacements called here.
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

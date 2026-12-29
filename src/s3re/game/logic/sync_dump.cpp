@@ -31,7 +31,6 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/host_crt_stdio.cpp
 struct Msvc6File;
 Msvc6File* HostCrt_Fopen(const char* name, const char* mode);

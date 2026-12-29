@@ -65,8 +65,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
-void ShadowSpan_Dither(std::uint16_t** dst, std::uint16_t* dstEnd, std::uint32_t* phase, std::uint32_t parity);  // graphics/gfx_spans.cpp
-void ShadowSpan_Halve(std::uint16_t** dst, std::uint16_t* dstEnd, std::uint32_t* phase, std::uint32_t parity);  // graphics/gfx_spans.cpp
 void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
 void ColorIndexedSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle, std::uint16_t** dst);  // graphics/gfx_rle.cpp
 void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp

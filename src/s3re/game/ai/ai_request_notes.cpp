@@ -67,7 +67,6 @@ void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, std::uint32_t type, std
 void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, std::uint32_t type, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t value);
 
-// Our replacements called here.
 
 namespace {
 

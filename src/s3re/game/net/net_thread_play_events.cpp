@@ -45,16 +45,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacement called here.
-// The functions called here.
-namespace s3re::game {
-void NoOp();  // 0x59f200
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self,
-                                       const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
-}  // namespace s3re::game
-
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

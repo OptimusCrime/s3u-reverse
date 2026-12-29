@@ -149,24 +149,13 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 // The functions called here.
-namespace s3re::game::ui {
-struct CListView;
-}  // namespace s3re::game::ui
 namespace s3re::game {
-struct MessageQueue;
 std::uint32_t Win32_CTimer_Stop(s3re::game::framework::CTimer* self);  // 0x60d3e0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CTimer;
 }  // namespace s3re::game::framework
-namespace s3re::msvc6 {
-void JmpThunk_5befd0();  // 0x5befd0
-}  // namespace s3re::msvc6
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 namespace rtti {

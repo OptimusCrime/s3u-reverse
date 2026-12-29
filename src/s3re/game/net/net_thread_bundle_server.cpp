@@ -36,10 +36,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {
-s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 

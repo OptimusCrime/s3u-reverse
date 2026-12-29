@@ -83,14 +83,9 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
-void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6 {
-std::uint32_t Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

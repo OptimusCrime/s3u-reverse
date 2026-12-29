@@ -78,7 +78,6 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-struct IsvSListIter;
 SLink* WCPtrListBase_NewLink(IsvSList* self,
                              void* const* value);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
@@ -89,8 +88,6 @@ namespace s3re::game {
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
                                                       void* drawer);  // framework/directx_devices.cpp
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);  // framework/directx_devices.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
-                               s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
 namespace {
 

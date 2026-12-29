@@ -52,7 +52,6 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format,
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

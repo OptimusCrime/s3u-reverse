@@ -33,10 +33,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/folded_getters.cpp
-// framework/framework_small.cpp
-// ui/game_settings_vectors.cpp
 
 namespace {
 

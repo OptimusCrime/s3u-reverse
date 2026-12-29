@@ -79,8 +79,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/screen_element.cpp
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_OnFocusChanged(ui::CScreenElement* self, std::uint32_t focused);
 

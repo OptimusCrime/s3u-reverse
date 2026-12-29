@@ -69,8 +69,6 @@ namespace dlg {
 constexpr int kSlots = 3;
 }  // namespace dlg
 
-namespace fn3 {
-}  // namespace fn3
 
 // Status message kinds.
 constexpr Dword kKindGroupRequest = 2;

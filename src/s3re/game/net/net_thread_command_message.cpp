@@ -40,7 +40,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void NoOp();  // game/ai/ai_constant_slots.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game

@@ -103,7 +103,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

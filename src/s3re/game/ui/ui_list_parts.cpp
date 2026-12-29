@@ -28,10 +28,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/ui_static_text.cpp
 
 namespace {
 

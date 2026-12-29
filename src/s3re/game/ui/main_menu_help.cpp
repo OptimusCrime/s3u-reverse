@@ -33,11 +33,8 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/host_crt_files.cpp
 std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

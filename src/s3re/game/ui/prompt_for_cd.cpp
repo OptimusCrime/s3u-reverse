@@ -58,26 +58,15 @@
 #include <initializer_list>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-// msvc6/string_search.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config.cpp
 // framework/game_config_cd.cpp
 msvc6::String GameConfig_FindCDDrive(const msvc6::String& file);
-// framework/game_config_fields.cpp
 // framework/protect_cd.cpp
 std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// graphics/graphics_helpers.cpp
-// logic/draw_data.cpp
-// ui/menu_thread_members.cpp
 
 namespace {
 

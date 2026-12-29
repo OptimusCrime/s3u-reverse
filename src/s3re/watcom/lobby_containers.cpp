@@ -68,22 +68,12 @@ void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, cons
 // Our replacements called here: the vectors' own
 // resize / copy members, each with its own vector type (the shared helpers
 // below are templates over them).
-struct PtrVector;
-std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);   // string_vector.cpp
-void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* from);  // string_vector.cpp
-std::uint32_t LobbyPairVector_BareResize(VectorBase* self,
-                                         std::uint32_t n);  // lobby_pair_vectors.cpp
 std::uint32_t SocketAddressVector_BareResize(VectorBase* self,
                                              std::uint32_t n);  // lobby_pair_vectors.cpp
 std::uint32_t SocketAddressVector_CopyPart(VectorBase* self,
                                            const s3re::watcom::VectorBase* other);  // lobby_vector_members.cpp
 }  // namespace s3re::watcom
 
-namespace s3re::game {
-// Our replacements called here.
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);  // framework/framework_small.cpp
-void NoOp();  // ai/ai_constant_slots.cpp
-}  // namespace s3re::game
 
 namespace s3re::watcom {
 

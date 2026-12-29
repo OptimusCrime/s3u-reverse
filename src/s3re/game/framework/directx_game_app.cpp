@@ -94,27 +94,18 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-struct IsvSListIter;
-struct SkipListIterBase;
 SLink* WCPtrListBase_NewLink(IsvSList* self,
                              void* const* value);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);  // framework/win32_throwers.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
-void NoOp();                                                                       // ai/ai_constant_slots.cpp
 void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self);  // framework/directx_com_start.cpp
 std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self,
                                              std::uint32_t active);  // framework/directx_com_start.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
-                               s3re::watcom::SLink* node);                        // framework/framework_small.cpp
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind);                      // framework/win32_app_members.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                   // framework/win32_errors.cpp

@@ -112,14 +112,9 @@
 #include <iterator>
 #include <vector>
 
-// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-struct MessageQueue;
-}  // namespace s3re::game
-namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

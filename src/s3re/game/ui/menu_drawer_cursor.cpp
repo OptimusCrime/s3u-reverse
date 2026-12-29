@@ -45,12 +45,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// graphics/gfx_draw.cpp
-// framework/directx_draw.cpp
-// framework/framework_small.cpp
-// framework/game_config_fields.cpp
-// graphics/gfx_images.cpp
 
 namespace {
 

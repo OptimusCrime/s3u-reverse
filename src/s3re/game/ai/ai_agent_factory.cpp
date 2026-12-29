@@ -22,8 +22,6 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

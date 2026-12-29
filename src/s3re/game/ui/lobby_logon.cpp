@@ -58,31 +58,11 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_dialog_members.cpp
-// ui/lobby_manager_members.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config_fields.cpp
-// framework/game_config_lobby.cpp
-// framework/string_members.cpp
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/lobby_serial_prompt.cpp
 msvc6::String* Lobby_AskSerial(s3re::game::CLogonDialog* self, msvc6::String* result);
-// ui/menu_thread_members.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_text_getters.cpp
 
 namespace {
 

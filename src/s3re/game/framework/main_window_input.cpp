@@ -104,11 +104,7 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
 // The functions called here.
-namespace s3re::game {
-struct MessageQueue;
-}  // namespace s3re::game
 namespace s3re::msvc6 {
 std::int32_t HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text,

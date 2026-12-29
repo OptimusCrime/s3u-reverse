@@ -40,9 +40,6 @@
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 // logic/draw_data.cpp

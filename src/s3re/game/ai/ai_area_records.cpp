@@ -80,8 +80,6 @@ using namespace ai;
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-std::uint32_t AI_CEvaLand_Release();  // ai/ai_evaland.cpp
 
 namespace {
 

@@ -56,10 +56,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::uint32_t Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

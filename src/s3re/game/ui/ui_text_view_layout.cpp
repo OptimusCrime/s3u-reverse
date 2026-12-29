@@ -45,12 +45,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/screen_element.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_members.cpp
-// ui/ui_text_reflow.cpp
-// ui/ui_text_view_layout.cpp
 
 namespace {
 

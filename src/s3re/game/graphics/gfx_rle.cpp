@@ -69,7 +69,6 @@ using gfx::SurfaceDesc;
 // Our replacements called here.
 void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);  // below
 void Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle, std::uint16_t** dst);  // below
-void SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
 
 namespace {
 

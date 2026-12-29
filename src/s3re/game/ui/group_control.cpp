@@ -33,7 +33,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* self);
 

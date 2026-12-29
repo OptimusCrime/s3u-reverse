@@ -70,38 +70,15 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_convert.cpp
 char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatChars2(String* self, const String* left, const char* right);
-String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/directx_drawer.cpp
-void* ReturnThis(void* self);
 // framework/directx_input.cpp
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
-// framework/directx_play.cpp
-// framework/win32_locks.cpp
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_members.cpp
-// ui/ui_list_items.cpp
-// ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 

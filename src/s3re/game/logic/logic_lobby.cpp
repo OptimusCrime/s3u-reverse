@@ -156,7 +156,6 @@ namespace s3re::replay {
 namespace s3re::game {
 // Types of the declarations below.
 struct DirkPlayer;
-struct GameSettings;
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -164,30 +163,12 @@ namespace s3re::msvc6 {
 struct WString;
 }  // namespace s3re::msvc6
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-}  // namespace s3re::watcom
-
-namespace s3re::game::ui {
-// Our replacements called here.
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-void NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);  // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // framework/framework_helpers.cpp
 
 namespace {
 

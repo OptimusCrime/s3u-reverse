@@ -81,9 +81,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// map/territory.cpp
-// map/territory.cpp
 
 std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);

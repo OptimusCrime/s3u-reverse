@@ -73,8 +73,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;

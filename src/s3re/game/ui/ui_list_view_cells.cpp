@@ -61,29 +61,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/skiplist_ops.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/screen_element.cpp
-// ui/ui_control_members.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_members.cpp
-// ui/ui_list_items.cpp
-// ui/ui_list_vectors.cpp
-std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, std::uint32_t n);
 
 namespace {
 

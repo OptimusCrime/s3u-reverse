@@ -55,24 +55,9 @@
 #include <cstring>
 #include <iterator>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/deleting_destructors.cpp
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/vectors_*.cpp
-// watcom/skiplist_ops.cpp
-// watcom/string_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
 
 using namespace ui;
 

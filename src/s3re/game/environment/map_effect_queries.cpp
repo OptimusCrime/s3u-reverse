@@ -42,8 +42,6 @@ namespace s3re::game {
 DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1, std::uint32_t a2,
                                                      std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                      std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
-// environment/map_effects.cpp
-// environment/map_effects.cpp
 
 using layout::MapEffect;
 using layout::MapEffectTable;

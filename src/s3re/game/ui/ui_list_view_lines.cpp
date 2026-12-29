@@ -57,18 +57,9 @@ struct ListLine;
 s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
 std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);  // 0x429b50
 }  // namespace s3re::game
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/ui_group_members.cpp
-// ui/ui_list_view_cell_create.cpp
-// ui/ui_list_view_cells.cpp
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 
 namespace {
 

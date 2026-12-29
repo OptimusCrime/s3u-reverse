@@ -46,8 +46,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// logic/commands/command_helpers.cpp
 // environment/map_effect_queries.cpp
 layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self);
 

@@ -97,8 +97,6 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacement called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

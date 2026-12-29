@@ -49,26 +49,15 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
 
 namespace s3re::watcom {
-// Our replacements called here.
 // watcom/isv_slist.cpp
 SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
-// watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/framework_small.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
 // ui/ui_dialog_setters.cpp
 watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_t* value);
 

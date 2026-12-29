@@ -37,13 +37,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/framework_small.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_counts.cpp
-// ui/game_teams.cpp
 
 namespace {
 

@@ -118,11 +118,9 @@ s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
 void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
 std::uint32_t AI_AreaPopulation(const std::uint16_t* area);  // ai/ai_economy_snapshot.cpp
 void AI_OnBuildingFinished(std::uint32_t id);  // ai/ai_building_finished.cpp
 std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
 std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
 
 namespace {

@@ -58,23 +58,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-struct SkipListIterBase;
-::s3re::watcom::VectorBase* VectorConstructor_472700(::s3re::watcom::VectorBase* self,
-                                                     std::uint32_t capacity,
-                                                     std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self);       // watcom/list_iterators.cpp
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                 const void* value);  // watcom/vector_insert.cpp
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);  // watcom/list_iterators.cpp
-}  // namespace s3re::watcom
-namespace s3re::msvc6 {
-s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self,
-                                                                       std::uint32_t flags);  // msvc6/deleting_destructors.cpp
-}  // namespace s3re::msvc6
 namespace s3re::tooling {
 std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
                                       const std::uint8_t* message,

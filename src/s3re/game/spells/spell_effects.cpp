@@ -35,9 +35,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// map/map.cpp
-// map/map.cpp
 // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
@@ -46,7 +43,6 @@ layout::MapEffect* MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t,
                                        std::uint32_t a6);  // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
-// environment/map_effects.cpp
 
 namespace {
 

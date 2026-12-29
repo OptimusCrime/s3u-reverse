@@ -42,19 +42,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
-namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self,
-                                          std::uint32_t n);  // watcom/lobby_record_vectors.cpp
-// The members' destructors, for the unwinding (watcom/vectors_*.cpp,
-// string_vector.cpp, slist_destructors.cpp).
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

@@ -60,14 +60,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::game {
 fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
-namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

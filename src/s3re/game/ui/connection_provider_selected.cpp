@@ -61,24 +61,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/directx_netsession.cpp
-// framework/win32_locks.cpp
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
-std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self,
-                                                            std::uint32_t n);
-// ui/ui_group_members.cpp
 
 namespace {
 

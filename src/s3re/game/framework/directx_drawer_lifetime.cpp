@@ -40,14 +40,10 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct SLink;
-struct IsvSList;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(s3re::game::framework::DeviceVector* self,
-                                                          std::uint32_t n);  // framework/directx_devices.cpp
 
 namespace {
 

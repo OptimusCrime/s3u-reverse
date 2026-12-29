@@ -53,21 +53,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/string_members.cpp
-// framework/win32_locks.cpp
-// net/menu_shared_data.cpp
-// net/menu_shared_requests.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_text_getters.cpp
 
 namespace {
 

@@ -74,19 +74,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// settlers/settler_records.cpp
-// world/counting.cpp
-// settlers/settler_queries.cpp
-// buildings/building_tiles.cpp
-// economy/area_piles.cpp
-// settlers/settler_queries.cpp
-// settlers/settler_queries.cpp
-// settlers/settler_queries.cpp
-// economy/economy.cpp
-// world/players.cpp
-// map/area_split.cpp
-// economy/pile_goods_moves.cpp
 
 namespace {
 

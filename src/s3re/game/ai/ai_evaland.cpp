@@ -37,7 +37,6 @@ void DestroyList(void* element) { AI_AreaList_Destruct(static_cast<AiList*>(elem
 
 }  // namespace
 
-// ai_helpers.cpp (0x554040, AI::CEvaLand::FreeGrid)
 
 std::uint32_t AI_CEvaLand_Release();
 

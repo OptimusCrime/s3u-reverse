@@ -111,11 +111,6 @@ namespace s3re::game::gfx {
 using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-void* Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
-void Std_Xlen();  // msvc6/std_xthrow.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

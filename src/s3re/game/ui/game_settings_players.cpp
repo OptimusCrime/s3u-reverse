@@ -113,24 +113,9 @@
 #include <cstring>
 #include <iterator>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-// msvc6/wstring.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-struct UShortVectorBase;
-// watcom/ushort_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file_io.cpp
-// framework/framework_helpers.cpp
-// ui/game_settings_players.cpp
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;

@@ -27,7 +27,6 @@
 
 namespace s3re::watcom {
 
-// Our replacement called here (watcom/lobby_record_vectors.cpp).
 
 namespace {
 

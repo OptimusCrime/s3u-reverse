@@ -63,14 +63,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// buildings/building_sites.cpp
-// buildings/building_done.cpp
-// settlers/settler_spawn.cpp
-// settlers/settler_spawn.cpp
-// fileformats/map_file.cpp
-// fileformats/map_file.cpp
-// ui/game_settings_players.cpp
 
 namespace {
 

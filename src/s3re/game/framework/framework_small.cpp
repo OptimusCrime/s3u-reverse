@@ -66,10 +66,8 @@
 
 namespace s3re::game {
 
-// win32_classes.cpp
 // framework_helpers.cpp
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
-// lobby_memory_block.cpp
 
 namespace {
 

@@ -67,8 +67,6 @@ char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msv
 char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

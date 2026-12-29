@@ -17,7 +17,6 @@
 //   +12 ...    command payload (size - 12 bytes)
 //
 // Every announced packet is logged when S3RE_LOG_COMMANDS is set (`--log-commands`); the function itself:
-// net_thread_announce.cpp.
 
 #include "game/globals.h"
 #include "registration.h"

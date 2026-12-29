@@ -75,13 +75,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// buildings/building_sites.cpp
-// buildings/building_done.cpp
-// world/player_queries.cpp
-// buildings/building_sites.cpp
-// map/territory.cpp
-// map/terrain_updates.cpp
 
 namespace {
 

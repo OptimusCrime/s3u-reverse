@@ -48,12 +48,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::msvc6 {
-void* Crt_memmove(void* to, const void* from, std::size_t n);            // msvc6/crt_strings.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

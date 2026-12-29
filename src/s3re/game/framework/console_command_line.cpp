@@ -36,10 +36,6 @@
 #include <iostream>
 #include <cstring>
 
-// Our replacements called here.
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -47,7 +43,6 @@ void HostExit(int code);  // ../host/game_start.cpp
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

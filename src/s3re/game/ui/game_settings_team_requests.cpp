@@ -74,19 +74,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/folded_getters.cpp
-// framework/framework_helpers.cpp
-// framework/framework_small.cpp
-// framework/win32_locks.cpp
-// net/protocol_lists.cpp
-// ui/game_player_setup_net_data.cpp
-// ui/game_settings.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_players.cpp
-// ui/game_settings_vectors.cpp
-// ui/game_team_slots.cpp
-// ui/game_teams.cpp
 
 namespace {
 

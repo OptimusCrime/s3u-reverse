@@ -158,8 +158,6 @@ namespace s3re::game {
 struct CSiedlerMainWindow;
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
 
 namespace s3re::game {
 

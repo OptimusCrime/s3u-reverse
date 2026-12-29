@@ -70,36 +70,11 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/string.cpp
-// msvc6/wstring.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/vectors_*.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/framework_helpers.cpp
-// framework/framework_small.cpp
 // framework/wide_strings.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
-// framework/win32_locks.cpp
-// graphics/graphics_helpers.cpp
-// net/lobby_group.cpp
-// net/menu_shared_data.cpp
-// net/net_player_setup.cpp
-// net/net_player_setup_chat.cpp
-// ui/ui_dialog_fonts.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_list_selection.cpp
-// ui/ui_list_view_lines.cpp
 
 namespace {
 

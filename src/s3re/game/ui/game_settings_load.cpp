@@ -86,20 +86,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// fileformats/map_file_io.cpp
-// framework/framework_helpers.cpp
-// framework/game_config.cpp
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const msvc6::String* location);
-// ui/game_settings_local_player.cpp
-// ui/game_settings_players.cpp
-// ui/game_settings_vectors.cpp
-// ui/game_teams.cpp
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;

@@ -81,28 +81,11 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::watcom {
-// Our replacements called here.
-struct SkipListIterBase;
-// watcom/list_iterators.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self);
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/screen_element.cpp
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
-// ui/ui_dialog_setters.cpp
-// ui/ui_list_view_cells.cpp
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
@@ -114,7 +97,6 @@ constexpr std::uint32_t kKeyColumnMask = 0xffff;
 constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
 
 // The message of the element handlers (5 dwords by value): ui::Message,
-// game/ui/ui_message.h.
 
 void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) {
     CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))

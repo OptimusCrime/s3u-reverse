@@ -44,17 +44,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacement called here (msvc6/string.cpp).
-String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// world/player_queries.cpp
-// graphics/graphics_helpers.cpp
-// ui/game_settings_players.cpp
 
 namespace {
 

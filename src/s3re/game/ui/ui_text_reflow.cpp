@@ -30,19 +30,14 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_strings.cpp
 void* Crt_memmove(void* to, const void* from, std::size_t n);
-// msvc6/string.cpp
-// msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
-// ui/ui_text_reflow.cpp
 
 namespace {
 

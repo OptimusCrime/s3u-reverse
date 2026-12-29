@@ -68,8 +68,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp

@@ -85,7 +85,6 @@
 #include <new>
 
 namespace s3re::game {
-// Our replacements called here.
 // framework/framework_helpers.cpp
 credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
 // ui/credits_debug.cpp
@@ -95,7 +94,6 @@ void Credits_ReportCreatingException(const char* message, const char* file, std:
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
-// Our replacements called here.
 // ui/credits_fonts.cpp
 void Credits_TextStueck_Measure(TextPiece* self, void* dc);
 // ui/credits_layout.cpp
@@ -109,11 +107,8 @@ void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_format.cpp
 std::int32_t Crt_sscanf(const char* text, const char* format, ...);
-// msvc6/host_crt_heap.cpp
-void HostCrt_Free(void* block);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {

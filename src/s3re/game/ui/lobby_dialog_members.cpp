@@ -63,21 +63,10 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here.
-// framework/game_config_lobby.cpp
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
-// ui/ui_text_getters.cpp
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-void* Crt_OperatorNew(std::uint32_t size);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 using namespace ui;
@@ -93,8 +82,6 @@ constexpr std::uint32_t kCommandAfterResult2 = 11;
 constexpr std::uint32_t kCommandOtherwise = 1;
 }  // namespace logon_status
 
-namespace callee {
-}  // namespace callee
 
 // result = the edit control's text (a local copy, assigned, destroyed).
 void CopyEditText(ui::CEditControl& edit, String* result) {

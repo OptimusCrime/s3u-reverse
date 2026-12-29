@@ -53,7 +53,6 @@ std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

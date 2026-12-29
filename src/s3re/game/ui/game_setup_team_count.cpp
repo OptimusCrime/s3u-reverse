@@ -42,27 +42,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-// watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_type_options.cpp
-// ui/game_setup_update_controls.cpp
 
 namespace {
 

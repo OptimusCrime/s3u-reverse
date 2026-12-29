@@ -31,17 +31,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/map_select_open.cpp
-// ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 
 namespace {
 

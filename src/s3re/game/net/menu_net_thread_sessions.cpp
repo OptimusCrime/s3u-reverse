@@ -73,23 +73,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::game {
-::s3re::watcom::VectorBase* DirectX_CDirectPlay_EnumSessions(
-    framework::CDirectPlay* self, ::s3re::watcom::VectorBase* result, framework::SessionDescription desc,
-    std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                      const char* where);  // game/graphics/directx_surface.cpp
-std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self,
-                                          std::uint32_t n);  // game/net/net_small.cpp
-void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self,
-                                                     const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
-void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self,
-                                 const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

@@ -68,10 +68,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 // The functions called here.
-namespace s3re::game {
-}  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
@@ -85,8 +82,6 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 namespace s3re::game {
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(
     msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                      const char* where);  // game/graphics/directx_surface.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

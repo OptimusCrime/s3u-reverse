@@ -41,18 +41,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_type_options.cpp
-// ui/game_setup_update_controls.cpp
-// ui/ui_dialog_setters.cpp
 
 namespace {
 

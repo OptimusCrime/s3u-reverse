@@ -202,7 +202,6 @@ void RunQueue(CGameData* world, Visit visit) {
 
 }  // namespace
 
-// logic_helpers.cpp
 
 // Purpose: Renumbers a whole connected region: every tile reachable from the start with the same region
 // number gets the new one. Used when two regions merge.

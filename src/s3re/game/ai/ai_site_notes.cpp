@@ -29,7 +29,6 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here.
 
 namespace {
 

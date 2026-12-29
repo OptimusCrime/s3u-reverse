@@ -56,20 +56,9 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void* Lobby_MessageVector_CopyContents_60a350(
-    s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-}  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
-                                            std::int32_t index);  // watcom/protocol_vectors.cpp
 std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                           const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
-::s3re::watcom::VectorBase* VectorConstructor_60a070(::s3re::watcom::VectorBase* self,
-                                                     std::uint32_t capacity,
-                                                     std::uint32_t grow);  // watcom/vectors_protocol.cpp
-std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
-                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

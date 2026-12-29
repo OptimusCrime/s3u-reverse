@@ -89,26 +89,11 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
 
-namespace s3re::game {
-
-void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
-                               s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-struct IsvSList;
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

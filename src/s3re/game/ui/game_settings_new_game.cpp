@@ -89,29 +89,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_random.cpp
 std::uint32_t Crt_rand();
-// msvc6/string.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-// watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// framework/framework_helpers.cpp
-// framework/framework_small.cpp
-// ui/game_settings_local_player.cpp
-// ui/game_settings_players.cpp
-// ui/game_settings_vectors.cpp
-// ui/game_teams.cpp
 
 namespace {
 

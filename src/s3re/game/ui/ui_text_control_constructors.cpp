@@ -112,8 +112,6 @@
 #include <cstring>
 
 // The functions called here.
-namespace s3re::game {
-}  // namespace s3re::game
 namespace s3re::game::framework {
 struct CSurface;
 }  // namespace s3re::game::framework
@@ -121,31 +119,13 @@ namespace s3re::game::ui {
 struct CScreenElement;
 }  // namespace s3re::game::ui
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/directx_draw.cpp
 // framework/wide_strings.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// graphics/directx_surface.cpp
-// net/lobby_memory_block.cpp
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
-// ui/ui_control_constructors.cpp
-// ui/ui_group_members.cpp
-// ui/ui_text_control_constructors.cpp
-// ui/ui_text_view_layout.cpp
 
 namespace {
 

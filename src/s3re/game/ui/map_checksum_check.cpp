@@ -35,17 +35,11 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string_search.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
 namespace {
 
-namespace callee {
-}  // namespace callee
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 

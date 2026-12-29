@@ -63,21 +63,12 @@
 #include <cstring>
 #include <initializer_list>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/crt_strings.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 using namespace ui;
 
 namespace {
 
-namespace callee {
-}  // namespace callee
 
 constexpr std::uint32_t kStopTimeout = 5000;
 
@@ -111,6 +102,3 @@ CDownloadDialog::~CDownloadDialog() noexcept(false) {
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
-
-}  // namespace s3re::game::ui

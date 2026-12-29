@@ -47,16 +47,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::msvc6 {
-std::uint32_t Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self,
-                                                                       std::uint32_t flags);  // msvc6/deleting_destructors.cpp
-}  // namespace s3re::msvc6
-namespace s3re::watcom {
-struct IsvSList;
-struct SkipListIterBase;
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // watcom/list_iterators.cpp
-}  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
@@ -65,7 +55,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kDeleteFlag = 1;
 constexpr std::uint32_t kStatCounters = 13;
 
 using net::NetThread;
@@ -119,8 +108,8 @@ net::NetThread::~NetThread() noexcept(false) {
     Empty(&pending);
     for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
         if (net::CAcknowledgeType* const acknowledge = acknowledge_vector.At(i); acknowledge != nullptr) {
-            msvc6::ScalarDeletingDestructor_46db20(acknowledge,
-                                                   kDeleteFlag);
+            CExecuteType_Destroy(acknowledge);
+            msvc6::GameOperatorDelete(acknowledge);
         }
     }
     Empty(&acknowledge_vector);

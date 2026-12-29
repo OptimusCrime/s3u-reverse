@@ -62,15 +62,8 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// settlers/settler_records.cpp
-// settlers/settler_records.cpp
-// buildings/building_tiles.cpp
-// settlers/settler_idle.cpp
-// map/map.cpp
 // map/map.cpp
 std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
-// environment/map_effect_spawns.cpp
 // environment/map_effects.cpp
 std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);  // pathing/pathing.cpp
 

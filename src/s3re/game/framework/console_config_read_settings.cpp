@@ -71,13 +71,6 @@
 #include <cstdint>
 #include <initializer_list>
 
-// Our replacements called here.
-namespace s3re::watcom {
-}  // namespace s3re::watcom
-
-// Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game::config_registry {
 

@@ -41,8 +41,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
                                                 std::uint32_t n);  // watcom/protocol_vectors.cpp

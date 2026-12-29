@@ -56,18 +56,9 @@
 #include <string>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-struct Msvc6File;
-std::int32_t HostCrt_Fclose(Msvc6File* file);  // msvc6/host_crt_stdio.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
 // ui/credits_debug.cpp
 void Credits_DebugPrint(const char* text);
 void Credits_DebugPrint2(const char* a, const char* b);

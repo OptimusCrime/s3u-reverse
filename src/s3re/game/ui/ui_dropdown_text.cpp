@@ -39,26 +39,16 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here.
 // watcom/string_vector.cpp
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
 // framework/wide_strings.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
-// ui/ui_dialog_setters.cpp
-// ui/ui_dropdown_text.cpp
-// ui/ui_edit_setters.cpp
 
 namespace {
 

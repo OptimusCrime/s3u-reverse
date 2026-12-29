@@ -44,30 +44,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_manager_status.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacement called here.
 
-// Our replacements called here.
-// framework/folded_getters.cpp
-// framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
-// framework/game_config_lobby.cpp
-// framework/win32_locks.cpp
-// graphics/graphics_helpers.cpp
-// net/menu_shared_data.cpp
-// net/net_player_setup.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

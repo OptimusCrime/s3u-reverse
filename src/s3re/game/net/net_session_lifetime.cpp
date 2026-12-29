@@ -55,20 +55,11 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-void NoOp();  // 0x59f200
 void* ReturnThis(void* self);  // 0x5b6c20
 }  // namespace s3re::game
 
-namespace s3re::watcom {
-struct SkipNonTempBase;  // watcom/skiplist_base.cpp
-}  // namespace s3re::watcom
-namespace s3re::game {
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                      const char* where);  // game/graphics/directx_surface.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 

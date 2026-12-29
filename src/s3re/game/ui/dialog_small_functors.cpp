@@ -78,31 +78,13 @@
 #include <cstring>
 #include <iterator>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_dialog_members.cpp
-}  // namespace s3re::game::ui
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/folded_getters.cpp
-// framework/framework_small.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// framework/win32_locks.cpp
-// net/lobby_client.cpp
-// net/lobby_private_chat.cpp
-// net/menu_shared_data.cpp
-// net/net_player_setup.cpp
-// ui/game_launch_player_row.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_players.cpp
 // ui/lobby_serial_prompt.cpp
 void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_group_members.cpp
 
 namespace {
 

@@ -78,12 +78,8 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacement called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here.
 // framework/wait_times.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);
 // ui/ui_list_vectors.cpp
@@ -92,13 +88,6 @@ std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 }  // namespace s3re::game
 
-namespace s3re::watcom {
-// Our replacements called here.
-std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self, std::uint32_t n);  // lobby_record_vectors.cpp
-std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from);  // vector_copies.cpp
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self);  // string_vector.cpp
-// vectors_*.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 using namespace ui;
@@ -146,8 +135,6 @@ constexpr std::uint32_t kErrorCode7 = 7;
 constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 }  // namespace poll
 
-namespace callee {
-}  // namespace callee
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 

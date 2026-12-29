@@ -27,9 +27,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

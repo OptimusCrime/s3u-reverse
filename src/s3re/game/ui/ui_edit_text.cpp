@@ -89,10 +89,6 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/string.cpp
 // msvc6/wstring.cpp
 WString* WString_Concat(WString* result, const WString* left, const WString* right);
 // msvc6/host_crt_locale.cpp
@@ -102,18 +98,11 @@ std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/framework_small.cpp
-char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
 // framework/wide_strings.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // ui/screen_element.cpp
 void* Dialog_Pen();
 framework::CSurface* Dialog_Surface();
-// ui/ui_control_members.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_edit_text.cpp
 
 namespace {
 

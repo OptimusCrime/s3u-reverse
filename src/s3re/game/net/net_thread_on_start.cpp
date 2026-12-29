@@ -69,13 +69,8 @@ namespace s3re::game {
 void CNetThreadBase_OnStart(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source);  // game/net/net_small.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
-                               s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 namespace s3re::game {
 
 namespace {

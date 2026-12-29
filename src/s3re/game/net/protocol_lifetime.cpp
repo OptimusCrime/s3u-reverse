@@ -130,13 +130,9 @@ std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);          // game/net/protocol_messages.cpp
 void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

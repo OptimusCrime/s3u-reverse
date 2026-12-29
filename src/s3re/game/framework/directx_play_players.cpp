@@ -85,10 +85,6 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-void JmpThunk_5bd9e0();  // ../msvc6/thunks_adjustor.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -97,8 +93,6 @@ std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // g
 std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
 std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, std::uint32_t timeout,
                                         std::uint32_t throwOnTimeout);  // framework/win32_synchronize.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);        // framework/directx_play_players.cpp
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);                     // framework/framework_helpers.cpp
 

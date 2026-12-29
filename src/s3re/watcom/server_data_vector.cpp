@@ -41,8 +41,6 @@
 
 namespace s3re::watcom {
 
-// Our replacement called here (lobby_pair_vectors.cpp).
-std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
 
 using msvc6::String;
 using game::lobby::ServerData;

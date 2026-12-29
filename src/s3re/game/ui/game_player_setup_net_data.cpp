@@ -44,26 +44,15 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/directx_play.cpp
-// net/lobby_memory_block.cpp
-// net/lobby_socket_address.cpp
 // net/net_help_types.cpp
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self);
 msvc6::String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, msvc6::String* result);
 std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self);
-// net/net_player_setup_chat.cpp
-// ui/game_player_setup_net_data.cpp
-// ui/game_settings_local_player.cpp
 
 namespace {
 

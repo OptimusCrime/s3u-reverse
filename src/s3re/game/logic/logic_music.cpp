@@ -36,12 +36,10 @@
 
 namespace s3re::game {
 // Types of the declarations below.
-struct GameConfig;
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

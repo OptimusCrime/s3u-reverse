@@ -56,8 +56,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-// Our replacements called here.
-// graphics/directx_surface.cpp
 // ui/credits_debug.cpp
 void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now);
 void cmy_impuls_Timer_Update(cmy::Timer* self, std::int32_t now);
@@ -67,7 +65,6 @@ void Credits_ReportCreatingException(const char* message, const char* file, std:
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
-// Our replacements called here.
 // ui/credits_fonts.cpp
 void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect);
 // ui/credits_layout.cpp
@@ -82,7 +79,6 @@ s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const 
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_heap.cpp
 void* Crt_Malloc(std::uint32_t size);
 // msvc6/host_crt_heap.cpp
@@ -94,9 +90,6 @@ std::int32_t HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t or
 std::int32_t HostCrt_Ftell(Msvc6File* file);
 std::uint32_t HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
 std::int32_t HostCrt_Fclose(Msvc6File* file);
-// msvc6/import_thunks.cpp
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {

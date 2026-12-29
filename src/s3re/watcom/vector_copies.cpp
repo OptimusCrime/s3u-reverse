@@ -44,13 +44,9 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::game::framework {
-struct CConnectionShortcut;
-}  // namespace s3re::game::framework
 
 namespace s3re::watcom {
 
-// Our replacement called here (lobby_pair_vectors.cpp).
 
 namespace {
 

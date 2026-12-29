@@ -71,10 +71,6 @@
 #include <type_traits>
 #include <vector>
 
-// Our replacements called here.
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 // Our replacements called here.
 namespace s3re::thirdparty {
@@ -82,8 +78,6 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data,
                               const char* message);  // ../thirdparty/exception_report.cpp
 }  // namespace s3re::thirdparty
 
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

@@ -62,11 +62,6 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index,
-                                 const void* value);  // ../watcom/vector_insert.cpp
-}  // namespace s3re::watcom
 
 // Our replacements called here.
 namespace s3re::msvc6 {
@@ -75,10 +70,6 @@ std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
 
 namespace s3re::game {
 
-// Our replacements called here.
-void NoOp();                                                                       // ai/ai_constant_slots.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

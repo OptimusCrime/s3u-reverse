@@ -42,7 +42,6 @@
 #include <cstring>
 
 namespace s3re::game {
-// Our replacements called here.
 // framework/framework_helpers.cpp
 credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
 // ui/credits_debug.cpp
@@ -50,7 +49,6 @@ void Credits_ReportCreatingException(const char* message, const char* file, std:
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
-// Our replacements called here.
 // ui/credits_fonts.cpp
 TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style);
 void Credits_TextStueck_Draw(TextPiece* self, void* dc, void** current);
@@ -59,9 +57,6 @@ void Credits_TextStyle_CreateFont(TextStyle* style);
 std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other);
 }  // namespace s3re::game::credits
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
 

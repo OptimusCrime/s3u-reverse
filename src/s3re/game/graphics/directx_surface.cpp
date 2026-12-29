@@ -56,10 +56,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-void JmpThunk_54be60();                                             // msvc6/thunks_adjustor.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 // Our replacements called here.
@@ -68,7 +64,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

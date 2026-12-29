@@ -42,9 +42,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game::sound {
 struct CSoundData;
@@ -52,8 +49,6 @@ struct CSoundData;
 
 namespace s3re::game {
 
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

@@ -79,16 +79,11 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct SLink;
-struct IsvSListIter;
-struct SkipListIterBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-void NoOp();  // ai/ai_constant_slots.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);      // framework/win32_errors.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self,

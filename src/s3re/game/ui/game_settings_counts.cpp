@@ -55,15 +55,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/folded_getters.cpp
-// net/net_small.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_counts.cpp
-// ui/game_settings_local_player.cpp
-// ui/game_settings_vectors.cpp
-// ui/game_teams.cpp
-// ui/game_team_slots.cpp
 
 namespace {
 

@@ -86,7 +86,6 @@ using layout::MapEffectTable;
 
 // Our replacements called here.
 std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x);  // logic/message_lines.cpp
 std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,

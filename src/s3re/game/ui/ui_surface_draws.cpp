@@ -50,15 +50,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// graphics/gfx_draw.cpp
-// Our replacement called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-// framework/directx_draw.cpp
-// framework/framework_small.cpp
-// graphics/directx_surface.cpp
-// graphics/gfx_images.cpp
-// graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 

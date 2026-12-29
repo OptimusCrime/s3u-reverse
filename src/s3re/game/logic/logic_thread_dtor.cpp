@@ -41,25 +41,14 @@
 #include <initializer_list>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Types of the declarations below.
-struct IsvSList;
-struct SLink;
 }  // namespace s3re::watcom
 
-namespace s3re::watcom {
-// Our replacements called here.
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-void NoOp();  // ai/ai_constant_slots.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framework_small.cpp
 
 namespace {
 

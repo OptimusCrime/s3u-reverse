@@ -98,13 +98,6 @@
 #include <cstdint>
 #include <initializer_list>
 
-// Our replacements called here.
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

@@ -126,7 +126,6 @@ s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 std::uint32_t Crt_rand();                                           // msvc6/crt_random.cpp
-void Crt_srand(std::uint32_t seed);                                 // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

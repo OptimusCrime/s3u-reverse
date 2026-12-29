@@ -64,10 +64,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::game {
-void NoOp();                                             // game/ai/ai_constant_slots.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 

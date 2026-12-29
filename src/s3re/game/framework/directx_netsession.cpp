@@ -77,10 +77,6 @@
 #include <functional>
 #include <new>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-void JmpThunk_460110();  // ../msvc6/thunks_adjustor.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

@@ -49,19 +49,13 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 namespace s3re::game {
 std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self,
                                                    std::int32_t index);  // game/ui/ui_list_vectors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self,
-                                 const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
                                     const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

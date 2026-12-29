@@ -26,19 +26,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/load_game_dialog_members.cpp
-// ui/ui_dialog_setters.cpp
 
 namespace {
 

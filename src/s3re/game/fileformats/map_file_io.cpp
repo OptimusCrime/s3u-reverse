@@ -78,14 +78,6 @@
 #include <cstring>
 #include <new>
 
-namespace s3re::watcom {
-// Our replacements called here.
-struct SkipNonTempBase;
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

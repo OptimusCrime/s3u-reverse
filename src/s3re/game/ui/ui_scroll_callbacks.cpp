@@ -34,9 +34,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 
 namespace {
 

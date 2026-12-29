@@ -62,12 +62,7 @@
 // Our replacements called here.
 namespace s3re::msvc6 {
 void Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
-std::size_t Crt_wcslen(const char16_t* text);                                     // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
-namespace s3re::watcom {
-}  // namespace s3re::watcom
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 

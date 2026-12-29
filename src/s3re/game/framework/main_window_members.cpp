@@ -47,9 +47,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

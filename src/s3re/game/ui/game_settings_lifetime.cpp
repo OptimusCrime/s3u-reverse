@@ -53,13 +53,11 @@
 #include <string>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_random.cpp
 void Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_random.cpp
 void Crt_srand(std::uint32_t seed);
 // msvc6/host_crt_time.cpp
@@ -68,12 +66,6 @@ std::int32_t HostCrt_Time(std::int32_t* timer);
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/framework_small.cpp
-// framework/win32_synchronize.cpp
-// framework/win32_thread_destructors.cpp
-// ui/game_settings_lifetime.cpp
-// ui/game_settings_vectors.cpp
 
 namespace {
 

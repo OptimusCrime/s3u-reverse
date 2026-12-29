@@ -78,21 +78,15 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 std::uint32_t CRequestType_GetValue(const net::CRequestType* self);  // game/framework/folded_getters.cpp
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // 0x49d980
-void NoOp();  // 0x59f200
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 // game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
-lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(lobby::StatusMessage* self, std::uint32_t a,
-                                                           std::uint32_t b, std::uint32_t c);
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game

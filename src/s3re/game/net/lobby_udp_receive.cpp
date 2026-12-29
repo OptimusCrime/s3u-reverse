@@ -50,13 +50,7 @@ std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32
 std::uint32_t Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                             std::int32_t code);  // game/net/lobby_socket_error.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                 const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

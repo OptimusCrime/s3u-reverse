@@ -61,30 +61,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_manager_game_update.cpp
-// ui/lobby_manager_members.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/folded_getters.cpp
-// framework/framework_helpers.cpp
-// framework/framework_small.cpp
-// framework/win32_locks.cpp
-// graphics/graphics_helpers.cpp
-// net/lobby_group.cpp
-// net/menu_shared_data.cpp
-// net/net_player_setup.cpp
-// ui/game_launch_player_row.cpp
-// ui/game_settings_counts.cpp
 
 namespace {
 

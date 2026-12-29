@@ -48,11 +48,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/deleting_destructors.cpp
-s3re::game::ListColumn* ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, std::uint32_t flags);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -166,8 +161,7 @@ std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32
             return 0;
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
-            msvc6::ScalarDeletingDestructor_429730(
-                self->data + i, 0);
+            self->data[i].Destroy();
         }
         msvc6::GameOperatorDelete(self->data);
         self->data = block;

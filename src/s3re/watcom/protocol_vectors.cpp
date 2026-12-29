@@ -58,9 +58,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::game {
-// Our replacements called here.
-}  // namespace s3re::game
 
 namespace s3re::watcom {
 

@@ -108,9 +108,6 @@ namespace s3re::game {
 std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-// Our replacement called here (msvc6/deleting_destructors.cpp).
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 
@@ -118,7 +115,6 @@ namespace s3re::watcom {
 // own types; the helpers below call them with dword types.
 struct PtrVector;
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);   // string_vector.cpp
-void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* from);  // string_vector.cpp
 std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {

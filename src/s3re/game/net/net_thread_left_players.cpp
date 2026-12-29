@@ -89,13 +89,6 @@ struct TypeDescriptor;
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
-namespace s3re::game {
-s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
-void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
-std::uint32_t Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
-}  // namespace s3re::game
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti

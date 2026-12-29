@@ -31,9 +31,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/ui_text_reflow.cpp
-// ui/ui_text_view_layout.cpp
 
 namespace {
 

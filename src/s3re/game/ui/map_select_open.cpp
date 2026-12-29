@@ -66,38 +66,19 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, 
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
-// Our replacements called here.
 // ui/map_checksum_check.cpp
 std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum,
                                std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_random.cpp
 std::uint32_t Crt_rand();
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatString(String* self, const String* left, const String* right);
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/list_iterators.cpp
-// watcom/vectors_values.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// debug_log.cpp
-// fileformats/map_file.cpp
-// framework/game_config.cpp
-// ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 

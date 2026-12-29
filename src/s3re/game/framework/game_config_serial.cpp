@@ -34,7 +34,6 @@ std::int32_t Crt_atoi(const char* text);                                  // ../
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

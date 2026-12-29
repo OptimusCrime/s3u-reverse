@@ -136,15 +136,6 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
-// Our replacements called here.
-namespace s3re::watcom {
-}  // namespace s3re::watcom
-
-// Our replacements called here.
-namespace s3re::game {
-
-// Our replacements called here.
-}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace config_registry;

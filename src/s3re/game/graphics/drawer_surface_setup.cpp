@@ -126,12 +126,8 @@ using ddraw::SurfaceDesc;
 
 namespace s3re::msvc6::rtti {
 // Types of the declarations below.
-struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

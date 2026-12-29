@@ -80,14 +80,8 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct SLink;
-struct IsvSList;
 }  // namespace s3re::watcom
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-void AdjustorThunk_5b53c0();  // ../msvc6/thunks_adjustor.cpp
-void HostCrt_Free(void* block);                  // ../msvc6/host_crt_heap.cpp (the host's free)
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -98,10 +92,6 @@ using framework::CGameAppDraw;
 using framework::CMessagedThread;
 using framework::CWindowedApp;
 using framework::ThreadThis;
-
-// Our replacements called here.
-void NoOp();                                                                // ai/ai_constant_slots.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framework_small.cpp
 
 
 namespace {

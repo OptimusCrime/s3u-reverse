@@ -126,7 +126,6 @@ std::size_t Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

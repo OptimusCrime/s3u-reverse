@@ -906,6 +906,7 @@
 0x00429410 BareVectorConstructor_429410
 0x00429480 ElementVectorDestructor_429480
 0x004295a0 WCOrderedVectorBase::base_find
+0x00429730 CListView::CColumn::scalar_deleting_destructor
 0x00429c20 CProgressBar_vf00_sub10c_thunk
 0x00429c30 ScalarDeletingDestructor_429c30
 0x00429c70 CProgressBar::~CProgressBar
@@ -1733,6 +1734,7 @@
 0x0044df60 WCValOrderedVector_LobbyClient_CStatusMessage::base_index_check
 0x0044e240 VectorDestructor_44e240
 0x0044e2a0 LobbyStatusMessageVector_Find
+0x0044e300 String::scalar_deleting_destructor_44e300
 0x0044e320 Lobby_ScalarDeletingDestructor_44e320
 0x0044e360 WCValVector_LobbyClient_CPlayer::assign
 0x0044e3a0 WCValVector_LobbyClient_CPlayer::resize
@@ -2787,6 +2789,7 @@
 0x0046a710 CNetThread_OnStart
 0x0046ab00 CNetThread_OnExit
 0x0046ab50 CNetThread_Step
+0x0046db20 CExecuteType::scalar_deleting_destructor
 0x0046f610 CNetBounceThread_ScalarDeletingDestructor
 0x0046f640 CNetBounceThread_Destroy
 0x0046f6a0 CNetBounceThread_OnStart
@@ -13269,6 +13272,7 @@
 0x005e0170 ElementVectorDestructor_5e0170
 0x005e0280 SortedFind_5e0280
 0x005e0390 WCBareVectorBase_LobbyClient_priv_CLobbyServer::~WCBareVectorBase_LobbyClient_priv_CLobbyServer_5e0390
+0x005e04c0 Lobby_sub_5e04c0
 0x005e04e0 WCValOrderedVector_CPlayer::InsertAt
 0x005e0730 WCValOrderedVector_CGroup::RemoveAt
 0x005e07b0 WCValOrderedVector_Lobby_CImageDescription::base_copy

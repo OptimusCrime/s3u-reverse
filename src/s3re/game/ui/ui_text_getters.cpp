@@ -28,7 +28,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 // framework/wide_strings.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 

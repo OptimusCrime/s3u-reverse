@@ -43,7 +43,6 @@ std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void* c
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

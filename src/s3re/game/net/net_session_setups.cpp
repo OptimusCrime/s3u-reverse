@@ -42,10 +42,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {
-std::uint8_t GetMemberByte68(const DirkPlayer* self);       // game/framework/folded_getters.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 

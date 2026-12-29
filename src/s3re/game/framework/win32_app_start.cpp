@@ -67,7 +67,6 @@
 // Our replacements called here.
 namespace s3re::msvc6 {
 SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator);  // ../msvc6/crt_misc.cpp
-void JmpThunk_60e5d0();                         // ../msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

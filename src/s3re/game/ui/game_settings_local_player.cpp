@@ -87,15 +87,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/directx_play.cpp
-// framework/framework_small.cpp
-// net/net_player_setup.cpp
-// ui/game_player_setup_net_data.cpp
-// ui/game_settings_load.cpp
-// ui/game_settings_local_player.cpp
-// ui/game_settings_players.cpp
-// ui/game_settings_vectors.cpp
 
 namespace {
 

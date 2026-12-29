@@ -41,9 +41,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
-                         std::uint32_t code);  // framework/win32_throwers.cpp
 
 namespace {
 

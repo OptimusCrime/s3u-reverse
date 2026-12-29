@@ -110,10 +110,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-void JmpThunk_54be60();  // ../msvc6/thunks_adjustor.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

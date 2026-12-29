@@ -44,10 +44,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// buildings/building_crush.cpp
-// settlers/settler_idle.cpp
-// map/area_split.cpp
 
 namespace {
 

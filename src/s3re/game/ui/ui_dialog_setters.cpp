@@ -111,35 +111,19 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_heap.cpp
 void* Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-// msvc6/thunks_adjustor.cpp
-void AdjustorThunk_422110();
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/skiplist_ops.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// graphics/directx_surface.cpp
-// graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
-// ui/ui_control_members.cpp
 // ui/ui_dialog_init.cpp
 void* Dialog_Init(ui::CScreenElement*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
-// ui/ui_list_view_cells.cpp
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
-// ui/ui_text_reflow.cpp
 
 namespace {
 

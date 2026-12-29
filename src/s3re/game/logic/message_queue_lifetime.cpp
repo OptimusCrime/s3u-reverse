@@ -36,8 +36,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.

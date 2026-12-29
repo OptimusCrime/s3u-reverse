@@ -31,8 +31,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self);  // environment/map_effect_queries.cpp
 
 std::uint32_t GameConfig_NotificationLevel(const GameConfig* self);
 

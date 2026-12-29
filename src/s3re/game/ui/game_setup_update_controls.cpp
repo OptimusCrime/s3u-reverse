@@ -49,41 +49,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/deleting_destructors.cpp
-s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags);
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-struct SkipListIterBase;
-// watcom/vectors_*.cpp
-// watcom/list_iterators.cpp
-std::uint32_t SkipListIter_Increment(SkipListIterBase* self);
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);
-// watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// graphics/graphics_helpers.cpp
-// ui/menu_dialog_members.cpp
-// ui/string_dict_iter_value.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_dropdown_text.cpp
-// ui/ui_list_items.cpp
-// ui/ui_list_selection.cpp
-// ui/ui_list_view_cells.cpp
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 

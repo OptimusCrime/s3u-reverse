@@ -105,13 +105,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// map/area_split.cpp
-// buildings/building_tiles.cpp
-// map/territory.cpp
-// settlers/settler_idle.cpp
-// economy/pile_goods_moves.cpp
-// environment/map_effect_spawns.cpp
 
 namespace {
 

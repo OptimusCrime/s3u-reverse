@@ -61,11 +61,9 @@
 
 namespace s3re::game {
 
-// ai_helpers.cpp
 
 using namespace ai;
 
-// Our replacements called here.
 
 namespace {
 

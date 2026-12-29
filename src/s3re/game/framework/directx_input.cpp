@@ -118,8 +118,6 @@ namespace s3re::game {
 std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr,
                                                           const char* where);  // framework/directx_input.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                              // framework/directx_gamebase.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 // (defined below)
 msvc6::String* DirectX_CDirectInputException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
@@ -131,7 +129,6 @@ msvc6::String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPla
 msvc6::String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self,
                                                            msvc6::String* result);
 
-// win32_exceptions.cpp
 
 namespace {
 

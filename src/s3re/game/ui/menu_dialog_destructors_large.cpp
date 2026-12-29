@@ -80,10 +80,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
 // ui/briefing_audio.cpp
 void Menus_StopBriefingAudio(menus::CDrawThread*);
 

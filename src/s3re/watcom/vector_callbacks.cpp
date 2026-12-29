@@ -89,8 +89,6 @@ struct CRunningSession;
 }  // namespace s3re::game::framework
 
 namespace s3re::game {
-struct CTeam;
-struct DirkPlayer;
 using framework::CConnectionShortcut;
 using framework::CRunningSession;
 
@@ -105,7 +103,6 @@ std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self,
                                             const lobby::ImageDescription* other);              // net/lobby_socket_address.cpp
 std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self, s3re::game::net::CAcknowledgeType* other);  // net/net_help_types.cpp
 // (framework/forwarding_thunks.cpp, a naked thunk)
-void Lobby_GetMemberOfPartAt4();
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {

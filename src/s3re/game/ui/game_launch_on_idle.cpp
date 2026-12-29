@@ -82,42 +82,13 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_manager_members.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatChars2(String* self, const String* left, const char* right);
-String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
-String* String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// debug_log.cpp
 // framework/directx_input.cpp
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// framework/win32_locks.cpp
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);
-// graphics/graphics_helpers.cpp
-// net/menu_shared_data.cpp
-// ui/game_launch_lobby_check.cpp
-// ui/game_launch_player_list.cpp
-// ui/game_settings.cpp
-// ui/game_settings_load.cpp
-// ui/menu_dialog_members.cpp
-// ui/ui_group_members.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 

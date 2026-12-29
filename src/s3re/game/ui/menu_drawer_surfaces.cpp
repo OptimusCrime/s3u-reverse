@@ -79,29 +79,13 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// graphics/directx_surface.cpp
-std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
-// graphics/gfx_draw.cpp
 // framework/directx_draw.cpp
 void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self);
-s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self);
 // framework/directx_drawer.cpp
 std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t);
-// framework/framework_small.cpp
-// framework/game_config_fields.cpp
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
-// graphics/directx_surface.cpp
-// graphics/gfx_images.cpp
-// graphics/gfx_loader.cpp
-// graphics/graphics_helpers.cpp
-// net/net_help_types.cpp
-// sound/sound_data.cpp
-// ui/menu_drawer_cursor.cpp
 
 namespace {
 

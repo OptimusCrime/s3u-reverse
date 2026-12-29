@@ -38,24 +38,11 @@
 #include <cstdio>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-// fileformats/map_file.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// ui/map_select_fill_list.cpp
-// ui/map_select_open.cpp
-// ui/map_select_type_tabs.cpp
-// ui/ui_dropdown_text.cpp
-// ui/ui_list_items.cpp
-// ui/ui_list_selection.cpp
 
 namespace {
 

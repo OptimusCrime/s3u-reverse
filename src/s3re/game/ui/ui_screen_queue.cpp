@@ -39,12 +39,10 @@ namespace s3re::watcom {
 // Our replacements called here.
 struct IsvSList;
 struct SLink;
-// watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

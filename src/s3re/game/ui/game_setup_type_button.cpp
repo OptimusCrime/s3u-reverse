@@ -51,27 +51,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/crt_misc.cpp
 std::int32_t Crt_atoi(const char* text);
-// msvc6/string.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// graphics/graphics_helpers.cpp
-// ui/game_setup_apply_teams.cpp
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_update_controls.cpp
-// ui/menu_thread_members.cpp
 
 namespace {
 

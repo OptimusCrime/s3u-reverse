@@ -38,9 +38,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// framework/framework_helpers.cpp
 
 // Purpose: Tells the town placement how many goods and settlers the players start with.
 std::uint32_t GameSettings::StartGoods() const {

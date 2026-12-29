@@ -54,9 +54,6 @@
 namespace s3re::game {
 void* Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-void Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

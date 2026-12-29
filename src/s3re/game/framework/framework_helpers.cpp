@@ -60,10 +60,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-void NoOp();  // ai/ai_constant_slots.cpp
-
-// win32_classes.cpp
 
 namespace {
 

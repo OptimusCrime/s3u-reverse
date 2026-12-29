@@ -60,7 +60,6 @@ std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

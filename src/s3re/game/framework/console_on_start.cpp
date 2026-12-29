@@ -63,23 +63,12 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-// The functions called here.
-namespace s3re::msvc6 {
-struct Msvc6Tm;
-char* HostCrt_Asctime(const s3re::msvc6::Msvc6Tm* time);  // 0x61f455
-s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::int32_t HostCrt_Time(std::int32_t* timer);  // 0x61f6a7
-}  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
 const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
                                      std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::game::config_registry {
-void GameConfig_ReadSettings(GameConfig* self);  // framework/console_config_read_settings.cpp
-}  // namespace s3re::game::config_registry
 
 namespace s3re::game {
 
@@ -91,8 +80,6 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
 void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);  // framework/directx_game_app.cpp
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);  // framework/win32_app_start.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

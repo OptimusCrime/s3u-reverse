@@ -40,15 +40,9 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self,
-                                       const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                 const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

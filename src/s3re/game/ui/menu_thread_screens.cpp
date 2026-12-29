@@ -53,39 +53,12 @@
 #include <cstring>
 #include <utility>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_logon_dialog.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-// msvc6/string.cpp
-String* String_ConcatChars2(String* self, const String* left, const char* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// framework/game_config.cpp
-// framework/game_config_cd.cpp
-// framework/game_config_fields.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// graphics/graphics_helpers.cpp
-// ui/briefing_dialog_construct.cpp
-// ui/game_settings_load.cpp
-// ui/menu_drawer_video.cpp
-// ui/menu_thread_members.cpp
-// ui/menu_thread_screens.cpp
-// ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
 std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 

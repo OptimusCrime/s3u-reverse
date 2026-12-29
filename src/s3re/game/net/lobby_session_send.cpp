@@ -31,16 +31,8 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-// game/net/lobby_messages.cpp
-}  // namespace s3re::game
-
-namespace s3re::game {
-// game/net/lobby_messages.cpp
 
 using lobby::LobbySession;
 

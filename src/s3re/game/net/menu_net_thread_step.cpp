@@ -85,8 +85,6 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
 namespace s3re::game {
 void MenuCNetThread_OpenConnection(
     menus::CNetThread* self, const framework::CConnectionShortcut& shortcut);  // game/net/menu_net_thread_requests.cpp
@@ -97,8 +95,6 @@ void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSess
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);  // game/framework/directx_play_players.cpp
 void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self);  // game/net/net_small.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

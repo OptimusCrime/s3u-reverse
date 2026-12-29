@@ -33,16 +33,9 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* VectorConstructor_44ce10(::s3re::watcom::VectorBase* self,
-                                                     std::uint32_t capacity,
-                                                     std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
-std::uint32_t DwordVector_Assign(::s3re::watcom::VectorBase* self,
-                                 const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

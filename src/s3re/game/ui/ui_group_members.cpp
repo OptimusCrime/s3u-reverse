@@ -81,23 +81,12 @@
 #include <vector>
 
 namespace s3re::watcom {
-// Our replacements called here.
-struct IsvSList;
-// watcom/isv_slist.cpp
-// watcom/ptr_vector.cpp
 // watcom/string_vector.cpp
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/framework_small.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
-// ui/screen_element.cpp
-// ui/ui_group_members.cpp
 
 using namespace ui;
 

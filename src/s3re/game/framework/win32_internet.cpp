@@ -110,10 +110,6 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-void JmpThunk_464de0();  // ../msvc6/thunks_adjustor.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

@@ -43,18 +43,12 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::watcom {
-// Our replacements called here.
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index,
-                                 const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
 using fileformats::CMapFile;
 using watcom::VectorBase;
 
-// Our replacements called here.
 
 namespace {
 

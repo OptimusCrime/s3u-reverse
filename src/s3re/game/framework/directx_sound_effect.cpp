@@ -111,19 +111,11 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-// The functions called here.
-namespace s3re::game {
-void SoundEffectList_DestroyBufferAt4();  // framework/forwarding_thunks.cpp
-}  // namespace s3re::game
 
 namespace s3re::watcom {
 struct SkipListIterBase;
 struct SkipNonTempBase;
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self);         // ../watcom/list_iterators.cpp
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self);                     // ../watcom/list_iterators.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index,
-                                 const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 // The values of the dictionary of duplicates (watcom/dictionary_values.h).
@@ -151,13 +143,10 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::SkipListIterBase* self,
                                             s3re::game::framework::CSoundEffectBuffer* result);  // framework/directx_sound_effect.cpp
-void NoOp();                                                // ai/ai_constant_slots.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self,
                                         const std::int32_t* key);  // framework/directx_sound_effect.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity,
-                                               std::uint32_t b);  // framework/framework_small.cpp
 
 namespace {
 

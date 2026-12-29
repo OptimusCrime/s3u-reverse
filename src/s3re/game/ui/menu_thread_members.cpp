@@ -121,53 +121,21 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-struct IsvSList;
-// watcom/isv_slist.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 
-// Our replacements called here.
-// framework/directx_draw_thread.cpp
-// framework/directx_drawer.cpp
 // framework/directx_drawer_lifetime.cpp
 void DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, std::uint32_t unused);
 std::uint32_t DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self);
-// framework/directx_gamebase.cpp
-// framework/game_config_fields.cpp
-// framework/win32_synchronize.cpp
 // framework/win32_timer.cpp
 std::uint32_t Win32_CTimer_Stop(game::framework::CTimer* self);
-// graphics/directx_surface.cpp
-// graphics/gfx_files.cpp
 // logic/message_queue.cpp
 std::uint32_t* MessageQueue_Pop(MessageQueue* self);
-// ui/drawer_stop_video.cpp
-// ui/game_settings_lifetime.cpp
-// ui/game_settings_load.cpp
-// ui/menu_draw_thread_lifetime.cpp
-// ui/menu_drawer_cursor.cpp
-// ui/menu_thread_members.cpp
-// ui/menu_thread_screens.cpp
-// ui/screen_element.cpp
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
 // ui/ui_dialog_globals.cpp
 std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_screen_queue.cpp
 
 namespace {
 

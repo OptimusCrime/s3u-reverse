@@ -51,23 +51,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/crt_strings.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config_fields.cpp
-// graphics/graphics_helpers.cpp
-// ui/main_menu_serial.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

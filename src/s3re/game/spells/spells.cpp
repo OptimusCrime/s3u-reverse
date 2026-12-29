@@ -61,11 +61,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// spells/godly_events.cpp
-// spells/godly_events.cpp
-// spells/spell_units.cpp
-// spells/spell_units.cpp
 
 namespace {
 

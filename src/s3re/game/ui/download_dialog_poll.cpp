@@ -50,23 +50,12 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
 // msvc6/string.cpp
 String* String_ConcatCharsLeft2(String* self, const char* left, const String* right);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config_fields.cpp
-// framework/win32_locks.cpp
-// graphics/graphics_helpers.cpp
-// net/menu_net_thread_lists.cpp
-// net/menu_shared_data.cpp
-// net/net_small.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 

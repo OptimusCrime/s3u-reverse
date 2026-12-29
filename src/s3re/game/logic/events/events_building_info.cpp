@@ -49,9 +49,6 @@
 
 #include <initializer_list>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 // Our replacements called here.

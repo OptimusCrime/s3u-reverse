@@ -86,11 +86,8 @@ void CNetThread_SendToPlayerMask(
     net::NetThread* self, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
 void CNetThread_OnLogicCurrentStep(
     net::NetThread* self, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self,
-                                       const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);  // game/framework/directx_play_players.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);         // game/framework/wait_times.cpp
-void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
 std::uint32_t OnLogicRequestWithTooling(game::net::NetThread* self,

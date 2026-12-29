@@ -129,8 +129,6 @@ namespace s3re::game {
 std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);  // framework/framework_small.cpp
 char16_t* UI_MoveWords(char16_t* to, const char16_t* from,
                                        std::uint32_t count);  // ui/ui_control_members.cpp
-char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from,
-                                             std::uint32_t count);  // framework/framework_small.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {

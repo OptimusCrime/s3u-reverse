@@ -51,38 +51,11 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-void* Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/vectors_*.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// fileformats/map_file_io.cpp
-// fileformats/map_party_setup.cpp
-// framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
-// framework/game_config.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/game_settings_access.cpp
-// ui/main_menu_serial.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

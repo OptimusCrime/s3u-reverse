@@ -61,26 +61,9 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/win32_locks.cpp
-// net/menu_shared_create_tcp.cpp
-// net/menu_shared_data.cpp
-// net/menu_shared_requests.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_load.cpp
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_validate.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

@@ -45,8 +45,6 @@ std::uintptr_t Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, st
 std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length);
 std::uint32_t Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length);
 std::uint32_t Lobby_Winsock_WSACleanup();
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
-                            std::int32_t code);  // net/lobby_socket_error.cpp
 
 namespace {
 

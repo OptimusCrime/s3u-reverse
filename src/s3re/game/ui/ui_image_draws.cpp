@@ -69,16 +69,8 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// graphics/gfx_draw.cpp
-// framework/directx_draw.cpp
-// framework/framework_constant_slots.cpp
-// framework/framework_small.cpp
-// graphics/gfx_images.cpp
-// graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
-// ui/ui_dialog_setters.cpp
 
 namespace {
 

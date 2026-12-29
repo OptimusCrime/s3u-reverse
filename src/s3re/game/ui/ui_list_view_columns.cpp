@@ -43,27 +43,17 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
-// ui/ui_group_members.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index,
                                                   ListColumn* value);
 // ui/ui_list_parts.cpp
 ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
                                       std::uint32_t type, std::uint32_t width, std::uint32_t image);
-// ui/ui_list_view_cell_create.cpp
-// ui/ui_list_view_cells.cpp
-// ui/ui_list_view_setters.cpp
 
 namespace {
 

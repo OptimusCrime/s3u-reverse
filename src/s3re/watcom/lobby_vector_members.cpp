@@ -81,15 +81,10 @@
 #include <type_traits>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacement called here (deleting_destructors.cpp).
-s3re::game::lobby::SocketAddress* ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, std::uint32_t flags);
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 
 // Our replacements called here (lobby_pair_vectors.cpp).
-std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
 
 std::uint32_t SocketAddressVector_CopyPart(VectorBase* self, const s3re::watcom::VectorBase* other);
@@ -126,9 +121,9 @@ void DestroyElement(T* element) {
         game::framework::DestructorOf(element).DeletingDestructor(0);
     }
 }
-// ... except a CSocketAddress: a direct call of its deleting destructor.
+// ... except a CSocketAddress.
 void DestroyElement(SocketAddress* address) {
-    msvc6::ScalarDeletingDestructor_5e04c0(address, 0);
+    address->host.Destroy();
 }
 
 // The shift and the destruction of the last element; EAX of the original:
@@ -271,6 +266,3 @@ std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, std::uint32_t index
 // destructor logged stubs (operator= sometimes throws). Addresses in the
 // log: relative in the world, "local" (1) otherwise. Compared: EAX, whether
 // it threw, the log, the world.
-namespace s3re::watcom {
-
-}  // namespace s3re::watcom

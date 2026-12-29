@@ -72,9 +72,6 @@ void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);  // frame
 struct DrawDataView;
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

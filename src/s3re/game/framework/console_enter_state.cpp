@@ -92,23 +92,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-// Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t StringVector_Resize(PtrVector* self,
-                                  std::uint32_t n);  // ../watcom/string_vector.cpp
-void StringVector_BaseCopy(VectorBase* self,
-                           const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
-}  // namespace s3re::watcom
-
-// Our replacements called here.
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-void* Crt_memmove(void* to, const void* from, std::size_t n);  // ../msvc6/crt_strings.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -117,11 +100,8 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-void NoOp();                                                                     // ai/ai_constant_slots.cpp
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
                                  framework::CDIMouse* mouse);  // framework/main_window_members.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);                            // framework/win32_errors.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {

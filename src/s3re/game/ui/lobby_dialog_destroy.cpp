@@ -57,11 +57,6 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/lobby_record_vectors.cpp
-std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

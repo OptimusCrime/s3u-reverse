@@ -19,9 +19,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/main_menu_serial.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

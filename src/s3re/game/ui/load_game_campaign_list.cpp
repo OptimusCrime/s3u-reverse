@@ -36,31 +36,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config.cpp
-// framework/game_config_members.cpp
-// graphics/graphics_helpers.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_list_view_columns.cpp
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 
 namespace {
 

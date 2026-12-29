@@ -34,19 +34,13 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_misc.cpp
 std::int32_t Crt_atoi(const char* text);
-// msvc6/thunks_adjustor.cpp
-void AdjustorThunk_422110();
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// ui/ui_text_getters.cpp
 
 namespace {
 

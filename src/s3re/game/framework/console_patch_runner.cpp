@@ -84,7 +84,6 @@
 #include <string>
 
 // Our replacements called here.
-// Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t Crt_atoi(const char* text);                                               // ../msvc6/crt_misc.cpp
 std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp

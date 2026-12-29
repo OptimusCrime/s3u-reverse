@@ -40,11 +40,8 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
-// ui/ui_dialog_setters.cpp
 
 namespace {
 

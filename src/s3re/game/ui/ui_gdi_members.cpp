@@ -71,29 +71,13 @@
 #include <iterator>
 #include <vector>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-void* Crt_OperatorNew(std::uint32_t size);
-// msvc6/crt_misc.cpp
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// graphics/directx_surface.cpp
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
 void* Dialog_Font(std::uint32_t index);
 void* Dialog_PixelFormat(void* out);
-// ui/ui_static_text.cpp
 
 namespace {
 

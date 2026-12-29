@@ -18,7 +18,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
 

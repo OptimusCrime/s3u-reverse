@@ -82,17 +82,12 @@
 
 namespace s3re::game {
 // Types of the declarations below.
-struct GameConfig;
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 // Types of the declarations below.
-struct SkipNonTempBase;
 }  // namespace s3re::watcom
 
-namespace s3re::watcom {
-// Our replacements called here.
-}  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here.
@@ -103,7 +98,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-void NoOp();  // ai/ai_constant_slots.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);  // framework/wide_strings.cpp
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect, std::uint32_t flags, const msvc6::String* text);  // below
 

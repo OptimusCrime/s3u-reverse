@@ -35,8 +35,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
 void DirectX_CLocalPlayer_CreateWithDefaultFlags(
     framework::CLocalPlayer* self, const s3re::game::framework::DirectPlayName* name, const void* data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp

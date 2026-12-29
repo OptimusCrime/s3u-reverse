@@ -62,7 +62,6 @@ namespace s3re::game {
 
 using framework::CLandscapeSurface;
 
-// Our replacements called here.
 
 namespace {
 

@@ -49,15 +49,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/win32_locks.cpp
-// net/menu_shared_data.cpp
-// net/net_player_setup_chat.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_players.cpp
-// ui/ui_edit_setters.cpp
-// ui/ui_list_selection.cpp
-// ui/ui_text_getters.cpp
 
 namespace {
 

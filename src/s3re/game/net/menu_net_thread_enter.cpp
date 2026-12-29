@@ -44,7 +44,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 // The functions called here.
 namespace s3re::game {
 std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self);  // 0x470160
@@ -52,12 +51,9 @@ std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
-struct VectorBase;
 s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 

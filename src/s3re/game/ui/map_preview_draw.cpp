@@ -54,15 +54,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// framework/directx_draw.cpp
 // framework/framework_small.cpp
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-// framework/game_config_fields.cpp
-// graphics/directx_surface.cpp
-// ui/screen_element.cpp
 
 namespace {
 

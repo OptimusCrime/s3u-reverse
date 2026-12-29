@@ -103,24 +103,14 @@ void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttribute
 std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
 
-namespace s3re::watcom {
-// Our replacements called here.
-}  // namespace s3re::watcom
-
-namespace s3re::game::ui {
-// Our replacements called here.
-}  // namespace s3re::game::ui
 
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 std::uint32_t AI_LoadGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
-void NoOp();  // ai/ai_constant_slots.cpp
 void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);  // world/random.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
 namespace {
 

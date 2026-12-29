@@ -50,17 +50,10 @@
 
 namespace s3re::thirdparty {
 // Our replacements called here.
-void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self);                                  // thirdparty/paintlib.cpp
-void CTextException_Destroy(s3re::thirdparty::CTextException* self);                              // thirdparty/paintlib.cpp
-void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self);                        // thirdparty/paintlib2.cpp
 void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap,
                                  std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
-void CPicDecoder_raiseError(std::int32_t code, const char* text);  // thirdparty/paintlib_errors.cpp
 }  // namespace s3re::thirdparty
 
-namespace s3re::game {
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // game/framework/framework_helpers.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;
@@ -70,8 +63,6 @@ namespace {
 using msvc6::String;
 using Dword = std::uint32_t;
 
-namespace fn {
-}  // namespace fn
 
 constexpr std::uint32_t kBannerBpp = 32;
 constexpr std::uint32_t kRedMask565 = 0xf800;

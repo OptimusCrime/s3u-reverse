@@ -58,13 +58,6 @@ namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6 {
-
-}  // namespace s3re::msvc6
-namespace s3re::watcom {
-void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self,
-                                           const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

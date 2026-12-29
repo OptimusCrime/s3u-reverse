@@ -33,9 +33,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/framework_small.cpp
-// ui/ui_group_members.cpp
 
 namespace {
 

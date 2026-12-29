@@ -99,46 +99,13 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// fileformats/map_file_io.cpp
-// fileformats/map_party_setup.cpp
-// framework/game_config.cpp
-// framework/game_config_cd.cpp
-// framework/game_config_fields.cpp
 // framework/wait_times.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// framework/win32_locks.cpp
-// graphics/graphics_helpers.cpp
-// net/menu_shared_data.cpp
-// ui/menu_drawer_video.cpp
-// ui/menu_thread_members.cpp
-// ui/prompt_for_cd.cpp
-// ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp
 std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
-// ui/ui_screen_queue.cpp
 
 namespace {
 

@@ -88,35 +88,9 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_strings.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatChars2(String* self, const String* left, const char* right);
-String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
-String* String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/vectors_*.cpp
-// watcom/list_iterators.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// fileformats/map_file_io.cpp
-// framework/framework_helpers.cpp
-// framework/framework_small.cpp
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// framework/win32_locks.cpp
-// ui/game_settings_players.cpp
-// ui/game_settings_vectors.cpp
 
 namespace {
 

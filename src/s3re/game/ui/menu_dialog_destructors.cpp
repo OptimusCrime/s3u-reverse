@@ -83,40 +83,14 @@
 #include <utility>
 
 namespace s3re::game::credits {
-// Our replacements called here.
 // ui/credits_layout.cpp
 void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 }  // namespace s3re::game::credits
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/crt_strings.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/vectors_*.cpp
-// watcom/string_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/framework_small.cpp
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
-// framework/win32_cdaudio.cpp
-// ui/menu_dialog_destructors_large.cpp
-// ui/screen_element.cpp
-// ui/ui_control_destructors.cpp
-// ui/ui_group_members.cpp
-// ui/ui_list_destructors.cpp
 
 using namespace ui;
 

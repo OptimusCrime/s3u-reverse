@@ -45,22 +45,11 @@
 #include <iterator>
 #include <vector>
 
-namespace s3re::watcom {
-// Our replacements called here.
-struct IsvSList;
-// watcom/isv_slist.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/framework_small.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 
 using namespace ui;
-
 
 
 // The group part, then the control part, by their destructors.

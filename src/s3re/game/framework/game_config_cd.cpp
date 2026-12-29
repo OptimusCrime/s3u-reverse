@@ -49,12 +49,10 @@
 // Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t HostCrt_Access(const char* path, std::uint32_t mode);           // ../msvc6/host_crt_files.cpp
-std::uint32_t String_NotEqualText(const String* self, const char* text);  // ../msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 namespace {
 

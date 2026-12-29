@@ -37,19 +37,12 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::watcom {
-struct IsvListBase;
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
-void NoOp();                                                // ai/ai_constant_slots.cpp
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
-                               s3re::watcom::SLink* node);  // framework/framework_small.cpp
 framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(
     framework::CWaitableBag* self, framework::CMessageQueue* queue, std::uint32_t timeout,
     std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp

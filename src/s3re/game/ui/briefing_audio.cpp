@@ -30,12 +30,6 @@
 #include <functional>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

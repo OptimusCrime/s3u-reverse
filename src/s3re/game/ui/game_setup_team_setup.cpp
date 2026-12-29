@@ -32,29 +32,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-void* Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/list_iterators.cpp
-// watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// ui/game_setup_apply_teams.cpp
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_update_controls.cpp
 
 namespace {
 

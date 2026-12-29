@@ -58,38 +58,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_logon_dialog.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-void* Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-String* String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config.cpp
-// framework/game_config_cd.cpp
-// framework/game_config_lobby.cpp
-// graphics/graphics_helpers.cpp
-// ui/main_menu_construct.cpp
-// ui/menu_drawer_video.cpp
-// ui/menu_thread_members.cpp
-// ui/menu_thread_screens.cpp
-// ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
 std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 

@@ -40,19 +40,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config.cpp
-// framework/game_config_lobby.cpp
-// framework/game_config_serial.cpp
-// graphics/graphics_helpers.cpp
-// ui/menu_thread_members.cpp
 
 namespace {
 

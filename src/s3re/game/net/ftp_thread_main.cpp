@@ -84,11 +84,6 @@
 #include <cstdio>
 #include <cstring>
 
-// Our replacements called here.
-// The functions called here.
-namespace s3re::msvc6 {
-void JmpThunk_464de0();  // 0x464de0
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, const char* server,
@@ -102,14 +97,10 @@ std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);    
 ::s3re::msvc6::String* GetMemberString1c(
     const framework::CHResult* self, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

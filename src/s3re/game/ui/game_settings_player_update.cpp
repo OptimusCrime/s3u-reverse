@@ -84,32 +84,12 @@
 #include <cstdint>
 #include <vector>
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/game_settings_local_player.cpp
 
-// Our replacements called here.
-// framework/folded_getters.cpp
-// framework/framework_helpers.cpp
-// framework/win32_locks.cpp
-// net/lobby_memory_block.cpp
 // net/net_help_types.cpp
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
-// net/net_player_setup.cpp
-// ui/game_player_setup_net_data.cpp
-// ui/game_settings.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_load.cpp
-// ui/game_settings_local_player.cpp
-// ui/game_settings_players.cpp
-// ui/game_settings_team_requests.cpp
-// ui/game_settings_vectors.cpp
 
 namespace {
 

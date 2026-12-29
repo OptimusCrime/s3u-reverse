@@ -27,17 +27,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/map_select_fill_list.cpp
-// ui/map_select_open.cpp
-// ui/map_select_type_tabs.cpp
 
 namespace {
 

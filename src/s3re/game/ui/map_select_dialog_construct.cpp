@@ -93,8 +93,6 @@ std::uint32_t Crt_rand();                                         // msvc6/crt_r
 
 namespace s3re::game {
 
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

@@ -68,8 +68,6 @@
 #include <iterator>
 
 // Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t GamePlayerStatusIndex(::s3re::watcom::VectorBase* self,
                                     std::int32_t index);  // watcom/vector_insert.cpp

@@ -64,7 +64,6 @@ set(S3RE_SOURCES
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/std_xthrow.cpp
-    msvc6/deleting_destructors.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_format.cpp
     msvc6/crt_float.cpp

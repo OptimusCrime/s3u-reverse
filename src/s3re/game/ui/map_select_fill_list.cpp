@@ -75,29 +75,11 @@ s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
 std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
 }  // namespace s3re::msvc6
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-String* String_ConcatChars(String* self, const String* left, const char* right);
-String* String_ConcatString(String* self, const String* left, const String* right);
-// msvc6/string_search.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/vectors_*.cpp
-// watcom/string_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// fileformats/map_file_io.cpp
-// ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
 std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
-// ui/ui_group_members.cpp
 
 namespace {
 

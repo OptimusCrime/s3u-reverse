@@ -19,7 +19,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 // Purpose: Hands the draw data the logic thread just filled to the draw
 // thread (swapping buffers with it) and wakes the draw thread up.

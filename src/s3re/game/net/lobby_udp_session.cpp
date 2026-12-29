@@ -82,14 +82,12 @@ namespace s3re::game {
 std::uint32_t Lobby_Winsock_WSAGetLastError();  // game/net/lobby_winsock.cpp
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                             std::int32_t code);                     // game/net/lobby_socket_error.cpp
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);               // game/framework/string_members.cpp
 std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version,
                                        void* data);  // game/net/lobby_winsock.cpp
 std::uint32_t Lobby_Winsock_WSACleanup();                     // game/net/lobby_winsock.cpp
 std::uint32_t Lobby_Winsock_select(std::uint32_t count, void* read, void* write,
                                    void* except,
                                    const void* timeout);  // game/net/lobby_winsock.cpp
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self);    // game/net/lobby_winsock.cpp
 std::uintptr_t Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type,
                                               std::uint32_t protocol);  // game/net/lobby_winsock.cpp
 std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name,
@@ -104,8 +102,6 @@ std::uint32_t Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::ui
 void Win32_ThrowTimeout(const char* text, const char* file,
                         std::int32_t line);  // game/framework/win32_throwers.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 

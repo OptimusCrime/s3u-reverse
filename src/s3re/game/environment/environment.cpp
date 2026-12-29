@@ -65,13 +65,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// buildings/building_crush.cpp
-// spells/spells.cpp
-// world/players.cpp
-// map/map.cpp
-// map/map.cpp
-// environment/map_effect_expiry.cpp
 
 using layout::Tile;
 

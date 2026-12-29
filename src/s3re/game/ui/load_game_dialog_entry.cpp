@@ -56,30 +56,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-String* String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacement called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
-// Our replacements called here.
-// graphics/graphics_helpers.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_load.cpp
-// ui/menu_thread_members.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
-// ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 
 namespace {
 

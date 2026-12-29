@@ -82,7 +82,6 @@ namespace s3re::game {
 msvc6::String* DirectX_CDirectSoundException_Describe(
     s3re::game::framework::CDirectSoundException* self, msvc6::String* result);             // framework/directx_sound_files.cpp
 
-// win32_exceptions.cpp
 
 namespace {
 

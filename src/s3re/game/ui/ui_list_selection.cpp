@@ -35,25 +35,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/skiplist_ops.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/ui_dialog_setters.cpp
-// ui/ui_list_selection.cpp
-// ui/ui_list_view_setters.cpp
 
 // ui/ui_dialog_setters.cpp
 std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);

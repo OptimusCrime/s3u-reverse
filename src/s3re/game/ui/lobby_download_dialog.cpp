@@ -70,17 +70,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self,
-                                                          std::uint32_t flags);  // msvc6/deleting_destructors.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::game {
-// Our replacements called here.
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-}  // namespace s3re::game
 
 namespace s3re::watcom {
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);  // watcom/string_vector.cpp
@@ -123,7 +112,7 @@ bool ResizeToOne(watcom::VectorBase* v) {
         block[k].FromSubstrDefault(&Strings(v)[k], 0, dld::kAllChars);
     }
     for (std::int32_t k = 0; k < v->filled; ++k) {  // `filled` re-read, as the original
-        msvc6::ScalarDeletingDestructor_44e300(&Strings(v)[k], 0);
+        Strings(v)[k].Destroy();
     }
     msvc6::GameOperatorDelete(Strings(v));
     v->data = block;

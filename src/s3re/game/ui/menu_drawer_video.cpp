@@ -53,18 +53,15 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here.
 // msvc6/crt_misc.cpp
 std::int32_t Crt_atoi(const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
 // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
-// ui/menu_drawer_cursor.cpp
 
 namespace {
 

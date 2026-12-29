@@ -78,10 +78,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/screen_element.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_image_draws.cpp
 
 namespace {
 

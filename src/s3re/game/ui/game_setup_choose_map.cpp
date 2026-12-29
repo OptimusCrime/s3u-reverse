@@ -57,39 +57,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/map_select_dialog_construct.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-void* Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/skiplist_ops.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// fileformats/map_file.cpp
-// framework/string_members.cpp
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/game_setup_apply_teams.cpp
-// ui/game_setup_ok.cpp
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_update_controls.cpp
-// ui/map_select_result.cpp
-// ui/map_select_set_current.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 

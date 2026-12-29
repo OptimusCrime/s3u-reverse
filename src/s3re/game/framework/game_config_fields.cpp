@@ -50,7 +50,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 // Purpose: Reads a dword setting of the game's configuration (meaning not known yet).
 std::uint32_t GameConfig::Dword28() const {

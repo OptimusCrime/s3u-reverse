@@ -131,21 +131,10 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::watcom {
-struct SkipNonTempBase;
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index,
-                                    const msvc6::String* value);  // ../watcom/string_vector.cpp
-}  // namespace s3re::watcom
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 // Our replacements called here.
-void NoOp();  // ai/ai_constant_slots.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -155,8 +144,6 @@ std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path,
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self,
-                                                   std::int32_t index);  // ui/ui_list_vectors.cpp
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp

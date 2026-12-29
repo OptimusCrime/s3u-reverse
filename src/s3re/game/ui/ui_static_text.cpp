@@ -47,17 +47,9 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacement called here.
-void HostCrt_Free(void* block);  // msvc6/host_crt_heap.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ui/screen_element.cpp
-
-// screen_element.cpp
 
 namespace {
 

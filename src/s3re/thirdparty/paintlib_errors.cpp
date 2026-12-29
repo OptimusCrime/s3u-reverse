@@ -35,7 +35,6 @@ std::int32_t HostCrt_Fclose(Msvc6File* file);                            // msvc
 
 namespace s3re::thirdparty {
 
-// Our replacements called here.
 
 namespace {
 

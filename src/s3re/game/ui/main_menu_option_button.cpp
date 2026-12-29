@@ -37,21 +37,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/game_config_fields.cpp
-// framework/folded_getters.cpp
-// framework/game_config_fields.cpp
-// graphics/graphics_helpers.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_text_button_text.cpp
 
 namespace {
 

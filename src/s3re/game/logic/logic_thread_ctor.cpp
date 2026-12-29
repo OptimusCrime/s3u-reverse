@@ -59,27 +59,15 @@ struct CTimer;
 
 namespace s3re::msvc6 {
 // Types of the declarations below.
-struct WString;
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Types of the declarations below.
-struct IsvListBase;
 }  // namespace s3re::watcom
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-msvc6::String* String_ConstructEmpty(msvc6::String* self);  // logic/draw_data.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

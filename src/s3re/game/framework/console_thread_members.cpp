@@ -66,9 +66,6 @@
 #include <functional>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 

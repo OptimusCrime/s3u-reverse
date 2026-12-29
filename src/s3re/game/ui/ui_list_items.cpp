@@ -70,25 +70,16 @@ void StringVector_BaseCopy(s3re::watcom::VectorBase* self, const s3re::watcom::V
 std::uint32_t StringVector_RemoveAt(s3re::watcom::PtrVector* self, std::int32_t index);  // 0x429750
 }  // namespace s3re::watcom
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_format.cpp
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here.
 // watcom/string_vector.cpp
 std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
 // ui/ui_dialog_setters.cpp
 std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
-// ui/ui_group_members.cpp
-// ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 

@@ -49,32 +49,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-void* Crt_OperatorNew(std::uint32_t size);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-struct IsvSList;
-struct SLink;
-// watcom/isv_slist.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/framework_small.cpp
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
-// framework/win32_classes.cpp
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// framework/win32_timer.cpp
-// ui/screen_element.cpp
-// ui/ui_group_members.cpp
 
 namespace {
 

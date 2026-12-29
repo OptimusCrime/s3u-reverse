@@ -68,25 +68,14 @@ namespace s3re::game {
 
 // Our replacements called here: the element
 // constructors.
-// ui/ui_group_members.cpp
-// ui/ui_group_members.cpp
-// framework/directx_netsession.cpp
 // framework/directx_drawer.cpp
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
-// net/lobby_client_records.cpp
-// net/lobby_group.cpp
-// net/lobby_server.cpp
-// net/lobby_client_objects.cpp
-// net/lobby_private_chat.cpp
 // net/protocol_messages.cpp
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);             // framework/framework_helpers.cpp
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);    // framework/framework_helpers.cpp
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // framework/framework_helpers.cpp
-// framework/framework_helpers.cpp
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 

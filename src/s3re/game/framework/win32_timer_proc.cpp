@@ -17,7 +17,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 
 // Purpose: Runs on the multimedia timer's thread when a timer started with
 // timeSetEvent fires: wakes whoever waits on the timer by setting its event.

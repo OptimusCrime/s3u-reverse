@@ -42,24 +42,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
-// debug_log.cpp
-// framework/game_config.cpp
-// framework/win32_locks.cpp
-// net/menu_shared_data.cpp
-// net/net_player_setup.cpp
-// ui/game_launch_can_start.cpp
-// ui/game_settings_load.cpp
-// ui/game_settings_players.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 

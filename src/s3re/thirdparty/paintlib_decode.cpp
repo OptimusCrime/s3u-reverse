@@ -79,9 +79,6 @@ Msvc6File* HostCrt_Fopen(const char* name, const char* mode);       // msvc6/hos
 std::int32_t HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::game {
-void NoOp();  // game/ai/ai_constant_slots.cpp
-}  // namespace s3re::game
 
 namespace s3re::thirdparty {
 

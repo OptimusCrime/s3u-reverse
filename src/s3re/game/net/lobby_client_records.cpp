@@ -49,9 +49,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -66,12 +63,10 @@ s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(s3re::gam
                                                              std::uint32_t b, std::uint32_t c);
 std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
 // The shared functions of the getters below.
-void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp
 
 // ---------------------------------------------------------------------------
 // CPlayer
 // ---------------------------------------------------------------------------
-
 
 
 // ---------------------------------------------------------------------------
@@ -111,8 +106,6 @@ std::uint32_t* lobby::Group::GetServerNumbers(std::uint32_t* result) {
 S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
 
 
-
-
 S3RE_METHOD(0x005db570, lobby::Group::Less);
 
 // Purpose: the order of the sorted group vectors: by group id.
@@ -149,9 +142,6 @@ S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::ChatMessage);
 // ---------------------------------------------------------------------------
 // CPrivateChat
 // ---------------------------------------------------------------------------
-
-
-
 
 
 S3RE_METHOD(0x005dc780, lobby::PrivateChat::Equal);
@@ -215,7 +205,6 @@ S3RE_METHOD(0x005cb7d0, lobby::LobbySession::IsConnectionLost);
 std::uint32_t lobby::LobbySession::IsConnectionLost() {
     return connectionLost;  // AL; callers test AL only
 }
-
 
 
 }  // namespace s3re::game

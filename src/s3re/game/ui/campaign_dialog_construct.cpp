@@ -57,15 +57,9 @@
 
 #include <cstdint>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-String* String_ConcatChars2(String* self, const String* left, const char* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here.
 // ui/briefing_audio.cpp
 void Menus_PlayBriefingAudio(const msvc6::String* file);
 

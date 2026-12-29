@@ -35,9 +35,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 

@@ -33,8 +33,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
