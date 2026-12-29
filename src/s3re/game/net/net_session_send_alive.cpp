@@ -80,7 +80,7 @@ void net::NetSession::SendAliveToPlayers() {
     message.player = static_cast<std::uint8_t>(
         g_gameSettings->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
-        watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+        ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =
                 g_gameSettings->LocalPlayerId();

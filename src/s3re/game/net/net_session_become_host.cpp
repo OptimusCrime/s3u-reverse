@@ -58,7 +58,7 @@ void CNetSession_BecomeHost(net::NetSession* self, const std::uint32_t* /*messag
     if (self->closed != 0 && self->became_host == 0) {
         self->remote_player = nullptr;
         GameSettings_SetIsHost(&g_gameSettings.get(), kSetIsHostArgument);
-        watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+        ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =
                 g_gameSettings->LocalPlayerId();

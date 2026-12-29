@@ -28,6 +28,7 @@
 // receiver (CNetSession::ReceiveSetupMessage 0x470e10) reads the entries' defined fields only
 // (probably; the protocol carries them only as padding).
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/framework/directx_drawer.h"
@@ -56,7 +57,6 @@ constexpr std::uint8_t kMessageSetups = 0x1a;
 constexpr std::uint8_t kHeaderByte2 = 0xff;
 constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
-constexpr std::uint32_t kSetupBytes = 0xcc;     // sizeof(DirkPlayer)
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kEntryBytes = 24;
 constexpr std::uint32_t kSizeExtra = 5;         // the size sent: 5 + 24 * count
@@ -87,32 +87,18 @@ std::int32_t PlayerCount() {
     return static_cast<std::int32_t>(g_gameSettings->PlayerCount());
 }
 
-// The original's frame from the lock on: the lock, the setup, the packet.
-struct SendFrame {
-    framework::CLock lock;
-    DirkPlayer setup;
-    SetupsPacket packet;
-};
-
-// One player's entry from the setup copied into the frame.
-void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
-    DirkPlayer* const setup = &frame.setup;
-    setup
-        ->Assign(g_gameSettings->PlayerSetup(static_cast<std::uint32_t>(index)));
-    entry->member4 = setup->NetPlayerId();
-    entry->member10 = static_cast<std::uint8_t>(setup->PlayerId());
+// One player's entry.
+void FillEntry(SetupEntry* entry, std::int32_t index) {
+    DirkPlayer setup(*g_gameSettings->PlayerSetup(index));
+    entry->member4 = setup.NetPlayerId();
+    entry->member10 = static_cast<std::uint8_t>(setup.PlayerId());
     entry->index = static_cast<std::uint8_t>(index);
-    entry->member14 = static_cast<std::uint8_t>(setup->Party());
-    entry->member5c = static_cast<std::uint8_t>(setup->Type());
-    entry->member64 = static_cast<std::uint8_t>(setup->Race());
-    entry->member68 = static_cast<std::uint8_t>(GetMemberByte68(
-        setup));
-    entry->colour =
-        static_cast<std::uint8_t>((setup)->Colour());
-    (setup)
-        ->SavedValues(&entry->saved[0],
-                      &entry->saved[1],
-                      &entry->saved[2]);
+    entry->member14 = static_cast<std::uint8_t>(setup.Party());
+    entry->member5c = static_cast<std::uint8_t>(setup.Type());
+    entry->member64 = static_cast<std::uint8_t>(setup.Race());
+    entry->member68 = setup.RaceLocked();
+    entry->colour = static_cast<std::uint8_t>(setup.Colour());
+    setup.SavedValues(&entry->saved[0], &entry->saved[1], &entry->saved[2]);
 }
 
 }  // namespace
@@ -124,29 +110,19 @@ S3RE_METHOD(0x004718b0, net::NetSession::SendPlayerSetups);
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
 void net::NetSession::SendPlayerSetups(std::uint32_t closed) {
-    static_assert(sizeof(void*) != 4 || sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
-    SendFrame frame{};
-    DirkPlayer* const setup = &frame.setup;
-    setup->Construct();
-    frame.lock.Lock(static_cast<framework::CCriticalSection*>(
-        ReturnThis(&g_gameSettings.get())));
-    S3RE_TRY {
-        frame.packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
-        frame.packet.header[1] = 0;
-        frame.packet.header[2] = kHeaderByte2;
+    SetupsPacket packet{};
+    {
+        const GameLock locked(&g_gameSettings->lock);
+        packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
+        packet.header[1] = 0;
+        packet.header[2] = kHeaderByte2;
         for (std::int32_t i = 0; i < PlayerCount(); ++i) {
-            FillEntry(frame, &frame.packet.entries[i], i);
+            FillEntry(&packet.entries[i], i);
         }
         g_gameSettings->ClearSlotInfosRequested();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
-            frame.lock.Unlock();
-        }
-    } S3RE_END;
-    frame.lock.Unlock();
+    }
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
-    local_player->Send(kSendToAll, kSendGuaranteed, &frame.packet, size);
-    setup->Destruct();
+    local_player->Send(kSendToAll, kSendGuaranteed, &packet, size);
 }
 
 }  // namespace s3re::game

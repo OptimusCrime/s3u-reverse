@@ -73,7 +73,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_new_game.h"
-#include "game/ui/game_settings_vectors.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -84,18 +83,6 @@
 
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-// watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -111,17 +98,8 @@ void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, s
                         const msvc6::String* location);
 // ui/game_settings_local_player.cpp
 // ui/game_settings_players.cpp
-std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
-                                 std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
-                                 std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, std::int32_t index, const DirkPlayer* value);
-std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, std::uint32_t n);
-std::uint32_t TeamVector_InsertAt(TeamVector* self, std::int32_t index, const CTeam* value);
-std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 // ui/game_teams.cpp
-CTeam* CTeam_ConstructId(CTeam* self, std::int32_t id);
-void CTeam_Destroy(CTeam* self);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
@@ -134,7 +112,6 @@ constexpr std::uint32_t kLoaded = 0;
 constexpr std::uint32_t kUnreadable = 1;
 constexpr std::uint32_t kNeedsAmazons = 2;
 
-constexpr std::uint32_t kOutOfMemoryLine = 442;  // 0x1ba
 constexpr std::uint32_t kGuidErrorLine = 495;    // 0x1ef
 constexpr std::uint32_t kNoValue = 0xffffffff;
 
@@ -153,22 +130,6 @@ void ReleaseChunk(CMapFile* file, SaveChunk type) {
     file->ReleaseChunk(static_cast<std::uint32_t>(type), 0);
 }
 
-// A std::string local of the original's frame.
-struct LocalString {
-    msvc6::String text;
-    LocalString() { }
-    void Free() { }
-};
-
-// Step 3: the map name from the header's text (the null-pointer branch
-// 0x432c8b is dead: the text is inside the chunk).
-void TakeMapName(GameSettings* self, const char* name) {
-    LocalString local;
-    local.text = name;
-    self->map_name = local.text;
-    local.Free();
-}
-
 }  // namespace
 
 // Step 5 without chunk 0x1a: a new GUID; a failure throws (0x432e36..0x432f37;
@@ -177,21 +138,10 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     if (NewUniqueNumber(&self->game_guid) >= 0) {
         return;
     }
-    LocalString error;
-    {
-        LocalString empty;
-        empty.text.AssignChars(texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
-        LocalString copy;
-        copy.text.AssignSubstr(&empty.text, 0, kNoValue);
-        error.text = copy.text;
-        copy.Free();
-        empty.Free();
-    }
+    const msvc6::String location(texts::kEmpty.c_str());
     const std::int32_t result = NewUniqueNumber(&self->game_guid);
-    using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line, std::int32_t result,
-                             const msvc6::String* message);
     Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,
-                       result, &error.text);
+                       result, &location);
 }
 
 namespace {
@@ -227,11 +177,6 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
     }
 }
 
-DirkPlayer* SetupAt(PlayerSetupVector* players, std::uint32_t slot) {
-    const std::int32_t i = PlayerVectorIndex(players, static_cast<std::int32_t>(slot));
-    return players->Elements() + i;
-}
-
 // Step 6, one record of chunk 0x14.
 void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& stored) {
     const fileformats::SavedPlayerSetup record = stored;
@@ -239,42 +184,27 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     const std::uint32_t slot = record.index;
     const std::uint32_t party = record.party;
     const std::uint8_t savedType = record.type;
-    TeamVector* const teams = self->teams.get();
-    while (party >= teams->length) {
-        CTeam team;
-        CTeam_ConstructId(&team, teams->length);
-        std::int32_t position = 0;
-        if (teams->length != 0) {
-            teams->Find(&team, watcom::FindMode::AfterLast, &position);
-        }
-        TeamVector_InsertAt(teams, position, &team);
-        CTeam_Destroy(&team);
+    TeamVector& teams = self->teams;
+    while (party >= teams.length) {
+        teams.Insert(CTeam(static_cast<std::int32_t>(teams.length)));
     }
-    std::uint32_t id = netId;
-    watcom::IntVectorOf(self->net_ids.get())->InsertAt(self->net_ids->length, &id);
-    const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
-    (teams->Elements() + teamIndex)->AddPlayerId(static_cast<std::int32_t>(slot));
+    self->net_ids.Append(static_cast<int>(netId));
+    teams[party].AddPlayerId(static_cast<std::int32_t>(slot));
     std::uint32_t type = savedType;
     if (savedType == kSavedLocalPlayer) {
         type = kHuman;
     } else if (savedType == kSavedType3) {
         type = kComputer;
     }
-    PlayerSetupVector* const players = self->player_setups.get();
-    DirkPlayer* setup = SetupAt(players, slot);
-    DirkPlayer_SetHook(setup, type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
-    SetupAt(players, slot)->LogSlot();
+    DirkPlayer& setup = self->player_setups.Checked(static_cast<std::int32_t>(slot));
+    setup.Set(type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
+    setup.LogSlot();
 }
 
 // Step 6.
 void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* chunk) {
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
-        DirkPlayer setup;
-        setup.Construct();
-        PlayerVector_InsertAt(
-            self->player_setups.get(),
-            static_cast<std::int32_t>(self->player_setups->length), &setup);
-        setup.Destruct();
+        self->player_setups.Append(DirkPlayer());
     }
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
         TakePlayerRecord(self, chunk->players[i]);
@@ -289,19 +219,16 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->is_host = 1;
     self->option2a = 0;
     self->by_clan = 0;
-    TeamVector_Resize(self->teams.get(), 0);
-    self->teams->length = 0;
-    PlayerVector_Resize(self->player_setups.get(), 0);
-    self->player_setups->length = 0;
-    self->net_ids->Plain()->Resize(0);
-    self->net_ids->length = 0;
+    self->teams.Clear();
+    self->player_setups.Clear();
+    self->net_ids.Clear();
     self->local_net_id = kNoValue;
 
     const auto* const header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
     if (header == nullptr) {
         return kUnreadable;
     }
-    TakeMapName(self, header->map_name);
+    self->map_name = header->map_name;
     ReleaseChunk(file, SaveChunk::Header);
     const auto* const players = GetChunk<fileformats::SaveSetupPlayersChunk>(file, SaveChunk::SetupPlayers);
     const auto* const game = GetChunk<fileformats::SaveSetup1AChunk>(file, SaveChunk::Setup1A);
@@ -345,14 +272,7 @@ S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
                                          std::uint32_t multiplayer) {
     is_savegame = 1;
-    CMapFile* file =
-        new fileformats::CMapFile(0);
-    map_file = file;
-    if (file == nullptr) {
-        using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line);
-        Win32_ThrowOutOfMemory(
-            texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
-    }
+    map_file = new CMapFile(0);
     map_file->Open(path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
     if (static_cast<std::int32_t>(map_file->GetError()) >= 0) {
@@ -360,13 +280,11 @@ std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
     }
     if (result != kLoaded) {
         map_file->Close();
-        if (CMapFile* failed = map_file; failed != nullptr) {
-            framework::DestructorOf(failed).DeletingDestructor(1);
-        }
+        delete map_file;
         map_file = nullptr;
     }
-    for (std::uint32_t i = 0; i < net_ids->length; ++i) {
-        const std::uint32_t id = watcom::PtrVector_At(net_ids->Plain(), static_cast<std::int32_t>(i));
+    for (std::uint32_t i = 0; i < net_ids.length; ++i) {
+        const auto id = static_cast<std::uint32_t>(net_ids[i]);
         DebugLog(texts::kNetMapping, id, i);
     }
     return result;

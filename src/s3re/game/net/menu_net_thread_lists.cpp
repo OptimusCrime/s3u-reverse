@@ -131,33 +131,18 @@ void menus::CNetThread::RefreshConnectionShortcuts() {
 // Purpose: While joining or hosting a network game, sends the keys the
 // local player typed (in the game setup's chat) through the net session.
 void menus::CNetThread::SendTypedKeys() {
-    const menus::CNetThread* const thread = this;
     KeyVector keys;
-    thread->shared->Lock();
-    const auto state = static_cast<MenuNetState>(thread->shared->net_state);
-    const auto player = static_cast<std::int32_t>(g_gameSettings->LocalPlayerId());
-    thread->shared->Unlock();
-    if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
-        thread->shared->Lock();
-        msvc6::ObjectBytes<KeyVector> typed;  // built by TakeTypedKeys
-        auto* setup =
-            g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
-        const VectorBase* const from = setup->TakeTypedKeys(typed->Plain());
-        if (keys.Plain() != from) {
-            if (watcom::UShortVectorBareResize(
-                    keys.Plain(), 0) != 0 &&
-                keys.length != 0) {
-                keys.length = 0;
-            }
-            watcom::UShortVector_Assign(
-                keys.Plain(), from);
+    {
+        const GameLock locked(shared->GetLock());
+        const auto state = static_cast<MenuNetState>(shared->net_state);
+        const auto player = static_cast<std::int32_t>(g_gameSettings->LocalPlayerId());
+        if ((state != MenuNetState::kJoin && state != MenuNetState::kCreate) || player == kNoPlayer) {
+            return;
         }
-        watcom::DestroyInPlace(typed.get());
-        thread->shared->Unlock();
-        if (keys.length != 0) {
-            (thread->session)
-                ->SendTypedKeys(keys.Plain());
-        }
+        keys = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player))->TakeTypedKeys();
+    }
+    if (keys.length != 0) {
+        session->SendTypedKeys(keys.Plain());
     }
 }
 

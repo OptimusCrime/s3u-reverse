@@ -1,115 +1,24 @@
-// The teams of a game's setup (Dirk::CTeam, RTTI name; 0x40 bytes, in a
-// WCValSortedVector<Dirk::CTeam> of the game settings) and the comparison
-// operators the Watcom vectors of teams and players use (Dirk\nethelp.cpp's
-// unit). All thiscall.
-//
-// Layout (Dirk::CTeam):
-//   +0x00 id (-1 from the default constructor; the sort key)
-//   +0x04 (not touched here)
-//   +0x08 WCValSortedVector<int> (vtable 0x655a0c; capacity 10, grow 5)
-//   +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; capacity 10,
-//         grow 5; elements are our DirkPlayer, 0xcc bytes)
-//
-// Dirk::CTeam::CTeam (0x004a0200): () -> this: id = -1, then the two
-//   vectors as above (operator new(40), then operator new(2040)).
-// Dirk::CTeam::CTeam_id (0x004a02d0): (id) ret 4 -> this: the same with
-//   the given id.
-// Dirk::CTeam::~CTeam (0x004a04d0): the player vector's destructor inlined
-//   (vtable 0x655a50; if it has a block: ~DirkPlayer 0x49ec80 on each
-//   filled element, operator delete; vtable WCExcept), then the int
-//   vector's (vtable 0x655a5c; operator delete of its block; WCExcept).
-//   EAX = the int vector's operator delete's, or 0 without a block.
-// Dirk::CTeam::operator< (0x004a05a0): (other*) ret 4 -> AL = id < other's
-//   id (signed). The rest of EAX is this team's id (the `mov al, cl` keeps
-//   it); the one caller (0x437559, WCValSortedVector<CTeam>) masks AL.
-// Dirk::CTeam::PlayerIds (0x004a07b0): (result*) ret 4 -> result: a copy of
-//   the int vector at +8 (watcom::CopyVector, vtable WCValSortedVector<int>,
-//   the ints copied); EAX = result. Called by the game settings
-//   (0x4360e0) and the game launch dialog (PlayerIdForRow).
-// Dirk::CPlayer::operator== (0x0049f100; Dirk::CPlayer): (other*) ret 4
-//   -> AL = (+0x10 == other's +0x10); the rest of EAX is this +0x10. The
-//   one caller (0x437539) masks AL.
+// Dirk::CTeam (Dirk\GameParams.cpp): a team of the game setup, the numbers
+// of its player setups and the players waiting for one of its slots.
 
-#include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
 
 namespace s3re::game {
 
-// Our replacements called here.
-// framework/framework_helpers.cpp
-
-namespace {
-
-using Team = CTeam;
-
-constexpr std::int32_t kNoId = -1;
-
-void ConstructMembers(Team* team) {
-    ::new (team->player_ids.get()) watcom::WCValSortedVector<int>();  // (10, 5)
-    ::new (team->players.get()) PlayerSetupVector();                  // (10, 5)
+// Purpose: Adds a player setup's number to a team's sorted list (the game
+// settings when they build the teams).
+void CTeam::AddPlayerId(std::int32_t player) {
+    player_ids.Insert(player);
 }
 
-// EAX of the byte-returning comparisons: the low byte replaced in `upper`.
-std::uint32_t WithLowByte(std::uint32_t upper, bool value) {
-    return (upper & 0xFFFFFF00u) | (value ? 1u : 0u);
-}
-
-}  // namespace
-
-// Purpose: Default constructor of a team of the game setup (no id yet,
-// empty player lists).
-Team* CTeam_Construct(Team* self) {
-    self->id = kNoId;
-    ConstructMembers(self);
-    return self;
-}
-
-// Purpose: Constructor of a team with the given id (the game settings
-// create one per team when a game is set up or loaded).
-Team* CTeam_ConstructId(Team* self, std::int32_t id) {
-    self->id = id;
-    ConstructMembers(self);
-    return self;
-}
-
-// Purpose: Destructor of a team: destroys its player setups and frees both
-// lists.
-void CTeam_Destroy(Team* self) {
-    watcom::DestroyInPlace(self->players.get());
-    watcom::DestroyInPlace(self->player_ids.get());
-}
-
-// Purpose: Orders teams by id (the sorted vector of teams).
-std::uint32_t CTeam_Less(const Team* self, const Team* other) {
-    return WithLowByte(static_cast<std::uint32_t>(self->id), self->id < other->id);
-}
-
-// Purpose: Equality of two player setups (by their +0x10 value), for the
-// vector of player setups' searches.
-std::uint32_t DirkPlayer::Equal(const DirkPlayer* other) const {
-    return WithLowByte(value10, value10 == other->value10);
-}
-
-// Purpose: Gives a copy of a team's list of player ids (probably; the
-// game launch dialog and the settings read it).
-watcom::WCValSortedVector<int>* CTeam_PlayerIds(const Team* self,
-                                                          watcom::WCValSortedVector<int>* result) {
-    return ::new (static_cast<void*>(result)) watcom::WCValSortedVector<int>(*self->player_ids);
-}
-
-S3RE_FUNCTION(0x004a07b0, CTeam_PlayerIds);
-S3RE_FUNCTION(0x004a0200, CTeam_Construct);
-S3RE_FUNCTION(0x004a02d0, CTeam_ConstructId);
-S3RE_FUNCTION(0x004a04d0, CTeam_Destroy);
-S3RE_FUNCTION(0x004a05a0, CTeam_Less);
-S3RE_METHOD(0x0049f100, DirkPlayer::Equal);
+S3RE_METHOD(0x004a0200, CTeam::CTeam);
+S3RE_METHOD(0x004a02d0, CTeam::CTeam);
+S3RE_METHOD(0x004a03a0, CTeam::CTeam);  // the copy
+S3RE_METHOD(0x004a04d0, CTeam::~CTeam);
+S3RE_METHOD(0x004a05c0, CTeam::operator=);
+S3RE_METHOD(0x004a06d0, CTeam::AddPlayerId);
 
 }  // namespace s3re::game

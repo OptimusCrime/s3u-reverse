@@ -29,6 +29,7 @@
 // The characters are pushed as the low word of EDX (its high word is left
 // over in the original; TypeChatKey reads the word); ours zero-extended.
 
+#include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -45,17 +46,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-std::uint32_t Crt_OperatorDelete(void* block);
-// msvc6/crt_misc.cpp
-std::size_t Crt_wcslen(const char16_t* text);
-// msvc6/wstring.cpp
-void WString_Destroy(WString* self);
-}  // namespace s3re::msvc6
+#include <string>
 
 namespace s3re::game {
 
@@ -78,34 +69,6 @@ constexpr std::uint32_t kNetStateLaunch = 4;
 constexpr std::uint32_t kNetStateLaunchReady = 5;
 constexpr std::uint32_t kKeyClear = 0;
 constexpr std::uint32_t kKeyBackspace = 8;
-constexpr std::uint8_t kFrozen = 0xff;
-
-struct Frame {
-    WString typed;  // +0x04
-    WString line;   // +0x14
-    WString temp;   // +0x24
-    framework::CLock lock{};
-};
-
-void UnwindFrame(Frame& frame, int state) {
-    // Map (funcinfo of 0x48d620): 0 typed, 1 line, 2..4 the temporary, each
-    // ~wstring 0x409a50; 2..4 -> 1 -> 0 -> -1.
-    if (state >= 2) {
-        msvc6::WString_Destroy(&frame.temp);
-        state = 1;
-    }
-    if (state >= 1) {
-        msvc6::WString_Destroy(&frame.line);
-    }
-    if (state >= 0) {
-        msvc6::WString_Destroy(&frame.typed);
-    }
-}
-
-// The inlined release of a wide string's buffer (fields left as they are).
-void ReleaseInline(WString& s) {
-    s.TidyFree();
-}
 
 DirkPlayer* LocalSetup() {
     const std::uint32_t id = g_gameSettings.get().LocalPlayerId();
@@ -117,8 +80,8 @@ void TypeKey(std::uint32_t key) {
     setup->TypeChatKey(key);
 }
 
-const char16_t* TextOrEmpty(const WString& s) {
-    return s.ptr != nullptr ? s.ptr : &g_wstringNullBuffer.get()[0];
+bool SameText(const WString& a, const WString& b) {
+    return a.len == b.len && std::char_traits<char16_t>::compare(a.ptr, b.ptr, a.len) == 0;
 }
 
 }  // namespace
@@ -128,85 +91,37 @@ S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
 // Purpose: The player typed into the chat cell of the game launch list:
 // sends the new characters (or a backspace, or a clear) as chat keys of
 // the local player and puts the resulting chat line back into the cell.
-std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*,
-                                            std::uint32_t row, std::uint32_t cell) {
-    Frame frame;
-    std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
-    volatile int state = -1;
-    S3RE_TRY {
-        frame.typed.Tidy(0);
-        state = 0;
-        frame.line.Tidy(0);
-        state = 1;
-        if (static_cast<std::uint8_t>(
-                g_gameSettings.get().FirstSetupHasParty()) == 0) {
-            state = 0;
-            frame.line.Tidy(1);
-            state = -1;
-            frame.typed.Tidy(1);
-            S3RE_LEAVE;
+std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t cell) {
+    if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
+        return 0;
+    }
+    std::uint32_t netState = 0;
+    {
+        const GameLock locked(shared->GetLock());
+        netState = static_cast<std::uint32_t>(shared->net_state);
+    }
+    if (netState != kNetStateLaunch && netState != kNetStateLaunchReady) {
+        return 0;
+    }
+    auto* const edit = player_list.GetCellEdit(row, cell);
+    WString typed;
+    edit->GetTextW(&typed);
+    WString line;
+    LocalSetup()->ChatLine(&line);
+    if (SameText(line, typed)) {
+        return 0;
+    }
+    if (SameText(typed, WString(&g_setupWideText.get()[0]))) {
+        TypeKey(kKeyClear);
+    } else if (typed.len > line.len) {
+        for (std::uint32_t i = line.len; i < typed.len; ++i) {
+            TypeKey(typed.ptr[i]);
         }
-        frame.lock.Lock(shared->GetLock());
-        const std::uint32_t netState = static_cast<std::uint32_t>(shared->net_state);
-        frame.lock.Unlock();
-        if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
-            // 0x48d6e4: what the cell holds and the chat line.
-            auto* edit = player_list.GetCellEdit(row, cell);
-            const auto* text = edit->GetTextW(&frame.temp);
-            state = 2;
-            frame.typed = *text;
-            state = 1;
-            frame.temp.Tidy(1);
-            const auto* line = LocalSetup()->ChatLine(&frame.temp);
-            state = 3;
-            frame.line = *line;
-            state = 1;
-            frame.temp.Tidy(1);
-
-            if (static_cast<std::uint32_t>(
-                    static_cast<msvc6::WString*>(&frame.line)
-                        ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
-                // 0x48d7a0: the difference as keys.
-                const char16_t* clearText = &g_setupWideText.get()[0];
-                const auto clearLength = static_cast<std::uint32_t>(msvc6::Crt_wcslen(clearText));
-                if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
-                                                   ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
-                    TypeKey(kKeyClear);
-                } else if (frame.typed.len > frame.line.len) {
-                    for (std::uint32_t i = frame.line.len; i < frame.typed.len; ++i) {
-                        const char16_t* at = &g_wstringNullBuffer.get()[0];
-                        if (frame.typed.ptr != nullptr) {
-                            const std::uint8_t count = frame.typed.ReferenceCount();
-                            if (count != 0 && count != kFrozen) {
-                                frame.typed.Grow(frame.typed.len, 0);
-                            }
-                            if (frame.typed.ptr != nullptr) {
-                                frame.typed.ReferenceCount() = kFrozen;
-                            }
-                            at = frame.typed.ptr + i;
-                        }
-                        TypeKey(*at);
-                    }
-                } else {
-                    TypeKey(kKeyBackspace);
-                }
-                const auto* shown = LocalSetup()->ChatLine(&frame.temp);
-                state = 4;
-                edit->SetTextW(shown);
-                ReleaseInline(frame.temp);
-            }
-        }
-        // 0x48d8ab
-        ReleaseInline(frame.line);
-        frame.line.ptr = nullptr;
-        frame.line.len = 0;
-        frame.line.res = 0;
-        ReleaseInline(frame.typed);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state);
-        }
-    } S3RE_END;
+    } else {
+        TypeKey(kKeyBackspace);
+    }
+    LocalSetup()->ChatLine(&line);
+    edit->SetTextW(&line);
     return 0;
 }
 

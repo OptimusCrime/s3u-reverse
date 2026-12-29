@@ -31,71 +31,30 @@
 #include <utility>
 #include <vector>
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/skiplist_nodes2.cpp
-// watcom/vector_insert.cpp
-std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_vectors.cpp
-std::int32_t PlayerVector_Index(PlayerSetupVector* self, std::int32_t index);
-std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, std::uint32_t n);
 
 namespace {
 
 constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
 
-// The inlined operator[] of this function (0x434d5a..0x434db1): growth of
-// an empty vector through resize_clamp_length(1).
-DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
-    const std::uint32_t length = vector->length;
-    const auto last = static_cast<std::int32_t>(length - 1);
-    if (index >= 0 && index <= last) {
-        return &(*vector)[index];
-    }
-    if (length != 0) {
-        return &(*vector)[index < 0 ? 0 : last];
-    }
-    if (vector->capacity == 0 && PlayerVector_ResizeClampLength(
-                                     vector, 1) == 0) {
-        return &(*vector)[0];
-    }
-    vector->InitUpTo(0);
-    vector->length = 1;
-    return &(*vector)[0];
-}
-
 }  // namespace
 
 // Purpose: Lists the network ids of the local player setups, sorted (for
 // the network threads and the drawer's connection messages).
-watcom::WCValSortedVector<int>* GameSettings::SortedPlayerIdsOfType1(watcom::WCValSortedVector<int>* result) {
-    GameLock lock(&this->lock);
-    watcom::WCValSortedVector<int> local;
-    PlayerSetupVector* setups = player_setups.get();
-    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
-        const std::int32_t checked = PlayerVector_Index(
-            setups, static_cast<std::int32_t>(i));
-        if ((*setups)[checked].Type() !=
-            kTypeLocal) {
-            continue;
+watcom::WCValSortedVector<int> GameSettings::SortedPlayerIdsOfType1() {
+    const GameLock locked(&this->lock);
+    watcom::WCValSortedVector<int> ids;
+    for (const DirkPlayer& setup : player_setups) {
+        if (setup.Type() == kTypeLocal) {
+            ids.Insert(static_cast<int>(setup.PlayerId()));
         }
-        const auto id = static_cast<int>(InlinedAt(setups, static_cast<std::int32_t>(i))->PlayerId());
-        std::int32_t position = 0;
-        if (local.length != 0) {
-            local.Find(&id, watcom::FindMode::AfterLast, &position);
-        }
-        watcom::IntVectorOf(&local)->InsertAt(position, &id);
     }
-    return ::new (static_cast<void*>(result))
-        watcom::WCValSortedVector<int>(local);
+    return ids;
 }
 
 S3RE_METHOD(0x00434cd0, GameSettings::SortedPlayerIdsOfType1);

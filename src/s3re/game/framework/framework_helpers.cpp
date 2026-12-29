@@ -234,20 +234,5 @@ framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
 //   - ~string of +0x18 (inlined the same way).
 // EAX is not used by callers.
 
-S3RE_METHOD(0x0049ec80, DirkPlayer::Destruct);
-
-// Purpose: Destructor of a network helper record with three texts and a
-// list (probably a message or session description of the network code).
-void DirkPlayer::Destruct() {
-    DirkPlayer* const record = this;
-    record->textBC.Destroy();
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned short>>(&record->keys);
-    msvc6::WString& wide = record->wtext28;
-    wide.TidyFree();
-    record->wtext28.ptr = nullptr;
-    record->wtext28.len = 0;
-    record->wtext28.res = 0;
-    record->text18.Destroy();
-}
 
 }  // namespace s3re::game

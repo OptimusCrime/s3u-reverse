@@ -12,38 +12,24 @@
 #include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/game_settings_vector_access.h"
-#include "game/ui/game_settings_vectors.h"
 #include "registration.h"
 #include "watcom/vector_base.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
 namespace s3re::game {
-
-namespace {
-
-std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
-    const DirkPlayer* setup = InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
-                                              &DirkPlayer::CopyConstruct,
-                                              &DirkPlayer::Destruct);
-    return static_cast<std::int32_t>(setup->request74);
-}
-
-}  // namespace
 
 S3RE_METHOD(0x00435e90, GameSettings::NextRequestStamp);
 
 // Purpose: A new stamp for a player's party (team) request in the game
 // setup: one more than the newest stamp any player holds.
 std::uint32_t GameSettings::NextRequestStamp() {
-    GameLock lock(&this->lock);
+    const GameLock locked(&this->lock);
     std::int32_t newest = 0;
-    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
-        if (newest <= StampAt(this, i)) {
-            newest = StampAt(this, i);
-        }
+    for (const DirkPlayer& setup : player_setups) {
+        newest = std::max(newest, static_cast<std::int32_t>(setup.request74));
     }
     return static_cast<std::uint32_t>(newest + 1);
 }

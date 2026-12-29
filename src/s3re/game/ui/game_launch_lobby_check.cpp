@@ -35,6 +35,8 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/framework/critical_section.h"
+#include "game/ui/inline_message_kit.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -55,7 +57,6 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 // Our replacement called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here.
 // framework/folded_getters.cpp
@@ -74,92 +75,9 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kLobbyLostText = 0x900a7;  // raw-ok: a text id, not an offset
-constexpr std::uint32_t kTextAnyLanguage = 0xffffffffu;
 constexpr std::uint32_t kNetPlayerLost = 6;
 constexpr std::uint32_t kCommandLobbyLost = 13;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
-
-// The locals (the original's frame slots).
-struct Frame {
-    framework::CLock lock2;       // ebp-0x70
-    framework::CLock lock1;       // ebp-0x6c
-    lobby::StatusMessage status;  // ebp-0x68
-    String message;            // ebp-0x5c
-    String password;           // ebp-0x4c (G)
-    String name;               // ebp-0x3c (D)
-    String text;               // ebp-0x2c (B, E)
-    String copy;               // ebp-0x1c (C, F)
-};
-
-// The unwind map 0x67a040: parent and action per state.
-enum class Undo { kLock1, kLock2, kTidyFree, kDestroy };
-struct UnwindEntry {
-    int parent;
-    Undo action;
-    String Frame::*string;
-};
-constexpr UnwindEntry kUnwind[17] = {
-    {-1, Undo::kLock1, nullptr},              // 0
-    {0, Undo::kTidyFree, &Frame::message},    // 1
-    {1, Undo::kTidyFree, &Frame::text},       // 2
-    {2, Undo::kTidyFree, &Frame::copy},       // 3
-    {0, Undo::kDestroy, &Frame::message},     // 4
-    {0, Undo::kTidyFree, &Frame::message},    // 5
-    {0, Undo::kLock2, nullptr},               // 6
-    {6, Undo::kTidyFree, &Frame::name},       // 7
-    {7, Undo::kTidyFree, &Frame::text},       // 8
-    {8, Undo::kTidyFree, &Frame::copy},       // 9
-    {6, Undo::kDestroy, &Frame::name},        // 10
-    {10, Undo::kTidyFree, &Frame::password},  // 11
-    {11, Undo::kTidyFree, &Frame::text},      // 12
-    {12, Undo::kTidyFree, &Frame::copy},      // 13
-    {10, Undo::kDestroy, &Frame::password},   // 14
-    {10, Undo::kTidyFree, &Frame::password},  // 15
-    {6, Undo::kTidyFree, &Frame::name},       // 16
-};
-
-void Unwind(Frame& frame, int state) {
-    for (int s = state; s >= 0; s = kUnwind[s].parent) {
-        switch (kUnwind[s].action) {
-        case Undo::kLock1:
-            frame.lock1.Unlock();
-            break;
-        case Undo::kLock2:
-            frame.lock2.Unlock();
-            break;
-        case Undo::kTidyFree:
-            (frame.*kUnwind[s].string).TidyFree();
-            break;
-        case Undo::kDestroy:
-            (frame.*kUnwind[s].string).Destroy();
-            break;
-        }
-    }
-}
-
-// The inlined string(string(string(chars))) into `target` (already empty):
-// with chars, `text` = chars, `copy` = text (state `copyState`), target =
-// copy (state copyState + 1), both temporaries destroyed.
-void BuildString(String* target, String* text, String* copy, const char* chars,
-                 volatile int& state, int copyState) {
-    if (chars == nullptr) {
-        return;
-    }
-    text->Tidy(0);
-    *text = chars;
-    state = copyState;
-    copy->FromSubstr(text, 0, kAll);
-    state = copyState + 1;
-    *target = *copy;
-    copy->Tidy(1);
-    text->Tidy(1);
-}
-
-void EmptyString(String* target) {
-    target->Tidy(0);
-}
 
 }  // namespace
 
@@ -170,66 +88,23 @@ S3RE_METHOD(0x00490f30, CGameLaunchDialog::CheckLobbyConnection);
 // lobby and the session, forgets the stored lobby login and ends the
 // screen.
 void CGameLaunchDialog::CheckLobbyConnection() {
-    Frame frame;
-    volatile int state = -1;
-    S3RE_TRY {
-        LobbyClient_CStatusMessage_ConstructEmpty(&frame.status);
-        frame.lock1.Lock(shared->GetLock());
-        state = 0;
-        if (shared->online == 0) {
-            S3RE_LEAVE;
+    const GameLock locked(shared->GetLock());
+    if (shared->online == 0) {
+        return;
+    }
+    lobby::StatusMessage status{};
+    do {  // 0x490f85
+        if (!shared->lobby_manager->TakeStatusMessage(&status)) {
+            return;
         }
-        for (;;) {  // 0x490f85
-            if (!shared->lobby_manager->TakeStatusMessage(&frame.status)) {
-                S3RE_LEAVE;
-            }
-            if (frame.status.GetKind() == kNetPlayerLost &&
-                frame.status.GetValue() != 0) {
-                break;
-            }
-        }
-        // 0x490fbe: the message.
-        const auto* lost = graphics->TextAddress(kLobbyLostText, kTextAnyLanguage);
-        EmptyString(&frame.message);
-        state = 1;
-        BuildString(&frame.message, &frame.text, &frame.copy, lost, state, 2);
-        state = 4;
-        draw_thread->ShowMessageBox(&frame.message, 1);
-        state = 5;
-        frame.message.Erase(0, msvc6::detail::Npos());
-        state = 0;
-        frame.message.Tidy(1);
-        // 0x4910ad: leave the lobby.
-        frame.lock2.Lock(shared->GetLock());
-        state = 6;
-        shared->DisconnectFromLobby();
-        shared->RequestLeaveSession();
-        EmptyString(&frame.name);
-        state = 7;
-        BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), state, 8);
-        EmptyString(&frame.password);
-        state = 11;
-        BuildString(&frame.password, &frame.text, &frame.copy, texts::kEmpty.c_str(), state, 12);
-        state = 14;
-        g_config.get().SetLobbyLogin(0, &frame.password, &frame.name, 0);
-        state = 15;
-        frame.password.Erase(0, msvc6::detail::Npos());
-        frame.password.Tidy(1);
-        state = 16;
-        frame.name.Erase(0, msvc6::detail::Npos());
-        state = 6;
-        frame.name.Tidy(1);
-        Element()->PostCommand(kCommandLobbyLost, 0);
-        state = 0;
-        frame.lock2.Unlock();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unwind(frame, state);
-        } else if (state == 0) {  // 0x4912ad
-            state = -1;
-            frame.lock1.Unlock();
-        }
-    } S3RE_END;
+    } while (status.GetKind() != kNetPlayerLost || status.GetValue() == 0);
+
+    ui::message::ShowTextMessage(graphics, draw_thread, kLobbyLostText);
+    shared->DisconnectFromLobby();
+    shared->RequestLeaveSession();
+    const String none(texts::kEmpty.c_str());
+    g_config->SetLobbyLogin(0, &none, &none, 0);  // no name and password for the next logon
+    Element()->PostCommand(kCommandLobbyLost, 0);
 }
 
 }  // namespace s3re::game

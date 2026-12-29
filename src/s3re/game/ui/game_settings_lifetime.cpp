@@ -70,24 +70,14 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/win32_synchronize.cpp
 // framework/win32_thread_destructors.cpp
 // ui/game_settings_lifetime.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, std::uint32_t n);
-std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 
 namespace {
 
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
-
-// target = std::string(text) through a temporary (the compiler's inlined
-// constructor: _Tidy(false), assign(text, n)), then assign(temp, 0, npos).
-void AssignText(msvc6::String* target, const char* text) {
-    msvc6::String temp = text;
-    *target = temp;
-}
 
 }  // namespace
 
@@ -95,31 +85,21 @@ void AssignText(msvc6::String* target, const char* text) {
 // teams or players, no map file, no network ids.
 void GameSettings::Reset() {
     GameLock lock(&this->lock);
-    AssignText(&string18, texts::kSiedler3Evt.c_str());
-    AssignText(&map_name, texts::kEmpty.c_str());
+    string18 = texts::kSiedler3Evt.c_str();
+    map_name = texts::kEmpty.c_str();
     is_savegame = 0;
     multiplayer = 0;
     option2a = 0;
     by_clan = 0;
-    TeamVector_Resize(teams.get(), 0);
-    teams->length = 0;
-    PlayerVector_Resize(player_setups.get(), 0);
-    player_setups->length = 0;
+    teams.Clear();
+    player_setups.Clear();
     start_goods = 0;
     local_player_id = kNoPlayer;
     is_host = 0;
     slot_infos_requested = 0;
     delete map_file;  // slot 0, the deleting destructor, with flags 1
     map_file = nullptr;
-    // 0x4339eb: the net-id vector emptied in place (its block freed, even
-    // a null one; a negative fill count is kept).
-    watcom::WCValOrderedVector<int>& netIds = *this->net_ids;
-    const std::int32_t filled = netIds.filled < 0 ? netIds.filled : 0;
-    msvc6::GameOperatorDelete(netIds.data);
-    netIds.filled = filled;
-    netIds.data = nullptr;
-    netIds.capacity = 0;
-    netIds.length = 0;
+    net_ids.Clear();
     local_net_id = kNoPlayer;
     std::memcpy(game_guid, &g_guidNull.get(), sizeof(game_guid));
     saved_tick = 0;
@@ -130,34 +110,13 @@ void GameSettings::Reset() {
 }
 
 // Purpose: Builds the global game settings object at program start.
-GameSettings* GameSettings::Construct() {
-    ::new (&this->lock) framework::CCriticalSection();
-    framework::MakeEmpty(&string18);
-    msvc6::detail::Clear(&map_name);
-    ::new (teams.get()) TeamVector();
-    ::new (player_setups.get()) PlayerSetupVector();
-    map_file = nullptr;
-    ::new (net_ids.get()) watcom::WCValOrderedVector<int>();
-    {
-        GameLock lock(&this->lock);
-        Reset();
-        msvc6::Crt_srand(static_cast<std::uint32_t>(msvc6::HostCrt_Time(nullptr)));
-    }
-    return this;
-}
-
-// Purpose: Destroys the global game settings object at program exit.
-void GameSettings::Destruct() {
-    watcom::DestroyInPlace(net_ids.get());
-    watcom::DestroyInPlace(player_setups.get());
-    watcom::DestroyInPlace(teams.get());
-    framework::EraseAndFree(&map_name);
-    framework::EraseAndFree(&string18);
-    lock.~CCriticalSection();
+GameSettings::GameSettings() {
+    Reset();
+    msvc6::Crt_srand(static_cast<std::uint32_t>(msvc6::HostCrt_Time(nullptr)));
 }
 
 S3RE_METHOD(0x00433810, GameSettings::Reset);
-S3RE_METHOD(0x00431780, GameSettings::Construct);
-S3RE_METHOD(0x0040cf10, GameSettings::Destruct);
+S3RE_METHOD(0x00431780, GameSettings::GameSettings);
+S3RE_METHOD(0x0040cf10, GameSettings::~GameSettings);
 
 }  // namespace s3re::game

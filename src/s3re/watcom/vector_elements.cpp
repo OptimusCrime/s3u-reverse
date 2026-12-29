@@ -33,8 +33,6 @@ std::uint32_t Lobby_CallCompare_5ddb60(const lobby::ServerData* a, const lobby::
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-std::uint32_t PlayerVectorEquivalent(const s3re::game::DirkPlayer* a, const s3re::game::DirkPlayer* b);  // watcom/vector_callbacks.cpp
-std::uint32_t TeamVectorLessThan(const s3re::game::CTeam* a, const s3re::game::CTeam* b);  // watcom/vector_callbacks.cpp
 std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right);  // watcom/vector_callbacks.cpp
 std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a, const s3re::game::lobby::StatusMessage* b);  // watcom/lobby_record_vectors.cpp
 std::uint32_t VectorCallback_44cb00(s3re::game::lobby::PrivateChat* a, const s3re::game::lobby::PrivateChat* b);  // watcom/vector_callbacks.cpp
@@ -72,7 +70,6 @@ namespace s3re::game {
 // constructors.
 // ui/ui_group_members.cpp
 // ui/ui_group_members.cpp
-CTeam* CTeam_Construct(CTeam* self);                           // ui/game_teams.cpp
 // framework/directx_netsession.cpp
 // framework/directx_drawer.cpp
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
@@ -86,7 +83,6 @@ ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, con
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);    // framework/framework_helpers.cpp
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // framework/framework_helpers.cpp
 // framework/framework_helpers.cpp
-void CTeam_Destroy(CTeam* self);                           // ui/game_teams.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -128,25 +124,33 @@ void EmptyString(msvc6::String& string) {
 // Dirk::CPlayer
 template <>
 void ClassElement<game::DirkPlayer>::Construct(game::DirkPlayer* element, std::int32_t) {
-    element->Construct();
+    ::new (element) game::DirkPlayer();
+}
+template <>
+void ClassElement<game::DirkPlayer>::Copy(game::DirkPlayer* to, const game::DirkPlayer& from) {
+    ::new (to) game::DirkPlayer(from);
 }
 template <>
 void ClassElement<game::DirkPlayer>::Destroy(game::DirkPlayer* element) {
-    element->Destruct();
+    element->~DirkPlayer();
 }
 template <>
 std::uint32_t ClassElement<game::DirkPlayer>::Equal(const game::DirkPlayer* a, const game::DirkPlayer* b) {
-    return Compare(&PlayerVectorEquivalent, a, b);
+    return a->value10 == b->value10 ? 1 : 0;
 }
 
 // Dirk::CTeam
 template <>
 void ClassElement<game::CTeam>::Construct(game::CTeam* element, std::int32_t) {
-    game::CTeam_Construct(element);
+    ::new (element) game::CTeam();
+}
+template <>
+void ClassElement<game::CTeam>::Copy(game::CTeam* to, const game::CTeam& from) {
+    ::new (to) game::CTeam(from);
 }
 template <>
 void ClassElement<game::CTeam>::Destroy(game::CTeam* element) {
-    game::CTeam_Destroy(element);
+    element->~CTeam();
 }
 template <>
 std::uint32_t ClassElement<game::CTeam>::Equal(const game::CTeam* a, const game::CTeam* b) {
@@ -154,7 +158,7 @@ std::uint32_t ClassElement<game::CTeam>::Equal(const game::CTeam* a, const game:
 }
 template <>
 std::uint32_t ClassElement<game::CTeam>::Less(const game::CTeam* a, const game::CTeam* b) {
-    return Compare(&TeamVectorLessThan, a, b);
+    return a->id < b->id ? 1 : 0;
 }
 
 // CListView::CColumn

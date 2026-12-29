@@ -112,7 +112,7 @@ void net::NetThread::SendStepMessages() {
             PostStatus(&status);
         }
         // 0x46b393: the players.
-        watcom::AssignDwordsClamped(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+        ids = g_gameSettings->SortedPlayerIdsOfType1();
         const std::uint32_t flag = message.flag;
         const auto at = [&](std::uint32_t i) { return ids.Plain()->Index(static_cast<std::int32_t>(i)); };
         for (std::uint32_t i = 0; i < ids.length; ++i) {

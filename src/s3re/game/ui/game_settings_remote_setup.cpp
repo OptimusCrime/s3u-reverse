@@ -64,6 +64,7 @@
 // 0x401d20 while built or erased: 3..19) and step 4's setup (20); ours:
 // framework::UndoOnUnwind per state, nested as the map chains them (c5).
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
@@ -112,13 +113,11 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_locks.cpp
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, std::int32_t index, const DirkPlayer* value);
 
 namespace {
 
@@ -311,64 +310,49 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(&this->lock);
-    bool ok = false;
-    framework::UndoOnUnwind(  // state 0
-        [&] {
-            watcom::WCValSortedVector<int> unused;  // made and freed, never used
-            // Step 1 (0x43232a..0x43243a).
-            DebugLog(texts::kNetRemoteSetupMap,
-                         mapName->ptr != nullptr ? mapName->ptr : static_cast<const char*>(g_stringNullBuffer.get()));
-            const std::uint32_t amazonsByte = amazons & 0xff;
-            DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
-            multiplayer = 1;
-            is_host = 0;
-            map_name = *mapName;
-            this->option2a = static_cast<std::uint8_t>(option2a);
-            by_clan = static_cast<std::uint8_t>(byClan);
-            start_goods = startGoods;
-            this->valueC8 = valueC8;
-            // A dword store over the seed word and the two bytes after it.
-            std::memcpy(&this->seed, &seed, sizeof(seed));
-            std::memcpy(game_guid, guid, sizeof(game_guid));
-            saved_seed = static_cast<std::uint16_t>(savedSeed);
-            saved_tick = counter;
-            randomRaceAmazons = static_cast<std::uint8_t>(amazons);
-            goods_objective = static_cast<std::uint8_t>(goodsObjective);
-            ngo_timeout = ngoTimeout;
-            DebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
+    const GameLock locked(&this->lock);
+    // Step 1 (0x43232a..0x43243a).
+    DebugLog(texts::kNetRemoteSetupMap,
+                 msvc6::detail::CStr(mapName));
+    const std::uint32_t amazonsByte = amazons & 0xff;
+    DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
+    multiplayer = 1;
+    is_host = 0;
+    map_name = *mapName;
+    this->option2a = static_cast<std::uint8_t>(option2a);
+    by_clan = static_cast<std::uint8_t>(byClan);
+    start_goods = startGoods;
+    this->valueC8 = valueC8;
+    // A dword store over the seed word and the two bytes after it.
+    std::memcpy(&this->seed, &seed, sizeof(seed));
+    std::memcpy(game_guid, guid, sizeof(game_guid));
+    saved_seed = static_cast<std::uint16_t>(savedSeed);
+    saved_tick = counter;
+    randomRaceAmazons = static_cast<std::uint8_t>(amazons);
+    goods_objective = static_cast<std::uint8_t>(goodsObjective);
+    ngo_timeout = ngoTimeout;
+    DebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
-            // Step 2.
-            map_file = new fileformats::CMapFile(0);
+    // Step 2.
+    map_file = new fileformats::CMapFile(0);
 
-            // Step 3.
-            bool failed = false;
-            if ((savegame & 0xff) != 0) {
-                failed = OpenSavegame(this);
-            } else if (IsRandomMapName(this)) {
-                MakeRandomMap(this, mapSize, field0c, symmetry, mapSeed);
-            } else {
-                failed = OpenMap(this, checksum);
-            }
+    // Step 3.
+    bool failed = false;
+    if ((savegame & 0xff) != 0) {
+        failed = OpenSavegame(this);
+    } else if (IsRandomMapName(this)) {
+        MakeRandomMap(this, mapSize, field0c, symmetry, mapSeed);
+    } else {
+        failed = OpenMap(this, checksum);
+    }
 
-            // Step 4 (0x432a20..0x432a63).
-            for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
-                alignas(void*) DirkPlayer setup;
-                DirkPlayer* const constructed =
-                    setup.Construct();  // (EAX = the setup)
-                PlayerVector_InsertAt(
-                    player_setups.get(),
-                    static_cast<std::int32_t>(player_setups->length), constructed);
-                setup.Destruct();
-            }
+    // Step 4 (0x432a20..0x432a63).
+    for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
+        player_setups.Append(DirkPlayer());
+    }
 
-            // Step 5.
-            ok = !failed && map_file->GetError() == 0;
-        },
-        [&] { lock.Unlock(); });
-    lock.Unlock();
-    return ok ? 1 : 0;
+    // Step 5.
+    return !failed && map_file->GetError() == 0 ? 1 : 0;
 }
 
 }  // namespace s3re::game

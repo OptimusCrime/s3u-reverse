@@ -69,8 +69,8 @@ std::uint32_t Record8Vector_FixIndex(::s3re::watcom::VectorBase* self,
                                      std::uint32_t index);  // watcom/record8_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
-                                         std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
+void GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
+                                std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self);        // game/net/net_small.cpp
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t index);  // game/net/protocol_lists.cpp

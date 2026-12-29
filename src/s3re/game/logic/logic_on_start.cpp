@@ -278,12 +278,12 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
     const std::uint32_t tickAgain = g_gameTick.get();  // (read again, as the original does)
     g_lastSaveTick = tickAgain;
     for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
-        setup->Assign(Settings()->PlayerSetup(static_cast<std::int32_t>(i)));
+        *setup = *Settings()->PlayerSetup(static_cast<std::int32_t>(i));
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world, setup, i);
     }
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
-        setup->Assign(Settings()->PlayerSetup(static_cast<std::int32_t>(i)));
+        *setup = *Settings()->PlayerSetup(static_cast<std::int32_t>(i));
         if (PlayerOf(self->world, i).active != kActiveNone) {
             PlayerOf(self->world, i).team = static_cast<std::int32_t>(setup->Party());
             PlayerOf(self->world, i).net_slot = static_cast<std::int32_t>(setup->PlayerId());
@@ -322,7 +322,7 @@ std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
 // 3b, 0x53ce77..0x53d07a: the players of a map.
 void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotToPlayer) {
     for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
-        setup->Assign(Settings()->PlayerSetup(static_cast<std::int32_t>(i)));
+        *setup = *Settings()->PlayerSetup(static_cast<std::int32_t>(i));
         LogReadingPlayer(setup, i);
         SetPlayerKind(self->world, setup, i);
         if (PlayerOf(self->world, i).active == kActiveNone) {
@@ -528,7 +528,6 @@ S3RE_METHOD(0x0053c9e0, CLogicThread::OnStart);
 // computer players, starts the 64 ms tick timer and the music.
 void CLogicThread::OnStart() {
     DirkPlayer setup;
-    setup.Construct();
     {
         ResetGameState(this);
         std::uint32_t slotToPlayer[kStartSlots];
@@ -557,7 +556,6 @@ void CLogicThread::OnStart() {
         SendGameStatusToLobby(1);
         DebugLog(texts::kLogicInitDone);
     }
-    setup.Destruct();
 }
 
 }  // namespace s3re::game

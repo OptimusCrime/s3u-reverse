@@ -231,7 +231,7 @@ game::GameSettings& Settings() {
 }
 
 std::uint32_t PlayerCount() {
-    return Settings().player_setups->Plain()->length;
+    return Settings().player_setups.length;
 }
 
 void LogSettings(const char* role) {

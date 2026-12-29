@@ -96,19 +96,8 @@ std::uint32_t GameSettings::RandomMapSymmetry() const {
     return RandomMapValue<&fileformats::RandomMapChunk::symmetry>(this);
 }
 
-// Purpose: Destroys a player setup and frees it when asked (the deleting
-// destructor the vector code calls).
-DirkPlayer* DirkPlayer::ScalarDeletingDestructor(std::uint32_t flags) {
-    Destruct();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(this);
-    }
-    return this;
-}
-
 S3RE_METHOD(0x00436ff0, GameSettings::RandomMapSize);
 S3RE_METHOD(0x00437020, GameSettings::RandomMapSymmetry);
-S3RE_METHOD(0x00437fc0, DirkPlayer::ScalarDeletingDestructor);
 S3RE_METHOD(0x00412300, GameSettings::StartGoods);
 S3RE_METHOD(0x00437470, GameSettings::NgoTimeout);
 S3RE_METHOD(0x0049fec0, DirkPlayer::Colour);

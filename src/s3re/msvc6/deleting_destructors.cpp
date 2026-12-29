@@ -276,9 +276,6 @@ s3re::game::net::OwnedBlock* ScalarDeletingDestructor_46db20(s3re::game::net::Ow
     return DeletingDestructor(&game::CExecuteType_Destroy, self, flags);
 }
 
-s3re::game::CTeam* ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, std::uint32_t flags) {
-    return DeletingDestructor(&game::CTeam_Destroy, self, flags);
-}
 s3re::game::lobby::SocketAddress* ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, std::uint32_t flags) {
     return DeletingDestructor(&game::DestroyStringMember14_411980, self, flags);
 }
@@ -294,7 +291,6 @@ s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::g
 S3RE_FUNCTION(0x0044e300, ScalarDeletingDestructor_44e300);
 S3RE_FUNCTION(0x0044e320, ScalarDeletingDestructor_44e320);
 S3RE_FUNCTION(0x0046db20, ScalarDeletingDestructor_46db20);
-S3RE_FUNCTION(0x00414b90, ScalarDeletingDestructor_414b90);
 S3RE_FUNCTION(0x005e04c0, ScalarDeletingDestructor_5e04c0);
 
 S3RE_FUNCTION(0x00429730, ScalarDeletingDestructor_429730);

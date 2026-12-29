@@ -69,14 +69,14 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
 }
 
 // The checks on every player (see the header); false after a message.
-bool CheckPlayers(CGameLaunchDialog* self, DirkPlayer& player) {
+bool CheckPlayers(CGameLaunchDialog* self) {
     bool ok = true;
     std::int32_t i = 0;
     do {
         if (i >= static_cast<std::int32_t>(Settings().PlayerCount())) {
             break;
         }
-        player.Assign(Settings().PlayerSetup(i));
+        DirkPlayer player(*Settings().PlayerSetup(i));
         if (player.Value58() != 0) {
             ShowText(self, kTextNotSynchronized);
             ok = false;
@@ -93,20 +93,7 @@ bool CheckPlayers(CGameLaunchDialog* self, DirkPlayer& player) {
 }
 
 bool PlayersAreReady(CGameLaunchDialog* self) {
-    bool ok = true;
-    DirkPlayer player;
-    player.Construct();
-    S3RE_TRY {
-        if ((Settings().FirstSetupHasParty() & 0xff) == 0) {
-            ok = false;
-        }
-        if (self->in_lobby == 0 && ok) {
-            ok = CheckPlayers(self, player);
-        }
-    } S3RE_FINALLY {
-        player.Destruct();
-    } S3RE_END;
-    return ok;
+    return (Settings().FirstSetupHasParty() & 0xff) != 0 && (self->in_lobby != 0 || CheckPlayers(self));
 }
 
 }  // namespace
@@ -117,7 +104,6 @@ S3RE_METHOD(0x004912d0, CGameLaunchDialog::CanStartGame);
 // synchronized, ready and that all slots are filled; tells the host what is
 // missing in a message box.
 std::uint32_t CGameLaunchDialog::CanStartGame() {
-    watcom::WCValSortedVector<int> unused;
     return PlayersAreReady(this) ? 1u : 0u;
 }
 

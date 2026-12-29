@@ -101,21 +101,6 @@ void InitEmpty(WString* s) {
     s->res = 0;
 }
 
-VectorBase* Keys(DirkPlayer* setup) {
-    return &setup->keys;
-}
-
-using KeyVector = watcom::WCValOrderedVector<unsigned short>;
-
-// The inlined copy: the copy part, then grow step and length (0 without a
-// block).
-void CopyKeys(VectorBase* to, const VectorBase* from) {
-    watcom::UShortVector_CopyPart(to,
-                                  from);
-    to->grow = from->grow;
-    to->length = to->data != 0 ? from->length : 0;
-}
-
 }  // namespace
 
 WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
@@ -129,9 +114,7 @@ S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
 WString* DirkPlayer::ChatLine(WString* result) {
-    const WString& line = wtext28;
-    InitEmpty(result);
-    AssignWhole(result, &line);
+    *result = wtext28;
     return result;
 }
 
@@ -159,65 +142,39 @@ WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch
 // backspace or a character; an attached player also collects the keys to
 // send them to the others. The line keeps its last 100 characters.
 void DirkPlayer::TypeChatKey(std::uint32_t ch) {
-    DirkPlayer* const setup = this;
-    WString& line = setup->wtext28;
-    VectorBase* const keys = Keys(setup);
     const auto key = static_cast<char16_t>(ch);
     if (key == kKeyClear) {
-        const char16_t* const text = g_setupWideText.get();
-        const std::uint32_t length = static_cast<std::uint32_t>(
-            msvc6::Crt_wcslen(text));
-        (&line)->AssignChars(text, length);
-        if (setup->IsLocal() != 0) {
-            watcom::UShortVectorBareResize(keys,
-                                           0);
-            keys->length = 0;
-            watcom::UShortVectorInsertAt(keys,
-                                         0, &ch);
+        wtext28 = &g_setupWideText.get()[0];
+        if (IsLocal() != 0) {
+            keys.Clear();
         }
     } else if (key == kKeyBackspace) {
-        const std::uint32_t length = line.len;
-        if (length > 0) {
+        if (wtext28.len > 0) {
             WString shorter;
-            (&shorter)->Tidy(0);
-            AssignPart(&shorter, &line, 0, length - 1);
-            AssignWhole(&line, &shorter);
-        }
-        if (setup->IsLocal() != 0) {
-            watcom::UShortVectorInsertAt(keys,
-                                         keys->length, &ch);
+            shorter.AssignSubstr(&wtext28, 0, wtext28.len - 1);
+            wtext28 = shorter;
         }
     } else {
         WString longer;
-        WString_PlusChar(&longer, &line, ch);
-        AssignWhole(&line, &longer);
-        if (setup->IsLocal() != 0) {
-            watcom::UShortVectorInsertAt(keys,
-                                         keys->length, &ch);
-        }
+        WString_PlusChar(&longer, &wtext28, key);
+        wtext28 = longer;
     }
-    // 0x49f88c: the last 100 characters at most.
-    const std::uint32_t length = line.len;
-    const std::uint32_t count = length < kMaxChatChars ? length : kMaxChatChars;
-    const std::uint32_t start = static_cast<std::int32_t>(length - kMaxChatChars) >= 0 ? length - kMaxChatChars : 0;
-    WString tail;
-    InitEmpty(&tail);
-    AssignPart(&tail, &line, start, count);
-    AssignWhole(&line, &tail);
+    if (IsLocal() != 0) {
+        keys.Append(key);
+    }
+    if (wtext28.len > kMaxChatChars) {  // only the last characters are kept
+        WString tail;
+        tail.AssignSubstr(&wtext28, wtext28.len - kMaxChatChars, kMaxChatChars);
+        wtext28 = tail;
+    }
 }
 
 // Purpose: Hands over the keys typed since the last call (to send them to
 // the other players) and empties the setup's list.
-VectorBase* DirkPlayer::TakeTypedKeys(VectorBase* result) {
-    VectorBase* const keys = Keys(this);
-    KeyVector local(0, 0);
-    CopyKeys(local.Plain(), keys);
-    watcom::UShortVectorBareResize(keys,
-                                   0);
-    keys->length = 0;
-    ::new (static_cast<void*>(result)) KeyVector(0, 0);
-    CopyKeys(result, local.Plain());
-    return result;
+watcom::WCValOrderedVector<unsigned short> DirkPlayer::TakeTypedKeys() {
+    watcom::WCValOrderedVector<unsigned short> taken(keys);
+    keys.Clear();
+    return taken;
 }
 
 // Purpose: Sends the player's setup (race, party, team request, clan and
@@ -231,15 +188,13 @@ void DirkPlayer::SendSetup() {
         return;
     }
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    ::new (message.get()) lobby::CLMPlayerdata(flag, setup->value58, setup->race6c, setup->party70,
+    lobby::CLMPlayerdata message(flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, &setup->textBC);
-    const std::uint32_t size = message->GetSize();
-    framework::CMemoryBlock* const block = message->GetData();
+    const std::uint32_t size = message.GetSize();
+    framework::CMemoryBlock* const block = message.GetData();
     const std::uint8_t* const data = block->GetData();
     setup->net_player->SetPlayerData(data, size, 0);
-    message->Destroy();
 }
 
 }  // namespace s3re::game

@@ -52,6 +52,8 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
+#include "game/framework/critical_section.h"
+#include "game/ui/inline_message_kit.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -100,198 +102,50 @@ constexpr std::uint32_t kTextSelfKick = 0x90029;   // raw-ok: text ids
 constexpr std::uint32_t kTextLadder = 0x90138;     // raw-ok
 constexpr std::uint32_t kTextEconomicWar = 0x9016c;  // raw-ok
 constexpr std::uint32_t kTextConfirmKick = 0x90028;  // raw-ok
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kButtonsYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 
-// The original's locals: the CGroup (+0x158), the lock (+0x28 / +0x18), the
-// temporary group or the setup (+0x3c), the strings (+0x4, +0x14 / +0x1c,
-// +0x2c).
-struct Frame {
-    lobby::Group group;
-    framework::CLock lock{};
-    DirkPlayer setup;                          // the row's player
-    String text;
-    String chars;
-    String copy;
-};
-
-enum Slot : std::uint8_t { kGroup, kLock, kCurrent, kSetup, kText, kChars, kCopy };
-struct FrameUnwind {
-    int toState;
-    Slot slot;
-    StringUndo undo;  // for the strings
-};
-
-void UndoSlot(Frame& frame, const FrameUnwind& entry) {
-    switch (entry.slot) {
-        case kGroup: frame.group.Destroy(); break;
-        case kLock: frame.lock.Unlock(); break;
-        case kSetup: frame.setup.Destruct(); break;
-        case kText: Undo(frame.text, entry.undo); break;
-        case kChars: Undo(frame.chars, entry.undo); break;
-        case kCopy: Undo(frame.copy, entry.undo); break;
-    }
-}
-
-template <std::size_t N>
-void UnwindFrame(Frame& frame, int state, const FrameUnwind (&map)[N]) {
-    while (state >= 0) {
-        UndoSlot(frame, map[state]);
-        state = map[state].toState;
-    }
-}
-
-// The common part of the two maps (states 0..18 / 0..23 differ only after 3).
-constexpr StringUndo kDestroy = StringUndo::kDestroy;
-constexpr StringUndo kTidyFree = StringUndo::kTidyFree;
-constexpr FrameUnwind kRemoveUnwind[] = {
-    {-1, kGroup}, {0, kLock}, {1, kCurrent}, {0, kSetup},
-    {3, kText, kTidyFree}, {4, kChars, kTidyFree}, {5, kCopy, kTidyFree},          // 4..6
-    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 7, 8
-    {3, kText, kTidyFree}, {9, kChars, kTidyFree}, {10, kCopy, kTidyFree},         // 9..11
-    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 12, 13
-    {3, kText, kTidyFree}, {14, kChars, kTidyFree}, {15, kCopy, kTidyFree},        // 14..16
-    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 17, 18
-    {3, kText, kTidyFree}, {19, kChars, kTidyFree}, {20, kCopy, kTidyFree},        // 19..21
-    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 22, 23
-    {3, kLock}, {24, kChars, kDestroy}, {24, kChars, kTidyFree},           // 24..26
-};
-constexpr FrameUnwind kCloseUnwind[] = {
-    {-1, kGroup}, {0, kLock}, {1, kCurrent}, {0, kSetup},
-    {3, kText, kTidyFree}, {4, kChars, kTidyFree}, {5, kCopy, kTidyFree},          // 4..6
-    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 7, 8
-    {3, kText, kTidyFree}, {9, kChars, kTidyFree}, {10, kCopy, kTidyFree},         // 9..11
-    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 12, 13
-    {3, kText, kTidyFree}, {14, kChars, kTidyFree}, {15, kCopy, kTidyFree},        // 14..16
-    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 17, 18
-    {3, kLock}, {19, kText, kDestroy}, {19, kText, kTidyFree},             // 19..21
-};
-
-void TidyInline(String* s) {
-    s->TidyFree();
-}
-
-// How a message's strings are built and destroyed (the original inlines
-// differently at each place).
-struct MessageStyle {
-    bool copyByAssign;    // the copy by _Tidy + assign (else string_substr 0x4078a0)
-    bool inlineErase;     // erase(0, npos) inlined (else called)
-    bool inlineTidy;      // _Tidy(true) inlined (else called)
-    bool resetState;      // state 3 after the erase
-};
-
-// A message box with a text id (states first .. first + 4); its result.
-std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile int& state, std::uint32_t textId,
-                              std::uint32_t buttons, int first, const MessageStyle& style) {
-    const char* const text =
-        self->graphics->TextAddress(textId, kAnyVariant);
-    frame.text.Tidy(0);
-    state = first;
-    if (text != nullptr) {
-        frame.chars.Tidy(0);
-        frame.chars = text;
-        if (style.copyByAssign) {
-            state = first + 1;
-            frame.copy.Tidy(0);
-            frame.copy = frame.chars;
-        } else {
-            state = first + 1;
-            frame.copy.FromSubstr(&frame.chars, 0, kAll);
-        }
-        state = first + 2;
-        frame.text = frame.copy;
-        frame.copy.Tidy(1);
-        frame.chars.Tidy(1);
-    }
-    state = first + 3;
-    const std::uint32_t answer = self->draw_thread->ShowMessageBox(
-        &frame.text, buttons);
-    state = first + 4;
-    if (style.inlineErase) {
-        msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
-    } else {
-        frame.text.Erase(0, msvc6::detail::Npos());
-    }
-    if (style.resetState) {
-        state = 3;
-    }
-    if (style.inlineTidy) {
-        TidyInline(&frame.text);
-    } else {
-        frame.text.Tidy(1);
-    }
-    return answer;
+// A game text in a message box; whether the player answered yes.
+bool Show(CGameLaunchDialog* self, std::uint32_t textId, std::uint32_t buttons = kButtonsOk) {
+    return ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, buttons) == kAnswerYes;
 }
 
 void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t type) {
     g_gameSettings.get().SetPlayerType(self->PlayerIdForRow(row), type);
 }
 
-// The common start: the group, the lobby flag; false when the handler does
-// nothing more (the group then destroyed). States 0..2.
-bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inLobby) {
-    ::new (&frame.group) lobby::Group();
-    state = 0;
-    if (static_cast<std::uint8_t>(
-            g_gameSettings.get().FirstSetupHasParty()) == 0) {
+// Whether the host can change the slots now, and whether in the lobby.
+bool CanChangeSlots(CGameLaunchDialog* self, bool& inLobby) {
+    if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
         return false;
     }
-    frame.lock.Lock(self->shared->GetLock());
-    state = 1;
-    inLobby = self->shared->online != 0;
-    const std::int32_t netState = self->shared->net_state;
-    if (inLobby) {
-        frame.group = self->shared->lobby_manager->GetStateGroup(0);
+    lobby::Group group;
+    std::int32_t netState = 0;
+    {
+        const GameLock locked(self->shared->GetLock());
+        inLobby = self->shared->online != 0;
+        netState = self->shared->net_state;
+        if (inLobby) {
+            group = self->shared->lobby_manager->GetStateGroup(0);
+        }
     }
-    state = 0;
-    frame.lock.Unlock();
     if (netState != kNetStateLaunch && netState != kNetStateLaunchReady) {
         return false;
     }
-    return !inLobby ||
-           frame.group.IsValid();
+    return !inLobby || group.IsValid();
 }
 
-// The setup of the row's player (state 3); true for the local player.
-bool CopySetup(CGameLaunchDialog* self, Frame& frame, volatile int& state, std::uint32_t row) {
-    frame.setup.CopyConstruct(g_gameSettings.get().PlayerSetup(self->PlayerIdForRow(row)));
-    state = 3;
-    const std::uint32_t local =
-        g_gameSettings.get().LocalPlayerId();
-    return frame.setup.PlayerId() == local;
-}
-
-// In the lobby: the lobby's description of the game updated (under the
-// lock; states lockState .. lockState + 2).
-void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool inLobby, int lockState,
-                 bool inlineErase) {
-    frame.lock.Lock(self->shared->GetLock());
-    state = lockState;
+// In the lobby: the lobby's description of the game updated.
+void UpdateLobby(CGameLaunchDialog* self, bool inLobby) {
+    const GameLock locked(self->shared->GetLock());
     if (inLobby) {
-        String* name = inlineErase ? &frame.text : &frame.chars;
-        const msvc6::String* const map = g_gameSettings.get().MapName(name);
-        state = lockState + 1;
-        // The whole register is passed on, as in the original; only its low byte is defined.
-        const std::uint32_t ladder = g_gameSettings->Option2A();
-        const std::uint32_t teams = g_gameSettings.get().TeamCount();
-        const std::uint32_t computers =
-            g_gameSettings.get().ComputerPlayerCount();
-        const std::uint32_t humans =
-            g_gameSettings.get().HumanPlayerCount();
-        self->shared->lobby_manager->UpdateGameGroup(map, humans, computers, teams, ladder);
-        state = lockState + 2;
-        if (inlineErase) {
-            msvc6::detail::Erase(name, 0, msvc6::detail::Npos());
-        } else {
-            name->Erase(0, msvc6::detail::Npos());
-        }
-        name->Tidy(1);
+        GameSettings& settings = g_gameSettings.get();
+        String name;
+        settings.MapName(&name);
+        self->shared->lobby_manager->UpdateGameGroup(&name, settings.HumanPlayerCount(), settings.ComputerPlayerCount(),
+                                                     settings.TeamCount(), settings.Option2A());
     }
-    state = 3;
-    frame.lock.Unlock();
 }
 
 }  // namespace
@@ -303,90 +157,60 @@ S3RE_METHOD(0x0048cfd0, CGameLaunchDialog::OnCloseSlotCell);
 // opens the slot of a computer player, or kicks a human player after a
 // confirmation (not oneself; in a ladder game or an economic war an open
 // slot cannot be given a computer player), then tells the lobby.
-std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*,
-                                                    std::uint32_t row, std::uint32_t) {
-    Frame frame;
-    volatile int state = -1;
-    S3RE_TRY {
-        bool inLobby = false;
-        if (Begin(this, frame, state, inLobby)) {
-            if (CopySetup(this, frame, state, row)) {
-                ShowTextMessage(this, frame, state, kTextSelfKick, kButtonsOk, 4, {true, false, true, false});
-            } else {
-                const std::uint32_t type = frame.setup.Type();
-                if (type == kTypeOpen) {
-                    if (g_gameSettings.get().Option2A() != 0) {
-                        ShowTextMessage(this, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, true});
-                    } else if (g_gameSettings.get().GoodsObjective() != 0) {
-                        ShowTextMessage(this, frame, state, kTextEconomicWar, kButtonsOk, 14,
-                                        {false, false, false, true});
-                    } else {
-                        SetPlayerType(this, row, kTypeComputer);
-                    }
-                } else if (frame.setup.Type() == kTypeComputer) {
-                    if (static_cast<std::uint8_t>(frame.setup.Byte60()) == 0) {
-                        SetPlayerType(this, row, kTypeOpen);
-                    }
-                } else if (frame.setup.Type() == kTypeHuman) {
-                    const bool yes = ShowTextMessage(this, frame, state, kTextConfirmKick, kButtonsYesNo, 19,
-                                                     {false, false, false, true}) == kAnswerYes;
-                    if (yes) {
-                        SetPlayerType(this, row, kTypeOpen);
-                    }
-                }
-                UpdateLobby(this, frame, state, inLobby, 24, false);
-            }
-            state = 0;
-            frame.setup.Destruct();
+std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
+    bool inLobby = false;
+    if (!CanChangeSlots(this, inLobby)) {
+        return 0;
+    }
+    DirkPlayer setup(*g_gameSettings->PlayerSetup(PlayerIdForRow(row)));
+    if (setup.PlayerId() == g_gameSettings->LocalPlayerId()) {
+        Show(this, kTextSelfKick);
+        return 0;
+    }
+    if (setup.Type() == kTypeOpen) {
+        if (g_gameSettings->Option2A() != 0) {
+            Show(this, kTextLadder);
+        } else if (g_gameSettings->GoodsObjective() != 0) {
+            Show(this, kTextEconomicWar);
+        } else {
+            SetPlayerType(this, row, kTypeComputer);
         }
-        state = -1;
-        frame.group.Destroy();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state, kRemoveUnwind);
+    } else if (setup.Type() == kTypeComputer) {
+        if (static_cast<std::uint8_t>(setup.Byte60()) == 0) {
+            SetPlayerType(this, row, kTypeOpen);
         }
-    } S3RE_END;
+    } else if (setup.Type() == kTypeHuman) {
+        if (Show(this, kTextConfirmKick, kButtonsYesNo)) {
+            SetPlayerType(this, row, kTypeOpen);
+        }
+    }
+    UpdateLobby(this, inLobby);
     return 0;
 }
 
 // Purpose: The host clicked the "close slot" cell of a player row: closes
 // the slot (a human player after a confirmation) or opens a closed one
 // (not oneself, not in a ladder game), then tells the lobby.
-std::uint32_t CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*,
-                                                 std::uint32_t row, std::uint32_t) {
-    Frame frame;
-    volatile int state = -1;
-    S3RE_TRY {
-        bool inLobby = false;
-        if (Begin(this, frame, state, inLobby)) {
-            if (CopySetup(this, frame, state, row)) {
-                ShowTextMessage(this, frame, state, kTextSelfKick, kButtonsOk, 4, {true, true, false, false});
-            } else if (g_gameSettings.get().Option2A() != 0) {
-                ShowTextMessage(this, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, false});
-            } else {
-                if (frame.setup.Type() == kTypeClosed) {
-                    SetPlayerType(this, row, kTypeOpen);
-                } else if (frame.setup.Type() == kTypeHuman) {
-                    const bool yes = ShowTextMessage(this, frame, state, kTextConfirmKick, kButtonsYesNo, 14,
-                                                     {false, false, false, true}) == kAnswerYes;
-                    if (yes) {
-                        SetPlayerType(this, row, kTypeClosed);
-                    }
-                } else {
-                    SetPlayerType(this, row, kTypeClosed);
-                }
-                UpdateLobby(this, frame, state, inLobby, 19, true);
-            }
-            state = 0;
-            frame.setup.Destruct();
-        }
-        state = -1;
-        frame.group.Destroy();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state, kCloseUnwind);
-        }
-    } S3RE_END;
+std::uint32_t CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
+    bool inLobby = false;
+    if (!CanChangeSlots(this, inLobby)) {
+        return 0;
+    }
+    const DirkPlayer setup(*g_gameSettings->PlayerSetup(PlayerIdForRow(row)));
+    if (setup.PlayerId() == g_gameSettings->LocalPlayerId()) {
+        Show(this, kTextSelfKick);
+        return 0;
+    }
+    if (g_gameSettings->Option2A() != 0) {
+        Show(this, kTextLadder);
+        return 0;
+    }
+    if (setup.Type() == kTypeClosed) {
+        SetPlayerType(this, row, kTypeOpen);
+    } else if (setup.Type() != kTypeHuman || Show(this, kTextConfirmKick, kButtonsYesNo)) {
+        SetPlayerType(this, row, kTypeClosed);
+    }
+    UpdateLobby(this, inLobby);
     return 0;
 }
 

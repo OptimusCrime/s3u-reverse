@@ -133,66 +133,11 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
 namespace {
-
-// DirkPlayer's members the vector code calls (they stay the original,
-// except the destructor, framework_helpers.cpp).
-
-// The destructor through its S3.EXE address (our hook in the game; the
-// emulator tests probe the address).
-void DestroySetup(DirkPlayer* setup) { setup->Destruct(); }
-
-// The growth of an empty vector without capacity to one element
-// (0x435231..0x43530d); false if operator new failed (nothing changed).
-bool GrowToOneElement(PlayerSetupVector* vector) {
-    const std::int32_t keep = vector->filled < 1 ? vector->filled : 1;
-    auto* block = static_cast<DirkPlayer*>(msvc6::GameOperatorNew(sizeof(DirkPlayer)));
-    if (block == nullptr) {
-        return false;
-    }
-    for (std::int32_t i = 0; i < keep; ++i) {
-        DirkPlayer* to = &block[i];
-        if (to != nullptr) {  // (placement new's check)
-            to->CopyConstruct(&(*vector)[i]);
-        }
-    }
-    for (std::int32_t i = 0; i < vector->filled; ++i) {
-        DestroySetup(&(*vector)[i]);
-    }
-    msvc6::GameOperatorDelete(vector->Elements());
-    vector->filled = keep;
-    vector->data = block;
-    vector->capacity = 1;
-    return true;
-}
-
-// The inlined operator[] (see the header comment).
-DirkPlayer* PlayerSetupAt(PlayerSetupVector* vector, std::int32_t index) {
-    const std::uint32_t length = vector->length;
-    const std::int32_t last = static_cast<std::int32_t>(length - 1);
-    if (index >= 0 && index <= last) {
-        return &(*vector)[index];
-    }
-    if (length != 0) {
-        return &(*vector)[index < 0 ? 0 : last];
-    }
-    if (vector->capacity == 0) {
-        if (!GrowToOneElement(vector)) {
-            return &(*vector)[0];
-        }
-        if (vector->length > 1) {  // (0x435313; the length is 0 here, so never)
-            vector->length = 1;
-        }
-    }
-    vector->InitUpTo(0);
-    vector->length = 1;
-    return &(*vector)[0];
-}
 
 // One record of chunk 0x14 from the local copy of a player setup
 // (0x433673..0x4336c8).
@@ -222,189 +167,78 @@ void WriteChunk(CMapFile* file, SaveChunk type, const fileformats::ChunkHeader* 
 
 }  // namespace
 
-S3RE_METHOD(0x0049e8f0, DirkPlayer::Construct);
+S3RE_METHOD(0x0049e8f0, DirkPlayer::DirkPlayer);
+S3RE_METHOD(0x0049e9f0, DirkPlayer::DirkPlayer);
+S3RE_METHOD(0x0049eaf0, DirkPlayer::DirkPlayer);  // the copy
+S3RE_METHOD(0x0049ec80, DirkPlayer::~DirkPlayer);
+S3RE_METHOD(0x0049edf0, DirkPlayer::operator=);
+S3RE_METHOD(0x0049f120, DirkPlayer::Set);
+S3RE_METHOD(0x004a01c0, DirkPlayer::LogSlot);
 
-namespace {
-
-constexpr std::uint32_t kSetupVectorCapacity = 10;
-constexpr std::uint32_t kSetupVectorField18 = 5;  // +0x18 of the vector (probably its growth step)
-constexpr std::uint32_t kRandomRace = 0xff;
-constexpr std::uint32_t kUnset = 0xffffffff;
-
-void EmptyString(void* string) {
-    auto* s = static_cast<msvc6::String*>(string);
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
+// All but the typed keys: a copy starts without any, an assignment keeps
+// its own.
+void DirkPlayer::CopyFields(const DirkPlayer& from) {
+    net_player = from.net_player;
+    id04 = from.id04;
+    version = from.version;
+    is_local = from.is_local;
+    value10 = from.value10;
+    party = from.party;
+    text18 = from.text18;
+    wtext28 = from.wtext28;
+    flag54 = from.flag54;
+    value58 = from.value58;
+    type = from.type;
+    byte60 = from.byte60;
+    race = from.race;
+    race_byte = from.race_byte;
+    race6c = from.race6c;
+    party70 = from.party70;
+    request74 = from.request74;
+    ping_count = from.ping_count;
+    std::copy(std::begin(from.ping_times), std::end(from.ping_times), ping_times);
+    ping_next = from.ping_next;
+    std::copy(std::begin(from.saved_values), std::end(from.saved_values), saved_values);
+    colour = from.colour;
+    clan = from.clan;
+    textBC = from.textBC;
 }
 
-void ConstructShorts(watcom::VectorBase* shorts) {
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned short>>(shorts, kSetupVectorCapacity,
-                                                                          kSetupVectorField18);
-}
-
-}  // namespace
-
-// Purpose: Sets up an empty player setup record (no strings, random race,
-// no start position).
-DirkPlayer* DirkPlayer::Construct() {
-    net_player = nullptr;
-    id04 = 0;
-    version = 0;
-    value10 = kUnset;
-    party = kUnset;
-    EmptyString(&text18);
-    EmptyString(&wtext28);
-    ConstructShorts(&keys);
-    flag54 = 0;
-    value58 = 0;
-    type = 0;
-    byte60 = 0;
-    race = kRandomRace;
-    race_byte = 0;
-    race6c = kUnset;
-    party70 = kUnset;
-    request74 = 0;
-    ping_count = 0;
-    ping_next = 0;
-    saved_values[0] = kUnset;
-    saved_values[1] = kUnset;
-    saved_values[2] = kUnset;
-    colour = kUnset;
-    clan = 0;
-    EmptyString(&textBC);
-    return this;
-}
-
-DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
-using SetupConstructIdFn = DirkPlayer* (*)(DirkPlayer*, std::uint32_t id);
-S3RE_FUNCTION(0x0049e9f0, DirkPlayer_ConstructId);
-
-// Purpose: Sets up an empty player setup record for a given player id (the
-// network and game settings code).
-DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id) {
-    self->Construct();
-    self->value10 = id;
-    return self;
-}
-
-namespace {
-
-// The plain fields both copy functions copy.
-void CopyPlainFields(DirkPlayer* self, const DirkPlayer* from) {
-    self->net_player = from->net_player;
-    self->id04 = from->id04;
-    self->version = from->version;
-    self->is_local = from->is_local;
-    self->value10 = from->value10;
-    self->party = from->party;
-    self->flag54 = from->flag54;
-    self->value58 = from->value58;
-    self->type = from->type;
-    self->byte60 = from->byte60;
-    self->race = from->race;
-    self->race_byte = from->race_byte;
-    self->race6c = from->race6c;
-    self->party70 = from->party70;
-    self->request74 = from->request74;
-    self->ping_count = from->ping_count;
-    std::copy(std::begin(from->ping_times), std::end(from->ping_times), self->ping_times);
-    self->ping_next = from->ping_next;
-    std::copy(std::begin(from->saved_values), std::end(from->saved_values), self->saved_values);
-    self->colour = from->colour;
-    self->clan = from->clan;
-}
-
-// std::string::assign(x, 0, n) 0x401d60 and std::wstring::assign(x, 0, n)
-// 0x428400 through their S3.EXE addresses (ours in the game).
-void AssignString(msvc6::String* self, const msvc6::String* x, std::uint32_t n) {
-    self->AssignSubstr(x, 0, n);
-}
-void AssignWide(msvc6::WString* self, const msvc6::WString* x, std::uint32_t n) {
-    self->AssignSubstr(x, 0, n);
-}
-
-}  // namespace
-
-S3RE_METHOD(0x0049eaf0, DirkPlayer::CopyConstruct);
-S3RE_METHOD(0x0049edf0, DirkPlayer::Assign);
-
-// Purpose: Copies a player setup into a new record (the player-setup
-// vector's growth, the game settings dialogs); the strings are shared or
-// copied, the vector at +0x38 starts empty.
-DirkPlayer* DirkPlayer::CopyConstruct(const DirkPlayer* from) {
-    CopyPlainFields(this, from);
-    EmptyString(&text18);
-    AssignString(&text18, &from->text18, 0xFFFFFFFFu);  // (a literal -1, not npos)
-    EmptyString(&wtext28);
-    AssignWide(&wtext28, &from->wtext28, g_wstringNpos);
-    ConstructShorts(&keys);
-    EmptyString(&textBC);
-    AssignString(&textBC, &from->textBC, 0xFFFFFFFFu);
-    return this;
-}
-
-// Purpose: Copies one player setup over another (GameSettings::SaveSetup's
-// local copy, the setup dialogs); the vector at +0x38 is not copied.
-DirkPlayer* DirkPlayer::Assign(const DirkPlayer* from) {
-    if (this == from) {
-        return this;
+DirkPlayer& DirkPlayer::operator=(const DirkPlayer& from) {
+    if (this != &from) {
+        CopyFields(from);
     }
-    CopyPlainFields(this, from);
-    AssignWide(&wtext28, &from->wtext28, g_wstringNpos);
-    AssignString(&text18, &from->text18, g_stringNpos);
-    AssignString(&textBC, &from->textBC, g_stringNpos);
-    return this;
+    return *this;
 }
 
-std::uint32_t DirkPlayer_Set(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
-                                             std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
-                                             std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
-std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type,
-                                                 std::uint32_t byte60, std::uint32_t party, std::uint32_t race,
-                                                 std::uint32_t raceByte, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t c, std::uint32_t colour);
-// Stays installed in original mode, for the --race override of --random-map.
-S3RE_FUNCTION(0x0049f120, DirkPlayer_SetHook);
-
-// Purpose: Fills in a player setup (type, party, race, start position
-// values, colour) when the game setup dialogs or the map loader set a
-// player up; the "initial" party and race (+0x70, +0x6c) are only set once.
-std::uint32_t DirkPlayer_Set(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
-                                             std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
-                                             std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour) {
-    self->byte60 = static_cast<std::uint8_t>(byte60);
-    self->type = type;
-    self->party = party;
-    if (self->party70 == kUnset) {
-        self->party70 = party;
+// Purpose: Fills in a player setup when the game settings are built, loaded
+// or received (type, team, race, start position and colour).
+void DirkPlayer::Set(std::uint32_t newType, std::uint32_t newByte60, std::uint32_t newParty, std::uint32_t newRace,
+                     std::uint32_t newRaceByte, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                     std::uint32_t newColour) {
+    tooling::ApplyHumanRaceOverride(newType, newParty, newRace, newRaceByte);
+    byte60 = static_cast<std::uint8_t>(newByte60);
+    type = newType;
+    party = newParty;
+    if (party70 == kUnset) {
+        party70 = newParty;
     }
-    self->race = race;
-    if (self->race6c == kUnset) {
-        self->race6c = race;
+    race = newRace;
+    if (race6c == kUnset) {
+        race6c = newRace;
     }
-    self->race_byte = static_cast<std::uint8_t>(raceByte);
-    self->saved_values[0] = a;
-    self->saved_values[1] = b;
-    self->saved_values[2] = c;
-    self->colour = colour;
-    return colour;
+    race_byte = static_cast<std::uint8_t>(newRaceByte);
+    saved_values[0] = a;
+    saved_values[1] = b;
+    saved_values[2] = c;
+    colour = newColour;
 }
 
-// The installed hook: the tooling's race override, then ours (or the
-// original in original mode).
-std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type,
-                                                 std::uint32_t byte60, std::uint32_t party, std::uint32_t race,
-                                                 std::uint32_t raceByte, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t c, std::uint32_t colour) {
-    tooling::ApplyHumanRaceOverride(type, party, race, raceByte);
-    return DirkPlayer_Set(self, type, byte60, party, race, raceByte, a, b, c, colour);
-}
-
-// The number of players' setups: the same code as Dirk::CPlayer::RequestedRace
-// (both read the dword at +0x6c), folded by the linker.
-std::uint32_t GameSettings_PlayerCount(const GameSettings* self) {
-    return self->player_setups->length;
+// Purpose: Writes one player's setup to the debug log ("SLOT: Ids: ...")
+// when the game settings are built or loaded.
+std::uint32_t DirkPlayer::LogSlot() const {
+    DebugLog(texts::kSlotLog, value10, id04, version, party, type, race, clan, msvc6::detail::CStr(&textBC));
+    return value10;
 }
 
 S3RE_METHOD(0x004351e0, GameSettings::PlayerSetup);
@@ -412,71 +246,45 @@ S3RE_METHOD(0x00433490, GameSettings::SaveSetup);
 S3RE_METHOD(0x00435590, GameSettings::HasPlayerId);
 S3RE_METHOD(0x00435390, GameSettings::PlayerSetupById);
 
-// Purpose: Gives one player's setup of the game being started (colour,
-// race, party...); the map loading, the game start and the setup dialogs
-// read the players through it.
+// Purpose: One player's setup by its number (outside the list the nearest).
 DirkPlayer* GameSettings::PlayerSetup(std::int32_t index) {
-    GameLock lock(&this->lock);
-    return PlayerSetupAt(player_setups.get(), index);
+    const GameLock locked(&this->lock);
+    return &player_setups.Checked(index);
 }
 
-namespace {
-
-using SetupConstructIdFn = DirkPlayer* (*)(DirkPlayer*, std::uint32_t id);
-
-// The vector's virtual find (slot 3) for a temporary setup with network id
-// `id` (destroyed again before returning); false on an empty vector.
-bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, watcom::FindMode mode, std::int32_t* index) {
-    alignas(void*) DirkPlayer keyBytes;
-    auto* key =
-        DirkPlayer_ConstructId(&keyBytes, id);
-    bool found = false;
-    if (vector->length != 0) {
-        found = vector->Find(key, mode, index) != 0;
+std::int32_t GameSettings::SetupIndexOf(std::uint32_t id) {
+    for (std::uint32_t i = 0; i < player_setups.length; ++i) {
+        if (player_setups[i].value10 == id) {
+            return static_cast<std::int32_t>(i);
+        }
     }
-    DestroySetup(key);
-    return found;
+    return -1;
 }
-
-}  // namespace
 
 // Purpose: Finds the setup of the player with a network id (the first
 // setup when there is none).
 DirkPlayer* GameSettings::PlayerSetupById(std::uint32_t id) {
-    constexpr watcom::FindMode kMode{1};  // (an ordered vector ignores it)
-    constexpr std::int32_t kNotFound = -1;
-    GameLock lock(&this->lock);
-    std::int32_t index = 0;
-    const std::int32_t found = FindSetupById(player_setups.get(), id, kMode, &index) ? index : kNotFound;
-    return PlayerSetupAt(player_setups.get(), found);
+    const GameLock locked(&this->lock);
+    return &player_setups.Checked(SetupIndexOf(id));
 }
 
 // Purpose: Whether a player with this network id is in the game setup.
 std::uint32_t GameSettings::HasPlayerId(std::uint32_t id) {
-    GameLock lock(&this->lock);
-    std::int32_t index = 0;
-    return FindSetupById(player_setups.get(), id, watcom::FindMode::First, &index) ? 1 : 0;
+    const GameLock locked(&this->lock);
+    return SetupIndexOf(id) >= 0 ? 1 : 0;
 }
 
 // Purpose: Writes the game setup (the players, the local player, the game's
 // id, the start goods and the other options) into a savegame.
 void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick,
                              std::uint32_t seed) {
-    alignas(void*) DirkPlayer localBytes;
-    DirkPlayer* local =
-        localBytes.Construct();
-
     // Chunk 0x14: the count, then one record per player setup.
     fileformats::SaveSetupPlayersChunk players;
     std::memset(&players, 0, sizeof(players));
     InitChunkHeader(players, SaveChunk::SetupPlayers);
-    players.count = player_setups->length;
-    for (std::uint32_t i = 0; i < player_setups->length; ++i) {  // the length is re-read each time
-        DirkPlayer* setup = PlayerSetupAt(player_setups.get(), static_cast<std::int32_t>(i));
-        local->Assign(setup);
-        if (i < fileformats::kSavedPlayerSetups) {
-            FillSavedPlayer(players.players[i], *local, i);
-        }
+    players.count = player_setups.length;
+    for (std::uint32_t i = 0; i < std::min<std::uint32_t>(player_setups.length, fileformats::kSavedPlayerSetups); ++i) {
+        FillSavedPlayer(players.players[i], player_setups[i], i);
     }
     WriteChunk(file, SaveChunk::SetupPlayers, &players);
     DebugLog(texts::kSavingLocalPlayerId, local_player_id);
@@ -503,8 +311,6 @@ void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick,
     setup1E.random_race_amazons = randomRaceAmazons;
     setup1E.goods_objective = goods_objective;
     WriteChunk(file, SaveChunk::Setup1E, &setup1E);
-
-    DestroySetup(local);
 }
 
 }  // namespace s3re::game

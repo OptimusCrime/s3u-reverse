@@ -115,7 +115,7 @@ std::uint32_t GameSettings::LocalPlayerId() {
 // Purpose: How many teams the game being set up has.
 std::uint32_t GameSettings::TeamCount() {
     GameLock lock(&this->lock);
-    return teams->length;
+    return teams.length;
 }
 
 // Purpose: Stores a value the console thread hands over at startup
@@ -178,15 +178,7 @@ std::uint32_t GameSettings::ValueC8() {
 std::uint32_t GameSettings::FirstSetupHasParty() {
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(&this->lock);
-    const std::uint32_t length = player_setups->length;
-    if (length == 0) {
-        return 0;
-    }
-    const auto last = static_cast<std::int32_t>(length - 1);
-    const std::int32_t index = last >= 0 ? 0 : last;
-    const DirkPlayer* setup = &(*this->player_setups)[index];
-    // DirkPlayer's party getter (0x0049f590).
-    return setup->Party() != kNoParty ? 1 : 0;
+    return player_setups.length != 0 && player_setups[0].Party() != kNoParty ? 1 : 0;
 }
 
 S3RE_METHOD(0x00437050, GameSettings::GetRandomSeed);

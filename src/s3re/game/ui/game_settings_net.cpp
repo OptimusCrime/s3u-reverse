@@ -25,14 +25,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/game_settings_vectors.cpp
-std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
-
-namespace {
-
-using Member0 = std::uint32_t (*)(GameSettings*);
-using Member2 = std::uint32_t (*)(GameSettings*, std::uint32_t a, std::uint32_t b);
-
-}  // namespace
 
 // Purpose: Clears the "slot infos requested" flag after they were sent.
 void GameSettings::ClearSlotInfosRequested() {
@@ -55,20 +47,8 @@ void GameSettings::SavedTickAndSeed(std::uint32_t* tick,
     *seed = savedSeed;
 }
 
-// Purpose: Resizes the team vector, shortening its length when it shrinks.
-std::uint32_t TeamVector_ResizeClampLength(TeamVector* vector, std::uint32_t n) {
-    const std::uint32_t resized =
-        TeamVector_Resize(vector, n);
-    if (resized != 0 && vector->length > n) {
-        vector->length = n;
-    }
-    return resized;
-}
-
 S3RE_METHOD(0x004373b0, GameSettings::ClearSlotInfosRequested);
 S3RE_METHOD(0x004373f0, GameSettings::LocalNetId);
 S3RE_METHOD(0x00437430, GameSettings::SavedTickAndSeed);
-using Member1 = decltype(&TeamVector_ResizeClampLength);
-S3RE_FUNCTION(0x004382a0, TeamVector_ResizeClampLength);
 
 }  // namespace s3re::game

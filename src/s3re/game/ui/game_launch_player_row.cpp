@@ -35,27 +35,15 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-// watcom/vector_copies.cpp
-std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 // Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // ui/game_settings_access.cpp
 // ui/game_settings_counts.cpp
-CTeam* GameSettings_TeamAt(GameSettings* self, std::int32_t index);
 // ui/game_teams.cpp
-watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self,
-                                                          watcom::WCValSortedVector<int>* result);
 
 namespace {
 
@@ -67,26 +55,16 @@ constexpr std::int32_t kNoPlayer = -1;
 // dialog's player list (-1 for a team row), for the cell handlers that
 // remove a player, close a slot or chat.
 std::int32_t CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {
-    GameSettings* settings = &g_gameSettings;
-    watcom::WCValSortedVector<int> ids;
-    std::uint32_t first = 0;
-    for (std::int32_t team = 0;
-         team < static_cast<std::int32_t>(settings->TeamCount()); ++team) {
-        {
-            const CTeam* const teamObject =
-                GameSettings_TeamAt(settings, team);
-            const watcom::ReturnedVector<watcom::WCValSortedVector<int>> teamIds(
-                [&](watcom::WCValSortedVector<int>* result) {
-                    return CTeam_PlayerIds(teamObject, result);
-                });
-            watcom::AssignDwordsClamped(&ids, teamIds.get());
-        }
+    GameSettings& settings = g_gameSettings.get();
+    std::uint32_t first = 0;  // the team's first row; a separator after each team
+    for (std::int32_t team = 0; team < static_cast<std::int32_t>(settings.TeamCount()); ++team) {
+        const watcom::WCValSortedVector<int>& ids = settings.TeamAt(team)->player_ids;
         const std::uint32_t end = ids.length + first;
         if (end == row) {
             return kNoPlayer;
         }
         if (end > row) {
-            return ids[ids.Plain()->Index(static_cast<std::int32_t>(row - first))];
+            return ids[row - first];
         }
         first = end + 1;
     }

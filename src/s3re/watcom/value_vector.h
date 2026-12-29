@@ -118,6 +118,19 @@ struct WCVectorBase : WCBareVectorBase<T> {
         return length == 0 ? T() : this->data[std::clamp(index, 0, static_cast<std::int32_t>(length) - 1)];
     }
     // Its elements, for a range-based for.
+    // The original's operator[]: outside the list the nearest element, an
+    // empty list gets one first.
+    T& Checked(std::int32_t index) {
+        if (length != 0) {
+            return this->data[std::clamp(index, 0, static_cast<std::int32_t>(length) - 1)];
+        }
+        if (this->capacity == 0) {
+            Resize(1);
+        }
+        this->InitUpTo(0);
+        length = 1;
+        return this->data[0];
+    }
     T* begin() const { return this->data; }
     T* end() const { return this->data + length; }
 

@@ -44,12 +44,11 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/game_settings_vector_access.h"
-#include "game/ui/game_settings_vectors.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -63,40 +62,15 @@ namespace s3re::game {
 // ui/game_settings_counts.cpp
 // ui/game_settings_local_player.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t TeamVector_Index(TeamVector* self, std::int32_t index);
 // ui/game_teams.cpp
-CTeam* CTeam_ConstructId(CTeam* self, std::int32_t id);
-void CTeam_Destroy(CTeam* self);
 // ui/game_team_slots.cpp
 
 namespace {
 
+constexpr std::int32_t kNoMaximum = -1;
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
-
-const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
-    return InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
-                           &DirkPlayer::CopyConstruct,
-                           &DirkPlayer::Destruct);
-}
-
-std::uint32_t SetupType(const DirkPlayer* setup) {
-    return setup->Type();
-}
-
-bool TeamTest(CTeam* team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
-    return (team->FitsPlayerCounts(a, b, c, d) & 0xff) != 0;
-}
-
-CTeam* CheckedTeam(TeamVector* teams, std::int32_t index) {
-    const std::int32_t checked = TeamVector_Index(teams, index);
-    return teams->Elements() + checked;
-}
-
-DirkPlayer* GrowingSetupAt(GameSettings* self, std::int32_t index) {
-    return InlinedVectorAtResize<true>(self->player_setups.get(), index, &PlayerVector_Resize);
-}
 
 // TeamLayoutKind's results.
 namespace team_layout {
@@ -116,54 +90,35 @@ constexpr std::uint32_t kOther = 0x100;
 // Purpose: Classifies how the players are split into teams (probably which
 // team modes the game launch dialog and the lobby can offer).
 std::uint32_t GameSettings::TeamLayoutKind() {
-    TeamVector* teams = this->teams.get();
-    if (teams->length == 2) {
-        bool pairs = true;
-        bool twoTwo = true;
-        bool threeFour = true;
-        bool fiveUp = true;
-        bool split = true;
-        for (std::uint32_t i = 0; i < teams->length; ++i) {
-            const auto index = static_cast<std::int32_t>(i);
-            pairs = TeamTest(CheckedTeam(teams, index), 1, 1, 0, 0) && pairs;
-            twoTwo = TeamTest(CheckedTeam(teams, index), 2, 2, 0, 0) && twoTwo;
-            threeFour = TeamTest(CheckedTeam(teams, index), 3, 4, 0, 0) && threeFour;
-            fiveUp = TeamTest(CheckedTeam(teams, index), 5, -1, 0, 0) && fiveUp;
-            if (i == 0) {
-                split = TeamTest(InlinedVectorAtResize<false>(teams, 0, &TeamVector_ResizeClampLength), 1, -1, 0, 0) && split;
-            } else if (i == 1) {
-                split = TeamTest(InlinedVectorAtResize<false>(teams, 1, &TeamVector_ResizeClampLength), 0, 0, 1, -1) && split;
-            }
+    // Whether every team has as many people as given, and no computer player.
+    const auto everyTeam = [this](std::int32_t least, std::int32_t most) {
+        return std::all_of(teams.begin(), teams.end(),
+                           [&](CTeam& team) { return team.FitsPlayerCounts(least, most, 0, 0); });
+    };
+    if (teams.length == 0) {
+        return team_layout::kSinglesOrNone;
+    }
+    if (teams.length == 2) {
+        if (everyTeam(1, 1)) {
+            return Option2A() != 0 ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
-        if (pairs) {
-            const bool option = (Option2A() & 0xff) != 0;
-            return option ? team_layout::kPairsWithOption : team_layout::kPairs;
-        }
-        if (twoTwo) {
+        if (everyTeam(2, 2)) {
             return team_layout::kTwoTwo;
         }
-        if (threeFour) {
+        if (everyTeam(3, 4)) {
             return team_layout::kThreeFour;
         }
-        if (fiveUp) {
+        if (everyTeam(5, kNoMaximum)) {
             return team_layout::kFiveUp;
         }
+        // People against computer players.
+        const bool split = teams[0].FitsPlayerCounts(1, kNoMaximum, 0, 0) && teams[1].FitsPlayerCounts(0, 0, 1, kNoMaximum);
         return split ? team_layout::kSplit : team_layout::kOther;
     }
-    if (teams->length == 0) {
+    if (everyTeam(1, 1)) {
         return team_layout::kSinglesOrNone;
     }
-    bool singles = true;
-    bool allOneUp = true;
-    for (std::uint32_t i = 0; i < teams->length; ++i) {
-        const auto index = static_cast<std::int32_t>(i);
-        singles = TeamTest(InlinedVectorAtResize<true>(teams, index, &TeamVector_Resize), 1, 1, 0, 0) && singles;
-        allOneUp = TeamTest(InlinedVectorAtResize<true>(teams, index, &TeamVector_Resize), 1, -1, 0, 0) && allOneUp;
-    }
-    if (singles) {
-        return team_layout::kSinglesOrNone;
-    }
-    return allOneUp ? team_layout::kAllOneUp : team_layout::kOther;
+    return everyTeam(1, kNoMaximum) ? team_layout::kAllOneUp : team_layout::kOther;
 }
 
 // Purpose: Changes the type of one player slot (human, computer, open...)
@@ -172,14 +127,14 @@ std::uint32_t GameSettings::TeamLayoutKind() {
 void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(&this->lock);
-    const std::uint32_t current = SetupType(GrowingSetupAt(this, index));
+    const std::uint32_t current = player_setups.Checked(index).Type();
     if (current != type) {
         if (current == kLocal) {
             const std::uint32_t netId =
-                GrowingSetupAt(this, index)->PlayerId();
+                player_setups.Checked(index).PlayerId();
             (value80)->KillPlayer(netId, 0);
         }
-        (GrowingSetupAt(this, index))->SetType(type);
+        player_setups.Checked(index).SetType(type);
     }
     if (TeamLayoutKind() != team_layout::kPairsWithOption) {
         option2a = 0;
@@ -190,40 +145,31 @@ void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
 // Purpose: How many human players (the local one included) the game being
 // set up has.
 std::uint32_t GameSettings::HumanPlayerCount() {
-    GameLock lock(&this->lock);
-    std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
-        const std::uint32_t type = SetupType(SetupAt(this, i));
-        if (type == kTypeHuman || type == kTypeLocal) {
-            ++count;
-        }
-    }
-    return count;
+    const GameLock locked(&this->lock);
+    return static_cast<std::uint32_t>(
+        std::count_if(player_setups.begin(), player_setups.end(), [](const DirkPlayer& setup) {
+            return setup.Type() == kTypeHuman || setup.Type() == kTypeLocal;
+        }));
 }
 
 // Purpose: How many computer players the game being set up has.
 std::uint32_t GameSettings::ComputerPlayerCount() {
-    GameLock lock(&this->lock);
-    std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
-        if (SetupType(SetupAt(this, i)) == kTypeComputer) {
-            ++count;
-        }
-    }
-    return count;
+    const GameLock locked(&this->lock);
+    return static_cast<std::uint32_t>(
+        std::count_if(player_setups.begin(), player_setups.end(),
+                      [](const DirkPlayer& setup) { return setup.Type() == kTypeComputer; }));
 }
 
 // Purpose: Gives one team of the game being set up (the game launch
 // dialog's player rows).
-CTeam* GameSettings_TeamAt(GameSettings* self, std::int32_t index) {
-    GameLock lock(&self->lock);
-    return InlinedVectorAt(self->teams.get(), index, &CTeam_CopyConstruct,
-                           &CTeam_Destroy);
+CTeam* GameSettings::TeamAt(std::int32_t index) {
+    const GameLock locked(&this->lock);
+    return &teams.Checked(index);
 }
 
 S3RE_METHOD(0x00435ac0, GameSettings::HumanPlayerCount);
 S3RE_METHOD(0x00435ca0, GameSettings::ComputerPlayerCount);
-S3RE_FUNCTION(0x00435680, GameSettings_TeamAt);
+S3RE_METHOD(0x00435680, GameSettings::TeamAt);
 S3RE_METHOD(0x00436b90, GameSettings::TeamLayoutKind);
 S3RE_METHOD(0x004347f0, GameSettings::SetPlayerType);
 

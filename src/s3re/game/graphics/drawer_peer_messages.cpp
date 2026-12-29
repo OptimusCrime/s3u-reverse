@@ -110,15 +110,13 @@ void TextLine(String* line, const char* text) {
 // (Fetches the ids again for each use, as the original's loop condition and
 // body do.)
 bool HasPlayer(std::uint32_t index) {
-    const SortedPlayerIds ids(Settings());
-    return index < ids->length;
+    return index < Settings()->SortedPlayerIdsOfType1().length;
 }
 
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
 void AppendPlayerName(String* message, std::uint32_t index) {
-    const SortedPlayerIds ids(Settings());
-    const std::uint32_t at = ids->Plain()->Index(static_cast<std::int32_t>(index));
-    const auto id = static_cast<std::uint32_t>((*ids.get())[at]);
+    const auto id =
+        static_cast<std::uint32_t>(Settings()->SortedPlayerIdsOfType1().Checked(static_cast<std::int32_t>(index)));
     const DirkPlayer* const setup = Settings()->PlayerSetupById(id);
     String name;
     setup->Name(&name);

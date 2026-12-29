@@ -174,7 +174,7 @@ void net::NetThread::OnStart() {
     watcom::WCValSortedVector<int> ids;
     FindPlayers(this);
     // 0x46a7cb..0x46a816: the settings' player ids of type 1.
-    watcom::AssignDwordsClamped(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+    ids = g_gameSettings->SortedPlayerIdsOfType1();
     ResetPlayers(this, ids);
     AddWaitable(this, framework::CLocalPlayer::WaitableOf(local_player));
     AddWaitable(this, to_net_queue);

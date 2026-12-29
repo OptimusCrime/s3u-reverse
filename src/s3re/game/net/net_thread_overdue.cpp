@@ -55,7 +55,7 @@ std::uint32_t net::NetThread::CheckPlayersOverdue() {
     bool overdue = false;
     const std::uint32_t now = this->now;
     if (is_host != 0) {
-        watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+        ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const auto id = static_cast<std::uint32_t>(ids[ids.Plain()->Index(static_cast<std::int32_t>(i))]);
             if (player_active[id] == 0) {

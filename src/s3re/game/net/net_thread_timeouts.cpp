@@ -102,7 +102,7 @@ void net::NetThread::ReportSilentPlayers() {
         return;
     }
     const std::uint32_t now = this->now;
-    watcom::AssignDwordsClamped(&players, SortedPlayerIds(&g_gameSettings.get()).get());
+    players = g_gameSettings->SortedPlayerIdsOfType1();
     for (std::uint32_t i = 0; i < players.length; ++i) {
         if (player_active[*At(players, i)] == 0 ||
             static_cast<std::uint32_t>(*At(players, i)) == local_index) {

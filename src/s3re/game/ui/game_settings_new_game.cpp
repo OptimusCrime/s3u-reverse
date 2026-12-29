@@ -79,7 +79,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_new_game.h"
-#include "game/ui/game_settings_vectors.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -109,20 +108,10 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
-watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_local_player.cpp
 // ui/game_settings_players.cpp
-std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
-                                 std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
-                                 std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-CTeam* CTeam_Assign(CTeam* self, const CTeam* from);
-CTeam* CTeam_CopyConstruct(CTeam* self, const CTeam* from);
-std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, std::int32_t index, const DirkPlayer* value);
-std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 // ui/game_teams.cpp
-CTeam* CTeam_ConstructId(CTeam* self, std::int32_t id);
-void CTeam_Destroy(CTeam* self);
 
 namespace {
 
@@ -159,10 +148,6 @@ std::int32_t CheckedEntry(VectorBase* vector, std::int32_t index) {
                        static_cast<std::int32_t>(vector->Index(index)));
 }
 
-std::uint32_t GrowIntVectorToOne(VectorBase* vector) {
-    return vector->ResizeClampLength(1);
-}
-
 // The start-position values a player setup gets.
 struct StartValues {
     std::uint32_t race;
@@ -193,27 +178,19 @@ struct NewGameState {
 // The type of party p's player i from the two vectors (0x431e27..0x431f1a).
 // Both indexes first, then both entries, as the original reads them.
 std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t player) {
-    const std::int32_t playersIndex = CheckedVectorIndex(s.players, party, &GrowIntVectorToOne);
-    const std::int32_t computersIndex = CheckedVectorIndex(s.computers, party, &GrowIntVectorToOne);
-    const std::int32_t players = VectorEntry(s.players, playersIndex);
-    const std::int32_t computers = VectorEntry(s.computers, computersIndex);
+    const std::int32_t players = CheckedEntry(s.players, party);
+    const std::int32_t computers = CheckedEntry(s.computers, party);
     return player >= players - computers ? kComputer : kHuman;
 }
 
 // A random start position nobody has taken yet, then taken
 // (0x431f8c..0x43201e).
 std::uint32_t TakeRandomStartPosition(NewGameState& s) {
-    std::int32_t position;
-    std::int32_t index;
+    int position = 0;
     do {
         position = CrtRand() % static_cast<std::int32_t>(s.startPositions);
-        index = 0;
-    } while (s.taken.length != 0 && s.taken.Find(&position, watcom::FindMode::First, &index) != 0);
-    index = 0;
-    if (s.taken.length != 0) {
-        s.taken.Find(&position, watcom::FindMode::AfterLast, &index);
-    }
-    watcom::IntVectorOf(&s.taken)->InsertAt(index, &position);
+    } while (s.taken.Contains(position));
+    s.taken.Insert(position);
     return static_cast<std::uint32_t>(position);
 }
 
@@ -226,17 +203,16 @@ std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int3
 }
 
 // One player of a party (0x431df4..0x4320a1).
-void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t player, std::int32_t& search) {
+void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t player, std::int32_t& search) {
     GameSettings* self = s.self;
     DirkPlayer setup;
-    setup.Construct();
     std::uint32_t type = kUnset;
     if ((s.multiplayer & 0xff) == 0 || s.setups == nullptr) {
         type = TypeFromCounts(s, party, player);
     }
     StartValues values;
     if (s.positions == nullptr) {
-        values = {kRandomRace, kUnset, kUnset, kUnset, self->player_setups->length};
+        values = {kRandomRace, kUnset, kUnset, kUnset, self->player_setups.length};
     } else if (s.setups != nullptr) {
         search = FindSetupSlot(s, search, party);
         if (type == kUnset) {
@@ -250,57 +226,9 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
         const std::uint32_t position = TakeRandomStartPosition(s);
         values = FromStartPosition(s.positions, position, position);
     }
-    DirkPlayer_SetHook(&setup, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
-    PlayerVector_InsertAt(self->player_setups.get(),
-                          static_cast<std::int32_t>(self->player_setups->length), &setup);
-    team->AddPlayerId(self->player_setups->length - 1);
-    setup.Destruct();
-}
-
-CTeam* TeamAt(const TeamVector* teams, std::int32_t index) {
-    return teams->Elements() + index;
-}
-
-// The team vector's inlined sorted insert (0x4320cb..0x43220f).
-void InsertTeam(GameSettings* self, const CTeam* team) {
-    TeamVector* const teams = self->teams.get();
-    std::int32_t index = 0;
-    if (teams->length != 0) {
-        teams->Find(team, watcom::FindMode::AfterLast, &index);
-    }
-    if (index > static_cast<std::int32_t>(teams->length)) {
-        index = static_cast<std::int32_t>(teams->length);
-    } else if (index < 0) {
-        index = 0;
-    }
-    if (teams->length == teams->capacity) {
-        if (teams->grow == 0) {
-            return;
-        }
-        const std::uint32_t capacity = teams->capacity + teams->grow;
-        if (TeamVector_Resize(teams, capacity) == 0) {
-            return;
-        }
-        if (teams->length > capacity) {
-            teams->length = capacity;
-        }
-    }
-    const auto length = static_cast<std::int32_t>(teams->length);
-    if (index == length) {
-        if (CTeam* const slot = TeamAt(teams, index); slot != 0) {
-            CTeam_CopyConstruct(slot, team);
-        }
-    } else {
-        if (CTeam* const slot = TeamAt(teams, length); slot != 0) {
-            CTeam_CopyConstruct(slot, TeamAt(teams, length - 1));
-        }
-        for (std::int32_t i = length - 2; i >= index; --i) {
-            CTeam_Assign(TeamAt(teams, i + 1), TeamAt(teams, i));
-        }
-        CTeam_Assign(TeamAt(teams, index), team);
-    }
-    ++teams->length;
-    ++teams->filled;
+    setup.Set(type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
+    self->player_setups.Append(setup);
+    team.AddPlayerId(static_cast<std::int32_t>(self->player_setups.length - 1));
 }
 
 // Step 2's stores (0x431b30..0x431cf4).
@@ -359,14 +287,12 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a,
 
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
         const auto party = static_cast<std::int32_t>(p);
-        CTeam team;
-        CTeam_ConstructId(&team, p);
+        CTeam team(party);
         std::int32_t search = 0;
         for (std::int32_t i = 0; i < CheckedEntry(playersPerParty, party); ++i) {
-            AddPlayer(s, &team, party, i, search);
+            AddPlayer(s, team, party, i, search);
         }
-        InsertTeam(this, &team);
-        CTeam_Destroy(&team);
+        teams.Insert(team);
     }
 
     map_file->ReleaseChunk(kChunkStartPositions, 0);

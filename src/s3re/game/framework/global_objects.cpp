@@ -229,7 +229,7 @@ using FontHandles = watcom::WCValOrderedVector<SystemFont*>;
 void CreateGlobalObjects() {
     CreateTexts();
     g_config->Construct();
-    g_gameSettings->Construct();
+    ::new (&g_gameSettings.get()) GameSettings();
     g_cdAudio->Construct();
     watcom::ConstructVectorOf<FontHandles>(&g_dialogFontHandles, 10u, 5u);  // (first size, growth)
     for (PlayerInfo& player : g_playerInfo.get()) {
@@ -251,7 +251,7 @@ void DestroyGlobalObjects() {
     }
     watcom::DestroyVectorOf<FontHandles>(&g_dialogFontHandles);
     g_cdAudio->Destroy();
-    g_gameSettings->Destruct();
+    g_gameSettings->~GameSettings();
     g_config->Destruct();
     DestroyTexts();
 }

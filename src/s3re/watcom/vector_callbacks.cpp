@@ -95,7 +95,6 @@ using framework::CConnectionShortcut;
 using framework::CRunningSession;
 
 // Our replacements called here.
-std::uint32_t CTeam_Less(const CTeam* self, const CTeam* other);                  // ui/game_teams.cpp
 std::uint32_t DirectX_CDisplayMode_IsEqual(const ddraw::SurfaceDesc* self,
                                            const ddraw::SurfaceDesc* other);  // framework/directx_drawer.cpp
 std::uint32_t Lobby_CGamePlayerStatus_Equal(const game::lobby::GamePlayerStatus* self,
@@ -123,16 +122,6 @@ std::uint32_t LowByte(std::uint32_t result) { return result & 0xFF; }
 std::uint32_t LowByte(bool result) { return result; }
 
 }  // namespace
-
-// Purpose: Equality callback of the vector of player setups.
-std::uint32_t PlayerVectorEquivalent(const s3re::game::DirkPlayer* a, const s3re::game::DirkPlayer* b) {
-    return LowByte(a->Equal(b));
-}
-
-// Purpose: Ordering callback of the sorted vector of teams.
-std::uint32_t TeamVectorLessThan(const s3re::game::CTeam* a, const s3re::game::CTeam* b) {
-    return LowByte(game::CTeam_Less(a, b));
-}
 
 // Purpose: Equality and ordering callbacks of the network's, the lobby's
 // and the display code's value vectors.
@@ -255,8 +244,6 @@ std::uint32_t MessageBlockVectorEquivalent(s3re::game::framework::CLMMessageBloc
 
 S3RE_FUNCTION(0x0044c910, StringVectorLessThan);
 S3RE_FUNCTION(0x00499050, ChunkDescriptionEquivalent);
-S3RE_FUNCTION(0x00437530, PlayerVectorEquivalent);
-S3RE_FUNCTION(0x00437550, TeamVectorLessThan);
 S3RE_FUNCTION(0x0044cb00, VectorCallback_44cb00);
 S3RE_FUNCTION(0x0044cbc0, VectorCallback_44cbc0);
 S3RE_FUNCTION(0x00462960, VectorCallback_462960);

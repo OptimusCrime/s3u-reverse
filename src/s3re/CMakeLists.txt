@@ -464,7 +464,6 @@ set(S3RE_SOURCES
     game/ui/menu_thread_screens.cpp
     game/ui/game_settings_new_game.cpp
     game/ui/game_settings_local_player.cpp
-    game/ui/game_settings_vectors.cpp
     game/ui/game_settings_access.cpp
     game/ui/game_settings_lifetime.cpp
     game/ui/game_settings_ids.cpp

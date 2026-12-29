@@ -127,7 +127,7 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player,
     }
     // 0x46ee76..0x46f043: the worst average.
     this->ping = 0;
-    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+    ids = g_gameSettings->SortedPlayerIdsOfType1();
     auto worst = static_cast<std::uint32_t>(slot);
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         if (view->average_ping[At(ids.Plain(), i)] > this->ping) {

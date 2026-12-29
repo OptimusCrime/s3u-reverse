@@ -47,7 +47,7 @@ S3RE_METHOD(0x0046dc60, net::NetThread::MinActivePlayerStep);
 // lockstep's limit for how far the game may run).
 std::uint32_t net::NetThread::MinActivePlayerStep() {
     watcom::WCValSortedVector<int> ids;
-    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+    ids = g_gameSettings->SortedPlayerIdsOfType1();
     std::uint32_t lowest = kNoStep;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));

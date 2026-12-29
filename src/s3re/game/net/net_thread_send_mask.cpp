@@ -70,7 +70,7 @@ void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* mes
     packet.crc = self->Crc32(packet.bytes, size >> 2);
 
     // 0x46c759: ids = GameSettings::SortedPlayerIdsOfType1().
-    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+    ids = g_gameSettings->SortedPlayerIdsOfType1();
 
     // 0x46c7dd: the players in the mask.
     const net::NetThread* const thread = self;

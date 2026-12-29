@@ -64,7 +64,7 @@ void net::NetThread::BroadcastCorrectExecuteTo() {
     bool allReported = true;
     net::ExecuteToMessage message{{kMessageCorrectExecuteTo, 0, kMessageBytes, 0}, 0};
     watcom::WCValSortedVector<int> ids;
-    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+    ids = g_gameSettings->SortedPlayerIdsOfType1();
     std::uint32_t step = 0;
     for (std::uint32_t i = 0; i < ids.length && allReported; ++i) {
         const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));
