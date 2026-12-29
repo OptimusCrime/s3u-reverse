@@ -472,24 +472,6 @@ std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* /*ed
 //   0x00580290 std::list<CEvaLand::Area>::iterator::operator*: EAX = the
 //              node + 8 (its value). The callers pass &g_aiPlayerData.
 //   0x00580260 AI::SiteTree::iterator::operator*: EAX = the node + 0xc.
-AiArea* std_list_iterator_Deref_580290(AiAreaNode* const* self, void* edx);
-SiteValue* std_multimap_iterator_Deref_580260(SiteTreeNode* const* self, void* edx);
-
-S3RE_HOOK(0x00580290, std_list_iterator_Deref_580290, decltype(&std_list_iterator_Deref_580290), Original_std_list_iterator_Deref_580290,
-          std_list_iterator_Deref_580290);
-S3RE_HOOK(0x00580260, std_multimap_iterator_Deref_580260, decltype(&std_multimap_iterator_Deref_580260), Original_std_multimap_iterator_Deref_580260,
-          std_multimap_iterator_Deref_580260);
-
-// Purpose: The area record an iterator of the computer player's area list
-// points at (*it).
-AiArea* std_list_iterator_Deref_580290(AiAreaNode* const* self, void* /*edx*/) {
-    return &(*self)->value;
-}
-
-// Purpose: The site value a site-tree iterator points at (*it).
-SiteValue* std_multimap_iterator_Deref_580260(SiteTreeNode* const* self, void* /*edx*/) {
-    return &(*self)->value;
-}
 
 void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
 void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint32_t type,

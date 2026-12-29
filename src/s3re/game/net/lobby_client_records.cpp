@@ -97,7 +97,6 @@ msvc6::old_ios::Filebuf* Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self, void* ed
 // The shared functions of the getters below.
 void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
 framework::Guid* DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void* edx);  // game/net/net_player_setup.cpp
-std::uint32_t Lobby_HasField4_5da3a0(framework::LobbyIdObject* self, void* edx);  // game/framework/framework_small.cpp
 std::uint8_t GameSettings_IsSavegame(const GameSettings* self, void* edx);  // game/ui/game_settings_access.cpp
 framework::CPlayer* DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);  // game/net/net_player_setup.cpp
 msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);  // game/net/lobby_player_records.cpp

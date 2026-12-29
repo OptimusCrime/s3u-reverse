@@ -70,8 +70,6 @@ constexpr int kSlots = 3;
 }  // namespace dlg
 
 namespace fn3 {
-S3RE_CODE_CONSTANT std::uintptr_t kMessageConstruct = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);  // LobbyClient::CStatusMessage::CStatusMessage_empty
-S3RE_CODE_CONSTANT std::uintptr_t kInsertAt = S3RE_CODE(0x0044e080, LobbyStatusMessageVector_InsertAt);           // WCValOrderedVector_LobbyClient_CStatusMessage::insertAt
 }  // namespace fn3
 
 // Status message kinds.

@@ -111,15 +111,7 @@ using namespace lobby_handlers;
 
 S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);      // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kToUpperCopy = S3RE_CODE(0x00444580, Lobby_ToUpperCopy);       // Lobby_ToUpperCopy (hidden result)
-S3RE_CODE_CONSTANT std::uintptr_t kCommandConstruct = S3RE_CODE(0x005e2c80, Lobby_CLMChatCommand_Construct);  // Lobby::CLMChatCommand
-S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage);       // Lobby::CLobbyProtocol::SendProtocolMessage
-S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
-S3RE_CODE_CONSTANT std::uintptr_t kMessageDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);    // Lobby::CLMGeneric::~CLMGeneric
-S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // LobbyClient::CChatMessage::~CChatMessage
-S3RE_CODE_CONSTANT std::uintptr_t kIgnorePlayer = S3RE_CODE(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer);      // CLobbySession::IgnorePlayer
-S3RE_CODE_CONSTANT std::uintptr_t kToggleChatLog = S3RE_CODE(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog);     // CLobbySession::ToggleChatLog
 
 constexpr std::uint32_t kSendDirect = 1;   // SendMessage's last argument for the whisper
 constexpr std::uint32_t kSendServer = 0;   // and for the command

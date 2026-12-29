@@ -142,24 +142,8 @@ std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*) {
 std::uint32_t StringVectorDestructor_40a280(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
-std::uint32_t StringVectorDestructor_44cf50(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(self);
-}
 std::uint32_t StringVectorDestructor_5df310(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<String>>(self);
-}
-std::uint32_t StringVectorDestructor_414770(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(self);
-}
-// (0x4583d0 destroys the vector at +4 of its object: an object's member
-// destructor that is only this.)
-std::uint32_t StringVectorDestructor_4583d0(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(&self->value);
-}
-// (0x459550 is the same for the menus' dictionary pairs <key, vector of
-// strings>: the pair's destructor, the value at +4.)
-std::uint32_t StringVectorDestructor_459550(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<String>>(&self->value);
 }
 
 namespace {
@@ -309,15 +293,7 @@ S3RE_HOOK(0x0044c980, StringVectorDestructor_44c980, decltype(&StringVectorDestr
           Original_StringVectorDestructor_44c980, StringVectorDestructor_44c980);
 S3RE_HOOK(0x0040a280, StringVectorDestructor_40a280, decltype(&StringVectorDestructor_40a280),
           Original_StringVectorDestructor_40a280, StringVectorDestructor_40a280);
-S3RE_HOOK(0x0044cf50, StringVectorDestructor_44cf50, decltype(&StringVectorDestructor_44cf50),
-          Original_StringVectorDestructor_44cf50, StringVectorDestructor_44cf50);
 S3RE_HOOK(0x005df310, StringVectorDestructor_5df310, decltype(&StringVectorDestructor_5df310),
           Original_StringVectorDestructor_5df310, StringVectorDestructor_5df310);
-S3RE_HOOK(0x00414770, StringVectorDestructor_414770, decltype(&StringVectorDestructor_414770),
-          Original_StringVectorDestructor_414770, StringVectorDestructor_414770);
-S3RE_HOOK(0x004583d0, StringVectorDestructor_4583d0, decltype(&StringVectorDestructor_4583d0),
-          Original_StringVectorDestructor_4583d0, StringVectorDestructor_4583d0);
-S3RE_HOOK(0x00459550, StringVectorDestructor_459550, decltype(&StringVectorDestructor_459550),
-          Original_StringVectorDestructor_459550, StringVectorDestructor_459550);
 
 }  // namespace s3re::watcom

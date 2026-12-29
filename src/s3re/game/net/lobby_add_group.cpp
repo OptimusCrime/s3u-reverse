@@ -115,28 +115,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kReadParentId = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);  // Lobby::ReadMessageDword
-S3RE_CODE_CONSTANT std::uintptr_t kReadGroupId = S3RE_CODE(0x005eb160, Lobby_ReadMessageDword4);   // Lobby::ReadMessageDword4
-S3RE_CODE_CONSTANT std::uintptr_t kReadFlags = S3RE_CODE(0x005eb180, Lobby_ReadMessageDword8);     // Lobby::ReadMessageDword8
-S3RE_CODE_CONSTANT std::uintptr_t kEntryCopy = S3RE_CODE(0x005e3af0, Lobby_CGroupEntry_Copy);     // Lobby::CGroupEntry::CGroupEntry_copy
-S3RE_CODE_CONSTANT std::uintptr_t kEntryHostDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);  // the received entry's unwind (its +0x14 string)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);      // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);       // CGroup::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kGroupPlayers = S3RE_CODE(0x005db530, LobbyClient_CGroup_GetPlayers);      // CGroup::GetPlayers (its players)
-S3RE_CODE_CONSTANT std::uintptr_t kAddVisibleGroup = S3RE_CODE(0x005db880, LobbyClient_CGroup_AddVisibleGroup);   // CGroup::AddVisibleGroup
-S3RE_CODE_CONSTANT std::uintptr_t kGroupInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);     // WCValOrderedVector<CGroup>::insertAt (index, group)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerIndexCheck = S3RE_CODE(0x0044d200, LobbyPlayerVector_FixIndex);  // WCValOrderedVector<CPlayer>::base_index_check
-S3RE_CODE_CONSTANT std::uintptr_t kAddressEqual = S3RE_CODE(0x005ed220, Lobby_CSocketAddress_Equal);      // Lobby::CSocketAddress::operator== (AL)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerAssign = S3RE_CODE(0x005da500, LobbyClient_CPlayer_Assign);      // CPlayer::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kChatFromId = S3RE_CODE(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId);        // CPrivateChat(id)
-S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x005dc570, LobbyClient_CPrivateChat_ConstructFrom);     // CPrivateChat(&group, &player, address, 0)
-S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);       // ~CPrivateChat
-S3RE_CODE_CONSTANT std::uintptr_t kChatsContain = S3RE_CODE(0x005dfba0, SortedVector_Contains_5dfba0);      // WCValSortedVector<CPrivateChat>::contains
-S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x005df950, PrivateChatVector_InsertAt);      // WCValOrderedVector<CPrivateChat>::InsertAt (index, chat)
-S3RE_CODE_CONSTANT std::uintptr_t kAnswerPlayer = S3RE_CODE(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer);      // Lobby::CLobbyProtocol::AnswerPlayer
-S3RE_CODE_CONSTANT std::uintptr_t kImageListConstruct = S3RE_CODE(0x005ebf50, Lobby_CLMGetImageList_Construct);  // Lobby::CLMGetImageList::CLMGetImageList(group id)
-S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);      // Lobby::CLMGeneric::~CLMGeneric
-S3RE_CODE_CONSTANT std::uintptr_t kSendMessage = S3RE_CODE(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage);         // Lobby::CLobbyProtocol::SendProtocolMessage (to, message, 0)
 constexpr std::uint32_t kInsertPositionMode = 3;    // the groups' slot 3: where a group goes
 constexpr std::uint32_t kWantsImages = 0x4000000;   // the flag that asks for the group's images
 constexpr std::uint32_t kStatusGroupAdded = 2;      // status message categories

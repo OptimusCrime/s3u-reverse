@@ -521,12 +521,6 @@ void DestroyBuilding(std::uint32_t id, std::uint8_t owner) {
     AI_SendDestroyBuilding(&id, &owner);
 }
 
-void EnsureGoodsSupply(Good goods, std::uint8_t owner, const std::uint32_t* area) {
-    const auto kind = static_cast<std::uint8_t>(Value(goods));
-    using Fn = std::uint32_t (*)(const void* goods, const void* player, const void* area);
-    AI_EnsureGoodsSupply(&kind, &owner, ai::LowWord(*area));
-}
-
 std::uint32_t AreaPopulation(const std::uint32_t* area) {
     using Fn = std::uint32_t (*)(const void* area);
     return AI_AreaPopulation(ai::LowWord(*area));

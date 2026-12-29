@@ -154,15 +154,8 @@ s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, voi
     return MenusDrawThread_ConstructPart(self, eventQueue, a2, a3, startInSetup, menuState, mostDerived);
 }
 
-// Purpose: Destroys the menu thread: its timer, the list of objects
-// it waits for and its screen's parts, then the game draw thread.
-void MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
-    MenusDrawThread_DestroyPart(framework::ObjectOfHandle<CDrawThread>(handlePart));
-}
-
 using ConstructFn = decltype(&MenusDrawThread_Construct);
 S3RE_HOOK(0x00492f50, MenusDrawThread_Construct, ConstructFn, Original_MenusDrawThread_Construct,
           MenusDrawThread_Construct);
-S3RE_HOOK(0x00493140, MenusDrawThread_Destroy, decltype(&MenusDrawThread_Destroy), Original_MenusDrawThread_Destroy, MenusDrawThread_Destroy);
 
 }  // namespace s3re::game

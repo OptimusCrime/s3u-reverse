@@ -27,7 +27,6 @@ std::size_t Crt_strlen(const char* s);
 int Crt_strcmp(const char* a, const char* b);
 int Crt_strncmp(const char* a, const char* b, std::size_t n);
 char* Crt_strncpy(char* to, const char* from, std::size_t n);
-char* Crt_strchr(const char* s, int c);
 char* Crt_strrchr(const char* s, int c);
 void* Crt_memset(void* to, int c, std::size_t n);
 void* Crt_memchr(const void* p, int c, std::size_t n);
@@ -41,7 +40,6 @@ using StrncmpFn = decltype(&Crt_strncmp);
 S3RE_HOOK(0x006213d0, Crt_strncmp, StrncmpFn, Original_Crt_strncmp, Crt_strncmp);
 using StrncpyFn = decltype(&Crt_strncpy);
 S3RE_HOOK(0x00621a80, Crt_strncpy, StrncpyFn, Original_Crt_strncpy, Crt_strncpy);
-S3RE_HOOK(0x0062de10, Crt_strchr, decltype(&Crt_strchr), Original_Crt_strchr, Crt_strchr);
 S3RE_HOOK(0x00622aa0, Crt_strrchr, decltype(&Crt_strrchr), Original_Crt_strrchr, Crt_strrchr);
 using MemsetFn = decltype(&Crt_memset);
 S3RE_HOOK(0x00627cd0, Crt_memset, MemsetFn, Original_Crt_memset, Crt_memset);
@@ -109,20 +107,6 @@ char* Crt_strncpy(char* to, const char* from, std::size_t n) {
         to[i] = 0;
     }
     return to;
-}
-
-// Purpose: The first occurrence of a character in a C text (the terminator
-// for 0), or null.
-char* Crt_strchr(const char* s, int c) {
-    const Byte wanted = static_cast<Byte>(c);
-    for (;; ++s) {
-        if (static_cast<Byte>(*s) == wanted) {
-            return const_cast<char*>(s);
-        }
-        if (*s == 0) {
-            return nullptr;
-        }
-    }
 }
 
 // Purpose: The last occurrence of a character in a C text (the terminator

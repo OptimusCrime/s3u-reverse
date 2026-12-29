@@ -93,23 +93,6 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
 // (as result), the result's text, length, capacity and count byte (its
 // allocator byte is the original's stack garbage: not compared).
 
-msvc6::String* WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source);
-
-// Wrong (also the emulator self-test's pairing): the last character dropped.
-msvc6::String* WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
-    WideToNarrowString(result, source);
-    if (result->len > 1) {
-        msvc6::String_Erase(result, nullptr, result->len - 1, 1);
-    }
-    return result;
-}
-
-// Wrong, for the emulator's self-test only: calls itself by its original
-// address. The emulator runs the original there, so every result is right.
-msvc6::String* RecursingWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
-    return WideToNarrowString(result, source);
-}
-
 // ---------------------------------------------------------------------------
 // NarrowToWideString (0x0060b840, session-r17): the other direction, a
 // std::string to a 16-bit std::wstring (CEditControl's constructor 0x418820,
@@ -190,17 +173,5 @@ msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* 
 // whose count byte says shared. Compared: EAX (as result), the result's
 // text, length, capacity and count byte (its allocator byte is the
 // original's stack garbage: not compared).
-
-msvc6::WString* WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source);
-
-// Wrong (also the emulator self-test's pairing): the last character dropped.
-msvc6::WString* WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
-    NarrowToWideString(result, source);
-    if (result->len > 1) {
-        --result->len;
-        result->ptr[result->len] = 0;
-    }
-    return result;
-}
 
 }  // namespace s3re::game

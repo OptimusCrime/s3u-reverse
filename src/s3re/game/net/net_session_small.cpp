@@ -183,12 +183,6 @@ void CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMess
     self->local_player->Send(self->host_player, kSendGuaranteed, packet, kPacketBytes);
 }
 
-// Purpose: Destroys the single-player bounce thread (its helper object,
-// then the shared net thread base).
-void CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
-    framework::ObjectOfHandle<net::BounceThread>(part)->BounceThread::~BounceThread();
-}
-
 net::BounceThread::~BounceThread() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
     if (event_file != nullptr) {
@@ -333,7 +327,6 @@ using VoidFn = void (*)(net::NetSession* self, void* edx);
 S3RE_HOOK(0x0046d7c0, CNetThread_OnMaxExecuteTo,decltype(&CNetThread_OnMaxExecuteTo), Original_CNetThread_OnMaxExecuteTo,
           CNetThread_OnMaxExecuteTo);
 S3RE_HOOK(0x0046d6a0, CNetThread_OnNetNewHost,decltype(&CNetThread_OnNetNewHost), Original_CNetThread_OnNetNewHost, CNetThread_OnNetNewHost);
-S3RE_HOOK(0x0046f640, CNetBounceThread_Destroy, decltype(&CNetBounceThread_Destroy), Original_CNetBounceThread_Destroy, CNetBounceThread_Destroy);
 S3RE_HOOK(0x00471850, CNetSession_SetMaxPlayers, decltype(&CNetSession_SetMaxPlayers), Original_CNetSession_SetMaxPlayers,
           CNetSession_SetMaxPlayers);
 S3RE_HOOK(0x004700e0, CNetSession_ReadConnectionSettings, decltype(&CNetSession_ReadConnectionSettings), Original_CNetSession_ReadConnectionSettings,

@@ -42,8 +42,6 @@
 // Our replacements called here.
 namespace s3re::game {
 void DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
-void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
-                                                     void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
     std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp

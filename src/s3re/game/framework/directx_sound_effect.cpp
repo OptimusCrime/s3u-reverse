@@ -122,8 +122,6 @@ void SoundEffectList_DestroyBufferAt4();  // framework/forwarding_thunks.cpp
 namespace s3re::watcom {
 struct SkipListIterBase;
 struct SkipNonTempBase;
-SkipListIterBase* SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*,
-                                                 s3re::watcom::SkipNonTempBase* dictionary);  // ../watcom/list_iterators.cpp
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);                     // ../watcom/list_iterators.cpp
 std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
@@ -335,11 +333,6 @@ bool ApplicationActive() {
 }
 
 }  // namespace
-
-// Purpose: destroys the buffer of a dictionary's pair.
-void EffectBufferPair_Destroy(EffectBufferDict::Pair* self, void* /*edx*/) {
-    self->value->Destroy();
-}
 
 framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
 void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);

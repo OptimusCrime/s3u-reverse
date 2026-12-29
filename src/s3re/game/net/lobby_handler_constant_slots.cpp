@@ -18,23 +18,6 @@
 
 namespace s3re::game {
 
-// Purpose: A lobby message handler slot with one argument that the base
-// class answers with true (probably "message handled / accepted").
-void CLMMessageHandler_vf01() {
-    msvc6::NotIn64Bit("CLMMessageHandler_vf01");
-}
-
-// Purpose: A lobby message handler slot with two arguments that the base
-// class answers with true (probably "message handled / accepted").
-void CLMMessageHandler_vf02() {
-    msvc6::NotIn64Bit("CLMMessageHandler_vf02");
-}
-
 using NakedFn = void (*)();
-
-S3RE_HOOK_NAKED(0x005eec30, CLMMessageHandler_vf01, NakedFn, Original_CLMMessageHandler_vf01,
-                CLMMessageHandler_vf01);
-S3RE_HOOK_NAKED(0x005eec40, CLMMessageHandler_vf02, NakedFn, Original_CLMMessageHandler_vf02,
-                CLMMessageHandler_vf02);
 
 }  // namespace s3re::game

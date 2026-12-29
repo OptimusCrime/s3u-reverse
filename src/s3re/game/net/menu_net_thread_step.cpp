@@ -114,8 +114,6 @@ namespace {
 using framework::MakeEmpty;
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kBagWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);          // CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw)
-
 constexpr std::uint32_t kWaitMs = 500;
 constexpr std::uint32_t kLineInvalidNetstate = 246;  // MenuNetThread.cpp
 constexpr std::uint32_t kLineJoinBelow = 272;        // "was soll das?" (request kJoin below the state)
@@ -372,18 +370,7 @@ void UpdateSession(menus::CNetThread& thread) {
 
 }  // namespace
 
-void MenuCNetThread_Step(menus::CNetThread* self, void* edx);
 using StepFn = void (*)(menus::CNetThread* self, void* edx);
-S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Original_MenuCNetThread_Step, MenuCNetThread_Step);
-
-// Purpose: One step of the multiplayer menus' network thread: takes the
-// setup messages that arrived, moves the connection one level toward what
-// the menu dialogs request (refresh the connections, open one, select,
-// join or create a session, or leave), wakes the dialogs, refreshes the
-// session lists and keeps the lobby and the joined session alive.
-void MenuCNetThread_Step(menus::CNetThread* self, void*) {
-    self->CNetThread::Step();
-}
 
 void menus::CNetThread::Step() {
     auto& thread = *this;

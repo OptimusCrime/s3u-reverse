@@ -11,7 +11,6 @@
 namespace s3re::game {
 
 s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
-s3re::game::gfx::GfxDword* GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
 void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette);
 void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness);
 void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* edx, const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
@@ -40,9 +39,6 @@ namespace s3re::game::gfx {
 
 __forceinline s3re::game::gfx::GfxDword* GfxDword::Construct(const std::uint8_t* value) {
     return s3re::game::GfxDword_Construct(this, nullptr, value);
-}
-__forceinline s3re::game::gfx::GfxDword* GfxDword::Construct_609900(const std::uint8_t* value) {
-    return s3re::game::GfxDword_Construct_609900(this, nullptr, value);
 }
 __forceinline void GfxDword::DrawColorIndexed(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette) {
     return s3re::game::GfxDword_DrawColorIndexed(this, nullptr, desc, pos, clip, palette);

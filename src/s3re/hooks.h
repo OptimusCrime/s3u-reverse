@@ -85,17 +85,6 @@ void LogCallCounts();
 
 namespace detail {
 
-// The game tick counter g_gameTick.
-inline std::uint32_t CurrentGameTick() {
-    return game::g_gameTick;
-}
-
-inline void CountCall(CallStats& stats) {
-    if (stats.calls.fetch_add(1, std::memory_order_relaxed) == 0) {
-        stats.firstTick.store(CurrentGameTick(), std::memory_order_relaxed);
-    }
-}
-
 }  // namespace detail
 
 // Installs every registered hook. Returns false if any of them failed, in which
@@ -112,12 +101,6 @@ bool OriginalMode();
 // (`s3re_launcher --unverified`, S3RE_UNVERIFIED).
 bool UnverifiedMode();
 
-// Whether an S3RE_HOOK_UNVERIFIED_ALWAYS wrapper runs our reimplementation
-// (--unverified, not original mode) rather than the original code.
-inline bool RunUnverified() {
-    return UnverifiedMode() && !OriginalMode();
-}
-
 // Whether a hook of this kind is installed in the current mode.
 bool IsInstalled(HookKind kind);
 
@@ -126,7 +109,6 @@ void UninstallAll();
 // The hook registered as `name`: its address and its original pointer (the
 // trampoline once installed), for tests that run a chain of hooked
 // functions as original code. False if there is none.
-bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 
 }  // namespace s3re::hooks
 

@@ -92,9 +92,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kGetResult = S3RE_CODE(0x005e1e30, Lobby_CLMResult_GetDword4);      // Lobby::CLMResult::GetDword4
-S3RE_CODE_CONSTANT std::uintptr_t kGetResultValue = S3RE_CODE(0x005e2080, Lobby_CLMResult_GetDword8);  // Lobby::CLMResult::GetDword8
-S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);     // ~CPrivateChat
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kLogonPending = 3;    // LogonRetval while the logon runs
 constexpr std::uint32_t kResultUpdatesAll = 8;  // after it the index server's players are all updated

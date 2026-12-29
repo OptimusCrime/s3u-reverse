@@ -119,15 +119,6 @@ void DeleteExecuteTypes(NetThread* thread) {
 }  // namespace
 
 using NetThreadDestroyFn = std::uint32_t (*)(framework::CWin32Handle* handle, void* edx);
-void CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
-
-S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Original_CNetThread_Destroy, CNetThread_Destroy);
-
-// Purpose: destroys the network thread object: frees the queued commands
-// and records, closes the event file and logs the network statistics.
-void CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
-    framework::ObjectOfHandle<NetThread>(handle)->NetThread::~NetThread();
-}
 
 net::ThreadWaits::~ThreadWaits() noexcept(false) {
     Win32_CWin32WaitableBag_Waitable_Destructor(bag.get(), nullptr);

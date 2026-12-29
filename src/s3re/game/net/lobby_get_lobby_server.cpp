@@ -93,11 +93,6 @@ using lobby::LobbyServerVector;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
-S3RE_CODE_CONSTANT std::uintptr_t kListDestroy = S3RE_CODE(0x005ddba0, ElementVectorDestructor_5ddba0);       // ~WCValSortedVector<CLobbyServer>
-S3RE_CODE_CONSTANT std::uintptr_t kListBaseDestroy = S3RE_CODE(0x005e0390, ElementVectorDestructor_5e0390);   // the base's destructor (the EH map's)
-S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
-S3RE_CODE_CONSTANT std::uintptr_t kServerUnwind = S3RE_CODE(0x005c5a70, LobbyClient_CLobbyServer_Destroy);      // ~CLobbyServer (the EH map's)
 const msvc6::ThrowInfo* const& kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 
 constexpr std::uint32_t kServerSecond = 0x10;

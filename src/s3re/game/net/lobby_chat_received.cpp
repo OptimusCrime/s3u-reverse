@@ -96,11 +96,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);         // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);          // CGroup::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerAssign = S3RE_CODE(0x005da500, LobbyClient_CPlayer_Assign);         // CPlayer::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);          // ~CPrivateChat
-S3RE_CODE_CONSTANT std::uintptr_t kMessageDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // ~CChatMessage
 constexpr std::uint32_t kContainsMode = 0;  // slot 3: whether the value is there
 
 struct ChatHandler {

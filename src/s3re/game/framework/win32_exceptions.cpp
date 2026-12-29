@@ -94,8 +94,6 @@ std::uint32_t Npos() {
 using ExceptionCtorFn = CException* (*)(CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
 using ThrowDataErrorFn = void (*)(const String* text, const String* file, std::int32_t line);
 
-s3re::game::framework::CException* Win32_CException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
-s3re::game::framework::CRunTimeError* Win32_CRunTimeError_Construct(s3re::game::framework::CRunTimeError* self, void* edx, const String* msg, std::uint32_t mostDerived);
 s3re::game::lobby::CDataError* Lobby_CDataError_Construct(s3re::game::lobby::CDataError* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
 void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
@@ -117,30 +115,10 @@ S3RE_CONSTRUCT_PART(lobby::CReparseError, Lobby_CReparseError_ConstructPart, con
                     std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x00611a20, Win32_CException_Construct, decltype(&Win32_CException_Construct), Original_Win32_CException_Construct,
-          Win32_CException_Construct);
-
-// Purpose: Constructor of the framework's base exception with a message
-// (the text shown in the game's error report).
-framework::CException* Win32_CException_Construct(framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    Win32_CException_ConstructPart(self, msg, mostDerived);
-    self->message.allocator = static_cast<std::uint8_t>(mostDerived);
-    return self;
-}
-
 framework::CException::CException(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCException)), CObject() {
     const std::uint8_t allocator = 0;  // (the hooked constructor's is its flag's low byte)
     msvc6::String_FromSubstr(&message, nullptr, text, 0, Npos(), &allocator);
-}
-
-S3RE_HOOK(0x00614c60, Win32_CRunTimeError_Construct, decltype(&Win32_CRunTimeError_Construct), Original_Win32_CRunTimeError_Construct,
-          Win32_CRunTimeError_Construct);
-
-// Purpose: Constructor of the framework's run-time error (an exception with
-// a message, the base of the lobby's data errors).
-framework::CRunTimeError* Win32_CRunTimeError_Construct(framework::CRunTimeError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Win32_CRunTimeError_ConstructPart(self, msg, mostDerived);
 }
 
 framework::CRunTimeError::CRunTimeError(const String* text)

@@ -77,10 +77,6 @@ void VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void* edx, const s3
 void VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 void LobbyClient_CGroup_SetVector100(game::lobby::Group* self, void* edx, const s3re::watcom::VectorBase* other);
 void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t VectorFind_5df140(VectorBase* self, void* edx, const void* value, std::uint32_t unused,
-                                std::int32_t* index);
-std::uint32_t VectorFind_5df740(VectorBase* self, void* edx, const void* value, std::uint32_t unused,
-                                std::int32_t* index);
 
 // Our replacements called here: the vectors' own
 // resize / copy members, each with its own vector type (the shared helpers
@@ -212,22 +208,6 @@ void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, void
     auto* const vector = self->indexServerAddresses->Plain();
     AssignFull(&SocketAddressVector_BareResize,
                &SocketAddressVector_CopyPart, vector, other);
-}
-
-S3RE_HOOK(0x005df140, VectorFind_5df140, decltype(&VectorFind_5df140), Original_VectorFind_5df140, VectorFind_5df140);
-
-// Purpose: finds a value in a vector of 0x24-byte elements, from *index on.
-std::uint32_t VectorFind_5df140(VectorBase* self, void* /*edx*/, const void* value, std::uint32_t /*unused*/,
-                                std::int32_t* index) {
-    return Find(self, value, index, sizeof(game::lobby::SocketAddress));
-}
-
-S3RE_HOOK(0x005df740, VectorFind_5df740, decltype(&VectorFind_5df740), Original_VectorFind_5df740, VectorFind_5df740);
-
-// Purpose: finds a value in a vector of 0x20-byte elements, from *index on.
-std::uint32_t VectorFind_5df740(VectorBase* self, void* /*edx*/, const void* value, std::uint32_t /*unused*/,
-                                std::int32_t* index) {
-    return Find(self, value, index, sizeof(game::lobby::ServerData));
 }
 
 S3RE_HOOK(0x005e0c80, StatusList_NewLink, decltype(&StatusList_NewLink), Original_StatusList_NewLink, StatusList_NewLink);

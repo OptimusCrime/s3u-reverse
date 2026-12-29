@@ -64,14 +64,8 @@ namespace {
 
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);   // WCValVector<String>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);     // WCBareVectorBase<CColumn>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);       // WCBareVectorBase<CLine>::resize (ours)
 // The elements' members (called as ListColumn's and ListLine's methods).
-S3RE_CODE_CONSTANT std::uintptr_t kColumnCopy = S3RE_CODE(0x004275a0, CColumn_CopyConstruct);           // CColumn::CColumn(const&) (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kColumnDestroy = S3RE_CODE(0x004275e0, CColumn_Destroy);        // CColumn::~CColumn (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);             // CLine::CLine(const&) (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Destroy);          // CLine::~CLine (ours)
 
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kLineBytes = sizeof(ListLine);  // 0x14

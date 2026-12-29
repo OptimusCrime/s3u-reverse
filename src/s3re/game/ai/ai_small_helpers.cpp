@@ -68,7 +68,6 @@ s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* se
 using namespace ai;
 
 // Our replacements called here.
-void NoOp_ret4();  // ai/ai_constant_slots.cpp
 
 namespace {
 

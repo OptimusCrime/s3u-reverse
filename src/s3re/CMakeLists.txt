@@ -81,11 +81,8 @@ set(S3RE_SOURCES
     msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
     msvc6/import_thunks.cpp
-    msvc6/thunks.cpp
-    msvc6/thunks_adjustor.cpp
     msvc6/class_data.cpp
     msvc6/virtual_base.cpp
-    msvc6/thunks_vtordisp.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_eh_vector.cpp
@@ -852,7 +849,6 @@ set(S3RE_SOURCES
     game/framework/directx_sound_effect.cpp
     game/framework/directx_sound_files.cpp
     game/framework/folded_getters.cpp
-    game/framework/forwarding_thunks.cpp
     game/framework/framework_constant_slots.cpp
     game/framework/framework_helpers.cpp
     game/framework/framework_small.cpp

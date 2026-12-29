@@ -54,9 +54,6 @@ void CTeam_Destroy(CTeam* self, void*);
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);        // the team vector's resize(1)
-S3RE_CODE_CONSTANT std::uintptr_t kSetupResize = S3RE_CODE(0x00438070, PlayerVector_ResizeClampLength);       // the player vector's resize(1), no clamp
-S3RE_CODE_CONSTANT std::uintptr_t kSetupResizeClamp = S3RE_CODE(0x00437820, PlayerVector_Resize);  // the player vector's resize(1), length clamped
 constexpr std::size_t kFindSlot = 3;                      // the vector's find(value*, occurrence, index*)
 constexpr std::int32_t kNoParty = -1;
 

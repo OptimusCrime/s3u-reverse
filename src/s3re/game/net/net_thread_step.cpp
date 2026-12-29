@@ -106,7 +106,6 @@ void CNetThread_ReportSilentPlayers(net::NetThread* self,
                                                         void*);  // game/net/net_thread_timeouts.cpp
 void CNetThread_SendStepMessages(net::NetThread* self,
                                                      void*);  // game/net/net_thread_send_steps.cpp
-void NoOp_ret8();                                                // game/ui/ui_constant_slots.cpp
 std::uint32_t CNetThread_Crc32(net::NetThread* self, void*, const void* data,
                                std::int32_t dwords);  // game/net/net_small.cpp
 void CNetThread_ReportBadPacket(net::NetThread* self, void*,
@@ -131,8 +130,6 @@ namespace {
 
 using net::kNetPlayers;
 using net::NetThread;
-
-S3RE_CODE_CONSTANT std::uintptr_t kBagWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);              // CWin32WaitableBag<CWin32Waitable>::WaitFor
 
 constexpr std::uint32_t kWaitKindNet = 1;            // App::WaitTime's kind for this wait
 constexpr std::uint32_t kPacketBufferBytes = 0x9c40;  // 40,000
@@ -220,13 +217,6 @@ void WaitForWork(NetThread* thread) {
 void StepBody(NetThread* thread);
 
 }  // namespace
-
-// Purpose: One step of the multiplayer network thread: waits for work,
-// then receives the other players' packets, passes on the logic thread's
-// messages and sends this player's commands when it is time to.
-void CNetThread_Step(net::NetThread* self, void*) {
-    self->NetThread::Step();
-}
 
 void net::NetThread::Step() {
     framework::CException* caught = nullptr;
@@ -449,7 +439,6 @@ void CNetThread_FillPingInfo(net::NetThread* self, void*, net::PingInfoMessage* 
     msvc6::GameOperatorDelete(unused.data);
 }
 
-S3RE_HOOK(0x0046ab50, CNetThread_Step, decltype(&CNetThread_Step), Original_CNetThread_Step, CNetThread_Step);
 S3RE_HOOK(0x0046ac80, CNetThread_ProcessLogicMessages,decltype(&CNetThread_ProcessLogicMessages), Original_CNetThread_ProcessLogicMessages,
           CNetThread_ProcessLogicMessages);
 S3RE_HOOK(0x0046ada0, CNetThread_ReceivePackets,decltype(&CNetThread_ReceivePackets), Original_CNetThread_ReceivePackets,

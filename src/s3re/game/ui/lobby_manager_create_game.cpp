@@ -56,11 +56,8 @@ namespace s3re::game::ui {
 namespace {
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);     // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // LobbyClient::CGroup::~CGroup
 constexpr std::uint32_t kSwitchGroup = 0x00452120;      // CLobbyManager::SwitchGroup
-S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);      // CLobbyManager::ChangeState
-S3RE_CODE_CONSTANT std::uintptr_t kCreateGameGroup = S3RE_CODE(0x005dd570, LobbyClient_CLobbyClient_CreateGameGroup);  // CLobbyClient::CreateGameGroup
 }  // namespace callee
 
 constexpr std::uint32_t kGroupBytes = 0x11c;      // sizeof(LobbyClient::CGroup)
@@ -201,13 +198,7 @@ namespace s3re::game::ui {
 namespace {
 
 namespace hostcallee {
-S3RE_CODE_CONSTANT std::uintptr_t kDescription = S3RE_CODE(0x004504e0, CLMGameDescription_Construct);     // CLMGameDescription(name, a, b, c)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);     // CGroup::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);   // CLobbyManager::SetOptionMask
-S3RE_CODE_CONSTANT std::uintptr_t kGroupIndex = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // WCValOrderedVector<CGroup>::base_index_check
 S3RE_CODE_CONSTANT std::uintptr_t kThrowAssert = S3RE_CODE(0x006119b0, Win32_ThrowAssertmentFailed);     // Win32::ThrowAssertmentFailed
-S3RE_CODE_CONSTANT std::uintptr_t kBareResize = S3RE_CODE(0x0044d4e0, LobbyGroupVector_BareResize);      // WCValVector<CGroup>::bare_resize
-S3RE_CODE_CONSTANT std::uintptr_t kInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);        // WCValOrderedVector<CGroup>::insertAt
 }  // namespace hostcallee
 
 constexpr std::uint32_t kStateZoneChat = 3;

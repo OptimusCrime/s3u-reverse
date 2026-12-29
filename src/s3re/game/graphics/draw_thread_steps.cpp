@@ -103,7 +103,6 @@ using gfx::CDrawThread;
 
 using MemberFn = std::uint32_t (*)(void* self, void* edx);
 using WaitFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
-CDrawThread* AsThread(gfx::CDrawThread* self) { return self; }
 
 void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
@@ -155,7 +154,6 @@ std::uint32_t CDrawThread_Setup(gfx::CDrawThread* self, void* edx, void* slot, s
                                 s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
                                 std::uint32_t startWParam, std::uint32_t lobby);
 void CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
-framework::CGameDrawer* CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* edx);
 std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
 void CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* edx);
 
@@ -167,8 +165,6 @@ using DrawFn = decltype(&CDrawThread_Draw);
 S3RE_HOOK(0x0042c2d0, CDrawThread_Construct, decltype(&CDrawThread_Construct), Original_CDrawThread_Construct, CDrawThread_Construct);
 S3RE_HOOK(0x0042c350, CDrawThread_Setup, decltype(&CDrawThread_Setup), Original_CDrawThread_Setup, CDrawThread_Setup);
 S3RE_HOOK(0x0042c670, CDrawThread_OnExit, decltype(&CDrawThread_OnExit), Original_CDrawThread_OnExit, CDrawThread_OnExit);
-S3RE_HOOK(0x0042c6a0, CDrawThread_CreateDrawer, decltype(&CDrawThread_CreateDrawer), Original_CDrawThread_CreateDrawer,
-          CDrawThread_CreateDrawer);
 S3RE_HOOK(0x0042c710, CDrawThread_Draw, DrawFn, Original_CDrawThread_Draw, CDrawThread_Draw);
 S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData,decltype(&CDrawThread_FetchDrawData), Original_CDrawThread_FetchDrawData,
           CDrawThread_FetchDrawData);
@@ -220,11 +216,6 @@ void gfx::CDrawThread::OnExit() {
     }
     draw_data = nullptr;
     DirectX_CGameDrawThread_OnExit(this, nullptr);
-}
-
-// Purpose: creates the thread's drawer (the in-game CDrawer).
-framework::CGameDrawer* CDrawThread_CreateDrawer(gfx::CDrawThread* self, void* /*edx*/) {
-    return self->CDrawThread::CreateDrawer();
 }
 
 framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {

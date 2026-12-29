@@ -83,8 +83,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kReadGroupId = S3RE_CODE(0x005e7b60, Lobby_CLMRemovePlayerFromGroup_GetDword4);   // CLMRemovePlayerFromGroup::GetDword4
-S3RE_CODE_CONSTANT std::uintptr_t kReadPlayerId = S3RE_CODE(0x005e7db0, Lobby_CLMRemovePlayerFromGroup_GetDword8);  // CLMRemovePlayerFromGroup::GetDword8
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;

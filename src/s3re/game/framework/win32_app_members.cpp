@@ -83,14 +83,10 @@ s3re::game::framework::CMainWindow* Win32_CMainWindow_Construct(s3re::game::fram
 s3re::game::framework::CDirectXMainWindow* DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self, void* edx);
 s3re::game::framework::CGameMainWindow* DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* edx);
 s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* edx);
-s3re::game::framework::CMutex* Win32_CMutex_Construct(s3re::game::framework::CMutex* self, void* edx);
 std::uint32_t Win32_CWin32Waitable_IsSame(framework::CWin32Waitable* self, void* edx, void* other);
 std::uint32_t Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind);
-void Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* edx);
 void Win32_CMessageQueue_OnIdle(framework::CMessageQueue* self, void* edx);
-void Win32_CApplication_Start(framework::CApplication* self, void* edx);
-void Win32_CWindowedApp_Start(framework::CWindowedApp* self, void* edx);
 
 S3RE_HOOK(0x0060fe50, Win32_CWindow_Construct, decltype(&Win32_CWindow_Construct), Original_Win32_CWindow_Construct, Win32_CWindow_Construct);
 S3RE_HOOK(0x006100a0, Win32_CMainWindow_Construct, decltype(&Win32_CMainWindow_Construct), Original_Win32_CMainWindow_Construct,
@@ -101,19 +97,12 @@ S3RE_HOOK(0x005b5cf0, DirectX_CGameMainWindow_Construct, decltype(&DirectX_CGame
           DirectX_CGameMainWindow_Construct);
 S3RE_HOOK(0x0060c770, Win32_CSemaphore_Construct, decltype(&Win32_CSemaphore_Construct), Original_Win32_CSemaphore_Construct,
           Win32_CSemaphore_Construct);
-S3RE_HOOK(0x0060c9e0, Win32_CMutex_Construct, decltype(&Win32_CMutex_Construct), Original_Win32_CMutex_Construct, Win32_CMutex_Construct);
 S3RE_HOOK(0x0060c500, Win32_CWin32Waitable_IsSame, decltype(&Win32_CWin32Waitable_IsSame), Original_Win32_CWin32Waitable_IsSame,
           Win32_CWin32Waitable_IsSame);
 S3RE_HOOK(0x0060df50, Win32_GetTimeout, decltype(&Win32_GetTimeout), Original_Win32_GetTimeout, Win32_GetTimeout);
 S3RE_HOOK(0x005b8c10, DirectX_GetTimeout, decltype(&DirectX_GetTimeout), Original_DirectX_GetTimeout, DirectX_GetTimeout);
-S3RE_HOOK(0x0060ed50, Win32_CApplication_Destroy, decltype(&Win32_CApplication_Destroy), Original_Win32_CApplication_Destroy,
-          Win32_CApplication_Destroy);
 S3RE_HOOK(0x0060d720, Win32_CMessageQueue_OnIdle, decltype(&Win32_CMessageQueue_OnIdle), Original_Win32_CMessageQueue_OnIdle,
           Win32_CMessageQueue_OnIdle);
-S3RE_HOOK(0x0060ed90, Win32_CApplication_Start, decltype(&Win32_CApplication_Start), Original_Win32_CApplication_Start,
-          Win32_CApplication_Start);
-S3RE_HOOK(0x0060f860, Win32_CWindowedApp_Start, decltype(&Win32_CWindowedApp_Start), Original_Win32_CWindowedApp_Start,
-          Win32_CWindowedApp_Start);
 
 // Purpose: Constructor of a framework window (no window handle yet).
 s3re::game::framework::CWindow* Win32_CWindow_Construct(s3re::game::framework::CWindow* self, void* /*edx*/) {
@@ -154,11 +143,6 @@ framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
 }
 
-// Purpose: Constructor of a mutex wrapper (no Windows object yet).
-s3re::game::framework::CMutex* Win32_CMutex_Construct(s3re::game::framework::CMutex* waitable, void* /*edx*/) {
-    return ::new (waitable) framework::CMutex();
-}
-
 framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
 }
@@ -183,13 +167,6 @@ std::uint32_t DirectX_GetTimeout(std::uint32_t kind) {
 // CThread, the hooked function its CWin32Handle part.
 S3RE_DESTROY_PART(framework::CThread, Application_DestroyPart);
 
-// Purpose: Destructor of the framework's application object: restores the
-// base vtables and forgets the global application pointer.
-void Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self,
-                                void* /*edx*/) {
-    Application_DestroyPart(framework::ObjectOfHandle<framework::CThread>(self));
-}
-
 framework::CApplication::~CApplication() noexcept(false) {
     g_app = nullptr;
 }
@@ -200,18 +177,8 @@ void Win32_CMessageQueue_OnIdle(framework::CMessageQueue* /*self*/, void* /*edx*
     Assert(texts::kNearlyPureVirtual, texts::kSynchronizeFile, kLineMessageQueueOnIdle);
 }
 
-// Purpose: Asserts: an application starts by running it, not by Start.
-void Win32_CApplication_Start(framework::CApplication* self, void* /*edx*/) {
-    self->CApplication::Start();
-}
-
 void framework::CApplication::Start() {
     Assert(texts::kApplicationsAreRun, texts::kClassesFile, kLineApplicationStart);
-}
-
-// Purpose: Asserts (the windowed application's copy of the above).
-void Win32_CWindowedApp_Start(framework::CWindowedApp* self, void* /*edx*/) {
-    self->CWindowedApp::Start();
 }
 
 void framework::CWindowedApp::Start() {

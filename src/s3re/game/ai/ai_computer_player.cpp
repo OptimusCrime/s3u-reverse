@@ -171,9 +171,6 @@ void AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
 
 namespace {
 
-ComputerPlayer* AsPlayer(ai::ComputerPlayer* self) { return self; }
-BlackBoardNote* AsNote(ai::BlackBoardNote* self) { return self; }
-
 // The shape of the list methods 0x5517f0..0x551940: the word list
 // function, then the count follows its result.
 std::uint32_t AddToList(std::uint32_t id, std::uint16_t* list, std::size_t slots, std::uint16_t& count) {

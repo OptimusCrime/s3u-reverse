@@ -102,8 +102,10 @@ struct PlayerProtocol {
     void AcknowledgeUpTo(std::uint32_t value);
     void AdjustConnectionTimeout(std::uint32_t value);
     void Answer(std::uint32_t accept, std::uint32_t value);
+    void CheckIdle();
     std::uint32_t Close();
     std::uint32_t CloseKind();
+    void Destroy();
     std::uint32_t GetState();
     void HoldBackMessagesFrom(s3re::game::framework::CLMMessageBlock* block, std::uint32_t index);
     std::uint32_t IsClosedOrIdle();
@@ -193,6 +195,8 @@ struct LobbyProtocol : framework::CObject {
     std::uint32_t directCount;             // +0x850 the blocks sent directly
 
     // <generated methods: python tools/class_methods.py gen>
+    void AcknowledgeMessageIds(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
+    void AdjustPlayerTimeout(s3re::game::lobby::SocketAddress* key, std::uint32_t timeout);
     void AnswerPlayer(s3re::game::lobby::SocketAddress* key);
     void Destroy();
     void FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages);

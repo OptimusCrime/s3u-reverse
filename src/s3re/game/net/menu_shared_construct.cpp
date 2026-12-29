@@ -58,17 +58,9 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kShortcutConstruct = S3RE_CODE(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty);        // DirectX::CConnectionShortcut::CConnectionShortcut
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);               // std::string::_Tidy(built)
-S3RE_CODE_CONSTANT std::uintptr_t kSessionDescConstruct = S3RE_CODE(0x005bb040, DirectX_CRunningSession_ConstructEmpty);     // the session description's constructor
 S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);           // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
-S3RE_CODE_CONSTANT std::uintptr_t kEventConstruct = S3RE_CODE(0x0060c510, Win32_CEvent_Construct);           // Win32::CEvent::CEvent
-S3RE_CODE_CONSTANT std::uintptr_t kEventCreate = S3RE_CODE(0x0060c530, Win32_CEvent_Create);              // Win32::CEvent::Create(security, manual, state, name)
-S3RE_CODE_CONSTANT std::uintptr_t kLobbyIsConnected = S3RE_CODE(0x005dd3a0, LobbyClient_CLobbyClient_IsLoggedIn);         // the lobby client's connected test (AL)
-S3RE_CODE_CONSTANT std::uintptr_t kConfigPlayerId = S3RE_CODE(0x004120a0, GameConfig_Dword28);           // GameConfig::Dword28 (no argument) on g_config
-S3RE_CODE_CONSTANT std::uintptr_t kLobbyManagerLogon = S3RE_CODE(0x00450e60, CLobbyManager_Start);        // CLobbyManager::Start(name, value, offline) ret 0xc
-S3RE_CODE_CONSTANT std::uintptr_t kGroupReset = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);               // LobbyClient::CGroup reset
 
 using PatchServers = watcom::WCValSortedVector<msvc6::String>;
 using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;

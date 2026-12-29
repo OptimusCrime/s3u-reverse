@@ -108,7 +108,6 @@ String* String_ConcatString(String* self, const String* left, const String* righ
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*);
 // watcom/list_iterators.cpp
 void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 }  // namespace s3re::watcom

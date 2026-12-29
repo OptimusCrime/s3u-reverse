@@ -43,7 +43,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
 s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
 void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
-void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -110,12 +109,6 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
     ThrowIfNull(lock, texts::kLpCriticalSection, kLineLock);
 }
 
-// Purpose: Destroys a message queue: logs its peak fill, frees the lock,
-// the event and the ring.
-void CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
-    framework::ObjectOfHandle<MessageQueue>(part)->MessageQueue::~MessageQueue();
-}
-
 MessageQueue::~MessageQueue() noexcept(false) {
     CWin32Handle* const handlePart = this;
     GameDebugLog(texts::kQueueMaxQueued, peak);
@@ -133,6 +126,5 @@ using DestroyFn = std::uint32_t (*)(std::uintptr_t part, void* edx);
 
 using ConstructFn = decltype(&CEventQueue_Construct);
 S3RE_HOOK(0x00430780, CEventQueue_Construct, ConstructFn, Original_CEventQueue_Construct, CEventQueue_Construct);
-S3RE_HOOK(0x004308e0, CEventQueue_Destroy, decltype(&CEventQueue_Destroy), Original_CEventQueue_Destroy, CEventQueue_Destroy);
 
 }  // namespace s3re::game

@@ -279,13 +279,6 @@ struct KeptRange {
     std::size_t bytes;
 };
 
-std::vector<KeptRange> KeptCodeRanges() {
-    return {
-        {game::g_mouseObjectFormats.original(), sizeof(game::g_mouseObjectFormats.get())},
-        {game::g_mouseDataFormat.original(), sizeof(game::g_mouseDataFormat.get())},
-    };
-}
-
 // `address` is S3.EXE's; its bytes are read from the mapped image.
 void AppendRange(std::vector<std::uint8_t>& out, std::uintptr_t address, std::size_t bytes) {
     const auto* data = reinterpret_cast<const std::uint8_t*>(ImageBase() + (address - kPreferredBase));

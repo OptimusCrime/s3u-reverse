@@ -88,16 +88,6 @@ using msvc6::String;
 using ui::DestroyCaption;
 using ui::MakeCaption;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStaticTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);   // CStaticText::CStaticText (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStaticImageConstruct = S3RE_CODE(0x0041d7a0, CStaticImage_Construct);  // CStaticImage::CStaticImage
-S3RE_CODE_CONSTANT std::uintptr_t kStaticFrameConstruct = S3RE_CODE(0x0041d960, CStaticFrame_Construct);  // CStaticFrame::CStaticFrame
-S3RE_CODE_CONSTANT std::uintptr_t kIndexedFrameConstruct = S3RE_CODE(0x0041db90, CStaticColorIndexedFrame_Construct);  // CStaticColorIndexedFrame::CStaticColorIndexedFrame
-S3RE_CODE_CONSTANT std::uintptr_t kImageButtonConstruct = S3RE_CODE(0x0041abe0, CImageButton_Construct);  // CImageButton::CImageButton
-S3RE_CODE_CONSTANT std::uintptr_t kTextButtonConstruct = S3RE_CODE(0x0041b470, CTextButton_Construct);   // CTextButton::CTextButton
-S3RE_CODE_CONSTANT std::uintptr_t kUpDownConstruct = S3RE_CODE(0x00422830, CUpDown_Construct);       // CUpDown::CUpDown
-S3RE_CODE_CONSTANT std::uintptr_t kProgressConstruct = S3RE_CODE(0x00422ef0, CProgressBar_Construct);     // CProgressBar::CProgressBar
-S3RE_CODE_CONSTANT std::uintptr_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);            // CControl::SetTooltipTextId (ours)
-
 constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
 constexpr std::uint32_t kStaticImageBytes = sizeof(ui::CStaticImage);  // 0x24
 constexpr std::uint32_t kStaticFrameBytes = sizeof(ui::CStaticFrame);  // 0x28

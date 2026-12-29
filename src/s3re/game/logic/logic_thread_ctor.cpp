@@ -78,7 +78,6 @@ void WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 
 namespace s3re::watcom {
 // Our replacements called here.
-IsvListBase* IsvListConstructor_53ea60(IsvListBase* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -89,7 +88,6 @@ framework::CTimer* Win32_CTimer_Construct(framework::CTimer* self, void*, std::u
 void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self, void* edx);  // framework/win32_app_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
-void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -113,10 +111,6 @@ S3RE_HOOK(0x0053c5e0, CLogicThread_Construct, LogicThreadConstructFn, Original_C
           CLogicThread_Construct);
 
 namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);       // Win32::CObject::~CObject
-S3RE_CODE_CONSTANT std::uintptr_t kWaitableBagDestroy = S3RE_CODE(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);  // ~CWin32WaitableBag<CWin32Waitable>
-S3RE_CODE_CONSTANT std::uintptr_t kWStringDestroy = S3RE_CODE(0x00409a50, WString_Destroy);      // the chat wstring's / a message line's destructor
 
 // 0x53c6bf..0x53c6fb: the chat wstring empty in place, the chat state.
 void ConstructChat(CLogicThread* self) {

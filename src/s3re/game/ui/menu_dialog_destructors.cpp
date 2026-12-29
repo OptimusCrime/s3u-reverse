@@ -103,9 +103,7 @@ void* Crt_memmove(void* to, const void* from, std::size_t n);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t VectorDestructor_49b7f0(VectorBase* self, void*);
 // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_414770(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -172,12 +170,6 @@ credits::CreditsView::~CreditsView() noexcept(false) {
     }
 }
 
-// Purpose: Destroys the credits' scrolling text view (its text block and
-// text piece).
-void CreditsView_Destroy(credits::CreditsView* self, void*) {
-    self->~CreditsView();
-}
-
 CGameStatsDialog::~CGameStatsDialog() noexcept(false) {
 }
 
@@ -232,7 +224,6 @@ CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(ui::ElementThis<CC
 
 S3RE_HOOK(0x00492c50, CMessageBox_Destroy, decltype(&CMessageBox_Destroy), Original_CMessageBox_Destroy, CMessageBox_Destroy);
 S3RE_HOOK(0x00492620, CCreditsDialog_Destroy, decltype(&CCreditsDialog_Destroy), Original_CCreditsDialog_Destroy, CCreditsDialog_Destroy);
-S3RE_HOOK(0x00492590, CreditsView_Destroy,decltype(&CreditsView_Destroy), Original_CreditsView_Destroy, CreditsView_Destroy);
 S3RE_HOOK(0x00492270, CGameStatsDialog_Destroy, decltype(&CGameStatsDialog_Destroy), Original_CGameStatsDialog_Destroy, CGameStatsDialog_Destroy);
 S3RE_HOOK(0x0049a1d0, CCampaignEndDialog_Destroy, decltype(&CCampaignEndDialog_Destroy), Original_CCampaignEndDialog_Destroy,
           CCampaignEndDialog_Destroy);

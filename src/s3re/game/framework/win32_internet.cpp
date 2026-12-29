@@ -426,22 +426,7 @@ S3RE_HOOK(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk, StatusThunkFn,
 // Win32::CInternetConnection and Win32::CFTPSession
 // ---------------------------------------------------------------------------
 
-// Purpose: makes an (unopened) WinINet session object.
-framework::CInternetHandle* Win32_CInternetConnection_Construct(s3re::game::framework::CInternetHandle* self, void*) {
-    return ::new (self) framework::CInternetConnection();
-}
-
 framework::CInternetConnection::CInternetConnection() : CInternetHandle(nullptr, 1) {
-}
-
-// Purpose: destroys a session or FTP connection object and frees it when
-// asked.
-framework::CInternetHandle* Win32_CInternetConnection_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags) {
-    Win32_CInternetHandle_Destroy(self, nullptr);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: opens the WinINet session (InternetOpenA) the FTP download uses.
@@ -503,11 +488,6 @@ std::uint32_t Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self
     return result;
 }
 
-S3RE_HOOK(0x00618a50, Win32_CInternetConnection_Construct, decltype(&Win32_CInternetConnection_Construct), Original_Win32_CInternetConnection_Construct,
-          Win32_CInternetConnection_Construct);
-S3RE_HOOK(0x00618a70, Win32_CInternetConnection_ScalarDeletingDestructor, decltype(&Win32_CInternetConnection_ScalarDeletingDestructor),
-          Original_Win32_CInternetConnection_ScalarDeletingDestructor,
-          Win32_CInternetConnection_ScalarDeletingDestructor);
 S3RE_HOOK(0x00618a90, Win32_CInternetConnection_Open, decltype(&Win32_CInternetConnection_Open), Original_Win32_CInternetConnection_Open,
           Win32_CInternetConnection_Open);
 S3RE_HOOK(0x00618cf0, Win32_CInternetConnection_FTPConnect, decltype(&Win32_CInternetConnection_FTPConnect),

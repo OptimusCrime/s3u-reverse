@@ -119,15 +119,7 @@ namespace {
 using msvc6::String;
 
 S3RE_CODE_CONSTANT std::uintptr_t kLock = S3RE_CODE(0x00467290, CMenuSharedData_Lock);                // CMenuSharedData::Lock (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kUnlock = S3RE_CODE(0x004672b0, CMenuSharedData_Unlock);              // CMenuSharedData::Unlock (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);          // WCValOrderedVector<CConnectionShortcut>::IndexCheck
-S3RE_CODE_CONSTANT std::uintptr_t kShortcutResize = S3RE_CODE(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);      // WCValOrderedVector<CConnectionShortcut>::resize
-S3RE_CODE_CONSTANT std::uintptr_t kShortcutAssign = S3RE_CODE(0x005ba9c0, DirectX_CConnectionShortcut_Assign);      // CConnectionShortcut::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // ~CConnectionShortcut
-S3RE_CODE_CONSTANT std::uintptr_t kSessionDestroy = S3RE_CODE(0x0045f060, DestroyStringMember50_45f060);      // ~CRunningSession (DestroyStringMember50_45f060)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);          // LobbyClient::CGroup::Clear
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAddressText = S3RE_CODE(0x005db390, LobbyClient_CGroup_GetAddressText);    // LobbyClient::CGroup::GetAddressText
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);         // LobbyClient::CGroup::operator=
 
 constexpr std::uint32_t kLinePulseEvent = 289;   // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined string copies
@@ -136,8 +128,6 @@ constexpr std::uint32_t kVectorSlotGrow = 1;     // the shortcut list's vtable s
 
 using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-
-MenuSharedData& Shared(MenuSharedData* self) { return *self; }
 
 // An empty string as the inlined constructors leave it: the allocator byte
 // (an uninitialized frame byte in the original, see the header), _Tidy(false).
@@ -609,16 +599,6 @@ void CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const Str
 void CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, void*, lobby::Group* game,
                                                               const String* password) {
     RequestJoinLobbyGame(self, game, password);
-}
-
-// For the emulator's self-test (specs/self_test.py): RequestOpenConnection
-// with the description's dwSize (+0xcc) left at 1, next to the bytes the
-// spec ignores.
-std::uint32_t WrongRequestOpenConnectionSize(MenuSharedData* self, void* edx, std::uint32_t providerIndex,
-                                             const String* address) {
-    const std::uint32_t result = CMenuSharedData_RequestOpenConnection(self, edx, providerIndex, address);
-    Shared(self).session.desc.size = 1;
-    return result;
 }
 
 }  // namespace s3re::game

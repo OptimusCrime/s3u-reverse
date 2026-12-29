@@ -474,19 +474,6 @@ std::uint32_t LobbyGroupVector_InsertAt(VectorBase* self, void*, std::uint32_t i
     return InsertAt(self, static_cast<std::int32_t>(indexArg), value);
 }
 
-// Purpose: Searches a vector of 12-byte records for an equivalent one from a
-// start index (a vtable slot of the vector).
-std::uint32_t LobbyStatusMessageVector_Find(VectorBase* self, void*, const s3re::game::lobby::StatusMessage* value, std::uint32_t /*unused*/,
-                                             std::int32_t* index) {
-    for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        if (self->Virtual().Equals(ElementOf<StatusMessage>(self, i), value) != 0) {
-            *index = i;
-            return 1;
-        }
-    }
-    return 0;
-}
-
 // Purpose: Removes the lobby group at an index from a vector.
 std::uint32_t LobbyGroupVector_RemoveAt(VectorBase* self, void*, std::uint32_t indexArg) {
     if (self->length == 0) {
@@ -567,10 +554,6 @@ ImageDescription* LobbyImageDescriptionVector_Last(VectorBase* self, void*, Imag
 
 // --- equivalence functions and the functor ----------------------------------
 
-// Purpose: Compares two dwords (a sorted vector's equivalence function).
-std::uint32_t LobbyDwordEquivalent(const std::uint32_t* a, const std::uint32_t* b) {
-    return *a == *b ? 1 : 0;
-}
 // Purpose: Orders two lobby groups or players by their id (the sorted
 // vectors' less-than function).
 std::uint32_t LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b) {
@@ -626,13 +609,11 @@ S3RE_HOOK(0x00499840, GameChunkVector_FixIndex, decltype(&GameChunkVector_FixInd
 S3RE_HOOK(0x00499700, NetDialogsVector_FixIndex, decltype(&NetDialogsVector_FixIndex), Original_NetDialogsVector_FixIndex, NetDialogsVector_FixIndex);
 S3RE_HOOK(0x0044e080, LobbyStatusMessageVector_InsertAt, decltype(&LobbyStatusMessageVector_InsertAt), Original_LobbyStatusMessageVector_InsertAt, LobbyStatusMessageVector_InsertAt);
 S3RE_HOOK(0x004591f0, LobbyGroupVector_InsertAt, decltype(&LobbyGroupVector_InsertAt), Original_LobbyGroupVector_InsertAt, LobbyGroupVector_InsertAt);
-S3RE_HOOK(0x0044e2a0, LobbyStatusMessageVector_Find, decltype(&LobbyStatusMessageVector_Find), Original_LobbyStatusMessageVector_Find, LobbyStatusMessageVector_Find);
 S3RE_HOOK(0x004588d0, LobbyGroupVector_RemoveAt, decltype(&LobbyGroupVector_RemoveAt), Original_LobbyGroupVector_RemoveAt, LobbyGroupVector_RemoveAt);
 S3RE_HOOK(0x00458810, LobbyGroupVector_Find, decltype(&LobbyGroupVector_Find), Original_LobbyGroupVector_Find, LobbyGroupVector_Find);
 S3RE_HOOK(0x00458a20, LobbyGroupVector_Insert, decltype(&LobbyGroupVector_Insert), Original_LobbyGroupVector_Insert, LobbyGroupVector_Insert);
 S3RE_HOOK(0x0044c7d0, LobbyImageDescription_Copy, decltype(&LobbyImageDescription_Copy), Original_LobbyImageDescription_Copy, LobbyImageDescription_Copy);
 S3RE_HOOK(0x0044c620, LobbyImageDescriptionVector_Last, decltype(&LobbyImageDescriptionVector_Last), Original_LobbyImageDescriptionVector_Last, LobbyImageDescriptionVector_Last);
-S3RE_HOOK(0x0044ca80, LobbyDwordEquivalent, decltype(&LobbyDwordEquivalent), Original_LobbyDwordEquivalent, LobbyDwordEquivalent);
 S3RE_HOOK(0x0044c4c0, LobbyGroupLess, decltype(&LobbyGroupLess), Original_LobbyGroupLess, LobbyGroupLess);
 S3RE_HOOK(0x0044cc80, LobbyStatusMessageEquivalent, decltype(&LobbyStatusMessageEquivalent), Original_LobbyStatusMessageEquivalent, LobbyStatusMessageEquivalent);
 using RecordFn = decltype(&LobbyCFunctor1_Invoke);

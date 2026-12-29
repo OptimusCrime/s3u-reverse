@@ -80,9 +80,6 @@ using ExecuteFn = std::uint32_t (*)(void* self, void* edx, BlackBoardNote* note)
 
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
 std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* edx);
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* edx, BlackBoardNote* note);
-std::uint32_t HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* edx, BlackBoardNote* note);
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* edx, BlackBoardNote* note);
 
 using IsAllowedFn = decltype(&AI_IsAllowedBeforeBasicEconomy);
 S3RE_HOOK(0x005721a0, AI_IsAllowedBeforeBasicEconomy, IsAllowedFn, Original_AI_IsAllowedBeforeBasicEconomy,
@@ -90,12 +87,6 @@ S3RE_HOOK(0x005721a0, AI_IsAllowedBeforeBasicEconomy, IsAllowedFn, Original_AI_I
 using PlaceFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
 S3RE_HOOK(0x00576430, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding, PlaceFn, Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding,
           HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
-S3RE_HOOK(0x00576610, HOUSE_GROUND_REQUEST_AGENT_Execute, decltype(&HOUSE_GROUND_REQUEST_AGENT_Execute), Original_HOUSE_GROUND_REQUEST_AGENT_Execute,
-          HOUSE_GROUND_REQUEST_AGENT_Execute);
-S3RE_HOOK(0x005789b0, HOUSE_REQUEST_AGENT_Execute, decltype(&HOUSE_REQUEST_AGENT_Execute), Original_HOUSE_REQUEST_AGENT_Execute,
-          HOUSE_REQUEST_AGENT_Execute);
-S3RE_HOOK(0x005656e0, T_DO_BUILD_HOUSE_AGENT_Execute, decltype(&T_DO_BUILD_HOUSE_AGENT_Execute), Original_T_DO_BUILD_HOUSE_AGENT_Execute,
-          T_DO_BUILD_HOUSE_AGENT_Execute);
 
 // Purpose: Whether a computer player may already place a building of this
 // type: anything once its basic economy stands; before that only its first
@@ -156,12 +147,6 @@ std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
     return static_cast<HouseGroundRequestNote *>(note)->PlaceBuilding();
 }
 
-// Purpose: The ground request agent's part of carrying out a request:
-// place the building.
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Execute(ai::HouseGroundRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
-    return self->HouseGroundRequestAgent::Execute(note);
-}
-
 namespace {
 
 BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) {
@@ -186,12 +171,6 @@ std::uint32_t HouseRequestAgent::Execute(BlackBoardNote* note) {
     return static_cast<std::uint16_t>(ExecuteAtHandler(child)) != 0 ? kPlaced : 0;
 }
 
-// Purpose: The house request agent's part: passes the request on to its
-// ground request; 100 if the building was placed.
-std::uint32_t HOUSE_REQUEST_AGENT_Execute(ai::HouseRequestAgent* self, void* /*edx*/, BlackBoardNote* note) {
-    return self->HouseRequestAgent::Execute(note);
-}
-
 std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
     BlackBoardNote* child = ChildOfType(note, kHouseRequestType);
     if (child == nullptr) {
@@ -199,12 +178,6 @@ std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
         return 0;  // AX (the upper half is the API's EAX; the caller tests AX)
     }
     return ExecuteAtHandler(child);
-}
-
-// Purpose: The build agent's part: passes the request on to its house
-// request (logs "no child note found" if there is none).
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_Execute(ai::DoBuildHouseAgent* self, void* /*edx*/, BlackBoardNote* note) {
-    return self->DoBuildHouseAgent::Execute(note);
 }
 
 }  // namespace s3re::game

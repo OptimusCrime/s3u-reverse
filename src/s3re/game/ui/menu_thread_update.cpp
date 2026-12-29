@@ -158,10 +158,6 @@ using menus::CDrawThread;
 using msvc6::String;
 using namespace ui::dialog;
 
-S3RE_CODE_CONSTANT std::uintptr_t kNewGame = S3RE_CODE(0x00431ab0, Hooked_GameSettings_NewGame);             // GameSettings::NewGame
-S3RE_CODE_CONSTANT std::uintptr_t kWaitFor = S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor);             // Win32::CWin32WaitableBag::WaitFor(ms, throw)
-S3RE_CODE_CONSTANT std::uintptr_t kHasQueuedMessages = S3RE_CODE(0x00417f50, CScreen_HasQueuedMessages);   // CScreen::HasQueuedMessages
-
 // Menu states (+0x104), as in menu_thread_screens.cpp.
 enum MenuState : std::uint32_t {
     kStateMainMenu = 0,

@@ -130,12 +130,8 @@ std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self, void*);
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);   // ~DirkPlayer
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerResize = S3RE_CODE(0x00437820, PlayerVector_Resize);    // WCValOrderedVector<CPlayer>::resize
-S3RE_CODE_CONSTANT std::uintptr_t kSetupCopy = S3RE_CODE(0x0049eaf0, DirkPlayer_CopyConstruct);       // DirkPlayer(const&)
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/structs.md: probably a left player)
-S3RE_CODE_CONSTANT std::uintptr_t kResizeNoClamp = S3RE_CODE(0x00438070, PlayerVector_ResizeClampLength);   // WCValOrderedVector<CPlayer>::resize_clamp_length
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kNoNetId = 0xffffffff;

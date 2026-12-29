@@ -100,7 +100,6 @@ std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // g
 std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout,
                                         std::uint32_t throwOnTimeout);  // framework/win32_synchronize.cpp
-void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);     // framework/win32_thread_destructors.cpp
 s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/);   // framework/framework_small.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
@@ -197,12 +196,6 @@ void ClearAndDeleteEvent(CLocalPlayer* local) {
 // ---------------------------------------------------------------------------
 // DirectX::CLocalPlayer
 // ---------------------------------------------------------------------------
-
-// Purpose: makes the local player's record with its message event (an
-// auto-reset event DirectPlay signals when a message arrives).
-s3re::game::framework::CPlayer* DirectX_CLocalPlayer_Construct(framework::CPlayer* self, void*) {
-    return ::new (self) CLocalPlayer();
-}
 
 framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEvent(nullptr) {
     CWin32Waitable* const waitablePart = this;
@@ -322,8 +315,6 @@ std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t
     return Win32_CWin32Waitable_Wait(this, nullptr, timeout, throwOnTimeout);
 }
 
-S3RE_HOOK(0x005c1140, DirectX_CLocalPlayer_Construct, decltype(&DirectX_CLocalPlayer_Construct), Original_DirectX_CLocalPlayer_Construct,
-          DirectX_CLocalPlayer_Construct);
 using ScalarDtorFn = decltype(&DirectX_CLocalPlayer_ScalarDeletingDestructor);
 S3RE_HOOK(0x005c1200, DirectX_CLocalPlayer_ScalarDeletingDestructor, ScalarDtorFn,
           Original_DirectX_CLocalPlayer_ScalarDeletingDestructor, DirectX_CLocalPlayer_ScalarDeletingDestructor);
@@ -350,15 +341,6 @@ S3RE_HOOK(0x005c1480, DirectX_CLocalPlayer_Wait, Arg2Fn, Original_DirectX_CLocal
 // ---------------------------------------------------------------------------
 // DirectX::CRemotePlayer
 // ---------------------------------------------------------------------------
-
-// Purpose: destroys a remote player's record and frees it when asked.
-framework::CPlayer* DirectX_CRemotePlayer_ScalarDeletingDestructor(s3re::game::framework::CPlayer* self, void*, std::uint32_t flags) {
-    DirectX_CPlayer_Destroy(self, nullptr);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
 
 // Purpose: sets a remote player's id and names (from DirectPlay's DPNAME).
 msvc6::String* DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, void*, std::uint32_t id, const DirectPlayName* name) {
@@ -387,8 +369,6 @@ std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer
     return static_cast<framework::CRemotePlayer*>(self)->CRemotePlayer::DestroyPlayer();
 }
 
-S3RE_HOOK(0x005c14b0, DirectX_CRemotePlayer_ScalarDeletingDestructor, decltype(&DirectX_CRemotePlayer_ScalarDeletingDestructor),
-          Original_DirectX_CRemotePlayer_ScalarDeletingDestructor, DirectX_CRemotePlayer_ScalarDeletingDestructor);
 S3RE_HOOK(0x005c14d0, DirectX_CRemotePlayer_Construct, decltype(&DirectX_CRemotePlayer_Construct), Original_DirectX_CRemotePlayer_Construct,
           DirectX_CRemotePlayer_Construct);
 S3RE_HOOK(0x005c1530, DirectX_CRemotePlayer_Set, decltype(&DirectX_CRemotePlayer_Set), Original_DirectX_CRemotePlayer_Set,

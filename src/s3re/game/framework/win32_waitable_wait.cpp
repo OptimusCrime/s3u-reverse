@@ -41,7 +41,6 @@
 // Our replacements called here.
 namespace s3re::watcom {
 struct IsvListBase;
-IsvListBase* IsvListConstructor_53ea60(IsvListBase* self, void*);  // ../watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

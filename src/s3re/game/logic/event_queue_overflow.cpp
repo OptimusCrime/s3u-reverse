@@ -59,7 +59,6 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assi
 using OverflowDestroyFn = std::uint32_t (*)(CEventQueueOverflow* self, void* edx);
 
 s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived);
-void CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void* edx);
 String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, void* edx, String* result);
 
 using OverflowConstructFn = decltype(&CEventQueueOverflow_Construct);
@@ -72,8 +71,6 @@ S3RE_CONSTRUCT_PART(CEventQueueOverflow, CEventQueueOverflow_ConstructPart, cons
 
 S3RE_HOOK(0x00430410, CEventQueueOverflow_Construct, OverflowConstructFn, Original_CEventQueueOverflow_Construct,
           CEventQueueOverflow_Construct);
-S3RE_HOOK(0x00430460, CEventQueueOverflow_Destroy, decltype(&CEventQueueOverflow_Destroy), Original_CEventQueueOverflow_Destroy,
-          CEventQueueOverflow_Destroy);
 using OverflowDescribeFn = decltype(&CEventQueueOverflow_Describe);
 S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original_CEventQueueOverflow_Describe,
           CEventQueueOverflow_Describe);
@@ -86,11 +83,6 @@ CEventQueueOverflow* CEventQueueOverflow_Construct(CEventQueueOverflow* self, vo
 
 CEventQueueOverflow::CEventQueueOverflow(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCEventQueueOverflow)), CRunTimeError(text) {
-}
-
-// Purpose: Destructor of the queue-overflow exception (frees its message).
-void CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void* /*edx*/) {
-    self->CEventQueueOverflow::~CEventQueueOverflow();
 }
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow

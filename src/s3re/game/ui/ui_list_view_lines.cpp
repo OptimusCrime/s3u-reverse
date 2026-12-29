@@ -76,8 +76,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);  // CScreenElement::SetRect (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineConstruct = S3RE_CODE(0x004276d0, CListView_CLine_CLine);   // CListView::CLine::CLine (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);        // CLine::CLine(const&) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineAssign = S3RE_CODE(0x00427800, CLine_Assign);      // CLine::operator= (ours)
 

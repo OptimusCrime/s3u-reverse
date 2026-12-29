@@ -55,18 +55,7 @@ namespace fn {
 S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // ~string
 S3RE_CODE_CONSTANT std::uintptr_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);   // Lobby::CGroupEntry::CGroupEntry
-S3RE_CODE_CONSTANT std::uintptr_t kGroupFull = S3RE_CODE(0x005da8a0, LobbyClient_CGroup_ConstructFull);        // LobbyClient::CGroup::CGroup_full
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);     // LobbyClient::CGroup::CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);      // LobbyClient::CGroup::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);       // LobbyClient::CGroup::Clear
-S3RE_CODE_CONSTANT std::uintptr_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);     // Lobby_HasField4 (id != 0)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupEquals = S3RE_CODE(0x00606ac0, Lobby_EqualField4);      // Lobby::EqualField4 (same id)
-S3RE_CODE_CONSTANT std::uintptr_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);       // Folded_GetMember4
-S3RE_CODE_CONSTANT std::uintptr_t kGetMember8 = S3RE_CODE(0x00451100, Folded_GetMember8);       // Folded_GetMember8
-S3RE_CODE_CONSTANT std::uintptr_t kNetPlayer = S3RE_CODE(0x0049fbb0, DirkPlayer_NetPlayer);        // Dirk::CPlayer::NetPlayer (+0)
-S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);      // CLobbyManager::ChangeState
-S3RE_CODE_CONSTANT std::uintptr_t kLeaveGroup = S3RE_CODE(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup);       // CLobbyClient::LeaveGroup
 }  // namespace fn
 
 // How an inlined `string s = string(string(""), 0, -1)` starts: _Tidy(false)

@@ -69,20 +69,12 @@ s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterB
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 std::uint32_t VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
                                       void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t VectorDestructor_472c10(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_net_thread.cpp
-SkipListIterBase* SkipListIterConstructor_4726e0(
-    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);  // watcom/list_iterators.cpp
 ::s3re::watcom::VectorBase* VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
 std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                  const void* value);  // watcom/vector_insert.cpp
-std::uint32_t VectorDestructor_472440(::s3re::watcom::VectorBase* self,
-                                      void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t VectorDestructor_473000(::s3re::watcom::VectorBase* self,
-                                      void*);           // watcom/vectors_net_thread.cpp
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {

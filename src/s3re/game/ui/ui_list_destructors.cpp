@@ -60,7 +60,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/deleting_destructors.cpp
-void CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 

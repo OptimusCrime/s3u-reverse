@@ -75,13 +75,6 @@ using msvc6::String;
 
 using msvc6::WString;
 
-S3RE_CODE_CONSTANT std::uintptr_t kCrushBuilding = S3RE_CODE(0x004d9250, CGameData_CrushBuilding);
-S3RE_CODE_CONSTANT std::uintptr_t kGameOverFor = S3RE_CODE(0x00540500, CLogicThread_SendGameStatusToLobby);     // thiscall on the thread (0)
-S3RE_CODE_CONSTANT std::uintptr_t kUpdatePlayers = S3RE_CODE(0x005411b0, CLogicThread_CheckLobbyConnections);   // thiscall on the thread
-S3RE_CODE_CONSTANT std::uintptr_t kSaveStart = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);       // thiscall on the thread (1, 0) -> bool
-S3RE_CODE_CONSTANT std::uintptr_t kSaveCommit = S3RE_CODE(0x0050af70, CLogicThread_CommitMultiplayerSave);      // thiscall on the thread -> bool
-S3RE_CODE_CONSTANT std::uintptr_t kSaveRollBack = S3RE_CODE(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);    // thiscall on the thread -> bool
-
 // Text ids of the graphics data.
 constexpr std::uint32_t kTextCannotDestroy = 0x8018e;  // raw-ok: text id, not an offset
 constexpr std::uint32_t kTextPlayerLost = 0x80114;  // raw-ok: text id, not an offset

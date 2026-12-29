@@ -74,9 +74,7 @@ namespace s3re::watcom {
 // Our replacements called here.
 struct SkipListIterBase;
 // watcom/vectors_*.cpp
-VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 // watcom/list_iterators.cpp
-SkipListIterBase* SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*);
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);
 void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
@@ -109,10 +107,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 using watcom::PtrVector;
-
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String> (EH)
-S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // ~WCBareVectorBase (EH)
-S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
 
 // The dialog.
 

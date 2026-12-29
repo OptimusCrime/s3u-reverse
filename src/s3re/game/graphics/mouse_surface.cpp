@@ -44,8 +44,6 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);    // DirectX::CSurface::CheckResult(hr, where)
-
 using ddraw::SurfaceDesc;
 using framework::CSurface;
 using gfx::CMouseSurface;

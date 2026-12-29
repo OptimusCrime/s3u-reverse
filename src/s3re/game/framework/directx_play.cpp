@@ -127,8 +127,6 @@ using msvc6::String;
 constexpr std::uint32_t kAllContexts = 7;                 // CLSCTX_ALL
 constexpr std::uint32_t kPlayVersion = 4;                 // IDirectPlay4
 
-CDirectPlay* AsPlay(framework::CDirectPlay* self) { return self; }
-
 std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     return DirectX_ThrowIfDPFailed(hr, where);

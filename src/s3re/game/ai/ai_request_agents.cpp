@@ -96,17 +96,9 @@ void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
 
 }  // namespace
 
-void T_DO_BUILD_HOUSE_AGENT_NoteReported(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* parent, BlackBoardNote* child,
-                                         std::uint32_t result, std::uint32_t value);
-void HOUSE_REQUEST_AGENT_NoteReported(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* parent, BlackBoardNote* child,
-                                      std::uint32_t result, std::uint32_t value);
 std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self, void* edx, HouseGroundRequestNote* note);
 void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* edx);
 
-S3RE_HOOK(0x005656a0, T_DO_BUILD_HOUSE_AGENT_NoteReported, decltype(&T_DO_BUILD_HOUSE_AGENT_NoteReported), Original_T_DO_BUILD_HOUSE_AGENT_NoteReported,
-          T_DO_BUILD_HOUSE_AGENT_NoteReported);
-S3RE_HOOK(0x00578920, HOUSE_REQUEST_AGENT_NoteReported, decltype(&HOUSE_REQUEST_AGENT_NoteReported), Original_HOUSE_REQUEST_AGENT_NoteReported,
-          HOUSE_REQUEST_AGENT_NoteReported);
 using GroundWorkFn = decltype(&HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
 S3RE_HOOK(0x00576530, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote, GroundWorkFn,
           Original_HOUSE_GROUND_REQUEST_AGENT_WorkOnNote, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
@@ -121,15 +113,6 @@ void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
         return;
     }
     parent->state = (value & 1) != 0 ? kBuildSiteFound : kBuildNoSite;
-}
-
-// Purpose: The build agent hears back from its house request: puts the
-// build order back on the active list with the outcome (placed, site found
-// but not placed, no site).
-void T_DO_BUILD_HOUSE_AGENT_NoteReported(ai::DoBuildHouseAgent* self, void* /*edx*/, DoBuildHouseNote* parent,
-                                         BlackBoardNote* child, std::uint32_t result,
-                                         std::uint32_t value) {
-    self->DoBuildHouseAgent::NoteReported(parent, child, result, value);
 }
 
 void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* child, std::uint32_t result, std::uint32_t value) {
@@ -159,14 +142,6 @@ void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
     } else {
         Report(parent, 0, parent->state);
     }
-}
-
-// Purpose: The house request agent collects the reports of its ground and
-// ware requests; once both are in, it reports to the build agent (success
-// with the site only if both succeeded).
-void HOUSE_REQUEST_AGENT_NoteReported(ai::HouseRequestAgent* self, void* /*edx*/, HouseRequestNote* parent,
-                                      BlackBoardNote* child, std::uint32_t result, std::uint32_t value) {
-    self->HouseRequestAgent::NoteReported(parent, child, result, value);
 }
 
 std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
@@ -250,11 +225,8 @@ void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* /*edx*/) {
 // The SEH frames of the originals only delete the new note when its Init
 // throws (they don't).
 
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_TakeNote(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* note);
 std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* note);
 
-S3RE_HOOK(0x005654d0, T_DO_BUILD_HOUSE_AGENT_TakeNote, decltype(&T_DO_BUILD_HOUSE_AGENT_TakeNote), Original_T_DO_BUILD_HOUSE_AGENT_TakeNote,
-          T_DO_BUILD_HOUSE_AGENT_TakeNote);
 using TakeNoteFn = decltype(&HOUSE_REQUEST_AGENT_TakeNote);
 S3RE_HOOK(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote, TakeNoteFn, Original_HOUSE_REQUEST_AGENT_TakeNote,
           HOUSE_REQUEST_AGENT_TakeNote);
@@ -292,12 +264,6 @@ std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
     }
     const std::uint32_t added = AddNoteUnder(request, note, this);
     return (added & 0xffff0000u) | kSucceeded;
-}
-
-// Purpose: The build agent takes an order to build a house and asks for
-// the house (a HOUSE_REQUEST_NOTE under it).
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_TakeNote(ai::DoBuildHouseAgent* self, void* /*edx*/, DoBuildHouseNote* note) {
-    return self->DoBuildHouseAgent::TakeNote(note);
 }
 
 std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {

@@ -85,7 +85,6 @@ void WString_Destroy(WString* self, void* edx);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

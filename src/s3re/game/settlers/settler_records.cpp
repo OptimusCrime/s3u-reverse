@@ -69,10 +69,6 @@ constexpr std::int32_t kAmazonSoldierHealthMalus = 20;
 // A new settler's counter: Random() & 31.
 constexpr std::uint32_t kCounterMask = 0x1f;
 
-CGameData* WorldAddress(CGameData* world) {
-    return world;
-}
-
 }  // namespace
 
 // Purpose: The health a new settler starts with, by its type (soldiers of one race start a little weaker).

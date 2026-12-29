@@ -175,7 +175,6 @@ std::uint32_t CGameData_CountAreaSettlersOfType(CGameData* world, void*, std::ui
                                                 std::uint32_t type);  // world/counting.cpp
 // NoOp_ret4 (game/ai/ai_constant_slots.cpp) is a naked function: called
 // through a typed alias.
-void NoOp_ret4();
 
 }  // namespace s3re::game
 
@@ -239,34 +238,22 @@ JobResult RunSpecialJobs(SettlerContext& ctx);   // settler_jobs_special.cpp
 // thiscall on the world unless noted.
 // ---------------------------------------------------------------------------
 constexpr std::uintptr_t kBuildingDone = 0x004dbc50;                 // (building)
-S3RE_CODE_CONSTANT std::uintptr_t kReleaseBuildingExtraTiles = S3RE_CODE(0x004dda10, CGameData_ReleaseBuildingExtraTiles);    // (building)
 S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag02 = S3RE_CODE(0x004df490, CGameData_ClearBuildingFlag02);          // (building)
 S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag04 = S3RE_CODE(0x004df510, CGameData_ClearBuildingFlag04);          // (building)
 S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag08 = S3RE_CODE(0x004df590, CGameData_ClearBuildingFlag08);          // (building)
 S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag10 = S3RE_CODE(0x004df610, CGameData_ClearBuildingFlag10);          // (building)
-S3RE_CODE_CONSTANT std::uintptr_t kRandom = S3RE_CODE(0x004feb70, CGameData_Random);                       // () -> 0..0x7fff
 S3RE_CODE_CONSTANT std::uintptr_t kAddTimer = S3RE_CODE(0x004fefd0, CGameData_AddTimer);        // 10 args
 S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);                 // stdcall (x1, y1, x2, y2), ECX = world
 S3RE_CODE_CONSTANT std::uintptr_t kClearAreaGoodsSettings1D2 = S3RE_CODE(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2);    // 1 arg
-S3RE_CODE_CONSTANT std::uintptr_t kSetSettlerTarget = S3RE_CODE(0x00503610, CGameData_SetSettlerTarget);             // (settler, x, y)
 S3RE_CODE_CONSTANT std::uintptr_t kNeighbourX = S3RE_CODE(0x00503700, NeighbourX);                   // stdcall (x, direction)
 S3RE_CODE_CONSTANT std::uintptr_t kNeighbourY = S3RE_CODE(0x00503730, NeighbourY);                   // stdcall (y, direction)
 constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;         // (pile)
 constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;                // 4 args -> settler
-S3RE_CODE_CONSTANT std::uintptr_t kResetSettlerToIdle = S3RE_CODE(0x0050cf50, CGameData_ResetSettlerToIdle);           // (settler)
 constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;          // 4 args
-S3RE_CODE_CONSTANT std::uintptr_t kCountAreaSettlersOfClass0 = S3RE_CODE(0x0050e750, CGameData_CountAreaSettlersOfClass0);    // 1 arg
-S3RE_CODE_CONSTANT std::uintptr_t kCountAreaSettlersOfType = S3RE_CODE(0x0050e820, CGameData_CountAreaSettlersOfType);      // 2 args
 S3RE_CODE_CONSTANT std::uintptr_t kSettlerStartHealth = S3RE_CODE(0x00510470, CGameData_SettlerStartHealth);           // (type)
 S3RE_CODE_CONSTANT std::uintptr_t kIsOnMap = S3RE_CODE(0x005194e0, CGameData_IsOnMap);                      // (x, y)
-S3RE_CODE_CONSTANT std::uintptr_t kTileScreenX = S3RE_CODE(0x00519610, CGameData_TileScreenX);                  // (x, y)
-S3RE_CODE_CONSTANT std::uintptr_t kTileScreenY = S3RE_CODE(0x00519640, CGameData_TileScreenY);                  // (x, y)
 constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;         // 2 args
-S3RE_CODE_CONSTANT std::uintptr_t kSetOwnerOfFreeTile = S3RE_CODE(0x0051b5d0, CGameData_SetOwnerOfFreeTile);           // (x, y, owner)
-S3RE_CODE_CONSTANT std::uintptr_t kClearTileOwner = S3RE_CODE(0x0051b640, CGameData_ClearTileOwner);               // (x, y)
-S3RE_CODE_CONSTANT std::uintptr_t kUnblockTile = S3RE_CODE(0x0051b770, CGameData_UnblockTile);                  // (x, y)
 // MapEffects members, thiscall on world->map_effects.
-S3RE_CODE_CONSTANT std::uintptr_t kNoOpRet4 = S3RE_CODE(0x00582530, NoOp_ret4);                     // NoOp_ret4, thiscall (1 arg)
 
 // Record access by number (not range-checked, as in the original).
 inline Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }

@@ -83,14 +83,12 @@ constexpr std::uint32_t kDeleteObject = 1;                // the deleting destru
 using ThreadVoidFn = void (*)(CLogicThread* self, void* edx);
 std::uint32_t CLogicThread_TakeDrawRequest(CLogicThread* self, void* edx);
 void CLogicThread_UpdateLobby(CLogicThread* self, void* edx);
-void CLogicThread_OnExit(CLogicThread* self, void* edx);
 
 using TakeDrawRequestFn = decltype(&CLogicThread_TakeDrawRequest);
 S3RE_HOOK(0x0051f0b0, CLogicThread_TakeDrawRequest, TakeDrawRequestFn, Original_CLogicThread_TakeDrawRequest,
           CLogicThread_TakeDrawRequest);
 S3RE_HOOK(0x00541170, CLogicThread_UpdateLobby, decltype(&CLogicThread_UpdateLobby), Original_CLogicThread_UpdateLobby,
           CLogicThread_UpdateLobby);
-S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Original_CLogicThread_OnExit, CLogicThread_OnExit);
 
 // Purpose: Whether the draw thread asked for new draw data (the request
 // is taken: the event is reset).
@@ -112,13 +110,6 @@ void CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
     game::ui::CLobbyManager_Update(self->lobby_client, nullptr, kPollOnce);
     CLogicThread_PollLobbyStatus(self, nullptr);
     CLogicThread_PollLobbyChat(self, nullptr);
-}
-
-// Purpose: The logic thread's shutdown: stops the music and the tick
-// timer, releases the graphics lock, frees the draw data and deletes the
-// computer players.
-void CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
-    self->CLogicThread::OnExit();
 }
 
 void CLogicThread::OnExit() {

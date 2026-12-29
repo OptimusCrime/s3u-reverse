@@ -106,20 +106,6 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kRequestTypeConstruct = S3RE_CODE(0x0049d7b0, CRequestType_ConstructKey);    // CRequestType::CRequestType(sender, sequence)
-S3RE_CODE_CONSTANT std::uintptr_t kSendTime = S3RE_CODE(0x0049f4d0, GetMemberDword10);                // GetMemberDword10: the request's send time
-S3RE_CODE_CONSTANT std::uintptr_t kPingReceived = S3RE_CODE(0x0046ec90, CNetThread_OnPingTimeReceived);            // CNetThread::OnPingTimeReceived(player, ms)
-S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorInsertAt = S3RE_CODE(0x00428d10, WordVectorInsertAt);       // watcom::PtrVector::insertAt(index, &value)
-S3RE_CODE_CONSTANT std::uintptr_t kExecuteTypeConstruct = S3RE_CODE(0x005dc820, LobbyClient_CStatusMessage_Construct);  // CExecuteType(block, sender, seq), folded with LobbyClient::CStatusMessage's
-S3RE_CODE_CONSTANT std::uintptr_t kSkipFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);                // WCSkipNonTempBase::base_find(&key)
-S3RE_CODE_CONSTANT std::uintptr_t kSkipInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);              // WCSkipNonTempBase::base_insert(&key)
-S3RE_CODE_CONSTANT std::uintptr_t kDeleteMessage = S3RE_CODE(0x0049d980, CExecuteType_Destroy);           // ~CExecuteType
-S3RE_CODE_CONSTANT std::uintptr_t kWriteEvent = S3RE_CODE(0x0049ddf0, CEventFile_WriteEvent);              // CEventFile::WriteEvent(packet)
-S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);         // watcom::PtrVector::resize(capacity)
-S3RE_CODE_CONSTANT std::uintptr_t kOnNetAcknowledge = S3RE_CODE(0x0046d190, CNetThread_OnNetAcknowledge);        // CNetThread::OnNetAcknowledge(message, player)
-S3RE_CODE_CONSTANT std::uintptr_t kSetPair = S3RE_CODE(0x005bd200, DirectX_CPlayerIndex_ConstructFromId);                 // DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex_id(block, step)
-S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
-
 constexpr std::uint32_t kRequestTypeBytes = sizeof(net::CRequestType);  // 0x14
 constexpr std::uint32_t kExecuteTypeBytes = sizeof(net::CExecuteType);  // 0xc
 constexpr std::uint32_t kAcknowledgeBytes = 8;

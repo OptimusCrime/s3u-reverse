@@ -108,11 +108,6 @@ void lobby::CLMMessageHandler::OnConnectionClosed(lobby::SocketAddress* /*player
                                                   std::uint32_t /*kind*/) {
     LobbyAssertFalse(0xa8f);
 }
-void Lobby_CLMMessageHandler_OnConnectionClosed(lobby::CLMMessageHandler* self, void* /*edx*/,
-                                                lobby::SocketAddress* player, std::uint32_t lost,
-                                                std::uint32_t kind) {
-    self->CLMMessageHandler::OnConnectionClosed(player, lost, kind);
-}
 
 // The filters accept everything (the hooked 0x5eec30 / 0x5eec40 are in
 // lobby_handler_constant_slots.cpp), and a timeout request is ignored
@@ -161,7 +156,6 @@ S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage29, OnMessage29, 0xb45)
 S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage28, OnMessage28, 0xb4a)
 S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage31, OnMessage31, 0xb4f)
 
-S3RE_HOOK(0x005eef60, Lobby_CLMMessageHandler_OnConnectionClosed, decltype(&Lobby_CLMMessageHandler_OnConnectionClosed), Original_Lobby_CLMMessageHandler_OnConnectionClosed, Lobby_CLMMessageHandler_OnConnectionClosed);
 S3RE_HOOK(0x005ef190, Lobby_CLMMessageHandler_OnMessage04, decltype(&Lobby_CLMMessageHandler_OnMessage04), Original_Lobby_CLMMessageHandler_OnMessage04, Lobby_CLMMessageHandler_OnMessage04);
 S3RE_HOOK(0x005ef3c0, Lobby_CLMMessageHandler_OnMessage05, decltype(&Lobby_CLMMessageHandler_OnMessage05), Original_Lobby_CLMMessageHandler_OnMessage05, Lobby_CLMMessageHandler_OnMessage05);
 S3RE_HOOK(0x005ef5f0, Lobby_CLMMessageHandler_OnMessage06, decltype(&Lobby_CLMMessageHandler_OnMessage06), Original_Lobby_CLMMessageHandler_OnMessage06, Lobby_CLMMessageHandler_OnMessage06);

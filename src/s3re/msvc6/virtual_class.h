@@ -21,19 +21,6 @@
 
 namespace s3re::msvc6 {
 
-// The vtable word at the start of an object (its vptr, or a subobject's):
-// what the original's memory holds there. For the injected build and tests
-// (a test's fake vtable); ordinary code never touches it.
-// Raw memory like game/raw.h's RawAt (any class, also a test's byte buffer).
-inline std::uint32_t VtableWord(const void* memory) {
-    std::uint32_t word;
-    std::memcpy(&word, memory, sizeof(word));
-    return word;
-}
-inline void StoreVtableWord(void* memory, std::uint32_t vtable) {
-    std::memcpy(memory, &vtable, sizeof(vtable));
-}
-
 // Room for an object of class T without T's constructor and destructor:
 // for code that builds and destroys it explicitly through the hooked
 // functions where the original does (a frame's locals whose unwinding is

@@ -92,7 +92,6 @@ struct CScreenElement {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
-    s3re::game::ui::CScreenElement* ConstructRect(const s3re::PixelRect* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     s3re::game::ui::CScreenElement* DeletingDestroy(std::uint32_t flags);
     void Destroy();
@@ -442,10 +441,6 @@ const std::int32_t* Vbtable(const Object* object) {
     return RawAt<const std::int32_t*>(object, kVbptrOffset);
 #endif
 }
-
-// The displacement the compiler stores in front of the element (a virtual
-// base) while its object is being constructed: the vtordisp.
-inline std::int32_t* VtordispOf(CScreenElement* element) { return reinterpret_cast<std::int32_t*>(element) - 1; }
 
 }  // namespace s3re::game::ui
 

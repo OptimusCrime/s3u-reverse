@@ -49,7 +49,6 @@ constexpr std::uint32_t kFirstCheckPosition = 6;
 constexpr std::uint32_t kSecondCheckPosition = 3;
 
 using CheckDigitFn = std::uint32_t (*)(const void* self, void* edx, const char* text);
-S3RE_CODE_CONSTANT std::uintptr_t kCheckDigit = S3RE_CODE(0x00411fd0, GameConfig_SerialCheckDigit);   // GameConfig::SerialCheckDigit (verified)
 
 char SerialChar(const msvc6::String* serial, std::uint32_t pos) {
     return serial->IndexConst(pos)[0];

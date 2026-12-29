@@ -249,20 +249,8 @@ std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, 
 
 using SurfaceFn = std::uint32_t (*)(s3re::game::framework::CSurface* self, void* edx);
 
-std::uint32_t DirectX_CSurface_Release(framework::CSurface* self, void* edx);
 void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
 framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
-void CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* edx);
-framework::CLandscapeSurface* CLandscapeSurface_DeletingDestroy(s3re::game::framework::CLandscapeSurface* self, void* edx, std::uint32_t flags);
-
-S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, decltype(&DirectX_CSurface_Release), Original_DirectX_CSurface_Release,
-          DirectX_CSurface_Release);
-
-// Purpose: Releases a surface's DirectDraw interface and forgets it (when
-// the surface is destroyed or recreated, e.g. after a mode change).
-std::uint32_t DirectX_CSurface_Release(framework::CSurface* self, void* /*edx*/) {
-    return self->CSurface::Release();
-}
 
 std::uint32_t framework::CSurface::Release() {
     createdInterface->Release();
@@ -302,15 +290,6 @@ framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSu
     return self;
 }
 
-S3RE_HOOK(0x0054be70, CLandscapeSurface_Destroy,decltype(&CLandscapeSurface_Destroy), Original_CLandscapeSurface_Destroy,
-          CLandscapeSurface_Destroy);
-
-// Purpose: Destructor of the landscape surface (the map terrain drawing
-// surface): frees its four tables, then the surface.
-void CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/) {
-    self->CLandscapeSurface::~CLandscapeSurface();
-}
-
 framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) {
     msvc6::GameOperatorDelete(table94);
     msvc6::GameOperatorDelete(table9c);
@@ -321,18 +300,6 @@ framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) {
 // (The original's slot 2 is a jump to the base class's function, 0x54cbc0,
 // hooked in framework/forwarding_thunks.cpp.)
 std::uint32_t framework::CLandscapeSurface::RestoreIfLost() { return COffscreenSurface::RestoreIfLost(); }
-
-S3RE_HOOK(0x0054be40, CLandscapeSurface_DeletingDestroy, decltype(&CLandscapeSurface_DeletingDestroy),
-          Original_CLandscapeSurface_DeletingDestroy, CLandscapeSurface_DeletingDestroy);
-
-// Purpose: The compiler's deleting destructor of the landscape surface.
-framework::CLandscapeSurface* CLandscapeSurface_DeletingDestroy(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/, std::uint32_t flags) {
-    CLandscapeSurface_Destroy(self, nullptr);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
 
 // ---------------------------------------------------------------------------
 // wip/logic-r4: CLandscapeSurface::CLandscapeSurface (0x0054bd30)

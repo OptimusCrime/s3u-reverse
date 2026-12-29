@@ -108,10 +108,6 @@ namespace {
 
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kTime = S3RE_CODE(0x0061f6a7, HostCrt_Time);             // time (CRT)
-S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime (CRT)
-S3RE_CODE_CONSTANT std::uintptr_t kAsctime = S3RE_CODE(0x0061f455, HostCrt_Asctime);          // asctime (CRT)
-
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kEventLine = 165;        // ConsoleInit.cpp line of the out-of-memory check
 constexpr std::uint32_t kPathBytes = 0x400;

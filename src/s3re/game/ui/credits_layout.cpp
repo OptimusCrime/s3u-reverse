@@ -109,7 +109,6 @@ char Credits_DecodeEntity(const char* token, std::uint32_t length);
 void Credits_TextLayout_AlignBaseline(TextLayout* self, void*);
 void Credits_TextLayout_AppendPiece(TextLayout* self, void*, TextPiece** owned);
 void Credits_TextLayout_NewLine(TextLayout* self, void*);
-void* Credits_FileData_Destroy(s3re::game::credits::FileData* self, void*);
 void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void*);
 TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void*, std::uint32_t flags);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void*);
@@ -179,16 +178,10 @@ void Credits_TextLayout_AddToken(TextLayout* self, void* edx, const char* token,
 void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self, void* edx);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self, void* edx);
 TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void* edx, std::uint32_t flags);
-void* Credits_CharOwner_Destroy(char** self, void* edx);
 void* Credits_FontCache_Destroy(TextStyle** self, void* edx);
-void* Credits_FileData_Destroy(s3re::game::credits::FileData* self, void* edx);
-void* Credits_FileDataOwner_Destroy(FileData** self, void* edx);
-void* Credits_Scanner_Destroy(s3re::game::credits::Scanner* self, void* edx);
 Scroller* Credits_Scroller_Construct(Scroller* self, void* edx, TextLayout* layout, std::int32_t interval);
 void Credits_Scroller_Tick(Scroller* self, void* edx, std::int32_t now);
-s3re::game::credits::CreditsView* Credits_CreditsView_Construct(s3re::game::credits::CreditsView* self, void* edx);
 void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self, void* edx);
-void* Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* self, void* edx);
 
 using ScannerConstructFn = decltype(&Credits_Scanner_Construct);
 S3RE_HOOK(0x0059fee0, Credits_Scanner_Construct, ScannerConstructFn, Original_Credits_Scanner_Construct,
@@ -218,24 +211,13 @@ S3RE_HOOK(0x005a19a0, Credits_TextStueck_Destroy, decltype(&Credits_TextStueck_D
 using DeletingDestroyFn = decltype(&Credits_TextStueck_DeletingDestroy);
 S3RE_HOOK(0x005a1910, Credits_TextStueck_DeletingDestroy, DeletingDestroyFn,
           Original_Credits_TextStueck_DeletingDestroy, Credits_TextStueck_DeletingDestroy);
-S3RE_HOOK(0x005a1a50, Credits_CharOwner_Destroy, decltype(&Credits_CharOwner_Destroy), Original_Credits_CharOwner_Destroy,
-          Credits_CharOwner_Destroy);
 S3RE_HOOK(0x005a1a60, Credits_FontCache_Destroy, decltype(&Credits_FontCache_Destroy), Original_Credits_FontCache_Destroy,
           Credits_FontCache_Destroy);
-S3RE_HOOK(0x005a2140, Credits_FileData_Destroy, decltype(&Credits_FileData_Destroy), Original_Credits_FileData_Destroy,
-          Credits_FileData_Destroy);
-S3RE_HOOK(0x005a2120, Credits_FileDataOwner_Destroy, decltype(&Credits_FileDataOwner_Destroy), Original_Credits_FileDataOwner_Destroy,
-          Credits_FileDataOwner_Destroy);
-S3RE_HOOK(0x005a2150, Credits_Scanner_Destroy, decltype(&Credits_Scanner_Destroy), Original_Credits_Scanner_Destroy, Credits_Scanner_Destroy);
 using ScrollerConstructFn = decltype(&Credits_Scroller_Construct);
 S3RE_HOOK(0x005a1b70, Credits_Scroller_Construct, ScrollerConstructFn, Original_Credits_Scroller_Construct,
           Credits_Scroller_Construct);
 using TickFn = decltype(&Credits_Scroller_Tick);
 S3RE_HOOK(0x005a1bb0, Credits_Scroller_Tick, TickFn, Original_Credits_Scroller_Tick, Credits_Scroller_Tick);
-S3RE_HOOK(0x005a3fa0, Credits_CreditsView_Construct, decltype(&Credits_CreditsView_Construct), Original_Credits_CreditsView_Construct,
-          Credits_CreditsView_Construct);
-S3RE_HOOK(0x00492600, Credits_TextLayout_Destroy, decltype(&Credits_TextLayout_Destroy), Original_Credits_TextLayout_Destroy,
-          Credits_TextLayout_Destroy);
 S3RE_HOOK(0x005a4220, Credits_CreditsView_ClearSurface, decltype(&Credits_CreditsView_ClearSurface), Original_Credits_CreditsView_ClearSurface,
           Credits_CreditsView_ClearSurface);
 
@@ -656,16 +638,6 @@ void* Credits_TextStueck_Destroy(TextPiece* piece, void* /*edx*/) {
     return nullptr;  // EAX is not used
 }
 
-// Purpose: Frees the credits text's piece chain (the layout's head and
-// everything after it; also the owner of AddToken's new piece).
-void* Credits_TextLayout_Destroy(s3re::game::credits::TextLayout* self, void* /*edx*/) {
-    if (TextPiece* const head = self->head) {
-        Credits_TextStueck_Destroy(head, nullptr);
-        msvc6::GameOperatorDelete(head);
-    }
-    return nullptr;
-}
-
 // Purpose: Destroys a text piece and frees it if asked (delete).
 TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void* /*edx*/, std::uint32_t flags) {
     Credits_TextStueck_Destroy(self, nullptr);
@@ -673,13 +645,6 @@ TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, void* /*edx*/, st
         msvc6::GameOperatorDelete(self);
     }
     return self;
-}
-
-// Purpose: Frees the block an owner pointer holds (the credits code's
-// exception-safe owner).
-void* Credits_CharOwner_Destroy(char** self, void* /*edx*/) {
-    msvc6::GameOperatorDelete(*self);
-    return nullptr;
 }
 
 // Purpose: Frees the credits' font cache at the program's end: every font,
@@ -696,30 +661,6 @@ void* Credits_FontCache_Destroy(TextStyle** self, void* /*edx*/) {
         }
         msvc6::GameOperatorDelete(entry);
         entry = next;
-    }
-    return nullptr;
-}
-
-// Purpose: Frees a loaded file's bytes.
-void* Credits_FileData_Destroy(FileData* self, void* /*edx*/) {
-    Free(self->bytes);
-    return nullptr;
-}
-
-// Purpose: Frees the loaded file an owner pointer holds.
-void* Credits_FileDataOwner_Destroy(FileData** self, void* /*edx*/) {
-    if (FileData* const data = *self) {
-        Credits_FileData_Destroy(data, nullptr);
-        msvc6::GameOperatorDelete(data);
-    }
-    return nullptr;
-}
-
-// Purpose: Frees the file the scanner owns.
-void* Credits_Scanner_Destroy(Scanner* self, void* /*edx*/) {
-    if (FileData* const data = self->data) {
-        Free(data->bytes);
-        msvc6::GameOperatorDelete(data);
     }
     return nullptr;
 }
@@ -758,11 +699,6 @@ CreditsView::CreditsView() {
     text.notLoaded = 1;
     Credits_TextLayout_Construct(&text.layout, nullptr);  // TextLayout::TextLayout
     text.scroller = nullptr;
-}
-
-// Purpose: Sets up the credits view: text not loaded yet, no scroller.
-s3re::game::credits::CreditsView* Credits_CreditsView_Construct(CreditsView* view, void* /*edx*/) {
-    return ::new (view) CreditsView();
 }
 
 // Purpose: Forgets the credits view's surface (the dialog's destructor).

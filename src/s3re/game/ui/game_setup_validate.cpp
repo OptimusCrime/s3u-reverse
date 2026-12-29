@@ -99,8 +99,6 @@ namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kCheckMapChecksum = S3RE_CODE(0x0045dff0, CheckMapChecksum); // CheckMapChecksum (ours)
-
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;     // raw-ok: text ids
 constexpr std::uint32_t kTextNoTeamSetups = 0x90095;   // raw-ok
 constexpr std::uint32_t kTextDefaultName = 0x90035;    // raw-ok

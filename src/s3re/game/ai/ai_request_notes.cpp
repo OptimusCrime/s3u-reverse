@@ -75,14 +75,9 @@ void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, void* edx, std::uint32_
                                                 std::uint32_t y, std::uint32_t value);
 void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, void* edx, std::uint32_t type, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t value);
-ai::DoBuildHouseNote* T_DO_BUILD_HOUSE_NOTE_Construct(ai::DoBuildHouseNote* self, void* edx, std::uint32_t type,
-                                                        std::uint32_t x, std::uint32_t y, std::uint32_t value);
 void HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, void* edx, std::uint32_t buildingType, std::uint32_t x,
                                     std::uint32_t y, std::uint32_t radius);
-s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_Construct(s3re::game::ai::BlackBoardNote* self, void* edx);
 void BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self, void* edx);
-ai::BlackBoardNote* BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
-ai::BlackBoardNote* RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
 
 // Our replacements called here.
 void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t type);  // ai/ai_computer_player.cpp
@@ -196,15 +191,6 @@ void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, void* /*edx*/, std::
     SetRequest(self, NoteType::DoBuildHouse, buildingType, x, y, value);
 }
 
-S3RE_HOOK(0x005801c0, T_DO_BUILD_HOUSE_NOTE_Construct, decltype(&T_DO_BUILD_HOUSE_NOTE_Construct), Original_T_DO_BUILD_HOUSE_NOTE_Construct,
-          T_DO_BUILD_HOUSE_NOTE_Construct);
-
-// Purpose: Constructor of an order to build a house.
-ai::DoBuildHouseNote* T_DO_BUILD_HOUSE_NOTE_Construct(ai::DoBuildHouseNote* self, void* /*edx*/, std::uint32_t buildingType,
-                                                        std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    return ::new (self) DoBuildHouseNote(buildingType, x, y, value);
-}
-
 namespace {
 
 constexpr std::uint8_t kMilitarySite = 3;                // AI_SiteKindOf's kind for military buildings
@@ -269,14 +255,6 @@ HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::
 
 // ---------------------------------------------------------------- BLACK_BOARD_NOTE
 
-S3RE_HOOK(0x005801b0, BLACK_BOARD_NOTE_Construct, decltype(&BLACK_BOARD_NOTE_Construct), Original_BLACK_BOARD_NOTE_Construct,
-          BLACK_BOARD_NOTE_Construct);
-
-// Purpose: The base notes' constructor (only the vtable).
-s3re::game::ai::BlackBoardNote* BLACK_BOARD_NOTE_Construct(BlackBoardNote* self, void* /*edx*/) {
-    return ::new (self) BlackBoardNote();
-}
-
 using VoidThisFn = decltype(&BLACK_BOARD_NOTE_Destroy);
 S3RE_HOOK(0x00565590, BLACK_BOARD_NOTE_Destroy, VoidThisFn, Original_BLACK_BOARD_NOTE_Destroy,
           BLACK_BOARD_NOTE_Destroy);
@@ -284,32 +262,6 @@ S3RE_HOOK(0x00565590, BLACK_BOARD_NOTE_Destroy, VoidThisFn, Original_BLACK_BOARD
 // Purpose: The base notes' destructor (only the vtable).
 void BLACK_BOARD_NOTE_Destroy(BlackBoardNote* self, void* /*edx*/) {
     self->BlackBoardNote::~BlackBoardNote();
-}
-
-S3RE_HOOK(0x005655a0, BLACK_BOARD_NOTE_DeletingDestroy, decltype(&BLACK_BOARD_NOTE_DeletingDestroy), Original_BLACK_BOARD_NOTE_DeletingDestroy,
-          BLACK_BOARD_NOTE_DeletingDestroy);
-
-// Purpose: "Delete this note" of a plain BLACK_BOARD_NOTE (vtable slot 0;
-// CComputerPlayer::DeleteNote calls it).
-ai::BlackBoardNote* BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t flags) {
-    self->BlackBoardNote::~BlackBoardNote();  // inlined in the original
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
-S3RE_HOOK(0x0056f6b0, RequestNote_DeletingDestroy, decltype(&RequestNote_DeletingDestroy), Original_RequestNote_DeletingDestroy,
-          RequestNote_DeletingDestroy);
-
-// Purpose: "Delete this note" of the four request notes (their vtables
-// share it): they add nothing to destroy.
-ai::BlackBoardNote* RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t flags) {
-    BLACK_BOARD_NOTE_Destroy(self, nullptr);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
 }
 
 }  // namespace s3re::game

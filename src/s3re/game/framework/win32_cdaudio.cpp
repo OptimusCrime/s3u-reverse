@@ -112,10 +112,6 @@ void CheckMci(std::uint32_t error, std::uint32_t line) {
     }
 }
 
-CCDAudio* AsCD(framework::CCDAudio* self) {
-    return self;
-}
-
 std::uint32_t SendCommand(std::uint32_t device, std::uint32_t message, std::uint32_t flags, void* parameters) {
     return SendPlayerCommand(device, message, flags, parameters);
 }

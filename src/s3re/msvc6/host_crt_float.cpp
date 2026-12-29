@@ -1302,8 +1302,6 @@ std::int32_t HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, co
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kCfltcvt = S3RE_CODE(0x0062498c, Crt_cfltcvt);   // _cfltcvt (verified)
-
 constexpr std::uint16_t kKeptControlBits = 0x1C3F;   // exception masks, rounding, infinity control
 constexpr std::uint16_t kPrecision53 = 0x0200;       // precision control: 53 bits
 
@@ -1345,12 +1343,6 @@ double HostPowDoubles(double base, double exponent) {
     return std::pow(base, exponent);
 }
 
-// (png_gamma.cpp calls HostPowDoubles itself in 64 bits.)
-void HostPow() {
-    NotIn64Bit("HostPow");
-}
-
-S3RE_HOST_CRT(0x00621da0, pow, HostPow);
 S3RE_HOST_CRT(0x006246da, _cftoe, HostCftoe);
 S3RE_HOST_CRT(0x006247fd, _cftof, HostCftof);
 S3RE_HOST_CRT(0x006248f9, _cftog, HostCftog);

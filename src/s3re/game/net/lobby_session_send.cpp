@@ -71,10 +71,6 @@ void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* e
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupConstruct = S3RE_CODE(0x005ea320, Lobby_CLMUpdateGroup_Construct);  // Lobby::CLMUpdateGroup (10 arguments)
-S3RE_CODE_CONSTANT std::uintptr_t kRemoveGroupConstruct = S3RE_CODE(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct);  // Lobby::CLMRemoveGroupFromGroup (2)
-S3RE_CODE_CONSTANT std::uintptr_t kGameStatusConstruct = S3RE_CODE(0x005ec280, Lobby_CLMGameStatus_Construct);   // Lobby::CLMGameStatus (6)
-
 // The message handed to the connection; destroyed when that throws.
 void SendBuilt(LobbySession* session, framework::CLMGeneric* message, framework::CLMGeneric* built) {
     S3RE_TRY {

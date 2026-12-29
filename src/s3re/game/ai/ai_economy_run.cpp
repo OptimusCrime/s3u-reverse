@@ -90,10 +90,8 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
 
 }  // namespace
 
-void T_ECONOMY_AGENT_Run(EconomyAgent* self, void* edx);
 void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* edx);
 
-S3RE_HOOK(0x00567890, T_ECONOMY_AGENT_Run, decltype(&T_ECONOMY_AGENT_Run), Original_T_ECONOMY_AGENT_Run, T_ECONOMY_AGENT_Run);
 S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONOMY_AGENT_UpdateMaterialShortages),
           Original_T_ECONOMY_AGENT_UpdateMaterialShortages, T_ECONOMY_AGENT_UpdateMaterialShortages);
 
@@ -111,14 +109,6 @@ void EconomyAgent::Run() {
     PromoteSoldiers();
     AdjustSoldierShares();
     UpdateMaterialShortages();
-}
-
-// Purpose: One turn of a computer player's economy agent: takes stock of the
-// current economy area and decides what to build; every few turns also
-// tears down surplus residences, promotes soldiers, adjusts the weapon split
-// and handles wood and stone emergencies.
-void T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
-    self->EconomyAgent::Run();
 }
 
 // Purpose: Starts or ends a computer player's wood and stone emergencies in

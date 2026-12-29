@@ -37,9 +37,6 @@ std::uint32_t VectorDestructor_427de0(VectorBase* self, void*) {
 std::uint32_t VectorDestructor_5b7c10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SurfaceDesc>>(self);
 }
-std::uint32_t VectorDestructor_61aab0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<void*>>(self);
-}
 
 // Purpose: Destructor of the drawer's vector of DirectDraw devices: destroy
 // each device's names, then free the block.
@@ -53,28 +50,14 @@ std::uint32_t ElementVectorDestructor_5b7ac0(VectorBase* self, void*) {
 VectorBase* VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     return ConstructVectorOf<WCValOrderedVector<SystemFont*>>(self, capacity, grow);
 }
-VectorBase* VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<DirectDrawDevice>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<SurfaceDesc>>(self, capacity, grow);
-    return self;
-}
 
 S3RE_HOOK(0x00427de0, VectorDestructor_427de0, decltype(&VectorDestructor_427de0), Original_VectorDestructor_427de0,
           VectorDestructor_427de0);
 S3RE_HOOK(0x005b7c10, VectorDestructor_5b7c10, decltype(&VectorDestructor_5b7c10), Original_VectorDestructor_5b7c10,
           VectorDestructor_5b7c10);
-S3RE_HOOK(0x0061aab0, VectorDestructor_61aab0, decltype(&VectorDestructor_61aab0), Original_VectorDestructor_61aab0,
-          VectorDestructor_61aab0);
 S3RE_HOOK(0x005b7ac0, ElementVectorDestructor_5b7ac0, decltype(&ElementVectorDestructor_5b7ac0),
           Original_ElementVectorDestructor_5b7ac0, ElementVectorDestructor_5b7ac0);
 S3RE_HOOK(0x00427d60, VectorConstructor_427d60, decltype(&VectorConstructor_427d60), Original_VectorConstructor_427d60,
           VectorConstructor_427d60);
-S3RE_HOOK(0x005b7ec0, VectorConstructor_5b7ec0, decltype(&VectorConstructor_5b7ec0), Original_VectorConstructor_5b7ec0,
-          VectorConstructor_5b7ec0);
-S3RE_HOOK(0x005b7f40, VectorConstructor_5b7f40, decltype(&VectorConstructor_5b7f40), Original_VectorConstructor_5b7f40,
-          VectorConstructor_5b7f40);
 
 }  // namespace s3re::watcom

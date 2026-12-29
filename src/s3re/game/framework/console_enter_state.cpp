@@ -130,7 +130,6 @@ CSiedlerMainWindow* CSiedlerMainWindow_Construct(
     s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
 std::uint32_t Win32_CCDAudio_Init(framework::CCDAudio* self, void*, void* instance,
                                   void* notifyWindow);            // framework/win32_cdaudio_init.cpp
-const char* String_Refcnt(const msvc6::String* self, void*, const char* text);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*,
                                  framework::CDIMouse* mouse);  // framework/main_window_members.cpp
@@ -145,8 +144,6 @@ namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-S3RE_CODE_CONSTANT std::uintptr_t kLobbyClient = S3RE_CODE(0x005dc870, LobbyClient_CLobbyClient_Construct);        // LobbyClient::CLobbyClient::CLobbyClient
 
 constexpr std::uint32_t kConsoleQueueBytes = sizeof(MessageQueue);  // 0x34
 static_assert(sizeof(void*) != 4 || kConsoleQueueBytes == 0x34);

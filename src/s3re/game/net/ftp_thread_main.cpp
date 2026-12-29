@@ -134,10 +134,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kKeyConstruct = S3RE_CODE(0x00616430, Win32_CRegistryKey_Construct);   // Win32::CRegistryKey::CRegistryKey
-S3RE_CODE_CONSTANT std::uintptr_t kKeyDestruct = S3RE_CODE(0x00616490, Win32_CRegistryKey_Destroy);    // Win32::CRegistryKey::~CRegistryKey
-S3RE_CODE_CONSTANT std::uintptr_t kSetPriority = S3RE_CODE(0x0060e9d0, Win32_CThread_SetPriority);    // Win32::CThread::SetPriority
-
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
 constexpr std::uint32_t kThreadPriorityAboveNormal = 1;
 constexpr std::uint32_t kFtpPort = 21;

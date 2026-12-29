@@ -90,12 +90,7 @@ using OpenFn = std::uint32_t (*)(s3re::thirdparty::CFileSource* self, void* edx,
 CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
 CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);
 void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);
-CPNGDecoder* CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void* edx, std::uint32_t flags);
 s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self, void* edx);
-void CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void* edx);
-CFileSource* CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void* edx, std::uint32_t flags);
-std::uint32_t CFileSource_Close(s3re::thirdparty::CFileSource* self, void* edx);
-std::uint32_t CFileSource_Open(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
 CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* self, void* edx,
                                              const s3re::thirdparty::CTextException* other);
 void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
@@ -104,14 +99,7 @@ S3RE_HOOK(0x005a4230, CTextException_Construct, decltype(&CTextException_Constru
           CTextException_Construct);
 S3RE_HOOK(0x005a45c0, CPNGDecoder_Construct, decltype(&CPNGDecoder_Construct), Original_CPNGDecoder_Construct, CPNGDecoder_Construct);
 S3RE_HOOK(0x005a4600, CPNGDecoder_Destroy,decltype(&CPNGDecoder_Destroy), Original_CPNGDecoder_Destroy, CPNGDecoder_Destroy);
-S3RE_HOOK(0x005a45e0, CPNGDecoder_DeletingDestructor, decltype(&CPNGDecoder_DeletingDestructor), Original_CPNGDecoder_DeletingDestructor,
-          CPNGDecoder_DeletingDestructor);
 S3RE_HOOK(0x005a9b90, CFileSource_Construct, decltype(&CFileSource_Construct), Original_CFileSource_Construct, CFileSource_Construct);
-S3RE_HOOK(0x005a9bd0, CFileSource_Destroy, decltype(&CFileSource_Destroy), Original_CFileSource_Destroy, CFileSource_Destroy);
-S3RE_HOOK(0x005a9bb0, CFileSource_DeletingDestructor, decltype(&CFileSource_DeletingDestructor), Original_CFileSource_DeletingDestructor,
-          CFileSource_DeletingDestructor);
-S3RE_HOOK(0x005a9de0, CFileSource_Close, decltype(&CFileSource_Close), Original_CFileSource_Close, CFileSource_Close);
-S3RE_HOOK(0x005a9c60, CFileSource_Open, decltype(&CFileSource_Open), Original_CFileSource_Open, CFileSource_Open);
 
 using CopyConstructFn = decltype(&CTextException_CopyConstruct);
 
@@ -235,15 +223,6 @@ void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void*) {
     self->CPNGDecoder::~CPNGDecoder();
 }
 
-// Purpose: Destroys the PNG decoder and frees it if asked to.
-CPNGDecoder* CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self, void*, std::uint32_t flags) {
-    self->CPNGDecoder::~CPNGDecoder();
-    if ((flags & kDeleteSelf) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
 // Purpose: Constructs the decoder's file source (no file open yet).
 CFileSource::CFileSource() {
     file = nullptr;
@@ -262,30 +241,11 @@ CFileSource::~CFileSource() noexcept(false) {
     }
 }
 
-// The hooked destructor.
-void CFileSource_Destroy(s3re::thirdparty::CFileSource* self, void*) {
-    self->CFileSource::~CFileSource();
-}
-
-// Purpose: Destroys the file source and frees it if asked to (vtable slot
-// 0; the compiler's own deleting destructor does the same).
-CFileSource* CFileSource_DeletingDestructor(s3re::thirdparty::CFileSource* self, void*, std::uint32_t flags) {
-    self->CFileSource::~CFileSource();
-    if ((flags & kDeleteSelf) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
 // Purpose: Closes the mapped file (unmaps it, detaches the data, closes
 // the handles).
 std::uint32_t CFileSource::Close() {
     ReleaseFile(this);
     return 0;
-}
-
-std::uint32_t CFileSource_Close(s3re::thirdparty::CFileSource* self, void*) {
-    return self->CFileSource::Close();
 }
 
 // Purpose: Opens a file for the decoder by mapping all of it into memory.
@@ -323,10 +283,6 @@ std::uint32_t CFileSource::Open(const char* path) {
         throw;
     }
     return kOpenOk;
-}
-
-std::uint32_t CFileSource_Open(s3re::thirdparty::CFileSource* self, void*, const char* path) {
-    return self->CFileSource::Open(path);
 }
 
 }  // namespace s3re::thirdparty

@@ -100,15 +100,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, Slot, CallAt, InlineIndex, the vector offsets
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);  // WCValVector<String>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);    // WCBareVectorBase<String>::base_copy (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorRemoveAt = S3RE_CODE(0x00429750, StringVector_RemoveAt);  // WCValOrderedVector<String>::removeAt (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVScrollBar_SetRange);     // CVScrollBar::SetRange (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListBoxScrollTo = S3RE_CODE(0x00420d60, CTextView_ScrollTo);       // CTextView::ScrollTo (ours), folded with the list box's
-S3RE_CODE_CONSTANT std::uintptr_t kListBoxSetItems = S3RE_CODE(0x0041f0f0, CListBox_SetItems);       // CListBox::SetItems (ours, below)
-S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);           // CEditControl::SetText (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGetLineHeight = S3RE_CODE(0x004168d0, CScreenElement_GetLineHeight);         // CScreenElement::GetLineHeight (ours)
-
 constexpr std::uint32_t kNoMaximum = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::int32_t kScrollMargin = 2;     // lines kept visible above an item scrolled to

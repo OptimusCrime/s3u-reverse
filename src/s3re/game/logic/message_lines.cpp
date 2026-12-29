@@ -141,7 +141,6 @@ std::uint32_t CLogicThread_ChatInputKey(CLogicThread* self, void*, std::uint32_t
     return 1;
 }
 
-S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);      // the CRT's iswctype(c, mask)
 constexpr std::uint32_t kPrintable = 0x157;           // _ALPHA | _DIGIT | _PUNCT | _BLANK
 constexpr std::uint32_t kControl = 0x20;              // _CONTROL
 constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (prompt included)

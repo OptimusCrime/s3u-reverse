@@ -469,10 +469,6 @@ QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
                                                         kQueuePlace<Object>);
 }
 template <typename Object>
-ThreadThis<Object>* ThreadPlace(Object* object) {
-    return &static_cast<ThreadThis<Object>&>(static_cast<CWin32Handle&>(*ThreadOverridePlace(object)));
-}
-template <typename Object>
 Object* ObjectFromThread(ThreadOverrideThis<Object>* self) {
     return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - kThreadPlace<Object>);
 }

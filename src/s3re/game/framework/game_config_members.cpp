@@ -54,12 +54,6 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity,
-                                     std::uint32_t grow);  // ../watcom/vectors_values.cpp
-VectorBase* VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity,
-                                     std::uint32_t grow);              // ../watcom/vectors_values.cpp
-std::uint32_t VectorDestructor_4145f0(VectorBase* self, void*);        // ../watcom/vectors_values.cpp
-std::uint32_t StringVectorDestructor_414770(VectorBase* self, void*);  // ../watcom/string_vector.cpp
 std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                  const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom

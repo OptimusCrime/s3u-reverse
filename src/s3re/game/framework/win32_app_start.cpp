@@ -80,8 +80,6 @@ void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* p
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kSeTranslator = S3RE_CODE(0x00610380, Win32_TranslateStructuredException);      // throws Win32::CStructuredException
-
 // ThrowInfo of the rethrown objects.
 const msvc6::ThrowInfo* const& kThrowExceptionPointer = throw_info::kCExceptionPointer;
 const msvc6::ThrowInfo* const& kThrowInt = throw_info::kInt;

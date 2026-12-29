@@ -171,12 +171,6 @@ void ThreadExecute_CatchStructured(ThreadExecuteFrame* frame) {
     ReportUnhandled(frame->self, kKindStructured, &g_caughtStructuredException);
 }
 
-void ThreadExecute_CatchStdException(ThreadExecuteFrame* frame) {
-    const char* const what = frame->caughtStdException->what();
-    GameDebugLog(texts::kStlExceptionOccurred, what);
-    ReportUnhandled(frame->self, kKindUnknown, nullptr);
-}
-
 void ThreadExecute_CatchUnsignedInt(ThreadExecuteFrame* frame) {
     ReportUnhandled(frame->self, kKindUnsignedInt, nullptr);
 }

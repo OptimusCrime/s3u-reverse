@@ -19,7 +19,6 @@ struct GfxDword {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::gfx::GfxDword* Construct(const std::uint8_t* value);
-    s3re::game::gfx::GfxDword* Construct_609900(const std::uint8_t* value);
     void DrawColorIndexed(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, const std::uint16_t* palette);
     void DrawGuiImage(const s3re::game::ddraw::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, s3re::game::gfx::ClipRect clip, std::uint32_t brightness);
     void DrawShadow(const s3re::game::ddraw::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const s3re::game::gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);

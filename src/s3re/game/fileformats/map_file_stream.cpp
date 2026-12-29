@@ -149,8 +149,6 @@ void FinishCatch(CMapFileStream* stream, const Caught& caught) {
 // ---------------------------------------------------------------------------
 
 using FileCloseFn = void (*)(framework::CWin32Handle* self, void* edx);
-S3RE_CODE_CONSTANT std::uintptr_t kFileRead = S3RE_CODE(0x006198d0, Win32_CFile_Read);
-S3RE_CODE_CONSTANT std::uintptr_t kFileWrite = S3RE_CODE(0x00619b10, Win32_CFile_Write);
 
 // The continuation addresses EAX holds after a caught exception (see the
 // file header).

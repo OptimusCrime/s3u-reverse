@@ -42,8 +42,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Slot, Thiscall*
 
-S3RE_CODE_CONSTANT std::uintptr_t kScrollBy = S3RE_CODE(0x0041e290, CVScrollBar_ScrollBy);    // CVScrollBar::ScrollBy (ours)
-
 constexpr std::int32_t kLineUp = -1;
 constexpr std::int32_t kLineDown = 1;
 

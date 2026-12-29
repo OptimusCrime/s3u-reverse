@@ -266,10 +266,6 @@ static int OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const 
 }
 #endif
 
-int RuntimeCheckFailures() {
-    return g_runtimeCheckFailures;
-}
-
 void Install() {
     AddVectoredExceptionHandler(1, OnException);
 #if defined(_DEBUG)

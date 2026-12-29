@@ -97,8 +97,6 @@ using ui::message::CopyBy;
 using ui::message::HeldBy;
 using ui::message::MessageForm;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSetPlayerName = S3RE_CODE(0x00412130, SetStringMember14_412130);    // SetStringMember14_412130 (the string +0x14)
-
 // The local CRunningSession.
 constexpr std::uint32_t kFlagAmazons = 1;
 

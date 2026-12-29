@@ -99,7 +99,6 @@ void* Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* han
 s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
 s3re::game::framework::CRegistryKey* Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
 s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
-std::uint32_t Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);
 s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
@@ -234,14 +233,6 @@ s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEv
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
-}
-
-S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, decltype(&Lobby_HasField4_5da3a0), Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);
-
-// Purpose: Whether a lobby object's pointer at +4 is set (meaning not
-// identified).
-std::uint32_t Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* /*edx*/) {
-    return self->id != 0 ? 1 : 0;
 }
 
 using CopyWordsFn = decltype(&UI_CopyWords_418fb0);

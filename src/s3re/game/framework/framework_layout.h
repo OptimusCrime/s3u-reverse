@@ -819,6 +819,7 @@ struct CLMMessageBlock {
     std::uint32_t FirstMessageId();
     s3re::watcom::VectorBase* GetMessages(s3re::watcom::VectorBase* result);
     std::uint32_t* GetResendAt(std::uint32_t* out);
+    std::uint32_t GetSize();
     s3re::game::framework::CLMMessageBlock* ScalarDeletingDestructor(std::uint32_t flags);
     void ScheduleResend(std::uint32_t now);
     void SetSent(std::uint32_t time);

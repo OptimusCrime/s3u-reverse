@@ -137,8 +137,6 @@ s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Constr
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);       // MessageQueue::Push (verified)
-
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
 constexpr std::int32_t kUnexpectedDataLine = 0x39a;

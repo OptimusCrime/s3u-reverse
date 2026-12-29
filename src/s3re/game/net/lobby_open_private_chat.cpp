@@ -95,12 +95,6 @@ namespace {
 using namespace lobby_handlers;
 using lobby::Player;
 
-S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
-S3RE_CODE_CONSTANT std::uintptr_t kInfoDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);       // ~CGroupInfo (the EH map's)
-S3RE_CODE_CONSTANT std::uintptr_t kAddGroupConstruct = S3RE_CODE(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct);  // Lobby::CLMAddGroupToGroup (8 arguments)
-S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);     // the message's destructor (the EH map's)
-S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);       // LobbyClient::CPrivateChat::~CPrivateChat
-
 constexpr std::uint32_t kInfoHostOffset = 0x14;
 constexpr std::uint32_t kMessageNoTarget = 0xFFFFFFFFu;  // CLMAddGroupToGroup's seventh argument
 constexpr std::uint32_t kChatOpened = 1;                 // CPrivateChat's last argument

@@ -74,15 +74,6 @@ std::uint32_t DestroyValueList(IsvSList* self) {
     return 0;
 }
 
-// The same for the intrusive bases, which don't destroy the links: EAX is
-// the last link they still have.
-template <typename T>
-SLink* DestroyIsvSList(IsvSList* self) {
-    SLink* const last = self->last;
-    DestroyInPlace(static_cast<WCIsvSListBase<T>*>(self));
-    return last;
-}
-
 }  // namespace
 
 // Purpose: Destructors of the screens' element stacks and message queues,
@@ -95,112 +86,15 @@ std::uint32_t SListDestructor_427ea0(IsvSList* self, void*) {
 std::uint32_t SListDestructor_427f10(IsvSList* self, void*) {
     return DestroyValueList<WCStack<bool>>(self);
 }
-std::uint32_t SListDestructor_428290(IsvSList* self, void*) {
-    return DestroyValueList<WCQueue<ui::Message>>(self);
-}
-std::uint32_t SListDestructor_4628f0(IsvSList* self, void*) {
-    return DestroyValueList<WCPtrSList<framework::CWin32Waitable>>(self);
-}
-std::uint32_t SListDestructor_462bc0(IsvSList* self, void*) {
-    return DestroyValueList<WCValSList<framework::CWin32Waitable*>>(self);
-}
-std::uint32_t SListDestructor_462f80(IsvSList* self, void*) {
-    return DestroyValueList<WCValListBase<framework::CWin32Waitable*>>(self);
-}
-std::uint32_t SListDestructor_5b7950(IsvSList* self, void*) {
-    return DestroyValueList<WCPtrSList<framework::CGameThread>>(self);
-}
-std::uint32_t SListDestructor_5b79c0(IsvSList* self, void*) {
-    return DestroyValueList<WCPtrSList<framework::CSurface>>(self);
-}
-std::uint32_t SListDestructor_5b7a30(IsvSList* self, void*) {
-    return DestroyValueList<WCPtrSList<framework::CPalette>>(self);
-}
-std::uint32_t SListDestructor_5b7d90(IsvSList* self, void*) {
-    return DestroyValueList<WCValSList<framework::CSurface*>>(self);
-}
-std::uint32_t SListDestructor_5b7e50(IsvSList* self, void*) {
-    return DestroyValueList<WCValSList<framework::CPalette*>>(self);
-}
 std::uint32_t SListDestructor_5ddaf0(IsvSList* self, void*) {
     return DestroyValueList<WCQueue<lobby::StatusMessage>>(self);
-}
-std::uint32_t SListDestructor_5ddd70(IsvSList* self, void*) {
-    return DestroyValueList<WCValSList<lobby::StatusMessage>>(self);
-}
-std::uint32_t SListDestructor_5dfe80(IsvSList* self, void*) {
-    return DestroyValueList<WCValListBase<lobby::StatusMessage>>(self);
-}
-
-// Purpose: Destructors of the intrusive list bases of those lists.
-SLink* IsvSListDestructor_428fd0(IsvSList* self, void*) {
-    return DestroyIsvSList<ui::CScreenElement*>(self);
-}
-SLink* IsvSListDestructor_428fe0(IsvSList* self, void*) {
-    return DestroyIsvSList<bool>(self);
-}
-SLink* IsvSListDestructor_428ff0(IsvSList* self, void*) {
-    return DestroyIsvSList<ui::Message>(self);
-}
-SLink* IsvSListDestructor_462f70(IsvSList* self, void*) {
-    return DestroyIsvSList<framework::CWin32Waitable*>(self);
-}
-SLink* IsvSListDestructor_5b7fd0(IsvSList* self, void*) {
-    return DestroyIsvSList<framework::CGameThread*>(self);
-}
-SLink* IsvSListDestructor_5b7fe0(IsvSList* self, void*) {
-    return DestroyIsvSList<framework::CSurface*>(self);
-}
-SLink* IsvSListDestructor_5b8030(IsvSList* self, void*) {
-    return DestroyIsvSList<framework::CPalette*>(self);
-}
-SLink* IsvSListDestructor_5dfe30(IsvSList* self, void*) {
-    return DestroyIsvSList<lobby::StatusMessage>(self);
 }
 
 S3RE_HOOK(0x00427ea0, SListDestructor_427ea0, decltype(&SListDestructor_427ea0), Original_SListDestructor_427ea0,
           SListDestructor_427ea0);
 S3RE_HOOK(0x00427f10, SListDestructor_427f10, decltype(&SListDestructor_427f10), Original_SListDestructor_427f10,
           SListDestructor_427f10);
-S3RE_HOOK(0x00428290, SListDestructor_428290, decltype(&SListDestructor_428290), Original_SListDestructor_428290,
-          SListDestructor_428290);
-S3RE_HOOK(0x004628f0, SListDestructor_4628f0, decltype(&SListDestructor_4628f0), Original_SListDestructor_4628f0,
-          SListDestructor_4628f0);
-S3RE_HOOK(0x00462bc0, SListDestructor_462bc0, decltype(&SListDestructor_462bc0), Original_SListDestructor_462bc0,
-          SListDestructor_462bc0);
-S3RE_HOOK(0x00462f80, SListDestructor_462f80, decltype(&SListDestructor_462f80), Original_SListDestructor_462f80,
-          SListDestructor_462f80);
-S3RE_HOOK(0x005b7950, SListDestructor_5b7950, decltype(&SListDestructor_5b7950), Original_SListDestructor_5b7950,
-          SListDestructor_5b7950);
-S3RE_HOOK(0x005b79c0, SListDestructor_5b79c0, decltype(&SListDestructor_5b79c0), Original_SListDestructor_5b79c0,
-          SListDestructor_5b79c0);
-S3RE_HOOK(0x005b7a30, SListDestructor_5b7a30, decltype(&SListDestructor_5b7a30), Original_SListDestructor_5b7a30,
-          SListDestructor_5b7a30);
-S3RE_HOOK(0x005b7d90, SListDestructor_5b7d90, decltype(&SListDestructor_5b7d90), Original_SListDestructor_5b7d90,
-          SListDestructor_5b7d90);
-S3RE_HOOK(0x005b7e50, SListDestructor_5b7e50, decltype(&SListDestructor_5b7e50), Original_SListDestructor_5b7e50,
-          SListDestructor_5b7e50);
 S3RE_HOOK(0x005ddaf0, SListDestructor_5ddaf0, decltype(&SListDestructor_5ddaf0), Original_SListDestructor_5ddaf0,
           SListDestructor_5ddaf0);
-S3RE_HOOK(0x005ddd70, SListDestructor_5ddd70, decltype(&SListDestructor_5ddd70), Original_SListDestructor_5ddd70,
-          SListDestructor_5ddd70);
-S3RE_HOOK(0x005dfe80, SListDestructor_5dfe80, decltype(&SListDestructor_5dfe80), Original_SListDestructor_5dfe80,
-          SListDestructor_5dfe80);
-S3RE_HOOK(0x00428fd0, IsvSListDestructor_428fd0, decltype(&IsvSListDestructor_428fd0), Original_IsvSListDestructor_428fd0,
-          IsvSListDestructor_428fd0);
-S3RE_HOOK(0x00428fe0, IsvSListDestructor_428fe0, decltype(&IsvSListDestructor_428fe0), Original_IsvSListDestructor_428fe0,
-          IsvSListDestructor_428fe0);
-S3RE_HOOK(0x00428ff0, IsvSListDestructor_428ff0, decltype(&IsvSListDestructor_428ff0), Original_IsvSListDestructor_428ff0,
-          IsvSListDestructor_428ff0);
-S3RE_HOOK(0x00462f70, IsvSListDestructor_462f70, decltype(&IsvSListDestructor_462f70), Original_IsvSListDestructor_462f70,
-          IsvSListDestructor_462f70);
-S3RE_HOOK(0x005b7fd0, IsvSListDestructor_5b7fd0, decltype(&IsvSListDestructor_5b7fd0), Original_IsvSListDestructor_5b7fd0,
-          IsvSListDestructor_5b7fd0);
-S3RE_HOOK(0x005b7fe0, IsvSListDestructor_5b7fe0, decltype(&IsvSListDestructor_5b7fe0), Original_IsvSListDestructor_5b7fe0,
-          IsvSListDestructor_5b7fe0);
-S3RE_HOOK(0x005b8030, IsvSListDestructor_5b8030, decltype(&IsvSListDestructor_5b8030), Original_IsvSListDestructor_5b8030,
-          IsvSListDestructor_5b8030);
-S3RE_HOOK(0x005dfe30, IsvSListDestructor_5dfe30, decltype(&IsvSListDestructor_5dfe30), Original_IsvSListDestructor_5dfe30,
-          IsvSListDestructor_5dfe30);
 
 }  // namespace s3re::watcom

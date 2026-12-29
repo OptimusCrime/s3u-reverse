@@ -81,10 +81,6 @@ using watcom::VectorBase;
 using lobby::ServerData;  // Lobby::CLMLobbyServerList::CServerData
 using lobby::ServerDataVector;
 
-S3RE_CODE_CONSTANT std::uintptr_t kServerDataDestroy = S3RE_CODE(0x005e1b10, DestroyStringMembers10And00_5e1b10);  // ~CServerData
-S3RE_CODE_CONSTANT std::uintptr_t kServersBareDestroy = S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0);  // ~WCBareVectorBase<CServerData>
-S3RE_CODE_CONSTANT std::uintptr_t kServersUnwind = S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0);      // the EH map's destructor
-
 constexpr std::int32_t kListExceptions = 0x6a;  // the errors the local vector would report (WCExcept; unused)
 constexpr std::uint32_t kFirstText = 4;
 constexpr std::int32_t kInsideLine = 99;     // ASSERT(i < length)

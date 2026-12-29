@@ -101,8 +101,6 @@ using framework::CGameDrawThread;
 using MemberFn = std::uint32_t (*)(void* self, void* edx);
 using Member1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t argument);
 
-CGameDrawThread* AsThread(framework::CGameDrawThread* self) { return self; }
-
 // CGameDrawThread as its hooked constructor builds it: with the class's own
 // vtable (CreateDrawer and Draw are pure), so this class's isn't stored.
 struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
@@ -157,12 +155,9 @@ bool DrawFrameGuarded(CGameDrawThread* thread, framework::CException** caught) {
 std::uint32_t DirectX_CGameThread_Start(framework::CGameThread* self, void* edx);
 void DirectX_CGameThread_OnActivate(framework::CGameThread* self, void* edx, std::uint32_t active);
 s3re::game::framework::CGameDrawThread* DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
-void DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
 std::uint32_t DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* edx, void* window);
 void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
 void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);
-void DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* edx);
-void DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* edx, std::uint32_t active);
 
 using ThreadFn = decltype(&DirectX_CGameThread_Start);
 using ThreadArgFn = decltype(&DirectX_CGameThread_OnActivate);
@@ -175,18 +170,12 @@ S3RE_HOOK(0x005b6520, DirectX_CGameThread_OnActivate, ThreadArgFn, Original_Dire
           DirectX_CGameThread_OnActivate);
 S3RE_HOOK(0x005b6530, DirectX_CGameDrawThread_Construct, decltype(&DirectX_CGameDrawThread_Construct), Original_DirectX_CGameDrawThread_Construct,
           DirectX_CGameDrawThread_Construct);
-S3RE_HOOK(0x005b65a0, DirectX_CGameDrawThread_Destroy,decltype(&DirectX_CGameDrawThread_Destroy), Original_DirectX_CGameDrawThread_Destroy,
-          DirectX_CGameDrawThread_Destroy);
 S3RE_HOOK(0x005b65c0, DirectX_CGameDrawThread_StartWithWindow, StartWithWindowFn,
           Original_DirectX_CGameDrawThread_StartWithWindow, DirectX_CGameDrawThread_StartWithWindow);
 S3RE_HOOK(0x005b65d0, DirectX_CGameDrawThread_OnStart,decltype(&DirectX_CGameDrawThread_OnStart), Original_DirectX_CGameDrawThread_OnStart,
           DirectX_CGameDrawThread_OnStart);
 S3RE_HOOK(0x005b6670, DirectX_CGameDrawThread_OnExit,decltype(&DirectX_CGameDrawThread_OnExit), Original_DirectX_CGameDrawThread_OnExit,
           DirectX_CGameDrawThread_OnExit);
-S3RE_HOOK(0x005b66a0, DirectX_CGameDrawThread_Step, decltype(&DirectX_CGameDrawThread_Step), Original_DirectX_CGameDrawThread_Step,
-          DirectX_CGameDrawThread_Step);
-S3RE_HOOK(0x005b6710, DirectX_CGameDrawThread_OnActivate, decltype(&DirectX_CGameDrawThread_OnActivate), Original_DirectX_CGameDrawThread_OnActivate,
-          DirectX_CGameDrawThread_OnActivate);
 
 // Purpose: starts a game thread, with the application as its parent.
 std::uint32_t DirectX_CGameThread_Start(framework::CGameThread* self, void* /*edx*/) {
@@ -219,12 +208,6 @@ s3re::game::framework::CGameDrawThread* DirectX_CGameDrawThread_Construct(s3re::
 framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr), frames(0), full_redraw(1) {
     CWin32Handle* const handlePart = this;
     g_drawThread = this;
-}
-
-// Purpose: destructor of the draw thread's framework part (ECX is its
-// CWin32Handle part, 4 bytes in).
-void DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* /*edx*/) {
-    framework::ObjectOfHandle<CGameDrawThread>(handle)->CGameDrawThread::~CGameDrawThread();
 }
 
 framework::CGameDrawThread::~CGameDrawThread() noexcept(false) {
@@ -268,13 +251,6 @@ void framework::CGameDrawThread::OnExit() {
     DirectX_CGameThread_OnExit(this, nullptr);
 }
 
-// Purpose: one step of the draw thread: draws a frame (completely when a
-// full redraw was asked for); a frame interrupted because the game lost
-// the screen is dropped.
-void DirectX_CGameDrawThread_Step(framework::CGameDrawThread* self, void* /*edx*/) {
-    self->CGameDrawThread::Step();
-}
-
 void framework::CGameDrawThread::Step() {
     ++frames;
     framework::CException* caught = nullptr;
@@ -284,12 +260,6 @@ void framework::CGameDrawThread::Step() {
     if (caught != nullptr) {
         msvc6::DeleteCaughtException(caught);
     }
-}
-
-// Purpose: when the application is activated or deactivated: the next
-// frame is drawn completely.
-void DirectX_CGameDrawThread_OnActivate(framework::CGameDrawThread* self, void* /*edx*/, std::uint32_t active) {
-    self->CGameDrawThread::OnActivate(active);
 }
 
 void framework::CGameDrawThread::OnActivate(std::uint32_t active_) {

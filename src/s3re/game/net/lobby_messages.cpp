@@ -109,9 +109,6 @@ enum LobbyMessageId : std::uint32_t {
     kIdGameStatus = 31,
 };
 
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerStatusResize = S3RE_CODE(0x005f4740, GamePlayerStatusResize);      // GamePlayerStatusResize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerStatusBareResize = S3RE_CODE(0x005f4830, GamePlayerStatusBareResize);  // GamePlayerStatusBareResize (ours)
-
 using lobby::GamePlayerStatus;
 
 constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows

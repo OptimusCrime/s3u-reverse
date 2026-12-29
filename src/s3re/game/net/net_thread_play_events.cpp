@@ -63,11 +63,6 @@ namespace s3re::game {
 namespace {
 
 S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep
-S3RE_CODE_CONSTANT std::uintptr_t kReadEvent = S3RE_CODE(0x0049de10, CEventFile_ReadEvent);            // CEventFile::ReadEvent -> packet or null
-S3RE_CODE_CONSTANT std::uintptr_t kPendingPacket = S3RE_CODE(0x0049d820, CAnnounceType_Construct);        // CAnnounceType(packet, now, active flags)
-S3RE_CODE_CONSTANT std::uintptr_t kOnNetAnnounce = S3RE_CODE(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);        // CNetThread::OnNetAnnounce(packet)
-S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);            // the Watcom containers' (empty) error hook
-S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);      // watcom::PtrVector::resize
 constexpr std::uint32_t kPendingPacketBytes = sizeof(net::CAnnounceType);  // 0x30
 constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)

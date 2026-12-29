@@ -63,7 +63,6 @@ constexpr Dword kNoIndex = 0xffffffffu;
 }  // namespace jg
 
 namespace fn4 {
-S3RE_CODE_CONSTANT std::uintptr_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);   // std::string::compare(const char*)
 }  // namespace fn4
 
 // Text ids (CGraphicsData::TextAddress).

@@ -89,16 +89,10 @@ constexpr std::uint32_t kThreadBytes = sizeof(menus::CFTPThread);  // 0xd8
 constexpr std::int32_t kOutOfMemoryLine = 2139;
 constexpr std::uint32_t kSprintf = 0x0061f27e;
 constexpr std::uint32_t kEqualsText = 0x00444710;  // fastcall (string*, const char*)
-S3RE_CODE_CONSTANT std::uintptr_t kInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);    // WCValOrderedVector<string>::insertAt
 S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);
-S3RE_CODE_CONSTANT std::uintptr_t kVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
-S3RE_CODE_CONSTANT std::uintptr_t kImageEquals = S3RE_CODE(0x005ebfd0, Lobby_CImageDescription_Equal);
 constexpr std::uint32_t kDebugLog = 0x00428720;
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-S3RE_CODE_CONSTANT std::uintptr_t kFtpThread = S3RE_CODE(0x00464df0, CFTPThread_ConstructFile);  // CFTPThread::CFTPThread
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;
-S3RE_CODE_CONSTANT std::uintptr_t kStartThread = S3RE_CODE(0x0060f390, Win32_CMessagedThread_Start);  // Win32::CMessagedThread::Start
-S3RE_CODE_CONSTANT std::uintptr_t kAssignBanner = S3RE_CODE(0x004499e0, AssignTwoDwordsAndString_4499e0);
 struct Cell {  // SetCellText(line, column, text)
     Dword line;
     Dword column;

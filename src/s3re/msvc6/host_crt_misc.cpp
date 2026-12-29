@@ -92,12 +92,6 @@ void CallTerminateHandler(TerminateHandlerFn handler) {
 
 }  // namespace
 
-// Purpose: What a call of a pure virtual function ends in: the runtime
-// error R6025 and the end of the program.
-void HostCrt_Purecall() {
-    host_crt::RuntimeErrorExit(host_crt::kRuntimeErrorPureVirtual);
-}
-
 // Purpose: std::terminate: the thread's terminate handler, if any, then
 // abort (an unhandled C++ exception ends here).
 void HostCrt_Terminate() {
@@ -108,7 +102,6 @@ void HostCrt_Terminate() {
     g_abort();
 }
 
-S3RE_HOST_CRT(0x0061f061, _purecall, HostCrt_Purecall);
 S3RE_HOST_CRT(0x006244ac, terminate, HostCrt_Terminate);
 
 namespace host_crt {

@@ -80,8 +80,6 @@ std::uint32_t ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self,
                                              void*);  // watcom/vectors_sessions.cpp
 std::uint32_t ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self,
                                              void*);  // watcom/vectors_sessions.cpp
-std::uint32_t ElementVectorDestructor_468420(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

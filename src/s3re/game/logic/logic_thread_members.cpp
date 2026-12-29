@@ -323,17 +323,6 @@ S3RE_HOOK(0x00542b60, CLogicThread_SelectSettlersOfType, decltype(&CLogicThread_
 
 namespace {
 
-std::uint32_t CallSelectGroup(CLogicThread* thread, std::uint32_t group, std::uint32_t, bool original) {
-    // (EAX: not used by the one caller, ProcessEvents 0x525cfa; only the
-    // side effects are compared.)
-    if (original) {
-        Original_CLogicThread_SelectSettlerGroup(thread, nullptr, group);
-    } else {
-        CLogicThread_SelectSettlerGroup(thread, nullptr, group);
-    }
-    return 0;
-}
-
 }  // namespace
 
 }  // namespace s3re::game

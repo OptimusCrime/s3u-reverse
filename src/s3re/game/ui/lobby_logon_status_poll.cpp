@@ -112,10 +112,7 @@ void* LobbyStringVector_Assign_44cf10(VectorBase* self, void*, const s3re::watco
 std::uint32_t DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);  // vector_copies.cpp
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self, void*);  // string_vector.cpp
 std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
-std::uint32_t StringVectorDestructor_44cf50(VectorBase* self, void*);
 // vectors_*.cpp
-VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 std::uint32_t VectorDestructor_44caa0(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
@@ -168,21 +165,11 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 }  // namespace poll
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
-S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorConstruct = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);    // WCVectorBase<unsigned int>(capacity, grow)
-S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorDestruct = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);     // ~WCValOrderedVector<unsigned int>
-S3RE_CODE_CONSTANT std::uintptr_t kFilesDestruct = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);          // ~WCValOrderedVector<String>
-S3RE_CODE_CONSTANT std::uintptr_t kServersDestruct = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);        // ~WCValSortedVector<String>
 constexpr std::uint32_t kWaitTime = 0x0040d0e0;               // App::WaitTime (fastcall)
 constexpr std::uint32_t kStaticSetText = 0x0041c810;          // CStaticText::SetText(string by value)
-S3RE_CODE_CONSTANT std::uintptr_t kStringsResize = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);          // WCValVector<String>::resize
-S3RE_CODE_CONSTANT std::uintptr_t kStringsAssign = S3RE_CODE(0x0044cf10, LobbyStringVector_Assign_44cf10);          // WCValVector<String>::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);              // DwordVector_Assign
 constexpr std::uint32_t kGetServerNames = 0x005dccb0;         // CLobbyClient::GetLobbyServerNames(result, wait)
-S3RE_CODE_CONSTANT std::uintptr_t kBareStringsDestruct = S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50);    // ~WCBareVectorBase<String>
 constexpr std::uint32_t kIndexCheck = 0x00428c80;             // WCValOrderedVector<String>::IndexCheck
 S3RE_CODE_CONSTANT std::uintptr_t kConnect = S3RE_CODE(0x005dd090, LobbyClient_CLobbyClient_LogonToServer);                // Lobby_sub_5dd090(server, newPlayer, remember)
-S3RE_CODE_CONSTANT std::uintptr_t kClearSerial = S3RE_CODE(0x0043abc0, Lobby_ClearSerial);            // Lobby_ClearSerial
 S3RE_CODE_CONSTANT std::uintptr_t kErrorCode = S3RE_CODE(0x00613900, GetMemberDword18);              // GetMemberDword18 (the error's code)
 }  // namespace callee
 

@@ -77,7 +77,6 @@ void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423
 namespace s3re::watcom {
 struct VectorBase;
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // 0x499620
-std::uint32_t ElementVectorDestructor_609d10(s3re::watcom::VectorBase* self, void*);  // 0x609d10
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -99,8 +98,6 @@ namespace s3re::watcom {
 struct SkipListIterBase;
 std::uint32_t LobbyMessageBlockVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                  std::int32_t index);  // watcom/protocol_vectors.cpp
-SkipListIterBase* SkipListIterConstructor_609fd0(
-    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);  // watcom/list_iterators.cpp
 ::s3re::watcom::VectorBase* VectorConstructor_609ff0(::s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t capacity,
                                                      std::uint32_t grow);  // watcom/vectors_protocol.cpp
@@ -120,10 +117,6 @@ namespace {
 using namespace lobby_frames;
 using lobby_protocol::PlayerProtocol;
 using watcom::VectorBase;
-
-S3RE_CODE_CONSTANT std::uintptr_t kIteratorNoNode = S3RE_CODE(0x0059f200, NoOp);      // NoOp
-S3RE_CODE_CONSTANT std::uintptr_t kBlockDestroy = S3RE_CODE(0x006014b0, Lobby_CLMMessageBlock_Destroy);        // ~CLMMessageBlock
-S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);       // the messages' destructor (the EH map's)
 
 constexpr std::uint32_t kResendCapacity = 10;
 constexpr std::uint32_t kResendGrow = 5;

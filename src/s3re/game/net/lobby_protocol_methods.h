@@ -10,6 +10,8 @@
 
 namespace s3re::game {
 
+void Lobby_CLobbyProtocol_AcknowledgeMessageIds(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
+void Lobby_CLobbyProtocol_AdjustPlayerTimeout(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t timeout);
 void Lobby_CLobbyProtocol_AnswerPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 void Lobby_CLobbyProtocol_Destroy(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
 void Lobby_CLobbyProtocol_FilterReceivedBlock(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages);
@@ -33,6 +35,12 @@ void Lobby_CLobbyProtocol_Update_608ec0(s3re::game::lobby_protocol::LobbyProtoco
 
 namespace s3re::game::lobby_protocol {
 
+__forceinline void LobbyProtocol::AcknowledgeMessageIds(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message) {
+    return s3re::game::Lobby_CLobbyProtocol_AcknowledgeMessageIds(this, nullptr, key, message);
+}
+__forceinline void LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::SocketAddress* key, std::uint32_t timeout) {
+    return s3re::game::Lobby_CLobbyProtocol_AdjustPlayerTimeout(this, nullptr, key, timeout);
+}
 __forceinline void LobbyProtocol::AnswerPlayer(s3re::game::lobby::SocketAddress* key) {
     return s3re::game::Lobby_CLobbyProtocol_AnswerPlayer(this, nullptr, key);
 }

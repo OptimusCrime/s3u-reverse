@@ -40,7 +40,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, CallAt, Thiscall0..3
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVScrollBar_SetRange);  // CVScrollBar::SetRange (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollTo = S3RE_CODE(0x00420d60, CTextView_ScrollTo);        // CTextView::ScrollTo (ours)
 
 constexpr char kLineSeparator = '\n';

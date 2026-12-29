@@ -183,7 +183,6 @@ framework::CStructuredException* Win32_CStructuredException_CopyConstruct(s3re::
 String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* edx, String* result);
 void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* edx);
 void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
-framework::CTrace* CTrace_CopyConstruct(framework::CTrace* self, void* edx, const framework::CTrace* other);
 
 using TranslatorFn = decltype(&Win32_TranslateStructuredException);
 using StructuredCtorFn = decltype(&Win32_CStructuredException_Construct);
@@ -213,7 +212,6 @@ S3RE_HOOK(0x00614c40, OstrstreamCompleteDestructor, OstrstreamDtorFn, Original_O
           OstrstreamCompleteDestructor);
 S3RE_HOOK(0x00610800, Win32_CObject_CopyConstruct, decltype(&Win32_CObject_CopyConstruct), Original_Win32_CObject_CopyConstruct,
           Win32_CObject_CopyConstruct);
-S3RE_HOOK(0x006103b0, CTrace_CopyConstruct, decltype(&CTrace_CopyConstruct), Original_CTrace_CopyConstruct, CTrace_CopyConstruct);
 
 // Purpose: the framework threads' translator of Windows structured
 // exceptions: throws them as a C++ CStructuredException (with the record and
@@ -324,16 +322,6 @@ String* framework::CStructuredException::Describe(String* result) {
     return DescribeStructured(this, result, -1);
 }
 
-// Emulator self-test pairings (tools/emutest/specs/self_test.py): Describe
-// with a strstreambuf byte just below (+0x0f) or above (+0x30) the pointers
-// the spec ignores changed.
-String* WrongStructuredDescribeStreambufLow(CStructuredException* self, void* /*edx*/, String* result) {
-    return DescribeStructured(self, result, 0x0f);
-}
-String* WrongStructuredDescribeStreambufHigh(CStructuredException* self, void* /*edx*/, String* result) {
-    return DescribeStructured(self, result, 0x30);
-}
-
 // Purpose: destroys Describe's string stream when an exception unwinds it
 // (the stream, then its ios virtual base).
 void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* /*edx*/) {
@@ -345,12 +333,6 @@ void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* /*edx*
 // when a CStructuredException is caught as a CObject by value).
 void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* /*edx*/, const void* other) {
     return ::new (self) framework::CObject(*static_cast<const framework::CObject*>(other));
-}
-
-// Purpose: copies the empty CTrace virtual base of the exception classes
-// (nothing to copy).
-framework::CTrace* CTrace_CopyConstruct(framework::CTrace* self, void* /*edx*/, const framework::CTrace* /*other*/) {
-    return self;
 }
 
 }  // namespace s3re::game

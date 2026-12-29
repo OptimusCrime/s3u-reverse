@@ -107,7 +107,6 @@ SLink* WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  /
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void ImportThunk_5b8fb0();  // ../msvc6/import_thunks.cpp (also DirectX::CApplication::OnExit)
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

@@ -129,16 +129,7 @@ static_assert(sizeof(ScreenPixelFormat) == 0x20);
 using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBlt = S3RE_CODE(0x005bf0c0, DirectX_CSimpleSurface_DDBlt);          // DirectX::CSurface::DDBlt (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBltFast = S3RE_CODE(0x005bf130, DirectX_CSimpleSurface_DDBltFast);      // DirectX::CSurface::DDBltFast (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupFillBackground = S3RE_CODE(0x00417460, CScreenGroup_FillBackground);  // CScreenGroup::FillBackground (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);           // CScreenGroup::Draw (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kPixelFormat = S3RE_CODE(0x00416880, Dialog_PixelFormat);         // Dialog::PixelFormat (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDialogSurface = S3RE_CODE(0x00416870, Dialog_Surface);       // Dialog::Surface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStaticTextConstruct = S3RE_CODE(0x0041c3e0, CStaticText_Construct);  // CStaticText::CStaticText (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStaticTextSetFontType = S3RE_CODE(0x0041ca60, CStaticText_SetFontType);  // CStaticText::SetFontType (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kThrowOutOfMemory = S3RE_CODE(0x00610960, Win32_ThrowOutOfMemory);    // Win32::ThrowOutOfMemory (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);         // the game's operator new
 

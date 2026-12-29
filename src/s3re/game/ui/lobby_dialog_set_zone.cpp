@@ -52,7 +52,6 @@ namespace {
 namespace sz {
 constexpr std::uint32_t kZoneChat = 3;
 constexpr std::uint32_t kZoneGroups = 2;
-S3RE_CODE_CONSTANT std::uintptr_t kSetButtonPressed = S3RE_CODE(0x00447ec0, Lobby_SetButtonPressed);  // Lobby_SetButtonPressed (stdcall)
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace sz
 

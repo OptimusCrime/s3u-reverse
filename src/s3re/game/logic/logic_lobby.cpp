@@ -296,8 +296,6 @@ void EraseAndFreeMessage(String* s) {
 using lobby_frames::Cleanups;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kChatVectorDestroy = S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0);  // ~WCValOrderedVector<CChatMessage>
-S3RE_CODE_CONSTANT std::uintptr_t kWideDestroy = S3RE_CODE(0x00409a50, WString_Destroy);        // ~wstring
 constexpr std::uint32_t kChatCapacity = 10;
 constexpr std::uint32_t kChatGrow = 5;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
@@ -382,7 +380,6 @@ void PollChat(Cleanups& c, CLogicThread* self) {
 
 // --- SendGameStatusToLobby -------------------------------------------------
 
-S3RE_CODE_CONSTANT std::uintptr_t kStatusVectorDestroy = S3RE_CODE(0x00541690, VectorDestructor_541690);  // ~WCValSortedVector<CGamePlayerStatus>
 constexpr std::uint32_t kStatusCapacity = 10;
 constexpr std::uint32_t kStatusGrow = 5;
 constexpr std::uint32_t kPlayerStatusBytes = 0x18;

@@ -44,7 +44,6 @@ using namespace lobby;
 
 namespace cs {
 constexpr std::int32_t kInvalidSenderLine = 1625;
-S3RE_CODE_CONSTANT std::uintptr_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 }  // namespace cs
 

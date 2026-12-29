@@ -66,7 +66,6 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void ImportThunk_622a41();  // ../msvc6/import_thunks.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -184,17 +183,6 @@ CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* ed
                                                  std::uint32_t b, std::uint32_t mostDerived);
 CApplication* Win32_CApplication_Construct(CApplication* self, void* edx, void* instance,
                                            std::uint32_t mostDerived);
-CWindowedApp* Win32_CWindowedApp_Construct(CWindowedApp* self, void* edx, void* instance,
-                                           const char* commandLine, std::uint32_t showCommand,
-                                           std::uint32_t mostDerived);
-CDirectXApplication* DirectX_CApplication_Construct(CDirectXApplication* self, void* edx, void* instance,
-                                                    const char* commandLine, std::uint32_t showCommand,
-                                                    std::uint32_t mostDerived);
-CGameApp* DirectX_CGameApp_Construct(CGameApp* self, void* edx, void* instance, const char* commandLine,
-                                     std::uint32_t showCommand, std::uint32_t mostDerived);
-CGameAppDraw* DirectX_CGameAppDraw_Construct(CGameAppDraw* self, void* edx, void* instance,
-                                             const char* commandLine, std::uint32_t showCommand,
-                                             std::uint32_t mostDerived);
 
 using MessagedThreadCtorFn = decltype(&Win32_CMessagedThread_Construct);
 S3RE_HOOK(0x0060f290, Win32_CMessagedThread_Construct, MessagedThreadCtorFn, Original_Win32_CMessagedThread_Construct,
@@ -202,14 +190,6 @@ S3RE_HOOK(0x0060f290, Win32_CMessagedThread_Construct, MessagedThreadCtorFn, Ori
 using ApplicationCtorFn = decltype(&Win32_CApplication_Construct);
 S3RE_HOOK(0x0060ec50, Win32_CApplication_Construct, ApplicationCtorFn, Original_Win32_CApplication_Construct,
           Win32_CApplication_Construct);
-S3RE_HOOK(0x0060f6b0, Win32_CWindowedApp_Construct, decltype(&Win32_CWindowedApp_Construct), Original_Win32_CWindowedApp_Construct,
-          Win32_CWindowedApp_Construct);
-S3RE_HOOK(0x005b8c50, DirectX_CApplication_Construct, decltype(&DirectX_CApplication_Construct), Original_DirectX_CApplication_Construct,
-          DirectX_CApplication_Construct);
-S3RE_HOOK(0x005b52a0, DirectX_CGameApp_Construct, decltype(&DirectX_CGameApp_Construct), Original_DirectX_CGameApp_Construct,
-          DirectX_CGameApp_Construct);
-S3RE_HOOK(0x005b58d0, DirectX_CGameAppDraw_Construct, decltype(&DirectX_CGameAppDraw_Construct), Original_DirectX_CGameAppDraw_Construct,
-          DirectX_CGameAppDraw_Construct);
 
 // Purpose: constructor of a thread with a message queue.
 CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* /*edx*/, std::uint32_t a,
@@ -222,38 +202,6 @@ CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* /*
 CApplication* Win32_CApplication_Construct(CApplication* self, void* /*edx*/, void* instance,
                                            std::uint32_t mostDerived) {
     return Application_ConstructPart(self, instance, mostDerived);
-}
-
-// Purpose: constructor of a windowed application.
-CWindowedApp* Win32_CWindowedApp_Construct(CWindowedApp* self, void* /*edx*/, void* instance,
-                                           const char* commandLine, std::uint32_t showCommand,
-                                           std::uint32_t mostDerived) {
-    return WindowedApp_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
-}
-
-// Purpose: constructor of the DirectX application (inactive at first).
-CDirectXApplication* DirectX_CApplication_Construct(CDirectXApplication* self, void* /*edx*/,
-                                                    void* instance, const char* commandLine,
-                                                    std::uint32_t showCommand, std::uint32_t mostDerived) {
-    return DirectXApplication_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
-}
-
-// Purpose: constructor of the game application (an empty thread list).
-CGameApp* DirectX_CGameApp_Construct(CGameApp* self, void* /*edx*/, void* instance,
-                                     const char* commandLine, std::uint32_t showCommand,
-                                     std::uint32_t mostDerived) {
-    return GameApp_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
-}
-
-// Purpose: constructor of the drawing game application (its main window
-// not made yet, counted as its own).
-CGameAppDraw* DirectX_CGameAppDraw_Construct(CGameAppDraw* self, void* /*edx*/, void* instance,
-                                             const char* commandLine, std::uint32_t showCommand,
-                                             std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        return ::new (static_cast<void*>(self)) framework::CGameAppDrawAlone(instance, commandLine, showCommand);
-    }
-    return GameAppDraw_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
 }
 
 }  // namespace s3re::game

@@ -56,8 +56,6 @@ namespace {
 
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // npos, as the original pushes it
 
-CLobbyServer* AsServer(framework::CLobbyServer* self) { return self; }
-
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
     s->ptr = nullptr;

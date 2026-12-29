@@ -206,36 +206,6 @@ msvc6::String* LobbyClient_CGroup_GetText(lobby::Group* self, void* edx, msvc6::
 namespace {
 
 S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // its host name's destructor (+0x14)
-S3RE_CODE_CONSTANT std::uintptr_t kZeroSixDwords = S3RE_CODE(0x005ec1e0, Lobby_CGamePlayerStatus_Construct);   // the +0x84 record's constructor
-S3RE_CODE_CONSTANT std::uintptr_t kPlayersDestroy = S3RE_CODE(0x0044c4e0, ElementVectorDestructor_44c4e0);  // ~WCValSortedVector<CPlayer>
-S3RE_CODE_CONSTANT std::uintptr_t kGroupsDestroy = S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580);   // ~WCValSortedVector<CGroup>
-S3RE_CODE_CONSTANT std::uintptr_t kGroupsBareResize = S3RE_CODE(0x0044d4e0, LobbyGroupVector_BareResize);   // WCValVector<CGroup>::bare_resize
-S3RE_CODE_CONSTANT std::uintptr_t kGroupsCopy = S3RE_CODE(0x0044e5b0, LobbyGroupVector_CopyPart);      // WCValVector<CGroup>::base_construct(const&)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupsResultDestroy = S3RE_CODE(0x00458980, ElementVectorDestructor_458980);  // GetGroups' unwind, state 0
-S3RE_CODE_CONSTANT std::uintptr_t kIdsDestroy = S3RE_CODE(0x00457a10, VectorDestructor_457a10);      // ~WCValSortedVector<unsigned int>
-S3RE_CODE_CONSTANT std::uintptr_t kBlockConstruct = S3RE_CODE(0x00600e00, Lobby_CMemoryBlock_Construct);  // Lobby::CMemoryBlock::CMemoryBlock
-S3RE_CODE_CONSTANT std::uintptr_t kBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);    // Lobby::CMemoryBlock::~CMemoryBlock
-S3RE_CODE_CONSTANT std::uintptr_t kImagesDestroy = S3RE_CODE(0x005dd760, ElementVectorDestructor_5dd760);   // ~WCValOrderedVector<CImageDescription>
-S3RE_CODE_CONSTANT std::uintptr_t kAddressCopy = S3RE_CODE(0x005ecd50, Lobby_CSocketAddress_Copy);     // Lobby::CSocketAddress(const CSocketAddress&)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayersAssign = S3RE_CODE(0x0044e360, LobbyPlayerVector_Assign);   // WCValVector<CPlayer>::assign
-S3RE_CODE_CONSTANT std::uintptr_t kPlayersBareDestroyCopy = S3RE_CODE(0x005de450, ElementVectorDestructor_5de450);  // ~WCBareVectorBase<CPlayer> (copy's unwind)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupsAssign = S3RE_CODE(0x0044e3c0, LobbyGroupVector_Assign);    // WCValVector<CGroup>::assign
-S3RE_CODE_CONSTANT std::uintptr_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);       // the dword vector's assign
-S3RE_CODE_CONSTANT std::uintptr_t kIdsBareDestroyCopy = S3RE_CODE(0x005de2d0, VectorDestructor_5de2d0);  // ~WCBareVectorBase<unsigned int> (copy's unwind)
-S3RE_CODE_CONSTANT std::uintptr_t kBlockCopy = S3RE_CODE(0x00600e40, Lobby_MemoryBlock_Copy);       // Lobby::CMemoryBlock(const CMemoryBlock&)
-S3RE_CODE_CONSTANT std::uintptr_t kBlockAppend = S3RE_CODE(0x006011c0, Lobby_MemoryBlock_AppendBytes);     // Lobby::CMemoryBlock::AppendBytes(data, size)
-S3RE_CODE_CONSTANT std::uintptr_t kImagesAssign = S3RE_CODE(0x005de930, VectorAssign_5de930);    // WCValVector<CImageDescription>::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kImagesBareDestroyCopy = S3RE_CODE(0x005de9d0, ElementVectorDestructor_5de9d0);  // ~WCBareVectorBase<CImageDescription> (copy's unwind)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayersBareResize = S3RE_CODE(0x0044d0d0, LobbyPlayerVector_BareResize);  // WCValVector<CPlayer>::bare_resize
-S3RE_CODE_CONSTANT std::uintptr_t kIdsBareResize = S3RE_CODE(0x00429a00, PtrVector_Resize);   // the dword vector's resize
-S3RE_CODE_CONSTANT std::uintptr_t kIdsBaseCopy = S3RE_CODE(0x004732f0, VectorBaseCopy_4732f0);     // the dword vector's base copy
-S3RE_CODE_CONSTANT std::uintptr_t kAddressAssign = S3RE_CODE(0x005ed590, LobbyRecord_Assign_5ed590);   // the address record's operator=
-S3RE_CODE_CONSTANT std::uintptr_t kBlockAssign = S3RE_CODE(0x00600e80, Lobby_MemoryBlock_Assign);     // Lobby::CMemoryBlock::Assign
-S3RE_CODE_CONSTANT std::uintptr_t kBlockFree = S3RE_CODE(0x00601250, Lobby_FreeBlock_601250);       // Lobby::FreeBlock_601250 (empties the block)
-S3RE_CODE_CONSTANT std::uintptr_t kImagesBareResize = S3RE_CODE(0x005de720, LobbyImageVector_BareResize);   // the +0x100 vector's bare_resize (Lobby_sub_5de720)
-S3RE_CODE_CONSTANT std::uintptr_t kImagesBaseCopy = S3RE_CODE(0x005e07b0, LobbyImageVector_CopyPart);     // its base copy (Lobby_sub_5e07b0)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupInfoDestroy = S3RE_CODE(0x00455170, DestroyStringMember14_455170);    // ~CGroupInfo (Clear's unwind)
-S3RE_CODE_CONSTANT std::uintptr_t kEntryCopy = S3RE_CODE(0x005e3af0, Lobby_CGroupEntry_Copy);       // Lobby::CGroupEntry(const CGroupEntry&)
 constexpr std::uint32_t kImageBytes = 0x18;             // Lobby::CImageDescription
 constexpr std::uint32_t kImageText = 0x08;              // its string
 constexpr std::uint32_t kEntrySinZero = 0x3c;           // the entry's sockaddr_in's sin_zero (8 bytes)
@@ -889,21 +859,5 @@ void LobbyClient_CGroup_Clear(lobby::Group* self, void* /*edx*/) {
 }  // namespace s3re::game
 
 namespace s3re::game {
-
-// For the emulator's self-test (tools/emutest/specs/self_test.py): the
-// constructor with a wrong name length (+0x10, near the ignored allocator
-// byte +0x08).
-lobby::Group* WrongGroupConstruct(lobby::Group* self, void* edx) {
-    lobby::Group* const eax = LobbyClient_CGroup_Construct(self, edx);
-    self->name.len = 1;
-    return eax;
-}
-
-// The reset with a wrong address byte (+0x38, near the ignored sin_zero
-// +0x3c..+0x43).
-void WrongGroupClear(lobby::Group* self, void* edx) {
-    LobbyClient_CGroup_Clear(self, edx);
-    self->entry.address->address ^= 1;
-}
 
 }  // namespace s3re::game

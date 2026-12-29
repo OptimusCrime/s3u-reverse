@@ -120,8 +120,6 @@ using CtorFn = CException* (*)(CException* self, void* edx, const String* msg, s
 using DescribeFn = String* (*)(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
 using ThrowFn = void (*)(const char* text, const char* file, std::int32_t line);
 
-s3re::game::framework::CProgrammingError* Win32_CProgrammingError_Construct(s3re::game::framework::CProgrammingError* self, void* edx, const String* msg,
-                                                   std::uint32_t mostDerived);
 String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
 framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived);
@@ -139,15 +137,6 @@ S3RE_CONSTRUCT_PART(framework::CAssertmentFailed, Win32_CAssertmentFailed_Constr
                     const char* file, std::uint32_t line, std::uint32_t mostDerived);
 S3RE_CONSTRUCT_PART(framework::COutOfMemory, Win32_COutOfMemory_ConstructPart, const String* msg,
                     std::uint32_t mostDerived);
-}
-
-S3RE_HOOK(0x00614eb0, Win32_CProgrammingError_Construct, decltype(&Win32_CProgrammingError_Construct), Original_Win32_CProgrammingError_Construct,
-          Win32_CProgrammingError_Construct);
-
-// Purpose: Constructor of the framework's "programming error" exception
-// (the base of failed assertions).
-framework::CProgrammingError* Win32_CProgrammingError_Construct(framework::CProgrammingError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Win32_CProgrammingError_ConstructPart(self, msg, mostDerived);
 }
 
 framework::CProgrammingError::CProgrammingError(const String* text)

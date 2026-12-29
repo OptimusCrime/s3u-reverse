@@ -889,12 +889,6 @@ void HostCrt_InitMbcTable() {
     }
 }
 
-// Purpose: _setmbcp: the multi-byte tables for a code page (the host's
-// start-up calls it for the ANSI code page).
-std::int32_t HostCrt_SetMbcp(std::int32_t codePage) {
-    return SetMultiByteCodePage(codePage);
-}
-
 // ---------------------------------------------------------------------------
 // Multi-byte and wide characters.
 
@@ -1268,7 +1262,6 @@ std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask) {
 S3RE_HOST_CRT(0x00620001, setlocale, HostCrt_Setlocale);
 S3RE_HOST_CRT(0x00627065, __init_ctype, HostCrt_InitCtype);
 S3RE_HOST_CRT(0x006262aa, __initmbctable, HostCrt_InitMbcTable);
-S3RE_HOST_CRT(0x00625ed2, _setmbcp, HostCrt_SetMbcp);
 S3RE_HOST_CRT(0x0062079d, mblen, HostCrt_Mblen);
 S3RE_HOST_CRT(0x00620677, mbtowc, HostCrt_Mbtowc);
 S3RE_HOST_CRT(0x0062b832, wctomb, HostCrt_Wctomb);

@@ -48,8 +48,6 @@ namespace s3re::watcom {
 struct IsvSList;
 std::uint32_t VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/vectors_framework.cpp
 std::uint32_t ElementVectorDestructor_5b7ac0(VectorBase* self, void*);  // ../watcom/vectors_framework.cpp
-std::uint32_t SListDestructor_5b7a30(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
-std::uint32_t SListDestructor_5b79c0(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {

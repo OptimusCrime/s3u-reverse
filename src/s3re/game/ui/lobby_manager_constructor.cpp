@@ -66,7 +66,6 @@ struct String;
 namespace s3re::watcom {
 struct SkipNonTempBase;
 s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t a, std::uint32_t b);  // 0x457c10
-s3re::watcom::SkipNonTempBase* SkipListConstructor_458030(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x458030
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -85,17 +84,10 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;  // the substring copy's length
 
 // Callees.
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);        // std::string::_Tidy(bool)
-S3RE_CODE_CONSTANT std::uintptr_t kStringFromCString = S3RE_CODE(0x00407a50, String_FromText);  // std::string(const char*, const allocator&)
 S3RE_CODE_CONSTANT std::uintptr_t kStringSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);      // std::string(const string&, pos, n, const allocator&)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssign = S3RE_CODE(0x00401d60, String_AssignSubstr);      // std::string::assign(const string&, pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);       // std::string::erase(pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);    // Lobby::CGroupEntry::CGroupEntry
-S3RE_CODE_CONSTANT std::uintptr_t kGroupFull = S3RE_CODE(0x005da8a0, LobbyClient_CGroup_ConstructFull);         // LobbyClient::CGroup::CGroup_full (8 arguments)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);    // LobbyClient::CGroup::CGroup()
-S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorBase = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);    // WCVectorBase<unsigned>(10, 5)
-S3RE_CODE_CONSTANT std::uintptr_t kSkipListBase = S3RE_CODE(0x00458030, SkipListConstructor_458030);      // WCSkipListBase<KeyVal<unsigned, String>>(3, 8, 0)
-S3RE_CODE_CONSTANT std::uintptr_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);       // std::string::string_empty
-S3RE_CODE_CONSTANT std::uintptr_t kTextListsConstruct = S3RE_CODE(0x00457c10, SkipDictConstructor_457c10);  // WCValSkipListDict<unsigned, WCValOrderedVector<String>>(3, 8)
 
 }  // namespace ctor
 

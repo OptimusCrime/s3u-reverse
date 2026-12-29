@@ -70,12 +70,6 @@ namespace s3re::msvc6 {
 // constructors, so that every most derived class has a place for it.
 struct FromMostDerived {};
 
-template <typename Class>
-FromMostDerived StoreVbtableWord(Class* object, std::size_t vbptrOffset, std::uint32_t vbtable) {
-    StoreVtableWord(reinterpret_cast<std::uint8_t*>(object) + vbptrOffset, vbtable);
-    return {};
-}
-
 }  // namespace s3re::msvc6
 
 #define S3RE_ORIGINAL_VBTABLE(object, vbptrOffset, constant) ::s3re::msvc6::FromMostDerived{}

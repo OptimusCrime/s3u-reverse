@@ -219,7 +219,6 @@ SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, void* edx, SiteTreeNode**
 SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree* self, void* edx, SiteTreeNode* parent, std::uint32_t color);
 void AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* edx);
 void AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* edx);
-void AI_FieldMap_Destruct(SiteTree* self, void* edx);
 
 S3RE_HOOK(0x0059cb70, AI_FieldMap_Init, decltype(&AI_FieldMap_Init), Original_AI_FieldMap_Init, AI_FieldMap_Init);
 using FieldMapInsertFn = decltype(&AI_FieldMap_insert);
@@ -241,7 +240,6 @@ S3RE_HOOK(0x0059cf40, AI_FieldMap_iterator_Dec, decltype(&AI_FieldMap_iterator_D
           AI_FieldMap_iterator_Dec);
 S3RE_HOOK(0x0059d000, AI_FieldMap_iterator_Inc, decltype(&AI_FieldMap_iterator_Inc), Original_AI_FieldMap_iterator_Inc,
           AI_FieldMap_iterator_Inc);
-S3RE_HOOK(0x0059b030, AI_FieldMap_Destruct, decltype(&AI_FieldMap_Destruct), Original_AI_FieldMap_Destruct, AI_FieldMap_Destruct);
 
 // Purpose: Gives a work-area finder's field map its head node (and makes
 // the shared nil node on first use).
@@ -537,21 +535,6 @@ void AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
     }
     if ((*self)->right != parent) {  // (not the head of a one-node map)
         *self = parent;
-    }
-}
-
-// Purpose: Destroys a finder map: frees its nodes and head, and the shared
-// nil node with the last map.
-void AI_FieldMap_Destruct(SiteTree* self, void* /*edx*/) {
-    SiteTreeNode* result;
-    AI_FieldMap_erase_range(self, nullptr, &result, Leftmost(self), self->head);
-    msvc6::GameOperatorDelete(self->head);
-    self->head = nullptr;
-    self->size = 0;
-    GameLockit lock;
-    if (--g_aiFieldMapNilRefs == 0) {
-        msvc6::GameOperatorDelete(Nil());
-        g_aiFieldMapNil = nullptr;
     }
 }
 

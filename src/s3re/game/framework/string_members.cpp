@@ -99,11 +99,8 @@ void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void* 
 void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void* edx);
 void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* edx);
 void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* edx);
-void DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* edx);
-void DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void* edx);
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* edx);
-void DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);
 void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self, void* edx);
 void SetStringMember14_412130(s3re::game::GameConfig* self, void* edx, const String* x);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, void* edx, const String* x);
@@ -152,22 +149,6 @@ void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* /*
     msvc6::String_Destroy(&self->address->host, nullptr);
 }
 
-S3RE_HOOK(0x004581a0, DestroyStringMember04_4581a0, decltype(&DestroyStringMember04_4581a0), Original_DestroyStringMember04_4581a0, DestroyStringMember04_4581a0);
-
-// Purpose: Destructor of a string dictionary's key and value pair (the
-// string at +0x04); only reached from exception cleanup.
-void DestroyStringMember04_4581a0(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
-    msvc6::String_Destroy(&self->value, nullptr);
-}
-
-S3RE_HOOK(0x00459440, DestroyStringMember04_459440, decltype(&DestroyStringMember04_459440), Original_DestroyStringMember04_459440, DestroyStringMember04_459440);
-
-// Purpose: Destructor of a lobby string dictionary's key and value pair (the
-// string at +0x04; the skip list's node destructor 0x458ff0 calls it).
-void DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
-    msvc6::String_Destroy(&self->value, nullptr);
-}
-
 S3RE_HOOK(0x0045f060, DestroyStringMember50_45f060, decltype(&DestroyStringMember50_45f060), Original_DestroyStringMember50_45f060, DestroyStringMember50_45f060);
 
 // Purpose: Destructor of a game object whose only member that needs cleaning
@@ -184,14 +165,6 @@ S3RE_HOOK(0x00499470, DestroyStringMember04_499470, decltype(&DestroyStringMembe
 // team setup pair the game setup dialog inserts; only reached from
 // exception cleanup.
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
-    msvc6::String_Destroy(&self->value, nullptr);
-}
-
-S3RE_HOOK(0x0049a070, DestroyStringMember04_49a070, decltype(&DestroyStringMember04_49a070), Original_DestroyStringMember04_49a070, DestroyStringMember04_49a070);
-
-// Purpose: Destructor of a menus' string dictionary's key and value pair
-// (the string at +0x04; the skip list's node destructor 0x499d60 calls it).
-void DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* /*edx*/) {
     msvc6::String_Destroy(&self->value, nullptr);
 }
 

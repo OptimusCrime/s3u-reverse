@@ -50,7 +50,6 @@ using layout::Player;
 using layout::Settler;
 using layout::Tile;
 
-S3RE_CODE_CONSTANT std::uintptr_t kResetSettlerToIdle = S3RE_CODE(0x0050cf50, CGameData_ResetSettlerToIdle);
 S3RE_CODE_CONSTANT std::uintptr_t kRemoveSettlerFromGroups = S3RE_CODE(0x005428e0, CLogicThread_RemoveSettlerFromGroups);  // ECX = the thread
 S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupMenu = S3RE_CODE(0x00542990, CLogicThread_UpdateGroupMenu);          // ECX = the thread
 

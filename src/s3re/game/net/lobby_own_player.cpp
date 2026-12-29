@@ -88,8 +88,6 @@ namespace {
 using namespace lobby_handlers;
 
 constexpr std::uint32_t kPlayerBytes = sizeof(lobby::Player);  // 0x54
-S3RE_CODE_CONSTANT std::uintptr_t kMessage14Id = S3RE_CODE(0x005e8000, Lobby_CLMMessage14_GetDword4);       // Lobby::CLMMessage14::GetDword4
-S3RE_CODE_CONSTANT std::uintptr_t kMessage36Text = S3RE_CODE(0x005e8250, Lobby_CLMMessage36_GetText);     // Lobby::CLMMessage36::GetText (hidden result)
 
 constexpr std::uint32_t kFirstString = 1;   // flag bits of the two strings
 constexpr std::uint32_t kSecondString = 2;

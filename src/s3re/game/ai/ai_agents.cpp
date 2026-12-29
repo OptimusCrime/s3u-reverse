@@ -79,7 +79,6 @@ std::uint32_t T_ECONOMY_AGENT_Init(s3re::game::ai::EconomyAgent* self, void* edx
 std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self, void* edx);
 std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self, void* edx);
 std::uint32_t* std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
-std::uint32_t std_multimap_empty_580230(const TreeHeader* self, void* edx);
 SiteTreeInsertResult* AI_Pair5_Construct(SiteTreeInsertResult* self, void* edx, SiteTreeNode* const* where,
                                          const std::uint8_t* inserted);
 std::uint32_t AI_CountPlayersTakingPart();
@@ -213,14 +212,6 @@ S3RE_HOOK(0x00580220, std_multimap_end_580220, ThisArgFn, Original_std_multimap_
 std::uint32_t* std_multimap_end_580220(const TreeHeader* self, void* /*edx*/, std::uint32_t* out) {
     *out = self->head;
     return out;
-}
-
-S3RE_HOOK(0x00580230, std_multimap_empty_580230, decltype(&std_multimap_empty_580230), Original_std_multimap_empty_580230,
-          std_multimap_empty_580230);
-
-// Purpose: Whether the build-order tree is empty (inlined container code).
-std::uint32_t std_multimap_empty_580230(const TreeHeader* self, void* /*edx*/) {
-    return self->count == 0 ? 1 : 0;
 }
 
 using PairFn = decltype(&AI_Pair5_Construct);

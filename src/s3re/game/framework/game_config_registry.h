@@ -12,10 +12,6 @@
 
 namespace s3re::game::config_registry {
 
-S3RE_CODE_CONSTANT std::uintptr_t kKeyConstruct = S3RE_CODE(0x00616430, Win32_CRegistryKey_Construct);    // Win32::CRegistryKey::CRegistryKey (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kKeyDestroy = S3RE_CODE(0x00616490, Win32_CRegistryKey_Destroy);      // ~CRegistryKey (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kKeyQueryValue = S3RE_CODE(0x00617810, Win32_CRegistryKey_QueryValue);   // CRegistryKey::QueryValue (verified)
-
 // The campaign progress values: 54-byte binary values (REG_BINARY), 53 of
 // them coded, holding one bit per mission.
 constexpr std::uint32_t kCampaignBufferBytes = 54;

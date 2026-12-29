@@ -199,7 +199,6 @@ std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t
                                    const std::uint16_t* area);
 void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* edx, RequestNote* note);
 
 using ForceProductionFn = decltype(&COMP_ForceProduction);
 S3RE_HOOK(0x00572fc0, COMP_ForceProduction, ForceProductionFn, Original_COMP_ForceProduction, COMP_ForceProduction);
@@ -213,8 +212,6 @@ using OrderToolsFn = decltype(&AI_OrderMissingTools);
 S3RE_HOOK(0x0059bf70, AI_OrderMissingTools, OrderToolsFn, Original_AI_OrderMissingTools, AI_OrderMissingTools);
 S3RE_HOOK(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, decltype(&LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool),
           Original_LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
-S3RE_HOOK(0x0057ab70, LOCAL_WARE_REQUEST_AGENT_WorkOnNote, decltype(&LOCAL_WARE_REQUEST_AGENT_WorkOnNote), Original_LOCAL_WARE_REQUEST_AGENT_WorkOnNote,
-          LOCAL_WARE_REQUEST_AGENT_WorkOnNote);
 
 namespace {
 
@@ -492,13 +489,6 @@ std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
     const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(this, nullptr, note);
     note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
     return kWorkOnNoteResult;
-}
-
-// Purpose: The LOCAL_WARE_REQUEST_AGENT's turn on its note: takes the note
-// off the active list and reports to whoever asked whether the building's
-// worker can start (100) or not (0).
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* /*edx*/, RequestNote* note) {
-    return self->LocalWareRequestAgent::WorkOnNote(note);
 }
 
 }  // namespace s3re::game

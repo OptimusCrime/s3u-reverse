@@ -100,11 +100,6 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
-S3RE_CODE_CONSTANT std::uintptr_t kLoadSaveGame = S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame);       // GameSettings::LoadSaveGame(path, b)
-S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSessionTcp = S3RE_CODE(0x00467c80, CMenuSharedData_RequestCreateSessionTCP);  // CMenuSharedData::RequestCreateSessionTCP
-S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSession = S3RE_CODE(0x00467900, CMenuSharedData_RequestCreateSession);     // CMenuSharedData::RequestCreateSession
-
 constexpr std::uint32_t kPromptSinglePlayer = 10;
 constexpr std::uint32_t kPromptFreeGame = 11;
 constexpr std::uint32_t kWholeString = 0xffffffffu;

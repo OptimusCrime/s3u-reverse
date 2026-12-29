@@ -57,7 +57,6 @@ using layout::Trade;
 using layout::Tile;
 
 S3RE_CODE_CONSTANT std::uintptr_t kDrawBuildingRouteOverlay = S3RE_CODE(0x005236b0, CLogicThread_DrawBuildingRouteOverlay);  // ECX = the thread
-S3RE_CODE_CONSTANT std::uintptr_t kReleaseBuildingExtraTiles = S3RE_CODE(0x004dda10, CGameData_ReleaseBuildingExtraTiles);
 
 constexpr std::uint16_t kNoPoint = 0xffff;
 constexpr std::uint16_t kNoDirection = 0xffff;

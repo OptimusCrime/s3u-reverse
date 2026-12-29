@@ -29,34 +29,7 @@ namespace s3re::game {
 // leaves them and every register it doesn't name as they were, and so do
 // these; a C++ body would not (and callers may compute with what is left).
 
-// Purpose: An empty virtual function of the message queue classes (three
-// arguments, nothing done).
-void CMessageQueue_vf02() {}
-
 // The address of g_app, for GetApp's `mov eax, [g_app]`.
-
-// Purpose: Gives the application object (the console thread).
-void GetApp() {
-    msvc6::NotIn64Bit("GetApp");
-}
-
-// Purpose: The game window's answer to WM_ERASEBKGND: 1, the background is
-// never erased (the game draws the whole window itself).
-void CGameMainWindow_OnEraseBackground() {
-    msvc6::NotIn64Bit("CGameMainWindow_OnEraseBackground");
-}
-
-// Purpose: Whether a thread has a message queue that unhandled exceptions
-// can be reported to: plain threads don't.
-void CThread_IsMessagedThread() {
-    msvc6::NotIn64Bit("CThread_IsMessagedThread");
-}
-
-// Purpose: Whether a thread has a message queue: the messaged threads (the
-// application and the game's own threads) do.
-void CMessagedThread_IsMessagedThread() {
-    msvc6::NotIn64Bit("CMessagedThread_IsMessagedThread");
-}
 
 // The same functions as CThread's slots. Main and OnExit are folded into the
 // "return 0" above and an empty function (0x428720); every game thread has its own.
@@ -66,14 +39,5 @@ std::uint32_t framework::CThread::Main() { return 0; }
 void framework::CThread::OnExit() {}
 
 using NakedFn = void (*)();
-
-S3RE_HOOK_NAKED(0x0041abd0, CMessageQueue_vf02, NakedFn, Original_CMessageQueue_vf02, CMessageQueue_vf02);
-S3RE_HOOK_NAKED(0x0053ba50, GetApp, NakedFn, Original_GetApp, GetApp);
-S3RE_HOOK_NAKED(0x005b5de0, CGameMainWindow_OnEraseBackground, NakedFn,
-                Original_CGameMainWindow_OnEraseBackground, CGameMainWindow_OnEraseBackground);
-S3RE_HOOK_NAKED(0x00610310, CThread_IsMessagedThread, NakedFn, Original_CThread_IsMessagedThread,
-                CThread_IsMessagedThread);
-S3RE_HOOK_NAKED(0x00466200, CMessagedThread_IsMessagedThread, NakedFn, Original_CMessagedThread_IsMessagedThread,
-                CMessagedThread_IsMessagedThread);
 
 }  // namespace s3re::game

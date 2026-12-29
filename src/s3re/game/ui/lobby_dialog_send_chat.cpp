@@ -37,7 +37,6 @@ namespace {
 using namespace lobby;
 
 namespace sc {
-S3RE_CODE_CONSTANT std::uintptr_t kComparePosChars = S3RE_CODE(0x0040a140, String_CompareChars);  // compare(pos, n, const char*, count)
 }  // namespace sc
 
 }  // namespace

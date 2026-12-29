@@ -21,6 +21,7 @@ void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self,
 std::uint32_t Lobby_CLMMessageBlock_FirstMessageId(s3re::game::framework::CLMMessageBlock* self, void* edx);
 s3re::watcom::VectorBase* Lobby_CLMMessageBlock_GetMessages(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::watcom::VectorBase* result);
 std::uint32_t* Lobby_CLMMessageBlock_GetResendAt(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
+std::uint32_t Lobby_CLMMessageBlock_GetSize(s3re::game::framework::CLMMessageBlock* self, void* edx);
 s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ScalarDeletingDestructor(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t flags);
 void Lobby_CLMMessageBlock_ScheduleResend(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t now);
 void Lobby_CLMMessageBlock_SetSent(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t time);
@@ -61,6 +62,9 @@ __forceinline s3re::watcom::VectorBase* CLMMessageBlock::GetMessages(s3re::watco
 }
 __forceinline std::uint32_t* CLMMessageBlock::GetResendAt(std::uint32_t* out) {
     return s3re::game::Lobby_CLMMessageBlock_GetResendAt(this, nullptr, out);
+}
+__forceinline std::uint32_t CLMMessageBlock::GetSize() {
+    return s3re::game::Lobby_CLMMessageBlock_GetSize(this, nullptr);
 }
 __forceinline s3re::game::framework::CLMMessageBlock* CLMMessageBlock::ScalarDeletingDestructor(std::uint32_t flags) {
     return s3re::game::Lobby_CLMMessageBlock_ScalarDeletingDestructor(this, nullptr, flags);

@@ -77,9 +77,6 @@
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-VectorBase* VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*);
 std::uint32_t VectorDestructor_437570(VectorBase* self, void*);
 // watcom/list_iterators.cpp
 void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
@@ -112,8 +109,6 @@ watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self, void*,
                                                           watcom::WCValSortedVector<int>* result);
 
 namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);        // WCValSortedVector<CTeam>::resize_clamp_length
 
 constexpr std::uint32_t kGrowBy = 5;
 constexpr std::uint32_t kNoRequest = 0xffffffff;

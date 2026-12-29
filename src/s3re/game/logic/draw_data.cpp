@@ -93,14 +93,4 @@ DrawDataView* DrawData_Construct(DrawDataView* self, void* /*edx*/) {
     return self;
 }
 
-// For the emulator's self-test (and the wrong-implementation check below):
-// leaves the text pointer of the string at +0xc66c0 alone, next to the
-// allocator byte the comparisons leave out.
-DrawDataView* WrongDrawDataConstruct(DrawDataView* self, void* edx) {
-    char16_t* const ptr = self->message_header.text.ptr;
-    DrawData_Construct(self, edx);
-    self->message_header.text.ptr = ptr;
-    return self;
-}
-
 }  // namespace s3re::game

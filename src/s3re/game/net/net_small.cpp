@@ -159,10 +159,6 @@ struct CListView;
 namespace s3re::game {
 struct MessageQueue;
 std::uint32_t CListView_GetLineCount(ui::CListView* self, void*);  // 0x424580 game/ui (folded)
-void CFTPThread_Destroy(s3re::game::framework::ThreadThis<s3re::game::menus::CFTPThread>* part, void*);  // 0x466280
-void CNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46a3c0 game/net/net_thread_destroy.cpp
-void CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46f640 game/net/net_session_small.cpp
-void MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x45f170 game/net/menu_net_thread.cpp
 std::uint32_t Win32_CTimer_Stop(s3re::game::framework::CTimer* self, void*);  // 0x60d3e0
 void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60dff0
 void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // 0x610330 (0x5befd0 jumps there)
@@ -209,24 +205,6 @@ namespace {
 
 using net::NetThread;
 
-S3RE_CODE_CONSTANT std::uintptr_t kNetThreadDestroy = S3RE_CODE(0x0046a3c0, CNetThread_Destroy);        // CNetThread::~CNetThread
-S3RE_CODE_CONSTANT std::uintptr_t kBounceThreadDestroy = S3RE_CODE(0x0046f640, CNetBounceThread_Destroy);     // CNetBounceThread::~CNetBounceThread
-S3RE_CODE_CONSTANT std::uintptr_t kMenuNetThreadDestroy = S3RE_CODE(0x0045f170, MenuCNetThread_Destroy);    // Menus::CNetThread::~CNetThread
-S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);        // MessageQueue::Push (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kNetVectorAssignBase = S3RE_CODE(0x00473120, ConnectionShortcutVector_CopyPart);     // Net_sub_473120
-S3RE_CODE_CONSTANT std::uintptr_t kMenuVectorAssignBase = S3RE_CODE(0x00463dd0, RunningSessionVector_CopyPart);    // Menu_sub_463dd0
-S3RE_CODE_CONSTANT std::uintptr_t kListClearAndDestroy = S3RE_CODE(0x0060b560, WCIsvSListBase_ClearAndDestroy);     // WCIsvSListBase::clearAndDestroy (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kTimerStop = S3RE_CODE(0x0060d3e0, Win32_CTimer_Stop);               // Win32::CTimer::Stop (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListGet = S3RE_CODE(0x0060b500, WCIsvSListBase_Get);                 // WCIsvSListBase::get (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kWaitableIsSame = S3RE_CODE(0x0060c500, Win32_CWin32Waitable_IsSame);          // Win32::CWin32Waitable::IsSame (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kBareResize463510 = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);        // Menu_sub_463510
-S3RE_CODE_CONSTANT std::uintptr_t kGetMemberDword10 = S3RE_CODE(0x0049f4d0, GetMemberDword10);        // (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);              // Folded_GetMember4 (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleClose = S3RE_CODE(0x00618580, Win32_CInternetHandle_Close);     // Win32::CInternetHandle::Close
-S3RE_CODE_CONSTANT std::uintptr_t kFtpThreadDestroy = S3RE_CODE(0x00466280, CFTPThread_Destroy);        // Menus::priv::CFTPThread::~CFTPThread
-S3RE_CODE_CONSTANT std::uintptr_t kJmpThunk5befd0 = S3RE_CODE(0x005befd0, JmpThunk_5befd0);          // JmpThunk_5befd0
-S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);           // Win32::CThread::~CThread (ours)
-
 constexpr std::int32_t kStatusIntervalMs = 2500;   // CNetThread_PostStatus's minimum interval
 constexpr std::uint32_t kStatusDwords = 22;        // its message (0x58 bytes)
 
@@ -250,18 +228,6 @@ using Member3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t 
                                   std::uint32_t c);
 using Std1 = std::uint32_t (*)(std::uint32_t a);
 using Std2 = std::uint32_t (*)(std::uint32_t a, std::uint32_t b);
-
-// The thread deleting destructors: ECX is the handle part.
-template <typename Thread>
-Thread* DeleteThreadAtPart(framework::CWin32Handle* part, std::uint32_t flags,
-                           void(* destructor)(framework::CWin32Handle*, void*)) {
-    destructor(part, nullptr);
-    Thread* const object = framework::ObjectOfHandle<Thread>(part);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(object);
-    }
-    return object;
-}
 
 // The shared OnExit of the two in-game network threads.
 void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFile* file, std::uint32_t headerValue) {
@@ -291,36 +257,9 @@ void* FinishAssign(watcom::VectorBase* self, const watcom::VectorBase* source) {
 // CNetThread / CNetBounceThread
 // ---------------------------------------------------------------------------
 
-// Purpose: Deletes the in-game network thread.
-s3re::game::net::NetThread* CNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    return DeleteThreadAtPart<net::NetThread>(part, flags, &CNetThread_Destroy);
-}
-
-// Purpose: Deletes the single-player echo thread.
-s3re::game::net::BounceThread* CNetBounceThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    return DeleteThreadAtPart<net::BounceThread>(part, flags, &CNetBounceThread_Destroy);
-}
-
-// Purpose: Deletes the menu's network thread.
-s3re::game::menus::CNetThread* MenuCNetThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    return DeleteThreadAtPart<menus::CNetThread>(part, flags, &MenuCNetThread_Destroy);
-}
-
-// Purpose: The in-game network thread's shutdown: finishes the `-record`
-// event file (its header gets the last step) or closes the `-play` one.
-void CNetThread_OnExit(net::NetThread* self, void*) {
-    self->NetThread::OnExit();
-}
-
 void net::NetThread::OnExit() {
     DirectX_CGameThread_OnExit(this, nullptr);
     FinishEventFile(recording, playing, event_file, last_step);
-}
-
-// Purpose: The echo thread's shutdown: finishes or closes the event file
-// like CNetThread::OnExit.
-void CNetBounceThread_OnExit(s3re::game::net::BounceThread* self, void*) {
-    self->BounceThread::OnExit();
 }
 
 void net::BounceThread::OnExit() {
@@ -495,26 +434,6 @@ s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void*, void* const*
     return self;
 }
 
-// Purpose: Skip-list key comparison (key 0x20 before the link) for ==.
-std::uint32_t Net_EqualsKey20(s3re::watcom::SkipLinks* links, const std::uint32_t* key) {
-    return net::ExecuteTypesDict::Node::Of(links)->pair.key == *key ? 1 : 0;
-}
-
-// Purpose: Skip-list key comparison (key 0x20 before the link) for <.
-std::uint32_t Net_LessKey20(s3re::watcom::SkipLinks* links, const std::uint32_t* key) {
-    return net::ExecuteTypesDict::Node::Of(links)->pair.key < *key ? 1 : 0;
-}
-
-// Purpose: Key comparison of two unsigned keys for <.
-std::uint32_t Net_LessKey(const std::uint32_t* a, const std::uint32_t* b) {
-    return *a < *b ? 1 : 0;
-}
-
-// Purpose: Inserts the record of a link (0x20 before it); 1 on success.
-std::uint32_t Net_InsertRecord20(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* links) {
-    return self->BaseInsert(&net::ExecuteTypesDict::Node::Of(links)->pair) != nullptr ? 1 : 0;
-}
-
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).
 void* ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other) {
     watcom::ConnectionShortcutVector_CopyPart(self, nullptr, other);
@@ -542,12 +461,6 @@ std::uint32_t Net_PtrVectorRemoveAt(watcom::PtrVector* vector, void*, std::int32
 // ---------------------------------------------------------------------------
 // Menus::CNetThread and the FTP thread
 // ---------------------------------------------------------------------------
-
-// Purpose: The menu network thread's shutdown: drops its pending entries
-// and stops its timer.
-void MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
-    self->CNetThread::OnExit();
-}
 
 void menus::CNetThread::OnExit() {
     waits->ClearAndDestroy();
@@ -581,25 +494,6 @@ s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSLis
     return value;
 }
 
-// Purpose: Compares two waitables by handle (a list predicate).
-std::uint32_t Menu_SameWaitable(framework::CWin32Waitable* const* a, framework::CWin32Waitable* const* b) {
-    return (*a)->IsSame(*b);
-}
-
-// Purpose: Extends a Watcom vector's filled part with zeroed entries up to
-// n.
-std::uint32_t Menu_VectorGrowZeroed(watcom::PtrVector* vector, void*, std::int32_t n) {
-    if (n < vector->filled) {
-        return 0;  // the caller's EAX in the original; no caller reads it
-    }
-    std::uint32_t* const entries = vector->Words();
-    for (std::int32_t i = vector->filled; i <= n; ++i) {
-        entries[i] = 0;
-    }
-    vector->filled = n + 1;
-    return 0;
-}
-
 // Purpose: Resizes the vector of running sessions, clamping its length.
 std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n) {
     const std::uint32_t result = watcom::RunningSessionVector_BareResize(self, nullptr, n);
@@ -628,19 +522,6 @@ void Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) {
         return;
     }
     handle->Close();
-}
-
-// Purpose: Deletes the FTP thread (called through its thread part).
-menus::CFTPThread* CFTPThread_ScalarDeletingDestructor(framework::ThreadThis<menus::CFTPThread>* part, void*,
-                                                             std::uint32_t flags) {
-    menus::CFTPThread* const object = framework::ObjectFromThread(part);
-    CFTPThread_Destroy(part, nullptr);
-    Win32_CObject_Destroy(framework::QueueOverridePlace(object), nullptr);
-    Win32_CThread_Destroy(part, nullptr);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(object);
-    }
-    return object;
 }
 
 // Purpose: Handles a player's "current step" network message: raises that
@@ -688,14 +569,6 @@ void CNetThread_PostStatus(net::NetThread* self, void*, const net::PingInfoMessa
 S3RE_HOOK(0x0046d610, CNetThread_OnNetCurrentStep,decltype(&CNetThread_OnNetCurrentStep), Original_CNetThread_OnNetCurrentStep,
           CNetThread_OnNetCurrentStep);
 S3RE_HOOK(0x0046db40, CNetThread_PostStatus,decltype(&CNetThread_PostStatus), Original_CNetThread_PostStatus, CNetThread_PostStatus);
-S3RE_HOOK(0x0046a390, CNetThread_ScalarDeletingDestructor, decltype(&CNetThread_ScalarDeletingDestructor), Original_CNetThread_ScalarDeletingDestructor,
-          CNetThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x0046f610, CNetBounceThread_ScalarDeletingDestructor, decltype(&CNetBounceThread_ScalarDeletingDestructor),
-          Original_CNetBounceThread_ScalarDeletingDestructor, CNetBounceThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x0045f030, MenuCNetThread_ScalarDeletingDestructor, decltype(&MenuCNetThread_ScalarDeletingDestructor),
-          Original_MenuCNetThread_ScalarDeletingDestructor, MenuCNetThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x0046ab00, CNetThread_OnExit,decltype(&CNetThread_OnExit), Original_CNetThread_OnExit, CNetThread_OnExit);
-S3RE_HOOK(0x0046f6b0, CNetBounceThread_OnExit, decltype(&CNetBounceThread_OnExit), Original_CNetBounceThread_OnExit, CNetBounceThread_OnExit);
 S3RE_HOOK(0x0046c6c0, CNetThread_MarkPlayerAndUpdate,decltype(&CNetThread_MarkPlayerAndUpdate), Original_CNetThread_MarkPlayerAndUpdate,
           CNetThread_MarkPlayerAndUpdate);
 S3RE_HOOK(0x0046c8b0, CNetThread_PassToLogic,decltype(&CNetThread_PassToLogic), Original_CNetThread_PassToLogic, CNetThread_PassToLogic);
@@ -717,24 +590,15 @@ S3RE_HOOK(0x00470160, Net_CallSession5bb910, decltype(&Net_CallSession5bb910), O
 S3RE_HOOK(0x00473100, Net_IsvListFirst20, decltype(&Net_IsvListFirst20), Original_Net_IsvListFirst20, Net_IsvListFirst20);
 S3RE_HOOK(0x00473110, Net_IsvListFirst0c, decltype(&Net_IsvListFirst0c), Original_Net_IsvListFirst0c, Net_IsvListFirst0c);
 S3RE_HOOK(0x00473270, Net_LinkInit, decltype(&Net_LinkInit), Original_Net_LinkInit, Net_LinkInit);
-S3RE_HOOK(0x00472020, Net_EqualsKey20, decltype(&Net_EqualsKey20), Original_Net_EqualsKey20, Net_EqualsKey20);
-S3RE_HOOK(0x00472040, Net_LessKey20, decltype(&Net_LessKey20), Original_Net_LessKey20, Net_LessKey20);
-S3RE_HOOK(0x00472420, Net_LessKey, decltype(&Net_LessKey), Original_Net_LessKey, Net_LessKey);
-S3RE_HOOK(0x00472100, Net_InsertRecord20, decltype(&Net_InsertRecord20), Original_Net_InsertRecord20, Net_InsertRecord20);
 S3RE_HOOK(0x00472ad0, ConnectionShortcutVector_Assign, decltype(&ConnectionShortcutVector_Assign), Original_ConnectionShortcutVector_Assign, ConnectionShortcutVector_Assign);
 S3RE_HOOK(0x00463b80, RunningSessionVector_Assign, decltype(&RunningSessionVector_Assign), Original_RunningSessionVector_Assign, RunningSessionVector_Assign);
 using IndexFn = std::uint32_t (*)(watcom::PtrVector* self, void* edx, std::int32_t index);
 S3RE_HOOK(0x004730c0, Net_PtrVectorRemoveAt, decltype(&Net_PtrVectorRemoveAt), Original_Net_PtrVectorRemoveAt, Net_PtrVectorRemoveAt);
-S3RE_HOOK(0x0045f4a0, MenuCNetThread_OnExit,decltype(&MenuCNetThread_OnExit), Original_MenuCNetThread_OnExit, MenuCNetThread_OnExit);
 S3RE_HOOK(0x004619d0, Menu_LeaveSessionState, decltype(&Menu_LeaveSessionState), Original_Menu_LeaveSessionState, Menu_LeaveSessionState);
 S3RE_HOOK(0x00462ff0, Menu_RemoveWaitable, decltype(&Menu_RemoveWaitable), Original_Menu_RemoveWaitable, Menu_RemoveWaitable);
-S3RE_HOOK(0x004628d0, Menu_SameWaitable, decltype(&Menu_SameWaitable), Original_Menu_SameWaitable, Menu_SameWaitable);
-S3RE_HOOK(0x00463960, Menu_VectorGrowZeroed, decltype(&Menu_VectorGrowZeroed), Original_Menu_VectorGrowZeroed, Menu_VectorGrowZeroed);
 S3RE_HOOK(0x00463bc0, RunningSessionVector_Resize, decltype(&RunningSessionVector_Resize), Original_RunningSessionVector_Resize, RunningSessionVector_Resize);
 S3RE_HOOK(0x004653a0, Menu_FtpPosition, decltype(&Menu_FtpPosition), Original_Menu_FtpPosition, Menu_FtpPosition);
 S3RE_HOOK(0x004653c0, Menu_FtpByte8C, decltype(&Menu_FtpByte8C), Original_Menu_FtpByte8C, Menu_FtpByte8C);
 S3RE_HOOK(0x004653d0, Menu_FtpCloseHandle,decltype(&Menu_FtpCloseHandle), Original_Menu_FtpCloseHandle, Menu_FtpCloseHandle);
-S3RE_HOOK(0x00466240, CFTPThread_ScalarDeletingDestructor, decltype(&CFTPThread_ScalarDeletingDestructor), Original_CFTPThread_ScalarDeletingDestructor,
-          CFTPThread_ScalarDeletingDestructor);
 
 }  // namespace s3re::game

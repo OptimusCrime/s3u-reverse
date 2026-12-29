@@ -82,7 +82,6 @@ void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
                         std::uint32_t code);  // framework/win32_throwers.cpp
 s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);                 // framework/win32_classes.cpp
-void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                   // framework/win32_errors.cpp
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
@@ -93,8 +92,6 @@ namespace {
 
 using framework::CTimer;
 using msvc6::String;
-
-S3RE_CODE_CONSTANT std::uintptr_t kTimeProc = S3RE_CODE(0x0060d640, Win32_CTimer_TimeProc);   // the multimedia timer's callback (sets the event)
 
 constexpr std::uint32_t kEventSize = sizeof(framework::CEvent);  // 0x14
 constexpr std::int64_t kHundredNsPerMs = 10000;
@@ -151,7 +148,6 @@ Fn Proc(void* module, const GameText& name) {
 }  // namespace
 
 CTimer* Win32_CTimer_Construct(CTimer* self, void* edx, std::uint32_t resolution);
-void Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void* edx);
 std::uint32_t Win32_CTimer_Start(CTimer* self, void* edx, const std::int64_t* due, std::uint32_t period,
                                  std::uint32_t resume);
 std::uint32_t Win32_CTimer_Stop(CTimer* self, void* edx);
@@ -161,7 +157,6 @@ using DestroyFn = std::uint32_t (*)(void* handlePart, void* edx);
 
 using ConstructFn = decltype(&Win32_CTimer_Construct);
 S3RE_HOOK(0x0060cc70, Win32_CTimer_Construct, ConstructFn, Original_Win32_CTimer_Construct, Win32_CTimer_Construct);
-S3RE_HOOK(0x0060cfa0, Win32_CTimer_Destroy, decltype(&Win32_CTimer_Destroy), Original_Win32_CTimer_Destroy, Win32_CTimer_Destroy);
 using StartFn = decltype(&Win32_CTimer_Start);
 S3RE_HOOK(0x0060d0a0, Win32_CTimer_Start, StartFn, Original_Win32_CTimer_Start, Win32_CTimer_Start);
 using StopFn = decltype(&Win32_CTimer_Stop);
@@ -232,12 +227,6 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
         Win32_ThrowOutOfMemory(
             texts::kLpEvent.c_str(), texts::kSynchronizeFile.c_str(), kLineEvent);
     }
-}
-
-// Purpose: destroys a timer: stops a running multimedia timer, deletes its
-// event and gives the timer resolution back.
-void Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*) {
-    framework::ObjectOfHandle<CTimer>(handlePart)->CTimer::~CTimer();
 }
 
 framework::CTimer::~CTimer() noexcept(false) {

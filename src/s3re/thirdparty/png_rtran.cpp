@@ -50,23 +50,6 @@ S3RE_HOOK(0x005a6c30, png_do_read_transformations, PngRowFn, Original_png_do_rea
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kDoExpandPalette = S3RE_CODE(0x005a8cf0, png_do_expand_palette);
-S3RE_CODE_CONSTANT std::uintptr_t kDoExpand = S3RE_CODE(0x005a8f20, png_do_expand);
-S3RE_CODE_CONSTANT std::uintptr_t kDoStripFiller = S3RE_CODE(0x005a5f10, png_do_strip_filler);
-S3RE_CODE_CONSTANT std::uintptr_t kDoGrayToRgb = S3RE_CODE(0x005a77b0, png_do_gray_to_rgb);
-S3RE_CODE_CONSTANT std::uintptr_t kDoBackground = S3RE_CODE(0x005a7900, png_do_background);
-S3RE_CODE_CONSTANT std::uintptr_t kDoGamma = S3RE_CODE(0x005a8900, png_do_gamma);
-S3RE_CODE_CONSTANT std::uintptr_t kDoDither = S3RE_CODE(0x005a92b0, png_do_dither);
-S3RE_CODE_CONSTANT std::uintptr_t kDoInvert = S3RE_CODE(0x005a5e60, png_do_invert);
-S3RE_CODE_CONSTANT std::uintptr_t kDoUnshift = S3RE_CODE(0x005a7160, png_do_unshift);
-S3RE_CODE_CONSTANT std::uintptr_t kDoUnpack = S3RE_CODE(0x005a7030, png_do_unpack);
-S3RE_CODE_CONSTANT std::uintptr_t kDoBgr = S3RE_CODE(0x005a6120, png_do_bgr);
-S3RE_CODE_CONSTANT std::uintptr_t kDoPackswap = S3RE_CODE(0x005a5ec0, png_do_packswap);
-S3RE_CODE_CONSTANT std::uintptr_t kDoReadFiller = S3RE_CODE(0x005a7550, png_do_read_filler);
-S3RE_CODE_CONSTANT std::uintptr_t kDoInvertAlpha = S3RE_CODE(0x005a7440, png_do_read_invert_alpha);
-S3RE_CODE_CONSTANT std::uintptr_t kDoSwapAlpha = S3RE_CODE(0x005a7340, png_do_read_swap_alpha);
-S3RE_CODE_CONSTANT std::uintptr_t kDoSwap = S3RE_CODE(0x005a5e90, png_do_swap);
-
 // png_struct.transformations bits not in png_struct.h.
 constexpr std::uint32_t kPngSwapBytes = 0x0010;
 constexpr std::uint32_t kPngInvertMono = 0x0020;

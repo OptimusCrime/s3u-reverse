@@ -114,7 +114,6 @@ constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
-S3RE_CODE_CONSTANT std::uintptr_t kSetDisplayMode = S3RE_CODE(0x0049ded0, GameConfig_SetScreenLayout);       // Net_sub_49ded0 on g_config (mode - 1) ret 4
 
 }  // namespace
 

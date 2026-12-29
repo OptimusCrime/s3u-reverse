@@ -79,7 +79,6 @@ void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::Su
                                      gfx::ClipRect clip, std::uint32_t brightness);
 // framework/directx_draw.cpp
 // framework/framework_constant_slots.cpp
-void CMessageQueue_vf02();
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
@@ -97,10 +96,6 @@ std::uint8_t CButton_IsChecked(CButton* self, void*);
 namespace {
 
 using gfx::Point16;
-S3RE_CODE_CONSTANT std::uintptr_t kBodyImage = S3RE_CODE(0x005fd9a0, SequenceFrame_BodyImage);        // SequenceFrame::BodyImage (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDrawGuiImage = S3RE_CODE(0x005f64c0, GfxDword_DrawGuiImage);     // GfxDword::DrawGuiImage (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDrawSprite = S3RE_CODE(0x005fadb0, GfxDword_DrawSprite);       // GfxDword::DrawSprite (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGfxConstruct = S3RE_CODE(0x005fc540, GfxDword_Construct);     // GfxDword::Construct (ours)
 
 using ddraw::kSurfaceLost;
 constexpr std::uint32_t kOpaque = 0xff;             // the draws' alpha (or palette) argument

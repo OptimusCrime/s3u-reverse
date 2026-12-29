@@ -104,7 +104,6 @@ using framework::CGameDrawer;
 using framework::CSurface;
 
 // Callbacks the drawer hands to DirectDraw.
-S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
 
 constexpr std::uint32_t kDisplayModeBytes = sizeof(ddraw::SurfaceDesc);  // 0x6c
 static_assert(sizeof(void*) != 4 || kDisplayModeBytes == 0x6c);

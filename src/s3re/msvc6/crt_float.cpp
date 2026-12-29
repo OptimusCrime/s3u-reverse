@@ -77,7 +77,6 @@ char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t
 void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
 double Crt_frnd(double value);
 std::int32_t Crt_add_12(std::uint32_t* x, const std::uint32_t* y);
-void Crt_fload_withFB();
 std::int32_t Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count);
 
 using CfltcvtFn = decltype(&Crt_cfltcvt);
@@ -88,7 +87,6 @@ using FrndFn = decltype(&Crt_frnd);
 S3RE_HOOK(0x0062d28f, Crt_frnd, FrndFn, Original_Crt_frnd, Crt_frnd);
 using Add12Fn = decltype(&Crt_add_12);
 S3RE_HOOK(0x0062d513, Crt_add_12, Add12Fn, Original_Crt_add_12, Crt_add_12);
-S3RE_HOOK_NAKED(0x0062a6e5, Crt_fload_withFB, NakedFn, Original_Crt_fload_withFB, Crt_fload_withFB);
 using MbsnbicollFn = decltype(&Crt_mbsnbicoll);
 S3RE_HOOK(0x0062decc, Crt_mbsnbicoll, MbsnbicollFn, Original_Crt_mbsnbicoll, Crt_mbsnbicoll);
 
@@ -133,12 +131,6 @@ std::int32_t Crt_add_12(std::uint32_t* x, const std::uint32_t* y) {
         ++x[2];
     }
     return CrtAddl(x[2], y[2], &x[2]);
-}
-
-// Purpose: Loads pow's argument onto the x87 stack, an infinity or NaN as
-// an 80-bit value that keeps its payload (C runtime's math helpers).
-void Crt_fload_withFB() {
-    NotIn64Bit("Crt_fload_withFB");
 }
 
 // Purpose: Compares the first bytes of two texts ignoring case, by the

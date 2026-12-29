@@ -62,9 +62,6 @@ void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void*);  
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kGameThreadOnStart = S3RE_CODE(0x005b6160, DirectX_CGameThread_OnStart);      // DirectX::CGameThread::OnStart (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGameDrawThreadOnStart = S3RE_CODE(0x005b65d0, DirectX_CGameDrawThread_OnStart);  // DirectX::CGameDrawThread::OnStart (ours)
-
 constexpr std::uint32_t kMessageThreadStarted = 0x800;   // to the application's message thread
 constexpr std::uint32_t kDDErrNoExclusiveMode = 0x887600e1u;
 
@@ -179,14 +176,6 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
 
 using OnStartFn = void (*)(gfx::CDrawThread* self, void* edx);
 
-// Purpose: Starts the draw thread: the DirectX thread start (with or
-// without the in-game drawer), tells the application thread, signals the
-// first frame; a lost exclusive mode or an inactive application is logged
-// and tolerated.
-void CDrawThread_OnStart(gfx::CDrawThread* self, void* /*edx*/) {
-    self->CDrawThread::OnStart();
-}
-
 void gfx::CDrawThread::OnStart() {
     Catch caught;
     msvc6::SavedException saved;
@@ -197,7 +186,5 @@ void gfx::CDrawThread::OnStart() {
         HandleStartException(caught, &saved);
     } S3RE_CATCH_END
 }
-
-S3RE_HOOK(0x0042c390, CDrawThread_OnStart, decltype(&CDrawThread_OnStart), Original_CDrawThread_OnStart, CDrawThread_OnStart);
 
 }  // namespace s3re::game

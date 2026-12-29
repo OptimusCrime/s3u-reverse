@@ -154,9 +154,6 @@ constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0;
 constexpr std::uint32_t kRed555 = 0x7c00, kGreen555 = 0x3e0;
 constexpr std::uint32_t kBlueMask = 0x1f;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);          // compare(const char*)                   // CRT _itoa
-S3RE_CODE_CONSTANT std::uintptr_t kCFileConstruct = S3RE_CODE(0x006195c0, Win32_CFile_Construct);
-
 constexpr std::uint32_t kMappingSize = sizeof(framework::CFileMapping);  // 0x2c
 constexpr std::uint32_t kCFileSize = sizeof(framework::CFile);  // 0xc
 constexpr std::uint32_t kPathBuffer = 0x400;       // the folder buffers (MAX_PATH would do)

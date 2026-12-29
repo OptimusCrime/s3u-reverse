@@ -52,24 +52,4 @@ constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
 // assembly can't take it from the typed global; the static_asserts tie
 // them together).
 
-// Purpose: Shuts COM down for the thread (CoUninitialize), as the
-// application's OnExit when the framework thread ends.
-void ImportThunk_5b8fb0() {
-    msvc6::NotIn64Bit("ImportThunk_5b8fb0");
-}
-S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b8fb0, ImportThunk_5b8fb0);
-
-// Purpose: The id of the calling thread (GetCurrentThreadId), for the
-// application object's main thread.
-void ImportThunk_622a41() {
-    msvc6::NotIn64Bit("ImportThunk_622a41");
-}
-S3RE_HOOK_NAKED(0x00622a41, ImportThunk_622a41, NakedFn, Original_ImportThunk_622a41, ImportThunk_622a41);
-
-// Purpose: The computer player's clock in milliseconds (GetTickCount).
-void Impuls_Now() {
-    msvc6::NotIn64Bit("Impuls_Now");
-}
-S3RE_HOOK_NAKED(0x0059f2b0, Impuls_Now, NakedFn, Original_Impuls_Now, Impuls_Now);
-
 }  // namespace s3re::msvc6

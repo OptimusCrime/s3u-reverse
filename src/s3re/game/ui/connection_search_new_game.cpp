@@ -82,8 +82,6 @@ using ui::message::End;
 using ui::message::HeldBy;
 using ui::message::MessageForm;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSetPlayerName = S3RE_CODE(0x00412130, SetStringMember14_412130);     // SetStringMember14_412130 (the string +0x14)
-
 constexpr std::uint32_t kTextBusy = 0x900b3;        // raw-ok: a text id
 constexpr std::uint32_t kTextNoConnection = 0x90018;  // raw-ok: a text id
 constexpr std::uint32_t kTextNoName = 0x90070;      // raw-ok: a text id

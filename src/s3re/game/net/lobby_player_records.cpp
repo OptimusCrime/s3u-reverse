@@ -109,14 +109,12 @@ msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6
 s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* edx, msvc6::String* text,
                                                                 std::uint32_t code, std::uint32_t mostDerived);
-void LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* edx);
 s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* edx, s3re::msvc6::String* result);
 
 namespace {
 
 using lobby::CLobbyClientError;
 S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980); // the by-value address's destructor (its +0x14 string)
-S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);          // Win32::CObject::~CObject
 constexpr std::uint32_t kDescribeBytes = 0x400;
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
@@ -407,14 +405,6 @@ lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(lobby::CLobbyC
 lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCLobbyClientError)), CRunTimeError(text), code(code_) {
     DescribeAndDrop(this);
-}
-
-S3RE_HOOK(0x005d9bc0, LobbyClient_CLobbyClientError_Destroy, decltype(&LobbyClient_CLobbyClientError_Destroy), Original_LobbyClient_CLobbyClientError_Destroy,
-          LobbyClient_CLobbyClientError_Destroy);
-
-// Purpose: destructor of the lobby client's exception.
-void LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/) {
-    self->CLobbyClientError::~CLobbyClientError();
 }
 
 S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyClient_CLobbyClientError_Describe),

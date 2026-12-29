@@ -95,17 +95,6 @@ HookRegistrar::HookRegistrar(const char* name, std::uintptr_t address, HookKind 
     Registry().push_back({name, address, kind, original, replacement, stats, counted, false, target});
 }
 
-bool FindHook(const char* name, std::uintptr_t* address, const void** original) {
-    for (const Hook& hook : Registry()) {
-        if (std::strcmp(hook.name, name) == 0) {
-            *address = hook.address;
-            *original = *hook.original;
-            return true;
-        }
-    }
-    return false;
-}
-
 // Whether the hook's count says something about our code: counted,
 // installed, and not an S3RE_HOOK_ALWAYS hook running the original in
 // original mode.

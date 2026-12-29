@@ -109,9 +109,6 @@ using lobby_protocol::LobbyProtocol;
 
 using lobby_protocol::PlayerProtocol;
 
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerProtocolDestroy = S3RE_CODE(0x00604120, Lobby_CPlayerProtocol_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kLobbyProtocolDestroy = S3RE_CODE(0x00606ef0, Lobby_CLobbyProtocol_Destroy);
 constexpr std::uint32_t kAnswerArg4 = 0;
 constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
 
@@ -148,7 +145,6 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at) {
 
 }  // namespace
 
-s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* edx, std::uint32_t flags);
 s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t flags);
 s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
 std::uint32_t Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
@@ -160,8 +156,6 @@ void Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self,
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void* edx, const std::uint32_t* key,
                                             s3re::game::framework::CLMMessageBlock* value);
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
-void Lobby_AssignTemporaryMessageBlock(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
-void Lobby_AssignTemporaryGeneric(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
 
 using DeletingFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t flags);
 using This1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
@@ -169,8 +163,6 @@ using This2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, s3re::
 using BlockValueFn = std::uint32_t (*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
 using GenericValueFn = std::uint32_t (*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
 
-S3RE_HOOK(0x00600e20, Lobby_CMemoryBlock_ScalarDeletingDestructor, decltype(&Lobby_CMemoryBlock_ScalarDeletingDestructor),
-          Original_Lobby_CMemoryBlock_ScalarDeletingDestructor, Lobby_CMemoryBlock_ScalarDeletingDestructor);
 S3RE_HOOK(0x00603f00, Lobby_CPlayerProtocol_ScalarDeletingDestructor, decltype(&Lobby_CPlayerProtocol_ScalarDeletingDestructor),
           Original_Lobby_CPlayerProtocol_ScalarDeletingDestructor, Lobby_CPlayerProtocol_ScalarDeletingDestructor);
 S3RE_HOOK(0x00606ed0, Lobby_CLobbyProtocol_ScalarDeletingDestructor, decltype(&Lobby_CLobbyProtocol_ScalarDeletingDestructor),
@@ -191,19 +183,6 @@ S3RE_HOOK(0x00609b10, Lobby_MessageBlockDict_Insert, decltype(&Lobby_MessageBloc
           Lobby_MessageBlockDict_Insert);
 S3RE_HOOK(0x0060acf0, Lobby_MessageBlockIterator_Value, decltype(&Lobby_MessageBlockIterator_Value), Original_Lobby_MessageBlockIterator_Value,
           Lobby_MessageBlockIterator_Value);
-S3RE_HOOK(0x0060abf0, Lobby_AssignTemporaryMessageBlock, decltype(&Lobby_AssignTemporaryMessageBlock), Original_Lobby_AssignTemporaryMessageBlock,
-          Lobby_AssignTemporaryMessageBlock);
-S3RE_HOOK(0x0060ac70, Lobby_AssignTemporaryGeneric, decltype(&Lobby_AssignTemporaryGeneric), Original_Lobby_AssignTemporaryGeneric,
-          Lobby_AssignTemporaryGeneric);
-
-// Purpose: The deleting destructor of a lobby memory block.
-s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t flags) {
-    self->Destroy();
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
 
 // Purpose: The deleting destructor of a player's lobby protocol state.
 s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* /*edx*/,
@@ -344,25 +323,6 @@ s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s
         result->Copy(watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(self->current)->pair.Value());
     }
     return result;
-}
-
-// Purpose: Assigns a by-value message block's copy to itself and destroys
-// both (a compiler leftover; nothing is kept).
-void Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, msvc6::ObjectBytes<framework::CLMMessageBlock> value) {
-    msvc6::ObjectBytes<framework::CLMMessageBlock> copy;
-    copy->Copy(value.get());
-    copy->Assign(copy.get());
-    copy->Destroy();
-    value->Destroy();
-}
-
-// Purpose: The same for a by-value lobby message (CLMGeneric).
-void Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*edx*/, msvc6::ObjectBytes<framework::CLMGeneric> value) {
-    msvc6::ObjectBytes<framework::CLMGeneric> copy;
-    msvc6::ConstructKeepingVtableWordOnThrow(copy.get(), [&] { ::new (copy.get()) framework::CLMGeneric(*value); });
-    copy->block->Assign(copy->block.get());
-    copy->Destroy();
-    value->Destroy();
 }
 
 }  // namespace s3re::game

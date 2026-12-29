@@ -90,8 +90,6 @@ using namespace ui::dialog;
 using msvc6::String;
 using watcom::PtrVector;
 
-S3RE_CODE_CONSTANT std::uintptr_t kGetSelectionThunk = S3RE_CODE(0x00422110, AdjustorThunk_422110);  // adjustor thunk to CListBox::GetSelection
-
 // The controls (elements of the dialog; only passed on as `this`).
 constexpr std::uint32_t kColumnA = 1;
 constexpr std::uint32_t kColumnB = 2;

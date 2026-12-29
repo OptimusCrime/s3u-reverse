@@ -89,8 +89,6 @@ using msvc6::String;
 using ui::message::CopyBy;
 using ui::message::MessageForm;
 
-S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);      // Win32::ThrowWin32Error
-
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kAllChars = 0xffffffffu;

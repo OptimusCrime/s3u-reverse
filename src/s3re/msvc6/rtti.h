@@ -65,19 +65,6 @@ inline constexpr std::uint32_t kBaseAmbiguous = 2;
 // known from that information. One helper per kind of place, each reads just
 // that.
 
-// Purpose: a virtual base's offset in the object: the place of the vbtable
-// pointer plus the displacement stored in that vbtable (where.pdisp >= 0).
-inline std::int32_t VirtualBaseOffset(const std::uint8_t* object, const Pmd& where) {
-    const std::uint8_t* const vbtable = *reinterpret_cast<const std::uint8_t* const*>(object + where.pdisp);
-    return where.pdisp + *reinterpret_cast<const std::int32_t*>(vbtable + where.vdisp);
-}
-
-// Purpose: the displacement the compiler stores in front of a virtual base
-// while the object is being constructed or destroyed (the vtordisp).
-inline std::int32_t ConstructionDisplacement(const std::uint8_t* object, std::int32_t cdOffset) {
-    return *reinterpret_cast<const std::int32_t*>(object - cdOffset);
-}
-
 }  // namespace rtti
 
 }  // namespace s3re::msvc6

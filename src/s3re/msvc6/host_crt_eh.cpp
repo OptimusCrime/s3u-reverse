@@ -89,25 +89,6 @@ namespace s3re::msvc6 {
 
 // Only frames with the original's tables and MSVC 6.0's longjmp need these.
 extern "C" {
-void HostCxxFrameHandler() { NotIn64Bit("HostCxxFrameHandler"); }
-void HostGlobalUnwind2() { NotIn64Bit("HostGlobalUnwind2"); }
-void HostLocalUnwind2() { NotIn64Bit("HostLocalUnwind2"); }
-void HostNlgNotify() { NotIn64Bit("HostNlgNotify"); }
-}
-
-// Purpose: Tells whether a pointer can be read (the C runtime's check of a
-// jump buffer before longjmp trusts it).
-std::int32_t HostIsReadable(const std::uint32_t* pointer) {
-#ifdef S3RE_PORTABLE  // (nothing there jumps through such a buffer)
-    return pointer != nullptr ? 1 : 0;
-#else
-    __try {
-        static_cast<void>(*static_cast<const volatile std::uint32_t*>(pointer));
-        return 1;
-    } __except (GetExceptionCode() == fault::kAccessViolation ? kCaught : kNotCaught) {
-        return 0;
-    }
-#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -147,86 +128,5 @@ BadCast::BadCast(const BadCast& source) : Exception(source) {
 const char* Exception::What() const {
     return what != nullptr ? what : game::texts::kCrtUnknownException.c_str();
 }
-
-// Purpose: Destroys a type_info object (frees the readable type name the
-// runtime may have cached for it).
-void HostTypeInfoDestroy(TypeInfo* self, void* /*edx*/) {
-    self->TypeInfo::~TypeInfo();
-}
-
-// Purpose: Destroys a type_info object and frees its memory when asked
-// (the compiler's scalar deleting destructor).
-TypeInfo* HostTypeInfoDeletingDestructor(TypeInfo* self, void* /*edx*/, std::uint32_t flags) {
-    HostTypeInfoDestroy(self, nullptr);
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
-}
-
-// Purpose: Copies a __non_rtti_object exception (typeid / dynamic_cast on
-// an object without type information), e.g. when it is caught by value.
-NonRttiObject* HostNonRttiObjectCopy(NonRttiObject* self, void* /*edx*/, const NonRttiObject* source) {
-    return ::new (self) NonRttiObject(*source);
-}
-
-// Purpose: Copies a bad_typeid exception (typeid of a null pointer).
-BadTypeid* HostBadTypeidCopy(BadTypeid* self, void* /*edx*/, const BadTypeid* source) {
-    return ::new (self) BadTypeid(*source);
-}
-
-// Purpose: Copies a bad_cast exception (a failed dynamic_cast to a reference).
-BadCast* HostBadCastCopy(BadCast* self, void* /*edx*/, const BadCast* source) {
-    return ::new (self) BadCast(*source);
-}
-
-// Purpose: The destructor of the exception classes above (forwards to
-// exception's destructor).
-void HostExceptionDestroyThunk(Exception* self, void* /*edx*/) {
-    Exception_Destroy(self, nullptr);
-}
-
-// Purpose: Destroys an exception of the classes above and frees its memory
-// when asked (scalar deleting destructor).
-Exception* HostRttiErrorDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
-    HostExceptionDestroyThunk(self, nullptr);
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
-}
-
-// Purpose: Destroys an `exception` and frees its memory when asked (scalar
-// deleting destructor).
-Exception* HostExceptionDeletingDestructor(Exception* self, void* /*edx*/, std::uint32_t flags) {
-    Exception_Destroy(self, nullptr);
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
-}
-
-// Purpose: The message of an exception (what()): its text, or "Unknown
-// exception" when it has none. Exception::What with the original's
-// registers: ECX and EDX are kept and the flags are those of `test`, which
-// the test compares.
-const char* HostExceptionWhat(const Exception* self, void* /*edx*/) {
-    return self->Exception::What();
-}
-
-S3RE_HOST_CRT(0x0061ec26, __CxxFrameHandler, HostCxxFrameHandler);
-S3RE_HOST_CRT(0x0061ee7c, __global_unwind2, HostGlobalUnwind2);
-S3RE_HOST_CRT(0x0061eebe, __local_unwind2, HostLocalUnwind2);
-S3RE_HOST_CRT(0x0061ef52, _NLG_Notify, HostNlgNotify);
-S3RE_HOST_CRT(0x0062a9c1, IsReadable_62a9c1, HostIsReadable);
-S3RE_HOST_CRT(0x0061efc7, type_info_destroy, HostTypeInfoDestroy);
-S3RE_HOST_CRT(0x0061eff0, type_info_deleting_destructor, HostTypeInfoDeletingDestructor);
-S3RE_HOST_CRT(0x0061f8dc, non_rtti_object_copy, HostNonRttiObjectCopy);
-S3RE_HOST_CRT(0x0061f8f4, bad_typeid_copy, HostBadTypeidCopy);
-S3RE_HOST_CRT(0x0061f90c, exception_destroy_thunk, HostExceptionDestroyThunk);
-S3RE_HOST_CRT(0x0061fb1f, rtti_error_deleting_destructor, HostRttiErrorDeletingDestructor);
-S3RE_HOST_CRT(0x0061fb3b, bad_cast_copy, HostBadCastCopy);
-S3RE_HOST_CRT(0x006215a7, exception_deleting_destructor, HostExceptionDeletingDestructor);
-S3RE_HOST_CRT(0x00621660, exception_what, HostExceptionWhat);
 
 }  // namespace s3re::msvc6

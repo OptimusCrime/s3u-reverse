@@ -181,16 +181,7 @@ using This2Fn = s3re::game::framework::CLMMessageBlock* (*)(s3re::game::framewor
 using This3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                           std::uint32_t c);
 
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockConstruct = S3RE_CODE(0x00600e00, Lobby_CMemoryBlock_Construct);
-S3RE_CODE_CONSTANT std::uintptr_t kFreeBlock = S3RE_CODE(0x00601250, Lobby_FreeBlock_601250);
-S3RE_CODE_CONSTANT std::uintptr_t kMessageIdConstruct = S3RE_CODE(0x006032b0, Lobby_CLMMessageId_Construct);
-S3RE_CODE_CONSTANT std::uintptr_t kGetMessageId = S3RE_CODE(0x00603310, Lobby_CLMMessageId_GetMessageId);
 S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);
-S3RE_CODE_CONSTANT std::uintptr_t kThrowDataErrorFormatted = S3RE_CODE(0x005fff00, Lobby_ThrowDataErrorFormatted);
-
-CLMMessageBlock* MessageBlock(framework::CLMMessageBlock* self) {
-    return self;
-}
 
 // --- the game's std::string members ----------------------------------------
 

@@ -110,7 +110,6 @@ using Draw3PtrFn = std::uint32_t (*)(ui::CScreenGroup* self, void* edx, framewor
                                      const PixelRect* b);
 
 void* CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* edx);
-ui::CScreenElement* CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* edx, const PixelRect* rect);
 void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void* edx);
 ui::CScreenElement* CScreenElement_DeletingDestroy(s3re::game::ui::CScreenElement* self, void* edx, std::uint32_t flags);
 PixelRect* CScreenElement_Rect(ui::CScreenElement* self, void* edx);
@@ -202,14 +201,6 @@ S3RE_HOOK(0x00415610, CScreenElement_Construct, CtorFn, Original_CScreenElement_
 // Purpose: Constructor of a UI element with an empty rectangle.
 void* CScreenElement_Construct(s3re::game::ui::CScreenElement* self, void* /*edx*/) {
     return ::new (self) CScreenElement();
-}
-
-S3RE_HOOK(0x00415660, CScreenElement_ConstructRect, decltype(&CScreenElement_ConstructRect), Original_CScreenElement_ConstructRect,
-          CScreenElement_ConstructRect);
-
-// Purpose: Constructor of a UI element at a given screen rectangle.
-ui::CScreenElement* CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* /*edx*/, const PixelRect* rect) {
-    return ::new (self) CScreenElement({}, rect);
 }
 
 S3RE_HOOK(0x004156b0, CScreenElement_Destroy, decltype(&CScreenElement_Destroy), Original_CScreenElement_Destroy, CScreenElement_Destroy);

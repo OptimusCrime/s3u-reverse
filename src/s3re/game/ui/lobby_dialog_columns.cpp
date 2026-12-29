@@ -79,7 +79,6 @@ constexpr std::int32_t kBarWidth = 6;     // part 3's width (part 2 ends 6 befor
 constexpr std::int32_t kTop = 75;
 constexpr std::int32_t kBottom = 139;
 constexpr std::int32_t kBarBottom = 145;
-S3RE_CODE_CONSTANT std::uintptr_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);  // Lobby_ScaleBy4_44c450(out, left, top, right, bottom)
 }  // namespace cols
 
 namespace chat {

@@ -56,28 +56,6 @@ std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*
     return 0;
 }
 
-// Purpose: Whether a control takes the keyboard focus: controls do (AL = 1).
-void CControl_AcceptsFocus() {
-    msvc6::NotIn64Bit("CControl_AcceptsFocus");
-}
-
-// Purpose: The empty virtual function with two arguments that many classes
-// share (they do nothing in that slot).
-void NoOp_ret8() {}
-
-// Purpose: A slot of the game's main window that always answers 1 (meaning
-// not known yet).
-void CSiedlerMainWindow_vf25() {
-    msvc6::NotIn64Bit("CSiedlerMainWindow_vf25");
-}
-
-// Purpose: The menu thread's result handler for menu state 8 (a state
-// without a dialog of its own, probably unused): the event (20 bytes by
-// value) counts as handled (AL = 1).
-void CDrawThread_vf24() {
-    msvc6::NotIn64Bit("CDrawThread_vf24");
-}
-
 using NakedFn = void (*)();
 
 S3RE_HOOK_NAKED(0x00415c80, CScreenElement_OnLButtonDown, decltype(&CScreenElement_OnLButtonDown),
@@ -89,10 +67,5 @@ S3RE_HOOK_NAKED(0x00415c90, CScreenElement_OnFocusChanged, decltype(&CScreenElem
 S3RE_HOOK_NAKED(0x00416180, CScreenElement_AcceptsFocus, decltype(&CScreenElement_AcceptsFocus),
                 Original_CScreenElement_AcceptsFocus,
                 CScreenElement_AcceptsFocus);
-S3RE_HOOK_NAKED(0x00418800, CControl_AcceptsFocus, NakedFn, Original_CControl_AcceptsFocus, CControl_AcceptsFocus);
-S3RE_HOOK_NAKED(0x0045c380, NoOp_ret8, NakedFn, Original_NoOp_ret8, NoOp_ret8);
-S3RE_HOOK_NAKED(0x0045c390, CSiedlerMainWindow_vf25, NakedFn, Original_CSiedlerMainWindow_vf25,
-                CSiedlerMainWindow_vf25);
-S3RE_HOOK_NAKED(0x00495fa0, CDrawThread_vf24, NakedFn, Original_CDrawThread_vf24, CDrawThread_vf24);
 
 }  // namespace s3re::game

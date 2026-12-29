@@ -44,15 +44,6 @@ std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint
 
 namespace s3re::game::ui::list_view {
 
-S3RE_CODE_CONSTANT std::uintptr_t kColumnIndexCheck = S3RE_CODE(0x00429180, WCValOrderedVector_CColumn_IndexCheck);    // WCValOrderedVector<CColumn>::IndexCheck (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineIndexCheck = S3RE_CODE(0x00429510, WCValOrderedVector_CLine_IndexCheck);      // WCValOrderedVector<CLine>::IndexCheck (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);    // WCBareVectorBase<CColumn>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);      // WCBareVectorBase<CLine>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kColumnOrderedResize = S3RE_CODE(0x00429940, WCValOrderedVector_CColumn_resize);  // WCValOrderedVector<CColumn>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineOrderedResize = S3RE_CODE(0x00429960, WCValOrderedVector_CLine_resize);   // WCValOrderedVector<CLine>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSkipFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);            // WCSkipNonTempBase::base_find
-S3RE_CODE_CONSTANT std::uintptr_t kSkipInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);          // WCSkipNonTempBase::base_insert
-S3RE_CODE_CONSTANT std::uintptr_t kSkipRemove = S3RE_CODE(0x0060be20, WCSkipNonTempBase_BaseRemove);          // WCSkipNonTempBase::base_remove
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (CRT)
 
 constexpr std::uint32_t kColumnBytes = 0x20;

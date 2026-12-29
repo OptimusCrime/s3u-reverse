@@ -75,12 +75,6 @@ constexpr Dword kTextNoSavedGames = 0x9001f;  // raw-ok: a text id; probably: th
 constexpr Dword kTextFull = 0x9016b;  // raw-ok: a text id; appended to the name (probably "full" / running)
 constexpr Dword kNoLine = 0xffffffffu;
 
-S3RE_CODE_CONSTANT std::uintptr_t kTopLine = S3RE_CODE(0x00425140, AdjustorThunk_425140);
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDataSize = S3RE_CODE(0x005dc1a0, AdjustorThunk_5dc1a0);
-S3RE_CODE_CONSTANT std::uintptr_t kGroupData = S3RE_CODE(0x005dc1b0, AdjustorThunk_5dc1b0);
-S3RE_CODE_CONSTANT std::uintptr_t kDescriptionFromData = S3RE_CODE(0x00450560, CLMGameDescription_ConstructFromData);
-S3RE_CODE_CONSTANT std::uintptr_t kDescriptionName = S3RE_CODE(0x00450590, CLMGameDescription_GetName);
-S3RE_CODE_CONSTANT std::uintptr_t kDescriptionDword = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);
 S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr Dword kHighlight = 0xff;
 }  // namespace gl

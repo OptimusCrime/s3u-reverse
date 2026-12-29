@@ -42,28 +42,6 @@ std::uint32_t ElementVectorDestructor_60a590(VectorBase* self, void*) {
 std::uint32_t ElementVectorDestructor_60a630(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
-std::uint32_t ElementVectorDestructor_609c40(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<PlayerIndex>>(self);
-}
-std::uint32_t ElementVectorDestructor_609d10(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<CLMMessageBlock>>(self);
-}
-
-// Purpose: Constructors of the lobby protocol's vectors, with room for
-// `capacity` elements and a growth step (the elements are constructed later):
-// of the abstract bases, whose vtables they leave.
-VectorBase* VectorConstructor_609ff0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<CLMMessageBlock>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_609e50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_60a070(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
-    return self;
-}
 
 S3RE_HOOK(0x00609940, ElementVectorDestructor_609940, decltype(&ElementVectorDestructor_609940),
           Original_ElementVectorDestructor_609940, ElementVectorDestructor_609940);
@@ -73,15 +51,5 @@ S3RE_HOOK(0x0060a590, ElementVectorDestructor_60a590, decltype(&ElementVectorDes
           Original_ElementVectorDestructor_60a590, ElementVectorDestructor_60a590);
 S3RE_HOOK(0x0060a630, ElementVectorDestructor_60a630, decltype(&ElementVectorDestructor_60a630),
           Original_ElementVectorDestructor_60a630, ElementVectorDestructor_60a630);
-S3RE_HOOK(0x00609c40, ElementVectorDestructor_609c40, decltype(&ElementVectorDestructor_609c40),
-          Original_ElementVectorDestructor_609c40, ElementVectorDestructor_609c40);
-S3RE_HOOK(0x00609d10, ElementVectorDestructor_609d10, decltype(&ElementVectorDestructor_609d10),
-          Original_ElementVectorDestructor_609d10, ElementVectorDestructor_609d10);
-S3RE_HOOK(0x00609ff0, VectorConstructor_609ff0, decltype(&VectorConstructor_609ff0), Original_VectorConstructor_609ff0,
-          VectorConstructor_609ff0);
-S3RE_HOOK(0x00609e50, VectorConstructor_609e50, decltype(&VectorConstructor_609e50), Original_VectorConstructor_609e50,
-          VectorConstructor_609e50);
-S3RE_HOOK(0x0060a070, VectorConstructor_60a070, decltype(&VectorConstructor_60a070), Original_VectorConstructor_60a070,
-          VectorConstructor_60a070);
 
 }  // namespace s3re::watcom

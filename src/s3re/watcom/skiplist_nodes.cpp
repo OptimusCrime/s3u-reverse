@@ -44,8 +44,6 @@
 namespace s3re::game {
 // Our replacements called here. The string pairs'
 // destructors take the pair.
-void DestroyStringMember04_459440(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
-void DestroyStringMember04_49a070(s3re::watcom::StringKeyVal* self, void* edx);  // framework/string_members.cpp
 void EmptyDestructor(const void* object, void* edx);      // debug_log.cpp: the folded empty destructor 0x428720
 void Lobby_DestroyMessageBlockAt4();  // framework/forwarding_thunks.cpp (naked thunk; called as DestroyMessageBlockPair)
 }  // namespace s3re::game
@@ -53,8 +51,6 @@ void Lobby_DestroyMessageBlockAt4();  // framework/forwarding_thunks.cpp (naked 
 namespace s3re::watcom {
 
 // Our replacements called here.
-std::uint32_t StringVectorDestructor_459550(VectorKeyVal* self, void* edx);  // string_vector.cpp
-std::uint32_t VectorDestructor_473290(VectorKeyVal* self, void* edx);        // vectors_net_thread.cpp
 
 using SkipNewNodeFn = SkipLinks* (*)(SkipNonTempBase* self, void* edx, const StringKeyVal* pair,
                                                  std::int32_t level);
@@ -63,36 +59,7 @@ namespace {
 
 constexpr std::uint32_t kWholeString = 0xFFFFFFFF;  // npos as the inlined copy has it (a constant)
 
-SkipLinks* NewStringNode(const SkipNonTempBase* self, const StringKeyVal* pair, std::int32_t level) {
-    // The original leaves the size in EDX too.
-    const std::uint32_t size = SkipNode<StringKeyVal>::Bytes(static_cast<std::uint32_t>(level));
-    auto* const node = AllocateNode<StringKeyVal>(self, level, size);
-    if (node == nullptr) {
-        return nullptr;
-    }
-    node->pair.key = pair->key;
-    msvc6::String& copy = node->pair.value;
-    copy.allocator = msvc6::AllocatorByteFrom(node);  // deliberate: the original's reused stack slot
-    copy.ptr = nullptr;
-    copy.len = 0;
-    copy.res = 0;
-    msvc6::String_AssignSubstr(&copy, nullptr, &pair->value, 0, kWholeString);
-    return node->Links();
-}
-
 }  // namespace
-
-// Purpose: Creates a node of the menus' string dictionaries (a copy of the
-// key and the string, room for `level` forward pointers).
-s3re::watcom::SkipLinks* SkipNewNode_458e20(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level) {
-    return NewStringNode(self, pair, level);
-}
-s3re::watcom::SkipLinks* SkipNewNode_499b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level) {
-    return NewStringNode(self, pair, level);
-}
-
-S3RE_HOOK(0x00458e20, SkipNewNode_458e20, decltype(&SkipNewNode_458e20), Original_SkipNewNode_458e20, SkipNewNode_458e20);
-S3RE_HOOK(0x00499b90, SkipNewNode_499b90, decltype(&SkipNewNode_499b90), Original_SkipNewNode_499b90, SkipNewNode_499b90);
 
 using SkipDestroyNodeFn = std::uint32_t (*)(SkipNonTempBase* self, void* edx, SkipLinks* node,
                                             std::uint32_t level);
@@ -114,58 +81,6 @@ std::uint32_t DestroyNode(const SkipNonTempBase* self, SkipLinks* links, std::ui
     return msvc6::GameOperatorDelete(node);
 }
 
-// The adjustor thunk 0x60b2d0 (the destructor of a member at +4) under the
-// pair's type.
-void DestroyMessageBlockPair(MessageBlockKeyVal* self, void*) {
-    self->value->Destroy();
-}
-
 }  // namespace
-
-// Purpose: Frees a node of the menus' string dictionaries, the network's
-// request and sync tables and the lobby's message blocks.
-std::uint32_t SkipDestroyNode_499d60(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
-    return DestroyNode<StringKeyVal>(self, node, level, [](StringKeyVal& pair) {
-        game::DestroyStringMember04_49a070(&pair, nullptr);
-    });
-}
-std::uint32_t SkipDestroyNode_458ff0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
-    return DestroyNode<StringKeyVal>(self, node, level, [](StringKeyVal& pair) {
-        game::DestroyStringMember04_459440(&pair, nullptr);
-    });
-}
-std::uint32_t SkipDestroyNode_4591b0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
-    return DestroyNode<VectorKeyVal>(self, node, level, [](VectorKeyVal& pair) {
-        StringVectorDestructor_459550(&pair, nullptr);
-    });
-}
-std::uint32_t SkipDestroyNode_472dc0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
-    return DestroyNode<VectorKeyVal>(self, node, level, [](VectorKeyVal& pair) {
-        VectorDestructor_473290(&pair, nullptr);
-    });
-}
-std::uint32_t SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
-    return DestroyNode<SyncInfoKeyVal>(self, node, level, [](SyncInfoKeyVal& pair) {
-        game::EmptyDestructor(&pair, nullptr);
-    });
-}
-std::uint32_t SkipDestroyNode_60a760(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level) {
-    return DestroyNode<MessageBlockKeyVal>(self, node, level, [](MessageBlockKeyVal& pair) {
-        DestroyMessageBlockPair(&pair, nullptr);
-    });
-}
-
-S3RE_HOOK(0x00499d60, SkipDestroyNode_499d60, decltype(&SkipDestroyNode_499d60), Original_SkipDestroyNode_499d60,
-          SkipDestroyNode_499d60);
-S3RE_HOOK(0x00458ff0, SkipDestroyNode_458ff0, decltype(&SkipDestroyNode_458ff0), Original_SkipDestroyNode_458ff0,
-          SkipDestroyNode_458ff0);
-S3RE_HOOK(0x004591b0, SkipDestroyNode_4591b0, decltype(&SkipDestroyNode_4591b0), Original_SkipDestroyNode_4591b0,
-          SkipDestroyNode_4591b0);
-S3RE_HOOK(0x00472dc0, SkipDestroyNode_472dc0, decltype(&SkipDestroyNode_472dc0), Original_SkipDestroyNode_472dc0,
-          SkipDestroyNode_472dc0);
-S3RE_HOOK(0x00472eb0, SkipDestroyNode_472eb0, decltype(&SkipDestroyNode_472eb0), Original_SkipDestroyNode_472eb0,
-          SkipDestroyNode_472eb0);
-S3RE_HOOK(0x0060a760, SkipDestroyNode_60a760, decltype(&SkipDestroyNode_60a760), Original_SkipDestroyNode_60a760,
-          SkipDestroyNode_60a760);
 
 }  // namespace s3re::watcom

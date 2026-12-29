@@ -72,8 +72,6 @@
 namespace s3re::watcom {
 std::uint32_t WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                  const void* value);  // ../watcom/vector_insert.cpp
-VectorBase* VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity,
-                                     std::uint32_t grow);  // ../watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.

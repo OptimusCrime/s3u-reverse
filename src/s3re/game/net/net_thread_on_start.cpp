@@ -172,14 +172,6 @@ std::uint32_t SilenceTimeout() {
 
 }  // namespace
 
-// Purpose: Prepares the in-game network thread when it starts: finds the
-// local player and the time server, resets every player's network times,
-// makes the thread wait on its player and its message queue, opens the
-// -record / -play event file and sets the timeout for silent players.
-void CNetThread_OnStart(net::NetThread* self, void*) {
-    self->NetThread::OnStart();
-}
-
 void net::NetThread::OnStart() {
     watcom::WCValSortedVector<int> ids;
     FindPlayers(this);
@@ -199,8 +191,5 @@ void net::NetThread::OnStart() {
         GameDebugLog(texts::kNetPlayerCount, ids.length);
     }
 }
-
-S3RE_HOOK(0x0046a710, CNetThread_OnStart, decltype(&CNetThread_OnStart), Original_CNetThread_OnStart,
-          CNetThread_OnStart);
 
 }  // namespace s3re::game

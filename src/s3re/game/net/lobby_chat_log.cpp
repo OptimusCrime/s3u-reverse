@@ -132,8 +132,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);     // WCValOrderedVector<CChatMessage>::insertAt (index, &msg)
-S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);      // CChatMessage::~CChatMessage
 // The CRT's clock (platform library).
 // The chat log stream (MSVCIRT, platform library).
 

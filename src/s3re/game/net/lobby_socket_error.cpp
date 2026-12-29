@@ -88,10 +88,6 @@ constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != N
 
 using lobby::SocketAddress;
 
-CSocketError* AsError(lobby::CSocketError* self) {
-    return self;
-}
-
 }  // namespace
 
 lobby::CSocketError* Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, void* edx, const String* message, std::int32_t code,

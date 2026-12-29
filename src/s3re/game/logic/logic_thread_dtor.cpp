@@ -65,7 +65,6 @@ namespace s3re::game {
 void NoOp();  // ai/ai_constant_slots.cpp
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);  // framework/framework_small.cpp
 void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
-void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 

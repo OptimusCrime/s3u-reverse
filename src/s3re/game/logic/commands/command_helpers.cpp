@@ -87,18 +87,10 @@ constexpr std::uint8_t kTerrainWater = kTerrainWater5;
 constexpr std::uint8_t kRequestsEnabled = 0x01;
 constexpr std::uint8_t kRequestBits = 0x1e;
 
-S3RE_CODE_CONSTANT std::uintptr_t kResetSettlerToIdle = S3RE_CODE(0x0050cf50, CGameData_ResetSettlerToIdle);
-S3RE_CODE_CONSTANT std::uintptr_t kRemoveBuildingFromAreaRequests = S3RE_CODE(0x004def80, CGameData_RemoveBuildingFromAreaRequests);
 S3RE_CODE_CONSTANT std::uintptr_t kRecallSiteCarriers = S3RE_CODE(0x004dee20, CGameData_RecallSiteCarriers);
-S3RE_CODE_CONSTANT std::uintptr_t kMakePileEmpty = S3RE_CODE(0x00506080, CGameData_MakePileEmpty);
-S3RE_CODE_CONSTANT std::uintptr_t kSetPileGood = S3RE_CODE(0x005061b0, CGameData_SetPileGood);
 S3RE_CODE_CONSTANT std::uintptr_t kNeighbourX = S3RE_CODE(0x00503700, NeighbourX);
 S3RE_CODE_CONSTANT std::uintptr_t kNeighbourY = S3RE_CODE(0x00503730, NeighbourY);
 S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);
-S3RE_CODE_CONSTANT std::uintptr_t kClearTileOwner = S3RE_CODE(0x0051b640, CGameData_ClearTileOwner);
-S3RE_CODE_CONSTANT std::uintptr_t kSetOwnerOfFreeTile = S3RE_CODE(0x0051b5d0, CGameData_SetOwnerOfFreeTile);
-S3RE_CODE_CONSTANT std::uintptr_t kUnblockTile = S3RE_CODE(0x0051b770, CGameData_UnblockTile);
-S3RE_CODE_CONSTANT std::uintptr_t kOpenDockLineTile = S3RE_CODE(0x004dbab0, CGameData_OpenDockLineTile);
 
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));

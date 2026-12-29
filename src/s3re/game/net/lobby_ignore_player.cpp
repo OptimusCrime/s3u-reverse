@@ -82,8 +82,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x005dc350, LobbyClient_CChatMessage_Destroy);       // LobbyClient::CChatMessage::~CChatMessage
-
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kFindExact = 0;      // the ignore list's slot 3 modes used here
 constexpr std::uint32_t kFindToRemove = 1;

@@ -109,16 +109,6 @@ std::int32_t AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint3
 namespace {
 
 // The casters, called through their S3.EXE addresses by CastBattleSpells.
-S3RE_CODE_CONSTANT std::uintptr_t kRomanSpell10 = S3RE_CODE(0x005957c0, AI_CastRomanSpell10);
-S3RE_CODE_CONSTANT std::uintptr_t kRomanSpell11 = S3RE_CODE(0x00595910, AI_CastRomanSpell11);
-S3RE_CODE_CONSTANT std::uintptr_t kEgyptianSpell12 = S3RE_CODE(0x00595a60, AI_CastEgyptianSpell12);
-S3RE_CODE_CONSTANT std::uintptr_t kEgyptianSpell13 = S3RE_CODE(0x00595bb0, AI_CastEgyptianSpell13);
-S3RE_CODE_CONSTANT std::uintptr_t kEgyptianSpell15 = S3RE_CODE(0x00595c10, AI_CastEgyptianSpell15);
-S3RE_CODE_CONSTANT std::uintptr_t kAsianSpell16 = S3RE_CODE(0x00595d30, AI_CastAsianSpell16);
-S3RE_CODE_CONSTANT std::uintptr_t kAsianSpell17 = S3RE_CODE(0x00595e80, AI_CastAsianSpell17);
-S3RE_CODE_CONSTANT std::uintptr_t kAsianSpell14 = S3RE_CODE(0x00595fd0, AI_CastAsianSpell14);
-S3RE_CODE_CONSTANT std::uintptr_t kAmazonSpell24 = S3RE_CODE(0x005960d0, AI_CastAmazonSpell24);
-S3RE_CODE_CONSTANT std::uintptr_t kAmazonSpell25 = S3RE_CODE(0x00596210, AI_CastAmazonSpell25);
 
 constexpr std::int32_t kMissionWithoutRomanSpells = 67;  // campaign mission in which the Romans cast nothing
 constexpr std::size_t kSearchOffsets = 500;              // map offsets tried around the mage

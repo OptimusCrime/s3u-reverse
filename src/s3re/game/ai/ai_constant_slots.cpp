@@ -36,51 +36,12 @@
 
 namespace s3re::game {
 
-// Purpose: A computer-player helper that does nothing (probably an empty
-// hook of the ground evaluation, Cevaland.cpp).
-void AI_sub_55bfe0() {}
-
-// Purpose: Whether a computer-player agent is busy (then it skips working
-// on notes this time): the base agent never is.
-void BLACK_BOARD_AGENT_IsBusy() {
-    msvc6::NotIn64Bit("BLACK_BOARD_AGENT_IsBusy");
-}
-
-// Purpose: A note an agent made reports back its result (parent, note,
-// result, value): the base agent ignores it.
-void BLACK_BOARD_AGENT_NoteReported() {}
-
-// Purpose: The base agent's note slots: handles no note types and does
-// nothing with a note (AX = 0).
-void BLACK_BOARD_AGENT_DefaultNoteSlot() {
-    msvc6::NotIn64Bit("BLACK_BOARD_AGENT_DefaultNoteSlot");
-}
-
-// Purpose: A computer-player virtual function that always answers 1
-// (meaning not known yet).
-void BLACK_BOARD_AGENT_AlwaysWantsToRun() {
-    msvc6::NotIn64Bit("BLACK_BOARD_AGENT_AlwaysWantsToRun");
-}
-
-// Purpose: The empty virtual function with one argument that many classes
-// share (agents, the settler jobs without work).
-void NoOp_ret4() {}
-
 // Purpose: The empty virtual function without arguments that several
 // classes share.
 void NoOp() {}
 
 using NakedFn = void (*)();
 
-S3RE_HOOK_NAKED(0x0055bfe0, AI_sub_55bfe0, NakedFn, Original_AI_sub_55bfe0, AI_sub_55bfe0);
-S3RE_HOOK_NAKED(0x0055ca80, BLACK_BOARD_AGENT_IsBusy, NakedFn, Original_BLACK_BOARD_AGENT_IsBusy,
-                BLACK_BOARD_AGENT_IsBusy);
-S3RE_HOOK_NAKED(0x0055ca90, BLACK_BOARD_AGENT_NoteReported, NakedFn, Original_BLACK_BOARD_AGENT_NoteReported,
-                BLACK_BOARD_AGENT_NoteReported);
-S3RE_HOOK_NAKED(0x0057cdc0, BLACK_BOARD_AGENT_DefaultNoteSlot, NakedFn, Original_BLACK_BOARD_AGENT_DefaultNoteSlot,
-                BLACK_BOARD_AGENT_DefaultNoteSlot);
-S3RE_HOOK_NAKED(0x0057cdd0, BLACK_BOARD_AGENT_AlwaysWantsToRun, NakedFn, Original_BLACK_BOARD_AGENT_AlwaysWantsToRun, BLACK_BOARD_AGENT_AlwaysWantsToRun);
-S3RE_HOOK_NAKED(0x00582530, NoOp_ret4, NakedFn, Original_NoOp_ret4, NoOp_ret4);
 S3RE_HOOK_NAKED(0x0059f200, NoOp, NakedFn, Original_NoOp, NoOp);
 
 }  // namespace s3re::game

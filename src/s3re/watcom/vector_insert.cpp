@@ -137,9 +137,6 @@ using InsertAtFn = std::uint32_t (*)(VectorBase* self, void* edx, std::int32_t i
 std::uint32_t ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n) {
     return Reallocate(self, n, kChunkDescriptionSize, false) ? 1 : 0;
 }
-std::uint32_t ChunkDescriptionResize(VectorBase* self, void*, std::uint32_t n) {
-    return Reallocate(self, n, kChunkDescriptionSize, true) ? 1 : 0;
-}
 
 // Purpose: Inserts a value into a Watcom vector at a position (the UI's
 // child and font lists, id lists of the menus and the network; the map
@@ -171,9 +168,6 @@ std::uint32_t GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t ind
 // ordered vector, which also shortens its length; network and menu ids).
 std::uint32_t UShortVectorBareResize(VectorBase* self, void*, std::uint32_t n) {
     return Reallocate(self, n, kUShortSize, false) ? 1 : 0;
-}
-std::uint32_t UShortVectorResize(VectorBase* self, void*, std::uint32_t n) {
-    return Reallocate(self, n, kUShortSize, true) ? 1 : 0;
 }
 
 // Purpose: Inserts a 16-bit value into a Watcom vector (the player setup's
@@ -253,11 +247,9 @@ using SortedInsertFn = decltype(&DwordSortedVectorInsert);
 S3RE_HOOK(0x005f3fc0, DwordSortedVectorInsert, SortedInsertFn, Original_DwordSortedVectorInsert,
           DwordSortedVectorInsert);
 S3RE_HOOK(0x00463d30, UShortVectorBareResize, decltype(&UShortVectorBareResize), Original_UShortVectorBareResize, UShortVectorBareResize);
-S3RE_HOOK(0x004731e0, UShortVectorResize, decltype(&UShortVectorResize), Original_UShortVectorResize, UShortVectorResize);
 S3RE_HOOK(0x004a1000, UShortVectorInsertAt, decltype(&UShortVectorInsertAt), Original_UShortVectorInsertAt, UShortVectorInsertAt);
 S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, decltype(&ChunkDescriptionBareResize), Original_ChunkDescriptionBareResize,
           ChunkDescriptionBareResize);
-S3RE_HOOK(0x00499fb0, ChunkDescriptionResize, decltype(&ChunkDescriptionResize), Original_ChunkDescriptionResize, ChunkDescriptionResize);
 S3RE_HOOK(0x00428d10, WordVectorInsertAt, decltype(&WordVectorInsertAt), Original_WordVectorInsertAt, WordVectorInsertAt);
 S3RE_HOOK(0x00499980, ChunkDescriptionInsertAt, decltype(&ChunkDescriptionInsertAt), Original_ChunkDescriptionInsertAt,
           ChunkDescriptionInsertAt);

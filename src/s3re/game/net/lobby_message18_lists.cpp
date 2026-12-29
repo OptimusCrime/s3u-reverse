@@ -131,11 +131,6 @@ constexpr std::uint32_t kCountOffset = 8;   // the first list's count
 constexpr std::uint32_t kFirstText = 12;
 constexpr std::uint32_t kFindPosition = 3;  // the sorted vector's slot 3 mode: the insertion position
 
-S3RE_CODE_CONSTANT std::uintptr_t kSortedStringsDestroy = S3RE_CODE(0x005df310, StringVectorDestructor_5df310);    // ~WCValSortedVector<String>
-S3RE_CODE_CONSTANT std::uintptr_t kSortedStringsUnwind = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);     // the EH map's destructor
-S3RE_CODE_CONSTANT std::uintptr_t kStringsUnwind = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);           // the EH map's destructor
-S3RE_CODE_CONSTANT std::uintptr_t kIdsDestroy = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);              // its destructor (also the EH map's)
-
 constexpr std::int32_t kSortedSizeLine = 1215;
 constexpr std::int32_t kTextsSizeLine = 1237;
 constexpr std::int32_t kTextsSkipLine = 1244;

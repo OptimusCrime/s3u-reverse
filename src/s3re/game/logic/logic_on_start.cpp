@@ -140,8 +140,6 @@ using msvc6::WString;
 // --- callees -------------------------------------------------------------
 // As SeedRandom's argument the whole EAX is passed on (the seed is AX).
 // As the callers use it: a member of the computer player that ignores `this`.
-S3RE_CODE_CONSTANT std::uintptr_t kTimerCreate = S3RE_CODE(0x0060d040, Win32_CTimer_Create);           // Win32::CTimer::Create(0, 0, 0)
-S3RE_CODE_CONSTANT std::uintptr_t kTimerStartPeriodic = S3RE_CODE(0x0060d3a0, Win32_CTimer_StartPeriodic);    // Win32::CTimer::StartPeriodic(ms)
 
 // --- values -----------------------------------------------------------------
 constexpr std::uint32_t kGameDataBytes = sizeof(CGameData);  // 0x153a128

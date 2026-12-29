@@ -22,10 +22,4 @@ const T& RawAt(const void* base, std::size_t offset) {
     return *reinterpret_cast<const T*>(static_cast<const std::uint8_t*>(base) + offset);
 }
 
-// Byte distance of `field` from `base` (e.g. to compare one typed field of
-// two test buffers).
-inline std::size_t OffsetIn(const void* base, const void* field) {
-    return static_cast<std::size_t>(static_cast<const std::uint8_t*>(field) - static_cast<const std::uint8_t*>(base));
-}
-
 }  // namespace s3re::game

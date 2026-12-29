@@ -74,8 +74,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kColumnConstruct = S3RE_CODE(0x004274c0, CListView_CColumn_CColumn);  // CListView::CColumn::CColumn (ours)
-
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
 String EmptyString(std::uint32_t allocatorFrom) {

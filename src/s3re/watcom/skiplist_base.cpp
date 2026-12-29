@@ -48,12 +48,6 @@ using SkipInsertPairFn = std::uint32_t (*)(SkipNonTempBase* self, void* edx, con
 
 namespace {
 
-// Inserts a copy of another list's node (base_assign).
-template <typename Pair>
-std::uint32_t InsertNode(SkipNonTempBase* self, const SkipLinks* node) {
-    return self->BaseInsert(&SkipNode<Pair>::Of(node)->pair) != nullptr ? 1 : 0;
-}
-
 template <typename Value>
 std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const Value* value) {
     const KeyValue<Value> pair{*key, *value};
@@ -83,42 +77,10 @@ SkipNonTempBase* WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::
     return self;
 }
 
-// Purpose: Constructors of the map file's chunk-reference, the lobby's
-// message-block and the menus' string dictionaries.
-SkipNonTempBase* SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
-                                            std::uint32_t b, std::uint32_t c) {
-    self->Construct(a, b, c);
-    return self;
-}
-SkipNonTempBase* SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
-                                            std::uint32_t b, std::uint32_t c) {
-    self->Construct(a, b, c);
-    return self;
-}
-SkipNonTempBase* SkipListConstructor_458030(SkipNonTempBase* self, void*, std::uint32_t a,
-                                            std::uint32_t b, std::uint32_t c) {
-    self->Construct(a, b, c);
-    return self;
-}
-
 // Purpose: Constructor of the CD audio's dictionary of windows.
 SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b) {
     ConstructDictionaryOf<SystemWindow*, game::framework::CCDAudio*>(self, a, b);
     return self;
-}
-
-// Purpose: Inserts a value into the lobby's message-block and the
-// network's sync dictionaries.
-std::uint32_t SkipInsert_609b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
-    return InsertNode<MessageBlockKeyVal>(self, node);
-}
-std::uint32_t SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
-    return InsertNode<SyncInfoKeyVal>(self, node);
-}
-// (0x499270: the game setup dialog's <int, String> dictionary; its slot
-// 5, the node behind a 0x14-byte header; wip/netdialogs-r16.)
-std::uint32_t SkipInsert_499270(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
-    return InsertNode<StringKeyVal>(self, node);
 }
 
 // Purpose: Inserts a key and a value into the map file's dictionaries of
@@ -134,18 +96,9 @@ std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, 
 
 S3RE_HOOK(0x0060b9f0, WCSkipNonTempBase_Construct, decltype(&WCSkipNonTempBase_Construct), Original_WCSkipNonTempBase_Construct,
           WCSkipNonTempBase_Construct);
-S3RE_HOOK(0x00609f20, SkipListConstructor_609f20, decltype(&SkipListConstructor_609f20), Original_SkipListConstructor_609f20,
-          SkipListConstructor_609f20);
-S3RE_HOOK(0x00609ed0, SkipListConstructor_609ed0, decltype(&SkipListConstructor_609ed0), Original_SkipListConstructor_609ed0,
-          SkipListConstructor_609ed0);
-S3RE_HOOK(0x00458030, SkipListConstructor_458030, decltype(&SkipListConstructor_458030), Original_SkipListConstructor_458030,
-          SkipListConstructor_458030);
 using SkipDictConstructFn = decltype(&SkipDictConstructor_616020);
 S3RE_HOOK(0x00616020, SkipDictConstructor_616020, SkipDictConstructFn, Original_SkipDictConstructor_616020,
           SkipDictConstructor_616020);
-S3RE_HOOK(0x00609b90, SkipInsert_609b90, decltype(&SkipInsert_609b90), Original_SkipInsert_609b90, SkipInsert_609b90);
-S3RE_HOOK(0x00472400, SkipInsert_472400, decltype(&SkipInsert_472400), Original_SkipInsert_472400, SkipInsert_472400);
-S3RE_HOOK(0x00499270, SkipInsert_499270, decltype(&SkipInsert_499270), Original_SkipInsert_499270, SkipInsert_499270);
 S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, decltype(&SkipInsertPair_4a6aa0), Original_SkipInsertPair_4a6aa0,
           SkipInsertPair_4a6aa0);
 S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, decltype(&SkipInsertPair_4a6ba0), Original_SkipInsertPair_4a6ba0,

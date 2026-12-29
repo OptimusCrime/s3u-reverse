@@ -166,7 +166,6 @@ std::uint32_t* MessageQueue_Pop(MessageQueue* self, void*);
 // ui/game_settings_lifetime.cpp
 // ui/game_settings_load.cpp
 // ui/menu_draw_thread_lifetime.cpp
-void MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*);
 // ui/menu_drawer_cursor.cpp
 // ui/menu_thread_members.cpp
 void MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
@@ -189,8 +188,6 @@ namespace {
 using menus::CDrawThread;
 using menus::CDrawer;
 using msvc6::String;
-
-S3RE_CODE_CONSTANT std::uintptr_t kDrawerConstruct = S3RE_CODE(0x00497d50, MenuDrawer_Construct);        // Menus::priv::CDrawer::CDrawer (ours, below)
 
 constexpr std::uint32_t kElementPart = 0x150;      // the thread's CScreenElement (virtual base)
 constexpr std::uint32_t kHandlePart = 4;           // the thread's handle part (the destructor's `this`)
@@ -282,17 +279,6 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // ---------------------------------------------------------------------------
 // Menus::CDrawThread: lifetime
 // ---------------------------------------------------------------------------
-
-// Purpose: Deletes the menu thread (called through its handle part).
-s3re::game::menus::CDrawThread* MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
-    CDrawThread* const thread = framework::ObjectOfHandle<CDrawThread>(part);
-    MenusDrawThread_Destroy(thread, nullptr);
-    ui::CompleteElement(*thread).Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(thread);
-    }
-    return thread;
-}
 
 // Purpose: The menu thread's cleanup when it ends: closes the current screen
 // and the menu resources, and remembers the chosen campaign mission.
@@ -724,18 +710,8 @@ std::uint32_t MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void*, s3
     return primary->DDBltFast(0, 0, drawer->back, &source, 0);
 }
 
-// Purpose: Asks the window to change the display mode (message 0x804).
-std::uint32_t MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void*) {
-    return self->CDrawer::SetConfiguredDisplayMode();
-}
-
 std::uint32_t CDrawer::SetConfiguredDisplayMode() {
     return static_cast<std::uint32_t>(SendToWindow(window, kMessageSetDisplayMode, 1, 0));
-}
-
-// Purpose: Releases the menus' surfaces and graphics.
-void MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void*, std::uint32_t flag) {
-    drawer->CDrawer::ReleaseSurfaces(flag);
 }
 
 void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
@@ -747,11 +723,6 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     mouse_surface = nullptr;
 }
 
-// Purpose: Restores the menus' surfaces and the cursor.
-std::uint32_t MenuDrawer_RestoreSurfaces(menus::CDrawer* drawer, void*) {
-    return drawer->CDrawer::RestoreSurfaces();
-}
-
 std::uint32_t CDrawer::RestoreSurfaces() {
     DirectX_CGameDrawer_RestoreSurfaces(this, nullptr);
     return SetCursor(cursor);
@@ -760,8 +731,6 @@ std::uint32_t CDrawer::RestoreSurfaces() {
 using MessageFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t, std::uint32_t,
                                     std::uint32_t, std::uint32_t, std::uint32_t);
 
-S3RE_HOOK(0x00493110, MenuDrawThread_ScalarDeletingDestructor, decltype(&MenuDrawThread_ScalarDeletingDestructor),
-          Original_MenuDrawThread_ScalarDeletingDestructor, MenuDrawThread_ScalarDeletingDestructor);
 S3RE_HOOK(0x00493750, MenuDrawThread_OnExit,decltype(&MenuDrawThread_OnExit), Original_MenuDrawThread_OnExit, MenuDrawThread_OnExit);
 S3RE_HOOK(0x00493800, MenuDrawThread_CreateDrawer, decltype(&MenuDrawThread_CreateDrawer), Original_MenuDrawThread_CreateDrawer,
           MenuDrawThread_CreateDrawer);
@@ -810,11 +779,5 @@ S3RE_HOOK(0x00497d20, MenuDrawThread_SetCursor, decltype(&MenuDrawThread_SetCurs
           MenuDrawThread_SetCursor);
 S3RE_HOOK(0x00497d50, MenuDrawer_Construct, decltype(&MenuDrawer_Construct), Original_MenuDrawer_Construct, MenuDrawer_Construct);
 S3RE_HOOK(0x00497e50, MenuDrawer_DrawAndFlip, decltype(&MenuDrawer_DrawAndFlip), Original_MenuDrawer_DrawAndFlip, MenuDrawer_DrawAndFlip);
-S3RE_HOOK(0x00497ed0, MenuDrawer_SetDisplayMode, decltype(&MenuDrawer_SetDisplayMode), Original_MenuDrawer_SetDisplayMode,
-          MenuDrawer_SetDisplayMode);
-S3RE_HOOK(0x00498640, MenuDrawer_ReleaseSurfaces, decltype(&MenuDrawer_ReleaseSurfaces), Original_MenuDrawer_ReleaseSurfaces,
-          MenuDrawer_ReleaseSurfaces);
-S3RE_HOOK(0x00498690, MenuDrawer_RestoreSurfaces, decltype(&MenuDrawer_RestoreSurfaces), Original_MenuDrawer_RestoreSurfaces,
-          MenuDrawer_RestoreSurfaces);
 
 }  // namespace s3re::game

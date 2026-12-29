@@ -86,7 +86,6 @@ using Thread0Fn = std::uint32_t (*)(void* self, void* edx);
 s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(s3re::game::lobby::CHelperThread* self, void* edx, lobby_protocol::LobbyProtocol* protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
                                                             std::uint32_t mostDerived);
-void LobbyClient_CHelperThread_Destroy(framework::ThreadThis<CHelperThread>* self, void* edx);
 void LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread>* self, void* edx);
 
 namespace {
@@ -212,14 +211,6 @@ s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(CHelperThr
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
                                                             std::uint32_t mostDerived) {
     return HelperThread_ConstructPart(thread, protocol, session, lock, mostDerived);
-}
-
-S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, decltype(&LobbyClient_CHelperThread_Destroy), Original_LobbyClient_CHelperThread_Destroy,
-          LobbyClient_CHelperThread_Destroy);
-
-// Purpose: destructor of the lobby client's worker thread.
-void LobbyClient_CHelperThread_Destroy(framework::ThreadThis<CHelperThread>* self, void* /*edx*/) {
-    HelperThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(self));
 }
 
 S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, decltype(&LobbyClient_CHelperThread_OnIdle), Original_LobbyClient_CHelperThread_OnIdle,

@@ -49,9 +49,6 @@ namespace {
 
 using Member0 = void (*)(std::uintptr_t self, void* edx);
 
-S3RE_CODE_CONSTANT std::uintptr_t kFillCampaignList = S3RE_CODE(0x0047ad90, CLoadGameDialog_FillCampaignList);  // CLoadGameDialog::FillCampaignList
-S3RE_CODE_CONSTANT std::uintptr_t kFillSaveGameList = S3RE_CODE(0x0047b1d0, CLoadGameDialog_FillSaveGameList);  // CLoadGameDialog::FillSaveGameList
-
 using Member1 = void (*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
 }  // namespace

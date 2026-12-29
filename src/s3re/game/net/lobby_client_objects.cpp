@@ -61,8 +61,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void LobbyClient_CHelperThread_Destroy(framework::ThreadThis<lobby::CHelperThread>* self,
-                                                           void*);  // game/net/lobby_helper_thread_lifetime.cpp
 void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // game/framework/win32_thread_destructors.cpp
 void Lobby_CLobbyProtocol_AdjustPlayerTimeout(
     lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t timeout);  // game/net/protocol_lifetime.cpp
@@ -88,7 +86,6 @@ using lobby::LobbySession;
 using lobby::Player;
 
 s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
-lobby::CHelperThread* LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::CHelperThread>* self, void* edx, std::uint32_t flags);
 void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession* self, void* edx, std::uint32_t timeout);
 s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
 lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
@@ -164,23 +161,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(framewo
 }
 
 lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {
-}
-
-S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, decltype(&LobbyClient_CHelperThread_DeletingDestructor),
-          Original_LobbyClient_CHelperThread_DeletingDestructor, LobbyClient_CHelperThread_DeletingDestructor);
-
-// Purpose: deletes the lobby client's helper thread object (called through
-// its thread base).
-lobby::CHelperThread* LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::CHelperThread>* self, void* /*edx*/,
-                                                                             std::uint32_t flags) {
-    lobby::CHelperThread* const object = framework::ObjectFromThread(self);
-    LobbyClient_CHelperThread_Destroy(self, nullptr);
-    Win32_CObject_Destroy(framework::QueueOverridePlace(object), nullptr);
-    Win32_CThread_Destroy(self, nullptr);
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(object);
-    }
-    return object;
 }
 
 S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_AdjustConnectionTimeout,decltype(&LobbyClient_CLobbySession_AdjustConnectionTimeout), Original_LobbyClient_CLobbySession_AdjustConnectionTimeout,

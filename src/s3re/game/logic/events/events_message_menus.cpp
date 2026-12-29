@@ -97,7 +97,6 @@ constexpr std::uint32_t kSignal = 1;
 constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
-S3RE_CODE_CONSTANT std::uintptr_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);         // string() (allocator byte from this)
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;

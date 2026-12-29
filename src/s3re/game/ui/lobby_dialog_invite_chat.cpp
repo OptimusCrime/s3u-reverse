@@ -46,7 +46,6 @@ using namespace lobby;
 namespace pc {
 constexpr int kSlots = 3;
 constexpr Dword kNone = 0xffffffffu;
-S3RE_CODE_CONSTANT std::uintptr_t kAddChatSlot = S3RE_CODE(0x0044aba0, CLobbyDialog_OpenPrivateChat);      // CLobbyDialog_OpenPrivateChat
 constexpr Dword kBoxOk = 1;
 constexpr Dword kBoxQuestion = 2;  // probably a yes/no box
 }  // namespace pc

@@ -125,7 +125,6 @@ using msvc6::String;
 
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-S3RE_CODE_CONSTANT std::uintptr_t kUltoa = S3RE_CODE(0x006213aa, Crt_ultoa);
 S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
@@ -158,7 +157,6 @@ char* Number(std::uint32_t value, char* digits) {
 s3re::game::framework::CHResult* Win32_CHResult_Construct(s3re::game::framework::CHResult* self, void* edx, const String* msg, std::uint32_t code,
                                           const String* location, std::uint32_t mostDerived);
 String* Win32_CHResult_Describe(s3re::game::framework::CHResult* self, void* edx, String* result);
-void Win32_CHResult_Destroy(s3re::game::framework::CHResult* self, void* edx);
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const String* location);
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -173,20 +171,7 @@ s3re::game::framework::CMCIException* Win32_CMCIException_Construct(s3re::game::
                                                std::uint32_t mostDerived);
 String* Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, void* edx, String* result);
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-void Win32_CException_Destroy(s3re::game::framework::CException* self, void* edx);
-void Win32_CRunTimeError_Destroy(s3re::game::framework::CRunTimeError* self, void* edx);
-void Win32_COutOfMemory_Destroy(s3re::game::framework::COutOfMemory* self, void* edx);
-void Win32_CProgrammingError_Destroy(s3re::game::framework::CProgrammingError* self, void* edx);
-void Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* edx);
-void Win32_CTimeout_Destroy(s3re::game::framework::CTimeout* self, void* edx);
-void Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void* edx);
 void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* edx);
-void DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* edx);
-void DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void* edx);
-void DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void* edx);
-void Lobby_CDataError_Destroy(s3re::game::lobby::CDataError* self, void* edx);
-void Lobby_CSyncError_Destroy(s3re::game::lobby::CSyncError* self, void* edx);
-void Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* self, void* edx);
 
 // ---------------------------------------------------------------------------
 // CHResult
@@ -301,14 +286,6 @@ String* framework::CHResult::Describe(String* result) {
     framework::MakeEmpty(result, allocator);  // the original's allocator byte is uninitialized
     framework::AssignThroughAssigns(result, buffer, allocator);
     return result;
-}
-
-S3RE_HOOK(0x00613340, Win32_CHResult_Destroy,decltype(&Win32_CHResult_Destroy), Original_Win32_CHResult_Destroy,
-          Win32_CHResult_Destroy);
-
-// Purpose: destructor of the Windows-error exception (frees its strings).
-void Win32_CHResult_Destroy(CHResult* self, void* /*edx*/) {
-    self->CHResult::~CHResult();
 }
 
 framework::CHResult::~CHResult() noexcept(false) {
@@ -547,64 +524,8 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
 // frees the message
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00610830, Win32_CException_Destroy,decltype(&Win32_CException_Destroy),
-          Original_Win32_CException_Destroy, Win32_CException_Destroy);
-
-// Purpose: destructor of the framework's base exception (frees its message).
-void Win32_CException_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    self->CException::~CException();
-}
-
 framework::CException::~CException() noexcept(false) {
     framework::DestroyMember(&message);
-}
-
-S3RE_HOOK(0x005b93c0, Win32_CRunTimeError_Destroy,decltype(&Win32_CRunTimeError_Destroy),
-          Original_Win32_CRunTimeError_Destroy, Win32_CRunTimeError_Destroy);
-
-// Purpose: destructor of the run-time error (frees its message).
-void Win32_CRunTimeError_Destroy(s3re::game::framework::CRunTimeError* self, void* /*edx*/) {
-    self->CRunTimeError::~CRunTimeError();
-}
-
-S3RE_HOOK(0x00612790, Win32_COutOfMemory_Destroy,decltype(&Win32_COutOfMemory_Destroy),
-          Original_Win32_COutOfMemory_Destroy, Win32_COutOfMemory_Destroy);
-
-// Purpose: destructor of the out-of-memory exception (frees its message).
-void Win32_COutOfMemory_Destroy(s3re::game::framework::COutOfMemory* self, void* /*edx*/) {
-    self->COutOfMemory::~COutOfMemory();
-}
-
-S3RE_HOOK(0x00612c80, Win32_CProgrammingError_Destroy,decltype(&Win32_CProgrammingError_Destroy),
-          Original_Win32_CProgrammingError_Destroy, Win32_CProgrammingError_Destroy);
-
-// Purpose: destructor of the programming-error exception (frees its message).
-void Win32_CProgrammingError_Destroy(s3re::game::framework::CProgrammingError* self, void* /*edx*/) {
-    self->CProgrammingError::~CProgrammingError();
-}
-
-S3RE_HOOK(0x00612d80, Win32_CAssertmentFailed_Destroy,decltype(&Win32_CAssertmentFailed_Destroy),
-          Original_Win32_CAssertmentFailed_Destroy, Win32_CAssertmentFailed_Destroy);
-
-// Purpose: destructor of the failed-assertion exception (frees its message).
-void Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* /*edx*/) {
-    self->CAssertmentFailed::~CAssertmentFailed();
-}
-
-S3RE_HOOK(0x00615170, Win32_CTimeout_Destroy,decltype(&Win32_CTimeout_Destroy),
-          Original_Win32_CTimeout_Destroy, Win32_CTimeout_Destroy);
-
-// Purpose: destructor of the timeout exception (frees its message).
-void Win32_CTimeout_Destroy(s3re::game::framework::CTimeout* self, void* /*edx*/) {
-    self->CTimeout::~CTimeout();
-}
-
-S3RE_HOOK(0x00613bd0, Win32_CMMException_Destroy, decltype(&Win32_CMMException_Destroy),
-          Original_Win32_CMMException_Destroy, Win32_CMMException_Destroy);
-
-// Purpose: destructor of the multimedia-error exception (frees its message).
-void Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void* /*edx*/) {
-    self->CMMException::~CMMException();
 }
 
 S3RE_HOOK(0x0060e490, Win32_CStructuredException_Destroy,decltype(&Win32_CStructuredException_Destroy),
@@ -613,57 +534,6 @@ S3RE_HOOK(0x0060e490, Win32_CStructuredException_Destroy,decltype(&Win32_CStruct
 // Purpose: destructor of the structured (Windows) exception (frees its message).
 void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* /*edx*/) {
     self->CStructuredException::~CStructuredException();
-}
-
-S3RE_HOOK(0x005b94c0, DirectX_CDirectInputException_Destroy,decltype(&DirectX_CDirectInputException_Destroy),
-          Original_DirectX_CDirectInputException_Destroy, DirectX_CDirectInputException_Destroy);
-
-// Purpose: destructor of the DirectInput exception (frees its message).
-void DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* /*edx*/) {
-    self->CDirectInputException::~CDirectInputException();
-}
-
-S3RE_HOOK(0x005be3e0, DirectX_CDirectDrawException_Destroy, decltype(&DirectX_CDirectDrawException_Destroy),
-          Original_DirectX_CDirectDrawException_Destroy, DirectX_CDirectDrawException_Destroy);
-
-// Purpose: destructor of the DirectDraw exception (frees its message).
-void DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void* /*edx*/) {
-    self->CDirectDrawException::~CDirectDrawException();
-}
-
-S3RE_HOOK(0x005c0010, DirectX_CDirectPlayException_Destroy, decltype(&DirectX_CDirectPlayException_Destroy),
-          Original_DirectX_CDirectPlayException_Destroy, DirectX_CDirectPlayException_Destroy);
-
-// Purpose: destructor of the DirectPlay exception (frees its message).
-void DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void* /*edx*/) {
-    self->CDirectPlayException::~CDirectPlayException();
-}
-
-S3RE_HOOK(0x00600400, Lobby_CDataError_Destroy,decltype(&Lobby_CDataError_Destroy),
-          Original_Lobby_CDataError_Destroy, Lobby_CDataError_Destroy);
-
-// Purpose: destructor of the data-error exception (malformed data files;
-// frees its message).
-void Lobby_CDataError_Destroy(s3re::game::lobby::CDataError* self, void* /*edx*/) {
-    self->CDataError::~CDataError();
-}
-
-S3RE_HOOK(0x00600770, Lobby_CSyncError_Destroy,decltype(&Lobby_CSyncError_Destroy),
-          Original_Lobby_CSyncError_Destroy, Lobby_CSyncError_Destroy);
-
-// Purpose: destructor of the lobby's sync-error exception (frees its
-// message).
-void Lobby_CSyncError_Destroy(s3re::game::lobby::CSyncError* self, void* /*edx*/) {
-    self->CSyncError::~CSyncError();
-}
-
-S3RE_HOOK(0x00600ae0, Lobby_CReparseError_Destroy,decltype(&Lobby_CReparseError_Destroy),
-          Original_Lobby_CReparseError_Destroy, Lobby_CReparseError_Destroy);
-
-// Purpose: destructor of the lobby's "reparse the message" exception
-// (frees its message).
-void Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* self, void* /*edx*/) {
-    self->CReparseError::~CReparseError();
 }
 
 }  // namespace s3re::game

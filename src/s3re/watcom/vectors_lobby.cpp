@@ -81,14 +81,6 @@ using game::lobby::ServerData;
 using game::lobby::SocketAddress;
 using game::lobby::StatusMessage;
 
-// Purpose: Destructors of the lobby's vectors of plain records and of
-// pointers to socket addresses: free the element block.
-std::uint32_t VectorDestructor_44cca0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<StatusMessage>>(self);
-}
-std::uint32_t VectorDestructor_44e240(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<StatusMessage>>(self);
-}
 std::uint32_t VectorDestructor_541690(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<GamePlayerStatus>>(self);
 }
@@ -101,22 +93,10 @@ std::uint32_t VectorDestructor_5f3de0(VectorBase* self, void*) {
 std::uint32_t ElementVectorDestructor_44c4e0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Player>>(self);
 }
-std::uint32_t ElementVectorDestructor_44d290(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<Player>>(self);
-}
-std::uint32_t ElementVectorDestructor_5de3b0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<Player>>(self);
-}
 std::uint32_t ElementVectorDestructor_5de450(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Player>>(self);
 }
 std::uint32_t ElementVectorDestructor_44c580(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<Group>>(self);
-}
-std::uint32_t ElementVectorDestructor_44d690(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<Group>>(self);
-}
-std::uint32_t ElementVectorDestructor_458770(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<Group>>(self);
 }
 std::uint32_t ElementVectorDestructor_458980(VectorBase* self, void*) {
@@ -125,19 +105,10 @@ std::uint32_t ElementVectorDestructor_458980(VectorBase* self, void*) {
 std::uint32_t ElementVectorDestructor_44cbe0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
 }
-std::uint32_t ElementVectorDestructor_44dd10(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
-}
-std::uint32_t ElementVectorDestructor_44de40(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
-}
 std::uint32_t ElementVectorDestructor_458d80(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ChatMessage>>(self);
 }
 std::uint32_t ElementVectorDestructor_44cb20(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<PrivateChat>>(self);
-}
-std::uint32_t ElementVectorDestructor_44db90(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<PrivateChat>>(self);
 }
 std::uint32_t ElementVectorDestructor_5dfd90(VectorBase* self, void*) {
@@ -164,127 +135,28 @@ std::uint32_t ElementVectorDestructor_5ddba0(VectorBase* self, void*) {
 std::uint32_t ElementVectorDestructor_5e0390(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
 }
-std::uint32_t ElementVectorDestructor_5de5e0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
-}
-std::uint32_t ElementVectorDestructor_5deb60(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<SocketAddress>>(self);
-}
-std::uint32_t ElementVectorDestructor_5dff70(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
-}
 std::uint32_t ElementVectorDestructor_5de9d0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
 }
-std::uint32_t ElementVectorDestructor_5df1a0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<SocketAddress>>(self);
-}
-std::uint32_t ElementVectorDestructor_5e0170(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<CLobbyServer>>(self);
-}
 
-// Purpose: Constructors of the lobby's vectors, with room for `capacity`
-// elements and a growth step (the elements are constructed later, as they are
-// added). They are constructors of the abstract bases, whose vtable they leave.
-VectorBase* VectorConstructor_44ce90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<ChatMessage>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_457fb0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<ChatMessage>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_457f20(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<Group>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_458500(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<Group>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5dde00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<CLobbyServer>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5de010(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<ServerData>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5de090(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<CLobbyServer>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5f3f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<ServerData>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5dde80(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<Player>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5ddf90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<SocketAddress>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_5ddf10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<ImageDescription>>(self, capacity, grow);
-    return self;
-}
-
-// Purpose: Constructors of the bare part of the lobby's vectors; the derived
-// constructors inlined around them set the rest.
-VectorBase* BareVectorConstructor_458a60(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<ChatMessage>(self, capacity);
-}
-VectorBase* BareVectorConstructor_4586f0(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<Group>(self, capacity);
-}
-VectorBase* BareVectorConstructor_5de330(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<Player>(self, capacity);
-}
-VectorBase* BareVectorConstructor_5df8d0(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<PrivateChat>(self, capacity);
-}
-VectorBase* BareVectorConstructor_5de570(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<ImageDescription>(self, capacity);
-}
-
-S3RE_HOOK(0x0044cca0, VectorDestructor_44cca0, decltype(&VectorDestructor_44cca0), Original_VectorDestructor_44cca0,
-          VectorDestructor_44cca0);
-S3RE_HOOK(0x0044e240, VectorDestructor_44e240, decltype(&VectorDestructor_44e240), Original_VectorDestructor_44e240,
-          VectorDestructor_44e240);
 S3RE_HOOK(0x00541690, VectorDestructor_541690, decltype(&VectorDestructor_541690), Original_VectorDestructor_541690,
           VectorDestructor_541690);
 S3RE_HOOK(0x005f3de0, VectorDestructor_5f3de0, decltype(&VectorDestructor_5f3de0), Original_VectorDestructor_5f3de0,
           VectorDestructor_5f3de0);
 S3RE_HOOK(0x0044c4e0, ElementVectorDestructor_44c4e0, decltype(&ElementVectorDestructor_44c4e0),
           Original_ElementVectorDestructor_44c4e0, ElementVectorDestructor_44c4e0);
-S3RE_HOOK(0x0044d290, ElementVectorDestructor_44d290, decltype(&ElementVectorDestructor_44d290),
-          Original_ElementVectorDestructor_44d290, ElementVectorDestructor_44d290);
-S3RE_HOOK(0x005de3b0, ElementVectorDestructor_5de3b0, decltype(&ElementVectorDestructor_5de3b0),
-          Original_ElementVectorDestructor_5de3b0, ElementVectorDestructor_5de3b0);
 S3RE_HOOK(0x005de450, ElementVectorDestructor_5de450, decltype(&ElementVectorDestructor_5de450),
           Original_ElementVectorDestructor_5de450, ElementVectorDestructor_5de450);
 S3RE_HOOK(0x0044c580, ElementVectorDestructor_44c580, decltype(&ElementVectorDestructor_44c580),
           Original_ElementVectorDestructor_44c580, ElementVectorDestructor_44c580);
-S3RE_HOOK(0x0044d690, ElementVectorDestructor_44d690, decltype(&ElementVectorDestructor_44d690),
-          Original_ElementVectorDestructor_44d690, ElementVectorDestructor_44d690);
-S3RE_HOOK(0x00458770, ElementVectorDestructor_458770, decltype(&ElementVectorDestructor_458770),
-          Original_ElementVectorDestructor_458770, ElementVectorDestructor_458770);
 S3RE_HOOK(0x00458980, ElementVectorDestructor_458980, decltype(&ElementVectorDestructor_458980),
           Original_ElementVectorDestructor_458980, ElementVectorDestructor_458980);
 S3RE_HOOK(0x0044cbe0, ElementVectorDestructor_44cbe0, decltype(&ElementVectorDestructor_44cbe0),
           Original_ElementVectorDestructor_44cbe0, ElementVectorDestructor_44cbe0);
-S3RE_HOOK(0x0044dd10, ElementVectorDestructor_44dd10, decltype(&ElementVectorDestructor_44dd10),
-          Original_ElementVectorDestructor_44dd10, ElementVectorDestructor_44dd10);
-S3RE_HOOK(0x0044de40, ElementVectorDestructor_44de40, decltype(&ElementVectorDestructor_44de40),
-          Original_ElementVectorDestructor_44de40, ElementVectorDestructor_44de40);
 S3RE_HOOK(0x00458d80, ElementVectorDestructor_458d80, decltype(&ElementVectorDestructor_458d80),
           Original_ElementVectorDestructor_458d80, ElementVectorDestructor_458d80);
 S3RE_HOOK(0x0044cb20, ElementVectorDestructor_44cb20, decltype(&ElementVectorDestructor_44cb20),
           Original_ElementVectorDestructor_44cb20, ElementVectorDestructor_44cb20);
-S3RE_HOOK(0x0044db90, ElementVectorDestructor_44db90, decltype(&ElementVectorDestructor_44db90),
-          Original_ElementVectorDestructor_44db90, ElementVectorDestructor_44db90);
 S3RE_HOOK(0x005dfd90, ElementVectorDestructor_5dfd90, decltype(&ElementVectorDestructor_5dfd90),
           Original_ElementVectorDestructor_5dfd90, ElementVectorDestructor_5dfd90);
 S3RE_HOOK(0x005dd760, ElementVectorDestructor_5dd760, decltype(&ElementVectorDestructor_5dd760),
@@ -299,54 +171,7 @@ S3RE_HOOK(0x005ddba0, ElementVectorDestructor_5ddba0, decltype(&ElementVectorDes
           Original_ElementVectorDestructor_5ddba0, ElementVectorDestructor_5ddba0);
 S3RE_HOOK(0x005e0390, ElementVectorDestructor_5e0390, decltype(&ElementVectorDestructor_5e0390),
           Original_ElementVectorDestructor_5e0390, ElementVectorDestructor_5e0390);
-S3RE_HOOK(0x005de5e0, ElementVectorDestructor_5de5e0, decltype(&ElementVectorDestructor_5de5e0),
-          Original_ElementVectorDestructor_5de5e0, ElementVectorDestructor_5de5e0);
-S3RE_HOOK(0x005deb60, ElementVectorDestructor_5deb60, decltype(&ElementVectorDestructor_5deb60),
-          Original_ElementVectorDestructor_5deb60, ElementVectorDestructor_5deb60);
-S3RE_HOOK(0x005dff70, ElementVectorDestructor_5dff70, decltype(&ElementVectorDestructor_5dff70),
-          Original_ElementVectorDestructor_5dff70, ElementVectorDestructor_5dff70);
 S3RE_HOOK(0x005de9d0, ElementVectorDestructor_5de9d0, decltype(&ElementVectorDestructor_5de9d0),
           Original_ElementVectorDestructor_5de9d0, ElementVectorDestructor_5de9d0);
-S3RE_HOOK(0x005df1a0, ElementVectorDestructor_5df1a0, decltype(&ElementVectorDestructor_5df1a0),
-          Original_ElementVectorDestructor_5df1a0, ElementVectorDestructor_5df1a0);
-S3RE_HOOK(0x005e0170, ElementVectorDestructor_5e0170, decltype(&ElementVectorDestructor_5e0170),
-          Original_ElementVectorDestructor_5e0170, ElementVectorDestructor_5e0170);
-S3RE_HOOK(0x0044ce90, VectorConstructor_44ce90, decltype(&VectorConstructor_44ce90), Original_VectorConstructor_44ce90,
-          VectorConstructor_44ce90);
-S3RE_HOOK(0x00457fb0, VectorConstructor_457fb0, decltype(&VectorConstructor_457fb0), Original_VectorConstructor_457fb0,
-          VectorConstructor_457fb0);
-S3RE_HOOK(0x00457f20, VectorConstructor_457f20, decltype(&VectorConstructor_457f20), Original_VectorConstructor_457f20,
-          VectorConstructor_457f20);
-S3RE_HOOK(0x00458500, VectorConstructor_458500, decltype(&VectorConstructor_458500), Original_VectorConstructor_458500,
-          VectorConstructor_458500);
-S3RE_HOOK(0x005dde00, VectorConstructor_5dde00, decltype(&VectorConstructor_5dde00), Original_VectorConstructor_5dde00,
-          VectorConstructor_5dde00);
-S3RE_HOOK(0x005de010, VectorConstructor_5de010, decltype(&VectorConstructor_5de010), Original_VectorConstructor_5de010,
-          VectorConstructor_5de010);
-S3RE_HOOK(0x005de090, VectorConstructor_5de090, decltype(&VectorConstructor_5de090), Original_VectorConstructor_5de090,
-          VectorConstructor_5de090);
-S3RE_HOOK(0x005f3f40, VectorConstructor_5f3f40, decltype(&VectorConstructor_5f3f40), Original_VectorConstructor_5f3f40,
-          VectorConstructor_5f3f40);
-S3RE_HOOK(0x005dde80, VectorConstructor_5dde80, decltype(&VectorConstructor_5dde80), Original_VectorConstructor_5dde80,
-          VectorConstructor_5dde80);
-S3RE_HOOK(0x005ddf90, VectorConstructor_5ddf90, decltype(&VectorConstructor_5ddf90), Original_VectorConstructor_5ddf90,
-          VectorConstructor_5ddf90);
-S3RE_HOOK(0x005ddf10, VectorConstructor_5ddf10, decltype(&VectorConstructor_5ddf10), Original_VectorConstructor_5ddf10,
-          VectorConstructor_5ddf10);
-S3RE_HOOK(0x00458a60, BareVectorConstructor_458a60, decltype(&BareVectorConstructor_458a60),
-          Original_BareVectorConstructor_458a60,
-          BareVectorConstructor_458a60);
-S3RE_HOOK(0x004586f0, BareVectorConstructor_4586f0, decltype(&BareVectorConstructor_4586f0),
-          Original_BareVectorConstructor_4586f0,
-          BareVectorConstructor_4586f0);
-S3RE_HOOK(0x005de330, BareVectorConstructor_5de330, decltype(&BareVectorConstructor_5de330),
-          Original_BareVectorConstructor_5de330,
-          BareVectorConstructor_5de330);
-S3RE_HOOK(0x005df8d0, BareVectorConstructor_5df8d0, decltype(&BareVectorConstructor_5df8d0),
-          Original_BareVectorConstructor_5df8d0,
-          BareVectorConstructor_5df8d0);
-S3RE_HOOK(0x005de570, BareVectorConstructor_5de570, decltype(&BareVectorConstructor_5de570),
-          Original_BareVectorConstructor_5de570,
-          BareVectorConstructor_5de570);
 
 }  // namespace s3re::watcom

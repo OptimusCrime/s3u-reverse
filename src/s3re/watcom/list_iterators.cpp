@@ -55,90 +55,12 @@ namespace s3re::watcom {
 
 namespace {
 
-// The constructor of an abstract list class (docs/virtual_classes_plan.md,
-// "Abstract classes"): only the derived lists' constructors run it, inlined.
-IsvListBase* ConstructIsvList(IsvListBase* self) {
-    self->exceptions = 0;
-    self->last = nullptr;
-    self->count = 0;
-    return self;
-}
-
 }  // namespace
 
 using IsvListConstructFn = IsvListBase* (*)(IsvListBase* self, void* edx);
 
-// Purpose: Constructors of empty intrusive lists (the screen groups' child
-// lists, the network thread's waitables).
-IsvListBase* IsvListConstructor_41b080(IsvListBase* self, void*) {
-    return ConstructIsvList(self);
-}
-IsvListBase* IsvListConstructor_428bd0(IsvListBase* self, void*) {
-    return ConstructIsvList(self);
-}
-IsvListBase* IsvListConstructor_428bf0(IsvListBase* self, void*) {
-    return ConstructIsvList(self);
-}
-IsvListBase* IsvListConstructor_5de110(IsvListBase* self, void*) {
-    return ConstructIsvList(self);
-}
-IsvListBase* IsvListConstructor_53ea60(IsvListBase* self, void*) {
-    return ConstructIsvList(self);
-}
-
 using SListConstructFn = IsvSList* (*)(IsvSList* self, void* edx, IsvSList::Allocator allocate,
                                        IsvSList::Deallocator deallocate);
-
-// Purpose: Constructors of the network thread's waitable list and the draw
-// thread's surface and palette lists (with their link allocators).
-IsvSList* SListConstructor_4639e0(IsvSList* self, void*, IsvSList::Allocator allocate,
-                                              IsvSList::Deallocator deallocate) {
-    ConstructIsvList(self);
-    self->allocator = allocate;
-    self->deallocator = deallocate;
-    return self;
-}
-IsvSList* SListConstructor_5b7d40(IsvSList* self, void*, IsvSList::Allocator allocate,
-                                              IsvSList::Deallocator deallocate) {
-    return ::new (self) WCValSList<game::framework::CSurface*>(allocate, deallocate);
-}
-IsvSList* SListConstructor_5b7e00(IsvSList* self, void*, IsvSList::Allocator allocate,
-                                              IsvSList::Deallocator deallocate) {
-    return ::new (self) WCValSList<game::framework::CPalette*>(allocate, deallocate);
-}
-
-// Purpose: Constructors of iterators over the skip-list dictionaries (the
-// network's request tables, the string dictionaries of the menus).
-SkipListIterBase* SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>(self, dictionary);
-}
-SkipListIterBase* SkipListIterConstructor_472780(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<UnsignedLong, game::net::SyncInfo>(self, dictionary);
-}
-SkipListIterBase* SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<int, msvc6::String>(self, dictionary);
-}
-SkipListIterBase* SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<int, game::framework::CSoundEffectBuffer>(self, dictionary);
-}
-SkipListIterBase* SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<unsigned, game::framework::CSoundEffect*>(self, dictionary);
-}
-SkipListIterBase* SkipListIterConstructor_609fd0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructIteratorBaseOf<unsigned, game::framework::CLMMessageBlock>(self, dictionary);
-}
-
-// Purpose: Constructors of iterators over the network thread's waitables
-// and the game threads' list.
-s3re::watcom::IsvSListIter* ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    return ::new (self) WCPtrSListIter<game::framework::CWin32Waitable>(list);
-}
-s3re::watcom::IsvSListIter* ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    self->exceptions = 0;
-    self->list = list;
-    self->Reset();
-    return self;
-}
 
 template <typename Base>
 using BaseDestructorFn = void (*)(Base* self, void* edx);
@@ -171,38 +93,6 @@ std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*) {
 using SkipListIterIncrementFn = decltype(&SkipListIter_Increment);
 S3RE_HOOK(0x00499df0, SkipListIter_Increment, SkipListIterIncrementFn, Original_SkipListIter_Increment,
           SkipListIter_Increment);
-S3RE_HOOK(0x0041b080, IsvListConstructor_41b080, decltype(&IsvListConstructor_41b080), Original_IsvListConstructor_41b080,
-          IsvListConstructor_41b080);
-S3RE_HOOK(0x00428bd0, IsvListConstructor_428bd0, decltype(&IsvListConstructor_428bd0), Original_IsvListConstructor_428bd0,
-          IsvListConstructor_428bd0);
-S3RE_HOOK(0x00428bf0, IsvListConstructor_428bf0, decltype(&IsvListConstructor_428bf0), Original_IsvListConstructor_428bf0,
-          IsvListConstructor_428bf0);
-S3RE_HOOK(0x004726e0, SkipListIterConstructor_4726e0, decltype(&SkipListIterConstructor_4726e0),
-          Original_SkipListIterConstructor_4726e0, SkipListIterConstructor_4726e0);
-S3RE_HOOK(0x00472780, SkipListIterConstructor_472780, decltype(&SkipListIterConstructor_472780),
-          Original_SkipListIterConstructor_472780, SkipListIterConstructor_472780);
-S3RE_HOOK(0x00499600, SkipListIterConstructor_499600, decltype(&SkipListIterConstructor_499600),
-          Original_SkipListIterConstructor_499600, SkipListIterConstructor_499600);
-S3RE_HOOK(0x005c34f0, SkipListIterConstructor_5c34f0, decltype(&SkipListIterConstructor_5c34f0),
-          Original_SkipListIterConstructor_5c34f0, SkipListIterConstructor_5c34f0);
-S3RE_HOOK(0x005ffc60, SkipListIterConstructor_5ffc60, decltype(&SkipListIterConstructor_5ffc60),
-          Original_SkipListIterConstructor_5ffc60, SkipListIterConstructor_5ffc60);
-S3RE_HOOK(0x0053ea60, IsvListConstructor_53ea60, decltype(&IsvListConstructor_53ea60), Original_IsvListConstructor_53ea60,
-          IsvListConstructor_53ea60);
-S3RE_HOOK(0x004639e0, SListConstructor_4639e0, decltype(&SListConstructor_4639e0), Original_SListConstructor_4639e0,
-          SListConstructor_4639e0);
-S3RE_HOOK(0x005b7d40, SListConstructor_5b7d40, decltype(&SListConstructor_5b7d40), Original_SListConstructor_5b7d40,
-          SListConstructor_5b7d40);
-S3RE_HOOK(0x005b7e00, SListConstructor_5b7e00, decltype(&SListConstructor_5b7e00), Original_SListConstructor_5b7e00,
-          SListConstructor_5b7e00);
-S3RE_HOOK(0x005de110, IsvListConstructor_5de110, decltype(&IsvListConstructor_5de110), Original_IsvListConstructor_5de110,
-          IsvListConstructor_5de110);
-S3RE_HOOK(0x00609fd0, SkipListIterConstructor_609fd0, decltype(&SkipListIterConstructor_609fd0),
-          Original_SkipListIterConstructor_609fd0, SkipListIterConstructor_609fd0);
-S3RE_HOOK(0x00463be0, ListIterConstructor_463be0, decltype(&ListIterConstructor_463be0), Original_ListIterConstructor_463be0,
-          ListIterConstructor_463be0);
-S3RE_HOOK(0x005b7d10, ListIterConstructor_5b7d10, decltype(&ListIterConstructor_5b7d10), Original_ListIterConstructor_5b7d10,
-          ListIterConstructor_5b7d10);
 S3RE_HOOK(0x00499620, WCIterExcept_Destroy, decltype(&WCIterExcept_Destroy), Original_WCIterExcept_Destroy, WCIterExcept_Destroy);
 S3RE_HOOK(0x00423a10, WCSkipNonTempBase_Destroy, decltype(&WCSkipNonTempBase_Destroy), Original_WCSkipNonTempBase_Destroy,
           WCSkipNonTempBase_Destroy);

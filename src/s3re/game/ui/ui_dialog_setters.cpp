@@ -144,8 +144,6 @@ void* Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx:
 namespace {
 
 // Callees (S3.EXE addresses; ours where replaced).
-S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);  // WCBareVectorBase<CColumn>::resize
-S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);   // WCBareVectorBase<CLine>::resize
 
 constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "connected to a screen" assert
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
@@ -370,13 +368,6 @@ void CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
 // The instances of CFunctor2 share this code; one stands for all.
 using ScrollFunctor = ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>;
 
-// Purpose: Calls the member function a two-argument UI callback (button
-// click, scroll, selection) is bound to.
-std::uint32_t CFunctor2_Invoke(ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>* self, void*,
-                               ui::CScreenElement* sender, std::int32_t value) {
-    return self->CFunctor2::Invoke(sender, value);
-}
-
 // Purpose: Recomputes a list view's scroll bar after it was resized.
 std::uint32_t CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, const PixelRect* /*rect*/,
                                   const std::int32_t* /*delta*/) {
@@ -412,12 +403,6 @@ void CListView_RemoveAllLines(ui::CListView* self, void*) {
 ui::CScreenElement* CListView_GetCell(ui::CListView* self, void*, std::uint32_t line,
                                       std::uint32_t column) {
     return ui::list_view::LookUpCell(self, ui::list_view::CellKey(line, column));
-}
-
-// Purpose: The skip-list dictionaries' insert slot: inserts an entry (its
-// key two dwords before the address given), true on success.
-std::uint32_t WCSkipListBase_insert(watcom::SkipNonTempBase* self, void*, const std::uint32_t* item) {
-    return self->BaseInsert(item - 2) != nullptr ? 1 : 0;
 }
 
 template <typename Vector, typename BareResize>
@@ -520,12 +505,10 @@ S3RE_HOOK(0x0041c9f0, CStaticText_SetTextId,decltype(&CStaticText_SetTextId), Or
 S3RE_HOOK(0x00422460, CDropdown_SetEnabled, decltype(&CDropdown_SetEnabled), Original_CDropdown_SetEnabled, CDropdown_SetEnabled);
 S3RE_HOOK(0x0041a570, CEditControl_NotifyRejectedChar,decltype(&CEditControl_NotifyRejectedChar), Original_CEditControl_NotifyRejectedChar,
           CEditControl_NotifyRejectedChar);
-S3RE_HOOK(0x004281a0, CFunctor2_Invoke, decltype(&CFunctor2_Invoke), Original_CFunctor2_Invoke, CFunctor2_Invoke);
 S3RE_HOOK(0x004268c0, CListView_OnResized, decltype(&CListView_OnResized), Original_CListView_OnResized, CListView_OnResized);
 S3RE_HOOK(0x00423a20, CListView_Clear, decltype(&CListView_Clear), Original_CListView_Clear, CListView_Clear);
 S3RE_HOOK(0x00423a70, CListView_RemoveAllLines,decltype(&CListView_RemoveAllLines), Original_CListView_RemoveAllLines, CListView_RemoveAllLines);
 S3RE_HOOK(0x00424e60, CListView_GetCell, decltype(&CListView_GetCell), Original_CListView_GetCell, CListView_GetCell);
-S3RE_HOOK(0x00428180, WCSkipListBase_insert, decltype(&WCSkipListBase_insert), Original_WCSkipListBase_insert, WCSkipListBase_insert);
 S3RE_HOOK(0x00429940, WCValOrderedVector_CColumn_resize, decltype(&WCValOrderedVector_CColumn_resize), Original_WCValOrderedVector_CColumn_resize,
           WCValOrderedVector_CColumn_resize);
 S3RE_HOOK(0x00429960, WCValOrderedVector_CLine_resize, decltype(&WCValOrderedVector_CLine_resize), Original_WCValOrderedVector_CLine_resize,

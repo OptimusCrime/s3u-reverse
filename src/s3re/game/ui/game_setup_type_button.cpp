@@ -86,9 +86,6 @@ using ui::setup::Grow;
 using ui::setup::InlineAt;
 using watcom::PtrVector;
 
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
-
 constexpr std::size_t kVectorA = 0x31e8;
 constexpr std::size_t kVectorB = 0x3204;
 

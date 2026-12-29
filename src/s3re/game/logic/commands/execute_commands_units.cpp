@@ -50,8 +50,6 @@ using layout::Tile;
 using Type = SettlerType;
 using Job = SettlerJob;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSetSettlerTarget = S3RE_CODE(0x00503610, CGameData_SetSettlerTarget);
-
 // Modes of the four ids, and the two the attack search turns mode 0 into.
 enum class MoveMode : std::uint32_t {
     Move = 0,

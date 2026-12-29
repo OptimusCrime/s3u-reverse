@@ -18,7 +18,6 @@ namespace s3re::msvc6 {
 void* Crt_Malloc(std::uint32_t size);
 void HostCrt_Free(void* block);
 void* HostCrt_Calloc(std::uint32_t count, std::uint32_t size);
-void Crt_longjmp(void* buffer, std::int32_t value);
 // The host's stdio (msvc6/host_crt_stdio.cpp); the callers pass FILE as void*.
 struct Msvc6File;
 std::int32_t HostCrt_Fprintf(Msvc6File* file, const char* format, ...);

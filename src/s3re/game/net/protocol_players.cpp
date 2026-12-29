@@ -146,7 +146,6 @@ void Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol*
                                                             s3re::game::framework::CLMGeneric* message);
 std::uint32_t Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* edx);
 void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* edx, const std::uint32_t* key);
-lobby_protocol::MessageBlockPair* Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* edx);
 std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
 std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
 s3re::watcom::SLink* WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
@@ -396,16 +395,6 @@ void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* /*edx*/, cons
 void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void* /*edx*/, const std::uint32_t* key) {
     self->last.key = *key;
     self->Plain()->BaseRemove(&self->last.key);
-}
-
-S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, decltype(&Lobby_MessageBlockNode_Construct), Original_Lobby_MessageBlockNode_Construct,
-          Lobby_MessageBlockNode_Construct);
-
-// Purpose: Constructor of a skip-list node holding a message block (the
-// key at +0 is left as it is).
-lobby_protocol::MessageBlockPair* Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
-    self->value->Construct(0, 0);
-    return self;
 }
 
 namespace {

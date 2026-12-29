@@ -56,8 +56,6 @@ void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 std::uint32_t ElementVectorDestructor_5ddba0(::s3re::watcom::VectorBase* self,
                                              void*);  // watcom/vectors_lobby.cpp
-std::uint32_t ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self,
-                                             void*);  // watcom/vectors_lobby.cpp
 std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
                                     const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 ::s3re::watcom::VectorBase* BareVectorConstructor_428c10(
@@ -67,8 +65,6 @@ void StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
 std::uint32_t StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
                                             void*);  // watcom/string_vector.cpp
 std::uint32_t StringVectorDestructor_44c980(::s3re::watcom::VectorBase* self,
-                                            void*);  // watcom/string_vector.cpp
-std::uint32_t StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
                                             void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {

@@ -58,10 +58,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, Slot, Thiscall0/1, InlineIndex, DynamicCast
 
-S3RE_CODE_CONSTANT std::uintptr_t kControlSetEnabled = S3RE_CODE(0x00418810, CControl_SetEnabled);  // CControl::SetEnabled (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);    // watcom::PtrVector::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);        // CButton::Click (ours)
-
 constexpr std::uint8_t kKeyTab = 9;
 constexpr std::uint8_t kKeyEnter = 0x0d;
 constexpr std::uint8_t kKeyEscape = 0x1b;

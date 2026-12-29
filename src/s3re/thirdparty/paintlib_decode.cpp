@@ -149,29 +149,12 @@ constexpr std::int32_t kErrorTraceLevel = 0;
 constexpr std::size_t kMessageBytes = 256;
 
 // libpng and PaintLib functions DoDecode calls (cdecl unless noted).
-S3RE_CODE_CONSTANT std::uintptr_t kPngCreateReadStruct = S3RE_CODE(0x005a5030, png_create_read_struct);
-S3RE_CODE_CONSTANT std::uintptr_t kPngCreateInfoStruct = S3RE_CODE(0x005a4f30, png_create_info_struct);
-S3RE_CODE_CONSTANT std::uintptr_t kPngReadInfo = S3RE_CODE(0x005a5180, png_read_info);
-S3RE_CODE_CONSTANT std::uintptr_t kPngGetIhdr = S3RE_CODE(0x005a9990, png_get_IHDR);
-S3RE_CODE_CONSTANT std::uintptr_t kPngGetPlte = S3RE_CODE(0x005a9a80, png_get_PLTE);
-S3RE_CODE_CONSTANT std::uintptr_t kPngSetGrayToRgb = S3RE_CODE(0x005a6210, png_set_gray_to_rgb);
-S3RE_CODE_CONSTANT std::uintptr_t kPngSetExpand = S3RE_CODE(0x005a6200, png_set_expand);
-S3RE_CODE_CONSTANT std::uintptr_t kPngSetBgr = S3RE_CODE(0x005a5dc0, png_set_bgr);
-S3RE_CODE_CONSTANT std::uintptr_t kPngSetFiller = S3RE_CODE(0x005a5e20, png_set_filler);
-S3RE_CODE_CONSTANT std::uintptr_t kPngSetStrip16 = S3RE_CODE(0x005a61f0, png_set_strip_16);
-S3RE_CODE_CONSTANT std::uintptr_t kPngSetPacking = S3RE_CODE(0x005a5dd0, png_set_packing);
-S3RE_CODE_CONSTANT std::uintptr_t kPngReadImage = S3RE_CODE(0x005a5890, png_read_image);
-S3RE_CODE_CONSTANT std::uintptr_t kPngReadEnd = S3RE_CODE(0x005a58f0, png_read_end);
-S3RE_CODE_CONSTANT std::uintptr_t kPngDestroyReadStruct = S3RE_CODE(0x005a5b00, png_destroy_read_struct);
 // PaintLib's warning callback does nothing (the shared NoOp 0x59f200); its
 // read callback returns a pointer that libpng's type has no place for.
 void PaintlibPngWarning(PngStruct*, const char*) {}
 void PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     CPNGDecoder_ReadData(png, data, length);
 }
-S3RE_CODE_CONSTANT std::uintptr_t kCFileSourceConstruct = S3RE_CODE(0x005a9b90, CFileSource_Construct);  // thiscall
-S3RE_CODE_CONSTANT std::uintptr_t kCTextExceptionConstruct = S3RE_CODE(0x005a4230, CTextException_Construct);  // thiscall (code, text)
-S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);
 
 using SourceOpenFn = std::int32_t (*)(CFileSource* self, void* edx, const char* name);
 using SourceVoidFn = void (*)(CFileSource* self, void* edx);

@@ -101,63 +101,28 @@ using AttachFn = std::uint8_t* (*)(s3re::thirdparty::CDataSource* self, void* ed
                                    std::uint32_t size);
 
 CPicDecoder* CPicDecoder_Construct(CPicDecoder* self, void* edx);
-CPicDecoder* CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
-void CPicDecoder_Destroy(s3re::thirdparty::CPicDecoder* self, void* edx);
 std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
-CBmp* CBmp_Construct(s3re::thirdparty::CBmp* self, void* edx);
-CBmp* CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* edx, std::uint32_t flags);
-void CBmp_Destroy(s3re::thirdparty::CBmp* self, void* edx);
 std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
                           std::uint32_t bpp, std::uint32_t alpha);
 void CBmp_initLocals(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                      std::uint32_t alpha);
 s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self, void* edx);
-CAnyBmp* CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* edx, std::uint32_t flags);
 void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self, void* edx);
-std::uint32_t CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* edx);
-std::uint32_t CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* edx);
-void CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* edx, std::int32_t width, std::int32_t height,
-                            std::uint32_t bpp, std::uint32_t alpha);
-std::uint32_t CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* edx);
-void CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* edx);
-CTextException* CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);
 void CTextException_Destroy(s3re::thirdparty::CTextException* self, void* edx);
-CDataSource* CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* edx);
-CDataSource* CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* edx, std::uint32_t flags);
-void CDataSource_Destroy(s3re::thirdparty::CDataSource* self, void* edx);
 std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
                                  std::uint32_t size);
 std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void* edx);
 
 using ThisFn = decltype(&CPicDecoder_Construct);
 S3RE_HOOK(0x005a4980, CPicDecoder_Construct, ThisFn, Original_CPicDecoder_Construct, CPicDecoder_Construct);
-S3RE_HOOK(0x005a4990, CPicDecoder_DeletingDestructor, decltype(&CPicDecoder_DeletingDestructor), Original_CPicDecoder_DeletingDestructor,
-          CPicDecoder_DeletingDestructor);
-S3RE_HOOK(0x005a49d0, CPicDecoder_Destroy, decltype(&CPicDecoder_Destroy), Original_CPicDecoder_Destroy, CPicDecoder_Destroy);
 S3RE_HOOK(0x005a4cc0, CPicDecoder_CalcDestBPP, decltype(&CPicDecoder_CalcDestBPP), Original_CPicDecoder_CalcDestBPP,
           CPicDecoder_CalcDestBPP);
-S3RE_HOOK(0x005a4ce0, CBmp_Construct, decltype(&CBmp_Construct), Original_CBmp_Construct, CBmp_Construct);
-S3RE_HOOK(0x005a4cf0, CBmp_DeletingDestructor, decltype(&CBmp_DeletingDestructor), Original_CBmp_DeletingDestructor, CBmp_DeletingDestructor);
-S3RE_HOOK(0x005a4d10, CBmp_Destroy, decltype(&CBmp_Destroy), Original_CBmp_Destroy, CBmp_Destroy);
 using CreateFn = decltype(&CBmp_Create);
 S3RE_HOOK(0x005a4d20, CBmp_Create, CreateFn, Original_CBmp_Create, CBmp_Create);
 S3RE_HOOK(0x005a4d50, CBmp_initLocals, decltype(&CBmp_initLocals), Original_CBmp_initLocals, CBmp_initLocals);
 S3RE_HOOK(0x005a4350, CAnyBmp_Construct, decltype(&CAnyBmp_Construct), Original_CAnyBmp_Construct, CAnyBmp_Construct);
-S3RE_HOOK(0x005a43c0, CAnyBmp_DeletingDestructor, decltype(&CAnyBmp_DeletingDestructor), Original_CAnyBmp_DeletingDestructor,
-          CAnyBmp_DeletingDestructor);
 S3RE_HOOK(0x005a43e0, CAnyBmp_Destroy, decltype(&CAnyBmp_Destroy), Original_CAnyBmp_Destroy, CAnyBmp_Destroy);
-S3RE_HOOK(0x005a4460, CAnyBmp_GetMemUsed, decltype(&CAnyBmp_GetMemUsed), Original_CAnyBmp_GetMemUsed, CAnyBmp_GetMemUsed);
-S3RE_HOOK(0x005a44a0, CAnyBmp_GetBytesPerLine, decltype(&CAnyBmp_GetBytesPerLine), Original_CAnyBmp_GetBytesPerLine, CAnyBmp_GetBytesPerLine);
-S3RE_HOOK(0x005a44b0, CAnyBmp_internalCreate, decltype(&CAnyBmp_internalCreate), Original_CAnyBmp_internalCreate, CAnyBmp_internalCreate);
-S3RE_HOOK(0x005a4520, CAnyBmp_initLineArray, decltype(&CAnyBmp_initLineArray), Original_CAnyBmp_initLineArray, CAnyBmp_initLineArray);
-S3RE_HOOK(0x005a4570, CAnyBmp_freeMembers, decltype(&CAnyBmp_freeMembers), Original_CAnyBmp_freeMembers, CAnyBmp_freeMembers);
-S3RE_HOOK(0x005a4290, CTextException_DeletingDestructor, decltype(&CTextException_DeletingDestructor), Original_CTextException_DeletingDestructor,
-          CTextException_DeletingDestructor);
 S3RE_HOOK(0x005a4330, CTextException_Destroy, decltype(&CTextException_Destroy), Original_CTextException_Destroy, CTextException_Destroy);
-S3RE_HOOK(0x005b03f0, CDataSource_Construct, decltype(&CDataSource_Construct), Original_CDataSource_Construct, CDataSource_Construct);
-S3RE_HOOK(0x005b0410, CDataSource_DeletingDestructor, decltype(&CDataSource_DeletingDestructor), Original_CDataSource_DeletingDestructor,
-          CDataSource_DeletingDestructor);
-S3RE_HOOK(0x005b0460, CDataSource_Destroy, decltype(&CDataSource_Destroy), Original_CDataSource_Destroy, CDataSource_Destroy);
 S3RE_HOOK(0x005b04a0, CDataSource_Attach, decltype(&CDataSource_Attach), Original_CDataSource_Attach, CDataSource_Attach);
 S3RE_HOOK(0x005b0500, CDataSource_Close, decltype(&CDataSource_Close), Original_CDataSource_Close, CDataSource_Close);
 
@@ -182,20 +147,6 @@ CPicDecoder::~CPicDecoder() noexcept(false) {
         GameOperatorDelete(g_paintlibTraceFile);
     }
     g_paintlibTraceFile = nullptr;
-}
-
-// The hooked destructor.
-void CPicDecoder_Destroy(CPicDecoder* self, void* /*edx*/) {
-    self->CPicDecoder::~CPicDecoder();
-}
-
-// Purpose: Destroys a decoder and frees it if asked to (delete).
-CPicDecoder* CPicDecoder_DeletingDestructor(s3re::thirdparty::CPicDecoder* self, void* /*edx*/, std::uint32_t flags) {
-    self->CPicDecoder::~CPicDecoder();  // inlined in the original
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: The base decoder decodes nothing (vtable slot 3, the shared NoOp
@@ -223,30 +174,8 @@ std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* 
 CBmp::CBmp() {
 }
 
-// The hooked constructor. CBmp is abstract (C++ can't build one on its
-// own): this stores the original's vtable as the constructor does in the
-// injected build; no code of ours calls it (CAnyBmp's constructor runs
-// CBmp's directly).
-CBmp* CBmp_Construct(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    return self;
-}
-
 // Purpose: The bitmap base class's destructor (nothing to free).
 CBmp::~CBmp() noexcept(false) {
-}
-
-// The hooked destructor.
-void CBmp_Destroy(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    self->CBmp::~CBmp();
-}
-
-// Purpose: Destroys a bitmap base object and frees it if asked to.
-CBmp* CBmp_DeletingDestructor(s3re::thirdparty::CBmp* self, void* /*edx*/, std::uint32_t flags) {
-    self->CBmp::~CBmp();
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: (Re)creates the bitmap with a new size and depth: frees the old
@@ -320,10 +249,6 @@ void CAnyBmp::FreeMembers() {
     lines = nullptr;
 }
 
-void CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
-    self->CAnyBmp::FreeMembers();
-}
-
 // Purpose: The in-memory bitmap's destructor.
 CAnyBmp::~CAnyBmp() noexcept(false) {
     CAnyBmp::FreeMembers();  // inlined in the original
@@ -332,15 +257,6 @@ CAnyBmp::~CAnyBmp() noexcept(false) {
 // The hooked destructor.
 void CAnyBmp_Destroy(CAnyBmp* self, void* /*edx*/) {
     self->CAnyBmp::~CAnyBmp();
-}
-
-// Purpose: Destroys an in-memory bitmap and frees it if asked to.
-CAnyBmp* CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::uint32_t flags) {
-    self->CAnyBmp::~CAnyBmp();
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: How many bytes the bitmap uses (pixels, palette, headers).
@@ -354,17 +270,9 @@ std::uint32_t CAnyBmp::GetMemUsed() {
     return pixels + extra + kHeaderBytes;
 }
 
-std::uint32_t CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
-    return self->CAnyBmp::GetMemUsed();
-}
-
 // Purpose: The bytes of one pixel row.
 std::uint32_t CAnyBmp::GetBytesPerLine() {
     return (static_cast<std::uint32_t>(bpp) >> 3) * static_cast<std::uint32_t>(width);
-}
-
-std::uint32_t CAnyBmp_GetBytesPerLine(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
-    return self->CAnyBmp::GetBytesPerLine();
 }
 
 // Purpose: Allocates the pixels (and the palette for 8 bits) of a new size.
@@ -380,11 +288,6 @@ std::uint32_t CAnyBmp::InternalCreate(std::int32_t newWidth, std::int32_t newHei
     return 0;
 }
 
-void CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* /*edx*/, std::int32_t width, std::int32_t height,
-                            std::uint32_t bpp, std::uint32_t alpha) {
-    self->CAnyBmp::InternalCreate(width, height, bpp, alpha);
-}
-
 // Purpose: Builds the array of row pointers into the pixels.
 std::uint32_t CAnyBmp::InitLineArray() {
     lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(height) * sizeof(*lines)));
@@ -395,10 +298,6 @@ std::uint32_t CAnyBmp::InitLineArray() {
         offset += bytesPerLine;
     }
     return bytesPerLine;
-}
-
-std::uint32_t CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
-    return self->CAnyBmp::InitLineArray();
 }
 
 // ---------------------------------------------------------------------------
@@ -415,15 +314,6 @@ void CTextException_Destroy(CTextException* exception, void* /*edx*/) {
     exception->CTextException::~CTextException();
 }
 
-// Purpose: Destroys a PaintLib exception and frees it if asked to.
-CTextException* CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* /*edx*/, std::uint32_t flags) {
-    self->CTextException::~CTextException();  // inlined in the original
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
-}
-
 // ---------------------------------------------------------------------------
 // CDataSource
 // ---------------------------------------------------------------------------
@@ -435,12 +325,6 @@ CDataSource::CDataSource() {
     cursor = nullptr;
 }
 
-// The hooked constructor (also called by the original's CFileSource
-// constructor in the injected build).
-CDataSource* CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* /*edx*/) {
-    return ::new (self) CDataSource();
-}
-
 // Purpose: The input source's destructor: forgets the attached data.
 CDataSource::~CDataSource() noexcept(false) {
     if (data == nullptr) {
@@ -450,22 +334,6 @@ CDataSource::~CDataSource() noexcept(false) {
     name = nullptr;
     data = nullptr;
     cursor = nullptr;
-}
-
-// The hooked destructor.
-void CDataSource_Destroy(CDataSource* source, void* /*edx*/) {
-    source->CDataSource::~CDataSource();
-}
-
-// Purpose: Destroys an input source and frees it if asked to (vtable slot
-// 0; the compiler's own deleting destructor does the same with
-// S3RE_GAME_HEAP_OPERATORS).
-CDataSource* CDataSource_DeletingDestructor(s3re::thirdparty::CDataSource* self, void* /*edx*/, std::uint32_t flags) {
-    self->CDataSource::~CDataSource();  // inlined in the original
-    if ((flags & kDeleteSelf) != 0) {
-        GameOperatorDelete(self);
-    }
-    return self;
 }
 
 // Purpose: Attaches a block of file data (the mapped file) under its name.

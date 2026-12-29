@@ -65,35 +65,15 @@ std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) 
 using TypesFn = std::uint16_t (*)(ai::BlackBoardAgent* self, void* edx, std::uint16_t* types);
 using ArgFn = std::uint32_t (*)(ai::BlackBoardAgent* self, void* edx, std::uint32_t arg);
 
-std::uint16_t T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* edx, std::uint16_t* types);
-std::uint16_t HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* edx, std::uint16_t* types);
-std::uint16_t HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* edx, std::uint16_t* types);
-std::uint16_t LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* edx, std::uint16_t* types);
 std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
-std::uint32_t T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* edx, std::uint32_t arg);
 void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* edx);
-ai::BlackBoardAgent* BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
-ai::BlackBoardAgent* BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
 
-S3RE_HOOK(0x005654c0, T_DO_BUILD_HOUSE_AGENT_GetNoteTypes, decltype(&T_DO_BUILD_HOUSE_AGENT_GetNoteTypes), Original_T_DO_BUILD_HOUSE_AGENT_GetNoteTypes,
-          T_DO_BUILD_HOUSE_AGENT_GetNoteTypes);
-S3RE_HOOK(0x00576500, HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes, decltype(&HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes),
-          Original_HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes, HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes);
-S3RE_HOOK(0x005787b0, HOUSE_REQUEST_AGENT_GetNoteTypes, decltype(&HOUSE_REQUEST_AGENT_GetNoteTypes), Original_HOUSE_REQUEST_AGENT_GetNoteTypes,
-          HOUSE_REQUEST_AGENT_GetNoteTypes);
-S3RE_HOOK(0x0057ab60, LOCAL_WARE_REQUEST_AGENT_GetNoteTypes, decltype(&LOCAL_WARE_REQUEST_AGENT_GetNoteTypes), Original_LOCAL_WARE_REQUEST_AGENT_GetNoteTypes,
-          LOCAL_WARE_REQUEST_AGENT_GetNoteTypes);
 using NoteFn = decltype(&HOUSE_GROUND_REQUEST_AGENT_TakeNote);
 S3RE_HOOK(0x00576510, HOUSE_GROUND_REQUEST_AGENT_TakeNote, NoteFn, Original_HOUSE_GROUND_REQUEST_AGENT_TakeNote,
           HOUSE_GROUND_REQUEST_AGENT_TakeNote);
-S3RE_HOOK(0x00567870, T_ECONOMY_AGENT_vf11, decltype(&T_ECONOMY_AGENT_vf11), Original_T_ECONOMY_AGENT_vf11, T_ECONOMY_AGENT_vf11);
 using VoidFn = decltype(&BLACK_BOARD_AGENT_Destructor);
 S3RE_HOOK(0x0056fac0, BLACK_BOARD_AGENT_Destructor, VoidFn, Original_BLACK_BOARD_AGENT_Destructor,
           BLACK_BOARD_AGENT_Destructor);
-S3RE_HOOK(0x0056fad0, BLACK_BOARD_AGENT_SubclassDeletingDestructor, decltype(&BLACK_BOARD_AGENT_SubclassDeletingDestructor),
-          Original_BLACK_BOARD_AGENT_SubclassDeletingDestructor, BLACK_BOARD_AGENT_SubclassDeletingDestructor);
-S3RE_HOOK(0x0056faa0, BLACK_BOARD_AGENT_DeletingDestructor, decltype(&BLACK_BOARD_AGENT_DeletingDestructor), Original_BLACK_BOARD_AGENT_DeletingDestructor,
-          BLACK_BOARD_AGENT_DeletingDestructor);
 
 // ---------------------------------------------------------------- the classes
 
@@ -130,29 +110,6 @@ void EconomyAgent::Unknown11(std::uint32_t value) {
 
 // ---------------------------------------------------------------- the hooked functions
 
-// Purpose: Tells the computer player which notes the build agent handles
-// (T_DO_BUILD_HOUSE_NOTE).
-std::uint16_t T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* /*edx*/, std::uint16_t* types) {
-    return self->DoBuildHouseAgent::GetNoteTypes(types);
-}
-
-// Purpose: The same for the ground request agent (HOUSE_GROUND_REQUEST_NOTE).
-std::uint16_t HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* /*edx*/,
-                                                      std::uint16_t* types) {
-    return self->HouseGroundRequestAgent::GetNoteTypes(types);
-}
-
-// Purpose: The same for the house request agent (HOUSE_REQUEST_NOTE).
-std::uint16_t HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* /*edx*/, std::uint16_t* types) {
-    return self->HouseRequestAgent::GetNoteTypes(types);
-}
-
-// Purpose: The same for the local ware request agent (LOCAL_WARE_REQUEST_NOTE).
-std::uint16_t LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* /*edx*/,
-                                                    std::uint16_t* types) {
-    return self->LocalWareRequestAgent::GetNoteTypes(types);
-}
-
 // Purpose: A request agent takes a new note: records itself as the note's
 // handler and puts the note on the active list.
 std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, void* /*edx*/, BlackBoardNote* note) {
@@ -160,36 +117,10 @@ std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(BlackBoardAgent* self, void* /
         note);  // (or the LocalWareRequestAgent's, folded)
 }
 
-// Purpose: Unknown (slot 11 of the economy agent): passes the argument to
-// the empty base slot and clears the agent's dword +0x14.
-std::uint32_t T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* /*edx*/, std::uint32_t arg) {
-    self->EconomyAgent::Unknown11(arg);
-    return arg;
-}
-
 // Purpose: The computer-player agent base class's destructor (restores the
 // base vtable).
 void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* /*edx*/) {
     self->BlackBoardAgent::~BlackBoardAgent();
-}
-
-// Purpose: "Delete this agent" of the ten derived agents.
-ai::BlackBoardAgent* BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/,
-                                                                      std::uint32_t flags) {
-    BLACK_BOARD_AGENT_Destructor(self, nullptr);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
-// Purpose: "Delete this agent" of the base class itself.
-ai::BlackBoardAgent* BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t flags) {
-    self->BlackBoardAgent::~BlackBoardAgent();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
 }
 
 }  // namespace s3re::game

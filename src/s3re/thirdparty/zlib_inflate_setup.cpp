@@ -61,10 +61,6 @@ constexpr std::int32_t kMinWindowBits = 8;
 constexpr std::int32_t kMaxWindowBits = 15;
 constexpr std::uint32_t kStreamSize = sizeof(ZStream);
 
-S3RE_CODE_CONSTANT std::uintptr_t kZcalloc = S3RE_CODE(0x005b1520, zlib_zcalloc);
-S3RE_CODE_CONSTANT std::uintptr_t kZcfree = S3RE_CODE(0x005b1540, zlib_zcfree);
-S3RE_CODE_CONSTANT std::uintptr_t kAdler32 = S3RE_CODE(0x005b13f0, zlib_adler32);
-
 void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
     return z->zalloc(z->opaque, items, size);
 }

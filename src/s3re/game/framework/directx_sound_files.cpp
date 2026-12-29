@@ -205,7 +205,6 @@ void ApplyConversion(CMemorySoundFile* file) {
 }  // namespace
 
 s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
-void DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* self, void* edx);
 framework::CMemorySoundFile* DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 void DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
@@ -215,8 +214,6 @@ void* DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx
 s3re::game::framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
 String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
-void DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void* edx);
-void DirectX_CAppNotActiveException_Destroy(s3re::game::framework::CAppNotActiveException* self, void* edx);
 s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(s3re::game::framework::CAppNotActiveException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
 
@@ -249,14 +246,6 @@ framework::CSoundFile::CSoundFile(const String* fileName) {
     // (deliberate, see the header).
     const auto allocator = msvc6::AllocatorByteFrom(fileName);
     msvc6::String_FromSubstr(&name, nullptr, fileName, 0, 0xFFFFFFFFu, &allocator);
-}
-
-S3RE_HOOK(0x005c23d0, DirectX_CSoundFile_Destroy, decltype(&DirectX_CSoundFile_Destroy), Original_DirectX_CSoundFile_Destroy,
-          DirectX_CSoundFile_Destroy);
-
-// Purpose: destructor of a sound source (frees its name).
-void DirectX_CSoundFile_Destroy(CSoundFile* file, void* /*edx*/) {
-    file->CSoundFile::~CSoundFile();
 }
 
 framework::CSoundFile::~CSoundFile() noexcept(false) {
@@ -382,34 +371,6 @@ String* framework::CDirectSoundException::Describe(String* result) {
         CallEraseAndFree(s);
     }
     return result;
-}
-
-S3RE_HOOK(0x005c1830, DirectX_CDirectSoundException_Destroy,decltype(&DirectX_CDirectSoundException_Destroy),
-          Original_DirectX_CDirectSoundException_Destroy, DirectX_CDirectSoundException_Destroy);
-
-// Purpose: destructor of the DirectSound exception (frees its message).
-void DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void* /*edx*/) {
-    self->CDirectSoundException::~CDirectSoundException();
-}
-
-S3RE_HOOK(0x005b88e0, DirectX_CAppNotActiveException_Destroy, decltype(&DirectX_CAppNotActiveException_Destroy),
-          Original_DirectX_CAppNotActiveException_Destroy, DirectX_CAppNotActiveException_Destroy);
-
-// Purpose: destructor of the "application not active" exception (frees its
-// message).
-void DirectX_CAppNotActiveException_Destroy(s3re::game::framework::CAppNotActiveException* self, void* /*edx*/) {
-    self->CAppNotActiveException::~CAppNotActiveException();
-}
-
-void Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void* edx);
-
-S3RE_HOOK(0x00614150, Win32_CMCIException_Destroy, decltype(&Win32_CMCIException_Destroy), Original_Win32_CMCIException_Destroy,
-          Win32_CMCIException_Destroy);
-
-// Purpose: destructor of the exception of a failed MCI call (the CD music;
-// byte-identical to the two above).
-void Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void* /*edx*/) {
-    self->CMCIException::~CMCIException();
 }
 
 using AppNotActiveConstructFn = decltype(&DirectX_CAppNotActiveException_Construct);

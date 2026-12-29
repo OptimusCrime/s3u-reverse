@@ -105,13 +105,6 @@ using namespace lobby_frames;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kLeave = S3RE_CODE(0x0060d680, Win32_CCriticalSection_Leave);             // Win32::CCriticalSection::Leave
-S3RE_CODE_CONSTANT std::uintptr_t kStringsResize = S3RE_CODE(0x0040a580, StringVector_Resize);     // WCValVector<string>::resize
-S3RE_CODE_CONSTANT std::uintptr_t kStringsBaseCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);   // WCBareVectorBase<string>::base_copy
-S3RE_CODE_CONSTANT std::uintptr_t kDwordsResize = S3RE_CODE(0x00429a00, PtrVector_Resize);      // watcom::PtrVector::resize
-S3RE_CODE_CONSTANT std::uintptr_t kDwordsBaseCopy = S3RE_CODE(0x004732f0, VectorBaseCopy_4732f0);    // WCBareVectorBase<void*>::base_copy
-S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);
-
 constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
 constexpr std::uint32_t kErrorFlag = 1;           // the CLobbyClientError's third argument
 constexpr std::uint32_t kWithPort = 1;            // GetText's argument

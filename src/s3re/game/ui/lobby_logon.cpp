@@ -95,9 +95,6 @@ namespace {
 
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kCreatePlayerDialog = S3RE_CODE(0x0043bf90, CCreatePlayerDialog_Construct);   // CCreatePlayerDialog::CCreatePlayerDialog
-S3RE_CODE_CONSTANT std::uintptr_t kLogonStatusDialog = S3RE_CODE(0x0043a5a0, CLogonStatusDialog_Construct);    // CLogonStatusDialog::CLogonStatusDialog
-
 constexpr std::uint32_t kCreatePlayerDialogBytes = 0x4ac;
 constexpr std::uint32_t kLogonStatusDialogBytes = 0x244;
 constexpr std::uint32_t kCreatePlayerLine = 304;

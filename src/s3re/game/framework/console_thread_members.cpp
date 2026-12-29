@@ -90,7 +90,6 @@ s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Constr
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, msvc6::WString_Destroy);     // a message line's destructor (its std::wstring)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (verified)
 
 constexpr std::uint32_t kStateMenus = 0;

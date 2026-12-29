@@ -121,10 +121,6 @@ std::uint32_t ReadDword(const void* address) {
 std::uint32_t DosMonth(std::uint32_t date) { return (date >> 5) & 15; }
 std::uint32_t DosDay(std::uint32_t date) { return date & 31; }
 std::uint32_t DosYear(std::uint32_t date) { return (date >> 9) + kDosYearBase; }
-// The report walks the address space page by page.
-const void* PageAddress(std::uint32_t page, std::uint32_t pageSize) {
-    return reinterpret_cast<const void*>(static_cast<std::uintptr_t>(page * pageSize));
-}
 
 std::uint32_t DosHour(std::uint32_t time) { return time >> 11; }
 std::uint32_t DosMinute(std::uint32_t time) { return (time >> 5) & 63; }

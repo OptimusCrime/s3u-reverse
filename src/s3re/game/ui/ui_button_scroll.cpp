@@ -97,12 +97,6 @@ namespace {
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
-S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);     // CScreenElement::SetRect (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kElementKillFocus = S3RE_CODE(0x00415bd0, CScreenElement_KillFocus);   // CScreenElement::KillFocus (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDraw = S3RE_CODE(0x00417480, CScreenGroup_Draw);          // CScreenGroup::Draw (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kControlOnLButtonDown = S3RE_CODE(0x00418380, CControl_OnLButtonDown);  // CControl::OnLButtonDown (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kControlOnMouseLeave = S3RE_CODE(0x004184e0, CControl_OnMouseLeave);   // CControl::OnMouseLeave (ours)
-
 constexpr std::uint8_t kCommandMessage = 0x40;  // message type of a button's command
 constexpr std::int32_t kListLeftOverhang = 4;
 constexpr std::int32_t kListGap = 2;

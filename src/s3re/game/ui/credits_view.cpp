@@ -108,7 +108,6 @@ std::int32_t HostCrt_Ftell(Msvc6File* file);
 std::uint32_t HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
 std::int32_t HostCrt_Fclose(Msvc6File* file);
 // msvc6/import_thunks.cpp
-void Impuls_Now();
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 }  // namespace s3re::msvc6

@@ -123,9 +123,6 @@ namespace {
 
 using msvc6::WString;
 
-S3RE_CODE_CONSTANT std::uintptr_t kIswctype = S3RE_CODE(0x0061fe44, HostCrt_Iswctype);        // the CRT's iswctype
-S3RE_CODE_CONSTANT std::uintptr_t kIswascii = S3RE_CODE(0x0061fe38, HostCrt_Iswascii);        // the CRT's iswascii
-
 constexpr std::uint32_t kPrintable = 0x157;  // iswctype: _UPPER | _LOWER | _DIGIT | _PUNCT | _BLANK | _ALPHA
 constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
 constexpr std::uint8_t kBackspace = 8;

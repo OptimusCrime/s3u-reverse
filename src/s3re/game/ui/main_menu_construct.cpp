@@ -82,7 +82,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ai/ai_constant_slots.cpp
-void NoOp_ret4();
 
 // Purpose: The handler of the main menu's quit button: nothing (the button's
 // result ends the menu): NoOp_ret4 (0x582530) under this type.

@@ -116,12 +116,6 @@ void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*, framework::CDI
     self->mouse = mouse;
 }
 
-// Purpose: Destroys the main window object: its cursor cache, then the
-// base window.
-void CSiedlerMainWindow_Destroy(Self* self, void*) {
-    self->CSiedlerMainWindow::~CSiedlerMainWindow();
-}
-
 CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
     watcom::DestroyDictionaryOf<int, SystemIcon*>(&cursor_cache);
 }
@@ -178,8 +172,6 @@ WindowClass* CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, void*, 
 using ConstructFn = decltype(&CSiedlerMainWindow_Construct);
 S3RE_HOOK(0x0045aca0, CSiedlerMainWindow_Construct, ConstructFn, Original_CSiedlerMainWindow_Construct,
           CSiedlerMainWindow_Construct);
-S3RE_HOOK(0x0045ad60, CSiedlerMainWindow_Destroy, decltype(&CSiedlerMainWindow_Destroy), Original_CSiedlerMainWindow_Destroy,
-          CSiedlerMainWindow_Destroy);
 using CreateFn = decltype(&CSiedlerMainWindow_Create);
 S3RE_HOOK(0x0045ade0, CSiedlerMainWindow_Create, CreateFn, Original_CSiedlerMainWindow_Create,
           CSiedlerMainWindow_Create);

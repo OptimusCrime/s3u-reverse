@@ -197,7 +197,6 @@ std::uint32_t GfxDword_SpriteExtraCount(s3re::game::gfx::GfxDword* self, void* e
 s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t index);
 s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void* edx, s3re::game::gfx::GfxDword* out,
                                                           std::uint32_t index);
-s3re::game::gfx::GfxDword* GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
 const std::uint8_t* GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self, void* edx);
 
 S3RE_HOOK(0x005f6430, GfxDword_PointAt4, decltype(&GfxDword_PointAt4), Original_GfxDword_PointAt4, GfxDword_PointAt4);
@@ -345,17 +344,6 @@ s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::Gfx
         signedIndex >= 0 && signedIndex < static_cast<std::int32_t>(gfx::RecordOf<ImageList>(*self)->count);
     out->image = list + gfx::RecordOf<ImageList>(*self)->offsets[inRange ? index : 0];
     return out;
-}
-
-S3RE_HOOK(0x00609900, GfxDword_Construct_609900, decltype(&GfxDword_Construct_609900), Original_GfxDword_Construct_609900,
-          GfxDword_Construct_609900);
-
-// Purpose: a copy of GfxDword::Construct (0x5fc540; +0 = value, EAX = this)
-// in another object file; the building drawer 0x4a9960 and the lobby
-// 0x6042e0 call it.
-s3re::game::gfx::GfxDword* GfxDword_Construct_609900(s3re::game::gfx::GfxDword* self, void* /*edx*/, const std::uint8_t* value) {
-    self->image = value;
-    return self;
 }
 
 S3RE_HOOK(0x005fcda0, GfxDword_SpriteRleData, decltype(&GfxDword_SpriteRleData), Original_GfxDword_SpriteRleData, GfxDword_SpriteRleData);

@@ -39,10 +39,6 @@
 
 namespace s3re::watcom {
 
-// Purpose: Destructors of the vectors of numbers: free the element block.
-std::uint32_t VectorDestructor_4143b0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<int>>(self);
-}
 std::uint32_t VectorDestructor_437570(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<int>>(self);
 }
@@ -52,18 +48,6 @@ std::uint32_t VectorDestructor_44caa0(VectorBase* self, void*) {
 std::uint32_t VectorDestructor_457a10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<unsigned int>>(self);
 }
-std::uint32_t VectorDestructor_466190(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
-}
-std::uint32_t VectorDestructor_4145f0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<int>>(self);
-}
-std::uint32_t VectorDestructor_42f8c0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<int>>(self);
-}
-std::uint32_t VectorDestructor_499630(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<int>>(self);
-}
 std::uint32_t VectorDestructor_5de270(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
 }
@@ -71,52 +55,8 @@ std::uint32_t VectorDestructor_5de2d0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<unsigned int>>(self);
 }
 
-// Purpose: Constructors of the vectors of numbers and strings, with room for
-// `capacity` elements and a growth step (all but 0x5fda00: of the abstract
-// bases, whose vtables they leave).
-VectorBase* VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<int>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<unsigned int>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<unsigned int>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_457ea0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<int>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_609f50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<unsigned int>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<msvc6::String>>(self, capacity, grow);
-    return self;
-}
 VectorBase* VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     return ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
-}
-
-// Purpose: Constructors of the bare part of the vectors of numbers and
-// strings; the derived constructors inlined around them set the rest.
-VectorBase* BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<msvc6::String>(self, capacity);
-}
-VectorBase* BareVectorConstructor_5de130(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<unsigned int>(self, capacity);
 }
 
 using CopyConstructorFn = VectorBase* (*)(VectorBase* self, void* edx, const VectorBase* from);
@@ -129,50 +69,18 @@ VectorBase* VectorCopy_5f3e40(VectorBase* self, void*, const VectorBase* from) {
     return CopyConstructVectorOf<WCValOrderedVector<unsigned int>>(self, from);
 }
 
-S3RE_HOOK(0x004143b0, VectorDestructor_4143b0, decltype(&VectorDestructor_4143b0), Original_VectorDestructor_4143b0,
-          VectorDestructor_4143b0);
 S3RE_HOOK(0x00437570, VectorDestructor_437570, decltype(&VectorDestructor_437570), Original_VectorDestructor_437570,
           VectorDestructor_437570);
 S3RE_HOOK(0x0044caa0, VectorDestructor_44caa0, decltype(&VectorDestructor_44caa0), Original_VectorDestructor_44caa0,
           VectorDestructor_44caa0);
 S3RE_HOOK(0x00457a10, VectorDestructor_457a10, decltype(&VectorDestructor_457a10), Original_VectorDestructor_457a10,
           VectorDestructor_457a10);
-S3RE_HOOK(0x00466190, VectorDestructor_466190, decltype(&VectorDestructor_466190), Original_VectorDestructor_466190,
-          VectorDestructor_466190);
-S3RE_HOOK(0x004145f0, VectorDestructor_4145f0, decltype(&VectorDestructor_4145f0), Original_VectorDestructor_4145f0,
-          VectorDestructor_4145f0);
-S3RE_HOOK(0x0042f8c0, VectorDestructor_42f8c0, decltype(&VectorDestructor_42f8c0), Original_VectorDestructor_42f8c0,
-          VectorDestructor_42f8c0);
-S3RE_HOOK(0x00499630, VectorDestructor_499630, decltype(&VectorDestructor_499630), Original_VectorDestructor_499630,
-          VectorDestructor_499630);
 S3RE_HOOK(0x005de270, VectorDestructor_5de270, decltype(&VectorDestructor_5de270), Original_VectorDestructor_5de270,
           VectorDestructor_5de270);
 S3RE_HOOK(0x005de2d0, VectorDestructor_5de2d0, decltype(&VectorDestructor_5de2d0), Original_VectorDestructor_5de2d0,
           VectorDestructor_5de2d0);
-S3RE_HOOK(0x00437630, VectorConstructor_437630, decltype(&VectorConstructor_437630), Original_VectorConstructor_437630,
-          VectorConstructor_437630);
-S3RE_HOOK(0x0044ce10, VectorConstructor_44ce10, decltype(&VectorConstructor_44ce10), Original_VectorConstructor_44ce10,
-          VectorConstructor_44ce10);
-S3RE_HOOK(0x00466110, VectorConstructor_466110, decltype(&VectorConstructor_466110), Original_VectorConstructor_466110,
-          VectorConstructor_466110);
-S3RE_HOOK(0x00457ea0, VectorConstructor_457ea0, decltype(&VectorConstructor_457ea0), Original_VectorConstructor_457ea0,
-          VectorConstructor_457ea0);
-S3RE_HOOK(0x00414410, VectorConstructor_414410, decltype(&VectorConstructor_414410), Original_VectorConstructor_414410,
-          VectorConstructor_414410);
-S3RE_HOOK(0x00609f50, VectorConstructor_609f50, decltype(&VectorConstructor_609f50), Original_VectorConstructor_609f50,
-          VectorConstructor_609f50);
-S3RE_HOOK(0x00414510, VectorConstructor_414510, decltype(&VectorConstructor_414510), Original_VectorConstructor_414510,
-          VectorConstructor_414510);
-S3RE_HOOK(0x004993f0, VectorConstructor_4993f0, decltype(&VectorConstructor_4993f0), Original_VectorConstructor_4993f0,
-          VectorConstructor_4993f0);
 S3RE_HOOK(0x005fda00, VectorConstructor_5fda00, decltype(&VectorConstructor_5fda00), Original_VectorConstructor_5fda00,
           VectorConstructor_5fda00);
-S3RE_HOOK(0x00428c10, BareVectorConstructor_428c10, decltype(&BareVectorConstructor_428c10),
-          Original_BareVectorConstructor_428c10,
-          BareVectorConstructor_428c10);
-S3RE_HOOK(0x005de130, BareVectorConstructor_5de130, decltype(&BareVectorConstructor_5de130),
-          Original_BareVectorConstructor_5de130,
-          BareVectorConstructor_5de130);
 S3RE_HOOK(0x005f3cc0, VectorCopy_5f3cc0, decltype(&VectorCopy_5f3cc0), Original_VectorCopy_5f3cc0, VectorCopy_5f3cc0);
 S3RE_HOOK(0x005f3e40, VectorCopy_5f3e40, decltype(&VectorCopy_5f3e40), Original_VectorCopy_5f3e40, VectorCopy_5f3e40);
 

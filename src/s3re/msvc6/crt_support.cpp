@@ -70,9 +70,6 @@ std::int32_t Crt_atexit(std::uintptr_t function);
 std::int32_t AtexitReg_61e6ca();
 std::int32_t AtexitReg_61e6d6();
 void Crt_CxxThrowException(void* object, const void* throwInfo);
-void Crt_EH_prolog();
-void Crt_chkstk();
-void Crt_longjmp(void* buffer, std::int32_t value);
 
 using AtexitFn = decltype(&Crt_atexit);
 S3RE_HOOK(0x0061e812, Crt_atexit, AtexitFn, Original_Crt_atexit, Crt_atexit);
@@ -80,9 +77,6 @@ S3RE_HOOK(0x0061e6ca, AtexitReg_61e6ca, decltype(&AtexitReg_61e6ca), Original_At
 S3RE_HOOK(0x0061e6d6, AtexitReg_61e6d6, decltype(&AtexitReg_61e6d6), Original_AtexitReg_61e6d6, AtexitReg_61e6d6);
 using CxxThrowFn = decltype(&Crt_CxxThrowException);
 S3RE_HOOK(0x0061f027, Crt_CxxThrowException, CxxThrowFn, Original_Crt_CxxThrowException, Crt_CxxThrowException);
-S3RE_HOOK_NAKED(0x00622c30, Crt_EH_prolog, NakedFn, Original_Crt_EH_prolog, Crt_EH_prolog);
-S3RE_HOOK_NAKED(0x0061ff50, Crt_chkstk, NakedFn, Original_Crt_chkstk, Crt_chkstk);
-S3RE_HOOK_NAKED(0x00621fc0, Crt_longjmp, LongjmpFn, Original_Crt_longjmp, Crt_longjmp);
 
 // Purpose: Registers a function to run when the program exits (C runtime
 // atexit; the destructors of the game's globals).
@@ -105,29 +99,6 @@ std::int32_t AtexitReg_61e6d6() {
 // the Microsoft C++ exception with the object and its type information.
 void Crt_CxxThrowException(void* object, const void* throwInfo) {
     static_cast<const ThrowInfo*>(throwInfo)->raise(object);  // a C++ throw of the object's type
-}
-
-// Purpose: Sets up the exception-handling frame of a function with C++
-// objects to unwind (the compiler's prologue helper).
-void Crt_EH_prolog() {
-    NotIn64Bit("Crt_EH_prolog");
-}
-
-// Purpose: Reserves a function's large stack frame page by page (the
-// compiler's stack probe), so that the stack's guard page grows it.
-void Crt_chkstk() {
-    NotIn64Bit("Crt_chkstk");
-}
-
-// Purpose: longjmp (libpng's png_error): unwinds to the frame of the
-// setjmp that filled the buffer and returns there once more with a value.
-// Buffer: +0x00 EBP, +0x04 EBX, +0x08 EDI, +0x0c ESI, +0x10 ESP, +0x14 the
-// return address, +0x18 the SEH registration, +0x1c the try level, +0x20
-// the cookie 'VC20', +0x24 the unwind function (crt_setjmp.cpp).
-// (libpng uses the compiler's own setjmp and longjmp in 64 bits:
-// thirdparty/png_create_read.cpp, png_error.cpp.)
-void Crt_longjmp(void* /*buffer*/, std::int32_t /*value*/) {
-    NotIn64Bit("Crt_longjmp");
 }
 
 }  // namespace s3re::msvc6

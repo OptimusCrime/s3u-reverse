@@ -48,22 +48,8 @@ using game::framework::CPlayer;
 using game::framework::CRunningSession;
 using game::framework::SessionPlayerIndex;
 
-// Purpose: Destructors of the network menus' and sessions' vectors of plain
-// values and pointers: free the element block.
-std::uint32_t VectorDestructor_462870(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<unsigned short>>(self);
-}
 std::uint32_t VectorDestructor_462b00(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
-}
-std::uint32_t VectorDestructor_462eb0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
-}
-std::uint32_t VectorDestructor_462f10(VectorBase* self, void*) {
-    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
-}
-std::uint32_t VectorDestructor_4a1140(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<unsigned short>>(self);
 }
 std::uint32_t VectorDestructor_5bdf70(VectorBase* self, void*) {  // (libs-r7; was a "constructor")
     return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
@@ -77,9 +63,6 @@ std::uint32_t VectorDestructor_5bdbd0(VectorBase* self, void*) {
 std::uint32_t ElementVectorDestructor_4627b0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
-std::uint32_t ElementVectorDestructor_468420(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
-}
 std::uint32_t ElementVectorDestructor_472b10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
@@ -89,86 +72,23 @@ std::uint32_t ElementVectorDestructor_472b10(VectorBase* self, void*) {
 std::uint32_t ElementVectorDestructor_4629a0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
-std::uint32_t ElementVectorDestructor_463730(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
-}
 std::uint32_t ElementVectorDestructor_5bde60(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
-std::uint32_t ElementVectorDestructor_4633d0(VectorBase* self, void*) {
-    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
-}
 
-// Purpose: Constructors of the network menus' vectors, with room for
-// `capacity` elements and a growth step (of the abstract bases, whose vtables
-// they leave; the elements are constructed later).
-VectorBase* VectorConstructor_462c70(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_472820(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValOrderedVector<CConnectionShortcut>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_462cf0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCValSortedVector<CRunningSession>>(self, capacity, grow);
-    return self;
-}
-VectorBase* VectorConstructor_468330(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
-    return self;
-}
-
-// Purpose: Constructors of the bare part of the network menus' vectors; the
-// derived constructors inlined around them set the rest.
-VectorBase* BareVectorConstructor_4683b0(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<CConnectionShortcut>(self, capacity);
-}
-VectorBase* BareVectorConstructor_499690(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVectorOf<CRunningSession>(self, capacity);
-}
-
-S3RE_HOOK(0x00462870, VectorDestructor_462870, decltype(&VectorDestructor_462870), Original_VectorDestructor_462870,
-          VectorDestructor_462870);
 S3RE_HOOK(0x00462b00, VectorDestructor_462b00, decltype(&VectorDestructor_462b00), Original_VectorDestructor_462b00,
           VectorDestructor_462b00);
-S3RE_HOOK(0x00462eb0, VectorDestructor_462eb0, decltype(&VectorDestructor_462eb0), Original_VectorDestructor_462eb0,
-          VectorDestructor_462eb0);
-S3RE_HOOK(0x00462f10, VectorDestructor_462f10, decltype(&VectorDestructor_462f10), Original_VectorDestructor_462f10,
-          VectorDestructor_462f10);
-S3RE_HOOK(0x004a1140, VectorDestructor_4a1140, decltype(&VectorDestructor_4a1140), Original_VectorDestructor_4a1140,
-          VectorDestructor_4a1140);
 S3RE_HOOK(0x005bdf70, VectorDestructor_5bdf70, decltype(&VectorDestructor_5bdf70), Original_VectorDestructor_5bdf70,
           VectorDestructor_5bdf70);
 S3RE_HOOK(0x005bdbd0, VectorDestructor_5bdbd0, decltype(&VectorDestructor_5bdbd0), Original_VectorDestructor_5bdbd0,
           VectorDestructor_5bdbd0);
 S3RE_HOOK(0x004627b0, ElementVectorDestructor_4627b0, decltype(&ElementVectorDestructor_4627b0),
           Original_ElementVectorDestructor_4627b0, ElementVectorDestructor_4627b0);
-S3RE_HOOK(0x00468420, ElementVectorDestructor_468420, decltype(&ElementVectorDestructor_468420),
-          Original_ElementVectorDestructor_468420, ElementVectorDestructor_468420);
 S3RE_HOOK(0x00472b10, ElementVectorDestructor_472b10, decltype(&ElementVectorDestructor_472b10),
           Original_ElementVectorDestructor_472b10, ElementVectorDestructor_472b10);
 S3RE_HOOK(0x004629a0, ElementVectorDestructor_4629a0, decltype(&ElementVectorDestructor_4629a0),
           Original_ElementVectorDestructor_4629a0, ElementVectorDestructor_4629a0);
-S3RE_HOOK(0x00463730, ElementVectorDestructor_463730, decltype(&ElementVectorDestructor_463730),
-          Original_ElementVectorDestructor_463730, ElementVectorDestructor_463730);
 S3RE_HOOK(0x005bde60, ElementVectorDestructor_5bde60, decltype(&ElementVectorDestructor_5bde60),
           Original_ElementVectorDestructor_5bde60, ElementVectorDestructor_5bde60);
-S3RE_HOOK(0x004633d0, ElementVectorDestructor_4633d0, decltype(&ElementVectorDestructor_4633d0),
-          Original_ElementVectorDestructor_4633d0, ElementVectorDestructor_4633d0);
-S3RE_HOOK(0x00462c70, VectorConstructor_462c70, decltype(&VectorConstructor_462c70), Original_VectorConstructor_462c70,
-          VectorConstructor_462c70);
-S3RE_HOOK(0x00472820, VectorConstructor_472820, decltype(&VectorConstructor_472820), Original_VectorConstructor_472820,
-          VectorConstructor_472820);
-S3RE_HOOK(0x00462cf0, VectorConstructor_462cf0, decltype(&VectorConstructor_462cf0), Original_VectorConstructor_462cf0,
-          VectorConstructor_462cf0);
-S3RE_HOOK(0x00468330, VectorConstructor_468330, decltype(&VectorConstructor_468330), Original_VectorConstructor_468330,
-          VectorConstructor_468330);
-S3RE_HOOK(0x004683b0, BareVectorConstructor_4683b0, decltype(&BareVectorConstructor_4683b0),
-          Original_BareVectorConstructor_4683b0,
-          BareVectorConstructor_4683b0);
-S3RE_HOOK(0x00499690, BareVectorConstructor_499690, decltype(&BareVectorConstructor_499690),
-          Original_BareVectorConstructor_499690,
-          BareVectorConstructor_499690);
 
 }  // namespace s3re::watcom

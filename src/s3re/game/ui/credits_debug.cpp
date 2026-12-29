@@ -76,7 +76,6 @@ void Credits_DebugPrintLine(const char* text);
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kTimerFire = S3RE_CODE(0x0059f230, cmy_impuls_Timer_Fire);
 constexpr std::size_t kFileLineBuffer = 128;
 
 using PrintFn = void (*)(const char* text);

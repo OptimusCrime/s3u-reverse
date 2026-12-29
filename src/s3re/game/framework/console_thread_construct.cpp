@@ -69,8 +69,6 @@ constexpr std::uint32_t kValueBc = 13;
 constexpr std::size_t kLeftoverBytes = 200;           // the original's local char buffer
 constexpr std::size_t kLeftoverBelowEntry = 0xd4;     // its distance below the entry ESP (in the thunk as a literal)
 
-msvc6::String* Arg(msvc6::String* p) { return p; }
-
 void NewString(String* s) {
     std::memset(s, 0, sizeof(String));
     s->Tidy(0u);

@@ -113,8 +113,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
                                              std::uint32_t key);  // game/net/net_small.cpp
 void Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
-void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
-                                                     void*);  // game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
@@ -181,12 +179,6 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     }
 }
 
-// Purpose: Destroys the menu's network thread (timer, texts, the objects it
-// waits for, then the game thread).
-void MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    framework::ObjectOfHandle<menus::CNetThread>(self)->CNetThread::~CNetThread();
-}
-
 menus::CNetThread::~CNetThread() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
     if (timer != nullptr) {
@@ -203,12 +195,6 @@ menus::CNetThread::~CNetThread() noexcept(false) {
         delete Menu_RemoveWaitable(bag, nullptr, 0);
     }
     watcom::DestroyInPlace(bag);
-}
-
-// Purpose: Starts the menu's network thread: a 500 ms timer and the objects
-// it waits for (the shared data's event and the timer).
-void MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
-    self->CNetThread::OnStart();
 }
 
 void menus::CNetThread::OnStart() {
@@ -272,18 +258,9 @@ menus::CFTPThread::~CFTPThread() noexcept(false) {
 // CThread, the hooked function its CWin32Handle part.
 S3RE_DESTROY_PART(framework::CThread, FTPThread_DestroyPart);
 
-// Purpose: Destroys the FTP download thread's own parts (its texts, lists
-// and internet handles), then the messaged thread.
-void CFTPThread_Destroy(framework::ThreadThis<menus::CFTPThread>* part, void*) {
-    FTPThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
-}
-
 S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, decltype(&MenuCNetThread_Construct), Original_MenuCNetThread_Construct, MenuCNetThread_Construct);
-S3RE_HOOK(0x0045f170, MenuCNetThread_Destroy, decltype(&MenuCNetThread_Destroy), Original_MenuCNetThread_Destroy, MenuCNetThread_Destroy);
-S3RE_HOOK(0x0045f380, MenuCNetThread_OnStart,decltype(&MenuCNetThread_OnStart), Original_MenuCNetThread_OnStart, MenuCNetThread_OnStart);
 S3RE_HOOK(0x004625e0, MenuCNetThread_PollSession,decltype(&MenuCNetThread_PollSession), Original_MenuCNetThread_PollSession,
           MenuCNetThread_PollSession);
 S3RE_HOOK(0x0045ffd0, DirectX_CRunningSession_CopyConstruct, decltype(&DirectX_CRunningSession_CopyConstruct), Original_DirectX_CRunningSession_CopyConstruct, DirectX_CRunningSession_CopyConstruct);
-S3RE_HOOK(0x00466280, CFTPThread_Destroy, decltype(&CFTPThread_Destroy), Original_CFTPThread_Destroy, CFTPThread_Destroy);
 
 }  // namespace s3re::game

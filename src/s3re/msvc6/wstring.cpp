@@ -303,13 +303,7 @@ S3RE_HOOK(0x004286d0, WString_Tidy, WStringTidyFn, Original_WString_Tidy, WStrin
 
 using WStringMaxSizeFn = void (*)();
 
-// Purpose: Standard wide-string helper: the longest possible text length
-// (kMaxSize). The original's instructions, naked (fix wip/l3: a C++ body
-// may change ECX, EDX or the flags, which the `mov` leaves).
-[[noreturn]] void WString_MaxSize() { NotIn64Bit("WString_MaxSize"); }
 static_assert(kMaxSize == 0x7FFFFFFDu);
-
-S3RE_HOOK_NAKED(0x004289d0, WString_MaxSize, WStringMaxSizeFn, Original_WString_MaxSize, WString_MaxSize);
 
 // WString_Destroy (0x00409a50; b2-part2, a start Ghidra missed): the
 // out-of-line ~wstring (the eh vector destructor iterators of DrawData's

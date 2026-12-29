@@ -85,12 +85,6 @@ framework::CWin32Handle::~CWin32Handle() noexcept(false) {
     Win32_CWin32Handle_Close(this, nullptr);
 }
 
-// Purpose: Destroys a waitable object (event, thread...): frees the list
-// of objects waited for together with it, then the handle.
-void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    ObjectOf<framework::CWin32Waitable>(self)->CWin32Waitable::~CWin32Waitable();
-}
-
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     CWin32Handle* const handlePart = this;
     if (bag != nullptr) {
@@ -120,12 +114,6 @@ void Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* sel
     DropLock(self);
 }
 
-// Purpose: Destroys one of the game's threads (logic, draw, network): its
-// helper objects and critical section, then the thread.
-void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    ObjectOf<framework::CGameThread>(self)->CGameThread::~CGameThread();
-}
-
 framework::CGameThread::~CGameThread() noexcept(false) {
     CWin32Handle* const handlePart = this;
     if (com_count != 0) {
@@ -140,12 +128,8 @@ framework::CGameThread::~CGameThread() noexcept(false) {
 
 S3RE_HOOK(0x0060beb0, Win32_CWin32Handle_Destroy, decltype(&Win32_CWin32Handle_Destroy), Original_Win32_CWin32Handle_Destroy,
           Win32_CWin32Handle_Destroy);
-S3RE_HOOK(0x0060bfe0, Win32_CWin32Waitable_Destroy, decltype(&Win32_CWin32Waitable_Destroy), Original_Win32_CWin32Waitable_Destroy,
-          Win32_CWin32Waitable_Destroy);
 S3RE_HOOK(0x0060dff0, Win32_CThread_Destroy, decltype(&Win32_CThread_Destroy), Original_Win32_CThread_Destroy, Win32_CThread_Destroy);
 S3RE_HOOK(0x0060d660, Win32_CCriticalSection_Destroy, decltype(&Win32_CCriticalSection_Destroy),
           Original_Win32_CCriticalSection_Destroy, Win32_CCriticalSection_Destroy);
-S3RE_HOOK(0x005b60a0, DirectX_CGameThread_Destroy, decltype(&DirectX_CGameThread_Destroy), Original_DirectX_CGameThread_Destroy,
-          DirectX_CGameThread_Destroy);
 
 }  // namespace s3re::game

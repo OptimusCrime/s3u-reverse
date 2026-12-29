@@ -82,7 +82,6 @@ std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) {
 void DirectX_CGameThread_RequestQuit(framework::CGameThread* self, void* edx);
 std::uint32_t DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
 void DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
-std::uint32_t DirectX_CGameThread_Main(framework::CGameThread* self, void* edx);
 std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* hwnd);
 std::uint32_t DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* hwnd);
 std::uint32_t DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, SystemWindow* hwnd,
@@ -126,16 +125,6 @@ void DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* /*edx*/
     self->stop_result = result;
     self->requests |= kRequestStop;
     Leave(self);
-}
-
-S3RE_HOOK(0x005b63d0, DirectX_CGameThread_Main, decltype(&DirectX_CGameThread_Main), Original_DirectX_CGameThread_Main,
-          DirectX_CGameThread_Main);
-
-// Purpose: the main loop of the logic, draw and network threads: handles
-// the quit / stop / activation requests and otherwise runs one Step (or
-// waits while the application is inactive).
-std::uint32_t DirectX_CGameThread_Main(framework::CGameThread* self, void* /*edx*/) {
-    return self->CGameThread::Main();
 }
 
 std::uint32_t framework::CGameThread::Main() {

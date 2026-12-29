@@ -63,8 +63,6 @@ namespace {
 
 using menus::CDrawer;
 
-S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);         // DirectX::CSurface::CheckResult(hr, where) ret 8
-
 constexpr std::uint32_t kCursorAnimation = 0x20014;   // GFX group 2, animation list 0x14: the cursor images
 constexpr std::int32_t kCursorSize = 32;              // the clip rectangle of the cursor image
 constexpr std::uint32_t kFullBrightness = 255;

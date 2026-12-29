@@ -109,7 +109,6 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 
 using ThisFn = std::uint32_t (*)(void* self, void* edx);
 
-CConnectionShortcut* AsShortcut(framework::CConnectionShortcut* self) { return self; }
 CRunningSession* AsSession(framework::CRunningSession* self) { return self; }
 
 // A string member as its constructor leaves it: the allocator byte, no
@@ -293,15 +292,6 @@ Guid* DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShort
     return &self->serviceProvider;
 }
 
-// Purpose: destroys a TCP/IP connection record and frees it when asked.
-framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, void*, std::uint32_t flags) {
-    DirectX_CConnectionShortcut_Destroy(self, nullptr);
-    if ((flags & 1) != 0) {
-        DeleteBlock(self);
-    }
-    return self;
-}
-
 S3RE_HOOK(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty, decltype(&DirectX_CConnectionShortcut_ConstructEmpty),
           Original_DirectX_CConnectionShortcut_ConstructEmpty, DirectX_CConnectionShortcut_ConstructEmpty);
 S3RE_HOOK(0x005ba360, DirectX_CConnectionShortcut_ScalarDeletingDestructor, decltype(&DirectX_CConnectionShortcut_ScalarDeletingDestructor),
@@ -321,9 +311,6 @@ S3RE_HOOK(0x005bac70, DirectX_CConnectionShortcut_GetShortName, decltype(&Direct
           Original_DirectX_CConnectionShortcut_GetShortName, DirectX_CConnectionShortcut_GetShortName);
 S3RE_HOOK(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider, decltype(&DirectX_CConnectionShortcut_GetServiceProvider),
           Original_DirectX_CConnectionShortcut_GetServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider);
-S3RE_HOOK(0x005bac90, DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor, decltype(&DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor),
-          Original_DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor,
-          DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor);
 
 // ---------------------------------------------------------------------------
 // DirectX::CRunningSession

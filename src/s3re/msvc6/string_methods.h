@@ -8,12 +8,6 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-const char* String_Refcnt(const s3re::msvc6::String* self, void* edx, const char* text);
-
-}  // namespace s3re::game
-
 namespace s3re::msvc6 {
 
 s3re::msvc6::String* String_AppendSubstr(s3re::msvc6::String* self, void* edx, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
@@ -127,9 +121,6 @@ __forceinline const char* String::IndexConst(std::uint32_t pos) const {
 }
 __forceinline std::uint32_t String::MaxSize() const {
     return String_MaxSize(this, nullptr);
-}
-__forceinline const char* String::Refcnt(const char* text) const {
-    return s3re::game::String_Refcnt(this, nullptr, text);
 }
 __forceinline void String::Split() {
     return String_Split(this, nullptr);

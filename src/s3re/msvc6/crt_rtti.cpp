@@ -87,28 +87,6 @@ const auto NonRttiObjectConstruct = &NonRttiObject_Construct;
 const auto BadCastConstruct = &BadCast_Construct;
 const auto BadTypeidConstruct = &BadTypeid_Construct;
 
-[[noreturn]] void ThrowNonRttiObject(const char* what) {
-    ObjectBytes<NonRttiObject> error;  // destroyed through the throw info, not by this frame
-    NonRttiObjectConstruct(error.get(), nullptr, what);
-    ThrowObject(error.get(), game::throw_info::kNonRttiObject);
-    S3RE_UNREACHABLE();
-}
-
-[[noreturn]] void ThrowBadCast() {
-    ObjectBytes<BadCast> error;  // destroyed through the throw info, not by this frame
-    const char* what = game::texts::kBadDynamicCast.c_str();
-    BadCastConstruct(error.get(), nullptr, &what);
-    ThrowObject(error.get(), game::throw_info::kBadCast);
-    S3RE_UNREACHABLE();
-}
-
-[[noreturn]] void ThrowBadTypeid() {
-    ObjectBytes<BadTypeid> error;  // destroyed through the throw info, not by this frame
-    BadTypeidConstruct(error.get(), nullptr, game::texts::kTypeidOfNull.c_str());
-    ThrowObject(error.get(), game::throw_info::kBadTypeid);
-    S3RE_UNREACHABLE();
-}
-
 }  // namespace
 
 // Purpose: dynamic_cast: the pointer to the target type's subobject of the

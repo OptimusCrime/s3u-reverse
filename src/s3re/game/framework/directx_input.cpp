@@ -127,7 +127,6 @@ s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::C
 s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);                             // framework/win32_classes.cpp
 std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
-void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                              // framework/directx_gamebase.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
@@ -155,13 +154,6 @@ using framework::CWin32Waitable;
 using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetDescription = S3RE_CODE(0x005b95c0, DirectX_CDirectInputException_GetDescription);     // CDirectInputException::GetDescription
-S3RE_CODE_CONSTANT std::uintptr_t kErrorCodeToString = S3RE_CODE(0x005b98e0, DirectX_CDirectInputException_ErrorCodeToString);  // CDirectInputException::ErrorCodeToString
-S3RE_CODE_CONSTANT std::uintptr_t kPlayGetDescription = S3RE_CODE(0x005c0110, DirectX_CDirectPlayException_GetDescription);     // CDirectPlayException::GetDescription
-S3RE_CODE_CONSTANT std::uintptr_t kPlayErrorCodeToString = S3RE_CODE(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString);  // CDirectPlayException::ErrorCodeToString
-S3RE_CODE_CONSTANT std::uintptr_t kDrawGetDescription = S3RE_CODE(0x005be4e0, DirectX_CDirectDrawException_GetDescription);     // CDirectDrawException::GetDescription
-S3RE_CODE_CONSTANT std::uintptr_t kDrawErrorCodeToString = S3RE_CODE(0x005be800, DirectX_CDirectDrawException_ErrorCodeToString);  // CDirectDrawException::ErrorCodeToString
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
 constexpr std::uint32_t kExceptionBytes = sizeof(framework::CDirectInputException);  // 0x20

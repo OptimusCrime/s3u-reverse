@@ -103,18 +103,8 @@ String* DescribeAs(const CException* self, String* result, const char* text, boo
 
 }  // namespace
 
-String* Win32_CException_Describe(s3re::game::framework::CException* self, void* edx, String* result);
-String* Win32_CRunTimeError_Describe(s3re::game::framework::CRunTimeError* self, void* edx, String* result);
-String* Win32_CProgrammingError_Describe(s3re::game::framework::CProgrammingError* self, void* edx, String* result);
-String* Win32_CTimeout_Describe(s3re::game::framework::CTimeout* self, void* edx, String* result);
-String* DirectX_CAppNotActiveException_GetDescription(s3re::game::framework::CAppNotActiveException* self, void* edx, String* result);
-String* Lobby_CDataError_Describe(s3re::game::lobby::CDataError* self, void* edx, String* result);
-String* Lobby_CSyncError_Describe(s3re::game::lobby::CSyncError* self, void* edx, String* result);
-String* Lobby_CReparseError_Describe(s3re::game::lobby::CReparseError* self, void* edx, String* result);
-String* Win32_COutOfMemory_Describe(s3re::game::framework::COutOfMemory* self, void* edx, String* result);
 String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, void* edx, String* result);
 s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* edx, const char* name, std::uint32_t mostDerived);
-void Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound* self, void* edx);
 
 // The constructors under their second names, with the most-derived flag
 //.
@@ -123,112 +113,42 @@ S3RE_CONSTRUCT_PART(framework::CFileNotFound, Win32_CFileNotFound_ConstructPart,
                     std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x00611b90, Win32_CException_Describe, decltype(&Win32_CException_Describe), Original_Win32_CException_Describe,
-          Win32_CException_Describe);
-S3RE_HOOK(0x00614c90, Win32_CRunTimeError_Describe, decltype(&Win32_CRunTimeError_Describe), Original_Win32_CRunTimeError_Describe,
-          Win32_CRunTimeError_Describe);
-S3RE_HOOK(0x00614f00, Win32_CProgrammingError_Describe, decltype(&Win32_CProgrammingError_Describe),
-          Original_Win32_CProgrammingError_Describe, Win32_CProgrammingError_Describe);
-S3RE_HOOK(0x00615270, Win32_CTimeout_Describe, decltype(&Win32_CTimeout_Describe), Original_Win32_CTimeout_Describe,
-          Win32_CTimeout_Describe);
-S3RE_HOOK(0x005b89e0, DirectX_CAppNotActiveException_GetDescription, decltype(&DirectX_CAppNotActiveException_GetDescription),
-          Original_DirectX_CAppNotActiveException_GetDescription, DirectX_CAppNotActiveException_GetDescription);
-S3RE_HOOK(0x00600500, Lobby_CDataError_Describe, decltype(&Lobby_CDataError_Describe), Original_Lobby_CDataError_Describe,
-          Lobby_CDataError_Describe);
-S3RE_HOOK(0x00600870, Lobby_CSyncError_Describe, decltype(&Lobby_CSyncError_Describe), Original_Lobby_CSyncError_Describe,
-          Lobby_CSyncError_Describe);
-S3RE_HOOK(0x00600be0, Lobby_CReparseError_Describe, decltype(&Lobby_CReparseError_Describe), Original_Lobby_CReparseError_Describe,
-          Lobby_CReparseError_Describe);
-S3RE_HOOK(0x00612890, Win32_COutOfMemory_Describe, decltype(&Win32_COutOfMemory_Describe), Original_Win32_COutOfMemory_Describe,
-          Win32_COutOfMemory_Describe);
 S3RE_HOOK(0x006121f0, Win32_CFileNotFound_Describe, decltype(&Win32_CFileNotFound_Describe), Original_Win32_CFileNotFound_Describe,
           Win32_CFileNotFound_Describe);
 using FileNotFoundCtorFn = decltype(&Win32_CFileNotFound_Construct);
 S3RE_HOOK(0x00611db0, Win32_CFileNotFound_Construct, FileNotFoundCtorFn, Original_Win32_CFileNotFound_Construct,
           Win32_CFileNotFound_Construct);
-S3RE_HOOK(0x00612060, Win32_CFileNotFound_Destroy, decltype(&Win32_CFileNotFound_Destroy), Original_Win32_CFileNotFound_Destroy,
-          Win32_CFileNotFound_Destroy);
-
-// Purpose: the error report's text for an exception of the framework's base
-// class: "Unspecified exception occured at " and the message.
-String* Win32_CException_Describe(framework::CException* self, void* /*edx*/, String* result) {
-    return self->CException::Describe(result);
-}
 
 String* framework::CException::Describe(String* result) {
     return DescribeAs(this, result, texts::kUnspecifiedExceptionAt.c_str(), true);
-}
-
-// Purpose: the error report's text for a run-time error.
-String* Win32_CRunTimeError_Describe(framework::CRunTimeError* self, void* /*edx*/, String* result) {
-    return self->CRunTimeError::Describe(result);
 }
 
 String* framework::CRunTimeError::Describe(String* result) {
     return DescribeAs(this, result, texts::kRunTimeErrorAt.c_str(), true);
 }
 
-// Purpose: the error report's text for a programming error.
-String* Win32_CProgrammingError_Describe(framework::CProgrammingError* self, void* /*edx*/, String* result) {
-    return self->CProgrammingError::Describe(result);
-}
-
 String* framework::CProgrammingError::Describe(String* result) {
     return DescribeAs(this, result, texts::kProgrammingErrorAt.c_str(), true);
-}
-
-// Purpose: the error report's text for an elapsed wait (CTimeout).
-String* Win32_CTimeout_Describe(framework::CTimeout* self, void* /*edx*/, String* result) {
-    return self->CTimeout::Describe(result);
 }
 
 String* framework::CTimeout::Describe(String* result) {
     return DescribeAs(this, result, texts::kTimeoutAt.c_str(), true);
 }
 
-// Purpose: the error report's text for "the application is not active"
-// (thrown by the drawing code while the game is in the background).
-String* DirectX_CAppNotActiveException_GetDescription(framework::CAppNotActiveException* self, void* /*edx*/, String* result) {
-    return self->CAppNotActiveException::Describe(result);
-}
-
 String* framework::CAppNotActiveException::Describe(String* result) {
     return DescribeAs(this, result, texts::kAppNotActiveAt.c_str(), true);
-}
-
-// Purpose: the error report's text for the lobby's data error (malformed
-// data files or messages).
-String* Lobby_CDataError_Describe(lobby::CDataError* self, void* /*edx*/, String* result) {
-    return self->CDataError::Describe(result);
 }
 
 String* lobby::CDataError::Describe(String* result) {
     return DescribeAs(this, result, texts::kDataErrorAt.c_str(), true);
 }
 
-// Purpose: the error report's text for the lobby's sync error.
-String* Lobby_CSyncError_Describe(lobby::CSyncError* self, void* /*edx*/, String* result) {
-    return self->CSyncError::Describe(result);
-}
-
 String* lobby::CSyncError::Describe(String* result) {
     return DescribeAs(this, result, texts::kSyncErrorAt.c_str(), true);
 }
 
-// Purpose: the error report's text for the lobby's "message should be
-// reparsed" exception.
-String* Lobby_CReparseError_Describe(lobby::CReparseError* self, void* /*edx*/, String* result) {
-    return self->CReparseError::Describe(result);
-}
-
 String* lobby::CReparseError::Describe(String* result) {
     return DescribeAs(this, result, texts::kReparseErrorAt.c_str(), true);
-}
-
-// Purpose: the error report's text for an out-of-memory error (a fixed
-// hint about virtual memory and disk space).
-String* Win32_COutOfMemory_Describe(framework::COutOfMemory* self, void* /*edx*/, String* result) {
-    return self->COutOfMemory::Describe(result);
 }
 
 String* framework::COutOfMemory::Describe(String* result) {
@@ -284,12 +204,6 @@ framework::CFileNotFound::CFileNotFound(const char* fileName)
         msvc6::String_Tidy(&fromName, nullptr, 1);
     }
     framework::DropDescription(this, &Win32_CFileNotFound_Describe);
-}
-
-// Purpose: destructor of the missing-file exception (frees the file name and
-// the message).
-void Win32_CFileNotFound_Destroy(framework::CFileNotFound* self, void* /*edx*/) {
-    self->CFileNotFound::~CFileNotFound();
 }
 
 framework::CFileNotFound::~CFileNotFound() noexcept(false) {

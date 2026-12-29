@@ -13,8 +13,10 @@ namespace s3re::game {
 void Lobby_CPlayerProtocol_AcknowledgeUpTo(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 void Lobby_CPlayerProtocol_AdjustConnectionTimeout(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
 void Lobby_CPlayerProtocol_Answer(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t accept, std::uint32_t value);
+void Lobby_CPlayerProtocol_CheckIdle(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t Lobby_CPlayerProtocol_Close(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t Lobby_CPlayerProtocol_CloseKind(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
+void Lobby_CPlayerProtocol_Destroy(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 std::uint32_t Lobby_CPlayerProtocol_GetState(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
 void Lobby_CPlayerProtocol_HoldBackMessagesFrom(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block, std::uint32_t index);
 std::uint32_t Lobby_CPlayerProtocol_IsClosedOrIdle(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx);
@@ -48,11 +50,17 @@ __forceinline void PlayerProtocol::AdjustConnectionTimeout(std::uint32_t value) 
 __forceinline void PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t value) {
     return s3re::game::Lobby_CPlayerProtocol_Answer(this, nullptr, accept, value);
 }
+__forceinline void PlayerProtocol::CheckIdle() {
+    return s3re::game::Lobby_CPlayerProtocol_CheckIdle(this, nullptr);
+}
 __forceinline std::uint32_t PlayerProtocol::Close() {
     return s3re::game::Lobby_CPlayerProtocol_Close(this, nullptr);
 }
 __forceinline std::uint32_t PlayerProtocol::CloseKind() {
     return s3re::game::Lobby_CPlayerProtocol_CloseKind(this, nullptr);
+}
+__forceinline void PlayerProtocol::Destroy() {
+    return s3re::game::Lobby_CPlayerProtocol_Destroy(this, nullptr);
 }
 __forceinline std::uint32_t PlayerProtocol::GetState() {
     return s3re::game::Lobby_CPlayerProtocol_GetState(this, nullptr);

@@ -243,12 +243,6 @@ s3re::game::framework::CGameDrawThread* CConsoleThread_vf07(const CConsoleThread
 framework::CWindow* CConsoleThread::CreateMainWindow(std::uint8_t* owns) { return vf06(owns); }
 framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
 
-// Purpose: Where a string's text keeps the count of its other users: the
-// byte just before it.
-const char* String_Refcnt(const msvc6::String* /*self*/, void*, const char* text) {
-    return text - 1;
-}
-
 // Purpose: The string vector's equality test (same length, same characters).
 std::uint32_t WCValOrderedVector_String_Equals(const msvc6::String* a, const msvc6::String* b) {
     const char* textB = b->ptr != nullptr ? b->ptr : g_stringNullBuffer.get();
@@ -660,7 +654,6 @@ using Vf06Fn = decltype(&CConsoleThread_vf06);
 S3RE_HOOK(0x00405b00, CConsoleThread_vf06, Vf06Fn, Original_CConsoleThread_vf06, CConsoleThread_vf06);
 using Vf07Fn = decltype(&CConsoleThread_vf07);
 S3RE_HOOK(0x00405b10, CConsoleThread_vf07, Vf07Fn, Original_CConsoleThread_vf07, CConsoleThread_vf07);
-S3RE_HOOK(0x00409e50, String_Refcnt, decltype(&String_Refcnt), Original_String_Refcnt, String_Refcnt);
 using EqualsFn = decltype(&WCValOrderedVector_String_Equals);
 S3RE_HOOK(0x00409bd0, WCValOrderedVector_String_Equals, EqualsFn, Original_WCValOrderedVector_String_Equals,
           WCValOrderedVector_String_Equals);

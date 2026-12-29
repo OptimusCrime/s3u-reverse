@@ -92,9 +92,6 @@ void String_Destroy(String* self, void*);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/vectors_*.cpp
-VectorBase* VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-std::uint32_t VectorDestructor_4992f0(VectorBase* self, void*);
 // watcom/string_vector.cpp
 std::uint32_t StringVectorDestructor_44c980(VectorBase* self, void*);
 }  // namespace s3re::watcom
@@ -115,9 +112,6 @@ using msvc6::String;
 using namespace ui::dialog;
 
 S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // _findfirst
-S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // _findnext
-S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // localtime
-S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // strftime
 
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;

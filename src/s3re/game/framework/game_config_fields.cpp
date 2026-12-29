@@ -79,12 +79,6 @@ std::uint32_t GameConfig_ColorBits(const GameConfig* self, void*) {
     return self->color_bits;
 }
 
-// Purpose: Reads a dword field of an object (the same code serves the configuration, the game
-// settings and menu objects).
-std::uint32_t GetMemberDword84(const GameConfig* self, void*) {
-    return self->sound_format;  // +0x84
-}
-
 // The same function (0x412340) under the types of two of its callers
 //:
 // Purpose: The configuration's sound format (registry "SoundFormat": 1, 2 or
@@ -266,7 +260,6 @@ S3RE_HOOK(0x00412310, GameConfig_ScrollMode, decltype(&GameConfig_ScrollMode), O
 S3RE_HOOK(0x00412320, GameConfig_ScrollSpeed, decltype(&GameConfig_ScrollSpeed), Original_GameConfig_ScrollSpeed, GameConfig_ScrollSpeed);
 S3RE_HOOK(0x00412330, GameConfig_BuildHelp, decltype(&GameConfig_BuildHelp), Original_GameConfig_BuildHelp, GameConfig_BuildHelp);
 S3RE_HOOK(0x00412370, GameConfig_ColorBits, decltype(&GameConfig_ColorBits), Original_GameConfig_ColorBits, GameConfig_ColorBits);
-S3RE_HOOK(0x00412340, GetMemberDword84, decltype(&GetMemberDword84), Original_GetMemberDword84, GetMemberDword84);
 S3RE_HOOK(0x00412350, GetMemberDword8C, decltype(&GetMemberDword8C), Original_GetMemberDword8C, GetMemberDword8C);
 S3RE_HOOK(0x00412360, GetMemberDword90, decltype(&GetMemberDword90), Original_GetMemberDword90, GetMemberDword90);
 S3RE_HOOK(0x004120b0, GameConfig_SetDword28, decltype(&GameConfig_SetDword28), Original_GameConfig_SetDword28, GameConfig_SetDword28);
