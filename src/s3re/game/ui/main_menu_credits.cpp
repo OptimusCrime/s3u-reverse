@@ -39,29 +39,13 @@ constexpr std::uint32_t kCreditsCD = 6;              // PromptForCD's first argu
 constexpr std::uint32_t kCreditsPromptFlag = 1;      // and its second
 constexpr std::uint32_t kResultCredits = 0x18;       // the menu thread's "open the credits"
 
-// 0x4767a4..0x47681c: s.compare(text) != 0, as inlined.
-bool DiffersFrom(const String* s, const char* text) {
-    const std::uint32_t textLength = msvc6::detail::Length(text);
-    const std::uint32_t shorter = s->len < textLength ? s->len : textLength;
-    int order = shorter == 0 ? 0 : std::memcmp(s->ptr, text, shorter);
-    if (order == 0) {
-        order = s->len < textLength ? -1 : (s->len != textLength ? 1 : 0);
-    }
-    return order != 0;
-}
-
 }  // namespace
 
 // Purpose: Opens the credits from the main menu, once the CD the menu
 // thread asks for is there.
 std::uint32_t CMainMenu::OnCredits(ui::CScreenElement*) {
-    String answer;
-    draw_thread->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
-    const bool counts = DiffersFrom(&answer, texts::kEmpty.c_str());
-    msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
-    const std::uint32_t eax = msvc6::detail::TidyFreeReturningEax(&answer);
-    if (!counts) {
-        return eax;
+    if (draw_thread->PromptForCD(kCreditsCD, kCreditsPromptFlag).len == 0) {
+        return 0;
     }
     return Element()->PostCommand(kResultCredits, 0);
 }

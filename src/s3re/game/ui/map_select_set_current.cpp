@@ -32,7 +32,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -67,55 +66,19 @@ constexpr std::uint32_t kChunkABase = 0x180;
 constexpr int kChunkAShift = 6;
 constexpr std::uint32_t kInvalidDirectoryLine = 2140;
 
-bool Equals(const String* directory, const char* chars, std::uint32_t count) {
-    return directory->CompareChars(0, directory->len, chars, count) == 0;
-}
-bool EqualsStatic(const String* directory, const String& name) {
-    const char* chars = name.ptr != nullptr ? name.ptr : g_stringNullBuffer.get();
-    return Equals(directory, chars, name.len);
-}
-
-std::uint32_t MapType(const String* directory) {
-    const char* empty = texts::kEmpty.c_str();
-    if (Equals(directory, empty, msvc6::detail::Length(empty))) {
+std::uint32_t MapType(const String& directory) {
+    if (directory.len == 0) {
         return 0;
     }
-    const String* types[] = {&g_mapDirSingle.get(), &g_mapDirMulti.get(), &g_mapDirUser.get(),
-                             &g_mapDirSavedMulti.get()};
+    const String* const types[] = {&g_mapDirSingle.get(), &g_mapDirMulti.get(), &g_mapDirUser.get(),
+                                   &g_mapDirSavedMulti.get()};
     for (std::uint32_t i = 0; i < 4; ++i) {
-        if (EqualsStatic(directory, *types[i])) {
+        if (directory == *types[i]) {
             return i + 1;
         }
     }
-    Win32_ThrowAssertmentFailed(texts::kInvalidDirectory, texts::kNetdialogsFile,
-                                kInvalidDirectoryLine);
+    Win32_ThrowAssertmentFailed(texts::kInvalidDirectory, texts::kNetdialogsFile, kInvalidDirectoryLine);
     return 0;  // not reached
-}
-
-struct Frame {
-    String result;  // ebp-0x43c
-    String copy;    // ebp-0x42c
-    String text;    // ebp-0x41c
-};
-
-void Unwind(Frame& frame, int state) {
-    switch (state) {
-    case 2:
-        frame.copy.TidyFree();
-        [[fallthrough]];
-    case 1:
-        frame.text.TidyFree();
-        [[fallthrough]];
-    case 0:
-    case 4:
-        frame.result.TidyFree();
-        break;
-    case 3:
-        frame.result.Destroy();
-        break;
-    default:
-        break;
-    }
 }
 
 }  // namespace
@@ -128,7 +91,7 @@ S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 void CMapSelectDialog::SetCurrentMap(const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map) {
     unk263c = 1;
-    map_type = MapType(directory);
+    map_type = MapType(*directory);
     this->directory = *directory;
     map_name = *name;
     map2654 = map;
@@ -143,30 +106,8 @@ void CMapSelectDialog::SetCurrentMap(const String* directory,
     detail_dropdown.SetSelection(random_chunk.field0c);
     symmetry_dropdown.SetSelection(random_chunk.symmetry);
 
-    Frame frame;
-    volatile int state = -1;
-    S3RE_TRY {
-        frame.result.Tidy(0);
-        state = 0;
-        frame.text.Tidy(0);
-        frame.text = number;
-        state = 1;
-        frame.copy.Tidy(0);
-        frame.copy = frame.text;
-        state = 2;
-        frame.result = frame.copy;
-        frame.copy.Tidy(1);
-        frame.text.Tidy(1);
-        state = 3;
-        seed_edit.SetText(&frame.result);
-        state = 4;
-        frame.result.Destroy();  // the inlined erase() and _Tidy(true)
-        state = -1;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unwind(frame, state);
-        }
-    } S3RE_END;
+    const String seed(number);
+    seed_edit.SetText(&seed);
     FillMapList();
     UpdateMapTypeTabs();
     map_list.SelectString(&map_name, 1);

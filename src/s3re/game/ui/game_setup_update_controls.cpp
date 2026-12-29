@@ -40,18 +40,10 @@
 #include "watcom/value_vectors.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
-#include "watcom/vector_base.h"
-#include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
-#include "watcom/error_hook.h"
-#include "watcom/dictionary_lifetime.h"
-#include "watcom/except.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -100,8 +92,6 @@ void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 namespace {
 
 using msvc6::String;
-using namespace ui::dialog;
-using watcom::PtrVector;
 
 // The dialog.
 
@@ -114,70 +104,6 @@ constexpr std::uint32_t kFrameCell = 0x2000d;
 constexpr std::uint32_t kLineHeight = 0x18;
 constexpr std::uint32_t kAll = 0xffffffffu;
 
-using Iter = watcom::SkipListIterBase;
-
-struct Frame {
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<String>> items;  // esp+0x60
-    Iter iter;     // esp+0x4c
-    String t1c, t2c, t3c;
-    String* argument;  // esp+0x18: the string in SetText's argument area
-    String argumentStorage;
-};
-
-enum Slot : std::uint8_t { kItems, kBareItems, kIter, kT1c, kT2c, kT3c, kArg };
-struct FrameUnwind {
-    int toState;
-    Slot slot;
-    StringUndo undo;  // for the strings
-};
-constexpr StringUndo D = StringUndo::kDestroy;
-constexpr StringUndo T = StringUndo::kTidyFree;
-// A text block's five states from `s`: t1c, the first and second
-// temporaries, then t1c (destroyed, tidied).
-#define S3RE_TEXT_BLOCK(s, first, second) \
-    {1, kT1c, T}, {s, first, T}, {s + 1, second, T}, {1, kT1c, D}, { 1, kT1c, T }
-constexpr FrameUnwind kUnwind[] = {
-    {-1, kItems},                        // 0
-    {0, kIter},                          // 1
-    S3RE_TEXT_BLOCK(2, kT3c, kT2c),      // 2..6
-    {1, kT2c, D}, {1, kT2c, T},          // 7, 8
-    S3RE_TEXT_BLOCK(9, kT2c, kT3c),  S3RE_TEXT_BLOCK(14, kT2c, kT3c), S3RE_TEXT_BLOCK(19, kT2c, kT3c),
-    S3RE_TEXT_BLOCK(24, kT2c, kT3c), S3RE_TEXT_BLOCK(29, kT2c, kT3c), S3RE_TEXT_BLOCK(34, kT2c, kT3c),
-    S3RE_TEXT_BLOCK(39, kT2c, kT3c), S3RE_TEXT_BLOCK(44, kT2c, kT3c), S3RE_TEXT_BLOCK(49, kT2c, kT3c),
-    {1, kArg, T}, {54, kT2c, T}, {55, kT1c, T},  // 54..56
-    {1, kArg, T}, {57, kT2c, T}, {58, kT3c, T},  // 57..59
-    {-1, kBareItems},                            // 60
-};
-#undef S3RE_TEXT_BLOCK
-static_assert(sizeof(kUnwind) / sizeof(kUnwind[0]) == 61);
-
-void UndoSlot(Frame& f, const FrameUnwind& entry) {
-    switch (entry.slot) {
-        case kItems:
-            watcom::StringVectorDestructor_409d50(f.items->Plain());
-            break;
-        case kBareItems:  // only its empty base is left
-            watcom::WCSkipNonTempBase_Destroy(f.items.get());
-            break;
-        case kIter: watcom::WCIterExcept_Destroy(watcom::IteratorOf<int, String>(&f.iter)); break;
-        case kT1c: Undo(f.t1c, entry.undo); break;
-        case kT2c: Undo(f.t2c, entry.undo); break;
-        case kT3c: Undo(f.t3c, entry.undo); break;
-        case kArg: Undo(*f.argument, entry.undo); break;
-    }
-}
-
-void UnwindFrame(Frame& f, int state) {
-    while (state >= 0) {
-        UndoSlot(f, kUnwind[state]);
-        state = kUnwind[state].toState;
-    }
-}
-
-void EmptyTidy(String* s) {
-    s->Tidy(0);
-}
-
 const char* Text(CGameSetupDialog* self, std::uint32_t id) {
     return self->graphics->TextAddress(id, kAll);
 }
@@ -187,72 +113,31 @@ void Enable(ui::CControl* control, bool enable) {
     control->SetEnabled(enable ? 1 : 0);
 }
 
-// 0x488e83 and the like: the text `id` appended to the list (through
-// t1c and two temporaries; states s .. s + 4).
-void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint32_t id, int s, String* first,
-                String* second) {
-    const char* const text = Text(self, id);
-    EmptyTidy(&f.t1c);
-    state = s;
-    if (text != nullptr) {
-        first->FromText(text);
-        state = s + 1;
-        second->FromSubstr(first, 0, kAll);
-        state = s + 2;
-        f.t1c = *second;
-        second->Tidy(1);
-        first->Tidy(1);
-    }
-    state = s + 3;
-    watcom::StringVectorOf(f.items.get())->Append(&f.t1c);
-    state = s + 4;
-    f.t1c.Erase(0, msvc6::detail::Npos());
-    state = 1;
-    f.t1c.Tidy(1);
-}
-
-// 0x488e65: the list of the team setup's variants.
-void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
-    const std::uint32_t setup = self->team_setup;
-    if (setup == 0) {
+// The variants of the chosen kind of team setup.
+watcom::WCValOrderedVector<String> Variants(CGameSetupDialog* self) {
+    watcom::WCValOrderedVector<String> items;
+    const auto append = [&](const auto& ids) {
+        for (const std::uint32_t id : ids) {
+            items.Append(String(Text(self, id)));
+        }
+    };
+    if (self->team_setup == 0) {
         if (self->team_setups.count == 0) {
-            AppendText(self, f, state, kTextFreeSetup, 2, &f.t3c, &f.t2c);
-            return;
+            items.Append(String(Text(self, kTextFreeSetup)));
         }
-        // 0x488f55: the party setups' names.
-        while (watcom::SkipListIter_Increment(&f.iter) != 0) {
-            const auto* const name = StringDictIter_Value(&f.iter, &f.t2c);
-            state = 7;
-            watcom::StringVectorOf(f.items.get())->Append(name);
-            state = 8;
-            f.t2c.Erase(0, msvc6::detail::Npos());
-            state = 1;
-            f.t2c.Tidy(1);
+        for (watcom::WCValSkipListDictIter<int, String> setup(self->team_setups); ++setup != 0;) {
+            items.Append(*setup.Entry().Value());
         }
-    } else if (setup == 1) {
-        int s = 9;
-        for (const std::uint32_t id : kTextsSetup1) {
-            AppendText(self, f, state, id, s, &f.t2c, &f.t3c);
-            s += 5;
-        }
-    } else if (setup == 2) {
-        int s = 29;
-        for (const std::uint32_t id : kTextsSetup2) {
-            AppendText(self, f, state, id, s, &f.t2c, &f.t3c);
-            s += 5;
-        }
+    } else if (self->team_setup == 1) {
+        append(kTextsSetup1);
+    } else if (self->team_setup == 2) {
+        append(kTextsSetup2);
     }
+    return items;
 }
 
 std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) {
     return self->TeamRow(team);
-}
-
-// The address of an entry, after the index check (read later: the original
-// reads column 2's entries only after all its index checks).
-const std::uint32_t* EntryAddress(PtrVector& v, std::int32_t index) {
-    const std::uint32_t i = v.Index(index);
-    return v.Words() + i;
 }
 
 // 0x48988d / 0x489a80: one team's cells.
@@ -262,63 +147,15 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
         list->AddLine(kLineHeight, 0u);
     }
     list->SetCellFrame(Row(self, team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
-    const std::uint32_t a = watcom::PtrVector_At(self->humans_per_team.Plain(), team);
-    list->SetCellUpDown(Row(self, team), 1u, 1u, self->max_players, a);
+    const int humans = self->humans_per_team.Checked(team);
+    list->SetCellUpDown(Row(self, team), 1u, 1u, self->max_players, humans);
     Enable(list->GetCellUpDown(Row(self, team), 1u), self->humans_locked == 0);
 
-    // Column 2: B[i] within (A[i] .. A[i]) or (0 .. A[i]); the first team's
-    // bounds one less.
-    const bool flag = self->single_player != 0;
-    const std::uint32_t less = team == 0 ? 1 : 0;
-    const std::uint32_t* b = EntryAddress(*self->computers_per_team.Plain(), team);
-    const std::uint32_t* highAt = EntryAddress(*self->humans_per_team.Plain(), team);
-    const std::uint32_t* lowAt = flag ? EntryAddress(*self->humans_per_team.Plain(), team) : nullptr;
-    const std::uint32_t bValue = *b;
-    const std::uint32_t high = *highAt - less;
-    const std::uint32_t low = flag ? *lowAt - less : 0;
-    list->SetCellUpDown(Row(self, team), 2u, low, high, bValue);
+    // In a single player game the first team has the one human, all others are computers.
+    const int most = humans - (team == 0 ? 1 : 0);
+    list->SetCellUpDown(Row(self, team), 2u, self->single_player != 0 ? most : 0, most,
+                        self->computers_per_team.Checked(team));
     Enable(list->GetCellUpDown(Row(self, team), 2u), self->computers_locked == 0);
-}
-
-// 0x489e7f / 0x489eb4: a static text set from a string (argument built in
-// place; the callee owns it).
-void SetStatic(ui::CStaticText& label, const String& text) {
-    CStaticText_SetText(&label, text);
-}
-
-void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
-    const bool locked = self->teams_locked != 0;
-    const char* const text = Text(self, locked ? kTextTitleLocked : kTextTitle);
-    f.argument = &f.argumentStorage;
-    EmptyTidy(f.argument);
-    if (locked) {
-        state = 54;
-        if (text != nullptr) {
-            EmptyTidy(&f.t2c);
-            f.t2c = text;
-            state = 55;
-            EmptyTidy(&f.t1c);
-            f.t1c = f.t2c;
-            state = 56;
-            *f.argument = f.t1c;
-            f.t1c.Tidy(1);
-            f.t2c.Tidy(1);
-        }
-    } else {
-        state = 57;
-        if (text != nullptr) {
-            EmptyTidy(&f.t2c);
-            f.t2c = text;
-            state = 58;
-            f.t3c.FromSubstr(&f.t2c, 0, kAll);
-            state = 59;
-            *f.argument = f.t3c;
-            f.t3c.Tidy(1);
-            f.t2c.Tidy(1);
-        }
-    }
-    state = 1;
-    SetStatic(self->map_name_text, *f.argument);
 }
 
 void SetChecked(CButton& box, bool checked) {
@@ -334,76 +171,53 @@ S3RE_METHOD(0x00488dc0, CGameSetupDialog::UpdateControls);
 // table, the texts and the check boxes; controls the map or the host fixed
 // are disabled.
 std::uint32_t CGameSetupDialog::UpdateControls() {
-    Frame f;
-    std::memset(static_cast<void*>(&f), 0, sizeof(f));
-    volatile int state = -1;
-    S3RE_TRY {
-        ::new (f.items.get()) watcom::WCValOrderedVector<String>();
-        state = 0;
-        watcom::ConstructIteratorOf<int, String>(&f.iter, team_setups.Plain());
-        state = 1;
-        updating = 1;
-        goods_dropdown.SetSelection(goods_choice);
-        timeout_dropdown.SetSelection(timeout_choice);
-        amazons_button.SetChecked(static_cast<std::uint32_t>(random_amazons));
-        watcom::StringVectorOf(f.items.get())->Clear();
-        FillVariants(this, f, state);
+    updating = 1;
+    goods_dropdown.SetSelection(goods_choice);
+    timeout_dropdown.SetSelection(timeout_choice);
+    amazons_button.SetChecked(static_cast<std::uint32_t>(random_amazons));
 
-        // 0x48973e: the dropdowns and up-downs.
-        const bool locked = teams_locked != 0;
-        team_variant_dropdown.SetItems(f.items->Plain());
-        Enable(&goods_dropdown, !locked);
-        team_setup_dropdown.SetSelection(team_setup);
-        Enable(&team_setup_dropdown, teams_locked == 0);
-        team_variant_dropdown.SetSelection(team_variant);
-        Enable(&team_variant_dropdown, teams_locked == 0);
-        team_count_updown.SetValue(static_cast<std::uint32_t>(team_count));
-        Enable(&team_count_updown, humans_locked == 0);
-        const std::int32_t count = team_count;
-        const auto rounded = static_cast<std::int32_t>(static_cast<std::uint32_t>(team_count) + max_players - 1u);
-        const std::int32_t perTeam = rounded / count;  // idiv
-        humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
-        humans_updown.SetValue(humans_default);
-        Enable(&humans_updown, humans_locked == 0);
-        computers_updown.SetRange(0u, humans_default);
-        computers_updown.SetValue(computers_default);
-        Enable(&computers_updown, computers_locked == 0);
-        name_edit.SetText(&game_name);
+    // 0x48973e: the dropdowns and up-downs.
+    const bool locked = teams_locked != 0;
+    team_variant_dropdown.SetItems(Variants(this).Plain());
+    Enable(&goods_dropdown, !locked);
+    team_setup_dropdown.SetSelection(team_setup);
+    Enable(&team_setup_dropdown, teams_locked == 0);
+    team_variant_dropdown.SetSelection(team_variant);
+    Enable(&team_variant_dropdown, teams_locked == 0);
+    team_count_updown.SetValue(static_cast<std::uint32_t>(team_count));
+    Enable(&team_count_updown, humans_locked == 0);
+    const std::int32_t count = team_count;
+    const auto rounded = static_cast<std::int32_t>(static_cast<std::uint32_t>(team_count) + max_players - 1u);
+    const std::int32_t perTeam = rounded / count;  // idiv
+    humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
+    humans_updown.SetValue(humans_default);
+    Enable(&humans_updown, humans_locked == 0);
+    computers_updown.SetRange(0u, humans_default);
+    computers_updown.SetValue(computers_default);
+    Enable(&computers_updown, computers_locked == 0);
+    name_edit.SetText(&game_name);
 
-        // 0x48985a: the team list.
-        const bool rebuild = static_cast<std::uint32_t>(team_count) != static_cast<std::uint32_t>(shown_team_count);
-        if (rebuild) {
-            shown_team_count = static_cast<std::uint32_t>(team_count);
-            team_list.RemoveAllLines();
-        }
-        for (std::int32_t team = 0; team < team_count; ++team) {
-            FillTeamRow(this, team, rebuild);
-        }
+    // 0x48985a: the team list.
+    const bool rebuild = static_cast<std::uint32_t>(team_count) != static_cast<std::uint32_t>(shown_team_count);
+    if (rebuild) {
+        shown_team_count = static_cast<std::uint32_t>(team_count);
+        team_list.RemoveAllLines();
+    }
+    for (std::int32_t team = 0; team < team_count; ++team) {
+        FillTeamRow(this, team, rebuild);
+    }
 
-        // 0x489e7f: the texts.
-        f.argument = &f.argumentStorage;
-        EmptyTidy(f.argument);
-        *f.argument = map_name;
-        SetStatic(map_folder_text, *f.argument);
-        SetTitle(this, f, state);
+    // 0x489e7f: the texts.
+    CStaticText_SetText(&map_folder_text, map_name);
+    CStaticText_SetText(&map_name_text, Text(this, locked ? kTextTitleLocked : kTextTitle));
+    const bool c4 = ladder != 0;
+    goods_objective_button.SetChecked(static_cast<std::uint32_t>(goods_objective));
+    SetChecked(fixed_setup_button, !c4 && goods_objective == 0);
+    SetChecked(duel_button, ladder != 0 && by_clan == 0);
+    clan_button.SetChecked(static_cast<std::uint32_t>(by_clan));
+    updating = 0;
 
-        // 0x48a053: the check boxes.
-        const bool c4 = ladder != 0;
-        goods_objective_button.SetChecked(static_cast<std::uint32_t>(goods_objective));
-        SetChecked(fixed_setup_button, !c4 && goods_objective == 0);
-        SetChecked(duel_button, ladder != 0 && by_clan == 0);
-        clan_button.SetChecked(static_cast<std::uint32_t>(by_clan));
-        updating = 0;
-
-        // 0x48a0d0: the iterator and the list destroyed (inline).
-        watcom::DestroyIteratorOf<int, String>(&f.iter);
-        state = 60;
-        watcom::DestroyInPlace(f.items.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(f, state);
-        }
-    } S3RE_END;
+    // 0x48a0d0: the iterator and the list destroyed (inline).
     return 0;
 }
 

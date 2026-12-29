@@ -141,9 +141,7 @@ void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
         ShowMessage(*this, TextOf(*this, reason));
         return;
     }
-    String cd;
-    menu_thread->PromptForCD(&cd, (game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal, 1);
-    if (cd.CompareText(texts::kEmpty) != 0) {
+    if (menu_thread->PromptForCD((game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal, 1).len != 0) {
         const String noPassword;
         shared->RequestJoinLobbyGame(&game, &noPassword);
         Element()->PostCommand(kCommandJoined, 0);

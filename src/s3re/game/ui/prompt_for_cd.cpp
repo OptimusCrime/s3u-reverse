@@ -48,22 +48,20 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/inline_message_kit.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <cstring>
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
 // msvc6/string_search.cpp
-std::uint8_t String_EqualsText(const String* self, const char* text);
-std::uint32_t String_NotEqualText(const String* self, const char* text);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -71,7 +69,7 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/game_config.cpp
 // framework/game_config_cd.cpp
-msvc6::String* GameConfig_FindCDDrive(msvc6::String* result, const msvc6::String* file);
+msvc6::String GameConfig_FindCDDrive(const msvc6::String& file);
 // framework/game_config_fields.cpp
 // framework/protect_cd.cpp
 std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
@@ -79,17 +77,13 @@ std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // logic/draw_data.cpp
-msvc6::String* String_ConstructEmpty(msvc6::String* self);
 // ui/menu_thread_members.cpp
 
 namespace {
 
 using msvc6::String;
-using namespace ui::dialog;
 
 constexpr std::uint32_t kAssertLine = 6254;
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kMessageButtons = 3;
 constexpr std::uint32_t kMessageOk = 1;
 constexpr std::int32_t kAmazonsCD = 3;
@@ -103,69 +97,6 @@ constexpr std::int32_t kAnyCDOrAmazons = -2;
 constexpr std::int32_t kAnyGoldCD = -3;     // Gold Edition CD 1 or 2
 
 // The original's local strings (frame offsets after the prologue).
-struct Frame {
-    String a;        // +0x8c, unused
-    String b;        // +0x7c, unused
-    String marker;   // +0x28 (C1)
-    String marker2;  // +0x4c (C2)
-    String drive;    // +0x3c (C3)
-    String found;    // +0xdc (T)
-    String found2;   // +0xbc (T2)
-    String message;  // +0x6c (D)
-    String text;     // +0xac (E)
-    String copy;     // +0x9c (F)
-    String message2;  // +0x5c (D'), also the path (P)
-    String text2;    // +0xec (E')
-    String copy2;    // +0xcc (F')
-};
-
-struct FrameUnwind {
-    int toState;
-    String Frame::*slot;  // null: the result (state 0)
-    StringUndo undo;
-};
-
-constexpr StringUndo kDestroy = StringUndo::kDestroy;
-constexpr StringUndo kTidyFree = StringUndo::kTidyFree;
-
-constexpr FrameUnwind kUnwindMap[] = {
-    {-1, nullptr, kDestroy},                // 0: the result, when constructed
-    {0, &Frame::a, kDestroy},               // 1
-    {1, &Frame::b, kDestroy},               // 2
-    {2, &Frame::marker, kDestroy},          // 3
-    {3, &Frame::marker2, kDestroy},         // 4
-    {4, &Frame::drive, kDestroy},           // 5
-    {5, &Frame::found, kDestroy},           // 6
-    {5, &Frame::found2, kDestroy},          // 7
-    {2, &Frame::message, kTidyFree},        // 8
-    {8, &Frame::text, kTidyFree},           // 9
-    {9, &Frame::copy, kTidyFree},           // 10
-    {2, &Frame::message, kDestroy},         // 11
-    {2, &Frame::message, kTidyFree},        // 12
-    {2, &Frame::message2, kTidyFree},       // 13
-    {13, &Frame::text2, kTidyFree},         // 14
-    {14, &Frame::copy2, kTidyFree},         // 15
-    {2, &Frame::message2, kDestroy},        // 16
-    {2, &Frame::message2, kTidyFree},       // 17
-    {2, &Frame::message2, kDestroy},        // 18 (the path)
-    {2, &Frame::message2, kTidyFree},       // 19
-    {1, &Frame::b, kTidyFree},              // 20
-};
-
-void UnwindFrame(Frame& frame, String* result, bool resultBuilt, int state) {
-    while (state >= 0) {
-        const FrameUnwind& entry = kUnwindMap[state];
-        if (entry.slot == nullptr) {
-            if (resultBuilt) {
-                Undo(*result, entry.undo);
-            }
-        } else {
-            Undo(frame.*entry.slot, entry.undo);
-        }
-        state = entry.toState;
-    }
-}
-
 std::uint32_t InsertCDText(std::int32_t which) {
     switch (which) {
         case 0:
@@ -196,123 +127,59 @@ bool FindCD(std::int32_t index) {
                g_config.get().FindCDByValue(index)) != 0;
 }
 
-template <typename F>
-bool EqualsEmpty(F fn, const String* s) {
-    return static_cast<std::uint8_t>(fn(s, texts::kEmpty.c_str())) != 0;
+// A message with OK and Cancel; true: cancelled.
+bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
+    return ui::message::ShowTextMessage(self->graphics, self, textId, kMessageButtons) != kMessageOk;
 }
 
-const String* FindCDDrive(String* result, const String* file) {
-    return GameConfig_FindCDDrive(result, file);
+// The first of these CDs that is there.
+bool FindAnyCD(std::initializer_list<std::int32_t> cds, std::int32_t& which) {
+    for (const std::int32_t cd : cds) {
+        if (FindCD(cd)) {
+            which = cd;
+            return true;
+        }
+    }
+    return false;
 }
 
-// One message box with a text id: the text as a string (built from the
-// text through two temporaries), the box, the string destroyed. States
-// first .. first + 4. True when it returned anything but OK (cancelled).
-bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message, String& text, String& copy,
-                 volatile int& state, int first) {
-    const char* const chars =
-        self->graphics->TextAddress(textId, kAnyVariant);
-    message.Default();
-    state = first;
-    if (chars != nullptr) {
-        const auto* built = text.FromText(chars);
-        state = first + 1;
-        const auto* copied = copy.FromSubstr(built, 0, kAll);
-        state = first + 2;
-        message = *copied;
-        copy.Tidy(1);
-        text.Tidy(1);
+// 0x4970c3..0x4975d0: looks for the CD on all drives; for "any of ..." the
+// one found is put into `which`.
+bool LookForCD(std::int32_t& which) {
+    const GameConfig& config = g_config.get();
+    switch (which) {
+    case kAnyMainCD:
+        return FindAnyCD({0, 1}, which) || (config.has_mission_cd != 0 && FindAnyCD({2}, which)) ||
+               (config.has_amazons != 0 && FindAnyCD({kAmazonsCD}, which));
+    case kAnyCDOrAmazons:
+        return FindAnyCD({0}, which) || (config.has_amazons != 0 && FindAnyCD({kAmazonsCD}, which));
+    case kAnyGoldCD:
+        return FindAnyCD({4, 5}, which);
+    default:
+        break;
     }
-    state = first + 3;
-    const bool cancelled = self->ShowMessageBox(&message,
-                                    kMessageButtons) != kMessageOk;
-    state = first + 4;
-    message.Erase(0, msvc6::detail::Npos());
-    state = 2;
-    message.Tidy(1);
-    return cancelled;
-}
 
-// Looks for the CD `which` stands for; true when found (`which` then the
-// CD found where it stood for a set).
-bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
-    // 0x497176: the three strings.
-    String_ConstructEmpty(&frame.marker);
-    state = 3;
-    String_ConstructEmpty(&frame.marker2);
-    state = 4;
-    String_ConstructEmpty(&frame.drive);
-    state = 5;
-    bool found = false;
-    bool tryAmazons = false;
-    if (which == kAnyMainCD) {
-        if ((found = FindCD(0))) {
-            which = 0;
-        } else if ((found = FindCD(1))) {
-            which = 1;
-        } else if (g_config->has_mission_cd != 0 && (found = FindCD(2))) {
-            which = 2;
-        } else {
-            tryAmazons = true;
-        }
-    } else if (which == kAnyCDOrAmazons) {
-        if ((found = FindCD(0))) {
-            which = 0;
-        } else {
-            tryAmazons = true;
-        }
-    } else if (which == kAnyGoldCD) {
-        if ((found = FindCD(4))) {
-            which = 4;
-        } else if ((found = FindCD(5))) {
-            which = 5;
-        }
-    } else {
-        // 0x497294: the CD's marker file on any drive.
-        const GameText* marker = nullptr;
-        switch (which) {
-            case 0: marker = &texts::kMarkerCD1; break;
-            case 1: marker = &texts::kMarkerCD2; break;
-            case 2: marker = &texts::kMarkerMissionCD; break;
-            case 3: marker = &texts::kMarkerAmazonsCD; break;
-            case 4: marker = &texts::kMarkerGoldCD1; break;
-            case 5: marker = &texts::kMarkerGoldCD2; break;
-            default: break;
-        }
-        if (marker != nullptr) {
-            frame.marker.AssignTextOrEmpty(marker->c_str());
-        }
-        if (which == 3) {
-            frame.marker2.AssignTextOrEmpty(texts::kMarkerPlusCD.c_str());
-        }
-        const String* drive = FindCDDrive(&frame.found, &frame.marker);
-        state = 6;
-        frame.drive = *drive;
-        state = 5;
-        frame.found.Destroy();
-        if (EqualsEmpty(&msvc6::String_EqualsText, &frame.drive) &&
-            EqualsEmpty(&msvc6::String_NotEqualText, &frame.marker2)) {
-            const String* drive2 = FindCDDrive(&frame.found2, &frame.marker2);
-            state = 7;
-            frame.drive = *drive2;
-            state = 5;
-            frame.found2.Destroy();
-        }
-        g_config.get().SetCDDrive(which, &frame.drive);
-        found = EqualsEmpty(&msvc6::String_NotEqualText, &frame.drive);
+    // A single CD: the file that marks it (the Amazons' CD has two names).
+    String marker;
+    String marker2;
+    switch (which) {
+    case 0: marker = texts::kMarkerCD1.c_str(); break;
+    case 1: marker = texts::kMarkerCD2.c_str(); break;
+    case 2: marker = texts::kMarkerMissionCD.c_str(); break;
+    case kAmazonsCD:
+        marker = texts::kMarkerAmazonsCD.c_str();
+        marker2 = texts::kMarkerPlusCD.c_str();
+        break;
+    case 4: marker = texts::kMarkerGoldCD1.c_str(); break;
+    case 5: marker = texts::kMarkerGoldCD2.c_str(); break;
+    default: break;
     }
-    // 0x497226: the Amazons CD.
-    if (tryAmazons && g_config->has_amazons != 0 && (found = FindCD(kAmazonsCD))) {
-        which = kAmazonsCD;
+    String drive = GameConfig_FindCDDrive(marker);
+    if (drive.len == 0 && marker2.len != 0) {
+        drive = GameConfig_FindCDDrive(marker2);
     }
-    // 0x4973b6
-    state = 4;
-    frame.drive.Destroy();
-    state = 3;
-    frame.marker2.Destroy();
-    state = 2;
-    frame.marker.Destroy();
-    return found;
+    g_config.get().SetCDDrive(which, drive);
+    return drive.len != 0;
 }
 
 }  // namespace
@@ -323,86 +190,36 @@ S3RE_METHOD(0x00497040, menus::CDrawThread::PromptForCD);
 // it, asks the player to insert it until it is found or the player cancels,
 // runs the embedded copy protection check for the Amazons CD, and returns
 // the CD's path (empty when cancelled).
-String* menus::CDrawThread::PromptForCD(String* result, std::uint32_t fileKind,
-                                           std::uint32_t embeddedCheck) {
-    Frame frame;
-    std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
-    volatile int state = -1;
-    volatile bool resultBuilt = false;
-    S3RE_TRY {
-        frame.a.Tidy(0);
-        bool cancelled = false;
-        state = 1;
-        bool found = false;
-        frame.b.Tidy(0);
-        state = 2;
-        std::int32_t which = static_cast<std::int32_t>(static_cast<std::uint32_t>(
-            g_config.get().PathIndexForFileKind(fileKind)));
-        const std::uint32_t insertText = InsertCDText(which);
-
-        // 0x49716a: until found or cancelled.
-        while (!cancelled) {
-            found = LookForCD(frame, which, state);
-            if (!found) {
-                if (AskWithText(this, insertText, frame.message, frame.text, frame.copy, state, 8)) {
-                    cancelled = true;
-                }
-                continue;
-            }
-            // 0x4974e7
-            DebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(unk148));
-            if (which == kAmazonsCD && unk148 == 0 &&
-                static_cast<std::uint8_t>(embeddedCheck) != 0) {
-                DebugLog(texts::kCdCheck2, which, 0);
-                const String& marker = g_amazonsCdMarker.get();
-                const char* markerText = marker.ptr != nullptr ? marker.ptr : &g_stringNullBuffer.get()[0];
-                found = static_cast<std::uint32_t>(ProtectCD_RunEmbeddedCheck(markerText, kProtectCookie)) != 0;
-                const std::uint32_t foundFlag = found ? 1u : 0u;
-                DebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(unk148),
-                             foundFlag);
-                if (found) {
-                    unk148 = 1;
-                } else if (AskWithText(this, kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
-                                       state, 13)) {
-                    cancelled = true;
-                }
-                DebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(unk148),
-                             foundFlag);
-            }
+String menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck) {
+    std::int32_t which = static_cast<std::int32_t>(g_config.get().PathIndexForFileKind(fileKind));
+    const std::uint32_t insertText = InsertCDText(which);
+    bool found = false;
+    bool cancelled = false;
+    while (!found && !cancelled) {
+        found = LookForCD(which);
+        if (!found) {
+            cancelled = Cancelled(this, insertText);
+            continue;
+        }
+        DebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(unk148));
+        if (which == kAmazonsCD && unk148 == 0 && static_cast<std::uint8_t>(embeddedCheck) != 0) {
+            // The Amazons' CD is checked by ProtectCD, once.
+            DebugLog(texts::kCdCheck2, which, 0);
+            found = ProtectCD_RunEmbeddedCheck(g_amazonsCdMarker.get().CStr(), kProtectCookie) != 0;
+            const std::uint32_t foundFlag = found ? 1u : 0u;
+            DebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(unk148), foundFlag);
             if (found) {
-                break;
+                unk148 = 1;
+            } else {
+                cancelled = Cancelled(this, kEmbeddedCheckFailedText);
             }
+            DebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(unk148), foundFlag);
         }
-
-        // 0x49769b
-        for (std::uint32_t& index : g_config->cd_copies) {
-            index = static_cast<std::uint32_t>(which);
-        }
-        if (found) {
-            const auto* path = g_config.get().PathString(&frame.message2, which);
-            state = 18;
-            result->FromSubstr(path, 0, kAll);
-            resultBuilt = true;
-            state = 19;
-            frame.message2.Erase(0, msvc6::detail::Npos());
-            frame.message2.Tidy(1);
-            state = 20;
-            frame.b.Erase(0, msvc6::detail::Npos());
-            frame.b.Tidy(1);
-        } else {
-            result->FromChars(texts::kEmpty.c_str(), kAll);
-            resultBuilt = true;
-            state = 1;
-            frame.b.Destroy();
-        }
-        state = 0;
-        frame.a.Destroy();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, result, resultBuilt, state);
-        }
-    } S3RE_END;
-    return result;
+    }
+    for (std::uint32_t& index : g_config->cd_copies) {
+        index = static_cast<std::uint32_t>(which);
+    }
+    return found ? g_config.get().PathString(which) : String();
 }
 
 }  // namespace s3re::game

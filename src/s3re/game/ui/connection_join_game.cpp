@@ -119,10 +119,7 @@ void TakeSession(CConnectionDialog* self, CRunningSession& session) {
 }
 
 bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
-    const std::uint32_t cd = AmazonsGame(session) ? kCdAmazons : kCdNormal;
-    String text;
-    self->draw_thread->PromptForCD(&text, cd, 0u);
-    return text.CompareText(texts::kEmpty.c_str()) != 0;
+    return self->draw_thread->PromptForCD(AmazonsGame(session) ? kCdAmazons : kCdNormal, 0u).len != 0;
 }
 
 // The join request (0x47fb6c..0x47fc16), under the lock.

@@ -110,14 +110,7 @@ std::uint32_t MissionCd(std::int32_t mission) {
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CCampaignDialog* dialog) {
-    String cd;
-    bool present = false;
-    const std::uint32_t which = MissionCd(dialog->mission);
-    const String* got = dialog->draw_thread
-                            ->PromptForCD(&cd, which, kCdPromptFlag);
-  // state 2 from here
-    present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    return present;
+    return dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).len != 0;
 }
 
 fileformats::CMapFile* NewMapFile() {
@@ -128,29 +121,13 @@ const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.ge
 
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
 void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
-    GameConfig* config = &g_config.get();
-    const std::uint32_t index =
-        (config)->PathIndexForFileKind(MissionCd(mission));
-    String folder;
-    const String* left = config->PathString(&folder, index);
-  // state 5 from here
-    String path;
-    const String* full = msvc6::String_ConcatChars2(&path, left, MissionMapName(mission));
-  // state 6
-    map->Open(full, kOpenMode);
-}
-
-// name = string(string(chars)) when chars is not null (0x479c7f).
-void AssignMapName(String* name, const char* chars) {
-    *name = chars;
+    const GameConfig& config = g_config.get();
+    const String path = config.PathString(config.PathIndexForFileKind(MissionCd(mission))) + MissionMapName(mission);
+    map->Open(&path, kOpenMode);
 }
 
 void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB) {
-    String name;
-    const char* chars = MissionMapName(mission);
-    if (chars != nullptr) {
-        AssignMapName(&name, chars);
-    }
+    const String name(MissionMapName(mission));
     const std::uint32_t race = (&g_config.get())->HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0,
                                               listA,

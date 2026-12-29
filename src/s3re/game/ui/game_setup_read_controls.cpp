@@ -33,7 +33,6 @@
 // (same effect).
 
 #include "game/call.h"
-#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -41,11 +40,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -85,85 +80,10 @@ namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using watcom::PtrVector;
 
 // The controls (elements of the dialog; only passed on as `this`).
 constexpr std::uint32_t kColumnA = 1;
 constexpr std::uint32_t kColumnB = 2;
-
-std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
-
-// The inlined clear of B (0x488c1d).
-void ClearInline(PtrVector* v) {
-    const std::int32_t keep = v->filled < 0 ? v->filled : 0;
-    msvc6::GameOperatorDelete(v->Words());
-    v->filled = keep;
-    v->data = 0;
-    v->capacity = 0;
-    v->length = 0;
-}
-
-// The inlined append of B (0x488cb0), as OnTeamCountChanged's 0x48711f.
-void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) {
-    std::int32_t at = static_cast<std::int32_t>(v->length);
-    if (at < 0) {
-        watcom::ErrorHook(v);
-        at = 0;
-    }
-    if (v->length == v->capacity) {
-        watcom::ErrorHook(v);
-        if (step == 0) {
-            return;
-        }
-        const std::uint32_t grown = v->capacity + step;
-        if (v->Resize(grown) == 0) {
-            return;
-        }
-        if (v->length > grown) {
-            v->length = grown;
-        }
-    }
-    const std::int32_t length = static_cast<std::int32_t>(v->length);
-    if (at == length) {
-        std::uint32_t* const to = Entry(v, at);
-        if (to != nullptr) {
-            *to = value;
-        }
-    } else {
-        std::uint32_t* const last = Entry(v, length);
-        if (last != nullptr) {
-            *last = last[-1];
-        }
-        for (std::int32_t k = length - 2; k >= at; --k) {
-            *Entry(v, k + 1) = *Entry(v, k);
-        }
-        *Entry(v, at) = value;
-    }
-    v->length += 1;
-    v->filled += 1;
-}
-
-// The game name (0x488b77), with the original's EH states (funcinfo
-// 0x679188): an exception in the assign (state 0) destroys the local
-// (~string 0x401b60), one in the inlined erase (state 1) frees it
-// (_Tidy(true) 0x401d20).
-void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
-    String text;
-    volatile int state = -1;
-    S3RE_TRY {
-        const msvc6::String* const got = self->name_edit.GetText(&text);
-        state = 0;
-        dialog->game_name = *got;
-        state = 1;
-        state = -1;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (state == 0) {
-            } else if (state == 1) {
-            }
-        }
-    } S3RE_END;
-}
 
 std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {
     const std::uint32_t row = self->TeamRow(team);
@@ -180,37 +100,31 @@ S3RE_METHOD(0x00488ac0, CGameSetupDialog::ReadControls);
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
 void CGameSetupDialog::ReadControls() {
-    auto* dialog = this;
-    dialog->goods_choice = CDropdown_GetSelection(&goods_dropdown);
-    dialog->timeout_choice = CDropdown_GetSelection(&timeout_dropdown);
-    dialog->random_amazons =
+    goods_choice = CDropdown_GetSelection(&goods_dropdown);
+    timeout_choice = CDropdown_GetSelection(&timeout_dropdown);
+    random_amazons =
         static_cast<std::uint8_t>(amazons_button.IsChecked());
-    dialog->goods_objective =
+    goods_objective =
         static_cast<std::uint8_t>(goods_objective_button.IsChecked());
-    dialog->team_setup = CDropdown_GetSelection(&team_setup_dropdown);
-    dialog->team_variant = CDropdown_GetSelection(&team_variant_dropdown);
-    dialog->team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());
-    dialog->humans_default = static_cast<std::uint32_t>(humans_updown.GetValue());
-    dialog->computers_default = static_cast<std::uint32_t>(computers_updown.GetValue());
+    team_setup = CDropdown_GetSelection(&team_setup_dropdown);
+    team_variant = CDropdown_GetSelection(&team_variant_dropdown);
+    team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());
+    humans_default = static_cast<std::uint32_t>(humans_updown.GetValue());
+    computers_default = static_cast<std::uint32_t>(computers_updown.GetValue());
 
-    ReadGameName(this, dialog);
+    name_edit.GetText(&game_name);
 
     // The per-team values (0x488c0c).
-    dialog->humans_per_team.Plain()->Resize(0u);
-    dialog->humans_per_team.length = 0;
-    ClearInline(dialog->computers_per_team.Plain());
-    for (std::int32_t team = 0; team < dialog->shown_team_count; ++team) {
-        std::uint32_t valueA = CellValue(this, team, kColumnA);
-        watcom::IntVectorOf(dialog->humans_per_team.Plain())->InsertAt(dialog->humans_per_team.length, &valueA);
-        AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow,
-                     CellValue(this, team, kColumnB));
+    humans_per_team.Clear();
+    computers_per_team.Clear();
+    for (std::int32_t team = 0; team < shown_team_count; ++team) {
+        humans_per_team.Append(static_cast<int>(CellValue(this, team, kColumnA)));
+        computers_per_team.Append(static_cast<int>(CellValue(this, team, kColumnB)));
     }
-
-    // The two check boxes (0x488d63).
     const bool either = static_cast<std::uint8_t>(duel_button.IsChecked()) != 0 ||
                         static_cast<std::uint8_t>(clan_button.IsChecked()) != 0;
-    dialog->ladder = either ? 1 : 0;
-    dialog->by_clan = clan_button.IsChecked();
+    ladder = either ? 1 : 0;
+    by_clan = clan_button.IsChecked();
 }
 
 }  // namespace s3re::game

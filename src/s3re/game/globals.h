@@ -196,7 +196,7 @@ struct GameConfig {
     std::uint32_t FindCDByValue(std::int32_t which);
     msvc6::String* FontName(msvc6::String* out) const;
     std::uint32_t FontSize() const;
-    msvc6::String* GetCDVideoDirectory(msvc6::String* result, std::int32_t which) const;
+    msvc6::String GetCDVideoDirectory(std::int32_t which) const;
     std::uint32_t GetLobbyLogin(msvc6::String* a, msvc6::String* b, std::uint8_t* c) const;
     std::uint32_t GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const;
     std::uint32_t HasCampaignId(std::int32_t id);
@@ -209,14 +209,14 @@ struct GameConfig {
     const watcom::WCValOrderedVector<msvc6::String>& IndexServers() const;
     void ParseCommandLine(const msvc6::String* line);
     std::int32_t PathIndexForFileKind(std::int32_t kind) const;
-    msvc6::String* PathString(msvc6::String* out, std::uint32_t index) const;
+    const msvc6::String& PathString(std::uint32_t index) const;
     std::uint32_t ScrollMode() const;
     std::uint32_t ScrollSpeed() const;
     std::uint32_t SerialCheckDigit(const char* text);
     msvc6::String* SerialNumber(msvc6::String* out) const;
     void SetByte189(std::uint32_t value);
     void SetByte24(std::uint32_t value);
-    msvc6::String* SetCDDrive(std::int32_t which, const msvc6::String* path);
+    void SetCDDrive(std::int32_t which, const msvc6::String& path);
     void SetCampaignId(std::int32_t id, std::uint32_t add);
     void SetDword28(std::uint32_t value);
     void SetDword2C(std::uint32_t value);

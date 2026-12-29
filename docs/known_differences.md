@@ -33,6 +33,15 @@ allocator bytes and leftover registers disappear.
 - **Updates from a lobby server (portable program, 2026-12-28):** an update is a Windows program that changes S3.EXE. The original starts it
   at its next start; our program downloads it as the original does, but never starts it (as with the original's `-nopatch`).
 
+- **Choosing a team by clan (`FindTeamForClan`, clean-up, 2026-12-29):** when a player of the same clan has no team
+  yet, the original never leaves its loop (the game hangs); ours goes on to the free teams.
+
+- **Lists of the lobby and of the network menu (clean-up, 2026-12-29):** the original's list grows by an empty entry when
+  an empty list is read at some index; most of ours read an empty value and leave the list as it is.
+
+- **Out of memory (clean-up, 2026-12-28):** ends the program with `std::bad_alloc` instead of the original's own
+  "out of memory" exceptions with file and line.
+
 - **ProtectCD_RunEmbeddedCheck 0x5b2f70 (s5):** when GetVersionExA fails
   (never with the correct size) the original reads the platform id from
   uninitialized stack; ours from a zeroed structure. Everything else,

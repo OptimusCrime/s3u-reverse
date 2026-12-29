@@ -84,7 +84,7 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t IsCDPresent(std::uint32_t value);
     std::uint32_t OnVideoFinished();
     ui::Message* PopEvent(ui::Message* out);
-    msvc6::String* PromptForCD(msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
+    msvc6::String PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck);  // the CD's path; empty: cancelled
     std::uint32_t RunModalDialog(ui::CDialog* dialog);
     void SetActualScreen(std::uint32_t state, ui::CDialog* screen);
     std::uint32_t SetCursor(std::uint32_t cursor);

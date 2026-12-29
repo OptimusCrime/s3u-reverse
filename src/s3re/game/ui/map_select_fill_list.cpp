@@ -54,18 +54,14 @@
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
 #include "registration.h"
 #include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -106,10 +102,9 @@ std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
 namespace {
 
 using msvc6::String;
-using namespace ui::dialog;
 
-constexpr std::uint32_t kTypeRandom = 0;
-constexpr std::uint32_t kTypeSavedMulti = 4;
+constexpr std::int32_t kTypeRandom = 0;
+constexpr std::int32_t kTypeSavedMulti = 4;
 constexpr std::uint32_t kBusyCursor = 6;
 constexpr std::uint32_t kNormalCursor = 0;
 constexpr std::uint32_t kOpenMode = 5;
@@ -118,223 +113,67 @@ constexpr std::uint32_t kChunkSaveGuid = 0x1a;  // the game's GUID at +0xc
 constexpr std::int32_t kMinSaveVersion = 150;
 constexpr std::uint32_t kExtensionLength = 4;  // ".map"
 constexpr std::uint32_t kDateBytes = 0x800;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::intptr_t kFindFailed = -1;
 
-using FindData = msvc6::Msvc6FindData;
-
-struct Locals {
-    String pattern;
-    msvc6::ObjectBytes<watcom::WCValSortedVector<String>> found;
-    msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<watcom::Long>> times;
-    FindData find;
-    char date[kDateBytes];
-};
-
-String* Concat(String* result, const String* left, const char* right) {
-    return msvc6::Join(result, left, right);
-}
-String* Concat(String* result, const String* left, const String* right) {
-    return msvc6::Join(result, left, right);
-}
-
-void Destroy(String* s) { s->Destroy(); }
-
-// The original's EH states (map 0x6786b0, handler 0x63db1e) as nested
-// unwinding: `undo` runs when `body` is left by an exception.
-template <typename Body, typename Undo>
-void UndoOnUnwind(Body body, Undo undo) {
-    S3RE_TRY {
-        body();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            undo();
-        }
-    } S3RE_END;
-}
-
-// erase(0, npos) (_Tidy_free on unwinding), then _Tidy(true).
-void EraseAndFree(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    s->Tidy(1u);
-}
-
-// A constructed temporary: destroyed (~string) when `use` throws, then
-// erased and freed.
-template <typename Use>
-void UseThenFree(String* temporary, Use use) {
-    UndoOnUnwind(use, [&] { Destroy(temporary); });
-    EraseAndFree(temporary);
-}
-
-// target = text, through string(text) and substr(0, npos) temporaries (the
-// original's inlined string(const char*) conversion); each temporary
-// _Tidy_free'd on unwinding from its construction to the end.
-void AssignText(String* target, const char* text) {
-    String whole;
-    String part;
-    whole.FromText(text);
-    part.FromSubstr(&whole, 0u, kAll);
-    *target = part;
-    part.Tidy(1u);
-    whole.Tidy(1u);
-}
-
-// A string default constructed and given `text` (_Tidy_free'd while that
-// throws), then `use` (~string when it throws).
-template <typename Use>
-void WithTextString(String* s, const char* text, Use use) {
-    s->Default();
-    if (text != nullptr) {
-        AssignText(s, text);
+// Folder and pattern of the shown tab's files.
+String FilePattern(const CMapSelectDialog* self) {
+    if (self->map_type != kTypeSavedMulti) {
+        return g_gameFolder.get() + texts::kMapFolder.c_str() + self->directory + texts::kMapFilePattern.c_str();
     }
-    UndoOnUnwind(use, [&] { Destroy(s); });
+    return g_gameFolder.get() + self->directory + texts::kSaveFilePattern.c_str();
 }
 
-// EH states 4..9 (a map folder) and 10..13 (saved games).
-void BuildPattern(CMapSelectDialog* self, String* pattern) {
-    String a;
-    String b;
-    String c;
-    if (static_cast<std::uint32_t>(self->map_type) != kTypeSavedMulti) {
-        Concat(&a, &g_gameFolder.get(), texts::kMapFolder.c_str());
-        UseThenFree(&a, [&] {
-            Concat(&b, &a, &self->directory);
-            UseThenFree(&b, [&] {
-                Concat(&c, &b, texts::kMapFilePattern.c_str());
-                UseThenFree(&c, [&] { *pattern = c; });
-            });
-        });
-    } else {
-        Concat(&a, &g_gameFolder.get(), &self->directory);
-        UseThenFree(&a, [&] {
-            Concat(&b, &a, texts::kSaveFilePattern.c_str());
-            UseThenFree(&b, [&] {
-                *pattern = b;
-            });
-        });
-    }
-}
-
-// EH states 15..19 (the first file) and 20..24 (the others).
-void AddFound(Locals& l, const char* name) {
-    String entry;
-    WithTextString(&entry, name, [&] {
-        std::int32_t index = 0;
-        if (l.found->length != 0) {
-            l.found->Find(&entry, watcom::FindMode::AfterLast, &index);
-        }
-        watcom::StringVectorOf(l.found.get())->InsertAt(index, &entry);
-    });
-}
-
-void FindFiles(Locals& l) {
-    const char* pattern = l.pattern.ptr != nullptr ? l.pattern.ptr : g_stringNullBuffer.get();
-    const std::intptr_t handle = msvc6::HostCrt_FindFirst(pattern, &l.find);
+watcom::WCValSortedVector<String> FindFiles(const String& pattern) {
+    watcom::WCValSortedVector<String> found;
+    msvc6::Msvc6FindData find;
+    const std::intptr_t handle = msvc6::HostCrt_FindFirst(pattern.CStr(), &find);
     if (handle == kFindFailed) {
-        return;
+        return found;
     }
     do {
-        AddFound(l, l.find.name);
-    } while (msvc6::HostCrt_FindNext(handle, &l.find) == 0);
+        found.Insert(String(find.name));
+    } while (msvc6::HostCrt_FindNext(handle, &find) == 0);
     msvc6::HostCrt_FindClose(handle);
+    return found;
 }
 
-// EH states 25..26.
-void AddMaps(CMapSelectDialog* self, Locals& l) {
-    for (std::uint32_t i = 0; i < l.found->length; ++i) {
-        watcom::StringVectorOf(&self->file_names)->Append(watcom::StringVectorOf(l.found.get())->At(i));
-        const std::uint32_t length = watcom::StringVectorOf(l.found.get())->At(i)->len;
-        String shown;
-        shown.FromSubstr(watcom::StringVectorOf(l.found.get())->At(i), 0u, length - kExtensionLength);
-        UseThenFree(&shown, [&] { watcom::StringVectorOf(&self->shown_names)->Append(&shown); });
-    }
+// Maps are shown by their file name without ".map".
+void AddMap(CMapSelectDialog* self, const String& file) {
+    self->file_names.Append(file);
+    String shown;
+    shown.AssignSubstr(&file, 0u, file.len - kExtensionLength);
+    self->shown_names.Append(shown);
 }
 
-// The saved game's GUID text + ".mps" equals the file name (EH states
-// 31..37).
-bool NamedAfterItsGame(watcom::StringVector& found, std::uint32_t i, const fileformats::SaveSetup1AChunk* setup) {
+// Whether the file is still called <game GUID>.mps, as the game named it.
+bool NamedAfterItsGame(const String& file, const fileformats::SaveSetup1AChunk* setup) {
     char* text = nullptr;
     TextOfUniqueNumber(setup->game_guid, &text);
-    bool same = false;
-    String guid;
-    String file;
-    WithTextString(&guid, text, [&] {
-        Concat(&file, &guid, texts::kMultiplayerSaveExtension.c_str());
-        UseThenFree(&file, [&] {
-            same = found.At(i)->Compare(&file) == 0;
-        });
-    });
+    const bool same = file == String(text) + texts::kMultiplayerSaveExtension.c_str();
     FreeUniqueNumberText(&text);
     return same;
 }
 
-// EH states 38..41.
-void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, const fileformats::SaveHeaderChunk* header) {
-    const std::int32_t* const time = &header->save_time;
-    const msvc6::Msvc6Tm* const tm = msvc6::HostCrt_Localtime(time);
-    msvc6::Crt_strftime(l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
-    watcom::IntVectorOf(l.times.get())->AppendFrom(time);
-    watcom::StringVectorOf(&self->file_names)->Append(watcom::StringVectorOf(l.found.get())->At(i));
-    String shown;
-    WithTextString(&shown, l.date, [&] { watcom::StringVectorOf(&self->shown_names)->Append(&shown); });
-}
-
-// EH states 27..30 around the open.
-void AddSaves(CMapSelectDialog* self, Locals& l) {
-    for (std::uint32_t i = 0; i < l.found->length; ++i) {
-        const String* const entry = watcom::StringVectorOf(l.found.get())->At(i);
-        String a;
-        String b;
-        Concat(&a, &g_gameFolder.get(), texts::kSaveMultiPath.c_str());
-        UseThenFree(&a, [&] {
-            Concat(&b, &a, entry);
-            UseThenFree(&b, [&] { l.mapFile->Open(&b, kOpenMode); });
-        });
-        const auto* const header =
-            static_cast<const fileformats::SaveHeaderChunk*>(l.mapFile->GetChunk(kChunkSaveMapName, 0u));
-        const auto* const setup =
-            static_cast<const fileformats::SaveSetup1AChunk*>(l.mapFile->GetChunk(kChunkSaveGuid, 0u));
-        if (header != nullptr) {
-            if (setup != nullptr && NamedAfterItsGame(*watcom::StringVectorOf(l.found.get()), i, setup) &&
-                header->version >= kMinSaveVersion && header->version <= g_versionNumber.get()) {
-                AddSave(self, l, i, header);
-            }
-            l.mapFile->ReleaseChunk(kChunkSaveMapName, 0u);
-        }
-        if (setup != nullptr) {
-            l.mapFile->ReleaseChunk(kChunkSaveGuid, 0u);
-        }
-        l.mapFile->Close();
+// Saved games are shown by their date.
+void AddSave(CMapSelectDialog* self, const String& file) {
+    fileformats::CMapFile save(0u);
+    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + file;
+    save.Open(&path, kOpenMode);
+    const auto* const header = static_cast<const fileformats::SaveHeaderChunk*>(save.GetChunk(kChunkSaveMapName, 0u));
+    const auto* const setup = static_cast<const fileformats::SaveSetup1AChunk*>(save.GetChunk(kChunkSaveGuid, 0u));
+    if (header != nullptr && setup != nullptr && NamedAfterItsGame(file, setup) &&
+        header->version >= kMinSaveVersion && header->version <= g_versionNumber.get()) {
+        char date[kDateBytes];
+        msvc6::Crt_strftime(date, kDateBytes, texts::kDateFormat.c_str(), msvc6::HostCrt_Localtime(&header->save_time));
+        self->file_names.Append(file);
+        self->shown_names.Append(String(date));
     }
-}
-
-void FillListBox(CMapSelectDialog* self) {
-    self->map_list.Clear();
-    for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
-        self->map_list.AddItem(watcom::StringVectorOf(&self->shown_names)->At(i), 0u);
+    if (header != nullptr) {
+        save.ReleaseChunk(kChunkSaveMapName, 0u);
     }
-    CListBox_ScrollTo(&self->map_list, 0u);  // (folded with the text view's)
-}
-
-void Body(CMapSelectDialog* self, Locals& l) {
-    self->owner->SetCursor(kBusyCursor);
-    BuildPattern(self, &l.pattern);
-    watcom::StringVectorOf(&self->file_names)->Clear();
-    watcom::StringVectorOf(&self->shown_names)->Clear();
-    if (static_cast<std::uint32_t>(self->map_type) != kTypeRandom) {
-        String empty(texts::kEmpty.c_str());
-        self->map_name = empty;
-        FindFiles(l);
-        if (static_cast<std::uint32_t>(self->map_type) != kTypeSavedMulti) {
-            AddMaps(self, l);
-        } else {
-            AddSaves(self, l);
-        }
+    if (setup != nullptr) {
+        save.ReleaseChunk(kChunkSaveGuid, 0u);
     }
-    FillListBox(self);
-    self->owner->SetCursor(kNormalCursor);
 }
 
 }  // namespace
@@ -344,43 +183,25 @@ S3RE_METHOD(0x004821a0, CMapSelectDialog::FillMapList);
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).
 void CMapSelectDialog::FillMapList() {
-    static_assert(offsetof(Locals, found) == sizeof(String));
-    Locals l;
-    int constructed = 0;  // the EH state + 1
-    S3RE_TRY {
-        l.pattern.Default();
-        constructed = 1;
-        ::new (l.found.get()) watcom::WCValSortedVector<String>();
-        constructed = 2;
-        ::new (l.mapFile.get()) fileformats::CMapFile(0u);
-        constructed = 3;
-        ::new (l.times.get()) watcom::WCValOrderedVector<watcom::Long>();
-        constructed = 4;
-        Body(this, l);
-        constructed = 3;
-        watcom::DestroyInPlace(l.times.get());
-        constructed = 2;
-        l.mapFile->Destruct();
-        constructed = 1;
-        watcom::DestroyInPlace(l.found.get());
-        constructed = 0;
-        l.pattern.Destroy();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (constructed >= 4) {
-                watcom::DestroyInPlace(l.times.get());
-            }
-            if (constructed >= 3) {
-                l.mapFile->Destruct();
-            }
-            if (constructed >= 2) {
-                watcom::DestroyInPlace(l.found.get());
-            }
-            if (constructed >= 1) {
-                l.pattern.Destroy();
+    owner->SetCursor(kBusyCursor);
+    file_names.Clear();
+    shown_names.Clear();
+    if (map_type != kTypeRandom) {
+        map_name = String();
+        for (const String& file : FindFiles(FilePattern(this))) {
+            if (map_type != kTypeSavedMulti) {
+                AddMap(this, file);
+            } else {
+                AddSave(this, file);
             }
         }
-    } S3RE_END;
+    }
+    map_list.Clear();
+    for (const String& name : shown_names) {
+        map_list.AddItem(&name, 0u);
+    }
+    CListBox_ScrollTo(&map_list, 0u);  // (folded with the text view's)
+    owner->SetCursor(kNormalCursor);
 }
 
 }  // namespace s3re::game

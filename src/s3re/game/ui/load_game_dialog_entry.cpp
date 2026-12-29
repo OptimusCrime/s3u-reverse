@@ -45,13 +45,12 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -85,7 +84,6 @@ std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std
 namespace {
 
 using msvc6::String;
-using namespace ui::dialog;
 
 constexpr std::int32_t kNoEntry = -1;
 constexpr std::int32_t kCampaignsPerCD = 24;
@@ -95,177 +93,52 @@ constexpr std::uint32_t kStartCampaign = 3;  // the element command: start the c
 constexpr std::uint32_t kGameLoaded = 10;    // the element command: the savegame is loaded
 constexpr std::uint32_t kCannotOpenText = 0x90157;  // raw-ok: a text id ("The saved game could not be opened...")
 constexpr std::uint32_t kWrongVersionText = 0x90158;  // raw-ok: a text id (the second error)
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy
 
-// The original's frame: its four strings (ebp-0x4c, -0x3c, -0x2c, -0x1c).
-struct Frame {
-    String chosen;  // ebp-0x4c
-    String temp;    // ebp-0x3c: PromptForCD's result, the save path, the message
-    String a;       // ebp-0x2c
-    String b;       // ebp-0x1c
-};
-
-enum Slot : std::uint8_t { kChosen, kTemp, kA, kB, kNone };
-
-struct FrameUnwind {
-    int toState;
-    Slot slot;
-    StringUndo undo;
-};
-
-// funcinfo 0x6776a0 (states 0..23).
-constexpr StringUndo kDestroy = StringUndo::kDestroy;
-constexpr StringUndo kTidy = StringUndo::kTidyFree;
-constexpr FrameUnwind kUnwindMap[] = {
-    {-1, kChosen, kDestroy},  // 0
-    {0, kTemp, kDestroy},     // 1  PromptForCD(3) returned
-    {0, kTemp, kTidy},        // 2  its temporary being destroyed
-    {0, kTemp, kDestroy},     // 3  CD 4
-    {0, kTemp, kTidy},        // 4
-    {0, kTemp, kDestroy},     // 5  CD 5
-    {0, kTemp, kTidy},        // 6
-    {0, kTemp, kDestroy},     // 7  CD 7 (savegames)
-    {0, kTemp, kTidy},        // 8
-    {0, kA, kDestroy},        // 9  folder + "Save\"
-    {9, kTemp, kDestroy},     // 10 the full path
-    {9, kTemp, kTidy},        // 11
-    {0, kA, kTidy},           // 12
-    {0, kTemp, kTidy},        // 13 the message (error 1)
-    {13, kB, kTidy},          // 14
-    {14, kA, kTidy},          // 15
-    {0, kTemp, kDestroy},     // 16
-    {0, kTemp, kTidy},        // 17
-    {0, kTemp, kTidy},        // 18 the message (error 2)
-    {18, kA, kTidy},          // 19
-    {19, kB, kTidy},          // 20
-    {0, kTemp, kDestroy},     // 21
-    {0, kTemp, kTidy},        // 22
-    {-1, kChosen, kTidy},     // 23
-};
-
-void UnwindFrame(Frame& frame, int state) {
-    String* const slots[] = {&frame.chosen, &frame.temp, &frame.a, &frame.b};
-    while (state >= 0 && state < static_cast<int>(sizeof(kUnwindMap) / sizeof(kUnwindMap[0]))) {
-        const FrameUnwind& entry = kUnwindMap[state];
-        Undo(*slots[entry.slot], entry.undo);
-        state = entry.toState;
+// The CD of a campaign mission (0: none).
+std::uint32_t CampaignCD(std::int32_t mission) {
+    for (std::uint32_t i = 0; i < 3; ++i) {
+        if (mission < kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
+            return kFirstCampaignCD + i;
+        }
     }
-}
-
-bool IsEmptyText(const String* s) {
-    return s->CompareText(texts::kEmpty.c_str()) == 0;
+    return 0;
 }
 
 }  // namespace
 
 S3RE_METHOD(0x0047a860, CLoadGameDialog::OnEntryChosen);
 
-// Purpose: Reacts to a double click (probably) in the load game list: asks
-// for the right CD, then starts the chosen campaign or loads the chosen
-// savegame, with a message box when the savegame can't be loaded.
-std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*,
-                                             std::int32_t index) {
-    Frame frame;
-    volatile int state = -1;
-    S3RE_TRY {
-        frame.chosen.Tidy(0);
-        state = 0;
-        menus::CDrawThread* const drawThread = draw_thread;
-        if (static_cast<std::uint8_t>(
-                g_gameSettings.get().FirstSetupHasParty()) == 0) {
-            if (campaign_tab != 0) {
-                if (index != kNoEntry) {
-                    // 0x47a8c6: the CD of the campaign (3, 4 or 5).
-                    std::uint32_t cd = 0;
-                    for (std::uint32_t i = 0; i < 3; ++i) {
-                        if (watcom::IntVectorOf(&indices)->At(index) <
-                            kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
-                            cd = kFirstCampaignCD + i;
-                            break;
-                        }
-                    }
-                    if (cd != 0) {
-                        const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
-                        const auto* path = drawThread->PromptForCD(&frame.temp, cd, 1);
-                        state = base;
-                        frame.chosen = *path;
-                        state = base + 1;
-                        frame.temp.Erase(0, msvc6::detail::Npos());
-                        state = 0;
-                        frame.temp.Tidy(1);
-                        if (!IsEmptyText(&frame.chosen)) {
-                            const std::int32_t number = watcom::IntVectorOf(&indices)->At(index);
-                            Element()
-                                ->PostCommand(kStartCampaign, number);
-                        }
-                    }
-                }
-            } else if (index != kNoEntry) {
-                // 0x47aa85: a savegame.
-                const auto* path = drawThread->PromptForCD(&frame.temp, kSaveGameCD, 1);
-                state = 7;
-                const bool haveCD = !IsEmptyText(path);
-                state = 8;
-                frame.temp.Erase(0, msvc6::detail::Npos());
-                state = 0;
-                frame.temp.Tidy(1);
-                if (haveCD) {
-                    const String* const name =
-                        watcom::StringVectorOf(&names)->At(static_cast<std::uint32_t>(index));
-                    msvc6::String_ConcatChars(&frame.a, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-                    state = 9;
-                    msvc6::Join(&frame.temp, &frame.a, name);
-                    state = 10;
-                    const std::uint32_t loaded =
-                        g_gameSettings.get().LoadSaveGame(&frame.temp, 0);
-                    state = 11;
-                    frame.temp.Erase(0, msvc6::detail::Npos());
-                    frame.temp.Tidy(1);
-                    state = 12;
-                    frame.a.Erase(0, msvc6::detail::Npos());
-                    state = 0;
-                    frame.a.Tidy(1);
-                    if (loaded == 0) {
-                        Element()
-                            ->PostCommand(kGameLoaded, 0);
-                    } else if (loaded == 1 || loaded == 2) {
-                        // 0x47abc9 / 0x47ac90: the error message.
-                        const bool first = loaded == 1;
-                        const int base = first ? 13 : 18;
-                        String* const textCopy = first ? &frame.b : &frame.a;   // string(chars)
-                        String* const textCopy2 = first ? &frame.a : &frame.b;  // string(string(chars))
-                        const char* const text =
-                            graphics
-                                ->TextAddress(first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
-                        frame.temp.Tidy(0);
-                        state = base;
-                        if (text != nullptr) {
-                            textCopy->FromText(text);
-                            state = base + 1;
-                            textCopy2->FromSubstr(textCopy, 0, kAll);
-                            state = base + 2;
-                            frame.temp = *textCopy2;
-                            textCopy2->Tidy(1);
-                            textCopy->Tidy(1);
-                        }
-                        state = base + 3;
-                        drawThread->ShowMessageBox(&frame.temp, 1);
-                        state = base + 4;
-                        frame.temp.Erase(0, msvc6::detail::Npos());
-                        frame.temp.Tidy(1);
-                    }
-                }
-            }
+// Purpose: Starts the chosen campaign mission or loads the chosen saved
+// game, once its CD is there.
+std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t index) {
+    if (index == kNoEntry || static_cast<std::uint8_t>(g_gameSettings.get().FirstSetupHasParty()) != 0) {
+        return 0;
+    }
+    if (campaign_tab != 0) {
+        const std::int32_t mission = indices.Checked(index);
+        const std::uint32_t cd = CampaignCD(mission);
+        if (cd != 0 && draw_thread->PromptForCD(cd, 1).len != 0) {
+            Element()->PostCommand(kStartCampaign, mission);
         }
-        state = 23;
-        frame.chosen.Erase(0, msvc6::detail::Npos());
-        frame.chosen.Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state);
-        }
-    } S3RE_END;
+        return 0;
+    }
+    if (draw_thread->PromptForCD(kSaveGameCD, 1).len == 0) {
+        return 0;
+    }
+    const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.Checked(index);
+    switch (g_gameSettings.get().LoadSaveGame(&path, 0)) {
+    case 0:
+        Element()->PostCommand(kGameLoaded, 0);
+        break;
+    case 1:
+        ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText);
+        break;
+    case 2:
+        ui::message::ShowTextMessage(graphics, draw_thread, kWrongVersionText);
+        break;
+    default:
+        break;
+    }
     return 0;
 }
 

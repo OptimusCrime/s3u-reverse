@@ -113,11 +113,7 @@ void SetPicture(ui::CStaticFrame& frame, std::int32_t mission) {
 
 // Asks for the CD with the mission's files; whether it is there.
 bool HaveCD(CCampaignDialog* dialog) {
-    const std::uint32_t cd = g_config.get().CampaignMissionCD(dialog->mission);
-    StringResult found;
-    const msvc6::String* const path = dialog->draw_thread->PromptForCD(found.out(), cd, 1);
-    const char* const empty = texts::kEmpty.c_str();
-    return path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
+    return dialog->draw_thread->PromptForCD(g_config.get().CampaignMissionCD(dialog->mission), 1).len != 0;
 }
 
 // 0x4793cb / 0x479569: the CD, then the spoken briefing.
@@ -128,10 +124,8 @@ void PlayBriefing(CCampaignDialog* dialog) {
     GameConfig& config = g_config.get();
     const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
-    StringResult folder;
-    StringResult file;
-    msvc6::String_ConcatChars2(file.out(), config.PathString(folder.out(), index), (&g_missionBriefingAudio.get()[0])[dialog->mission]);
-    Menus_PlayBriefingAudio(file.get());
+    const msvc6::String file = config.PathString(index) + (&g_missionBriefingAudio.get()[0])[dialog->mission];
+    Menus_PlayBriefingAudio(&file);
 }
 
 // 0x479719: the missions of the mission's group up to it: groups of 8 below

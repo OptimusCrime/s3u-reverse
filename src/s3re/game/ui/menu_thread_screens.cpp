@@ -163,16 +163,9 @@ ui::CDialog* NewMainMenu(CDrawThread* self) {
 // The campaign screen (state 16): the campaign dialog when the mission's CD
 // prompt gives a text (0x4945e1), else the main menu in state 0.
 ui::CDialog* NewCampaignScreen(CDrawThread* self) {
-    // CampaignMissionCD (mission) ret 4; PromptForCD (out, cd, 1) ret 0xc
-    // (the 1 is pushed before CampaignMissionCD's argument, 0x4945e8).
-    const std::uint32_t cd = g_config.get().CampaignMissionCD(static_cast<std::uint32_t>(self->unk144));
-    String prompt;
-    const auto* answer = self->PromptForCD(&prompt, cd, 1);
-    // The inlined compare with "" (0x7a7868): only the length counts.
-    const bool hasText = answer->len != 0;
-    // The temporary's inlined erase and _Tidy(true).
-    if (hasText) {
-        return NewScreen<CCampaignDialog>(self->graphics, self, static_cast<std::uint32_t>(self->unk144));
+    const auto mission = static_cast<std::uint32_t>(self->unk144);
+    if (self->PromptForCD(g_config.get().CampaignMissionCD(mission), 1).len != 0) {
+        return NewScreen<CCampaignDialog>(self->graphics, self, mission);
     }
     self->menuState = kStateMainMenu;
     return NewMainMenu(self);
@@ -197,13 +190,6 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
                                     texts::kNetdialogsFile.c_str(), kNoDefaultLine);
         return 0;
     }
-}
-
-// A briefing text from a map chunk, built as the original does: a temporary
-// string of the chunk's text, a copy of it (string(x, 0, npos)), assigned to
-// `out`.
-void AssignChunkText(String* out, const char* text) {
-    *out = text;
 }
 
 // Result 10 in single player with a briefing chunk: the briefing dialog
@@ -372,24 +358,16 @@ void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
     Dialog_Shutdown(self->Element());
-    String directory;
-    String file;
-    const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
-    const String* path = msvc6::String_ConcatChars2(
-        &file, built, g_amazonsCampaignVideos.get()[0]);
-    menus::CDrawer* const drawer =
-        dynamic_cast<menus::CDrawer*>(self->drawer);
-    const std::uint32_t code = drawer->PlayVideo(path);
+    const String file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
     self->OnVideoFinished();
-    const char* const errorText =
-        self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
     char text[0x800];
-    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), errorText, code);
-    String message;
-    AssignChunkText(&message, text);
+    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
+                   code);
+    const String message(text);
     self->ShowMessageBox(&message, 1);
 }
 

@@ -70,6 +70,7 @@
 // or zeros. On an exception the original's unwinding frees the temporary
 // strings; ours frees the two vectors and the map file block only.
 
+#include "game/framework/critical_section.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -164,7 +165,6 @@ enum MenuState : std::uint32_t {
 constexpr std::uint32_t kExitStart = 1;    // ExitMenus codes
 constexpr std::uint32_t kExitCancel = 2;
 
-constexpr std::uint32_t kLineMapFile = 5197;  // netdialogs.cpp
 constexpr std::uint32_t kSpecialChunk = 0x40;  // a map with this chunk starts as mission 0x61
 constexpr std::int32_t kSpecialMission = 0x61;
 constexpr std::int32_t kNoMission = -1;
@@ -174,7 +174,6 @@ constexpr std::uint32_t kGoodsObjectiveMinutes = 60;  // NewGame's last argument
 constexpr std::uint32_t kIntroVideoDirectory = 0;     // GetCDVideoDirectory's argument
 constexpr std::uint32_t kVideoErrorText = 0x900da;    // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the copy's length (a literal, not npos)
 constexpr std::uint32_t kWaitKindMenu = 6;            // App::WaitTime's kind
 constexpr std::uint8_t kEventCodeIgnored = 0x10;      // dropped when GameConfig::Byte58
 constexpr std::uint8_t kEventCodeTick = 0x30;         // sent on the timer / shared data's event
@@ -197,20 +196,9 @@ void ExitMenus(CDrawThread* self, std::uint32_t code) {
 
 void ClearStartMap() { g_config.get().ClearStartMap(); }
 
-void EraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
 // PromptForCD into a temporary: true when a CD path was chosen (not "").
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) {
-    String path;
-    const auto* result =
-        self->PromptForCD(&path, cd, 1);
-    const char* const empty = texts::kEmpty.c_str();
-    const bool chosen = static_cast<std::uint32_t>(static_cast<const msvc6::String*>(result)->CompareChars(
-                            0, result->len, empty, msvc6::detail::Length(empty))) != 0;
-    return chosen;
+    return self->PromptForCD(cd, 1).len != 0;
 }
 
 using IntVector = watcom::WCValOrderedVector<int>;
@@ -224,13 +212,8 @@ fileformats::CMapFile* NewMapFile() {
 // 0x4938ee..0x493bfb with the vectors built.
 void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& computers) {
     fileformats::CMapFile* const mapFile = NewMapFile();
-    if (mapFile == 0) {
-        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                               kLineMapFile);
-    }
     String name;
     mapFile->Open(g_config.get().StartMap(&name), 1);
-    EraseAndFree(&name);
     std::uint8_t hasComputer = 0;
     mapFile->ReadPartySetup(0, players.Plain(), computers.Plain(), &hasComputer);
 
@@ -289,28 +272,16 @@ void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
     Dialog_Shutdown(self->Element());
-    String directory;
-    String file;
-    const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
-    const String* path =
-        msvc6::Join(&file, folder, texts::kIntroVideoFile.c_str());
-    menus::CDrawer* const drawer =
-        dynamic_cast<menus::CDrawer*>(self->drawer);
-    const std::uint32_t code = drawer->PlayVideo(path);
+    const String file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
     self->OnVideoFinished();
     char text[0x800];
-    const char* const format =
-        self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
-    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), format, code);
-    String message;
-    // (string(const char*) inlined; `text` is never null)
-    String built = text;
-    String copy;
-    const auto* copied = copy.FromSubstr(&built, 0, kAll);
-    message = *copied;
+    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
+                   code);
+    const String message(text);
     self->ShowMessageBox(&message, 1);
 }
 
@@ -368,27 +339,22 @@ void DispatchEvents(CDrawThread* self, Event& event) {
 // Step 6: a lobby game that starts.
 void FollowLobbyGame(CDrawThread* self) {
     MenuSharedData* const shared = self->shared;
-    framework::CLock lock{};  // Win32::CLock
-    lock.Lock(shared->GetLock());
-    S3RE_TRY {
-        if (shared->net_state == kNetStateGameStarts) {
-            const std::uint32_t cd = static_cast<std::uint32_t>(g_installedCdCopy3.get() | g_installedCdCopy0.get());
-            if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) !=
-                0) {
-                if (self->menuState != kStateLobbyGame) {
-                    ExitMenus(self, kExitStart);
-                    if (shared->online != 0) {
-                        shared->UnlinkFromLobbyGame();
-                    }
-                    self->menuState = kStateLobbyGame;
+    const GameLock locked(shared->GetLock());
+    if (shared->net_state == kNetStateGameStarts) {
+        const std::uint32_t cd = static_cast<std::uint32_t>(g_installedCdCopy3.get() | g_installedCdCopy0.get());
+        if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) !=
+            0) {
+            if (self->menuState != kStateLobbyGame) {
+                ExitMenus(self, kExitStart);
+                if (shared->online != 0) {
+                    shared->UnlinkFromLobbyGame();
                 }
-            } else {
-                ExitMenus(self, kExitCancel);
+                self->menuState = kStateLobbyGame;
             }
+        } else {
+            ExitMenus(self, kExitCancel);
         }
-    } S3RE_FINALLY {
-        lock.Unlock();
-    } S3RE_END;
+    }
 }
 
 }  // namespace

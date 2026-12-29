@@ -47,18 +47,12 @@
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
-#include "watcom/error_hook.h"
-#include "watcom/except.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -112,10 +106,9 @@ void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 namespace {
 
 using msvc6::String;
-using namespace ui::dialog;
 
-constexpr std::uint32_t kTypeRandom = 0;
-constexpr std::uint32_t kTypeSavedMulti = 4;
+constexpr std::int32_t kTypeRandom = 0;
+constexpr std::int32_t kTypeSavedMulti = 4;
 constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkPlayers = 2;
 constexpr std::uint32_t kChunkRandomMap = 5;
@@ -131,79 +124,10 @@ constexpr std::uint32_t kChunkMapExtra = 0x41;
 constexpr std::uint32_t kResultDone = 0;
 constexpr std::uint32_t kResultUnreadable = 1;
 constexpr std::uint32_t kResultNeedsAmazons = 2;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kReadOnly = 1;
 constexpr std::uint32_t kRaceAmazons = 3;
 constexpr std::uint8_t kPlayerKindNone = 4;
 constexpr std::uint32_t kDateBytes = 0x800;
-
-struct Frame {
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> first;   // +0x6c
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> second;  // +0x88
-    String t20, t5c, t4c, t3c;
-    String* argument;  // +0x18: the string in SetText's argument area
-    String argumentStorage;
-    char date[kDateBytes];  // +0xa4
-};
-
-enum Slot : std::uint8_t { kFirst, kBareFirst, kSecond, kT20, kT5c, kT4c, kT3c, kArg };
-struct FrameUnwind {
-    int toState;
-    Slot slot;
-    StringUndo undo;  // for the strings
-};
-constexpr StringUndo D = StringUndo::kDestroy;
-constexpr StringUndo T = StringUndo::kTidyFree;
-constexpr FrameUnwind kUnwind[] = {
-    {-1, kFirst}, {0, kSecond}, {1, kT20, T},                                                // 0..2
-    {1, kT5c, D}, {3, kT20, D}, {3, kT20, T}, {1, kT5c, T},                                  // 3..6
-    {1, kArg, T}, {7, kT4c, T}, {8, kT3c, T},                                                // 7..9
-    {1, kArg, T}, {10, kT4c, T}, {11, kT3c, T},                                              // 10..12
-    {1, kT20, T}, {13, kT4c, T}, {14, kT3c, T}, {1, kT20, D}, {1, kT20, T},                  // 13..17
-    {1, kT3c, D}, {18, kT4c, D}, {19, kT20, D}, {20, kT5c, D}, {20, kT5c, T},                // 18..22
-    {19, kT20, T}, {18, kT4c, T}, {1, kT3c, T},                                              // 23..25
-    {1, kT4c, D}, {26, kT3c, D}, {26, kT3c, T}, {1, kT4c, T},                                // 26..29
-    {1, kT3c, D}, {30, kT20, D}, {30, kT20, T}, {1, kT3c, T},                                // 30..33
-    {-1, kBareFirst},                                                                        // 34
-};
-
-void UndoSlot(Frame& f, const FrameUnwind& entry) {
-    switch (entry.slot) {
-        case kFirst: watcom::VectorDestructor_437570(f.first->Plain()); break;
-        case kBareFirst:  // only its empty base is left
-            watcom::WCSkipNonTempBase_Destroy(f.first.get());
-            break;
-        case kSecond: watcom::VectorDestructor_437570(f.second->Plain()); break;
-        case kT20: Undo(f.t20, entry.undo); break;
-        case kT5c: Undo(f.t5c, entry.undo); break;
-        case kT4c: Undo(f.t4c, entry.undo); break;
-        case kT3c: Undo(f.t3c, entry.undo); break;
-        case kArg: Undo(*f.argument, entry.undo); break;
-    }
-}
-
-void UnwindFrame(Frame& f, int state) {
-    while (state >= 0) {
-        UndoSlot(f, kUnwind[state]);
-        state = kUnwind[state].toState;
-    }
-}
-
-void Empty(String* s) {
-    s->Tidy(0);
-}
-
-void EraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
-String* Concat(String* result, const String* left, const char* right) {
-    return msvc6::Join(result, left, right);
-}
-String* Concat(String* result, const String* left, const String* right) {
-    return msvc6::Join(result, left, right);
-}
 
 template <typename T>
 const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
@@ -215,34 +139,10 @@ bool AmazonsInstalled() {
     return static_cast<std::uint8_t>(g_config.get().HasAmazons()) != 0;
 }
 
-// A static text set to `text` through two temporaries (states first ..
-// first + 2; the argument built in place, the callee owns it).
-void SetStaticText(ui::CStaticText& label, Frame& f, volatile int& state, const char* text,
-                   int first) {
-    f.argument = &f.argumentStorage;
-    Empty(f.argument);
-    state = first;
-    if (text != nullptr) {
-        f.t4c.FromText(text);
-        state = first + 1;
-        f.t3c.FromSubstr(&f.t4c, 0, kAll);
-        state = first + 2;
-        *f.argument = f.t3c;
-        f.t3c.Tidy(1);
-        f.t4c.Tidy(1);
-    }
-    state = 1;
-    CStaticText_SetText(&label, *f.argument);
-}
-
-// 0x483816: the random map.
-void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
+// The random map tab: a map in memory with the generator's settings.
+void OpenRandom(CMapSelectDialog* self) {
     self->map_file->Close();
     self->map_file->SetMemoryOnly();
-    watcom::IntVectorOf(f.first.get())->Append(1);
-    watcom::IntVectorOf(f.first.get())->Append(1);
-    watcom::IntVectorOf(f.second.get())->Append(0);
-    watcom::IntVectorOf(f.second.get())->Append(1);
     self->map_info = {{kChunkMapInfo, sizeof(self->map_info)}, kKindRandomMap, kRandomMapSlots, 0, {}};
     self->random_chunk.key = kChunkRandomMap;
     self->random_chunk.size = kRandomChunkSize;
@@ -251,35 +151,19 @@ void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
     self->random_chunk.symmetry = 0;
     self->random_chunk.seed = msvc6::Crt_rand();
     // 0x48391e: the opened name "" (through a temporary).
-    const char* empty = texts::kEmpty.c_str();
-    Empty(&f.t20);
-    f.t20 = empty;
-    state = 2;
-    self->opened_name = f.t20;
-    f.t20.Tidy(1);
+    self->opened_name = String();
 }
 
-// 0x4839b8: a saved multiplayer game.
-std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& state) {
+// The saved multiplayer games' tab: opens the file and shows whose game it is.
+std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     self->opened_name = self->map_name;
     self->map_file->Close();
-    const char* empty = texts::kEmpty.c_str();
-    if (self->map_name.CompareChars(0u, self->map_name.len, empty, msvc6::detail::Length(empty)) == 0) {
+    if (self->map_name.len == 0) {
         return kResultDone;
     }
-    const String* folder = Concat(&f.t5c, &g_gameFolder.get(), texts::kSaveMultiPath.c_str());
-    state = 3;
-    const String* path = Concat(&f.t20, folder, &self->map_name);
-    state = 4;
-    self->map_file->Open(path, kReadOnly);
-    state = 5;
-    EraseAndFree(&f.t20);
-    state = 6;
-    f.t5c.Erase(0, msvc6::detail::Npos());
-    state = 1;
-    f.t5c.Tidy(1);
+    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + self->map_name;
+    self->map_file->Open(&path, kReadOnly);
 
-    // 0x483a9d: the chunks.
     const auto* const players = Chunk<fileformats::SaveSetupPlayersChunk>(self, kChunkSavePlayers);
     const auto* const setup = Chunk<fileformats::SaveSetup1AChunk>(self, kChunkSaveTime);
     const auto* const amazons = Chunk<fileformats::SaveSetup1EChunk>(self, kChunkSaveAmazons);
@@ -291,37 +175,18 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
     } else if (amazons != nullptr && amazons->random_race_amazons != 0 && !AmazonsInstalled()) {
         result = kResultNeedsAmazons;
     } else {
-        SetStaticText(self->saved_text1, f, state, header->map_name, 7);
-        // The save time, before the name.
-        const msvc6::Msvc6Tm* const tm = msvc6::HostCrt_Localtime(&header->save_time);
-        msvc6::Crt_strftime(f.date, kDateBytes, texts::kDateFormat.c_str(), tm);
-        SetStaticText(self->saved_text2, f, state, f.date, 10);
+        CStaticText_SetText(&self->saved_text1, header->map_name);
+        char date[kDateBytes];
+        msvc6::Crt_strftime(date, kDateBytes, texts::kDateFormat.c_str(), msvc6::HostCrt_Localtime(&header->save_time));
+        CStaticText_SetText(&self->saved_text2, date);
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
-            if (players->players[i].type == kPlayerKindNone) {
-                continue;
+            if (players->players[i].type != kPlayerKindNone) {
+                const String name(general->players[i].name);
+                self->player_list.AddItem(&name, 0u);
             }
-            const char* const name = general->players[i].name;
-            Empty(&f.t20);
-            state = 13;
-            if (name != nullptr) {
-                f.t4c.FromText(name);
-                state = 14;
-                f.t3c.FromSubstr(&f.t4c, 0, kAll);
-                state = 15;
-                f.t20 = f.t3c;
-                f.t3c.Tidy(1);
-                f.t4c.Tidy(1);
-            }
-            state = 16;
-            self->player_list.AddItem(&f.t20, 0u);
-            state = 17;
-            f.t20.Erase(0, msvc6::detail::Npos());
-            state = 1;
-            f.t20.Tidy(1);
         }
     }
-    // 0x483dbe
     if (players != nullptr) Release(self, kChunkSavePlayers);
     if (setup != nullptr) Release(self, kChunkSaveTime);
     if (amazons != nullptr) Release(self, kChunkSaveAmazons);
@@ -330,68 +195,19 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
     return result;
 }
 
-void ReleaseInline(String* s) {
-    s->TidyFree();
-}
-
-// 0x483e38: a map from a folder.
-std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
+// The other tabs: opens the map and checks that it can be played.
+std::uint32_t OpenMap(CMapSelectDialog* self) {
     self->opened_name = self->map_name;
     self->map_file->Close();
-    if (self->map_name.CompareText(texts::kEmpty.c_str()) == 0) {
+    if (self->map_name.len == 0) {
         return kResultDone;
     }
-    const String* folder = &self->directory;
-    const String* a = Concat(&f.t3c, &g_gameFolder.get(), texts::kMapFolder.c_str());
-    state = 18;
-    const String* b = Concat(&f.t4c, a, folder);
-    state = 19;
-    const String* c = Concat(&f.t20, b, texts::kBackslash.c_str());
-    state = 20;
-    const String* path = Concat(&f.t5c, c, &self->map_name);
-    state = 21;
-    self->map_file->Open(path, kReadOnly);
-    state = 22;
-    EraseAndFree(&f.t5c);
-    state = 23;
-    EraseAndFree(&f.t20);
-    state = 24;
-    EraseAndFree(&f.t4c);
-    state = 25;
-    f.t3c.Erase(0, msvc6::detail::Npos());
-    state = 1;
-    f.t3c.Tidy(1);
-
-    // 0x483f9b: the log line.
-    const String* d = Concat(&f.t4c, folder, texts::kBackslash.c_str());
-    state = 26;
-    const String* logged = Concat(&f.t3c, d, &self->map_name);
-    state = 27;
-    const char* loggedText = logged->ptr != nullptr ? logged->ptr : msvc6::detail::CStr(logged);
+    const String name = self->directory + texts::kBackslash.c_str() + self->map_name;
+    const String path = g_gameFolder.get() + texts::kMapFolder.c_str() + name;
+    self->map_file->Open(&path, kReadOnly);
     const std::uint32_t checksum = self->map_file->GetChecksum();
-    DebugLog(texts::kMapLogFormat.c_str(), loggedText, checksum);
-    state = 28;
-    EraseAndFree(&f.t3c);
-    state = 29;
-    f.t4c.Erase(0, msvc6::detail::Npos());
-    state = 1;
-    f.t4c.Tidy(1);
-
-    // 0x484040: the checksum check.
-    const String* e = Concat(&f.t3c, folder, texts::kBackslash.c_str());
-    state = 30;
-    const String* checked = Concat(&f.t20, e, &self->map_name);
-    state = 31;
-    std::uint32_t unusedThis = 0;
-    const std::uint32_t sum = self->map_file->GetChecksum();
-    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(&unusedThis, checked, sum, 0u)) != 0;
-    state = 32;
-    f.t20.Erase(0, msvc6::detail::Npos());
-    ReleaseInline(&f.t20);
-    state = 33;
-    f.t3c.Erase(0, msvc6::detail::Npos());
-    state = 1;
-    f.t3c.Tidy(1);
+    DebugLog(texts::kMapLogFormat.c_str(), name.CStr(), checksum);
+    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(nullptr, &name, checksum, 0u)) != 0;
     if (!accepted) {
         return kResultUnreadable;
     }
@@ -425,39 +241,14 @@ S3RE_METHOD(0x00483760, CMapSelectDialog::OpenSelectedMap);
 // map's information; reports a map that can't be read or needs the
 // Amazons. The random map gets default settings and a new seed.
 std::uint32_t CMapSelectDialog::OpenSelectedMap() {
-    Frame f;
-    std::memset(static_cast<void*>(&f), 0, sizeof(f) - sizeof(f.date));
-    volatile int state = -1;
-    std::uint32_t result = kResultDone;
-    S3RE_TRY {
-        ::new (f.first.get()) watcom::WCValOrderedVector<int>();
-        state = 0;
-        ::new (f.second.get()) watcom::WCValOrderedVector<int>();
-        state = 1;
-        const String* opened = &opened_name;
-        const char* openedText = opened->ptr != nullptr ? opened->ptr : msvc6::detail::CStr(opened);
-        if (map_file != nullptr &&
-            map_name.CompareChars(0u, map_name.len, openedText, opened->len) != 0) {
-            const std::uint32_t type = static_cast<std::uint32_t>(map_type);
-            if (type == kTypeRandom) {
-                OpenRandom(this, f, state);
-            } else if (type == kTypeSavedMulti) {
-                result = OpenSavedGame(this, f, state);
-            } else {
-                result = OpenMap(this, f, state);
-            }
-        }
-        // 0x4841e4: the vectors destroyed.
-        state = 0;
-        watcom::DestroyInPlace(f.second.get());
-        state = 34;
-        watcom::DestroyInPlace(f.first.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(f, state);
-        }
-    } S3RE_END;
-    return result;
+    if (map_file == nullptr || map_name == opened_name) {
+        return kResultDone;
+    }
+    if (map_type == kTypeRandom) {
+        OpenRandom(this);
+        return kResultDone;
+    }
+    return map_type == kTypeSavedMulti ? OpenSavedGame(this) : OpenMap(this);
 }
 
 }  // namespace s3re::game

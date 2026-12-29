@@ -21,6 +21,7 @@
 //   CLock 0x60da00) its net state +0xc = 6, ~CLock 0x60da20 (EAX: its; the
 //   lock has no EH state).
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -92,19 +93,6 @@ std::uint32_t RequiredCd() {
     return amazons ? kCdAmazons : kCdGame;
 }
 
-// The inlined compare(const char*) of the answer with `text`: the common
-// prefix byte by byte (unsigned), then the lengths.
-bool DiffersFrom(const String& s, const char* text) {
-    const std::uint32_t length = msvc6::detail::Length(text);
-    const std::uint32_t n = s.len < length ? s.len : length;
-    for (std::uint32_t i = 0; i < n; ++i) {
-        if (s.ptr[i] != text[i]) {
-            return true;
-        }
-    }
-    return s.len != length;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x0048c590, CGameLaunchDialog::OnStartGame);
@@ -119,20 +107,15 @@ void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
     }
     const std::uint32_t cd = RequiredCd();
     DebugLog(texts::kRequiringCdLog, cd);
-    String answer;
-    const String* const prompted = draw_thread->PromptForCD(&answer, cd, kPromptRetry);
-    const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
-    if (!go) {
+    if (draw_thread->PromptForCD(cd, kPromptRetry).len == 0) {
         return;
     }
     if (in_lobby != 0) {
         Element()->PostCommand(kCommandStartGame, 0u);
         return;
     }
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(shared->GetLock());
+    const GameLock locked(shared->GetLock());
     shared->requested_state = kNetStateStartGame;
-    lock.Unlock();
 }
 
 }  // namespace s3re::game

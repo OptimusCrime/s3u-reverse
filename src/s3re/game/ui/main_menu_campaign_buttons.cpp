@@ -36,6 +36,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/inline_message_kit.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -77,23 +78,11 @@ constexpr std::uint32_t kCommandCampaign = 3;  // PostCommand's command per butt
 constexpr std::uint32_t kCommandMissionCd = 4;
 constexpr std::uint32_t kCommandAmazons = 5;
 constexpr std::uint32_t kTextNeedsMissionCd = 0x9016e;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argument
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;    // substr length (a literal)
-constexpr std::uint32_t kMessageBoxOk = 1;
 
 // A button's CScreenElement (null for a null button), which the sender is
 // compared with.
 const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& button) {
     return ui::ElementOrNull(&button);
-}
-
-// cd = PromptForCD(which, 1), through a temporary.
-void PromptInto(const CMainMenu* menu, String* cd, std::uint32_t which) {
-    String temporary;
-    const String* got = nullptr;
-    got = menu->draw_thread
-              ->PromptForCD(&temporary, which, kCdPromptFlag);
-    *cd = *got;
 }
 
 bool SerialOk(CMainMenu* self) {
@@ -104,51 +93,10 @@ void Post(const CMainMenu* menu, std::uint32_t command) {
     menu->Element()->PostCommand(command, 0);
 }
 
-// The second and third buttons' CD path.
-void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t command) {
-    const CMainMenu* menu = self;
-    PromptInto(menu, cd, which);
-    const char* empty = texts::kEmpty.c_str();
-    const bool present = cd->CompareChars(0, cd->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
-    if (present && SerialOk(self)) {
-        Post(menu, command);
-    }
-}
-
-// "The mission CD is needed" (probably), in a message box.
-void ShowNeedsMissionCd(const CMainMenu* menu) {
-    const char* text = (menu->graphics)->TextAddress(kTextNeedsMissionCd, kAnyRace);
-    String message;
-    if (text != nullptr) {
-        String first;
-        const String* made = first.FromText(text);
-        String second;
-        const String* copy =
-            second.FromSubstr(made, 0, kWhole);
-        message = *copy;
-    }
-    (menu->draw_thread)
-        ->ShowMessageBox(&message,
-                         kMessageBoxOk);
-}
-
-void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd) {
-    const CMainMenu* menu = self;
-    if (sender == ElementOf(menu->campaign_button)) {
-        PromptInto(menu, cd, kCdCampaign);
-        const bool present =
-            cd->CompareText(texts::kEmpty.c_str()) != 0;
-        if (present && SerialOk(self)) {
-            Post(menu, kCommandCampaign);
-        }
-    } else if (sender == ElementOf(menu->mission_cd_button)) {
-        if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
-            StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
-        } else {
-            ShowNeedsMissionCd(menu);
-        }
-    } else if (sender == ElementOf(menu->amazon_campaign_button)) {
-        StartWithCd(self, cd, kCdAmazons, kCommandAmazons);
+// Asks for the CD, checks the serial number, then goes on.
+void StartWithCd(CMainMenu* self, std::uint32_t which, std::uint32_t command) {
+    if (self->draw_thread->PromptForCD(which, kCdPromptFlag).len != 0 && SerialOk(self)) {
+        Post(self, command);
     }
 }
 
@@ -158,8 +106,17 @@ void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd)
 // Amazons') from the main menu after the CD and serial number checks, or
 // says that the mission CD is needed.
 void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
-    String cd;
-    HandleButton(this, sender, &cd);
+    if (sender == ElementOf(campaign_button)) {
+        StartWithCd(this, kCdCampaign, kCommandCampaign);
+    } else if (sender == ElementOf(mission_cd_button)) {
+        if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
+            StartWithCd(this, kCdMissionCd, kCommandMissionCd);
+        } else {
+            ui::message::ShowTextMessage(graphics, draw_thread, kTextNeedsMissionCd);
+        }
+    } else if (sender == ElementOf(amazon_campaign_button)) {
+        StartWithCd(this, kCdAmazons, kCommandAmazons);
+    }
 }
 
 S3RE_METHOD(0x00475a20, CMainMenu::OnCampaignButton);

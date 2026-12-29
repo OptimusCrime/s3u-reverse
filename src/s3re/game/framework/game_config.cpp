@@ -167,19 +167,9 @@ msvc6::String* GameConfig::SerialNumber(msvc6::String* out) const {
 
 // Purpose: Gives a copy of one of the configured data paths (the slot
 // PathIndexForFileKind picks; 5 and anything else give the last one).
-msvc6::String* GameConfig::PathString(msvc6::String* out,
-                                      std::uint32_t index) const {
+const msvc6::String& GameConfig::PathString(std::uint32_t index) const {
     constexpr std::uint32_t kLastPath = 5;
-    if (index < kLastPath) {
-        out->Tidy(0);
-    } else {
-        out->ptr = nullptr;  // (the last case has _Tidy(false) inlined)
-        out->len = 0;
-        out->res = 0;
-    }
-    // n is the constant -1 here, not read from npos.
-    out->AssignSubstr(&paths[index < kLastPath ? index : kLastPath], 0, 0xffffffffu);
-    return out;
+    return paths[index < kLastPath ? index : kLastPath];
 }
 
 namespace {

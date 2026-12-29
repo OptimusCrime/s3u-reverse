@@ -42,20 +42,18 @@
 // returns and the allocator is an empty object, so nothing can observe it.
 
 #include "game/call.h"
-#include "game/framework/framework_layout.h"
+#include "game/framework/critical_section.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -86,196 +84,38 @@ namespace s3re::game {
 
 namespace {
 
-using namespace ui::dialog;
 using msvc6::String;
 
 constexpr std::uint32_t kPromptSinglePlayer = 10;
 constexpr std::uint32_t kPromptFreeGame = 11;
-constexpr std::uint32_t kWholeString = 0xffffffffu;
 constexpr std::int32_t kNoTeamValue = -1;
 constexpr std::uint32_t kCommandClose = 2;
 
-// The original's frame objects (funclet ebp offsets; the strings are reused
-// for different purposes in different branches).
-struct OkFrame {
-    framework::CLock lock;  // ebp-0x60 Win32::CLock
-    String s5c;          // ebp-0x5c the CD answer, the "Save\Multi" folder, the password
-    String s4c;          // ebp-0x4c the saved game's path, folder + "\"
-    String s3c;          // ebp-0x3c folder + "Save\Multi\", the new game's path
-    String s2c;          // ebp-0x2c string(text) copy (password)
-    String s1c;          // ebp-0x1c string(text) (folder), its copy (password)
-};
-
-// The unwind map (funcinfo 0x6790b0, 23 states).
-enum class UnwindAction : std::uint8_t { kLock, kDestroy, kTidy };
-struct UnwindEntry {
-    std::int8_t toState;
-    UnwindAction action;
-    String OkFrame::*string;
-};
-constexpr UnwindEntry kUnwindMap[] = {
-    {-1, UnwindAction::kLock, nullptr},           //  0 0x63e6b0 ~CLock
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   //  1 0x63e6b8
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      //  2 0x63e6c0
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      //  3 0x63e6c8
-    {3, UnwindAction::kTidy, &OkFrame::s1c},      //  4 0x63e6d0
-    {4, UnwindAction::kTidy, &OkFrame::s2c},      //  5 0x63e6d8
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   //  6 0x63e6e0
-    {6, UnwindAction::kDestroy, &OkFrame::s3c},   //  7 0x63e6e8
-    {7, UnwindAction::kDestroy, &OkFrame::s4c},   //  8 0x63e6f0
-    {7, UnwindAction::kTidy, &OkFrame::s4c},      //  9 0x63e6f8
-    {6, UnwindAction::kTidy, &OkFrame::s3c},      // 10 0x63e700
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 11 0x63e708
-    {0, UnwindAction::kDestroy, &OkFrame::s4c},   // 12 0x63e738
-    {12, UnwindAction::kDestroy, &OkFrame::s3c},  // 13 0x63e740
-    {12, UnwindAction::kTidy, &OkFrame::s3c},     // 14 0x63e748
-    {0, UnwindAction::kTidy, &OkFrame::s4c},      // 15 0x63e750
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 16 0x63e710
-    {16, UnwindAction::kTidy, &OkFrame::s2c},     // 17 0x63e718
-    {17, UnwindAction::kTidy, &OkFrame::s1c},     // 18 0x63e720
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   // 19 0x63e728
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 20 0x63e730
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   // 21 0x63e758
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 22 0x63e760
-};
-
-void UnwindOk(OkFrame& frame, int state) {
-    while (state >= 0) {
-        const UnwindEntry& entry = kUnwindMap[state];
-        switch (entry.action) {
-        case UnwindAction::kLock:
-            frame.lock.Unlock();
-            break;
-        case UnwindAction::kDestroy:
-            (frame.*entry.string).Destroy();
-            break;
-        case UnwindAction::kTidy:
-            (frame.*entry.string).TidyFree();
-            break;
-        }
-        state = entry.toState;
-    }
+// "Save\Multi": continues a saved multiplayer game; true when it can't be loaded.
+bool LoadSavedGame(const CGameSetupDialog& dialog) {
+    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + dialog.map_name;
+    return g_gameSettings.get().LoadSaveGame(&path, 1u) != 0;
 }
 
-void StartEmpty(String* s) {
-    s->Tidy(0u);
-}
-
-// `target` (empty, state `targetState`) = text, through string(text) into
-// `made` and a substring copy into `copy` (states madeState, copyState).
-void AssignTextThroughCopies(String* target, String* made, String* copy, const char* text, volatile int& state,
-                             int madeState, int copyState) {
-    const String* const first = made->FromText(text);
-    state = madeState;
-    const msvc6::String* const second = copy->FromSubstr(first, 0u, kWholeString);
-    state = copyState;
-    *target = *second;
-    copy->Tidy(1u);
-    made->Tidy(1u);
-}
-
-// erase() at `erasingState`, then _Tidy(true) at `afterState`.
-void DestroyString(String* s, volatile int& state, int erasingState, int afterState) {
-    state = erasingState;
-    s->Erase(0u, msvc6::detail::Npos());
-    state = afterState;
-    s->Tidy(1u);
-}
-
-// The saved multiplayer game (0x488442). Returns LoadSaveGame's result.
-std::uint32_t LoadSavedGame(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
-    StartEmpty(&frame.s5c);
-    state = 3;
-    AssignTextThroughCopies(&frame.s5c, &frame.s1c, &frame.s2c, texts::kSaveMultiPath.c_str(), state, 4, 5);
-    state = 6;
-    const msvc6::String* const first = msvc6::Join(&frame.s3c, &g_gameFolder, &frame.s5c);
-    state = 7;
-    msvc6::Join(&frame.s4c, first, &dialog->map_name);
-    state = 8;
-    const std::uint32_t result =
-        g_gameSettings.get().LoadSaveGame(&frame.s4c, 1u);
-    DestroyString(&frame.s4c, state, 9, 9);
-    DestroyString(&frame.s3c, state, 10, 10);
-    DestroyString(&frame.s5c, state, 11, 0);
-    return result;
-}
-
-// A new game (0x48865f).
-void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& frame, volatile int& state) {
-    const msvc6::String* const first = msvc6::Join(&frame.s4c, &dialog->map_folder, texts::kBackslash.c_str());
-    state = 12;
-    const msvc6::String* const pathAt = msvc6::Join(&frame.s3c, first, &dialog->map_name);
-    state = 13;
-    const std::uint32_t multiplayer =
-        dialog->single_player == 0 ? 1 : 0;
-    const std::uint32_t either = dialog->ladder;
-    const std::uint32_t checked1284 = dialog->by_clan;
-    const std::uint32_t checked1318 = (dialog->ngo_minutes & 0xffffff00u) | dialog->random_amazons;
-    const std::uint32_t checked13ac = dialog->goods_objective;
+void StartNewGame(CGameSetupDialog& dialog) {
+    const std::int32_t setup = (dialog.team_setup == 0 && dialog.team_setups.count != 0)
+                                   ? static_cast<std::int32_t>(dialog.team_variant)
+                                   : kNoTeamValue;
+    const String path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
     tooling::GameSettings_NewGameWithTooling(
-        &g_gameSettings.get(), multiplayer, either, checked1284, dialog->humans_per_team.Plain(),
-        dialog->computers_per_team.Plain(), dialog->map_file, pathAt, static_cast<std::int32_t>(teamValue),
-        dialog->goods_choice, dialog->timeout_choice, checked1318, checked13ac, dialog->ngo_minutes);
-    DestroyString(&frame.s3c, state, 14, 14);
-    DestroyString(&frame.s4c, state, 15, 0);
+        &g_gameSettings.get(), dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan,
+        dialog.humans_per_team.Plain(), dialog.computers_per_team.Plain(), dialog.map_file, &path, setup,
+        dialog.goods_choice, dialog.timeout_choice, dialog.random_amazons, dialog.goods_objective, dialog.ngo_minutes);
 }
 
-// Asks the net thread to host the game (0x488584).
-void CreateSession(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
-    MenuSharedData* const shared = dialog->shared;
-    if (shared->online != 0) {
-        StartEmpty(&frame.s5c);
-        state = 16;
-        AssignTextThroughCopies(&frame.s5c, &frame.s2c, &frame.s1c, texts::kEmpty.c_str(), state, 17, 18);
-        state = 19;
-        shared->RequestCreateSessionTCP(&dialog->game_name, &frame.s5c);
-        DestroyString(&frame.s5c, state, 20, 0);
+// The network session of a multiplayer game (without a password).
+void CreateSession(const CGameSetupDialog& dialog) {
+    const String noPassword;
+    if (dialog.shared->online != 0) {
+        dialog.shared->RequestCreateSessionTCP(&dialog.game_name, &noPassword);
     } else {
-        frame.s5c.FromChars(texts::kEmpty.c_str(), kWholeString);
-        state = 21;
-        shared->RequestCreateSession(&dialog->game_name, &frame.s5c);
-        DestroyString(&frame.s5c, state, 22, 0);
+        dialog.shared->RequestCreateSession(&dialog.game_name, &noPassword);
     }
-}
-
-// Everything under the menu lock (0x488344), at EH state 0 and above.
-void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
-    // The CD prompt.
-    const std::uint32_t kind = dialog->single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (dialog->random_amazons != 0 ? 1 : 0);
-    const msvc6::String* const got =
-        dialog->draw_thread->PromptForCD(&frame.s5c, kind, 1u);
-    state = 1;
-    const bool answered = static_cast<std::uint32_t>(
-                              got->CompareText(texts::kEmpty.c_str())) != 0;
-    DestroyString(&frame.s5c, state, 2, 0);
-    if (!answered) {
-        return;
-    }
-    const std::int32_t teamValue = (dialog->team_setup == 0 && dialog->team_setups.count != 0)
-                                       ? static_cast<std::int32_t>(dialog->team_variant)
-                                       : kNoTeamValue;
-    const String* const savedMulti = &g_mapDirSavedMulti;
-    const char* const text =
-        savedMulti->ptr != nullptr ? savedMulti->ptr : g_stringNullBuffer.get();
-    const bool savedGame =
-        static_cast<std::uint32_t>(static_cast<msvc6::String*>(&dialog->map_folder)
-                                       ->CompareChars(0u, dialog->map_folder.len, text, savedMulti->len)) == 0;
-    if (savedGame) {
-        if (LoadSavedGame(dialog, frame, state) != 0) {
-            return;
-        }
-    } else {
-        StartNewGame(dialog, static_cast<std::uint32_t>(teamValue), frame, state);
-    }
-    // 0x48856c
-    if (static_cast<std::uint8_t>(
-            g_gameSettings.get().IsSavegame()) == 0) {
-        dialog->map_file = nullptr;
-    }
-    if (dialog->single_player == 0) {
-        CreateSession(dialog, frame, state);
-    }
-    self->Element()->PostCommand(kCommandClose, 0u);
 }
 
 }  // namespace
@@ -286,26 +126,29 @@ S3RE_METHOD(0x00488300, CGameSetupDialog::OnOk);
 // the CD, then starts the new (or saved) multiplayer game and asks the net
 // thread to host it, and closes the dialog.
 void CGameSetupDialog::OnOk(ui::CScreenElement*) {
-    const std::uint32_t valid = Validate();
-    if (static_cast<std::uint8_t>(valid) == 0) {
+    if (static_cast<std::uint8_t>(Validate()) == 0) {
         return;
     }
     ReadControls();
-    auto* dialog = this;
-    OkFrame frame;
-    frame.lock.section = nullptr;
-    volatile int state = -1;
-    S3RE_TRY {
-        frame.lock.Lock(dialog->shared->GetLock());
-        state = 0;
-        OkUnderLock(this, dialog, frame, state);
-        state = -1;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindOk(frame, state);
+    const GameLock locked(shared->GetLock());
+    const std::uint32_t cd = single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (random_amazons != 0 ? 1 : 0);
+    if (draw_thread->PromptForCD(cd, 1u).len == 0) {
+        return;
+    }
+    if (map_folder == g_mapDirSavedMulti.get()) {
+        if (LoadSavedGame(*this)) {
+            return;
         }
-    } S3RE_END;
-    frame.lock.Unlock();
+    } else {
+        StartNewGame(*this);
+    }
+    if (static_cast<std::uint8_t>(g_gameSettings.get().IsSavegame()) == 0) {
+        map_file = nullptr;  // (the settings own it now)
+    }
+    if (single_player == 0) {
+        CreateSession(*this);
+    }
+    Element()->PostCommand(kCommandClose, 0u);
 }
 
 }  // namespace s3re::game

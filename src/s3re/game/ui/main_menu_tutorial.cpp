@@ -102,13 +102,7 @@ String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) {
-    String cd;
-    bool present = false;
-    const String* got =
-        menu->draw_thread
-            ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
-    present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    return present;
+    return menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).len != 0;
 }
 
 fileformats::CMapFile* NewMapFile() {
@@ -117,11 +111,8 @@ fileformats::CMapFile* NewMapFile() {
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
-    String folder;
-    const String* left = msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
-    String path;
-    const String* full = msvc6::Join(&path, left, TutorialMapName());
-    map->Open(full, kOpenMode);
+    const String path = g_gameFolder.get() + texts::kMapSubfolder.c_str() + *TutorialMapName();
+    map->Open(&path, kOpenMode);
 }
 
 void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {

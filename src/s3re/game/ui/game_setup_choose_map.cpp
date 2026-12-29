@@ -52,9 +52,6 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "watcom/skip_list.h"
-#include "watcom/skip_list_nodes.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -102,28 +99,18 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::int32_t kOutOfMemoryLine = 3006;
 constexpr std::uint32_t kResultOk = 2;
 constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkPlayers = 2;
 constexpr std::uint32_t kChunkTeamSetup = 3;
 constexpr std::uint32_t kRaceAmazons = 3;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kCommandCancel = 1;
 
 // The team setup dictionary's pair: the index and the name.
-using TeamSetupPair = watcom::StringKeyVal;
 
 // The inlined compare of the folder with "Save\Multi".
-bool IsSavedMultiFolder(CGameSetupDialog* self) {
-    const String* folder = &self->map_folder;
-    const String& saved = g_mapDirSavedMulti.get();
-    const char* savedText = saved.ptr != nullptr ? saved.ptr : g_stringNullBuffer.get();
-    const std::uint32_t n = folder->len < saved.len ? folder->len : saved.len;
-    if (n != 0 && std::memcmp(folder->ptr, savedText, n) != 0) {
-        return false;
-    }
-    return folder->len == saved.len;
+bool IsSavedMultiFolder(const CGameSetupDialog* self) {
+    return self->map_folder == g_mapDirSavedMulti.get();
 }
 
 void ReadPlayers(CGameSetupDialog* self) {
@@ -144,106 +131,18 @@ void ReadPlayers(CGameSetupDialog* self) {
     self->map_file->ReleaseChunk(kChunkPlayers, 0u);
 }
 
-void StartEmpty(String* s) {
-    s->Tidy(0u);
-}
-
-// The unwind actions of the chunk 3 loop's locals (funcinfo 0x679050,
-// states 1..7; state 0 is the map select dialog's memory, below).
-struct TeamSetupLocals {
-    String name;        // esp+0x18 (ebp-0x50)
-    String part;        // esp+0x28 (ebp-0x40)
-    String whole;       // esp+0x38 (ebp-0x30)
-    TeamSetupPair pair; // esp+0x48 (ebp-0x20); its name: the pointer at esp+0x14 (state 6)
-};
-
-void UnwindTeamSetup(TeamSetupLocals& locals, int state) {
-    while (state >= 1) {
-        switch (state) {
-        case 7:  // 0x63e69b
-            locals.name.TidyFree();
-            state = -1;
-            break;
-        case 6:  // 0x63e693
-            locals.pair.value.TidyFree();
-            state = 4;
-            break;
-        case 5:  // 0x63e68b
-            DestroyStringMember04_499470(&locals.pair);
-            state = 4;
-            break;
-        case 4:  // 0x63e683
-            static_cast<msvc6::String*>(&locals.name)->Destroy();
-            state = -1;
-            break;
-        case 3:  // 0x63e67b
-            locals.part.TidyFree();
-            state = 2;
-            break;
-        case 2:  // 0x63e673
-            locals.whole.TidyFree();
-            state = 1;
-            break;
-        default:  // 1: 0x63e66b
-            locals.name.TidyFree();
-            state = -1;
-            break;
-        }
-    }
-}
-
-// One team setup chunk into the dictionary (0x487a8b), with the original's
-// EH states: an exception (e.g. from base_insert) frees the strings built
-// so far exactly as its unwind map does.
-void AddTeamSetup(CGameSetupDialog* self, const fileformats::MapTeamSetupChunk* chunk, std::uint32_t index) {
-    const char* const text = chunk->name;
-    TeamSetupLocals locals;
-    volatile int state = -1;
-    S3RE_TRY {
-        StartEmpty(&locals.name);
-        state = 1;
-        if (text != nullptr) {
-            StartEmpty(&locals.whole);
-            locals.whole = text;
-            state = 2;
-            StartEmpty(&locals.part);
-            locals.part = locals.whole;
-            state = 3;
-            locals.name = locals.part;
-            locals.part.Tidy(1u);
-            locals.whole.Tidy(1u);
-        }
-        state = 4;
-        locals.pair.key = index;
-        locals.pair.value.FromSubstrDefault(&locals.name, 0u, kAll);
-        state = 5;
-        watcom::SkipListOf(&self->team_setups)->BaseInsert(&locals.pair);
-        state = 6;
-        locals.pair.value.Erase(0u, msvc6::detail::Npos());
-        locals.pair.value.Tidy(1u);
-        state = 7;
-        msvc6::detail::Erase(&locals.name, 0, msvc6::detail::Npos());
-        state = -1;
-        locals.name.Tidy(1u);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindTeamSetup(locals, state);
-        }
-    } S3RE_END;
-}
-
+// The map's own team setups: their names.
 void ReadTeamSetups(CGameSetupDialog* self) {
-    watcom::SkipListOf(&self->team_setups)->Clear();
-    std::uint32_t index = 0;
-    const fileformats::MapTeamSetupChunk* chunk;
-    do {
-        chunk = static_cast<const fileformats::MapTeamSetupChunk*>(self->map_file->GetChunk(kChunkTeamSetup, index));
-        if (chunk != nullptr) {
-            AddTeamSetup(self, chunk, index);
-            self->map_file->ReleaseChunk(kChunkTeamSetup, index);
+    self->team_setups.Clear();
+    for (std::uint32_t index = 0;; ++index) {
+        const auto* const chunk =
+            static_cast<const fileformats::MapTeamSetupChunk*>(self->map_file->GetChunk(kChunkTeamSetup, index));
+        if (chunk == nullptr) {
+            break;
         }
-        ++index;
-    } while (chunk != nullptr);
+        *self->team_setups.ValueOf(static_cast<int>(index)) = chunk->name;
+        self->map_file->ReleaseChunk(kChunkTeamSetup, index);
+    }
 }
 
 void ApplyChosenMap(CGameSetupDialog* self) {
@@ -275,10 +174,6 @@ S3RE_METHOD(0x004878b0, CGameSetupDialog::OnChooseMap);
 std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     ReadControls();
     CMapSelectDialog* const dialog = NewMapSelectDialog(this);
-    if (dialog == 0) {
-        Win32_ThrowOutOfMemory(texts::kLpDialog.c_str(), texts::kNetdialogsFile.c_str(),
-                               kOutOfMemoryLine);
-    }
     dialog->SetCurrentMap(
         &map_folder, &map_name,
         map_file);
@@ -294,11 +189,8 @@ std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     } else if (sender == Element()) {
         Element()->PostCommand(kCommandCancel, 0u);
     }
-    String argument = map_name;
-    CStaticText_SetText(&map_folder_text, argument);
-    if (dialog != 0) {
-        delete dialog->Element();
-    }
+    CStaticText_SetText(&map_folder_text, map_name);
+    delete dialog;
     return UpdateControls();
 }
 

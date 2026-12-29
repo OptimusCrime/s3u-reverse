@@ -61,7 +61,6 @@
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
 #include <cstddef>
@@ -105,8 +104,6 @@ constexpr std::size_t kNumberBytes = 0x400;
 constexpr std::size_t kFindDataBytes = 0x140;             // WIN32_FIND_DATAA
 constexpr int kExitFailure = -1;
 
-const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
-void Destroy(String* s) { s->Destroy(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 [[noreturn]] void Exit(int code) {
@@ -117,24 +114,18 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 // VERIFY(expression) failed: loc = string(""), then ThrowWin32Error; the
 // unwind destroys loc.
 [[noreturn]] void ThrowVerifyFailed(const char* expression, std::uint32_t line) {
-    String location;
-    framework::ConstructFromText(&location, texts::kEmpty);
-    S3RE_TRY {
-        const std::uint32_t error = LastSystemError();
-        using ThrowFn = void (*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
-        Win32_ThrowWin32Error(expression, texts::kConsoleFile, line, error,
-                                          &location);
-    } S3RE_FINALLY {
-    } S3RE_END;
+    const std::uint32_t error = LastSystemError();
+    const String location(texts::kEmpty.c_str());
+    Win32_ThrowWin32Error(expression, texts::kConsoleFile, line, error, &location);
     S3RE_UNREACHABLE();
 }
 
+String MissionFile() { return g_gameFolder.get() + texts::kMissionGfxFile.c_str(); }
+
 // 0x4092ab..0x4093a9: true when the file exists.
 bool MissionFileExists() {
-    String path;
-    msvc6::Join(&path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
     std::uint8_t data[kFindDataBytes];
-    void* const find = FindFirst(CStr(&path), data);
+    void* const find = FindFirst(MissionFile().CStr(), data);
     if (find == NoFile()) {
         return false;
     }
@@ -158,14 +149,8 @@ void AskForMissionCD() {
 
 // 0x40942d..0x4095d2: the try block (states 6..17).
 void CopyMissionFile() {
-    String target;
-    msvc6::Join(&target, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
-    const char* const targetText = CStr(&target);
-    String drive;
-    g_config.get().PathString(&drive, kCDDrive);
-    String source;
-    msvc6::Join(&source, &drive, texts::kMissionCDUpdateFile.c_str());
-    if (CopyFileTo(CStr(&source), targetText, 0) == 0) {
+    const String source = g_config.get().PathString(kCDDrive) + texts::kMissionCDUpdateFile.c_str();
+    if (CopyFileTo(source.CStr(), MissionFile().CStr(), 0) == 0) {
         ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
     }
 }
@@ -190,31 +175,14 @@ void TryCopyMissionFile() {
 
 // 0x4095da..0x4096fa.
 void MakeMissionFileWritable() {
-    String path;
-    msvc6::Join(&path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
-    if (SetFileFlags(CStr(&path), kFileAttributeNormal) == 0) {
+    if (SetFileFlags(MissionFile().CStr(), kFileAttributeNormal) == 0) {
         ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
     }
 }
 
-// "\"" + g_gameFolder + name + "\"" through three temporaries.
-struct QuotedPath {
-    String quote;  // "\"" + folder
-    String named;  // + name
-    String full;   // + "\""
-};
-
-const char* BuildQuotedPath(QuotedPath* path, const String* name) {
-    msvc6::Join(&path->quote, texts::kDoubleQuote.c_str(), &g_gameFolder.get());
-    msvc6::Join(&path->named, &path->quote, name);
-    msvc6::Join(&path->full, &path->named, texts::kDoubleQuote.c_str());
-    return CStr(&path->full);
-}
-
-void DestroyQuotedPath(QuotedPath* path) {
-    Destroy(&path->full);
-    Destroy(&path->named);
-    Destroy(&path->quote);
+// The program's path in quotes.
+String QuotedPath(const String& name) {
+    return String(texts::kDoubleQuote.c_str()) + g_gameFolder.get() + name + texts::kDoubleQuote.c_str();
 }
 
 // 0x4096ff..0x409a09: Update.exe converts the graphics; the game ends.
@@ -229,22 +197,14 @@ void DestroyQuotedPath(QuotedPath* path) {
         ThrowVerifyFailed(texts::kVerifyDuplicateHandle, kLineDuplicateHandle);
     }
     char number[kNumberBytes];
-    msvc6::Sprintf(number, texts::kFormatUnsigned,
-                                                                                         handle);
-    const char* const mode = CStr(&g_convertGfxArgument.get());
-    QuotedPath fileConvert{};
-    QuotedPath game{};
-    QuotedPath update{};
-    const char* const fileConvertText = BuildQuotedPath(&fileConvert, &g_fileConvertExeName.get());
-    const char* const gameText = BuildQuotedPath(&game, &g_s3ExeName.get());
-    const char* const updateText = BuildQuotedPath(&update, &g_updateExeName.get());
-    String program;
-    msvc6::Join(&program, &g_gameFolder.get(), &g_updateExeName.get());
-    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode,
+    msvc6::Sprintf(number, texts::kFormatUnsigned, handle);
+    const char* const mode = g_convertGfxArgument.get().CStr();
+    const String fileConvert = QuotedPath(g_fileConvertExeName.get());
+    const String game = QuotedPath(g_s3ExeName.get());
+    const String update = QuotedPath(g_updateExeName.get());
+    const String program = g_gameFolder.get() + g_updateExeName.get();
+    msvc6::HostCrt_Execl(program.CStr(), update.CStr(), game.CStr(), fileConvert.CStr(), mode,
                          texts::kConvertMode565to555.c_str(), number, nullptr);
-    DestroyQuotedPath(&update);
-    DestroyQuotedPath(&game);
-    DestroyQuotedPath(&fileConvert);
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
