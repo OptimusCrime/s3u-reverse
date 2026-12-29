@@ -696,12 +696,10 @@ void ShowAlliedMessage(Run& run) {
     const char* text = g_gfxData.get()->TextAddress(kTextAlliedTile, kCurrentLanguage);
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, text);
-    String message;
-    message.FromChars(buffer, 0xffffffff);
+    String message(buffer);
     WString wide;
     game::NarrowToWideString(&wide, &message);
     ShowWideMessage(run, wide);
-    message.Destroy();
 }
 
 // 0x534613: Alt: the patrol, unless the target tile belongs to an ally

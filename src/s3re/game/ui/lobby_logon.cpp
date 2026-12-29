@@ -130,13 +130,11 @@ static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLogonStatusDialog>) 
 // target = edit's text (0x418a10), the temporary freed with `erase`
 // (the name: erase 0x407b10 and _Tidy) or destroyed inline.
 void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
-    String temp{};
+    String temp;
     const String* text = edit->GetText(&temp);
-    target->String::AssignSubstr(text, 0, g_stringNpos.get());
+    *target = *text;
     if (eraseOutOfLine) {
-        framework::CallEraseAndFree(&temp);
     } else {
-        temp.Destroy();
     }
 }
 
@@ -144,10 +142,9 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
     CopyEditText(&d->name_edit, &d->name, true);
     CopyEditText(&d->password_edit, &d->password, false);
     {
-        String temp{};
+        String temp;
         const auto* text = Lobby_AskSerial(d, &temp);
-        serial->String::AssignSubstr(text, 0, g_stringNpos.get());
-        temp.Destroy();
+        *serial = *text;
     }
     const std::uint32_t remember = d->remember_box.IsChecked();
     if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
@@ -192,12 +189,11 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
 void CLogonDialog::LogOn(ui::CScreenElement* sender) {
-    String serial{};
+    String serial;
     framework::MakeEmpty(&serial);
     S3RE_TRY {
         LogOnBody(this, &serial, sender);
     } S3RE_FINALLY {
-        serial.Destroy();
     } S3RE_END;
 }
 

@@ -152,8 +152,8 @@ framework::DirectDrawDevice* framework::DirectDrawDevice::Assign(const s3re::gam
     DirectDrawDevice* const device = this;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
-    device->description.String::AssignSubstr(&other->description, 0, msvc6::detail::Npos());
-    device->name.String::AssignSubstr(&other->name, 0, msvc6::detail::Npos());
+    device->description = other->description;
+    device->name = other->name;
     return this;
 }
 
@@ -177,9 +177,9 @@ framework::DirectDrawDevice* framework::DirectDrawDevice::CopyConstruct(const s3
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
     EmptyString(&device->description);
-    device->description.String::AssignSubstr(&other->description, 0, 0xFFFFFFFFu);
+    device->description = other->description;
     EmptyString(&device->name);
-    device->name.String::AssignSubstr(&other->name, 0, 0xFFFFFFFFu);
+    device->name = other->name;
     return this;
 }
 
@@ -202,9 +202,9 @@ std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* vector, 
             DirectDrawDevice* const dst = &block[i];
             std::memcpy(dst->guid, old[i].guid, sizeof(dst->guid));
             EmptyString(&dst->description);
-            dst->description.String::AssignSubstr(&old[i].description, 0, 0xFFFFFFFFu);
+            dst->description = old[i].description;
             EmptyString(&dst->name);
-            dst->name.String::AssignSubstr(&old[i].name, 0, 0xFFFFFFFFu);
+            dst->name = old[i].name;
         }
     }
     auto* const old = vector->Elements();

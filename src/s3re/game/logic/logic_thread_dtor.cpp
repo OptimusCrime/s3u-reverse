@@ -65,17 +65,7 @@ namespace {
 
 // The chat input's std::wstring, destroyed as the original inlines it.
 void DestroyChatText(msvc6::WString& text) {
-    if (text.ptr != nullptr) {
-        std::uint8_t& references = text.ReferenceCount();
-        if (references != 0 && references != 0xff) {
-            --references;
-        } else {
-            msvc6::GameOperatorDelete(text.Block());
-        }
-    }
-    text.ptr = nullptr;
-    text.len = 0;
-    text.res = 0;
+    text.TidyFree();
 }
 
 }  // namespace

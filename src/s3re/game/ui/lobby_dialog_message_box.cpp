@@ -58,22 +58,6 @@ constexpr std::uint32_t kMessageText = 0x900b3;  // a text id (raw-ok: not a wor
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 }  // namespace mb
 
-// The inlined release of a string's buffer (count byte 0 or 0xff: freed,
-// else decremented), then the string emptied.
-void ReleaseInline(msvc6::String* s) {
-    if (s->ptr != nullptr) {
-        auto* count = &s->ReferenceCount();
-        if (*count == 0 || *count == 0xff) {
-            msvc6::GameOperatorDelete(count);
-        } else {
-            --*count;
-        }
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
 }  // namespace
 
 // Purpose: Shows the lobby's message box (text 0x900b3) from a lobby
@@ -84,10 +68,7 @@ void CLobbyDialog::ShowLobbyMessage(ui::CScreenElement*/*unused*/) {
         CLobbyManager* const manager = this->shared->lobby_manager;
         // (the getter is shared with other classes: CMemoryBlock::Size)
         if (manager->GetState() == mb::kStateCheckGroup) {
-            msvc6::ObjectBytes<game::lobby::Group> group;
-            const bool joined = manager->GetStateGroup(group.get(), 0u)->IsJoined();
-            group->Destroy();
-            if (!joined) {
+            if (!manager->GetStateGroup(0).IsJoined()) {
                 return;
             }
         }
@@ -98,41 +79,10 @@ void CLobbyDialog::ShowLobbyMessage(ui::CScreenElement*/*unused*/) {
         const auto* source =
             graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage);
         msvc6::String text;
-        text.Tidy(0);
         if (source != nullptr) {
-            // 0x443431..0x4434e1: text = string(string(source)).
-            msvc6::String first;
-            first.Tidy(0);
-            first.AssignChars(source, static_cast<std::uint32_t>(std::strlen(source)));
-            msvc6::String second;
-            second.Tidy(0);
-            second.String::AssignSubstr(&first, 0, 0xffffffffu);
-            text.String::AssignSubstr(&second, 0, g_stringNpos.get());
-            second.Tidy(1);
-            ReleaseInline(&first);
+            text.FromText(source);
         }
         menu_thread->ShowMessageBox(&text, 1u);
-        // 0x4434fd..0x443547: the inlined split of a shared buffer.
-        const std::uint32_t npos = g_stringNpos.get();
-        if (text.ptr != nullptr) {
-            const std::uint8_t count = static_cast<std::uint8_t>(text.ptr[-1]);
-            if (count != 0 && count != 0xff) {
-                char* const shared = text.ptr;
-                text.Tidy(1);
-                text.AssignChars(shared, static_cast<std::uint32_t>(std::strlen(shared)));
-            }
-        }
-        // 0x443549..0x443588: the inlined erase(0, npos).
-        const std::uint32_t n = text.len < npos ? text.len : npos;
-        if (n != 0) {
-            msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
-            const std::uint32_t rest = text.len - n;
-            if (text.Grow(rest, 0)) {
-                text.len = rest;
-                text.ptr[rest] = 0;
-            }
-        }
-        ReleaseInline(&text);
     });
 }
 

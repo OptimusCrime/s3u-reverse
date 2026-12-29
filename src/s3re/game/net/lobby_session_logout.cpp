@@ -179,7 +179,6 @@ namespace {
 
 using lobby::SocketAddress;
 
-constexpr std::uint8_t kCountFrozen = 0xFF;                 // a buffer's count byte: not shared
 constexpr std::uint32_t kFlagSizedBlock = 1u << 18;        // 0x40000 (a flag; raw-ok): the message carries a block
 constexpr std::uint32_t kNoParent = 0xFFFFFFFFu;           // CLMAddGroupToGroup2's second argument
 constexpr std::int32_t kSendBelow = 40000;                  // the packet-loss simulation's threshold
@@ -190,17 +189,15 @@ constexpr std::uint32_t kNoValue = 0xFFFFFFFFu;  // -1
 constexpr std::uint32_t kSendLast = 0;
 
 void SendLogout(LobbySession* session) {
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMLogout();
+    lobby::CLMLogout message;
+    auto* const built = &message;
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(session->server, built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            message->Destroy();
         }
     } S3RE_END;
-    message->Destroy();
     session->connection
         ->Update_608ea0(session->server);
 }
@@ -208,20 +205,11 @@ void SendLogout(LobbySession* session) {
 // name = "" through a temporary string (with the given allocator byte;
 // Logout's is an uninitialized frame byte, never copied).
 void ClearName(msvc6::String* name) {
-    msvc6::String temp{};
+    msvc6::String temp;
     const char* const empty = texts::kEmpty.c_str();  // "" (0x7a7868)
     temp.Tidy(0);
-    (&temp)
-        ->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
-    S3RE_TRY {
-        name
-            ->AssignSubstr(&temp, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            temp.TidyFree();
-        }
-    } S3RE_END;
-    temp.Tidy(1);
+    temp = empty;
+    *name = temp;
 }
 
 // A Watcom value vector's clear, inlined: the elements' virtual
@@ -249,19 +237,19 @@ void LogoutUnderSection(LobbySession* session) {
     session->textId = kNoValue;
     ClearName(&session->text);
     watcom::StringVector_Resize(
-        session->textArguments->Plain(), 0);
-    session->textArguments->length = 0;
+        session->textArguments.Plain(), 0);
+    session->textArguments.length = 0;
     session->connectionLost = 0;
     delete session->ownPlayer;
     session->ownPlayer = 0;
     watcom::LobbyPairVector_BareResize(
-        session->serverData->Plain(), 0);
-    session->serverData->length = 0;
+        session->serverData.Plain(), 0);
+    session->serverData.length = 0;
     watcom::SocketAddressVector_BareResize(
-        session->serverAddresses->Plain(), 0);
-    session->serverAddresses->length = 0;
-    ClearInline(&session->groups);
-    ClearInline(&session->chatMessages);
+        session->serverAddresses.Plain(), 0);
+    session->serverAddresses.length = 0;
+    ClearInline(&lobby::ListOf(session->groups));
+    ClearInline(&lobby::ListOf(session->chatMessages));
 }
 
 }  // namespace
@@ -300,18 +288,15 @@ void ResetStrings(watcom::VectorBase* strings) {
 }
 
 void RequestText(LobbySession* session, std::uint32_t id) {
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built =
-        ::new (message.get()) lobby::CLMGetTextMessage(id);
+    lobby::CLMGetTextMessage message(id);
+    auto* const built = &message;
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(session->server, built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            message->Destroy();
         }
     } S3RE_END;
-    message->Destroy();
 }
 
 // WCValVector<String>::operator= inlined.
@@ -335,7 +320,7 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6:
                                  watcom::VectorBase* arguments) {
     if (session->textId != id) {
         ClearName(&session->text);
-        ResetStrings(session->textArguments->Plain());
+        ResetStrings(session->textArguments.Plain());
         session->textId = id;
         RequestText(session, id);
     }
@@ -345,11 +330,10 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6:
                                                       static_cast<std::uint32_t>(std::strlen(empty)))) == 0) {
         return 0;
     }
-    (text)
-        ->AssignSubstr(&session->text, 0, msvc6::detail::Npos());
-    AssignStrings(arguments, session->textArguments->Plain());
+    *text = session->text;
+    AssignStrings(arguments, session->textArguments.Plain());
     ClearName(&session->text);
-    ResetStrings(session->textArguments->Plain());
+    ResetStrings(session->textArguments.Plain());
     session->textId = kNoValue;
     return 1;
 }
@@ -382,126 +366,20 @@ std::uint32_t lobby::LobbySession::GetTextMessage(std::uint32_t id,
 
 namespace {
 
-// How the inlined string destruction unshares a buffer and ends erase.
-enum class SplitBy { GrowAndCopy, Assign };
-enum class EraseEnd { Direct, Eos };
-
-// erase(0, npos) and _Tidy(true) of a string, inlined; returns the EAX the
-// inlined code leaves (0 without a buffer, the buffer's address with the
-// decremented count in the low byte, or operator delete's).
-std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd end) {
-    const std::uint8_t count = string->ptr != nullptr ? static_cast<std::uint8_t>(string->ptr[-1]) : 0;
-    if (string->ptr != nullptr && count != 0 && count != kCountFrozen) {  // _Split
-        const char* const old = string->ptr;
-        string->Tidy(1);
-        const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(old));
-        if (split == SplitBy::Assign) {
-            string->AssignChars(old, length);
-        } else if ((static_cast<std::uint32_t>(string->Grow(length, 1)) & 0xFF) != 0) {
-            std::memcpy(string->ptr, old, length);
-            string->Eos(length);
-        }
-    }
-    const std::uint32_t npos = msvc6::detail::Npos();
-    const std::uint32_t erased = string->len < npos ? string->len : npos;
-    if (erased != 0) {
-        using MemmoveFn = void* (*)(void* to, const void* from, std::uint32_t count);
-        msvc6::Crt_memmove(string->ptr, string->ptr + erased, string->len - erased);
-        const std::uint32_t rest = string->len - erased;
-        if ((static_cast<std::uint32_t>(string->Grow(rest, 0)) & 0xFF) != 0) {
-            if (end == EraseEnd::Eos) {
-                string->Eos(rest);
-            } else {
-                string->len = rest;
-                string->ptr[rest] = 0;
-            }
-        }
-    }
-    std::uint32_t eax = 0;
-    char* const text = string->ptr;
-    if (text != nullptr) {
-        const std::uint8_t references = static_cast<std::uint8_t>(text[-1]);
-        if (references == 0 || references == kCountFrozen) {
-            eax = msvc6::GameOperatorDelete(text - 1);
-        } else {
-            text[-1] = static_cast<char>(references - 1);
-            eax = static_cast<std::uint8_t>(references - 1);
-        }
-    }
-    string->ptr = nullptr;
-    string->len = 0;
-    string->res = 0;
-    return eax;
-}
-
-// The packet-loss branch: the drop logged (returns the EAX the string's
-// destruction leaves).
+// The packet-loss branch: the drop logged.
 std::uint32_t LogDropped(framework::CLMMessageBlock* message) {
-    msvc6::String text;  // filled by 0x5ecee0 (a hidden result)
-    enum class Stage { None, Built, Destroying };
-    volatile Stage stage = Stage::None;
-    std::uint32_t eax = 0;
-    S3RE_TRY {
-        const auto* const string = message->GetAddress()->GetText(&text, 1);
-        stage = Stage::Built;
-        const char* const chars = string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get();
-        DebugLog(texts::kDroppedBytes,
-                     message->GetSize(), chars);
-        stage = Stage::Destroying;
-        eax = DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && stage != Stage::None) {
-            if (stage == Stage::Destroying) {
-                text.TidyFree();
-            } else {
-                text.Destroy();
-            }
-        }
-    } S3RE_END;
-    return eax;
-}
-
-// Where an exception leaves JoinGroup's local string (the EH map's states).
-enum class NameStage { None, Built, Destroying };
-
-void SendAddPlayer(LobbySession* session, const lobby::Group* group, const msvc6::String* a2, msvc6::String* name,
-                   volatile NameStage* stage) {
-    const msvc6::String* const text = session->ownPlayer->GetName(name);
-    *stage = NameStage::Built;
-    lobby::SocketAddress* const address =
-        (session->ownPlayer)->GetAddress();
-    const std::uint32_t own = session->ownPlayer->GetId();
-    const std::uint32_t groupId = group->GetId();
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMAddPlayerToGroup(groupId, own, a2,
-        address, text);
-    S3RE_TRY {
-        session->connection
-            ->SendProtocolMessage(session->server, built, kSendLast);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
-    message->Destroy();
+    msvc6::String text;
+    const auto* const string = message->GetAddress()->GetText(&text, 1);
+    DebugLog(texts::kDroppedBytes, message->GetSize(), msvc6::detail::CStr(string));
+    return 0;
 }
 
 void JoinUnderSection(LobbySession* session, const lobby::Group* group, const msvc6::String* a2) {
-    msvc6::String name;  // filled by GetName (a hidden result)
-    volatile NameStage stage = NameStage::None;
-    S3RE_TRY {
-        SendAddPlayer(session, group, a2, &name, &stage);
-        stage = NameStage::Destroying;
-        DestroyStringInline(&name, SplitBy::GrowAndCopy, EraseEnd::Direct);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && stage != NameStage::None) {
-            if (stage == NameStage::Destroying) {
-                name.TidyFree();
-            } else {
-                name.Destroy();
-            }
-        }
-    } S3RE_END;
+    msvc6::String name;
+    const msvc6::String* const text = session->ownPlayer->GetName(&name);
+    lobby::CLMAddPlayerToGroup message(group->GetId(), session->ownPlayer->GetId(), a2, session->ownPlayer->GetAddress(),
+                                       text);
+    session->connection->SendProtocolMessage(session->server, &message, kSendLast);
 }
 
 }  // namespace
@@ -556,17 +434,11 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, lobby::GroupRec
     const std::uint32_t parentId = g.parent->GetId();
     ::new (message.get()) lobby::CLMAddGroupToGroup2(parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
     *stage = GroupStage::Message;
-    S3RE_TRY {
-        if ((g.flags & kFlagSizedBlock) != 0) {
-            Lobby_AppendSizedBlock(message.get(), g.data, g.size);
-        }
-        session->connection
-            ->SendProtocolMessage(session->server, message.get(), kSendLast);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
+    if ((g.flags & kFlagSizedBlock) != 0) {
+        Lobby_AppendSizedBlock(message.get(), g.data, g.size);
+    }
+    session->connection
+        ->SendProtocolMessage(session->server, message.get(), kSendLast);
     *stage = GroupStage::Copy;
     message->Destroy();
 }
@@ -586,7 +458,7 @@ void UnwindGroupLocals(GroupStage stage, lobby::GroupRecord* entry, SocketAddres
         copy->host.TidyFree();
         break;
     case GroupStage::EntryDestroying:
-        entry->address->host.TidyFree();
+        entry->address.host.TidyFree();
         return;
     }
     DestroyStringMember14_450ae0(entry);
@@ -594,15 +466,15 @@ void UnwindGroupLocals(GroupStage stage, lobby::GroupRecord* entry, SocketAddres
 
 void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
     lobby::GroupRecord entry;
-    msvc6::ObjectBytes<SocketAddress> copy;
+    SocketAddress copy;
     volatile GroupStage stage = GroupStage::None;
     S3RE_TRY {
         Lobby_CGroupEntry_Construct(&entry);
         stage = GroupStage::Entry;
-        copy->Copy(session->local.get());  // its own address
+        copy.Copy(&session->local);  // its own address
         stage = GroupStage::Copy;
-        copy->SetPortNumber(0);
-        entry.address->Assign(session->ownPlayer->GetAddress());
+        copy.SetPortNumber(0);
+        entry.address.Assign(session->ownPlayer->GetAddress());
         std::memcpy(entry.guid, g.guid, sizeof(entry.guid));
         entry.version = g.version;
         entry.build[0] = g.build[0];
@@ -611,12 +483,12 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
         entry.league = g.league;
         SendAddGroup(session, g, &entry, &stage);
         stage = GroupStage::CopyDestroying;
-        DestroyStringInline(&copy->host, SplitBy::Assign, EraseEnd::Eos);
+        copy.host.Destroy();
         stage = GroupStage::EntryDestroying;
-        DestroyStringInline(&entry.address->host, SplitBy::Assign, EraseEnd::Direct);
+        entry.address.host.Destroy();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindGroupLocals(stage, &entry, copy.get());
+            UnwindGroupLocals(stage, &entry, &copy);
         }
     } S3RE_END;
 }
@@ -695,35 +567,24 @@ void LogLogonTarget(lobby::SocketAddress* element) {
     msvc6::String text;  // filled by 0x5ecee0 (a hidden result)
     enum class Stage { None, Built, Erasing, Built2 };
     volatile Stage stage = Stage::None;
-    S3RE_TRY {
-        const auto* const string = element
-                                  ->GetText(&text, 1);
-        stage = Stage::Built;
-        DebugLog(texts::kSearchingLobbyServer, string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get());
-        stage = Stage::Erasing;
-        text.Split();
-        const std::uint32_t npos = msvc6::detail::Npos();
-        const std::uint32_t erased = text.len < npos ? text.len : npos;
-        if (erased != 0) {
-            using MemmoveFn = void* (*)(void* to, const void* from, std::uint32_t count);
-            msvc6::Crt_memmove(text.ptr, text.ptr + erased, text.len - erased);
-            const std::uint32_t rest = text.len - erased;
-            if ((static_cast<std::uint32_t>(text.Grow(rest, 0)) & 0xFF) != 0) {
-                text.len = rest;
-                text.ptr[rest] = 0;
-            }
+    const auto* const string = element
+                              ->GetText(&text, 1);
+    stage = Stage::Built;
+    DebugLog(texts::kSearchingLobbyServer, string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get());
+    stage = Stage::Erasing;
+    text.Split();
+    const std::uint32_t npos = msvc6::detail::Npos();
+    const std::uint32_t erased = text.len < npos ? text.len : npos;
+    if (erased != 0) {
+        using MemmoveFn = void* (*)(void* to, const void* from, std::uint32_t count);
+        msvc6::Crt_memmove(text.ptr, text.ptr + erased, text.len - erased);
+        const std::uint32_t rest = text.len - erased;
+        if ((static_cast<std::uint32_t>(text.Grow(rest, 0)) & 0xFF) != 0) {
+            text.len = rest;
+            text.ptr[rest] = 0;
         }
-        stage = Stage::None;
-        text.Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && stage != Stage::None) {
-            if (stage == Stage::Erasing) {
-                text.TidyFree();
-            } else {
-                text.Destroy();
-            }
-        }
-    } S3RE_END;
+    }
+    stage = Stage::None;
 }
 
 // What the logon message carries.
@@ -735,17 +596,15 @@ struct LogonArgs {
 };
 
 void SendLogon(LobbySession* session, s3re::game::lobby::SocketAddress* sender, const LogonArgs& a) {
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMLogon(a.user, a.password, a.version, a.serial);
+    lobby::CLMLogon message(a.user, a.password, a.version, a.serial);
+    auto* const built = &message;
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(sender, built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            message->Destroy();
         }
     } S3RE_END;
-    message->Destroy();
 }
 
 void LogonUnderSection(LobbySession* session, const watcom::VectorBase* addresses, const LogonArgs& a) {
@@ -758,7 +617,7 @@ void LogonUnderSection(LobbySession* session, const watcom::VectorBase* addresse
         return;
     }
     session->protocolPending = 1;
-    lobby::SocketAddressVector* const list = session->serverAddresses.get();
+    lobby::SocketAddressVector* const list = &session->serverAddresses;
     if (list->Plain() != addresses) {  // operator= inlined
         if (watcom::SocketAddressVector_BareResize(list->Plain(), 0) != 0 &&
             list->length > 0) {

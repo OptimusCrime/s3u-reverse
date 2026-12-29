@@ -66,7 +66,6 @@ constexpr std::uint32_t kChunkId = 5;
 constexpr std::uint32_t kChunkABase = 0x180;
 constexpr int kChunkAShift = 6;
 constexpr std::uint32_t kInvalidDirectoryLine = 2140;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy
 
 bool Equals(const String* directory, const char* chars, std::uint32_t count) {
     return directory->CompareChars(0, directory->len, chars, count) == 0;
@@ -130,8 +129,8 @@ void CMapSelectDialog::SetCurrentMap(const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map) {
     unk263c = 1;
     map_type = MapType(directory);
-    this->directory.String::AssignSubstr(directory, 0, msvc6::detail::Npos());
-    map_name.String::AssignSubstr(name, 0, msvc6::detail::Npos());
+    this->directory = *directory;
+    map_name = *name;
     map2654 = map;
     const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(
         map->GetChunk(kChunkId, 0));
@@ -150,12 +149,12 @@ void CMapSelectDialog::SetCurrentMap(const String* directory,
         frame.result.Tidy(0);
         state = 0;
         frame.text.Tidy(0);
-        frame.text.AssignChars(number, msvc6::detail::Length(number));
+        frame.text = number;
         state = 1;
         frame.copy.Tidy(0);
-        frame.copy.String::AssignSubstr(&frame.text, 0, kAll);
+        frame.copy = frame.text;
         state = 2;
-        frame.result.String::AssignSubstr(&frame.copy, 0, msvc6::detail::Npos());
+        frame.result = frame.copy;
         frame.copy.Tidy(1);
         frame.text.Tidy(1);
         state = 3;

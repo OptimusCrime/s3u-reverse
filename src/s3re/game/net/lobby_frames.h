@@ -175,22 +175,20 @@ enum class FirstTemp { FromText, TidyAssign };
 // a temporary from the text, a second one copied from it (0x4078a0 (first,
 // 0, npos)), assign(second, 0, npos), both temporaries _Tidy(true).
 inline void AssignThroughTemporaries(Cleanups& c, String* target, const char* text, FirstTemp how) {
-    String first{};
-    String second{};
+    String first;
+    String second;
     if (how == FirstTemp::FromText) {
         first.FromText(text);
     } else {
         first.Tidy(0);
-        first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+        first = text;
     }
     c.Push(&msvc6::String::TidyFree, &first);
     second.FromSubstr(&first, 0, Npos());
     c.Push(&msvc6::String::TidyFree, &second);
-    target->AssignSubstr(&second, 0, Npos());
+    *target = second;
     c.Pop();
-    second.Tidy(1);
     c.Pop();
-    first.Tidy(1);
 }
 
 // How one of an ASSERT's two strings is made.
@@ -242,8 +240,8 @@ struct AssertSite {
 // thrower (never returns).
 inline void AssertFailed(const AssertSite& site) {
     Cleanups c;
-    String file{};
-    String condition{};
+    String file;
+    String condition;
     Guarded(c, [&] {
         BuildString(c, &file, site.file, site.fileRecipe);
         BuildString(c, &condition, site.condition, site.conditionRecipe);

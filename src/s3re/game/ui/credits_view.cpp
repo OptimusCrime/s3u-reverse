@@ -331,9 +331,7 @@ void Credits_CreditsView_Init(CreditsView* self, CSurface* surface) {
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             if (state == PathState::Built) {
-                path.Destroy();
             } else if (state == PathState::Erasing) {
-                path.TidyFree();
             }
         }
     } S3RE_END;

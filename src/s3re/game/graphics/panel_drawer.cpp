@@ -290,12 +290,11 @@ void PanelDrawer::DrawPlayers() {
         }
         // The name: a copy of the player's, "no name" for an empty one
         // (0x4c203d..0x4c20e9).
-        name_.AssignSubstr(&g_playerInfo[player].name, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
+        name_ = g_playerInfo[player].name;
         if (static_cast<std::uint32_t>(name_.CompareText(texts::kEmpty.c_str())) == 0) {
-            msvc6::String noName{};
+            msvc6::String noName;
             const msvc6::String* const made = noName.FromText(texts::kNoName.c_str());
-            name_.AssignSubstr(made, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
-            noName.Tidy(1);
+            name_ = *made;
         }
         // The player's colour (0x4c20f0..0x4c2199).
         const std::uint16_t* const palette = self_->graphics
@@ -306,19 +305,17 @@ void PanelDrawer::DrawPlayers() {
         SelectSprite(kPlayerIcons, entry.icon * 2);
         DrawSprite(X(5), Y(row + 33), &screen_, kFullBrightness);
         // The name (0x4c2227..0x4c22eb), passed by value: PanelString frees it.
-        msvc6::String text{};
+        msvc6::String text;
         if (entry.shown == 1) {
             text.FromSubstr(&name_, 0, kWholeString);
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         } else {
-            msvc6::String opened{};
+            msvc6::String opened;
             msvc6::Join(&opened, texts::kOpenParenthesisOnly, &name_);
-            msvc6::String closed{};
+            msvc6::String closed;
             msvc6::Join(&closed, &opened, texts::kCloseParenthesis);
             text.FromSubstrDefault(&closed, 0, kWholeString);
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
-            closed.Destroy();
-            opened.Destroy();
         }
         SelectSprite(kTicks, static_cast<std::int32_t>(kTickOff - static_cast<std::uint32_t>(entry.ticked) * 7));
         DrawSprite(X(14), Y(row + 35), &screen_, kFullBrightness);

@@ -343,10 +343,10 @@ lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
 // Purpose: the size of a lobby message block's data, checked to fit the
 // 16-bit size field of the protocol.
 std::uint32_t framework::CLMMessageBlock::GetSize() {
-    if (block->Size() > kMaxBlockSize) {
+    if (block.Size() > kMaxBlockSize) {
         protocol::CheckFailed(texts::kDataLengthAtMostUshrtMax, kBlockSizeCheckLine);
     }
-    return block->Size();
+    return block.Size();
 }
 
 // Purpose: changes the connection timeout of a lobby player (probably),
@@ -364,26 +364,9 @@ void lobby_protocol::LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::Socke
 // protocol state (probably the acknowledgements it carries).
 void lobby_protocol::LobbyProtocol::AcknowledgeMessageIds(s3re::game::lobby::SocketAddress* key,
                                                                     s3re::game::framework::CLMGeneric* message) {
-    lobby_protocol::IdVector local(kListCapacity, kListGrow);
-    msvc6::ObjectBytes<lobby_protocol::IdVector> temporary;
-    const watcom::VectorBase* const result = message->ReadDwordList(temporary->Plain());
-    framework::UndoOnUnwind(
-        [&] {
-            if (result != local.Plain()) {
-                if (local.Plain()->Resize(0) != 0 && local.length != 0) {
-                    local.length = 0;
-                }
-                watcom::IntVectorOf(local.Plain())->Assign(result);
-            }
-        },
-        [&] { watcom::VectorDestructor_457a10(temporary->Plain()); });
-    WCUIntVector_Destroy(temporary->Plain());
-    for (std::uint32_t i = 0; i < local.length; ++i) {
-        const std::uint32_t at = watcom::CheckedIndex(local.Plain(), static_cast<std::int32_t>(i), [&] {
-            return local.Plain()->Resize(1);
-        });
-        const std::uint32_t id = local[at];
-        GetPlayer(key)->ReceivedAcknowledge(id);
+    const lobby_protocol::IdVector ids = message->ReadDwordList();
+    for (std::uint32_t i = 0; i < ids.length; ++i) {
+        GetPlayer(key)->ReceivedAcknowledge(ids[i]);
     }
 }
 

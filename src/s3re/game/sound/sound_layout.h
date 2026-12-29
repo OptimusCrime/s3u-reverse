@@ -8,7 +8,6 @@
 
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
-#include "game/framework/string_member.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list_nodes.h"
 
@@ -74,7 +73,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t format;                  // +0x008 Open's 4th argument: primary format 1, 2 or 4
     std::uint8_t enabled;                  // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
     std::uint8_t pad0d[3];                 // +0x00d
-    framework::StringMember folder;        // +0x010 the SND folder (with a trailing '\')
+    msvc6::String folder;        // +0x010 the SND folder (with a trailing '\')
     std::uint32_t fileSizes[kFiles];       // +0x020
     framework::CFileMapping* mappings[kFiles];  // +0x028 Win32::CFileMapping*
     std::uint8_t* views[kFiles];           // +0x030 the mapped files (null: not open)

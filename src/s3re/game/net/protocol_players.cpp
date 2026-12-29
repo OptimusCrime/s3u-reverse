@@ -107,8 +107,6 @@ enum class ConnectionState : std::int32_t {
     Closed = 8,
 };
 
-constexpr std::uint32_t kDeleteFlag = 1;
-
 PlayerProtocol* Player(lobby_protocol::PlayerProtocol* self) {
     return self;
 }
@@ -166,10 +164,7 @@ S3RE_METHOD(0x006045a0, framework::CLMGeneric::CLMGeneric);
 
 // Purpose: Copy constructor of a protocol message.
 framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) {
-    block->Copy(other.block.get());
-}
-
-framework::CLMGeneric::CLMGeneric(BlockIsBuilt) {
+    block.Copy(&other.block);
 }
 
 // --- CPlayerProtocol ----------------------------------------------------------
@@ -248,10 +243,8 @@ S3RE_METHOD(0x00606580, lobby_protocol::PlayerProtocol::AdjustConnectionTimeout)
 // Purpose: Tells a player the new connection timeout (and remembers it).
 void lobby_protocol::PlayerProtocol::AdjustConnectionTimeout(std::uint32_t value) {
     timeout = value;
-    msvc6::ObjectBytes<CLMGeneric> message;
-    ::new (message.get()) lobby::CLMAdjustConnectionTimeout(value);
-    Send(message.get());
-    message->Destroy();
+    lobby::CLMAdjustConnectionTimeout message(value);
+    Send(&message);
 }
 
 // --- CPlayerIndex -------------------------------------------------------------

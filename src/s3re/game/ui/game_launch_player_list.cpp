@@ -110,7 +110,6 @@ using namespace ui::dialog;
 
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::int32_t kMinLineHeight = 16;
 constexpr std::uint32_t kSeparatorHeight = 4;
 
@@ -146,84 +145,33 @@ GameSettings& Settings() { return g_gameSettings.get(); }
 
 // The inlined release of a narrow string's buffer, fields cleared.
 void ReleaseNarrowInline(String* s) {
-    if (s->ptr != nullptr) {
-        std::uint8_t& count = s->ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;
-        } else {
-            msvc6::GameOperatorDelete(s->Block());
-        }
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
+    s->TidyFree();
 }
 
 void ReleaseWideInline(msvc6::WString* s) {
-    if (s->ptr != nullptr) {
-        std::uint8_t& count = s->ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;
-        } else {
-            msvc6::GameOperatorDelete(s->Block());
-        }
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
+    s->TidyFree();
 }
 
-void TidyFree(String* s) { s->TidyFree(); }
 void Destroy(String* s) { s->Destroy(); }
 
 // cell = string(string(text)): the whole text by _Tidy(false) + assign(ptr,
 // n), its copy by string(x, 0, -1), assigned (states 5 and 6: the copy and
 // the whole text _Tidy_free'd on unwinding).
 void BuildText(String* cell, const char* text) {
-    String whole;
-    whole.Tidy(0u);
-    whole.AssignChars(text, msvc6::detail::Length(text));
-    S3RE_TRY {
-        String part;
-        part.FromSubstr(&whole, 0u, kAll);
-        S3RE_TRY {
-            cell->AssignSubstr(&part, 0u, msvc6::detail::Npos());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyFree(&part);
-            }
-        } S3RE_END;
-        part.Tidy(1u);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&whole);
-        }
-    } S3RE_END;
-    whole.Tidy(1u);
+    *cell = text;
 }
 
 // `call` with `s` alive: on unwinding ~string (the "set" states, e.g. 7) or
 // _Tidy_free (the "erase" states, e.g. 8).
 template <typename F>
 void WithString(String* s, bool built, F&& call) {
-    S3RE_TRY {
-        call();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (built) {
-                Destroy(s);
-            } else {
-                TidyFree(s);
-            }
-        }
-    } S3RE_END;
+    call();
 }
 
 // A cell set to `text` through the inlined string(const char*) idiom
 // (states 4..8 for the first site, the same five per site after it).
 void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, const char* text, bool freeInline) {
     String cell;
-    cell.Tidy(0u);
     if (text != nullptr) {
         WithString(&cell, false, [&] { BuildText(&cell, text); });
     }
@@ -233,9 +181,7 @@ void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, c
     WithString(&cell, false,
                [&] { cell.Erase(0u, msvc6::detail::Npos()); });
     if (freeInline) {
-        ReleaseNarrowInline(&cell);
     } else {
-        cell.Tidy(1u);
     }
 }
 
@@ -326,19 +272,14 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
 
     const msvc6::WString* const wide = l.player.ChatLine(&l.wide);
-    S3RE_TRY {  // state 63: the wide string destroyed (0x409a50) on unwinding
-        String* narrow =
-            WideToNarrowString(&l.temp, wide);
-        WithString(&l.temp, true, [&] {  // state 64
-            list->SetCellText(row, static_cast<std::uint32_t>(kChat), narrow);
-        });
-        WithString(&l.temp, false, [&] { msvc6::detail::Erase(&l.temp, 0, msvc6::detail::Npos()); });  // 65
-        l.temp.Tidy(1u);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::WString_Destroy(&l.wide);
-        }
-    } S3RE_END;
+  // state 63: the wide string destroyed (0x409a50) on unwinding
+    String* narrow =
+        WideToNarrowString(&l.temp, wide);
+    WithString(&l.temp, true, [&] {  // state 64
+        list->SetCellText(row, static_cast<std::uint32_t>(kChat), narrow);
+    });
+    WithString(&l.temp, false, [&] { msvc6::detail::Erase(&l.temp, 0, msvc6::detail::Npos()); });  // 65
+    l.temp.Tidy(1u);
     ReleaseWideInline(&l.wide);
 
     const auto chat = static_cast<std::uint32_t>(kChat);

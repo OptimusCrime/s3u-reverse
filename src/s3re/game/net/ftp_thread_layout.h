@@ -4,7 +4,6 @@
 // game's patches, or the lobby's banner (net/ftp_thread_*.cpp).
 
 #include "game/framework/framework_layout.h"
-#include "game/framework/string_member.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
 #include "msvc6/string.h"
@@ -34,15 +33,15 @@ struct CFTPThread : framework::CMessagedThread {
     framework::CInternetConnection connection;  // +0x08
     framework::CFTPSession session;  // +0x18
     std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
-    framework::StringMember host;    // +0x30
-    framework::StringMember path;    // +0x40
+    msvc6::String host;    // +0x30
+    msvc6::String path;    // +0x40
     watcom::WCValOrderedVector<msvc6::String> files;  // +0x50
     watcom::WCValOrderedVector<unsigned> versions;  // +0x6c the files' versions (registered with patches)
     std::uint32_t progress;          // +0x88
     std::uint8_t done;               // +0x8c
     std::uint8_t unk08d[3];
     std::uint32_t error;             // +0x90 the caught error's code
-    framework::StringMember status;  // +0x94
+    msvc6::String status;  // +0x94
 
     // Waits up to `timeout` ms for the thread's end (CWin32Waitable's Wait).
     void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }

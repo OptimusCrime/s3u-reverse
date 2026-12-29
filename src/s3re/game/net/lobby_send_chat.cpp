@@ -80,9 +80,9 @@ struct SendChatLocals {
     union {  // one after the other
         String joined;
         msvc6::ObjectBytes<framework::CLMGeneric> message;
-        msvc6::ObjectBytes<lobby::ChatMessage> chat;
+        lobby::ChatMessage chat;
     };
-    msvc6::ObjectBytes<lobby::Group> group;
+    lobby::Group group;
 };
 
 void EraseAndFree(Cleanups& c, String* s) {
@@ -120,7 +120,7 @@ void ShortenSpaceRuns(Cleanups& c, SendChatLocals* locals, String* copy) {
         c.Push(&msvc6::String::Destroy, head);
         msvc6::Join(joined, head, tail);
         c.Push(&msvc6::String::Destroy, joined);
-        copy->AssignSubstr(joined, 0, Npos());
+        *copy = *joined;
         EraseAndFree(c, joined);
         EraseAndFree(c, head);
         EraseAndFree(c, tail);
@@ -128,7 +128,7 @@ void ShortenSpaceRuns(Cleanups& c, SendChatLocals* locals, String* copy) {
 }
 
 void SendToGroup(Cleanups& c, SendChatLocals* locals, LobbySession* session, const lobby::Group* group, String* copy) {
-    lobby::Group* const local = locals->group.get();
+    lobby::Group* const local = &locals->group;
     framework::CLMGeneric* const message = locals->message.get();
     watcom::LobbyGroupVector_Find(GroupsOf(session), group, local);
     auto* players =
@@ -154,7 +154,7 @@ void SendToGroup(Cleanups& c, SendChatLocals* locals, LobbySession* session, con
         message->Destroy();
     }
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const block = locals->chat.get();  // the same bytes, now a chat message
+    lobby::ChatMessage* const block = &locals->chat;  // the same bytes, now a chat message
     lobby::ChatMessage* const chat = ::new (block) lobby::ChatMessage(group->GetId(), own, copy, 0);
     c.Push(&lobby::ChatMessage::Destroy, block);
     session->AddChatMessage(chat);
@@ -189,7 +189,7 @@ std::uint32_t lobby::LobbySession::SendChatMessage(const lobby::Group* group,
             lock->Unlock();
             return;
         }
-        lobby::Group* const local = locals->group.get();
+        lobby::Group* const local = &locals->group;
         ::new (local) lobby::Group();
         c.Push(&lobby::Group::Destroy, local);
         String* const empty = &locals->empty;

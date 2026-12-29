@@ -711,7 +711,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CLobbyServer) == 0x20);
 struct CMemoryBlock {
     CMemoryBlock();                                   // 0x600e00
     CMemoryBlock(const CMemoryBlock& other);          // 0x600e40
-    CMemoryBlock& operator=(const CMemoryBlock&) = delete;  // Assign 0x600e80
+    CMemoryBlock& operator=(const CMemoryBlock& other) { return *Assign(&other); }  // Assign 0x600e80
     virtual ~CMemoryBlock() noexcept(false);          // slot 0 (0x600e20); 0x600e70
     S3RE_GAME_HEAP_OPERATORS
     // (the vptr)            // +0x00
@@ -746,20 +746,16 @@ struct CLMGeneric {
     explicit CLMGeneric(std::uint32_t id);            // 0x601e80
     CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize);  // 0x601ef0
     CLMGeneric(const CLMGeneric& other);              // 0x6045a0
-    // An object whose `block` is built already (the original's inlined
-    // copies build the block first and store the vtable last).
-    struct BlockIsBuilt {};
-    explicit CLMGeneric(BlockIsBuilt);
     CLMGeneric& operator=(const CLMGeneric&) = delete;  // (inlined: the block's Assign)
     virtual ~CLMGeneric() noexcept(false);            // slot 0 (0x601e60, the messages' 0x49cb50); 0x602190
     S3RE_GAME_HEAP_OPERATORS
     // (the vptr)                             // +0x00
-    msvc6::ObjectBytes<CMemoryBlock> block;  // +0x04
+    CMemoryBlock block;  // +0x04
 
     std::uint32_t Equal(const CLMGeneric* other);
     std::uint32_t GetDwordPayload();
     std::uint32_t ReadDword(std::int32_t* offset);
-    watcom::VectorBase* ReadDwordList(watcom::VectorBase* result);
+    watcom::WCValSortedVector<std::uint32_t> ReadDwordList();
     msvc6::String* ReadString(msvc6::String* result, std::int32_t* offset);
     watcom::VectorBase* ReadTextList(watcom::VectorBase* result, std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
@@ -794,7 +790,7 @@ struct CLMMessageBlock {
     virtual ~CLMMessageBlock() noexcept(false);        // slot 0 (0x6013e0); 0x6014b0
     S3RE_GAME_HEAP_OPERATORS
     // (the vptr)              // +0x00
-    msvc6::ObjectBytes<CMemoryBlock> block;  // +0x04
+    CMemoryBlock block;  // +0x04
     lobby::SocketAddress* key; // +0x14 the address it goes to or came from (CUDPSession::SendTo's `to`)
     std::uint32_t firstSent;   // +0x18 a time (ms): set with +0x1c by 0x6017b0
     std::uint32_t resendAt;    // +0x1c the time of the next resend
@@ -809,7 +805,7 @@ struct CLMMessageBlock {
     std::uint32_t Clear();
     CLMMessageBlock* Copy(const CLMMessageBlock* other);
     std::uint32_t FirstMessageId();
-    watcom::VectorBase* GetMessages(watcom::VectorBase* result);
+    watcom::WCValOrderedVector<CLMGeneric> GetMessages();
     std::uint32_t* GetResendAt(std::uint32_t* out);
     std::uint32_t GetSize();
     void ScheduleResend(std::uint32_t now);

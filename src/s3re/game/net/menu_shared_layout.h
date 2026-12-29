@@ -57,7 +57,7 @@ struct MenuSharedData {
     std::uint8_t unk071[3];
     framework::CLocalPlayer* unk074;              // +0x074
     std::uint32_t status_text;         // +0x078 text id (0x90010: error)
-    msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut;  // +0x07c the connection in use
+    framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
     msvc6::String text_bc;             // +0x0bc
     framework::CRunningSession session;  // +0x0cc the chosen session
     msvc6::String game_name;           // +0x12c
@@ -68,7 +68,7 @@ struct MenuSharedData {
     std::uint8_t unk15e[2];
     s3re::game::lobby::LobbyClient* lobby_client;        // +0x160 (constructor argument)
     s3re::game::CLobbyManager* lobby_manager;       // +0x164 (constructor argument)
-    msvc6::ObjectBytes<lobby::Group> lobby_group;          // +0x168 LobbyClient::CGroup
+    lobby::Group lobby_group;          // +0x168 LobbyClient::CGroup
     watcom::StringVector patch_servers;     // +0x284 WCValOrderedVector<String> the FTP servers of the patch
     watcom::StringVector patch_files;     // +0x2a0 WCValOrderedVector<String>
     watcom::IntVector patch_versions;       // +0x2bc WCValOrderedVector<unsigned int> one per file

@@ -82,15 +82,13 @@ constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromText};
 void ReadText(Cleanups& c, String* target, const char* text) {
     if (text == nullptr) {
         const char* const empty = texts::kEmpty.c_str();
-        target->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
+        *target = empty;
         return;
     }
-    String temp{};
-    temp.FromText(text);
+    String temp(text);
     c.Push(&msvc6::String::TidyFree, &temp);
-    target->AssignSubstr(&temp, 0, Npos());
+    *target = temp;
     c.Pop();
-    temp.Tidy(1);
 }
 
 // The locals.

@@ -192,7 +192,6 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
             Win32_ThrowWin32Error(
                 texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
         });
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     message.x = static_cast<std::int16_t>(point.x);
     message.y = static_cast<std::int16_t>(point.y);
@@ -225,12 +224,8 @@ void ThrowVerify(const GameText& expression, std::uint32_t line, const String* l
 void AssignThroughAssignAndCopy(String* target, const char* text) {
     String fromText;
     framework::MakeEmpty(&fromText);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    fromText = text;
+    *target = fromText;
 }
 
 // OnKey / OnSysKey's common part: the modifier bits, then the key message.
@@ -429,7 +424,6 @@ void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x,
         framework::MakeEmpty(&location);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     if (mouse_surface != nullptr) {
         MoveSoftwareCursor(this, hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
@@ -456,7 +450,6 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
         framework::MakeEmpty(&location);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyGetCursorPos, kLineGetCursorPos, &location);
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     const PixelRect rect{point.x, point.y, point.x + 1, point.y + 1};
     if (KeepPointerInside(&rect) == 0) {
@@ -464,7 +457,6 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
         framework::MakeEmpty(&location);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyClipCursor, kLineClipCursor, &location);
-        framework::EraseAndFree(&location);  // not reached
     }
     mouse_dx = 0;
     mouse_dy = 0;
@@ -481,7 +473,6 @@ void CSiedlerMainWindow::ReleaseCursorClip() {
         framework::MakeEmpty(&location);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyUnclipCursor, kLineUnclipCursor, &location);
-        framework::EraseAndFree(&location);  // not reached
     }
     unk30 = 0;
 }

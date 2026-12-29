@@ -129,13 +129,11 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
 // player (key 0), counting the bytes and messages sent per message id.
 std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-    ::new (block.get()) framework::CLMMessageBlock(key, 0);
+    framework::CLMMessageBlock block(key, 0);
     S3RE_TRY {
         SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0,
-                    block.get());
+                    &block);
     } S3RE_FINALLY {
-        block->Destroy();
     } S3RE_END;
     return 0;
 }

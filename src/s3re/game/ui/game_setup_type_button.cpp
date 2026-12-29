@@ -88,7 +88,6 @@ constexpr std::uint32_t kVariantPairs = 4;  // the variant chosen for two equal 
 constexpr std::uint32_t kTextNgoQuestion = 0x90174;  // raw-ok: a text id
 constexpr std::uint32_t kTextNgoRange = 0x90175;     // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copy
 constexpr std::uint32_t kAskValue = 5;            // ShowMessageBox3's kind: probably a value input
 constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::int32_t kMinMinutes = 15;
@@ -103,34 +102,10 @@ std::uint32_t& At(PtrVector* v, std::int32_t index) {
     return v->Words()[i];
 }
 
-void TidyFree(String* s) { s->TidyFree(); }
-
 // s (empty, freed by the caller's frame) = string(string(text), 0, -1):
 // the temporaries freed by _Tidy_free when this throws.
 void AssignViaCopies(String* s, const char* text) {
-    String held;
-    held.FromText(text);
-    S3RE_TRY {
-        String copy;
-        copy.FromSubstr(&held, 0, kAllChars);
-        S3RE_TRY {
-            s->String::AssignSubstr(&copy, 0, g_stringNpos.get());
-            copy.Tidy(1);
-            held.Tidy(1);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyFree(&copy);
-            }
-        } S3RE_END;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&held);
-        }
-    } S3RE_END;
-}
-
-void StartEmpty(String* s) {
-    s->Tidy(0);
+    *s = text;
 }
 
 // A game text in a message box (the question with the value, or a plain
@@ -138,35 +113,14 @@ void StartEmpty(String* s) {
 void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
     String message;
-    StartEmpty(&message);
-    S3RE_TRY {
-        if (text != nullptr) {
-            AssignViaCopies(&message, text);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&message);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        if (value != nullptr) {
-            self->draw_thread->ShowMessageBox3(&message, value, kAskValue);
-        } else {
-            self->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        message.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&message);
-        }
-    } S3RE_END;
-    message.Tidy(1);
+    if (text != nullptr) {
+        AssignViaCopies(&message, text);
+    }
+    if (value != nullptr) {
+        self->draw_thread->ShowMessageBox3(&message, value, kAskValue);
+    } else {
+        self->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
+    }
 }
 
 void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
@@ -214,29 +168,8 @@ void OnGoodsObjective(CGameSetupDialog* self) {
     char number[kFormatBytes];
     msvc6::Sprintf(number, texts::kIntFormat.c_str(), self->ngo_minutes);
     String value;
-    StartEmpty(&value);
-    S3RE_TRY {
-        AssignViaCopies(&value, number);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&value);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        AskNgoMinutes(self, &value);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            value.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        value.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&value);
-        }
-    } S3RE_END;
-    value.Tidy(1);  // released inline in the original, the same steps
+    AssignViaCopies(&value, number);
+    AskNgoMinutes(self, &value);
 }
 
 // Two equal teams of at least two players (0x4876b3..0x487851).

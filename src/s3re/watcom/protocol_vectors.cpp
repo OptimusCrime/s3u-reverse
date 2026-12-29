@@ -81,10 +81,8 @@ T* ElementAt(const VectorBase* self, std::uint32_t index) {
     return static_cast<T*>(self->data) + index;
 }
 
-// The inlined CLMGeneric copy constructor.
 void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    to->block.get()->Copy(from->block.get());
-    ::new (to) CLMGeneric(CLMGeneric::BlockIsBuilt{});
+    ::new (to) CLMGeneric(*from);
 }
 
 void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
@@ -233,7 +231,7 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value, voi
 
 // The inlined CLMGeneric operator= (its CMemoryBlock).
 void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    to->block.get()->Assign(from->block.get());
+    to->block.Assign(&from->block);
 }
 void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
     to->Assign(from);

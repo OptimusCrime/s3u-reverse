@@ -156,7 +156,7 @@ bool FetchText(CLobbyManager* self, Dword key, String* text, StringVector& lines
 
 // 0x4534f1..0x4536c1.
 void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text, StringVector& lines) {
-    Group* const group = self->lobby_group.get();
+    Group* const group = &self->lobby_group;
     Refresh(self, groups, group);
     if (!group->IsJoined()) {
         return;
@@ -188,7 +188,6 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
 bool NameIs(Group* group, const char* name) {
     String groupName;
     const bool same = group->GetName(&groupName)->CompareText(name) == 0;
-    EraseAndTidy(&groupName);
     return same;
 }
 
@@ -197,15 +196,14 @@ template <typename Theme>
 void SwitchToTheme(CLobbyManager* self, Theme theme) {
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
-    self->SwitchGroup(theme(), self->group940.get(), &empty);
-    EraseAndTidy(&empty);
+    self->SwitchGroup(theme(), &self->group940, &empty);
 }
 
 // 0x453770..0x453d63.
 void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& themeGroups, Group* english,
                          const char* const* themes, String* text, StringVector& lines) {
-    Group* const parent = self->group824.get();
-    Group* const themeGroup = self->group940.get();
+    Group* const parent = &self->group824;
+    Group* const themeGroup = &self->group940;
     Refresh(self, groups, parent);
     Refresh(self, groups, themeGroup);
     if (parent->IsValid() && !themeGroup->IsValid()) {
@@ -235,7 +233,7 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     if (self->selected_index != -1) {
         key = IdAt(self, self->selected_index);
     }
-    Group* const topics = self->group_a5c.get();
+    Group* const topics = &self->group_a5c;
     Refresh(self, groups, topics);
     TakeIds(self, topics);
     if (self->selected_index != -1) {
@@ -275,14 +273,12 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
         GroupRecord entry{};  // what CGroupEntry() leaves unset is a frame leftover in the original
         const GroupRecord* const builtEntry = entry.ConstructEntry();
         const Dword id = MessageAt(messages, i)->GetMember4();
-        msvc6::ObjectBytes<Group> group;
-        ::new (group.get()) game::lobby::Group(id, 0, &second, &first, 0, builtEntry, nullptr, 0);
-        bool take = self->chat_group->IsSame(group.get());
+        game::lobby::Group group(id, 0, &second, &first, 0, builtEntry, nullptr, 0);
+        bool take = self->chat_group.IsSame(&group);
         if (!take) {
             take = MessageAt(messages, i)->GetMember8() == 0;
         }
-        group->Destroy();
-        EraseAndTidy(&entry.address->host);
+        EraseAndTidy(&entry.address.host);
         EraseAndTidy(&second);
         EraseAndTidy(&first);
         if (take) {
@@ -309,13 +305,11 @@ std::uint32_t CLobbyManager::Update(Dword) {
     GroupVector themeGroups;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&themeGroups, up::kInitialCapacity, up::kGrowBy);
     String text;
-    text.Tidy(0);
     StringVector lines;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);
     StatusMessage unused;
     LobbyClient_CStatusMessage_ConstructEmpty(&unused);
-    msvc6::ObjectBytes<Group> english{};  // CGroup() leaves bytes unset: frame leftovers in the original
-    ::new (english.get()) game::lobby::Group();
+    game::lobby::Group english;
     const char* const themes[up::kLanguages] = {
         texts::kMessageThemesGerman,  texts::kMessageThemesEnglish, texts::kMessageThemesItalian,
         texts::kMessageThemesFrench,  texts::kMessageThemesPolish,  texts::kMessageThemesSpanish,
@@ -333,38 +327,36 @@ std::uint32_t CLobbyManager::Update(Dword) {
         AssignVector(messages, client->TakeChatMessages(&temporary));
         watcom::DestroyVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&temporary);
     }
-    Refresh(this, groups, lobby_group.get());
+    Refresh(this, groups, &lobby_group);
     switch (state) {
     case 1:
         UpdateSavegameTexts(this, groups, &text, lines);
         break;
     case 2:
-        Refresh(this, groups, group13c.get());
-        Refresh(this, groups, group258.get());
+        Refresh(this, groups, &group13c);
+        Refresh(this, groups, &group258);
         break;
     case 3:
-        Refresh(this, groups, chat_group.get());
+        Refresh(this, groups, &chat_group);
         break;
     case 4:
-        Refresh(this, groups, group5ac.get());
+        Refresh(this, groups, &group5ac);
         for (Dword i = 0; i < zone_groups.length; ++i) {
             Refresh(this, groups, GroupAt(zone_groups, i));
         }
         break;
     case 5:
-        Refresh(this, groups, game_group.get());
+        Refresh(this, groups, &game_group);
         break;
     case 6:
-        UpdateMessageThemes(this, groups, themeGroups, english.get(), themes, &text, lines);
+        UpdateMessageThemes(this, groups, themeGroups, &english, themes, &text, lines);
         break;
     default:
         break;
     }
     CollectChatMessages(this, messages);
 
-    english->Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines);
-    EraseAndTidy(&text);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&themeGroups);
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&messages);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&groups);

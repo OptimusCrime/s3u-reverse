@@ -201,70 +201,6 @@ void MarkBuildSites(DrawDataView* data) {
 
 // --- 5. the caption ------------------------------------------------------------
 
-// The original's inlined `s.erase(0, npos)` on the drawn caption string.
-void EraseAll(msvc6::String* s) {
-    std::uint32_t erase = g_stringNpos;
-    char* ptr = s->ptr;
-    if (ptr != nullptr && static_cast<std::uint8_t>(ptr[-1]) != 0 && static_cast<std::uint8_t>(ptr[-1]) != 0xff) {
-        // _Split: a shared buffer is copied first.
-        s->Tidy(1);
-        const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(ptr));
-        if (s->Grow(length, 1)) {
-            std::memcpy(s->ptr, ptr, length);
-            s->Eos(length);
-        }
-        erase = g_stringNpos;
-        ptr = s->ptr;
-    }
-    if (s->len < erase) {
-        erase = s->len;
-    }
-    if (erase == 0) {
-        return;
-    }
-    msvc6::Crt_memmove(ptr, ptr + erase, s->len - erase);
-    const std::uint32_t length = s->len - erase;
-    if (s->MaxSize() < length) {
-        msvc6::Std_Xlen();
-    }
-    ptr = s->ptr;
-    if (ptr != nullptr && static_cast<std::uint8_t>(ptr[-1]) != 0 && static_cast<std::uint8_t>(ptr[-1]) != 0xff) {
-        if (length == 0) {
-            --ptr[-1];
-            s->Tidy(0);
-            return;
-        }
-    } else {
-        if (length == 0) {
-            if (ptr != nullptr) {
-                s->Eos(0);
-            }
-            return;
-        }
-        if (s->res >= length) {
-            s->len = length;
-            s->ptr[length] = 0;
-            return;
-        }
-    }
-    s->Copy(length);
-    s->len = length;
-    s->ptr[length] = 0;
-}
-
-// The original's inlined string destructor.
-void ReleaseString(msvc6::String* s) {
-    char* const ptr = s->ptr;
-    if (ptr != nullptr) {
-        const std::uint8_t count = static_cast<std::uint8_t>(ptr[-1]);
-        if (count == 0 || count == 0xff) {
-            msvc6::GameOperatorDelete(ptr - 1);
-        } else {
-            ptr[-1] = static_cast<char>(count - 1);
-        }
-    }
-}
-
 void DrawCaption(CDrawer* self, const DrawDataView* data) {
     const TextRect rect = self->panel;
     ClearTextRect(self, rect);
@@ -277,20 +213,12 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
         return;
     }
     const char* const text = TextAddress(self->graphics, static_cast<std::uint32_t>(data->caption_text));
-    msvc6::String caption{};
+    msvc6::String caption;
     if (text != nullptr) {
-        msvc6::String first{};
-        first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
-        msvc6::String second{};
-        second.String::AssignSubstr(&first, 0, 0xffffffffu);
-        caption.String::AssignSubstr(&second, 0, g_stringNpos);
-        ReleaseString(&second);
-        ReleaseString(&first);
+        caption.FromText(text);
     }
     CTextSurface_DrawText(self->text_surface, &result, kCaptionFont, &rect,
                           kCaptionFlags, &caption);
-    EraseAll(&caption);
-    ReleaseString(&caption);
 }
 
 // --- 7. the minimap -------------------------------------------------------------

@@ -167,7 +167,7 @@ S3RE_FUNCTION(0x005dbf00, LobbyClient_CGroup_SetVector100);
 
 // Purpose: replaces the group's vector at +0x100.
 void LobbyClient_CGroup_SetVector100(game::lobby::Group* self, const s3re::watcom::VectorBase* other) {
-    VectorBase* const vector = self->images->Plain();
+    VectorBase* const vector = self->images.Plain();
     AssignFull(&LobbyImageVector_BareResize,
                &LobbyImageVector_CopyPart, vector, other);
 }
@@ -181,7 +181,7 @@ void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, cons
             self->IsConnectionLost()) != 0) {
         return;
     }
-    auto* const vector = self->indexServerAddresses->Plain();
+    auto* const vector = self->indexServerAddresses.Plain();
     AssignFull(&SocketAddressVector_BareResize,
                &SocketAddressVector_CopyPart, vector, other);
 }

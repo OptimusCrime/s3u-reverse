@@ -270,8 +270,7 @@ void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6
             ->FromText(text);
     } else {
         first->Tidy(0);
-        first
-            ->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+        *first = text;
     }
     *stage = firstStage;
     second
@@ -324,21 +323,7 @@ void TakeText(LobbySession* session, s3re::game::framework::CLMGeneric* message)
     msvc6::String local;
     const msvc6::String* const text =
         Lobby_CLMMessage21_GetText(message, &local);
-    volatile bool destroying = false;
-    S3RE_TRY {
-        (&session->text)->AssignSubstr(text, 0, msvc6::detail::Npos());
-        destroying = true;
-        local.Erase(0, msvc6::detail::Npos());
-        local.Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (destroying) {
-                local.TidyFree();
-            } else {
-                local.Destroy();
-            }
-        }
-    } S3RE_END;
+    session->text = *text;
 }
 
 // WCValVector<String>::operator= inlined.
@@ -364,7 +349,7 @@ void TakeArguments(LobbySession* session, s3re::game::framework::CLMGeneric* mes
     const watcom::VectorBase* const list =
         Lobby_CLMTextList_GetTextList(message, &local);
     S3RE_TRY {
-        AssignStrings(session->textArguments->Plain(), list);
+        AssignStrings(session->textArguments.Plain(), list);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             watcom::StringVectorDestructor_409d50(
@@ -414,7 +399,7 @@ S3RE_METHOD(0x005db880, lobby::Group::AddVisibleGroup);
 // (asserting that it isn't there yet); used by the lobby protocol's group
 // list handlers (vf07 / vf08).
 void lobby::Group::AddVisibleGroup(lobby::Group* group) {
-    watcom::VectorBase* const groups = &this->groups;
+    watcom::VectorBase* const groups = this->groups.Plain();
     if (groups->length != 0) {
         std::uint32_t found = 0;
         if (Find(groups, group, kFindExact, &found) != 0) {
@@ -490,7 +475,7 @@ void LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* 
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, Thrower::DataError, kGroupStatusLine});
     }
-    lobby::GroupVector* const groups = &session->groups;
+    lobby::GroupVector* const groups = &lobby::ListOf(session->groups);
     if (groups->length == 0) {
         return;
     }
@@ -546,7 +531,7 @@ struct FindFrame {
     msvc6::String secondA;  // +0x4c / +0x3c: the second string's
     msvc6::String secondB;
     lobby::GroupRecord entry;   // Lobby::CGroupEntry
-    msvc6::ObjectBytes<lobby::Group> group;  // LobbyClient::CGroup
+    lobby::Group group;  // LobbyClient::CGroup
 };
 
 // The EH map's stages of the find block (0x6866e0 states 10..21).
@@ -579,7 +564,7 @@ void UnwindFind(int stage, FindFrame* frame) {
         frame->first.TidyFree();
         return;
     case kGroupBuilt:
-        frame->group->Destroy();
+        frame->group.Destroy();
         [[fallthrough]];
     case kEntryBuilt:
         DestroyStringMember14_450ae0(&frame->entry);
@@ -635,23 +620,23 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
         groupId == GroupIdOf::FirstDword
             ? message->FirstDword()
             : Lobby_CLMRemoveGroupFromGroup_GetDword4(message);
-    ::new (frame->group.get()) lobby::Group(id, 0, &frame->second, &frame->first, 0, entry, nullptr, 0);
+    ::new (&frame->group) lobby::Group(id, 0, &frame->second, &frame->first, 0, entry, nullptr, 0);
     *stage = kGroupBuilt;
-    lobby::GroupVector* groups = &session->groups;
+    lobby::GroupVector* groups = &lobby::ListOf(session->groups);
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
-        groups = &(*groups)[groups->FixIndex(static_cast<std::uint32_t>(parent))].groups;
+        groups = &lobby::ListOf((*groups)[groups->FixIndex(static_cast<std::uint32_t>(parent))].groups);
     }
     std::uint32_t found = 0;
     *index = kNotFound;
     if (groups->length > 0) {
-        if (groups->Find(frame->group.get(), kFindGroupMode, &found) != 0) {
+        if (groups->Find(&frame->group, kFindGroupMode, &found) != 0) {
             *index = found;
         }
     }
     *stage = kEntryBuilt;
-    frame->group->Destroy();
+    frame->group.Destroy();
     *stage = kSecondDone;
-    frame->entry.address->host.Destroy();
+    frame->entry.address.host.Destroy();
     *stage = kErasingSecond;
     frame->second.Erase(0, msvc6::detail::Npos());
     *stage = kFirstDone;
@@ -684,24 +669,13 @@ void AssertGroupFound(std::int32_t line) {
     msvc6::String file;
     msvc6::String text;
     volatile int stage = kFindNone;
-    S3RE_TRY {
-        (&file)
-            ->FromChars(texts::kLobbyClientSourceFile.c_str(), kAllChars);
-        stage = 0;
-        (&text)
-            ->FromChars(texts::kIndexFound.c_str(), kAllChars);
-        stage = 1;
-        Throw(Thrower::SyncError, &text, &file, line);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (stage >= 1) {
-                text.Destroy();
-            }
-            if (stage >= 0) {
-                file.Destroy();
-            }
-        }
-    } S3RE_END;
+    (&file)
+        ->FromChars(texts::kLobbyClientSourceFile.c_str(), kAllChars);
+    stage = 0;
+    (&text)
+        ->FromChars(texts::kIndexFound.c_str(), kAllChars);
+    stage = 1;
+    Throw(Thrower::SyncError, &text, &file, line);
 }
 
 // vf35's list: the group's text ids.
@@ -747,7 +721,7 @@ void HandleGroupList(s3re::game::lobby::CLMMessageHandler* self, lobby::SocketAd
     if (index == kNotFound) {
         AssertGroupFound(List::kFoundLine);
     }
-    AssignGroupList<List>(&session->groups, index, message);
+    AssignGroupList<List>(&lobby::ListOf(session->groups), index, message);
 }
 
 }  // namespace
@@ -944,7 +918,7 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, lobby::GroupVector* groups, std
     *stage = kText2Built;
     const msvc6::String* const text1 = Message::GetText1(message, &frame->text1);
     *stage = kText1Built;
-    lobby::GroupVector* const visible = &(*groups)[groups->FixIndex(parent)].groups;
+    lobby::GroupVector* const visible = &lobby::ListOf((*groups)[groups->FixIndex(parent)].groups);
     lobby::Group* const target = &(*visible)[visible->FixIndex(found)];
     // The message's fields, pushed as they are read: the update's arguments.
     const std::uint32_t count = Message::GetCount(message);
@@ -971,10 +945,10 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, lobby::GroupVector* groups, std
     frame->text3.Tidy(1);
     if (Message::kCopyGroup) {
         *stage = kGotBuilt;
-        frame->entry.address->host.Destroy();
+        frame->entry.address.host.Destroy();
     }
     *stage = kUpdateNone;
-    frame->got.address->host.Destroy();
+    frame->got.address.host.Destroy();
 }
 
 template <typename Message>
@@ -1003,7 +977,7 @@ void UpdateVisibleGroups(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, Message::kSenderLine,
                       ConditionTemp::FromText});
     }
-    lobby::GroupVector* const groups = &session->groups;
+    lobby::GroupVector* const groups = &lobby::ListOf(session->groups);
     std::uint32_t length = groups->length;
     for (std::uint32_t i = 0; i < length; length = groups->length) {
         const std::uint32_t found = FindGroup(session, message, static_cast<std::int32_t>(i));
@@ -1068,7 +1042,7 @@ void LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* 
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kGroupSettingsLine,
                       ConditionTemp::FromText});
     }
-    lobby::GroupVector* const groups = &session->groups;
+    lobby::GroupVector* const groups = &lobby::ListOf(session->groups);
     if (groups->length == 0) {
         return;
     }
@@ -1077,7 +1051,7 @@ void LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* 
         if (found == kNotFound) {
             continue;
         }
-        lobby::GroupVector* const visible = &(*groups)[groups->FixIndex(i)].groups;
+        lobby::GroupVector* const visible = &lobby::ListOf((*groups)[groups->FixIndex(i)].groups);
         lobby::Group* const target = &(*visible)[visible->FixIndex(found)];
         const std::uint32_t d12 = message->DwordAt12();
         const std::uint32_t d8 = message->DwordAt8();
@@ -1135,7 +1109,7 @@ struct RemoveFrame {
     msvc6::String first;   // +0x4c
     msvc6::String second;  // +0x3c
     lobby::GroupRecord entry;
-    msvc6::ObjectBytes<lobby::Group> group;
+    lobby::Group group;
 };
 
 enum RemoveStage : int { kRemoveNone = -1, kRemoveFirst = 28, kRemoveSecond = 29, kRemoveEntry = 30, kRemoveGroup = 31 };
@@ -1151,13 +1125,13 @@ void RemoveFromParentSteps(RemoveFrame* frame, lobby::GroupVector* groups, std::
     *stage = kRemoveEntry;
     const std::uint32_t id =
         Lobby_CLMRemoveGroupFromGroup_GetDword8(message);
-    ::new (frame->group.get()) lobby::Group(id, 0, &frame->second, &frame->first, 0, entry, nullptr, 0);
+    ::new (&frame->group) lobby::Group(id, 0, &frame->second, &frame->first, 0, entry, nullptr, 0);
     *stage = kRemoveGroup;
-    Lobby_HideGroup(&(*groups)[groups->FixIndex(index)], frame->group.get());
+    Lobby_HideGroup(&(*groups)[groups->FixIndex(index)], &frame->group);
     *stage = kRemoveEntry;
-    frame->group->Destroy();
+    frame->group.Destroy();
     *stage = kRemoveSecond;
-    frame->entry.address->host.Destroy();
+    frame->entry.address.host.Destroy();
     *stage = kRemoveFirst;
     frame->second.Destroy();
     *stage = kRemoveNone;
@@ -1173,7 +1147,7 @@ void RemoveFromParent(lobby::GroupVector* groups, std::uint32_t index, s3re::gam
         if (S3RE_UNWINDING) {
             switch (stage) {
             case kRemoveGroup:
-                frame.group->Destroy();
+                frame.group.Destroy();
                 [[fallthrough]];
             case kRemoveEntry:
                 DestroyStringMember14_450ae0(&frame.entry);
@@ -1211,7 +1185,7 @@ void LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* 
     if (index == kNotFound) {
         AssertWithCStringCondition(texts::kIndexFound.c_str(), Thrower::SyncError, kRemoveParentFoundLine);
     }
-    RemoveFromParent(&session->groups, index, message);
+    RemoveFromParent(&lobby::ListOf(session->groups), index, message);
     const std::uint32_t child =
         Lobby_CLMRemoveGroupFromGroup_GetDword8(message);
     const std::uint32_t parent =
@@ -1247,7 +1221,7 @@ void TakeServers(LobbySession* session, s3re::game::framework::CLMGeneric* messa
     const watcom::VectorBase* const servers =
         Lobby_CLMLobbyServerList_GetServers(message, &local);
     S3RE_TRY {
-        watcom::VectorAssignFull_5df650(session->serverData->Plain(), servers);
+        watcom::VectorAssignFull_5df650(session->serverData.Plain(), servers);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             watcom::ElementVectorDestructor_5dd9c0(
@@ -1373,23 +1347,12 @@ void AssertBothCStrings(const char* condition, Thrower thrower, std::int32_t lin
     msvc6::String file;
     msvc6::String text;
     volatile int stage = kFindNone;
-    S3RE_TRY {
-        (&file)
-            ->FromChars(texts::kLobbyClientSourceFile.c_str(), kAllChars);
-        stage = 0;
-        text.FromChars(condition, kAllChars);
-        stage = 1;
-        Throw(thrower, &text, &file, line);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (stage >= 1) {
-                text.Destroy();
-            }
-            if (stage >= 0) {
-                file.Destroy();
-            }
-        }
-    } S3RE_END;
+    (&file)
+        ->FromChars(texts::kLobbyClientSourceFile.c_str(), kAllChars);
+    stage = 0;
+    text.FromChars(condition, kAllChars);
+    stage = 1;
+    Throw(thrower, &text, &file, line);
 }
 
 }  // namespace
@@ -1425,9 +1388,9 @@ void LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* 
     session->answerReceived = 1;
     session->answerCode = kLogonAnswerState;
     session->patchDword = Lobby_CLMMessage18_GetDword4(message);
-    TakeList<PatchFiles>(session->patchFiles->Plain(), message);
-    TakeList<PatchVersions>(session->patchVersions->Plain(), message);
-    TakeList<PatchIds>(session->patchIds->Plain(), message);
+    TakeList<PatchFiles>(session->patchFiles.Plain(), message);
+    TakeList<PatchVersions>(session->patchVersions.Plain(), message);
+    TakeList<PatchIds>(session->patchIds.Plain(), message);
     session->server = sender;
     std::uint32_t count =
         session->connection->GetPlayerCount();
@@ -1474,23 +1437,21 @@ std::uint32_t TextsLength(s3re::game::framework::CLMGeneric* message) {
 
 void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
     watcom::StringVector texts;
-    msvc6::ObjectBytes<lobby::ChatMessage> chat;
+    lobby::ChatMessage chat;
     volatile int stage = -1;
     S3RE_TRY {
         watcom::StringVector* const list = Lobby_CLMMessage35_GetTexts(message, &texts);
         stage = 10;
         const msvc6::String* const text = list->At(i);
         const std::uint32_t id = message->FirstDword();
-        lobby::ChatMessage* const made = ::new (chat.get()) lobby::ChatMessage(id, 0, text, 0);
+        lobby::ChatMessage* const made = ::new (&chat) lobby::ChatMessage(id, 0, text, 0);
         stage = 11;
         session->AddChatMessage(made);
         stage = 10;
-        chat->Destroy();
         stage = -1;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             if (stage == 11) {
-                chat->Destroy();
             }
             if (stage >= 10) {
                 watcom::StringVectorDestructor_409d50(

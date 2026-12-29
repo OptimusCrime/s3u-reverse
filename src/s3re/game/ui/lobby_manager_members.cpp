@@ -252,16 +252,16 @@ void CLobbyManager::LeaveState(std::uint32_t state) {
     switch (state) {
     case kStateLobby:
         ResetSelection(this);
-        ReleaseGroup(lobby_group.get());
+        ReleaseGroup(&lobby_group);
         return;
     case kStateGroups:
-        saved_group_b7c->Assign(group258.get());
-        ReleaseGroup(group258.get());
-        ReleaseGroup(group13c.get());
+        saved_group_b7c.Assign(&group258);
+        ReleaseGroup(&group258);
+        ReleaseGroup(&group13c);
         return;
     case kStateChat: {
-        last_chat_group->Assign(chat_group.get());
-        ReleaseGroup(chat_group.get());
+        last_chat_group.Assign(&chat_group);
+        ReleaseGroup(&chat_group);
         start_mode = state;
         return;
     }
@@ -271,12 +271,12 @@ void CLobbyManager::LeaveState(std::uint32_t state) {
         }
         zone_groups.BareResize(0);
         zone_groups.length = 0;
-        ReleaseGroup(group5ac.get());
+        ReleaseGroup(&group5ac);
         start_mode = state;
         return;
     }
     case kStateGame: {
-        ReleaseGroup(game_group.get());
+        ReleaseGroup(&game_group);
         game_groups.BareResize(0);
         game_groups.length = 0;
         constexpr std::uint32_t kStatusDelay = 60000;
@@ -285,9 +285,9 @@ void CLobbyManager::LeaveState(std::uint32_t state) {
     }
     case kStateGameSetup:
         ResetSelection(this);
-        ReleaseGroup(group_a5c.get());
-        ReleaseGroup(group940.get());
-        ReleaseGroup(group824.get());
+        ReleaseGroup(&group_a5c);
+        ReleaseGroup(&group940);
+        ReleaseGroup(&group824);
         return;
     default:
         return;
@@ -323,28 +323,22 @@ void CLobbyManager::SwitchGroup(const lobby::Group* newGroup,
 
 // Purpose: Returns a copy of the group the current lobby state shows
 // (`which` picks one of two in the states with two).
-lobby::Group* CLobbyManager::GetStateGroup(lobby::Group* result,
-                                               std::uint32_t which) {
+lobby::Group CLobbyManager::GetStateGroup(std::uint32_t which) {
     const lobby::Group* group = nullptr;
     switch (state) {
-    case kStateLobby: group = lobby_group.get(); break;
+    case kStateLobby: group = &lobby_group; break;
     case kStateGroups:
-        group = which == 1 ? group13c.get() : which == 2 ? group258.get() : chat_group.get();
+        group = which == 1 ? &group13c : which == 2 ? &group258 : &chat_group;
         break;
-    case kStateChat: group = chat_group.get(); break;
-    case kStateGroupList: group = group5ac.get(); break;
-    case kStateGame: group = game_group.get(); break;
+    case kStateChat: group = &chat_group; break;
+    case kStateGroupList: group = &group5ac; break;
+    case kStateGame: group = &game_group; break;
     case kStateGameSetup:
-        group = which == 1 ? group940.get() : which == 2 ? group_a5c.get() : group5ac.get();
+        group = which == 1 ? &group940 : which == 2 ? &group_a5c : &group5ac;
         break;
     default: break;
     }
-    if (group == nullptr) {
-        ::new (result) lobby::Group();
-    } else {
-        result->Copy(group);
-    }
-    return result;
+    return group != nullptr ? *group : lobby::Group();
 }
 
 // Purpose: Sends a chat line to the current chat group, unless suspended.
@@ -352,8 +346,8 @@ void CLobbyManager::SendGroupChat(const msvc6::String* text) {
     if (suspended != 0) {
         return;
     }
-    if (chat_group->IsJoined()) {
-        client->SendChatMessage(chat_group.get(), text);
+    if (chat_group.IsJoined()) {
+        client->SendChatMessage(&chat_group, text);
     }
 }
 
@@ -381,7 +375,7 @@ lobby::ChatMessageVector* CLobbyManager::TakeChatMessages(lobby::ChatMessageVect
 // for the game group.
 void CLobbyManager::SendGameStatus(const msvc6::String* a, s3re::watcom::VectorBase* b,
                                                       std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    client->SendGameStatus(game_group.get(), a, b, c, d, e);
+    client->SendGameStatus(&game_group, a, b, c, d, e);
 }
 
 // Purpose: Whether the game flag 0x400 of the game group can be toggled
@@ -395,11 +389,11 @@ std::uint32_t CLobbyManager::CanToggleGameFlag() {
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = game_group->GetFlags();
+    eax = game_group.GetFlags();
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = game_group->IsValidEax();
+    eax = game_group.IsValidEax();
     return (eax & 0xffffff00u) | (static_cast<std::uint8_t>(eax) != 0 ? 1u : 0u);
 }
 
@@ -419,15 +413,15 @@ std::uint32_t CLobbyManager::CanStartGame() {
     if (static_cast<std::uint8_t>(eax) != 0) {
         return eax & 0xffffff00u;
     }
-    eax = game_group->IsValidEax();
+    eax = game_group.IsValidEax();
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = game_group->GetFlags();
+    eax = game_group.GetFlags();
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = game_group->GetFlags();
+    eax = game_group.GetFlags();
     if ((eax & kGroupFlagReady) != 0) {
         return (eax & 0xffffff00u) | 1u;
     }
@@ -621,10 +615,10 @@ void CLobbyManager::UnlinkGameGroups(std::uint32_t /*unused*/) {
     // 0x454c45..0x454d61; the length is read again after every group.
     for (std::uint32_t i = 0; i < game_groups.length; ++i) {
         const lobby::Group* const logged = GroupAt(game_groups, i);
-        const std::uint32_t gameId = game_group->GetId();
+        const std::uint32_t gameId = game_group.GetId();
         const std::uint32_t groupId = logged->GetId();
         DebugLog(texts::kLobUnlink, groupId, gameId);
-        client->RemoveGroup(GroupAt(game_groups, i), game_group.get());
+        client->RemoveGroup(GroupAt(game_groups, i), &game_group);
     }
     client->Forward_5cba60(kStatusDelay);
 }
@@ -632,9 +626,7 @@ void CLobbyManager::UnlinkGameGroups(std::uint32_t /*unused*/) {
 // Purpose: Gives the text of the selected entry of the lobby's list (empty
 // when nothing is selected).
 msvc6::String* CLobbyManager::GetSelectedText(msvc6::String* result) {
-    constexpr std::uint32_t kAll = 0xffffffffu;
     msvc6::String text;
-    text.Tidy(0);
     if (selected_index != -1) {
         auto findSelected = [&] {
             const std::uint32_t index = entries.Index(selected_index);
@@ -646,13 +638,11 @@ msvc6::String* CLobbyManager::GetSelectedText(msvc6::String* result) {
             if (source == nullptr) {
                 watcom::ErrorHook(&texts);
             }
-            text.String::AssignSubstr(source, 0,
-                                      g_stringNpos.get());
+            text = *source;
         }
     }
     msvc6::detail::Clear(result);
-    result->String::AssignSubstr(&text, 0, kAll);
-    text.Destroy();
+    *result = text;
     return result;
 }
 
@@ -668,7 +658,7 @@ void CLobbyManager::JoinStateGroup(std::uint32_t /*unused*/,
     }
     switch (state) {
     case kStateGroups:
-        SwitchGroup(group, group258.get(), password);
+        SwitchGroup(group, &group258, password);
         return;
     case kStateGameSetup:
         break;
@@ -682,8 +672,7 @@ void CLobbyManager::JoinStateGroup(std::uint32_t /*unused*/,
     // between: no allocations).
     msvc6::String name;
     msvc6::detail::Clear(&name);
-    SwitchGroup(group, group_a5c.get(), &name);
-    name.Destroy();
+    SwitchGroup(group, &group_a5c, &name);
     // 0x452301..0x452347: the entry vector emptied, the selection reset.
     watcom::PtrVector& entries = this->entries;
     const std::int32_t filled = entries.filled;
@@ -701,10 +690,9 @@ void CLobbyManager::JoinStateGroup(std::uint32_t /*unused*/,
 // copy of its text) before it is inserted.
 LobbyKeyedText* LobbyKeyedText_Construct(LobbyKeyedText* self, const std::uint32_t* key,
                                          const msvc6::String* text) {
-    constexpr std::uint32_t kAll = 0xffffffffu;  // npos as a literal (the inlined copy)
     self->key = *key;
     msvc6::detail::Clear(&self->text);
-    self->text.String::AssignSubstr(text, 0, kAll);
+    self->text = *text;
     return self;
 }
 
@@ -1106,12 +1094,12 @@ char* WritableAt(msvc6::String* s, std::uint32_t i) {
     if (s->len < i || s->ptr == nullptr) {
         return g_stringNullBuffer.get();
     }
-    const auto count = static_cast<std::uint8_t>(s->ptr[-1]);
+    const auto count = s->ReferenceCount();
     if (count != 0 && count != kFrozenCount) {
         s->Grow(s->len, 0);
     }
     if (s->ptr != nullptr) {
-        s->ptr[-1] = static_cast<char>(kFrozenCount);
+        s->ReferenceCount() = kFrozenCount;
     }
     return s->ptr + i;
 }
@@ -1121,9 +1109,7 @@ char* WritableAt(msvc6::String* s, std::uint32_t i) {
 // Purpose: Gives an upper-case copy of a string (the lobby compares player
 // names and map names case-insensitively through it).
 msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* result) {
-    msvc6::String local;
-    local.Tidy(0);
-    local.String::AssignSubstr(self, 0, g_stringNpos.get());
+    msvc6::String local = *self;
     unsigned char text[2];
     text[1] = 0;
     for (std::uint32_t i = 0; i < local.len; ++i) {
@@ -1138,9 +1124,7 @@ msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* resul
         *WritableAt(&local, i) = static_cast<char>(text[0]);
     }
     msvc6::detail::Clear(result);
-    result->String::AssignSubstr(&local, 0, 0xffffffffu);
-    msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
-    local.Tidy(1);
+    *result = local;
     return result;
 }
 
@@ -1175,10 +1159,9 @@ using namespace ui;
 void CLobbyDialog::FillGroupList(CListBox* listBox,
                                                     lobby::GroupVector* groups) {
     msvc6::String selected;
-    selected.Tidy(0);
     if (listBox->GetSelection() != kNone) {
         const std::uint32_t index = listBox->GetSelection();
-        selected.String::AssignSubstr(listBox->GetItems()->At(index), 0, g_stringNpos.get());
+        selected = *listBox->GetItems()->At(index);
     }
     listBox->Clear();
     for (std::uint32_t b = 0; b < groups->length; ++b) {
@@ -1187,8 +1170,6 @@ void CLobbyDialog::FillGroupList(CListBox* listBox,
         msvc6::String name;  // constructed by GetName
         const msvc6::String* const text = (groups->Elements() + k)->GetName(&name);
         listBox->AddItem(text, 0u);
-        msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
-        name.Tidy(1);
     }
     // 0x447e05: select the old text again.
     watcom::StringVector& items = *listBox->GetItems();
@@ -1198,8 +1179,6 @@ void CLobbyDialog::FillGroupList(CListBox* listBox,
         index = found;
     }
     listBox->SetSelection(static_cast<std::uint32_t>(index), 1u);
-    msvc6::detail::Erase(&selected, 0, msvc6::detail::Npos());
-    selected.Tidy(1);
 }
 
 S3RE_METHOD(0x00447c80, CLobbyDialog::FillGroupList);

@@ -64,21 +64,18 @@ std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
 
 // The selected player's position in the vector (-1: not found).
 std::int32_t FindSelected(CLobbyDialog* self) {
-    msvc6::ObjectBytes<Player> player;
-    ::new (player.get()) game::lobby::Player(self->selected);
+    game::lobby::Player player(self->selected);
     std::int32_t position = -1;
     S3RE_TRY {
         PlayerVector& players = ListOf(self->players);
         Dword found = 0;
-        if (players.length != 0 && players.Virtual().Find(player.get(), 1, &found) != 0) {
+        if (players.length != 0 && players.Virtual().Find(&player, 1, &found) != 0) {
             position = static_cast<std::int32_t>(found);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            player->Destroy();
         }
     } S3RE_END;
-    player->Destroy();
     return position;
 }
 

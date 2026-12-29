@@ -110,12 +110,9 @@ constexpr std::uint32_t kAnswerYes = 1;
 // temporary group or the setup (+0x3c), the strings (+0x4, +0x14 / +0x1c,
 // +0x2c).
 struct Frame {
-    msvc6::ObjectBytes<lobby::Group> group;
+    lobby::Group group;
     framework::CLock lock{};
-    union {
-        msvc6::ObjectBytes<lobby::Group> current;  // the temporary group
-        DirkPlayer setup;      // later the row's player
-    };
+    DirkPlayer setup;                          // the row's player
     String text;
     String chars;
     String copy;
@@ -130,9 +127,8 @@ struct FrameUnwind {
 
 void UndoSlot(Frame& frame, const FrameUnwind& entry) {
     switch (entry.slot) {
-        case kGroup: frame.group->Destroy(); break;
+        case kGroup: frame.group.Destroy(); break;
         case kLock: frame.lock.Unlock(); break;
-        case kCurrent: frame.current->Destroy(); break;
         case kSetup: frame.setup.Destruct(); break;
         case kText: Undo(frame.text, entry.undo); break;
         case kChars: Undo(frame.chars, entry.undo); break;
@@ -175,10 +171,7 @@ constexpr FrameUnwind kCloseUnwind[] = {
 };
 
 void TidyInline(String* s) {
-    if (s->ptr != nullptr) {
-        msvc6::detail::Release(s->ptr);
-    }
-    msvc6::detail::Clear(s);
+    s->TidyFree();
 }
 
 // How a message's strings are built and destroyed (the original inlines
@@ -199,17 +192,17 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     state = first;
     if (text != nullptr) {
         frame.chars.Tidy(0);
-        frame.chars.AssignChars(text, msvc6::detail::Length(text));
+        frame.chars = text;
         if (style.copyByAssign) {
             state = first + 1;
             frame.copy.Tidy(0);
-            frame.copy.String::AssignSubstr(&frame.chars, 0, kAll);
+            frame.copy = frame.chars;
         } else {
             state = first + 1;
             frame.copy.FromSubstr(&frame.chars, 0, kAll);
         }
         state = first + 2;
-        frame.text.String::AssignSubstr(&frame.copy, 0, msvc6::detail::Npos());
+        frame.text = frame.copy;
         frame.copy.Tidy(1);
         frame.chars.Tidy(1);
     }
@@ -240,7 +233,7 @@ void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t typ
 // The common start: the group, the lobby flag; false when the handler does
 // nothing more (the group then destroyed). States 0..2.
 bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inLobby) {
-    ::new (frame.group.get()) lobby::Group();
+    ::new (&frame.group) lobby::Group();
     state = 0;
     if (static_cast<std::uint8_t>(
             g_gameSettings.get().FirstSetupHasParty()) == 0) {
@@ -251,11 +244,7 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
     inLobby = self->shared->online != 0;
     const std::int32_t netState = self->shared->net_state;
     if (inLobby) {
-        const lobby::Group* const current = self->shared->lobby_manager->GetStateGroup(frame.current.get(), 0);
-        state = 2;
-        frame.group->Assign(current);
-        state = 1;
-        frame.current->Destroy();
+        frame.group = self->shared->lobby_manager->GetStateGroup(0);
     }
     state = 0;
     frame.lock.Unlock();
@@ -263,7 +252,7 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
         return false;
     }
     return !inLobby ||
-           frame.group->IsValid();
+           frame.group.IsValid();
 }
 
 // The setup of the row's player (state 3); true for the local player.
@@ -317,7 +306,6 @@ S3RE_METHOD(0x0048cfd0, CGameLaunchDialog::OnCloseSlotCell);
 std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*,
                                                     std::uint32_t row, std::uint32_t) {
     Frame frame;
-    std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     S3RE_TRY {
         bool inLobby = false;
@@ -352,7 +340,7 @@ std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*,
             frame.setup.Destruct();
         }
         state = -1;
-        frame.group->Destroy();
+        frame.group.Destroy();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             UnwindFrame(frame, state, kRemoveUnwind);
@@ -367,7 +355,6 @@ std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*,
 std::uint32_t CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*,
                                                  std::uint32_t row, std::uint32_t) {
     Frame frame;
-    std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     S3RE_TRY {
         bool inLobby = false;
@@ -394,7 +381,7 @@ std::uint32_t CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*,
             frame.setup.Destruct();
         }
         state = -1;
-        frame.group->Destroy();
+        frame.group.Destroy();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             UnwindFrame(frame, state, kCloseUnwind);

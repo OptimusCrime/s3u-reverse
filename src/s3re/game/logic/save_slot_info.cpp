@@ -98,10 +98,7 @@ void AssignText(String* target, const char* text) {
         target->AssignChars(texts::kEmpty.c_str(), 0);
         return;
     }
-    String copy;
-    copy.FromText(text);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
+    *target = text;
 }
 
 // 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
@@ -116,10 +113,7 @@ void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
     AssignThroughConstructors(&forLength, buffer);
     String cut;
     cut.FromSubstr(&text, 0, forLength.len - kSecondsCharacters);
-    date->String::AssignSubstr(&cut, 0, msvc6::detail::Npos());
-    CallEraseAndFree(&cut);
-    CallEraseAndFree(&forLength);
-    CallEraseAndFree(&text);
+    *date = cut;
 }
 
 // 0x50bb2f..0x50bcd8: the race's name; another race leaves `race` alone.
@@ -168,8 +162,7 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
         String withPrefix;
         msvc6::String_ConcatChars(&withPrefix, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
         MakeEmpty(&folder);
-        folder.String::AssignSubstr(&withPrefix, 0, 0xffffffffu);
-        CallEraseAndFree(&withPrefix);
+        folder = withPrefix;
     }
     msvc6::ObjectBytes<CMapFile> file;  // built and destroyed explicitly, as the original
     ::new (file.get()) fileformats::CMapFile(0);
@@ -183,23 +176,19 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
     {
         String text;  // assign(text, n) 0x4021c0, then name.assign(text, 0, npos), _Tidy(true)
         MakeEmpty(&text);
-        text.AssignChars(buffer, msvc6::detail::Length(buffer));
-        name.String::AssignSubstr(&text, 0, msvc6::detail::Npos());
-        text.Tidy(1);
+        text = buffer;
+        name = text;
     }
     {
         String path;
         msvc6::String_ConcatString(&path, &folder, &name);
         file->Open(&path, kOpenForReading);
-        CallEraseAndFree(&path);
     }
     {
         String logPrefix;  // "LOGIC: Checking save file " + folder + name, unused (0x408e50, 0x4077f0)
         msvc6::String_ConcatCharsLeft(&logPrefix, texts::kCheckingSaveFile.c_str(), &folder);
         String logLine;
         msvc6::String_ConcatString(&logLine, &logPrefix, &name);
-        CallEraseAndFree(&logLine);
-        CallEraseAndFree(&logPrefix);
     }
 
     // 0x50b8bc..0x50bf25: chunk 0.
@@ -213,9 +202,7 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
     }
 
     file->Close();
-    CallEraseAndFree(&name);
     file->Destruct();
-    folder.Destroy();
     return valid;
 }
 

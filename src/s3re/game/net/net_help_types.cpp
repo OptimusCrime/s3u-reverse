@@ -198,12 +198,8 @@ String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, String* resu
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    result->AssignSubstr(&text, 0, 0xffffffffu);
+    *result = text;
     // The local's destructor, inlined: erase(0, npos), then drop its buffer.
-    msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-    if (text.ptr != nullptr) {
-        msvc6::detail::Release(text.ptr);
-    }
     return result;
 }
 

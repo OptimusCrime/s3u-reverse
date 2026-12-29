@@ -64,45 +64,23 @@ inline void BuildMessage(String* message, const char* text, HeldBy heldBy = Held
     String held;
     if (heldBy == HeldBy::kAssign) {
         StartEmpty(&held);
-        held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+        held = text;
     } else {
         held.FromText(text);
     }
-    S3RE_TRY {
-        String copy;
-        if (copyBy == CopyBy::kAssign) {
-            StartEmpty(&copy);
-            copy.String::AssignSubstr(&held, 0, kAllChars);
-        } else {
-            copy.FromSubstr(&held, 0, kAllChars);
-        }
-        S3RE_TRY {
-            message->String::AssignSubstr(&copy, 0, g_stringNpos.get());
-            copy.Tidy(1);
-            held.Tidy(1);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyFree(&copy);
-            }
-        } S3RE_END;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&held);
-        }
-    } S3RE_END;
+    String copy;
+    if (copyBy == CopyBy::kAssign) {
+        StartEmpty(&copy);
+        copy = held;
+    } else {
+        copy.FromSubstr(&held, 0, kAllChars);
+    }
+    *message = copy;
 }
 
 // The inlined release of a string's buffer (without clearing the string).
-inline void ReleaseInline(const String* s) {
-    if (s->ptr == nullptr) {
-        return;
-    }
-    auto* count = &s->ReferenceCount();
-    if (*count != 0 && *count != kFrozen) {
-        *count = static_cast<std::uint8_t>(*count - 1);
-        return;
-    }
-    msvc6::GameOperatorDelete(count);
+inline void ReleaseInline(String* s) {
+    s->TidyFree();
 }
 
 constexpr std::uint32_t kAnyRace = 0xffffffffu;         // TextAddress's second argument
@@ -128,37 +106,15 @@ inline void ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* dr
                                      std::uint32_t race, MessageForm form) {
     const char* const text = graphics->TextAddress(textId, race);
     String message;
-    StartEmpty(&message);
-    S3RE_TRY {
-        if (text != nullptr) {
-            BuildMessage(&message, text, form.held, form.copy);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&message);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        const std::uint32_t answer = drawThread->ShowMessageBox(&message, form.mode);
-        if (form.answer != nullptr) {
-            *form.answer = answer;
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        message.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&message);
-        }
-    } S3RE_END;
+    if (text != nullptr) {
+        BuildMessage(&message, text, form.held, form.copy);
+    }
+    const std::uint32_t answer = drawThread->ShowMessageBox(&message, form.mode);
+    if (form.answer != nullptr) {
+        *form.answer = answer;
+    }
     if (form.end == End::kRelease) {
-        ReleaseInline(&message);
     } else {
-        message.Tidy(1);
     }
 }
 

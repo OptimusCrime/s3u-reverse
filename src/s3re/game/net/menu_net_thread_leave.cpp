@@ -128,26 +128,13 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
         auto* const shared = this->shared;
         if (shared->online != 0 &&
             shared->lobby_manager->GetState() == kManagerInGame) {
-            msvc6::String text{};
-            text.Tidy(0);
+            msvc6::String text;
             const char* const empty = texts::kEmpty.c_str();
-            msvc6::String chars{};
-            chars.Tidy(0);
-            (&chars)
-                ->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
-            msvc6::String copy{};
-            copy.Tidy(0);
-            (&copy)
-                ->AssignSubstr(&chars, 0, 0xffffffffu);
-            (&text)
-                ->AssignSubstr(&copy, 0, g_stringNpos.get());
-            copy.Tidy(1);
-            chars.Tidy(1);
+            text = empty;
 
-            msvc6::ObjectBytes<lobby::Group> group;
-            const game::lobby::Group* const made = group->ConstructDefault();
+            lobby::Group group;
+            const game::lobby::Group* const made = group.ConstructDefault();
             shared->lobby_manager->ChangeState(kNoState, made, &text);
-            group->Destroy();
 
             // 0x461ea2: the string's inlined destructor.
             text.Split();
@@ -161,7 +148,6 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
                     text.ptr[rest] = 0;
                 }
             }
-            text.Tidy(1);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1

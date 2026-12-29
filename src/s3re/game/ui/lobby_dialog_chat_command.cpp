@@ -40,13 +40,10 @@ constexpr Dword kNoLine = 0xffffffffu;
 }  // namespace cc
 
 void AssignText(String* text, const char* chars) {
-    String held;
-    StartEmpty(&held);
-    held.AssignChars(chars, static_cast<std::uint32_t>(std::strlen(chars)));
+    String held = chars;
     framework::UndoOnUnwind(  // states 1..3
-        [&] { text->String::AssignSubstr(&held, 0, msvc6::detail::Npos()); },
+        [&] { *text = held; },
         [&] { held.TidyFree(); });
-    held.Tidy(1);
 }
 
 }  // namespace
@@ -61,12 +58,10 @@ S3RE_METHOD(0x00446270, CLobbyDialog::OnChatCommandButton);
 // chat line when its button is pressed; /help is sent right away.
 std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
     String text;
-    StartEmpty(&text);
     framework::UndoOnUnwind([&] { ChatCommandBody(this, sender, &text); },  // state 0
                             [&] { text.Destroy(); });
     framework::UndoOnUnwind([&] { text.Erase(0, msvc6::detail::Npos()); },  // state 4
                             [&] { text.TidyFree(); });
-    text.Tidy(1);
     return 0;
 }
 

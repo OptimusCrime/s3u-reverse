@@ -60,29 +60,23 @@ std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::in
 // One string of the failed check: target = string(string(text)).
 void BuildCheckString(String* target, const char* text) {
     target->Tidy(0);
-    String fromText{};
-    fromText.Tidy(0);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy{};
+    String fromText = text;
+    String copy;
     const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu);
-    target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = *made;
 }
 
 // The failed check: builds the strings and throws; the unwinding destroys
 // them.
 void FailContains() {
-    String file{};
-    String expression{};
+    String file;
+    String expression;
     BuildCheckString(&file, texts::kLobbyClientSourceFile.c_str());
     BuildCheckString(&expression, texts::kVisibleGroupsContains.c_str());
     S3RE_TRY {
         Lobby_ThrowSyncError(&expression, &file, kLineContains);
     } S3RE_FINALLY {
-        expression.Destroy();
-        file.Destroy();
     } S3RE_END;
 }
 
@@ -91,7 +85,7 @@ void FailContains() {
 // Purpose: Removes a group (a lobby chat/game group, probably) from the
 // client's visible groups; it must be among them.
 void Lobby_HideGroup(s3re::game::lobby::Group* self, lobby::Group* group) {
-    VectorBase* const groups = &self->groups;
+    VectorBase* const groups = self->groups.Plain();
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {
         FailContains();

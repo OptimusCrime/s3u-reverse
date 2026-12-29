@@ -242,7 +242,7 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
         empty.ConstructEmpty();
         MenuSharedData* const shared = thread->shared;
         shared->session.desc = empty.desc;
-        shared->session.name.AssignSubstr(&empty.name, 0, msvc6::detail::Npos());
+        shared->session.name = empty.name;
         // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
         // without a buffer, so only its fields are zeroed (a local).
     } S3RE_FINALLY {
@@ -259,7 +259,7 @@ String* menus::CFTPThread::ResponseText(String* result) {
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    result->String::AssignSubstr(&status, 0, msvc6::detail::Npos());
+    *result = status;
     return result;
 }
 

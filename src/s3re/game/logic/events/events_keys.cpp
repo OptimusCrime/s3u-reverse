@@ -161,20 +161,16 @@ void ChatEnter(Run& run) {
     if (thread->chat_open == 0) {
         // Open: the prompt is "<player name>: ".
         thread->chat_open = 1;
-        String name{};
+        String name;
         // 0x5254dd: the original pushes &name first, as the argument of
         // the second call (its result string); PlayerSetupById takes only
         // the slot (ret 4).
         const String* const lobbyName = g_gameSettings->PlayerSetupById(thread->setup_3b8)->Name(&name);
-        WString wide{};
+        WString wide;
         WString* widened = game::NarrowToWideString(&wide, lobbyName);
-        WString prompt{};
+        WString prompt;
         WString* joined = msvc6::WString_ConcatWcs(&prompt, widened, texts::kChatPromptSuffix.c_str());
-        chat->AssignSubstr(joined, 0, g_wstringNpos.get());
-        prompt.Tidy(1);
-        wide.Tidy(1);
-        name.Erase(0, g_stringNpos.get());
-        name.Tidy(1);
+        *chat = *joined;
         thread->chat_prompt_length = chat->len;
         thread->chat_dirty = 1;
         return;
@@ -203,8 +199,7 @@ void ChatEnter(Run& run) {
         replay::Hooked_MessageQueue_Push(thread->toNet, &message,
                                          message.size >> 2, 1);
         // 0x5256bd: show it here too.
-        WString copy;
-        copy.CopyConstruct(chat);
+        WString copy = *chat;
         ShowWideMessage(run, copy);
     }
     // 0x5256ea: close and empty the input.
@@ -223,8 +218,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     GameConfig_SetScreenLayout(&g_config.get(), static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock.get()->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
-        String message;
-        message.FromChars(texts::kEmpty.c_str(), kWholeString);
+        String message(texts::kEmpty.c_str());
         const std::uint32_t error = LastSystemError();
         game::Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp,
                                                      kLineReleaseSemaphore, error, &message);
@@ -286,31 +280,23 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, format, g_campaignMission - first, g_campaignMission.get());
     String text;
-    text.Default();
     String fromBuffer;
     const String* const built = fromBuffer.FromText(buffer);
     String copy;
     const String* const substr = copy.FromSubstr(built, 0, kWholeString);
-    text.AssignSubstr(substr, 0, g_stringNpos.get());
-    copy.Tidy(1);
-    fromBuffer.Tidy(1);
+    text = *substr;
     WString wide;
     game::NarrowToWideString(&wide, &text);
     ShowWideMessage(run, wide);
-    text.Erase(0, g_stringNpos.get());
-    text.Tidy(1);
     game::DebugLog(logFormat, g_campaignMission - 0x30, g_campaignMission.get());
 }
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.
 void CheatCampaignFromMapName(Run& run) {
     String name;
-    name.Default();
     String map;
     const String* const mapName = g_gameSettings->MapName(&map);
-    name.AssignSubstr(mapName, 0, g_stringNpos.get());
-    map.Erase(0, g_stringNpos.get());
-    map.Tidy(1);
+    name = *mapName;
     auto at = [&](std::uint32_t i) { return *name.At(i); };
     // 0x526378: "Single" with digits at 8 and 9 (each digit is read twice, as
     // the original does).
@@ -354,8 +340,6 @@ void CheatCampaignFromMapName(Run& run) {
             AnnounceCampaign(run, texts::kCampaignOthersVsAmazons, texts::kCampaignOthersVsAmazonsLog, 0x3c);
         }
     }
-    name.Erase(0, g_stringNpos.get());
-    name.Tidy(1);
 }
 
 // 0x5262a7: the cheat input.

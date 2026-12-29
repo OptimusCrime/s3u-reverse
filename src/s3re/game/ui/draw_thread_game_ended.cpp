@@ -198,14 +198,14 @@ void UnwindFrame(Frame& frame, int state) {
 void SetVideo(Frame& frame, const char* file, volatile int& state, int tempState) {
     if (file != nullptr) {
         frame.temp.Tidy(0);
-        frame.temp.AssignChars(file, msvc6::detail::Length(file));
+        frame.temp = file;
         state = tempState;
-        frame.video.String::AssignSubstr(&frame.temp, 0, msvc6::detail::Npos());
+        frame.video = frame.temp;
         state = 2;
         frame.temp.Tidy(1);
     } else {
         const char* empty = texts::kEmpty.c_str();
-        frame.video.AssignChars(empty, msvc6::detail::Length(empty));
+        frame.video = empty;
     }
 }
 
@@ -255,7 +255,7 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     state = message + 1;
     const auto* copied = copy->FromSubstr(chars, 0, kAll);
     state = message + 2;
-    text->String::AssignSubstr(copied, 0, msvc6::detail::Npos());
+    *text = *copied;
     copy->Tidy(1);
     built->Tidy(1);
     state = message + 3;

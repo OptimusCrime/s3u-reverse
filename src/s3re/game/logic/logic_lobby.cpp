@@ -224,58 +224,20 @@ bool IsLadderGame() {
 // string built so far freed by _Tidy_free when a callee throws).
 void BuildMessageString(String* s, const char* text) {
     framework::MakeEmpty(s);
-    S3RE_TRY {
-        String fromText;
-        framework::MakeEmpty(&fromText);
-        S3RE_TRY {
-            fromText.AssignChars(text, msvc6::detail::Length(text));
-            String copy;
-            framework::MakeEmpty(&copy);
-            S3RE_TRY {
-                copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
-                s->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    copy.TidyFree();
-                }
-            } S3RE_END;
-            copy.Tidy(1);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                fromText.TidyFree();
-            }
-        } S3RE_END;
-        fromText.Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->TidyFree();
-        }
-    } S3RE_END;
+    String fromText;
+    framework::MakeEmpty(&fromText);
+    fromText = text;
+    String copy;
+    framework::MakeEmpty(&copy);
+    copy = fromText;
+    *s = copy;
 }
 
 // Widens `s` and shows it in `colour` (state 3: s destroyed on a throw).
 void ShowMessageString(CLogicThread* thread, String* s, std::uint32_t colour) {
-    S3RE_TRY {
-        WString wide;
-        NarrowToWideString(&wide, s);
-        CLogicThread_ShowMessage(thread, wide, colour);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->Destroy();
-        }
-    } S3RE_END;
-}
-
-// The inlined `erase(0, npos)` and `_Tidy(true)` (state 4: freed on a throw).
-void EraseAndFreeMessage(String* s) {
-    S3RE_TRY {
-        msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->TidyFree();
-        }
-    } S3RE_END;
-    s->Tidy(1);
+    WString wide;
+    NarrowToWideString(&wide, s);
+    CLogicThread_ShowMessage(thread, wide, colour);
 }
 
 // --- PollLobbyChat ---------------------------------------------------------
@@ -287,34 +249,18 @@ constexpr std::uint32_t kChatCapacity = 10;
 constexpr std::uint32_t kChatGrow = 5;
 constexpr std::uint32_t kServerSender = 0;
 
-// The inlined _Tidy(true) of a wide string: a shared buffer's count
-// decremented, an own or frozen one freed (at ptr - 2), then emptied.
-void FreeWide(WString* wide) {
-    if (wide->ptr != nullptr) {
-        std::uint8_t& references = wide->ReferenceCount();
-        if (references == 0 || references == 0xff) {
-            msvc6::GameOperatorDelete(wide->Block());
-        } else {
-            --references;
-        }
-    }
-    wide->ptr = nullptr;
-    wide->len = 0;
-    wide->res = 0;
-}
-
 // The linker folded this copy of a chat message's text with CPlayer::GetName
 // (both strings are at +0x0c).
 String* ChatMessage_GetText(const lobby::ChatMessage* self, String* result) {
     result->Tidy(0);
-    result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
+    *result = self->text;
     return result;
 }
 
 // The server message at `index` of `messages`, shown in `colour`.
 void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, std::uint32_t index,
                        std::uint32_t colour) {
-    String text{};
+    String text;
     ChatMessage_GetText(
         watcom::ChatMessageVector_Index(messages, index), &text);
     c.Push(&msvc6::String::Destroy, &text);
@@ -327,11 +273,8 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
                                             &wide);
     CLogicThread_ShowMessage(self, line, colour);
     c.Pop();
-    FreeWide(&wide);
     c.Retarget(&msvc6::String::TidyFree);
-    msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     c.Pop();
-    text.Tidy(1);
 }
 
 void PollChat(Cleanups& c, CLogicThread* self) {
@@ -457,22 +400,19 @@ std::int32_t FindWinner(CGameData* world) {
 
 void ShowInvalidLadderGame(CLogicThread* self) {
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
-    WString text;
-    text.FromWcs(texts::kWideInvalidLadderId.c_str());
+    WString text(texts::kWideInvalidLadderId.c_str());
     CLogicThread_ShowMessage(self, text, colour);
 }
 
 void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t flags, std::int32_t winner) {
     DebugLog(texts::kLogicSendGameStatus, winner);
-    String name{};
+    String name;
     const msvc6::String* const result = g_gameSettings->MapName(&name);
     c.Push(&msvc6::String::Destroy, &name);
     self->lobby_client->SendGameStatus(result, v, flags, static_cast<std::uint32_t>(winner),
                                        static_cast<std::uint32_t>(g_gameTick));
     c.Retarget(&msvc6::String::TidyFree);
-    msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
     c.Pop();
-    name.Tidy(1);  // inlined in the original (the same steps)
 }
 
 void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
@@ -526,29 +466,25 @@ enum class StatusText { Stored, Invalid, ConnectionLost };
 void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how) {
     s->Tidy(0);
     c.Push(&msvc6::String::TidyFree, s);
-    String first{};
-    first.Tidy(0);
-    first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+    String first = text;
     c.Push(&msvc6::String::TidyFree, &first);
-    String second{};
+    String second;
     if (how == StatusText::ConnectionLost) {
         second.Tidy(0);
-        second.AssignSubstr(&first, 0, kAllWhole);
+        second = first;
     } else {
         second.FromSubstr(&first, 0, kAllWhole);
     }
     c.Push(&msvc6::String::TidyFree, &second);
-    s->AssignSubstr(&second, 0, lobby_frames::Npos());
+    *s = second;
     c.Pop();
-    second.Tidy(1);
     c.Pop();
-    first.Tidy(1);
 }
 
 void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusText how) {
     char buffer[kMessageBytes];
     msvc6::Sprintf(buffer, GfxText(id));
-    String s{};
+    String s;
     BuildStatusString(c, &s, buffer, how);
     c.Retarget(&msvc6::String::Destroy);
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
@@ -557,15 +493,11 @@ void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusTex
     CLogicThread_ShowMessage(self, wide, colour);
     c.Retarget(&msvc6::String::TidyFree);
     if (how == StatusText::ConnectionLost) {
-        msvc6::detail::Erase(&s, 0, msvc6::detail::Npos());
     } else {
-        s.Erase(0, lobby_frames::Npos());
     }
     c.Pop();
     if (how == StatusText::Invalid) {
-        s.Tidy(1);  // inlined in the original (the same steps)
     } else {
-        s.Tidy(1);
     }
 }
 
@@ -639,7 +571,6 @@ void CLogicThread::CheckLobbyConnections() {
     BuildMessageString(&message, buffer);
     const std::uint32_t colour = g_playerColourIndex[world->local_player];
     ShowMessageString(this, &message, colour);
-    EraseAndFreeMessage(&message);
 }
 
 S3RE_METHOD(0x00540f40, CLogicThread::PollLobbyChat);

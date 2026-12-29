@@ -102,32 +102,14 @@ static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // size
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
-void EraseAndFree(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->TidyFree();
-        }
-    } S3RE_END;
-    s->Tidy(1);
-}
-
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) {
     String cd;
     bool present = false;
-    S3RE_TRY {
-        const String* got =
-            menu->draw_thread
-                ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
-        present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            cd.Destroy();
-        }
-    } S3RE_END;
-    EraseAndFree(&cd);
+    const String* got =
+        menu->draw_thread
+            ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
+    present = got->CompareText(texts::kEmpty.c_str()) != 0;
     return present;
 }
 
@@ -150,24 +132,10 @@ fileformats::CMapFile* NewMapFile() {
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
     String folder;
-    S3RE_TRY {
-        const String* left = msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
-        String path;
-        S3RE_TRY {
-            const String* full = msvc6::Join(&path, left, TutorialMapName());
-            map->Open(full, kOpenMode);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                path.Destroy();
-            }
-        } S3RE_END;
-        EraseAndFree(&path);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            folder.Destroy();
-        }
-    } S3RE_END;
-    EraseAndFree(&folder);
+    const String* left = msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
+    String path;
+    const String* full = msvc6::Join(&path, left, TutorialMapName());
+    map->Open(full, kOpenMode);
 }
 
 void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {

@@ -83,8 +83,8 @@ constexpr Dword kHighlight = 0xff;
 std::int32_t CListView_GetTopLine(const ui::CListView* self) {
     return static_cast<std::int32_t>(self->scroll_bar.GetPosition());
 }
-std::uint32_t CGroup_GetUserDataSize(Group* self) { return self->user_data->Size(); }
-const void* CGroup_GetUserData(Group* self) { return self->user_data->GetData(); }
+std::uint32_t CGroup_GetUserDataSize(Group* self) { return self->user_data.Size(); }
+const void* CGroup_GetUserData(Group* self) { return self->user_data.GetData(); }
 
 Group* Game(GroupVector& games, Dword k) {
     Group* const elements = games.Elements();
@@ -99,7 +99,6 @@ void SetCell(ui::CListView* list, Dword line, Dword column, const char* text, Te
     String cell;
     BuildText(&cell, text, EmptyStart::kTidy, temp);
     list->SetCellText(line, column, &cell);
-    EraseAndTidy(&cell);
 }
 
 void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
@@ -125,7 +124,6 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
         const std::int32_t high = static_cast<std::int32_t>(second->entry.version) / 100;
         msvc6::Crt_sprintf(buffer, texts::kNameAndVersion.c_str(), text, high, low);
     }
-    EraseAndTidy(&name);
 }
 
 void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
@@ -146,7 +144,6 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
         String name;
         list->SetCellText(
             k, 1, CLMGameDescription_GetName(description.get(), &name));
-        EraseAndTidy(&name);
     }
     char number[128];
     msvc6::Crt_sprintf(number, texts::kIntFormat.c_str(), description->FirstDword());
@@ -176,10 +173,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
 }
 
 void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
-    msvc6::ObjectBytes<Group> group;
-    const Group* const got = self->shared->lobby_manager->GetStateGroup(group.get(), 0);
-    const bool flag = got->joined != 0;
-    group->Destroy();
+    const bool flag = self->shared->lobby_manager->GetStateGroup(0).joined != 0;
     list->AddLine(gl::kNoLine, 0);
     const char* const text = self->graphics->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
     SetCell(list, 0, 0, text, TextTemp::kConstruct);

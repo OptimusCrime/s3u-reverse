@@ -1,34 +1,7 @@
-// LobbyClient::CPlayer's constructors, destructor, name getter and
-// assignment, and LobbyClient::CLobbyClientError (Dirk\lobbyclient.cpp;
-// layouts lobby::Player and lobby::SocketAddress in
-// lobby_client_layout.h). All thiscall; names are ours. The strings are
-// MSVC 6.0 std::strings; "inlined assign" is string::assign(x, 0, npos)
-// inlined (msvc6::String::AssignSubstr does the same steps), "inlined
-// erase" is erase(0, npos) inlined (_Split, then the remove; msvc6::detail::
-// Erase).
-//
-// CPlayer(id, unk08, const string& name, const string& text, CSocketAddress
-//   address (by value), unk50) (0x005d9f40, was CPlayer_5d9f40) ret 0x38:
-//   id, unk08; name and text made empty and assigned (0x401d60 (x, 0, npos)); the
-//   address copied (CSocketAddress(const&) 0x5ecd50); unk50; the vtable;
-//   then the by-value address's host name destroyed (inlined erase,
-//   _Tidy(true) 0x402170). Unwinding (states 0..3): the parameter's
-//   destructor (0x411980), ~string (0x401b60) on the strings built, or the
-//   host name's _Tidy(true) (0x401d20). EAX = this.
-// CPlayer(const CPlayer&) (0x005da0a0, was CPlayer_5da0a0) ret 4: id and
-//   unk08 copied; the strings made empty and assigned (name through 0x401d60, text inlined); the
-//   address copied (0x5ecd50); unk50; the vtable. Unwinding: ~string on the
-//   strings built. EAX = this.
-// ~CPlayer (0x005da200): the vtable; the address's host name (+0x40), the
-//   text (+0x1c) and the name (+0xc), each by inlined erase (the first two
-//   with _Split 0x4020a0 called, the last with it inlined) and _Tidy(true)
-//   (0x402170). EAX: the last _Tidy's. Unwinding (states 0..4, kUnwind).
-// GetName (0x005da3b0, was Lobby_sub_5da3b0) (string* result) ret 4:
-//   result made empty and
-//   assigned the name (inlined assign). EAX = result.
-// operator= (0x005da500, was Lobby_sub_5da500) (const CPlayer& other) ret
-//   4: unless other is this: id and unk08, the two strings (inlined assign),
-//   the address (Lobby record operator= 0x5ed590) and unk50. EAX = this.
+// LobbyClient::CPlayer (layout lobby::Player in lobby_client_layout.h; its
+// copies, constructor 0x5da0a0 and assignment 0x5da500, and its destructor
+// 0x5da200 are the compiler's) and LobbyClient::CLobbyClientError (Dirk\
+// lobbyclient.cpp).
 //
 // CLobbyClientError(text, code, mostDerived) (0x005d9a30) ret 0xc: with
 //   mostDerived the vbtable 0x65d224 at +4; Win32::CRunTimeError::
@@ -48,318 +21,58 @@
 //   _Tidy(false), 0x401d60) and result assigned from the copy (0x401d60);
 //   both locals released inline. EAX = result.
 
-#include "common/word_size.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_class.h"
 #include "msvc6/format.h"
-#include "game/raw.h"
-#include "msvc6/try_finally.h"
 
 #include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacement called here.
-// The functions called here.
-namespace s3re::game {
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980
-}  // namespace s3re::game
-namespace s3re::game::framework {
-struct CException;
-}  // namespace s3re::game::framework
-
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 using lobby::Player;
-using lobby::SocketAddress;
 using msvc6::String;
 
-s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, std::uint32_t id,
-                                                          std::uint32_t unk08, const String* name,
-                                                          const String* text, msvc6::ObjectBytes<SocketAddress> address,
-                                                          std::uint32_t unk50);
-s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, s3re::msvc6::String* result);
+String* LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, String* result);
 
 namespace {
 
-using lobby::CLobbyClientError;
 constexpr std::uint32_t kDescribeBytes = 0x400;
 
-void MakeEmpty(String* s) {
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
-void CallAssignSubstr(String* s, const String* x) {
-    s->AssignSubstr(x, 0, msvc6::detail::Npos());
-}
-
-void CallTidy(String* s, std::uint32_t built) { s->Tidy(built); }
-
-// The inlined erase(0, npos).
-void EraseAll(String* s) { msvc6::detail::Erase(s, 0, msvc6::detail::Npos()); }
-
-// The inlined release of a dying string's buffer (no _Tidy call).
-void ReleaseInline(String* s) {
-    if (s->ptr != nullptr) {
-        msvc6::detail::Release(s->ptr);
-    }
-}
-
-// ~CPlayer's unwind states (0x64b5ee): per state, a destructor on a
-// string and the state before it.
-void Unwind(Player* player, std::int32_t state) {
-    while (state >= 0) {
-        switch (state) {
-            case 0: player->name.Destroy(); state = -1; break;
-            case 1: player->text1c.Destroy(); state = 0; break;
-            case 2: player->address->host.TidyFree(); state = 1; break;
-            case 3: player->text1c.TidyFree(); state = 0; break;
-            default: player->name.TidyFree(); state = -1; break;
-        }
-    }
-}
-
-// ~CPlayer's body;
-void DestroyPlayerStrings(Player* player, volatile std::int32_t* state) {
-    *state = 2;
-    player->address->host.Split();
-    EraseAll(&player->address->host);
-    *state = 1;
-    CallTidy(&player->address->host, 1);
-    *state = 3;
-    player->text1c.Split();
-    EraseAll(&player->text1c);
-    *state = 0;
-    CallTidy(&player->text1c, 1);
-    *state = 4;
-    EraseAll(&player->name);
-    *state = -1;
-    CallTidy(&player->name, 1);
-}
-
-// The full constructor's steps after id and unk08, with its unwind states
-// as nested __finally blocks.
-void BuildPlayerText(Player* player, const String* text, const SocketAddress* address) {
-    MakeEmpty(&player->text1c);
-    CallAssignSubstr(&player->text1c, text);
-    S3RE_TRY {
-        player->address->Copy(address);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            static_cast<msvc6::String*>(&player->text1c)->Destroy();
-        }
-    } S3RE_END;
-}
-
-void BuildPlayerStrings(Player* player, const String* name, const String* text,
-                        const SocketAddress* address) {
-    MakeEmpty(&player->name);
-    CallAssignSubstr(&player->name, name);
-    S3RE_TRY {
-        BuildPlayerText(player, text, address);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            static_cast<msvc6::String*>(&player->name)->Destroy();
-        }
-    } S3RE_END;
-}
-
-void BuildPlayerFromParameter(Player* player, const String* name, const String* text,
-                              SocketAddress* address) {
-    S3RE_TRY {
-        BuildPlayerStrings(player, name, text, address);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            DestroyStringMember14_411980(address);
-        }
-    } S3RE_END;
-}
-
-// The by-value address's destruction at the end of the full constructor.
-void DestroyAddressParameter(SocketAddress* address) {
-    S3RE_TRY {
-        EraseAll(&address->host);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            address->host.TidyFree();
-        }
-    } S3RE_END;
-    CallTidy(&address->host, 1);
-}
-
-void CopyPlayerRest(Player* player, const Player* other) {
-    MakeEmpty(&player->text1c);
-    player->text1c.String::AssignSubstr(&other->text1c, 0, msvc6::detail::Npos());
-    S3RE_TRY {
-        player->address->Copy(other->address.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            static_cast<msvc6::String*>(&player->text1c)->Destroy();
-        }
-    } S3RE_END;
-}
-
-// CLobbyClientError's constructor after the base: the description built
-// and dropped.
-// The copy constructor's strings and address (the name destroyed when the
-// rest throws).
-void CopyPlayerStrings(Player* player, const Player* source) {
-    MakeEmpty(&player->name);
-    CallAssignSubstr(&player->name, &source->name);
-    S3RE_TRY {
-        CopyPlayerRest(player, source);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            static_cast<msvc6::String*>(&player->name)->Destroy();
-        }
-    } S3RE_END;
-}
-
-// The destructor's body after the vtable, with the original's unwind states.
-void DestroyPlayer(Player* player) {
-    volatile std::int32_t state = 0;
-    S3RE_TRY {
-        DestroyPlayerStrings(player, &state);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unwind(player, state);
-        }
-    } S3RE_END;
-}
-
+// The original describes the error into a local that nobody reads (probably
+// a log compiled out).
 void DescribeAndDrop(lobby::CLobbyClientError* self) {
-    String local;  // its fields are written by Describe
+    String local;
     LobbyClient_CLobbyClientError_Describe(self, &local);
-    S3RE_TRY {
-        EraseAll(&local);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            local.TidyFree();
-        }
-    } S3RE_END;
-    ReleaseInline(&local);
-}
-
-// Describe's two locals: string(buffer) and its copy; result assigned from
-// the copy.
-void AssignThroughCopies(String* result, const char* buffer) {
-    String local{};
-    local.AssignChars(buffer, msvc6::detail::Length(buffer));
-    S3RE_TRY {
-        String copy{};
-        CallTidy(&copy, 0);
-        CallAssignSubstr(&copy, &local);
-        S3RE_TRY {
-            CallAssignSubstr(result, &copy);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                copy.TidyFree();
-            }
-        } S3RE_END;
-        ReleaseInline(&copy);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            local.TidyFree();
-        }
-    } S3RE_END;
-    ReleaseInline(&local);
 }
 
 }  // namespace
 
-// The constructors under their second names, with the most-derived flag
-S3RE_FUNCTION(0x005d9f40, LobbyClient_CPlayer_ConstructFull);
-
-// Purpose: constructor of a lobby player record from its fields (id, name,
-// a text, the address and a value).
-s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, std::uint32_t id,
-                                                          std::uint32_t unk08, const String* name,
-                                                          const String* text,
-                                                          [[maybe_unused]] msvc6::ObjectBytes<SocketAddress> addressArgument,
-                                                          std::uint32_t unk50) {
-    SocketAddress* const address = addressArgument.get();
-    ::new (self) Player(id, unk08, name, text, address, unk50);
-    DestroyAddressParameter(address);
-    return self;
-}
-
-lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const msvc6::String* name_, const msvc6::String* text,
-                      SocketAddress* address_, std::uint32_t unk50_) {
-    id = id_;
-    clan = clan_;
-    BuildPlayerFromParameter(this, name_, text, address_);
-    unk50 = unk50_;
-}
-
-S3RE_METHOD(0x005da0a0, lobby::Player::Copy);
-
-// Purpose: copy constructor of a lobby player record.
-s3re::game::lobby::Player* lobby::Player::Copy(const s3re::game::lobby::Player* other) {
-    ::new (this) Player(*other);
-    return this;
-}
-
-lobby::Player::Player(const Player& other) {
-    id = other.id;
-    clan = other.clan;
-    CopyPlayerStrings(this, &other);
-    unk50 = other.unk50;
-}
-
-S3RE_METHOD(0x005da200, lobby::Player::Destroy);
-
-// Purpose: destructor of a lobby player record.
-void lobby::Player::Destroy() {
-    this->Player::~Player();
-}
-
-lobby::Player::~Player() noexcept(false) {
-    DestroyPlayer(this);
-}
-
+S3RE_METHOD(0x005d9e20, lobby::Player::Player);
+S3RE_METHOD(0x005d9ec0, lobby::Player::Player);
+S3RE_METHOD(0x005d9f40, lobby::Player::Player);
+S3RE_METHOD(0x005da0a0, lobby::Player::Player);
+S3RE_METHOD(0x005da200, lobby::Player::~Player);
 S3RE_METHOD(0x005da3b0, lobby::Player::GetName);
+S3RE_METHOD(0x005da500, lobby::Player::operator=);
+
+// Purpose: an empty player of the lobby.
+lobby::Player::Player() = default;
+
+// Purpose: a player with only an id (to look for one).
+lobby::Player::Player(std::uint32_t id_) : id(id_) {}
+
+// Purpose: a player from the server's data.
+lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const String* name_, const String* text,
+                      const SocketAddress& address_, std::uint32_t unk50_)
+    : id(id_), clan(clan_), name(*name_), text1c(*text), address(address_), unk50(unk50_) {}
 
 // Purpose: a copy of the player's name.
-msvc6::String* lobby::Player::GetName(msvc6::String* result) {
-    String* const out = result;
-    MakeEmpty(out);
-    out->String::AssignSubstr(&name, 0, msvc6::detail::Npos());
-    return result;
-}
-
-S3RE_METHOD(0x005da500, lobby::Player::Assign);
-
-// Purpose: assignment of a lobby player record.
-s3re::game::lobby::Player* lobby::Player::Assign(const s3re::game::lobby::Player* other) {
-    Player* const player = this;
-    const Player* const source = other;
-    if (player == source) {
-        return this;
-    }
-    player->id = source->id;
-    player->clan = source->clan;
-    player->name.String::AssignSubstr(&source->name, 0, msvc6::detail::Npos());
-    player->text1c.String::AssignSubstr(&source->text1c, 0, msvc6::detail::Npos());
-    player->address->Assign(source->address.get());
-    player->unk50 = source->unk50;
-    return this;
-}
+String* lobby::Player::GetName(String* result) { return ::new (result) String(name); }
 
 S3RE_METHOD(0x005d9a30, lobby::CLobbyClientError::CLobbyClientError);
 
@@ -382,16 +95,7 @@ String* lobby::CLobbyClientError::Describe(String* result) {
     char buffer[kDescribeBytes];
     msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code,
                                                           msvc6::detail::CStr(&message));
-    String* const out = result;
-    CallTidy(out, 0);
-    S3RE_TRY {
-        AssignThroughCopies(out, buffer);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            out->TidyFree();
-        }
-    } S3RE_END;
-    return result;
+    return ::new (result) String(buffer);
 }
 
 }  // namespace s3re::game

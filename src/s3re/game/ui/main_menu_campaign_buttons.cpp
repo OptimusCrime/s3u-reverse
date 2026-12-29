@@ -80,8 +80,6 @@ constexpr std::uint32_t kTextNeedsMissionCd = 0x9016e;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argument
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;    // substr length (a literal)
 constexpr std::uint32_t kMessageBoxOk = 1;
-constexpr std::uint8_t kSharedCount = 0;    // reference count byte: not shared
-constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 
 // A button's CScreenElement (null for a null button), which the sender is
 // compared with.
@@ -93,23 +91,9 @@ const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& butt
 void PromptInto(const CMainMenu* menu, String* cd, std::uint32_t which) {
     String temporary;
     const String* got = nullptr;
-    S3RE_TRY {
-        got = menu->draw_thread
-                  ->PromptForCD(&temporary, which, kCdPromptFlag);
-        cd->AssignSubstr(got, 0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            temporary.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        temporary.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            temporary.TidyFree();
-        }
-    } S3RE_END;
-    temporary.Tidy(1);
+    got = menu->draw_thread
+              ->PromptForCD(&temporary, which, kCdPromptFlag);
+    *cd = *got;
 }
 
 bool SerialOk(CMainMenu* self) {
@@ -135,47 +119,17 @@ void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t
 void ShowNeedsMissionCd(const CMainMenu* menu) {
     const char* text = (menu->graphics)->TextAddress(kTextNeedsMissionCd, kAnyRace);
     String message;
-    message.Tidy(0);
-    S3RE_TRY {
-        if (text != nullptr) {
-            String first;
-            const String* made = first.FromText(text);
-            S3RE_TRY {
-                String second;
-                const String* copy =
-                    second.FromSubstr(made, 0, kWhole);
-                S3RE_TRY {
-                    message.AssignSubstr(copy, 0,
-                                                                         g_stringNpos.get());
-                } S3RE_FINALLY {
-                    if (S3RE_UNWINDING) {
-                        second.Destroy();
-                    }
-                } S3RE_END;
-                second.Tidy(1);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    first.Destroy();
-                }
-            } S3RE_END;
-            first.Tidy(1);
-        }
-        (menu->draw_thread)
-            ->ShowMessageBox(&message,
-                             kMessageBoxOk);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        message.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.TidyFree();
-        }
-    } S3RE_END;
-    message.Tidy(1);
+    if (text != nullptr) {
+        String first;
+        const String* made = first.FromText(text);
+        String second;
+        const String* copy =
+            second.FromSubstr(made, 0, kWhole);
+        message = *copy;
+    }
+    (menu->draw_thread)
+        ->ShowMessageBox(&message,
+                         kMessageBoxOk);
 }
 
 void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd) {
@@ -198,20 +152,6 @@ void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd)
     }
 }
 
-// The end of `cd`: erase, then the inlined release of its buffer.
-void ReleaseCd(String* cd) {
-    cd->Erase(0, g_stringNpos.get());
-    if (cd->ptr == nullptr) {
-        return;
-    }
-    auto* count = &cd->ReferenceCount();
-    if (*count == kSharedCount || *count == kFrozenCount) {
-        msvc6::GameOperatorDelete(count);
-        return;
-    }
-    *count = static_cast<std::uint8_t>(*count - 1);
-}
-
 }  // namespace
 
 // Purpose: Starts a campaign (the original, the mission CD's or the
@@ -219,15 +159,7 @@ void ReleaseCd(String* cd) {
 // says that the mission CD is needed.
 void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
     String cd;
-    cd.Tidy(0);
-    S3RE_TRY {
-        HandleButton(this, sender, &cd);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            cd.Destroy();
-        }
-    } S3RE_END;
-    ReleaseCd(&cd);
+    HandleButton(this, sender, &cd);
 }
 
 S3RE_METHOD(0x00475a20, CMainMenu::OnCampaignButton);

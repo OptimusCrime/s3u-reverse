@@ -147,7 +147,7 @@ void MenuCNetThread_SelectSession(menus::CNetThread* self, framework::CRunningSe
     lock.Lock(self->shared->GetLock());
     S3RE_TRY {
         self->chosen.desc = session.desc;
-        self->chosen.name.AssignSubstr(&session.name, 0, g_stringNpos.get());
+        self->chosen.name = session.name;
         MenuSharedData* const shared = self->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
         ClearSessions(shared, [](framework::CRunningSession* entry) {

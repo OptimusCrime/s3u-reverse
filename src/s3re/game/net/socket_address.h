@@ -49,11 +49,12 @@ static_assert(sizeof(CAddress) == sizeof(void*));
 // msvc6::ObjectBytes<SocketAddress>.
 struct SocketAddress : CAddress, CWinsockLoader {
     S3RE_GAME_HEAP_OPERATORS
+    SocketAddress() : SocketAddress(0, 0) {}
     SocketAddress(std::uint32_t address, std::uint32_t port);  // 0x5ec9f0 (host order)
     explicit SocketAddress(const void* sockaddr);              // 0x5ecd00
     explicit SocketAddress(const msvc6::String* text);         // 0x5eca70 "host:port"
     SocketAddress(const SocketAddress& other);                 // 0x5ecd50
-    SocketAddress& operator=(const SocketAddress&) = delete;   // the original's is Assign (0x5ed590), a hooked function
+    SocketAddress& operator=(const SocketAddress& other) { return *Assign(&other); }   // the original's is Assign (0x5ed590), a hooked function
     std::uint32_t IsEqual(const SocketAddress* other) override;  // slot 0: 0x5ed210
 
     // vptr                 // +0x00

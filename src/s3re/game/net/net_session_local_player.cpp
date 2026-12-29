@@ -70,8 +70,7 @@ S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 // receive; the host also sets up its own player slot.
 framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::String* name,
                                                             std::uint32_t clan, msvc6::String* text) {
-    msvc6::ObjectBytes<framework::CLMGeneric> playerdata;  // a Dirk::priv::CLMPlayerdata
-    ::new (playerdata.get()) lobby::CLMPlayerdata(0, 0, kNoParty, kNoParty, 0, 0, clan, text);
+    lobby::CLMPlayerdata playerdata(0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     framework::DirectPlayName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
@@ -98,8 +97,8 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::S
     }
     local_player->SetDirectPlay(
         this);
-    const std::uint32_t size = playerdata->GetSize();
-    const std::uint8_t* const bytes = playerdata->GetData()->GetData();
+    const std::uint32_t size = playerdata.GetSize();
+    const std::uint8_t* const bytes = playerdata.GetData()->GetData();
     DirectX_CLocalPlayer_CreateWithDefaultFlags(
         local_player,
         &dpname, bytes,
@@ -108,7 +107,6 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::S
         g_gameSettings->SetupLocalPlayer(local_player, clan);
     }
     framework::CLocalPlayer* const result = local_player;
-    playerdata->Destroy();
     return result;
 }
 

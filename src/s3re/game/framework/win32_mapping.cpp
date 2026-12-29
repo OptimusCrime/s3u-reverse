@@ -121,7 +121,7 @@ constexpr std::uint32_t kLineCreateMapping = 135;
 constexpr std::uint32_t kLineMapView = 168;
 
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
-    msvc6::String message{};
+    msvc6::String message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kMappingFile, line,
                                                 error, &message);

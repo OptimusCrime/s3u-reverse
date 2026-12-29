@@ -138,12 +138,11 @@ void AssignUnwinding(String* target, const char* text) {
         [&] {
             copy.FromSubstr(&fromText, 0, kWhole);
             framework::UndoOnUnwind(
-                [&] { target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos()); },
+                [&] { *target = copy; },
                 [&] { TidyFreeOnUnwind(&copy); });
             copy.Tidy(1);
         },
         [&] { TidyFreeOnUnwind(&fromText); });
-    fromText.Tidy(1);
 }
 
 // 1.-3. (0x40b40f..0x40b4ac)
@@ -181,7 +180,6 @@ void SetGameFolder() {
     const std::uint8_t* const text = msvc6::MultibyteText(path);
     const std::uint8_t* const lastBackslash = msvc6::HostCrt_Mbsrchr(text, '\\');
     String program;
-    MakeEmpty(&program);
     framework::UndoOnUnwind([&] { AssignUnwinding(&program, path); },  // state 1
                             [&] { TidyFreeOnUnwind(&program); });
     // (last - path) + 1, wrapping as the original's pointer arithmetic does.
@@ -192,8 +190,7 @@ void SetGameFolder() {
             folder.FromSubstr(&program, 0u, folderLength);
             framework::UndoOnUnwind(  // state 5
                 [&] {
-                    (&g_gameFolder.get())
-                        ->AssignSubstr(&folder, 0u, msvc6::detail::Npos());
+                    g_gameFolder.get() = folder;
                 },
                 [&] { DestroyOnUnwind(&folder); });
             EraseAndFreeUnwinding(&folder);  // state 6
@@ -207,7 +204,6 @@ void ParseCommandLines(CConsoleThread* thread) {
     thread->ParseCommandLine();
     const char* commandLine = thread->commandLine;
     String line;
-    MakeEmpty(&line);
     if (commandLine != nullptr) {
         framework::UndoOnUnwind([&] { AssignUnwinding(&line, commandLine); },  // state 8
                                 [&] { TidyFreeOnUnwind(&line); });
@@ -227,7 +223,6 @@ void BuildTestRunText() {
     const msvc6::Msvc6Tm* const calendar = msvc6::HostCrt_Localtime(&now);
     const auto* text = msvc6::HostCrt_Asctime(calendar);
     String date;
-    MakeEmpty(&date);
     if (text != nullptr) {
         framework::UndoOnUnwind([&] { AssignUnwinding(&date, text); },  // state 13
                                 [&] { TidyFreeOnUnwind(&date); });
@@ -256,7 +251,6 @@ void BuildTestRunText() {
             EraseAndFreeUnwinding(&day);  // state 24
         },
         [&] { DestroyOnUnwind(&date); });
-    date.Destroy();
 }
 
 // 8. (0x40b92f..0x40b9b5)

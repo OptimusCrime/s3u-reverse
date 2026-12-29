@@ -69,19 +69,14 @@ constexpr std::uint32_t kEnterCountdown = 5;
 
 // string("") as the compiler inlined it (0x460eb8..0x460f66).
 void MakeEmptyString(msvc6::String& result) {
-    result = msvc6::String{};
+    ::new (&result) msvc6::String{};
     result.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
-    msvc6::String chars{};
-    chars.Tidy(0);
-    chars.AssignChars(empty,
-                                                             static_cast<std::uint32_t>(std::strlen(empty)));
+    msvc6::String chars = empty;
     msvc6::String copy;
     const msvc6::String* const made =
         copy.FromSubstr(&chars, 0, 0xffffffffu);
-    result.AssignSubstr(made, 0, g_stringNpos.get());
-    copy.Tidy(1);
-    chars.Tidy(1);
+    result = *made;
 }
 
 void DestroyString(msvc6::String& s) {

@@ -85,15 +85,10 @@ void ShowTextMessage(CLobbyDialog* self, Dword id) {
     BuildText(&message, text, EmptyStart::kTidy,
               TextTemp::kConstruct);
     self->menu_thread->ShowMessageBox(&message, 1);
-    EraseAndTidy(&message);
 }
 
 bool OwnPlayerHasNoId(CLobbyDialog* self) {
-    msvc6::ObjectBytes<Player> player;
-    const Player* const own = self->shared->lobby_client->GetOwnPlayer(player.get());
-    const bool none = own->GetClan() == 0;
-    player->Destroy();
-    return none;
+    return self->shared->lobby_client->GetOwnPlayer().clan == 0;
 }
 
 void Join(CLobbyDialog* self, const Group& game) {
@@ -101,14 +96,12 @@ void Join(CLobbyDialog* self, const Group& game) {
     String answer;
     const String* const got = self->menu_thread->PromptForCD(&answer, cd, 1);
     const bool given = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;
-    EraseAndTidy(&answer);
     if (!given) {
         return;
     }
     String text;
     BuildText(&text, texts::kEmpty.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
     self->shared->RequestJoinLobbyGame(const_cast<Group*>(&game), &text);
-    EraseAndTidy(&text);
     self->Element()->PostCommand(kCommandJoined, 0);
 }
 
@@ -120,32 +113,30 @@ S3RE_METHOD(0x004435f0, CLobbyDialog::OnJoinGame);
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
 void CLobbyDialog::OnJoinGame(ui::CScreenElement*, Dword index) {
-    msvc6::ObjectBytes<Group> game;
-    ::new (game.get()) game::lobby::Group();
+    game::lobby::Group game;
     if (index != jg::kNoIndex && games.length != 0) {
         bool busy = false;
         WithSharedLock(shared, [&] {
             const Dword at = ListOf(games).FixIndex(index);
-            game->Assign(games.Elements() + at);
+            game.Assign(games.Elements() + at);
             busy = shared->busy != 0;
         });
-        if (game->entry.build[0] == g_buildInfo.get()[0] && game->entry.build[1] == g_buildInfo.get()[1]) {
-            if ((game->entry.flags & kAmazonsGame) != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
+        if (game.entry.build[0] == g_buildInfo.get()[0] && game.entry.build[1] == g_buildInfo.get()[1]) {
+            if ((game.entry.flags & kAmazonsGame) != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
                 ShowTextMessage(this, kTextNeedsAmazons);
-            } else if ((game->GetFlag80() & 0xff) != 0) {
+            } else if ((game.GetFlag80() & 0xff) != 0) {
                 ShowTextMessage(this, kTextGameFull);
-            } else if (game->entry.league == kLeagueNeedingId && OwnPlayerHasNoId(this)) {
+            } else if (game.entry.league == kLeagueNeedingId && OwnPlayerHasNoId(this)) {
                 ShowTextMessage(this, kTextNeedsPlayerId);
             } else if (busy) {
                 ShowTextMessage(this, kTextBusy);
             } else {
-                Join(this, *game.get());
+                Join(this, *&game);
             }
         } else {
             ShowTextMessage(this, kTextWrongVersion);
         }
     }
-    game->Destroy();
 }
 
 }  // namespace s3re::game

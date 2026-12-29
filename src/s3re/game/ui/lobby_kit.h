@@ -81,18 +81,16 @@ inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp te
         held.FromText(text);
     } else {
         held.Tidy(0);
-        held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+        held = text;
     }
     String copy;
     if (temp == TextTemp::kAssignCopy) {
         copy.Tidy(0);
-        copy.String::AssignSubstr(&held, 0, kAllChars);
+        copy = held;
     } else {
         copy.FromSubstr(&held, 0, kAllChars);
     }
-    s->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    held.Tidy(1);
+    *s = copy;
 }
 
 inline void StartEmpty(String* s) {

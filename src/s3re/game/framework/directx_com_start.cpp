@@ -76,7 +76,6 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
             Win32_ThrowWin32Error(
                 texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
         });
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     const auto coInitializeEx =
         framework::ProcedureAs<CoInitializeExFn>(FunctionInLibrary(ole32, texts::kCoInitializeEx.c_str()));

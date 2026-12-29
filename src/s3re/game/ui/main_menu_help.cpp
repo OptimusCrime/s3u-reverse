@@ -71,18 +71,12 @@ String* Concat(String* temporary, const char* text) {
 }
 
 void Take(String* to, const String* from) {
-    to->AssignSubstr(from, 0, msvc6::detail::Npos());
-}
-
-void FreeTemporary(String* temporary) {
-    temporary->Erase(0, msvc6::detail::Npos());
-    temporary->Tidy(1);
+    *to = *from;
 }
 
 void SetFromFolder(String* to, const char* text) {
     String temporary;
     Take(to, Concat(&temporary, text));
-    FreeTemporary(&temporary);
 }
 
 }  // namespace
@@ -91,11 +85,8 @@ void SetFromFolder(String* to, const char* text) {
 // folder) when one of the two main menu buttons is pressed.
 void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
     String folder;
-    folder.Default();
     String page;
-    page.Default();
     String viewer;
-    viewer.Default();
     if (sender == ui::ElementOrNull(&help_button)) {
         SetFromFolder(&folder, texts::kManualFolder.c_str());
         SetFromFolder(&page, texts::kManualPage.c_str());
@@ -105,7 +96,6 @@ void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
         SetFromFolder(&page, texts::kTipsPage.c_str());
         String temporary;
         Take(&viewer, Concat(&temporary, texts::kTipsViewer.c_str()));
-        temporary.Destroy();
     }
     ShellInfo info{};
     info.size = kInfoBytes;
@@ -120,9 +110,6 @@ void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
         const char* program = msvc6::detail::CStr(&viewer);
         msvc6::HostCrt_Spawnl(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
     }
-    viewer.Destroy();
-    page.Destroy();
-    folder.Destroy();
 }
 
 S3RE_METHOD(0x004763c0, CMainMenu::OnHelpButton);

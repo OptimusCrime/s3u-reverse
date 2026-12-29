@@ -65,21 +65,12 @@ void WithStringLive(String* s, Body body) {
     framework::UndoOnUnwind(body, [&] { s->Destroy(); });
 }
 
-// A string erased (0x407b10) and freed (_Tidy(true)); while an exception
-// from the erase unwinds, it is freed with _Tidy_free (states 4, 6, 8, 9).
-void EraseAndFree(String* s) {
-    framework::UndoOnUnwind([&] { s->Erase(0, msvc6::detail::Npos()); },
-                            [&] { s->TidyFree(); });
-    s->Tidy(1);
-}
-
 // `to` assigned from string(text, pos, n), the temporary then destroyed
 // (states 5 and 6, or 7 and 8).
 void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t n) {
     String part;
     part.FromSubstr(text, pos, n);
-    WithStringLive(&part, [&] { to->String::AssignSubstr(&part, 0, msvc6::detail::Npos()); });
-    EraseAndFree(&part);
+    WithStringLive(&part, [&] { *to = part; });
 }
 
 }  // namespace
@@ -94,7 +85,6 @@ lobby::SocketAddress::SocketAddress(const String* text) {
         MakeEmpty(&hostText);
         WithStringLive(&hostText, [&] {  // state 1
             String portText;
-            MakeEmpty(&portText);
             WithStringLive(&portText, [&] {  // state 2
                 String separator;
                 separator.FromRepeat(1, static_cast<std::uint8_t>(kSeparator));
@@ -102,7 +92,6 @@ lobby::SocketAddress::SocketAddress(const String* text) {
                 WithStringLive(&separator, [&] {  // state 3
                     pos = text->Find(msvc6::detail::CStr(&separator), 0, separator.len);
                 });
-                EraseAndFree(&separator);  // state 4
 
                 AssignPart(&hostText, text, 0, pos);
                 AssignPart(&portText, text, pos + 1, kLiteralNpos);
@@ -112,11 +101,10 @@ lobby::SocketAddress::SocketAddress(const String* text) {
                 port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(number)));
                 const std::uint32_t resolved = Lobby_Winsock_inet_addr(msvc6::detail::CStr(&hostText));
                 if (resolved == kInaddrNone) {
-                    host.String::AssignSubstr(&hostText, 0, msvc6::detail::Npos());
+                    host = hostText;
                 }
                 address = resolved;
             });
-            EraseAndFree(&portText);  // state 9
         });
         // State 10: the inline erase, _Tidy_free if it throws.
         framework::UndoOnUnwind([&] { msvc6::detail::Erase(&hostText, 0, msvc6::detail::Npos()); },

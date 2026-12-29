@@ -182,7 +182,6 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uin
         framework::AssignThroughAssigns(&message, texts::kEmpty.c_str());
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
-        message.Tidy(1);  // (not reached: ThrowHResult never returns)
     }
 }
 

@@ -68,17 +68,8 @@ using msvc6::String;
 
 constexpr std::uint32_t kEmptyNameText = 0x90020;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 the original pushes as n
 constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
 constexpr std::uint32_t kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
-
-void Tidy(String* s, bool built) {
-    s->Tidy(static_cast<std::uint32_t>(built ? 1 : 0));
-}
-
-void Empty(String* s) {
-    Tidy(s, false);
-}
 
 // Whether the name typed into the edit control is empty (the local copy
 // destroyed inline: erase(0, npos), _Tidy(true)).
@@ -87,8 +78,6 @@ bool NameIsEmpty(CCreateGroupDialog* dialog) {
     String* text = dialog->name_edit.GetText(&name);
     const char* empty = texts::kEmpty.c_str();
     const bool isEmpty = text->CompareChars(0, text->len, empty, msvc6::detail::Length(empty)) == 0;
-    msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
-    Tidy(&name, true);
     return isEmpty;
 }
 
@@ -107,23 +96,12 @@ void CCreateGroupDialog::OnConfirm(ui::CScreenElement*) {
         (dialog->graphics)
                                           ->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants));
     String message;
-    Empty(&message);
     if (text != nullptr) {
-        String first;
-        Empty(&first);
-        first.AssignChars(text, msvc6::detail::Length(text));
-        String second;
-        Empty(&second);
-        second.AssignSubstr(&first, 0, kAll);
-        message.AssignSubstr(&second, 0, msvc6::detail::Npos());
-        Tidy(&second, true);
-        Tidy(&first, true);
+        message = text;
     }
     (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    message.Erase(0, msvc6::detail::Npos());
-    Tidy(&message, true);
 }
 
 namespace {
@@ -139,20 +117,12 @@ bool EditIsEmpty(ui::CEditControl* edit) {
     String* text =
         edit->GetText(&local);
     const bool isEmpty = text->CompareText(texts::kEmpty.c_str()) == 0;
-    local.Erase(0, msvc6::detail::Npos());
-    Tidy(&local, true);
     return isEmpty;
 }
 
 // `text` copied into `message` through two constructed temporaries.
 void CopyTextInto(String* message, const char* text) {
-    String first;
-    first.FromText(text);
-    String second;
-    second.FromSubstr(&first, 0, kAll);
-    message->AssignSubstr(&second, 0, msvc6::detail::Npos());
-    Tidy(&second, true);
-    Tidy(&first, true);
+    *message = text;
 }
 
 const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
@@ -165,15 +135,12 @@ const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
 void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     const char* text = PlayerText(dialog, id);
     String message;
-    Empty(&message);
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
     (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    message.Erase(0, msvc6::detail::Npos());
-    Tidy(&message, true);
 }
 
 // Whether the password and its repetition differ (repetition read first).
@@ -183,10 +150,6 @@ bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
     String password;
     String* passwordText = dialog->password_edit.GetText(&password);
     const bool differ = passwordText->Compare(repeatText) != 0;
-    password.Erase(0, msvc6::detail::Npos());
-    Tidy(&password, true);
-    repeat.Erase(0, msvc6::detail::Npos());
-    Tidy(&repeat, true);
     return differ;
 }
 
@@ -211,14 +174,12 @@ void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
     String message;
-    message.Default();
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
     (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    message.Destroy();
 }
 
 S3RE_METHOD(0x0043e510, CCreateGroupDialog::OnConfirm);

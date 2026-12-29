@@ -145,28 +145,23 @@ void AssertPosition(StringRecipe fileRecipe, StringRecipe conditionRecipe, std::
 // (assigned from the text through two temporaries unless it is null), T
 // destroyed inline (erase + _Tidy(true)).
 void ReadTextThroughTemporary(Cleanups& c, String* s, const char* text) {
-    String t{};
-    t.Default();
+    String t;
     c.Push(&msvc6::String::TidyFree, &t);
     if (text != nullptr) {
         AssignThroughTemporaries(c, &t, text, FirstTemp::FromText);
     }
     c.Retarget(&msvc6::String::Destroy);
-    s->AssignSubstr(&t, 0, Npos());
+    *s = t;
     c.Retarget(&msvc6::String::TidyFree);
-    t.Erase(0, Npos());
     c.Pop();
-    t.Tidy(1);
 }
 
 // The text `text` into `s` through string(text, -1), destroyed.
 void ReadTextFromChars(Cleanups& c, String* s, const char* text) {
-    String u{};
-    u.FromChars(text, 0xFFFFFFFFu);
+    String u(text);
     c.Push(&msvc6::String::Destroy, &u);
-    s->AssignSubstr(&u, 0, Npos());
+    *s = u;
     c.Pop();
-    u.Destroy();
 }
 
 void StartLocalString(Cleanups& c, String* s) {

@@ -266,14 +266,7 @@ void DirkPlayer::Destruct() {
     record->textBC.Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned short>>(&record->keys);
     msvc6::WString& wide = record->wtext28;
-    if (wide.ptr != nullptr) {
-        std::uint8_t& count = wide.ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;
-        } else {
-            msvc6::GameOperatorDelete(wide.Block());
-        }
-    }
+    wide.TidyFree();
     record->wtext28.ptr = nullptr;
     record->wtext28.len = 0;
     record->wtext28.res = 0;

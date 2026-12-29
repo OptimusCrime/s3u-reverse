@@ -181,13 +181,7 @@ void AssignTextViaTemporaries(String* out, const char* text) {
     if (text == nullptr) {
         return;
     }
-    String first;
-    first.FromText(text);
-    String second;
-    second.FromSubstr(&first, 0, poll::kAllChars);
-    out->String::AssignSubstr(&second, 0, g_stringNpos.get());
-    second.Tidy(1);
-    first.Tidy(1);
+    *out = text;
 }
 
 // Shows `message` in a message box of `kind`, then destroys it. Returns
@@ -344,8 +338,6 @@ void ListServers(CLogonStatusDialog* self) {
     String serial;
     const auto* serialNumber = g_config.get().SerialNumber(&serial);
     SetTextsWithSerial(self, &serial, serialNumber);
-    serial.Erase(0, g_stringNpos.get());
-    serial.Tidy(1);
     SetStatusText(self, poll::kTextServersListed);
 }
 
@@ -396,8 +388,7 @@ void Connect(CLogonStatusDialog* self) {
     case 12: id = poll::kTextResult12; break;
     default: {
         DebugLog(texts::kLogonResult, result);
-        String message;
-        message.FromChars(Text(self, poll::kTextOtherResult), poll::kAllChars);
+        String message(Text(self, poll::kTextOtherResult));
         ShowAndDestroy(self, &message, poll::kBoxOk);
         Close(self);
         return;

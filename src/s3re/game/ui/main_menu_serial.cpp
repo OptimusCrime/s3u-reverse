@@ -69,11 +69,6 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 
 game::GameConfig* Config() { return &g_config.get(); }
 
-void Free(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
-}
-
 // target = text through string(text) and a copy (target already empty).
 void AssignThroughCopies(String* target, const char* text) {
     String first;
@@ -81,9 +76,7 @@ void AssignThroughCopies(String* target, const char* text) {
     String second;
     const String* copy =
         second.FromSubstr(made, 0, kWhole);
-    target->AssignSubstr(copy, 0, g_stringNpos.get());
-    second.Tidy(1);
-    first.Tidy(1);
+    *target = *copy;
 }
 
 // A text into an empty string, null text: empty.
@@ -110,13 +103,10 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
                                 &prompt,
                                 serial,
                                 kSerialLength) == kBoxOk;
-        Free(&prompt);
         if (!ok) {
             String empty;
-            empty.Default();
             AssignThroughCopies(&empty, texts::kEmpty.c_str());
             Config()->SetSerial(&empty);
-            Free(&empty);
             return false;
         }
         if (Valid(serial)) {
@@ -128,15 +118,13 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
         (menu->draw_thread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
-        Free(&message);
     }
 }
 
 bool CheckSerial(const CMainMenu* menu, String* serial) {
     String configured;
     const String* got = Config()->SerialNumber(&configured);
-    serial->AssignSubstr(got, 0, g_stringNpos.get());
-    Free(&configured);
+    *serial = *got;
     const char* empty = texts::kEmpty.c_str();
     const bool isEmpty =
         serial->CompareChars(0, serial->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) == 0;
@@ -154,16 +142,8 @@ bool CheckSerial(const CMainMenu* menu, String* serial) {
 std::uint32_t CMainMenu::CheckSerialNumber() {
     const CMainMenu* menu = this;
     String serial;
-    serial.Tidy(0);
     bool result = false;
-    S3RE_TRY {
-        result = CheckSerial(menu, &serial);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            serial.Destroy();
-        }
-    } S3RE_END;
-    Free(&serial);
+    result = CheckSerial(menu, &serial);
     return result ? 1 : 0;
 }
 

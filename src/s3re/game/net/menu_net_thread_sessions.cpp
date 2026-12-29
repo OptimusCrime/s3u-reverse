@@ -98,11 +98,9 @@ using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kEnumFlags = 0x11;               // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_ASYNC
-constexpr std::uint32_t kSessionDescBytes = 0x50;        // DPSESSIONDESC2
 constexpr std::int32_t kSessionLost = static_cast<std::int32_t>(0x88770136u);  // DPERR_SESSIONLOST
 constexpr std::uint32_t kStatusSessionsListed = 0x90013;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionLost = 0x90012;     // raw-ok: text id
-constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 using SessionVector = watcom::WCValSortedVector<framework::CRunningSession>;
 using PlayerVector = watcom::WCPtrSortedVector<framework::CPlayer>;
@@ -133,14 +131,10 @@ std::uint32_t HResultOf(framework::CException* caught) {
 
 // 0x4620a2: the first catch block's message (built, never logged).
 void DropDescription(framework::CException* caught) {
-    String described{};
-    String message{};
+    String described;
+    String message;
     const String* const text = caught->Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
-    message.Erase(0, msvc6::detail::Npos());
-    message.Tidy(1);
-    described.Erase(0, msvc6::detail::Npos());
-    described.Tidy(1);
 }
 
 // 0x461fe4..0x46209d: the enumeration (the try block); hr from the catch.
@@ -172,7 +166,7 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
 void ResetSelectedSession(MenuSharedData* shared, CRunningSession* fresh) {
     fresh->ConstructEmpty();
     shared->session.desc = fresh->desc;
-    shared->session.name.String::AssignSubstr(&fresh->name, 0, msvc6::detail::Npos());
+    shared->session.name = fresh->name;
     fresh->name.Erase(0, msvc6::detail::Npos());
     fresh->name.Tidy(1);
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
@@ -196,14 +190,13 @@ void ClearPlayers(MenuSharedData* shared) {
 void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players, CRunningSession* copy,
                           std::int32_t* hr) {
     try {
-        msvc6::ObjectBytes<PlayerVector> result{};  // built by the callee
+        PlayerVector result(0, 0);  // (the callee builds its list in it)
         const auto* const found =
-            static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result->Plain(), copy));
+            static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result.Plain(), copy));
         if (found != players->Plain()) {
             players->Plain()->ResizeClampLength(0);
             players->Plain()->Assign(found);
         }
-        watcom::DestroyInPlace(result.get());
     } catch (framework::CDirectPlayException* caught) {
         *hr = static_cast<std::int32_t>(HResultOf(caught));
         delete caught;
@@ -213,13 +206,12 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players
 // 0x46233b..0x46257d: the selected session's players.
 void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CRunningSession* second) {
     PlayerVector players;
-    CRunningSession copy;
-    std::memset(&copy, 0, sizeof(copy));
+    CRunningSession copy{};
     copy.ConstructEmpty();
     {
         SharedLock lock(thread);
         copy.desc = thread->shared->session.desc;
-        copy.name.String::AssignSubstr(&thread->shared->session.name, 0, msvc6::detail::Npos());
+        copy.name = thread->shared->session.name;
     }
     FetchSelectedPlayers(thread, &players, &copy, &hr);
     {
@@ -243,16 +235,6 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
 
 }  // namespace
 
-// The frame area the enumeration's description and the first fresh one share.
-union DescriptionFrame {
-    CRunningSession first;
-    struct {
-        std::uint8_t unused[0x10];
-        SessionDescription desc;
-    } enumerated;
-};
-static_assert(sizeof(void*) != 4 || sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
-
 S3RE_METHOD(0x00461f60, menus::CNetThread::RefreshSessionLists);
 
 // Purpose: In the network game menu, refreshes the list of open sessions
@@ -260,14 +242,9 @@ S3RE_METHOD(0x00461f60, menus::CNetThread::RefreshSessionLists);
 // back to "no session" when the selected game disappeared.
 void menus::CNetThread::RefreshSessionLists() {
     const menus::CNetThread* const thread = this;
-    // The frame area the original's first fresh description shares with
-    // the enumeration's description (at +0x10); the second one apart.
-    DescriptionFrame frame;
-    std::memset(&frame, 0, sizeof(frame));
-    SessionDescription* const desc = &frame.enumerated.desc;
-    CRunningSession* const first = &frame.first;
-    CRunningSession second;
-    std::memset(&second, 0, sizeof(second));
+    SessionDescription enumerated{};
+    CRunningSession first{};
+    CRunningSession second{};
 
     SessionVector list;
     std::int32_t hr = 0;
@@ -280,7 +257,7 @@ void menus::CNetThread::RefreshSessionLists() {
                     state == static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     }
     if (enumerate) {
-        hr = EnumerateSessions(thread, desc, &list);
+        hr = EnumerateSessions(thread, &enumerated, &list);
         SharedLock lock(thread);
         MenuSharedData* const shared = thread->shared;
         shared->last_error = hr;
@@ -310,22 +287,21 @@ void menus::CNetThread::RefreshSessionLists() {
                 if (found) {
                     selected = true;
                     if (hr < 0) {
-                        ResetSelectedSession(shared, first);
+                        ResetSelectedSession(shared, &first);
                     }
                 } else {
                     hr = kSessionLost;
-                    ResetSelectedSession(shared, first);
+                    ResetSelectedSession(shared, &first);
                 }
             } else {
-                msvc6::ObjectBytes<PlayerVector> result{};  // built by the callee
+                PlayerVector result(0, 0);  // (the callee builds its list in it)
                 const auto* const players =
-                    static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result->Plain(), 0));
+                    static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result.Plain(), 0));
                 auto* const target = shared->players->Plain();
                 if (target != players) {
                     target->ResizeClampLength(0);
                     target->Assign(players);
                 }
-                watcom::DestroyInPlace(result.get());
             }
         } else {
             ClearPlayers(shared);

@@ -181,7 +181,6 @@ void ThrowLastError(const char* expression, std::uint32_t line) {
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
     const std::uint32_t error = LastSystemError();
     Throw(expression, line, error, &location);
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 
 // The server's answer as the location: _Tidy + assign(text, n), the copy
@@ -189,12 +188,8 @@ void ThrowLastError(const char* expression, std::uint32_t line) {
 void AssignAnswer(String* location, const char* text) {
     String fromText;
     framework::MakeEmpty(&fromText);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    fromText = text;
+    *location = fromText;
 }
 
 // The failure of InternetConnectA / FtpGetFileA when WinINet says the
@@ -215,7 +210,6 @@ void ThrowServerAnswer(const char* infoExpression, std::uint32_t infoLine, const
     framework::MakeEmpty(&location);
     AssignAnswer(&location, answer);
     Throw(where, line, answerCode ? code : kErrorInternetExtendedError, &location);
-    framework::CallEraseAndFree(&location);  // not reached
 }
 
 }  // namespace

@@ -67,12 +67,8 @@ String* StringDictIter_Value(const watcom::SkipListIterBase* self, String* resul
     String copy;
     Tidy(&copy, false);
     Assign(&copy, &empty, kAll);
-    empty.Erase(0, msvc6::detail::Npos());
-    Tidy(&empty, true);
     Tidy(result, false);
     Assign(result, &copy, kAll);
-    msvc6::detail::Erase(&copy, 0, msvc6::detail::Npos());
-    Tidy(&copy, true);
     return result;
 }
 

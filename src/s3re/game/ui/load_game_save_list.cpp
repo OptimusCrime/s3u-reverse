@@ -146,24 +146,7 @@ constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inline
 // with joined destroyed (~string) on unwinding (EH states 0 and 4).
 void JoinInto(String* target, String* joined, const String* left, const char* right) {
     msvc6::Join(joined, left, right);
-    S3RE_TRY {
-        target->FromSubstr(joined, 0, kAllChars);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            joined->Destroy();
-        }
-    } S3RE_END;
-}
-
-void EraseThenTidy(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(s);
-        }
-    } S3RE_END;
-    s->Tidy(1u);
+    target->FromSubstr(joined, 0, kAllChars);
 }
 
 // The inline string from `text` passed to `use`, then erased (the held and
@@ -171,31 +154,10 @@ void EraseThenTidy(String* s) {
 template <typename Use>
 void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use use) {
     String s;
-    msg::StartEmpty(&s);
-    S3RE_TRY {
-        if (text != nullptr) {
-            msg::BuildMessage(&s, text, held, copy);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(&s);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        use(&s);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        s.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(&s);
-        }
-    } S3RE_END;
-    s.Tidy(1u);
+    if (text != nullptr) {
+        msg::BuildMessage(&s, text, held, copy);
+    }
+    use(&s);
 }
 
 using fileformats::SaveHeaderChunk;
@@ -220,16 +182,9 @@ const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
 void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const String* folder, const char* fileName) {
     // The path temporary (folder + name): ~string while the file is opened
     // (state 9), _Tidy_free while erased (state 10).
-    String path{};
+    String path;
     msvc6::Join(&path, folder, fileName);
-    S3RE_TRY {
-        mapFile->Open(&path, kOpenMode);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            path.Destroy();
-        }
-    } S3RE_END;
-    EraseThenTidy(&path);
+    mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(
         mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
@@ -306,63 +261,37 @@ S3RE_METHOD(0x0047b1d0, CLoadGameDialog::FillSaveGameList);
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
 void CLoadGameDialog::FillSaveGameList() {
-    String folder{};
-    String pattern{};
-    String joinedFolder{};
-    String joinedPattern{};
-    msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
+    String folder;
+    String pattern;
+    String joinedFolder;
+    String joinedPattern;
+    fileformats::CMapFile mapFile(0u);
     msvc6::Msvc6FindData findData;
     char buffer[kTextBytes];
-    fileformats::CMapFile* const mapFileAt = mapFile.get();
-    // The EH map 0x6777c8 (handler 0x63c7f9) for the locals: the folder is
-    // destroyed (~string) from its construction to its final erase (state
-    // 2 and those above it), the pattern likewise (state 6), the map file
-    // from its construction to its destructor (state 8).
     JoinInto(&folder, &joinedFolder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-    S3RE_TRY {
-        EraseThenTidy(&joinedFolder);
-        JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
-        S3RE_TRY {
-            EraseThenTidy(&joinedPattern);
-            ::new (mapFileAt) fileformats::CMapFile(0u);
-            S3RE_TRY {
-                auto* names = this->names.Plain();
-                watcom::StringVector_Resize(names, 0u);
-                names->length = 0;
-                auto* headers = chunks.Plain();
-                watcom::ChunkDescriptionBareResize(headers, 0u);
-                headers->length = 0;
-                const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
-                const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);
-                if (handle != kNoHandle) {
-                    do {
-                        ReadSave(this, mapFileAt, &folder, findData.name);
-                    } while (msvc6::HostCrt_FindNext(handle, &findData) == 0);
-                    msvc6::HostCrt_FindClose(handle);
-                }
-                auto* list = &this->list;
-                list->Clear();
-                list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
-                list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
-                for (std::uint32_t row = 0; row < headers->length; ++row) {
-                    FillRow(this, row, buffer);
-                }
-                list->ScrollTo(0u);
-            } S3RE_FINALLY {
-                mapFileAt->Destruct();
-            } S3RE_END;
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                pattern.Destroy();
-            }
-        } S3RE_END;
-        EraseThenTidy(&pattern);  // state 43
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            folder.Destroy();
-        }
-    } S3RE_END;
-    EraseThenTidy(&folder);  // state 44
+    JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
+    auto* names = this->names.Plain();
+    watcom::StringVector_Resize(names, 0u);
+    names->length = 0;
+    auto* headers = chunks.Plain();
+    watcom::ChunkDescriptionBareResize(headers, 0u);
+    headers->length = 0;
+    const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
+    const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);
+    if (handle != kNoHandle) {
+        do {
+            ReadSave(this, &mapFile, &folder, findData.name);
+        } while (msvc6::HostCrt_FindNext(handle, &findData) == 0);
+        msvc6::HostCrt_FindClose(handle);
+    }
+    auto* list = &this->list;
+    list->Clear();
+    list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
+    list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
+    for (std::uint32_t row = 0; row < headers->length; ++row) {
+        FillRow(this, row, buffer);
+    }
+    list->ScrollTo(0u);
 }
 
 }  // namespace s3re::game

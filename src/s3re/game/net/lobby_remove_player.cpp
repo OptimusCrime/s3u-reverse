@@ -85,7 +85,7 @@ using namespace lobby_handlers;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;
 
-lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->privateChats; }
+lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &lobby::ListOf(session->privateChats); }
 
 // The chat `i` after the vector's index check (0x44db00).
 lobby::PrivateChat* ChatAt(lobby::PrivateChatVector* chats, std::uint32_t i) {
@@ -108,18 +108,18 @@ struct Options {
 void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t index,
                        const Options& options) {
     lobby::PrivateChatVector* const chats = ChatsOf(session);
-    msvc6::ObjectBytes<lobby::Player> partner{};
+    lobby::Player partner{};
     std::uint32_t i = 0;
     while (i < chats->length) {
         if (ChatOfGroup(session, chats, index, i)) {
-            ::new (partner.get()) lobby::Player(Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
-            c.Push(&lobby::Player::Destroy, partner.get());
+            ::new (&partner) lobby::Player(Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
+            c.Push(&lobby::Player::Destroy, &partner);
             lobby::PrivateChat* const chat = ChatAt(chats, i);
             const bool samePlayer =
-                (LobbyClient_CPlayer_IsSame(chat->GetPartner(), partner.get()) & 0xff) !=
+                (LobbyClient_CPlayer_IsSame(chat->GetPartner(), &partner) & 0xff) !=
                 0;
             c.Pop();
-            partner->Destroy();
+            partner.Destroy();
             if (samePlayer) {
                 const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);
                 const std::uint32_t groupId = Lobby_CLMRemovePlayerFromGroup_GetDword4(message);
@@ -163,7 +163,7 @@ std::uint32_t DropOwnGroup(LobbySession* session, std::uint32_t index) {
 void HandleRemovePlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const Options& options) {
     LobbySession* const session = self->Session();
     Cleanups c;
-    msvc6::ObjectBytes<lobby::Player> player{};
+    lobby::Player player{};
     Guarded(c, [&] {
         if (sender != session->server) {
             AssertFromServer(kTidyTemps, kFromServerLine);
@@ -173,11 +173,11 @@ void HandleRemovePlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::
             AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(),
                           kDefaultTemps, &Lobby_ThrowSyncError, kIndexFoundLine});
         }
-        lobby::Player* const made = ::new (player.get()) lobby::Player(Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
-        c.Push(&lobby::Player::Destroy, player.get());
+        lobby::Player* const made = ::new (&player) lobby::Player(Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
+        c.Push(&lobby::Player::Destroy, &player);
         GroupAt(session, index)->RemovePlayer(made);
         c.Pop();
-        player->Destroy();
+        player.Destroy();
         ClosePartnerChats(c, session, message, index, options);
         const std::uint32_t ownId = session->ownPlayer->GetId();
         const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);

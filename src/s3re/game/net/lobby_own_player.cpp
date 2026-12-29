@@ -69,10 +69,6 @@ struct String;
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::game {
-s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(
-    s3re::game::lobby::Player* self, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
-    const msvc6::String* text, msvc6::ObjectBytes<lobby::SocketAddress> address,
-    std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -82,16 +78,6 @@ namespace s3re::game {
 namespace {
 
 using namespace lobby_handlers;
-
-constexpr std::uint32_t kPlayerBytes = sizeof(lobby::Player);  // 0x54
-
-constexpr std::uint32_t kFirstString = 1;   // flag bits of the two strings
-constexpr std::uint32_t kSecondString = 2;
-
-// operator delete as an unwind entry (the EH map's funclet).
-std::uint32_t FreeBlock(void* block) {
-    return msvc6::GameOperatorDelete(block);
-}
 
 enum class Kind { Message14, ClanLogon };
 
@@ -110,101 +96,29 @@ void AssertNoPlayer(std::int32_t line) {
                   &Lobby_ThrowDataError, line});
 }
 
-// A string erased and freed the way the inlined destructor of a hidden
-// result does it (the entry first retargeted to _Tidy(true)).
-void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String::TidyFree);
-    s->Erase(0, Npos());
-    c.Pop();
-    s->Tidy(1);
-}
-
-void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
-    String text{};
-    const auto* const read = Lobby_CLMMessage36_GetText(message, &text);
-    c.Push(&msvc6::String::Destroy, &text);
-    const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
-    const std::uint32_t id = message->DwordAt4();
-    DebugLog(texts::kLogClanLogon, id, chars);
-    EraseAndFree(c, &text);
-}
-
 void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const OwnPlayerHandler& h) {
     LobbySession* const session = self->Session();
-    Cleanups c;
-    volatile std::uint32_t flags = 0;
-    String first{};
-    String second{};
-    AddressByValue address{};
-    Guarded(c, [&] {
-        if (sender != session->server) {
-            AssertFromServer(kTidyTemps, h.fromServerLine);
-        }
-        if (session->ownPlayer != 0) {
-            AssertNoPlayer(h.noPlayerLine);
-        }
-        if (h.kind == Kind::ClanLogon) {
-            LogClanLogon(c, message);
-        }
-        void* const block = msvc6::GameOperatorNew(kPlayerBytes);
-        const int base = c.Depth();
-        c.Push(&FreeBlock, block);
-        lobby::Player* made = nullptr;
-        if (block != nullptr) {
-            const lobby::SocketAddress* const sessionAddress = session->local.get();
-            if (h.kind == Kind::Message14) {
-                BuildString(c, &second, texts::kEmpty.c_str(), kDefaultTemps);
-                c.Pop();
-                flags = kFirstString;
-                c.PushIf(&msvc6::String::Destroy, &second, &flags, kFirstString);
-                first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
-                flags = kFirstString | kSecondString;
-                c.PushIf(&msvc6::String::Destroy, &first, &flags, kSecondString);
-                address->Copy(sessionAddress);
-                const std::uint32_t id = Lobby_CLMMessage14_GetDword4(message);
-                made = LobbyClient_CPlayer_ConstructFull(
-                    static_cast<lobby::Player*>(block), id, 0, &first, &second, address, 0);
-            } else {
-                first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
-                flags = kFirstString;
-                c.PushIf(&msvc6::String::Destroy, &first, &flags, kFirstString);
-                address->Copy(sessionAddress);
-                c.Push(&DestroyStringMember14_411980, address.get());
-                const msvc6::String* const text = Lobby_CLMMessage36_GetText(message, &second);
-                c.Pop();
-                flags = kFirstString | kSecondString;
-                c.PushIf(&msvc6::String::Destroy, &second, &flags, kSecondString);
-                const std::uint32_t count = message->DwordAt4();
-                const std::uint32_t id = message->FirstDword();
-                made = LobbyClient_CPlayer_ConstructFull(
-                    static_cast<lobby::Player*>(block), id, count, &first, text, address, 0);
-            }
-        }
-        c.PopTo(base);
-        session->ownPlayer = made;
-        if (h.kind == Kind::Message14) {
-            if ((flags & kSecondString) != 0) {
-                flags = flags & ~kSecondString;
-                first.Destroy();
-            }
-            if ((flags & kFirstString) != 0) {
-                second.Destroy();
-            }
-        } else {
-            if ((flags & kSecondString) != 0) {
-                flags = flags & ~kSecondString;
-                c.Push(&msvc6::String::Destroy, &second);
-                EraseAndFree(c, &second);
-            }
-            if ((flags & kFirstString) != 0) {
-                first.Destroy();
-            }
-        }
-        if (session->ownPlayer == 0) {
-            Win32_ThrowOutOfMemory(
-                texts::kLpPlayer.c_str(), texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
-        }
-    });
+    if (sender != session->server) {
+        AssertFromServer(kTidyTemps, h.fromServerLine);
+    }
+    if (session->ownPlayer != nullptr) {
+        AssertNoPlayer(h.noPlayerLine);
+    }
+    const String name;
+    if (h.kind == Kind::Message14) {
+        const std::uint32_t id = Lobby_CLMMessage14_GetDword4(message);
+        session->ownPlayer = new lobby::Player(id, 0, &name, &name, session->local, 0);
+    } else {
+        String text;
+        Lobby_CLMMessage36_GetText(message, &text);
+        const std::uint32_t clan = message->DwordAt4();
+        DebugLog(texts::kLogClanLogon, clan, msvc6::detail::CStr(&text));
+        session->ownPlayer = new lobby::Player(message->FirstDword(), clan, &name, &text, session->local, 0);
+    }
+    if (session->ownPlayer == nullptr) {
+        Win32_ThrowOutOfMemory(
+            texts::kLpPlayer.c_str(), texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
+    }
 }
 
 }  // namespace

@@ -78,7 +78,6 @@ using lobby::CSocketError;
 using msvc6::String;
 
 constexpr std::int32_t kDecimal = 10;
-constexpr std::uint32_t kSocketErrorBytes = sizeof(lobby::CSocketError);  // 0x1c
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
 
 using lobby::SocketAddress;
@@ -145,12 +144,11 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
     msvc6::String_ConcatChars(&withLine, &withName, texts::kCommaLine.c_str());
     const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLine, number);
-    message.String::AssignSubstr(&whole, 0, g_stringNpos.get());
+    message = whole;
     for (String* s : {&whole, &withLine, &withName, &withFile}) {
         framework::CallEraseAndFree(s);
     }
     auto* const exception = new lobby::CSocketError(&message, code);
-    message.Destroy();
     throw exception;
 }
 

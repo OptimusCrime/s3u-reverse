@@ -139,7 +139,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
 }
 
 lobby::SocketAddress* AddressAt(LobbySession* session, std::uint32_t i) {
-    auto* const addresses = session->indexServerAddresses.get();
+    auto* const addresses = &session->indexServerAddresses;
     const std::uint32_t at =
         watcom::SocketAddressVector_CheckIndex(addresses->Plain(), i);
     return &(*addresses)[at];
@@ -147,14 +147,12 @@ lobby::SocketAddress* AddressAt(LobbySession* session, std::uint32_t i) {
 
 // 0x5c5205..0x5c524f: every server address resolved, the texts discarded.
 void ResolveAddresses(Cleanups& c, LobbySession* session) {
-    auto* const addresses = session->indexServerAddresses.get();
+    auto* const addresses = &session->indexServerAddresses;
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
-        String text{};
+        String text;
         AddressAt(session, i)->GetText(&text, kWithPort);
         c.Push(&msvc6::String::TidyFree, &text);
-        text.Erase(0, Npos());
         c.Pop();
-        text.Tidy(1);
     }
 }
 
@@ -174,27 +172,24 @@ bool ResolvingFailed(Cleanups& c, LobbySession* session, std::uint32_t* code) {
 
 // 0x5c540f..0x5c54f2: the request sent to every server address.
 void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&version)[3]) {
-    auto* const addresses = session->indexServerAddresses.get();
+    auto* const addresses = &session->indexServerAddresses;
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
-        String host{};
+        String host;
         const msvc6::String* const hostMade =
             AddressAt(session, i)->GetText(&host, kWithPort);
         c.Push(&msvc6::String::Destroy, &host);
-        String line{};
+        String line;
         msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), hostMade);
         c.Push(&msvc6::String::TidyFree, &line);
-        line.Erase(0, Npos());
         c.Pop();
-        line.Tidy(1);
         EraseAndFree(c, &host);
         lobby::SocketAddress* const server = session->AddSender(AddressAt(session, i));
         session->connection->OpenPlayer(server);
-        msvc6::ObjectBytes<framework::CLMGeneric> request{};
-        framework::CLMGeneric* const made = ::new (request.get()) lobby::CLMCheckFileVersion(version[0], version[1], version[2]);
-        c.Push(MessageUnwind(), request.get());
+        lobby::CLMCheckFileVersion request(version[0], version[1], version[2]);
+        auto* const made = &request;
+        c.Push(MessageUnwind(), &request);
         session->connection->SendProtocolMessage(server, made, 0);
         c.Pop();
-        request->Destroy();
     }
 }
 
@@ -229,7 +224,7 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
     const std::uint32_t version[3] = {a, b, c};
     Cleanups cleanups;
     volatile std::uint32_t flags = 0;
-    String errorText{};  // [ebp-28h] / [ebp-38h]
+    String errorText;  // [ebp-28h] / [ebp-38h]
     std::uint32_t eax = 0;
     Guarded(cleanups, [&] {
         if (static_cast<std::uint8_t>(
@@ -241,13 +236,13 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
         std::uint8_t answered = 0;
         if (session->protocolPending == 0) {
             session->indexServer = 1;
-            VectorBase* const fileList = session->patchFiles->Plain();
+            VectorBase* const fileList = session->patchFiles.Plain();
             watcom::StringVector_Resize(fileList, 0);
             fileList->length = 0;
-            VectorBase* const versionList = session->patchVersions->Plain();
+            VectorBase* const versionList = session->patchVersions.Plain();
             watcom::StringVector_Resize(versionList, 0);
             versionList->length = 0;
-            VectorBase* const idList = session->patchIds->Plain();
+            VectorBase* const idList = session->patchIds.Plain();
             idList->Resize(0);
             idList->length = 0;
             session->patchDword = 0;
@@ -274,12 +269,12 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
                 ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::TidyAssign,
                            kCodeAnswer, flags, kAnswerTextBuilt);
             }
-            CopyVector(files, session->patchFiles->Plain(), &watcom::StringVector_Resize,
+            CopyVector(files, session->patchFiles.Plain(), &watcom::StringVector_Resize,
                        &watcom::StringVector_BaseCopy);
-            CopyVector(versions, session->patchVersions->Plain(),
+            CopyVector(versions, session->patchVersions.Plain(),
                        &watcom::StringVector_Resize,
                        &watcom::StringVector_BaseCopy);
-            CopyVector(ids, session->patchIds->Plain(), &watcom::PtrVector::Resize,
+            CopyVector(ids, session->patchIds.Plain(), &watcom::PtrVector::Resize,
                        &watcom::VectorBaseCopy_4732f0);
             *dword = session->patchDword;
         }

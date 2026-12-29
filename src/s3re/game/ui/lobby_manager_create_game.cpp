@@ -71,13 +71,7 @@ void BuildEmpty(msvc6::String* s) {
     s->Default();
     const char* empty = texts::kEmpty.c_str();
     if (empty != nullptr) {
-        msvc6::String whole;
-        whole.FromText(empty);
-        msvc6::String part;
-        part.FromSubstr(&whole, 0, kAllChars);
-        s->String::AssignSubstr(&part, 0, g_stringNpos.get());
-        part.Tidy(1);
-        whole.Tidy(1);
+        *s = empty;
     }
 }
 
@@ -96,15 +90,11 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
     msvc6::String c;
     BuildEmpty(&c);
     lobby::GroupRecord entry;
-    msvc6::ObjectBytes<lobby::Group> group;
+    lobby::Group group;
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
-    ::new (group.get()) lobby::Group(kNewGroupKind, 0, &c, &b, 0, builtEntry, nullptr, 0);
-    self->SwitchGroup(group.get(), self->group258.get(), &a);
-    group->Destroy();
-    entry.address->host.Destroy();
-    EraseAndTidy(&c);
-    EraseAndTidy(&b);
-    EraseAndTidy(&a);
+    ::new (&group) lobby::Group(kNewGroupKind, 0, &c, &b, 0, builtEntry, nullptr, 0);
+    self->SwitchGroup(&group, &self->group258, &a);
+    entry.address.host.Destroy();
 
     msvc6::String withUser;
     msvc6::String_ConcatCharsLeft(&withUser, texts::kOpenParenthesisOnly.c_str(),
@@ -113,10 +103,7 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
     msvc6::String_ConcatChars(&closed, &withUser, texts::kCloseParenthesisSpace.c_str());
     msvc6::String full;
     msvc6::String_ConcatString(&full, &closed, description);
-    title->String::AssignSubstr(&full, 0, g_stringNpos.get());
-    full.Destroy();
-    closed.Destroy();
-    withUser.Destroy();
+    *title = full;
 }
 
 }  // namespace
@@ -127,25 +114,20 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
 void CLobbyManager::CreateChatGroup(const msvc6::String* name,
                                     const msvc6::String* description, const msvc6::String* password) {
     msvc6::String title;
-    title.Tidy(0);
     Dword flags = kFlagsOpen;
     const bool hasPassword = password->CompareText(texts::kEmpty.c_str()) != 0;
     if (hasPassword) {
         PreparePasswordGame(this, description, &title);
         flags = kFlagsPassword;
     } else {
-        title.String::AssignSubstr(description, 0, g_stringNpos.get());
+        title = *description;
     }
-    client->CreateGameGroup(group258.get(), name, &title, flags, password, kAllChars,
+    client->CreateGameGroup(&group258, name, &title, flags, password, kAllChars,
                             &g_guidNull.get(), 0, 0, 0, 0, 0, 0, 0);
-    msvc6::String empty;
-    empty.FromChars(texts::kEmpty.c_str(), kAllChars);
-    msvc6::ObjectBytes<lobby::Group> group;
-    const game::lobby::Group* const made = group->ConstructDefault();
+    msvc6::String empty(texts::kEmpty.c_str());
+    lobby::Group group;
+    const game::lobby::Group* const made = group.ConstructDefault();
     ChangeState(kStateGame, made, &empty);
-    group->Destroy();
-    empty.Destroy();
-    title.Destroy();
 }
 
 S3RE_METHOD(0x004542c0, CLobbyManager::CreateChatGroup);
@@ -196,103 +178,6 @@ constexpr std::uint32_t kStateHosting = 5;
 constexpr std::int32_t kInvalidZoneLine = 740;
 constexpr std::uint32_t kHostFlags = 0x840401;  // raw-ok: flag bits, not an offset
 
-struct HostFrame {
-    msvc6::ObjectBytes<framework::CLMGeneric> description;  // a CLMGameDescription
-    msvc6::ObjectBytes<lobby::Group> group;
-    msvc6::ObjectBytes<lobby::Group> newGroup;
-    msvc6::String a;
-    msvc6::String b;
-};
-
-// HostGame's arguments, as the game's net thread passes them (0x461872).
-struct HostGameArgs {
-    std::uint32_t optionMask;        // a1: the team layout kind
-    const msvc6::String* name;       // a2: the game's name
-    const framework::Guid* guid;     // a3: the DirectPlay session's instance
-    const msvc6::String* map;        // a4: the map's name
-    std::uint32_t humans;            // a5
-    std::uint32_t computers;         // a6
-    std::uint32_t teams;             // a7
-    std::uint32_t mode;              // a8: 0, or 1/2 (by clan) with teams
-    std::uint32_t amazons;           // a9: only the low byte counts
-};
-
-// s = "" through string(string(""), 0, npos) after _Tidy(0) (0x45486c..0x4548f9).
-void EmptyThroughTemporaries(msvc6::String* s) {
-    s->Tidy(0);
-    const char* empty = texts::kEmpty.c_str();
-    if (empty != nullptr) {
-        msvc6::String whole;
-        whole.FromText(empty);
-        msvc6::String part;
-        part.FromSubstr(&whole, 0, kAllChars);
-        s->String::AssignSubstr(&part, 0, g_stringNpos.get());
-        part.Tidy(1);
-        whole.Tidy(1);
-    }
-}
-
-void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& args, volatile int* stage) {
-    ::new (frame->description.get()) lobby::CLMGameDescription(args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
-    *stage = 0;
-    ::new (frame->group.get()) lobby::Group();
-    *stage = 1;
-    switch (self->state) {
-    case kStateZoneChat:
-        frame->group->Assign(self->chat_group.get());
-        break;
-    case kStateZoneList: {
-        self->SetOptionMask(args.optionMask);
-        const Dword index = self->zone_groups.FixIndex(0);
-        frame->group->Assign(self->zone_groups.Elements() + index);
-        break;
-    }
-    default:
-        Win32_ThrowAssertmentFailed(
-            texts::kInvalidZoneCapital.c_str(), texts::kLobbyManagerFile.c_str(), kInvalidZoneLine);
-        break;
-    }
-    const Dword hostFlag = static_cast<std::uint8_t>(args.amazons) != 0 ? 1u : 0u;
-    EmptyThroughTemporaries(&frame->a);
-    EmptyThroughTemporaries(&frame->b);
-    const Dword size = frame->description->GetData()->Size();
-    const std::uint8_t* const data = frame->description->GetData()->GetData();
-    self->client->CreateGameGroup(
-        frame->group.get(), args.name, &frame->b, kHostFlags, &frame->a, args.humans, args.guid, args.mode,
-        g_buildInfo.get()[0], g_buildInfo.get()[1], static_cast<Dword>(g_versionNumber.get()), hostFlag,
-        data, size);
-    EraseAndTidy(&frame->b);
-    EraseAndTidy(&frame->a);
-    // 0x454a68: the game list emptied, the group inserted at 0.
-    self->game_groups.BareResize(0);
-    self->game_groups.length = 0;
-    self->game_groups.InsertAt(0, frame->group.get());
-    // 0x454aad: S_c = "" (assign("", 0), then a copy through a temporary).
-    msvc6::String* c = &frame->a;
-    c->Tidy(0);
-    const char* empty = texts::kEmpty.c_str();
-    if (empty != nullptr) {
-        msvc6::String text;
-        text.Tidy(0);
-        text.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
-        msvc6::String part;
-        part.FromSubstr(&text, 0, kAllChars);
-        c->String::AssignSubstr(&part, 0, g_stringNpos.get());
-        part.Tidy(1);
-        text.Tidy(1);
-    }
-    const game::lobby::Group* const made = frame->newGroup->ConstructDefault();
-    self->ChangeState(kStateHosting, made, c);
-    frame->newGroup->Destroy();
-    EraseAndTidy(c);
-    self->game_flag821 = 0;
-    self->game_flag820 = 1;
-    *stage = 0;
-    frame->group->Destroy();
-    *stage = -1;
-    frame->description->Destroy();
-}
-
 }  // namespace
 
 // Purpose: Opens the lobby game group of a game the player hosts (with the
@@ -302,22 +187,36 @@ void CLobbyManager::HostGame(std::uint32_t optionMask,
                              const msvc6::String* name, const framework::Guid* guid,
                              const msvc6::String* map, std::uint32_t humans, std::uint32_t computers,
                              std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
-    const HostGameArgs args = {optionMask, name, guid, map, humans, computers, teams, mode, amazons};
-    HostFrame frame;
-    volatile int stage = -1;
-    S3RE_TRY {
-        HostGameSteps(&frame, this, args, &stage);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            // The EH map's states 1 and 0 (only the ASSERT throws).
-            if (stage >= 1) {
-                frame.group->Destroy();
-            }
-            if (stage >= 0) {
-                frame.description->Destroy();
-            }
-        }
-    } S3RE_END;
+    lobby::CLMGameDescription description(map, teams, computers, mode != 0 ? 1u : 0u);
+    lobby::Group parent;
+    switch (state) {
+    case kStateZoneChat:
+        parent = chat_group;
+        break;
+    case kStateZoneList:
+        SetOptionMask(optionMask);
+        parent = zone_groups[zone_groups.FixIndex(0)];
+        break;
+    default:
+        Win32_ThrowAssertmentFailed(
+            texts::kInvalidZoneCapital.c_str(), texts::kLobbyManagerFile.c_str(), kInvalidZoneLine);
+        break;
+    }
+    const Dword hostFlag = static_cast<std::uint8_t>(amazons) != 0 ? 1u : 0u;
+    const msvc6::String noDescription;
+    const msvc6::String noPassword;
+    framework::CMemoryBlock* const data = description.GetData();
+    client->CreateGameGroup(&parent, name, &noDescription, kHostFlags, &noPassword, humans, guid, mode,
+                            g_buildInfo.get()[0], g_buildInfo.get()[1],
+                            static_cast<Dword>(g_versionNumber.get()), hostFlag, data->GetData(), data->Size());
+    // The game list: only the group.
+    game_groups.BareResize(0);
+    game_groups.length = 0;
+    game_groups.InsertAt(0, &parent);
+    const lobby::Group newGroup;
+    ChangeState(kStateHosting, &newGroup, &noPassword);
+    game_flag821 = 0;
+    game_flag820 = 1;
 }
 
 S3RE_METHOD(0x00454780, CLobbyManager::HostGame);

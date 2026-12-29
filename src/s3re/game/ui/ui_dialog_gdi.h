@@ -48,7 +48,7 @@ using ddraw::kWasStillDrawing;
 
 // VERIFY failed (see the header): never returns in the game.
 inline void ThrowVerify(const char* expression, std::uint32_t line) {
-    msvc6::String message{};
+    msvc6::String message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kDialogFile, line, error, &message);
 }

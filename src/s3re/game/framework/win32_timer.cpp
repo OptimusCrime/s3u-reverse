@@ -119,7 +119,6 @@ void ThrowLastError(const GameText& expression, std::uint32_t line) {
         Win32_ThrowWin32Error(
             expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
     });
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 
 void ThrowMMError(const GameText& expression, std::uint32_t line, std::uint32_t code) {

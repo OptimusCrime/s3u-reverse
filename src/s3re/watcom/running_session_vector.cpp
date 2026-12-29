@@ -57,10 +57,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint8_t kShareLimit = 0xfe;                  // counts from here on are not shared
-constexpr std::uint32_t kCopyAll = 0xffffffff;  // the length the element copy passes
-constexpr std::uint8_t kFrozen = 0xff;
-
 using RunningSession = game::framework::CRunningSession;
 constexpr std::uint32_t kElementBytes = sizeof(RunningSession);
 static_assert(sizeof(void*) != 4 || sizeof(RunningSession) == 0x60);
@@ -70,65 +66,12 @@ RunningSession* Element(void* data, std::int32_t i) {
     return static_cast<RunningSession*>(data) + i;
 }
 
-// The inlined ~CRunningSession: its string destroyed (0x463603..0x4636cb).
-void DestroyName(String* s) {
-    const std::uint32_t npos = msvc6::detail::Npos();
-    char* const old = s->ptr;
-    if (old != nullptr) {
-        const std::uint8_t count = static_cast<std::uint8_t>(old[-1]);
-        if (count != 0 && count != kFrozen) {  // shared: split (inlined _Split)
-            s->Tidy(1);
-            s->AssignChars(old, msvc6::detail::Length(old));
-        }
-    }
-    const std::uint32_t n = s->len < npos ? s->len : npos;  // erase(0, npos)
-    if (n > 0) {
-        msvc6::Crt_memmove(s->ptr, s->ptr + n, s->len - n);
-        const std::uint32_t rest = s->len - n;
-        if (s->Grow(rest, 0)) {
-            s->len = rest;
-            s->ptr[rest] = 0;
-        }
-    }
-    if (s->ptr != nullptr) {
-        msvc6::detail::Release(s->ptr);
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
 }  // namespace
 
 std::uint32_t RunningSessionVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* from);
 S3RE_FUNCTION(0x00463510, RunningSessionVector_BareResize);
 S3RE_FUNCTION(0x00463dd0, RunningSessionVector_CopyPart);
-
-namespace {
-
-// The inlined string(const string& x) (0x463e72..0x463f74), the destination
-// a fresh element (never x itself).
-void CopyName(String* to, const String* x) {
-    to->ptr = nullptr;
-    to->len = 0;
-    to->res = 0;
-    const std::uint32_t n = x->len;
-    const char* const text = msvc6::detail::CStr(x);
-    if (n != 0 && static_cast<std::uint8_t>(text[-1]) < kShareLimit) {
-        to->ptr = const_cast<char*>(text);
-        to->len = x->len;
-        to->res = x->res;
-        ++to->ReferenceCount();
-        return;
-    }
-    if (to->Grow(n, 1)) {
-        std::memcpy(to->ptr, text, n);
-        to->Eos(n);
-    }
-}
-
-}  // namespace
 
 // Purpose: Resizes the multiplayer menu's list of found network sessions
 // (emptied with 0 whenever the list is reset).
@@ -142,19 +85,11 @@ std::uint32_t RunningSessionVector_BareResize(VectorBase* self, std::uint32_t n)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             RunningSession* const to = Element(block, i);
-            if (to == nullptr) {
-                continue;
-            }
-            const RunningSession* const from = Element(self->data, i);
-            to->desc = from->desc;
-            to->name.ptr = nullptr;
-            to->name.len = 0;
-            to->name.res = 0;
-            to->name.AssignSubstr(&from->name, 0, kCopyAll);
+            ::new (to) RunningSession(*Element(self->data, i));
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        DestroyName(&Element(self->data, i)->name);
+        Element(self->data, i)->~RunningSession();
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
@@ -182,13 +117,7 @@ std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* 
     std::int32_t i = 0;
     for (; i < self->filled; ++i) {
         RunningSession* const to = Element(self->data, i);
-        if (to == nullptr) {
-            continue;
-        }
-        const RunningSession* const element = Element(from->data, i);
-        to->desc = element->desc;
-        //
-        CopyName(&to->name, &element->name);
+        ::new (to) RunningSession(*Element(from->data, i));
     }
     return static_cast<std::uint32_t>(self->filled);
 }

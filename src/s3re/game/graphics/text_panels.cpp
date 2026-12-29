@@ -284,15 +284,7 @@ void DrawFormatted(CDrawer* drawer, const char* format, std::uint32_t value) {
 // `target` = string(string(text)) as the original inlines it (see
 // text_surface.cpp).
 void AssignThroughTemporaries(String* target, const char* text) {
-    String fromText{};
-    fromText.Tidy(0);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy{};
-    copy.Tidy(0);
-    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = text;
 }
 
 // `target` = string(string(text, alloc), 0, npos, alloc) through the
@@ -302,16 +294,14 @@ void AssignThroughConstructors(String* target, const char* text) {
     String copy;
     fromText.FromText(text);
     copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = copy;
 }
 
 // AddFont(font, face, height, 0, 0) with a face string as InitPanelFonts
 // builds and drops it: `face` starts empty (_Tidy(false), or string(alloc)
 // for the sound set 4), gets the text, and is erased and freed afterwards.
 void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int32_t height, bool fromDefault) {
-    String face{};
+    String face;
     if (fromDefault) {
         face.Default();
     } else {
@@ -319,8 +309,6 @@ void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int
     }
     AssignThroughConstructors(&face, text);
     (drawer->text_surface)->AddFont(font, &face, height, 0, 0);
-    face.Erase(0, msvc6::detail::Npos());
-    face.Tidy(1);
 }
 
 // A string's inlined destructor: erase(0, npos), then free.
@@ -352,10 +340,8 @@ void CDrawer::InitPanelFonts() {
                      static_cast<std::int32_t>(5 * CellSize()), true);
         AddPanelFont(this, static_cast<std::int32_t>(kFont1), texts::kMsSansSerif,
                      static_cast<std::int32_t>(4 * CellSize()), true);
-        String face{};
-        face.FromChars(texts::kSmallFonts, 0xFFFFFFFFu);
+        String face(texts::kSmallFonts);
         (text_surface)->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
-        face.Destroy();
     }
     panel.top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
     panel.bottom = static_cast<std::int32_t>(OriginY() + 90 * CellSize());
@@ -739,8 +725,7 @@ void CDrawer::PanelCaption(std::int32_t row, const char* text) {
     const std::uint32_t top = OriginY() + Cells(row - 2);
     SetPanelRect(this, OriginX() + Cells(2), top, OriginX() + Cells(38), top + 4 * CellSize());
     ClearPanelRect(this);
-    String caption{};
-    caption.Tidy(0);
+    String caption;
     if (text != nullptr) {
         AssignThroughTemporaries(&caption, text);
     }

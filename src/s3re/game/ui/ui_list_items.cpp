@@ -142,7 +142,7 @@ void RemoveFirstItem(watcom::VectorBase& items) {
     const auto first = static_cast<std::int32_t>(FirstIndex(items.length));
     for (std::int32_t i = first; i < static_cast<std::int32_t>(items.length - 1); ++i) {
         String* const item = ItemAt(items, static_cast<std::uint32_t>(i));
-        item->AssignSubstr(item + 1, 0, msvc6::detail::Npos());
+        *item = *(item + 1);
     }
     ItemAt(items, items.length - 1)->Destroy();
     --items.length;
@@ -154,14 +154,7 @@ void RemoveFirstItem(watcom::VectorBase& items) {
 // it, the result assigned from the copy, the temporaries destroyed.
 void BuildString(String* result, const char* text) {
     result->Tidy(0);
-    String temporary{};
-    temporary.AssignChars(text, msvc6::detail::Length(text));
-    String copy{};
-    copy.Tidy(0);
-    copy.String::AssignSubstr(&temporary, 0, 0xffffffffu);
-    result->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.TidyFree();
-    temporary.TidyFree();
+    *result = text;
 }
 
 }  // namespace
@@ -240,10 +233,9 @@ void CDropdown::SetItems(watcom::VectorBase* items) {
         list.SetSelection(0, 1);
         return;
     }
-    String empty{};
+    String empty;
     BuildString(&empty, texts::kEmpty.c_str());
     edit.SetText(&empty);
-    empty.Destroy();
     const std::uint32_t height =
         Element()->GetLineHeight(kLineHeightFont);
     list_height = static_cast<std::int32_t>(height * kEmptyListLines);
@@ -257,7 +249,7 @@ void ui::CProgressBar::SetProgress(std::uint32_t maximum,
     this->maximum = maximum;
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
-    String argument{};
+    String argument;
     BuildString(&argument, buffer);
     CStaticText_SetText(&text, argument);
 }

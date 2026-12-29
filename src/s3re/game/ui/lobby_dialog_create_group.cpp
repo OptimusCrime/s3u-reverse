@@ -87,34 +87,20 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*/*unused*/) {
     ui::lobby::StartEmpty(&name);
     ui::lobby::StartEmpty(&description);
     ui::lobby::StartEmpty(&password);
-    msvc6::ObjectBytes<game::lobby::Group> group;
-    ::new (group.get()) game::lobby::Group();
+    game::lobby::Group group;
     // 0x44301f..0x443091: group = the manager's group 2, under the lock.
     WithSharedLock(shared, [&] {
-        msvc6::ObjectBytes<game::lobby::Group> copy;
-        group->Assign(shared->lobby_manager->GetStateGroup(copy.get(), cg::kStateGroupIndex));
-        copy->Destroy();
+        group = shared->lobby_manager->GetStateGroup(cg::kStateGroupIndex);
     });
-    if (!group->IsValid()) {
+    if (!group.IsValid()) {
         // 0x4430a7..0x443192: the message box.
         const auto* source =
             graphics->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage);
         msvc6::String message;
-        ui::lobby::StartEmpty(&message);
         if (source != nullptr) {
-            msvc6::String first;
-            ui::lobby::StartEmpty(&first);
-            first.AssignChars(source, static_cast<std::uint32_t>(std::strlen(source)));
-            msvc6::String second;
-            ui::lobby::StartEmpty(&second);
-            second.String::AssignSubstr(&first, 0, 0xffffffffu);
-            message.String::AssignSubstr(&second, 0, g_stringNpos.get());
-            second.Tidy(1);
-            first.Tidy(1);
+            message = source;
         }
         menu_thread->ShowMessageBox(&message, 1u);
-        message.Erase(0, g_stringNpos.get());
-        message.Tidy(1);
     } else {
         // 0x443197..0x443276: the create-group dialog.
         void* const block =
@@ -137,23 +123,6 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*/*unused*/) {
         }
     }
     // 0x443278..0x44331a: the locals destroyed.
-    group->Destroy();
-    password.Erase(0, g_stringNpos.get());
-    password.Tidy(1);
-    description.Erase(0, g_stringNpos.get());
-    if (description.ptr != nullptr) {  // the inlined release
-        auto* count = &description.ReferenceCount();
-        if (*count == 0 || *count == 0xff) {
-            msvc6::GameOperatorDelete(count);
-        } else {
-            --*count;
-        }
-    }
-    description.ptr = nullptr;
-    description.len = 0;
-    description.res = 0;
-    name.Erase(0, g_stringNpos.get());
-    name.Tidy(1);
 }
 
 S3RE_METHOD(0x00442fb0, CLobbyDialog::CreateGroup);

@@ -157,7 +157,7 @@ std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddre
 // Purpose: Constructor of a lobby group description (an empty address,
 // a null GUID).
 s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self) {
-    ::new (self->address.get()) lobby::SocketAddress(0, 0);
+    ::new (&self->address) lobby::SocketAddress(0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
     return self;
@@ -166,7 +166,7 @@ s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::Gr
 // Purpose: Constructor of a lobby group entry (a group description with
 // two more values, cleared).
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self) {
-    ::new (self->address.get()) lobby::SocketAddress(0, 0);
+    ::new (&self->address) lobby::SocketAddress(0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
     self->flags = 0;
@@ -177,7 +177,7 @@ s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::G
 // Purpose: Copy constructor of a lobby group entry (the two extra values
 // are cleared, not copied).
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, const s3re::game::lobby::GroupRecord* other) {
-    self->address.get()->Copy(other->address.get());
+    self->address.Copy(&other->address);
     std::memcpy(self->guid, other->guid, sizeof(self->guid));
     self->version = other->version;
     self->build[0] = other->build[0];

@@ -90,12 +90,8 @@ void MakeLocation(String* location) {
     framework::MakeEmpty(location);
     String fromText;
     framework::MakeEmpty(&fromText);
-    fromText.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
-    String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    fromText = texts::kEmpty.c_str();
+    *location = fromText;
 }
 
 // DetachMemory, with a negative result reported as ThrowHResult.
@@ -107,7 +103,6 @@ std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line)
         Win32_ThrowHResult(texts::kErrorCheck.c_str(),
                                                texts::kDetachFile.c_str(), line,
                                                static_cast<std::uint32_t>(result), &location);
-        framework::CallEraseAndFree(&location);  // not reached
     }
     return result;
 }
@@ -143,7 +138,6 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
             Win32_ThrowWin32Error(
                 texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
         });
-        framework::CallEraseAndFree(&location);  // not reached
     }
     const std::uint32_t driveBit = DriveBit(root, flags);
     if ((flags & driveBit) == 0) {

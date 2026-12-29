@@ -102,7 +102,7 @@ void AppendGameSuffix(msvc6::String* name) {
     StringResult whole;
     msvc6::String_ConcatChars(whole.out(), name,
                               endsInS ? texts::kGameNameSuffixS.c_str() : texts::kGameNameSuffix.c_str());
-    name->AssignSubstr(whole.get(), 0, msvc6::detail::Npos());
+    *name = *whole.get();
 }
 
 // 0x4851f9: the map file; the ASSERT "lpMapFile".
@@ -186,20 +186,6 @@ void SetUpButtonsAndTexts(CGameSetupDialog* dialog) {
     dialog->goods_objective_button.click_functor = &dialog->game_type_functor;
 }
 
-// The lobby client's own player, copied for one expression.
-class OwnPlayer {
-public:
-    explicit OwnPlayer(lobby::LobbyClient* client) : player_(client->GetOwnPlayer(bytes_.get())) {}
-    ~OwnPlayer() noexcept(false) { bytes_->Destroy(); }
-    OwnPlayer(const OwnPlayer&) = delete;
-    OwnPlayer& operator=(const OwnPlayer&) = delete;
-    std::uint32_t Clan() const { return player_->GetClan(); }
-
-private:
-    msvc6::ObjectBytes<lobby::Player> bytes_{};
-    const lobby::Player* player_;
-};
-
 // Adds children to the dialog's group.
 void AddChildren(CGameSetupDialog* dialog, std::initializer_list<ui::CScreenElement*> children) {
     for (ui::CScreenElement* const child : children) {
@@ -212,7 +198,7 @@ void AddMultiplayerControls(CGameSetupDialog* dialog) {
     const GameLock lock(dialog->shared->GetLock());
     if (dialog->shared->online != 0) {
         AddChildren(dialog, {dialog->fixed_setup_button.Element(), dialog->duel_button.Element()});
-        if (OwnPlayer(dialog->shared->lobby_client).Clan() != 0) {
+        if (dialog->shared->lobby_client->GetOwnPlayer().clan != 0) {
             dialog->CScreenGroup::AddChild(dialog->clan_button.Element());
         }
     }
@@ -297,7 +283,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       ngo_minutes(kDefaultNgoMinutes),
       map_folder(),
       map_name(),
-      game_name(g_config.get().String14()),
+      game_name(*g_config.get().String14()),
       updating(0),
       team_setups(3, 8) {
     watcom::WCValOrderedVector<msvc6::String> items;

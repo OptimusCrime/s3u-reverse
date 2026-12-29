@@ -71,21 +71,6 @@ constexpr std::int32_t kKindTutorial = 253;   // a text that waits for the playe
 constexpr std::int32_t kKindLastLine = 252;   // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
 
-// The inlined ~wstring: one reference less of a shared buffer, else freed.
-void DestroyWide(WString* s) {
-    if (s->ptr != nullptr) {
-        std::uint8_t& count = s->ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;
-        } else {
-            msvc6::GameOperatorDelete(s->ptr - 1);
-        }
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x00540400, CLogicThread::ShowTutorialText);
@@ -268,8 +253,6 @@ void CLogicThread::AdvanceTutorialStep() {
     WString wide;
     const WString* widened = NarrowToWideString(&wide, &narrow);
     ShowTutorialText(widened, entry.kind);
-    DestroyWide(&wide);
-    framework::EraseAndFree(&narrow);
 }
 
 }  // namespace s3re::game

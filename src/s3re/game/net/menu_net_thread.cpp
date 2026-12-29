@@ -229,7 +229,7 @@ s3re::game::framework::CRunningSession* framework::CRunningSession::CopyConstruc
     name->len = 0;
     name->res = 0;
     // (the original inlines assign(other, 0, npos) with the literal -1)
-    name->String::AssignSubstr(&other->name, 0, 0xFFFFFFFFu);
+    *name = other->name;
     return this;
 }
 

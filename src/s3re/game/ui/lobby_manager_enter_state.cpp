@@ -54,7 +54,7 @@ constexpr std::int32_t kInvalidZoneLine = 181;
 
 struct NewGroupCase {
     Dword type;
-    msvc6::ObjectBytes<ui::lobby::Group> CLobbyManager::*slot;
+    ui::lobby::Group CLobbyManager::*slot;
     Make name, second, first;  // made in this order: name, second, first
     End entryHost, first_, second_, name_;  // destroyed in this order (after ~CGroup)
 };
@@ -66,11 +66,10 @@ void SetNewGroup(CLobbyManager* self, const NewGroupCase& c) {
     MakeEmpty(&second, c.second);
     MakeEmpty(&first, c.first);
     GroupRecord entry;
-    msvc6::ObjectBytes<Group> group;
-    BuildGroup(group.get(), &entry, c.type, &first, &second);
-    self->SetGroup((self->*c.slot).get(), group.get(), &name);
-    group->Destroy();
-    EndString(&entry.address->host, c.entryHost);
+    Group group;
+    BuildGroup(&group, &entry, c.type, &first, &second);
+    self->SetGroup(&(self->*c.slot), &group, &name);
+    EndString(&entry.address.host, c.entryHost);
     EndString(&first, c.first_);
     EndString(&second, c.second_);
     EndString(&name, c.name_);
@@ -128,17 +127,16 @@ std::uint32_t CLobbyManager::EnterState(Dword state, const Group* group,
                            End::kErase, End::kErase, End::kErase});
         String empty;
         MakeEmpty(&empty, Make::kDefault);
-        SetGroup(group258.get(), saved_group_b7c.get(), &empty);
-        EraseAndTidy(&empty);
-        last_chat_group->Clear();
+        SetGroup(&group258, &saved_group_b7c, &empty);
+        last_chat_group.Clear();
         break;
     }
     case 3:
         if (group->IsValid()) {
-            SetGroup(chat_group.get(), group, password);
-            last_chat_password.AssignSubstr(password, 0, msvc6::detail::Npos());
+            SetGroup(&chat_group, group, password);
+            last_chat_password = *password;
         } else {
-            SetGroup(chat_group.get(), last_chat_group.get(), &last_chat_password);
+            SetGroup(&chat_group, &last_chat_group, &last_chat_password);
         }
         break;
     case 4:
@@ -149,8 +147,7 @@ std::uint32_t CLobbyManager::EnterState(Dword state, const Group* group,
     case 5: {
         String empty;
         FromEmptyText(&empty);
-        SetGroup(game_group.get(), group, &empty);
-        EraseAndTidy(&empty);
+        SetGroup(&game_group, group, &empty);
         if (!group->IsValid()) {
             game_flag820 = 0;
         }

@@ -191,7 +191,7 @@ std::uint32_t Npos() {
 // VERIFY failed in graphicsdata.cpp: ThrowWin32Error with an empty
 // message.
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
-    String message{};
+    String message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kGraphicsDataFile, static_cast<std::int32_t>(line), static_cast<std::uint32_t>(error), &message);
 }
@@ -231,9 +231,7 @@ void InitGroupName(String* name, const char* text) {
     String text2;
     text1.FromText(text);
     text2.FromSubstr(&text1, 0, Npos());
-    name->String::AssignSubstr(&text2, 0, Npos());
-    text2.Tidy(1);
-    text1.Tidy(1);
+    *name = text2;
 }
 
 // The group names, by group (null: no group; "" then).
@@ -270,12 +268,7 @@ void GroupFileName(String* file, const String* group, const String* format) {
     msvc6::String_ConcatChars(&withDot, &withGroup, texts::kFullStop);
     msvc6::String_ConcatString(&withFormat, &withDot, format);
     msvc6::String_ConcatChars(&full, &withFormat, texts::kDatExtension);
-    file->String::AssignSubstr(&full, 0, Npos());
-    full.Destroy();
-    withFormat.Destroy();
-    withDot.Destroy();
-    withGroup.Destroy();
-    prefix.Destroy();
+    *file = full;
 }
 
 void AppendFolder(StringVector* folders, const String* folder) {
@@ -335,7 +328,7 @@ S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);
 // graphics file: the game can run from the install folder or the CD.
 String* gfx::CGraphicsData::FindDirectoryContainingFile(String* result,
                                                             StringVector* folders, const String* file) {
-    String found{};
+    String found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory);
@@ -351,10 +344,7 @@ String* gfx::CGraphicsData::FindDirectoryContainingFile(String* result,
                 if (WorkingFolder(kPathBuffer, current) == 0) {
                     ThrowWin32Error(texts::kDwResultNotZero, kLineFoundDirectory);
                 }
-                String text;
-                text.FromText(current);
-                found.String::AssignSubstr(&text, 0, Npos());
-                text.Tidy(1);
+                found = current;
                 if (FindEnd(search) == 0) {
                     ThrowWin32Error(texts::kBResult, kLineFindClose);
                 }
@@ -370,8 +360,6 @@ String* gfx::CGraphicsData::FindDirectoryContainingFile(String* result,
     String withSlash;
     msvc6::String_ConcatChar(&withSlash, &found, '\\');
     result->FromSubstrDefault(&withSlash, 0, Npos());
-    withSlash.Destroy();
-    found.Destroy();
     return result;
 }
 
@@ -394,7 +382,7 @@ void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
         const std::int32_t result = static_cast<std::int32_t>(
             Win32_DetachMemory(gfx->views[group], gfx->fileSizes[group]));
         if (result < 0) {
-            String message{};
+            String message;
             Win32_ThrowHResult(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach, static_cast<std::uint32_t>(result), &message);
         }
     }
@@ -411,7 +399,6 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
 
     // The searched file name and the 70 group names.
     String file;
-    file.Default();
     String names[gfx::kGroups];
     constexpr std::size_t kInitializedNames = 59;  // names[59..61] are built from C text, the rest default
     for (std::size_t group = 0; group < kInitializedNames; ++group) {
@@ -422,7 +409,6 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         const char* const text = GroupNameText(group);
         names[group].FromChars(text != nullptr ? text : texts::kEmpty.c_str(), 0xffffffff);
     }
-    std::memset(&names[62], 0, sizeof(String) * (gfx::kGroups - 62));
     for (std::size_t group = 62; group < gfx::kGroups; ++group) {
         String_ConstructEmpty(&names[group]);
     }
@@ -452,14 +438,13 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
     char digits[3][36];
     String hex;
     HexString(&hex, gfx->pixelFormat.red_mask, digits[0]);
-    formatName.String::AssignSubstr(&hex, 0, Npos());
+    formatName = hex;
     hex.Destroy();
     HexString(&hex, gfx->pixelFormat.green_mask, digits[1]);
     formatName.AppendSubstr(&hex, 0, Npos());
     hex.Destroy();
     HexString(&hex, gfx->pixelFormat.blue_mask, digits[2]);
     formatName.AppendSubstr(&hex, 0, Npos());
-    hex.Destroy();
 
     // The file to search for: first a "??" pattern, then group 0's file
     // (which replaces it).
@@ -470,17 +455,13 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         pattern.FromChars(texts::kSiedler3Pattern, 0xffffffff);
         msvc6::String_ConcatString(&withFormat, &pattern, &formatName);
         msvc6::String_ConcatChars(&full, &withFormat, texts::kDatExtension);
-        file.String::AssignSubstr(&full, 0, Npos());
-        full.Destroy();
-        withFormat.Destroy();
-        pattern.Destroy();
+        file = full;
     }
     GroupFileName(&file, &names[0], &formatName);
 
     // The folders to look in.
     {
-        String folder;
-        folder.FromChars(texts::kFullStop, 0xffffffff);
+        String folder(texts::kFullStop);
         AppendFolder(&folders, &folder);
         folder.Destroy();
         msvc6::String_ConcatChars(&folder, basePath, texts::kGfxFolder);
@@ -492,13 +473,11 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         AppendFolder(&folders, basePath);
         msvc6::String_ConcatChars(&folder, basePath, texts::kParentFolder);
         AppendFolder(&folders, &folder);
-        folder.Destroy();
     }
     {
         String found;
         FindDirectoryContainingFile(&found, &folders, &file);
-        gfx->name.String::AssignSubstr(&found, 0, Npos());
-        found.Destroy();
+        gfx->name = found;
     }
 
     bool detach = false;
@@ -528,7 +507,6 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         String path;
         msvc6::String_ConcatString(&path, &gfx->name, &file);
         Win32_CFile_Open(fileObject, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        path.Destroy();
         gfx->fileSizes[group] = Win32_CFile_GetSize(
             fileObject, nullptr);
         gfx->mappings[group]->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
@@ -597,11 +575,9 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
 
     // The locals' destructors, in the original's order.
     watcom::StringVectorDestructor_409d50(&folders);
-    formatName.Destroy();
     for (std::size_t group = gfx::kGroups; group-- > 0;) {
         names[group].Destroy();
     }
-    file.Destroy();
 }
 
 }  // namespace s3re::game

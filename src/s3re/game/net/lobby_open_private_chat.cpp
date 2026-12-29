@@ -87,9 +87,9 @@ constexpr std::uint32_t kChatOpened = 1;                 // CPrivateChat's last 
 
 // The locals.
 struct OpenPrivateChatLocals {
-    msvc6::ObjectBytes<lobby::PrivateChat> chat;
-    msvc6::ObjectBytes<Player> temporaryPlayer;
-    msvc6::ObjectBytes<Player> player;
+    lobby::PrivateChat chat;
+    Player temporaryPlayer;
+    Player player;
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     String third;
     String second;
@@ -150,7 +150,7 @@ void SendOpenMessage(Cleanups& c, OpenPrivateChatLocals* locals, LobbySession* s
     c.Pop();
     message->Destroy();
     c.Pop();
-    String* const host = &info->address->host;
+    String* const host = &info->address.host;
     c.Push(&msvc6::String::Destroy, host);
     EraseAndFree(c, host);
     EraseAndFree(c, third);
@@ -170,7 +170,7 @@ std::uint32_t lobby::LobbySession::OpenPrivateChat(const lobby::Group* group,
     msvc6::ObjectBytes<OpenPrivateChatLocals> storage{};
     OpenPrivateChatLocals* const locals = storage.get();
     LobbySession* const session = this;
-    Player* const local = locals->player.get();
+    Player* const local = &locals->player;
     Cleanups c;
     Guarded(c, [&] {
         ::new (local) lobby::Player();
@@ -179,15 +179,15 @@ std::uint32_t lobby::LobbySession::OpenPrivateChat(const lobby::Group* group,
                 session->IsConnectionLost()) == 0) {
             session->lock->Enter();
             c.Push(&framework::CCriticalSection::Leave, session->lock);  // the catch (...)
-            TakePartner(c, session, group, partner, local, locals->temporaryPlayer.get());
+            TakePartner(c, session, group, partner, local, &locals->temporaryPlayer);
             lobby::SocketAddress* const peer = session->AddSender(local->GetAddress());
             session->connection->OpenPlayer(peer);
             SendOpenMessage(c, locals, session, peer, group, a3);
-            auto* const chat = locals->chat.get();
+            auto* const chat = &locals->chat;
             const lobby::PrivateChat* const made =
                 ::new (chat) lobby::PrivateChat(group, local, peer, static_cast<std::uint8_t>(kChatOpened));
             c.Push(&lobby::PrivateChat::Destroy, chat);
-            auto* const chats = &session->privateChats;
+            auto* const chats = &lobby::ListOf(session->privateChats);
             watcom::PrivateChatVector_InsertAt(chats, chats->length, made);
             c.Pop();
             chat->Destroy();

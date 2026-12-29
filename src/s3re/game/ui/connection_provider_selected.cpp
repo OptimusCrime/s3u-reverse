@@ -89,7 +89,6 @@ using ui::message::MessageForm;
 
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kAllChars = 0xffffffffu;
 constexpr std::uint32_t kLinePulseEvent = 289;  // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::int32_t kRequestedState = 1;     // probably "close / pick a connection"
 
@@ -132,16 +131,14 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
 
 // The current shortcut = a default one (states 6 / 5).
 void ResetCurrentShortcut(MenuSharedData& shared) {
-    msvc6::ObjectBytes<framework::CConnectionShortcut> local;
-    const auto* const made = ::new (local.get()) framework::CConnectionShortcut();
+    framework::CConnectionShortcut local;
+    auto* const made = &local;
     S3RE_TRY {
-        shared.shortcut->Assign(made);
+        shared.shortcut.Assign(made);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            local->Destroy();
         }
     } S3RE_END;
-    local->Destroy();
 }
 
 // location = string(string("")), the text by _Tidy(false) + assign(ptr, n)
@@ -151,26 +148,7 @@ void BuildLocation(String* location) {
     if (empty == nullptr) {  // never (a static text)
         return;
     }
-    String text;
-    ui::message::StartEmpty(&text);
-    text.AssignChars(empty, msvc6::detail::Length(empty));
-    S3RE_TRY {
-        String copy;
-        copy.FromSubstr(&text, 0, kAllChars);
-        S3RE_TRY {
-            location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                ui::message::TidyFree(&copy);
-            }
-        } S3RE_END;
-        copy.Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ui::message::TidyFree(&text);
-        }
-    } S3RE_END;
-    text.Tidy(1);
+    *location = empty;
 }
 
 // VERIFY(PulseEvent(lpNetToEvent->hHandle)) (0x47de22..0x47df3b).
@@ -180,33 +158,13 @@ void PulseNetThread(MenuSharedData& shared) {
     void* const handle = shared.net_to_event->handle;
     if (PulseSignal(handle) == 0) {
         ui::message::StartEmpty(&location);
-        S3RE_TRY {
-            BuildLocation(&location);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                ui::message::TidyFree(&location);
-            }
-        } S3RE_END;
+        BuildLocation(&location);
         flags = 1;
-        S3RE_TRY {
-            const std::uint32_t error = LastSystemError();
-            Win32_ThrowWin32Error(
-                texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING && (flags & 1) != 0) {
-                location.Destroy();
-            }
-        } S3RE_END;
+        const std::uint32_t error = LastSystemError();
+        Win32_ThrowWin32Error(
+            texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
     }
     if ((flags & 1) != 0) {  // only after ThrowWin32Error returned
-        S3RE_TRY {
-            location.Erase(0, msvc6::detail::Npos());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                ui::message::TidyFree(&location);
-            }
-        } S3RE_END;
-        location.Tidy(1);
     }
 }
 
@@ -214,7 +172,7 @@ void PulseNetThread(MenuSharedData& shared) {
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
     const framework::CConnectionShortcut& chosen = ShortcutAt(*shared.shortcuts, static_cast<std::uint32_t>(index));
-    if (shared.shortcut->SameConnection(&chosen)) {
+    if (shared.shortcut.SameConnection(&chosen)) {
         return;
     }
     const std::uint32_t element = ShortcutIndex(*shared.shortcuts->Plain(), index);

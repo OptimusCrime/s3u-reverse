@@ -147,20 +147,14 @@ void ConstructMembers(CLogicThread* self) {
     ::new (bag) framework::CWaitableBag;
     S3RE_TRY {
         ConstructChat(self);
+        for (MessageLine& line : self->messages) {
+            String_ConstructEmpty(reinterpret_cast<msvc6::String*>(&line));
+        }
         S3RE_TRY {
-            for (MessageLine& line : self->messages) {
-                String_ConstructEmpty(reinterpret_cast<msvc6::String*>(&line));
-            }
-            S3RE_TRY {
-                ConstructRest(self);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {  // state 5
-                    DestroyMessages(self);
-                }
-            } S3RE_END;
+            ConstructRest(self);
         } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {  // state 4
-                msvc6::WString_Destroy(&self->chat_text);
+            if (S3RE_UNWINDING) {  // state 5
+                DestroyMessages(self);
             }
         } S3RE_END;
     } S3RE_FINALLY {

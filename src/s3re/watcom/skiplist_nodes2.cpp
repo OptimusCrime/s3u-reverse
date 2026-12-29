@@ -79,7 +79,7 @@ void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
 template <>
 void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* /*node*/) {
     to->Tidy(0);
-    to->String::AssignSubstr(&from, 0, 0xFFFFFFFFu);
+    *to = from;
 }
 template <>
 void ClassValue<msvc6::String>::Destroy(msvc6::String* value) {

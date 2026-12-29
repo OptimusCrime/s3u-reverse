@@ -113,8 +113,6 @@ void BuildUnusedLogLine(void* exception) {
     const String* const description = Describe(exception, &described);
     String line;
     msvc6::Join(&line, texts::kThreadUnhandledPrefix.c_str(), description);
-    framework::CallEraseAndFree(&line);
-    framework::CallEraseAndFree(&described);
 }
 
 // The thread to tell about the exception (0x60e6a1): the parent if it is a
@@ -146,8 +144,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
     case kKindStructured: {
         String described;
         const String* const description = Describe(exception, &described);
-        message->String::AssignSubstr(description, 0, msvc6::detail::Npos());
-        framework::CallEraseAndFree(&described);
+        *message = *description;
         if (kind == kKindException && exception != nullptr) {
             delete static_cast<framework::CException*>(exception);
         }
@@ -159,9 +156,8 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
                                                           : texts::kUnknownExceptionShouldnt.c_str();
         String temporary;
         framework::MakeEmpty(&temporary);
-        temporary.AssignChars(text, msvc6::detail::Length(text));
-        message->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
-        temporary.Tidy(1);
+        temporary = text;
+        *message = temporary;
         break;
     }
     default:
@@ -195,18 +191,15 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
         if (kind != kKindStructured) {
             target->Post(kMessageUnhandledException, kind,
                          static_cast<std::uintptr_t>(framework::MessageParameterOf(exception)));
-            framework::EraseAndFree(&message);
             return;
         }
         String described;
         ShowErrorBox(TextOf(Describe(exception, &described)));
-        framework::CallEraseAndFree(&described);
         ExitProcessNow();
     }
 
     DescribeForReport(&message, kind, exception);
     std::cerr << TextOf(&message) << std::endl;
-    framework::EraseAndFree(&message);
 }
 
 // Purpose: the application's last resort for an exception nobody caught:

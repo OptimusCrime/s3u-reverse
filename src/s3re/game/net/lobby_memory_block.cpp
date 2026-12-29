@@ -228,7 +228,7 @@ S3RE_METHOD(0x00600e70, framework::CMemoryBlock::Destroy);
 
 // Purpose: Destructor of a protocol buffer (frees its data).
 void framework::CMemoryBlock::Destroy() {
-    this->CMemoryBlock::~CMemoryBlock();
+    Lobby_FreeBlock_601250(this);
 }
 
 framework::CMemoryBlock::~CMemoryBlock() noexcept(false) {
@@ -240,7 +240,7 @@ S3RE_METHOD(0x00603270, framework::CLMGeneric::SetHeader);
 // Purpose: Writes a protocol message's header dword (message id and size)
 // at the start of its bytes.
 void framework::CLMGeneric::SetHeader(std::uint32_t header) {
-    framework::CMemoryBlock* block = this->block.get();
+    framework::CMemoryBlock* block = &this->block;
     if (block->Size() == 0) {
         block->AppendBytes(&header, 4);
         return;
@@ -255,7 +255,7 @@ S3RE_METHOD(0x00601e80, framework::CLMGeneric::CLMGeneric);
 // Purpose: Constructor of a protocol message with the given message id and
 // an empty body (header only).
 framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
-    Lobby_CMemoryBlock_Construct(block.get());
+    Lobby_CMemoryBlock_Construct(&block);
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
     this->SetHeader(header);
 }
@@ -264,7 +264,7 @@ S3RE_METHOD(0x006027d0, framework::CLMGeneric::Equal);
 
 // Purpose: Compares two protocol messages byte by byte.
 std::uint32_t framework::CLMGeneric::Equal(const s3re::game::framework::CLMGeneric* other) {
-    return block.get()->Equal(other->block.get());
+    return block.Equal(&other->block);
 }
 
 S3RE_METHOD(0x00602190, framework::CLMGeneric::Destroy);
@@ -275,7 +275,7 @@ void framework::CLMGeneric::Destroy() {
 }
 
 framework::CLMGeneric::~CLMGeneric() noexcept(false) {
-    block.get()->Destroy();
+    block.Destroy();
 }
 
 }  // namespace s3re::game

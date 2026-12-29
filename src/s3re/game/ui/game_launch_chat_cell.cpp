@@ -103,16 +103,8 @@ void UnwindFrame(Frame& frame, int state) {
 }
 
 // The inlined release of a wide string's buffer (fields left as they are).
-void ReleaseInline(const WString& s) {
-    if (s.ptr == nullptr) {
-        return;
-    }
-    std::uint8_t& count = s.ReferenceCount();
-    if (count != 0 && count != kFrozen) {
-        --count;
-    } else {
-        msvc6::GameOperatorDelete(s.Block());
-    }
+void ReleaseInline(WString& s) {
+    s.TidyFree();
 }
 
 DirkPlayer* LocalSetup() {
@@ -162,12 +154,12 @@ std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*,
             auto* edit = player_list.GetCellEdit(row, cell);
             const auto* text = edit->GetTextW(&frame.temp);
             state = 2;
-            frame.typed.AssignSubstr(text, 0, g_wstringNpos.get());
+            frame.typed = *text;
             state = 1;
             frame.temp.Tidy(1);
             const auto* line = LocalSetup()->ChatLine(&frame.temp);
             state = 3;
-            frame.line.AssignSubstr(line, 0, g_wstringNpos.get());
+            frame.line = *line;
             state = 1;
             frame.temp.Tidy(1);
 

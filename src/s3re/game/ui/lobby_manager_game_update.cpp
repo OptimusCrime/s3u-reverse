@@ -65,8 +65,7 @@ constexpr std::uint32_t kGameUpdateKind = 0x50;  // UpdateGroup's second argumen
 void CLobbyManager::UpdateGameGroup(const msvc6::String* name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
-    msvc6::ObjectBytes<framework::CLMGeneric> description;
-    ::new (description.get()) lobby::CLMGameDescription(name, a, b, c);
+    lobby::CLMGameDescription description(name, a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {
@@ -75,19 +74,18 @@ void CLobbyManager::UpdateGameGroup(const msvc6::String* name,
     lobby::GroupRecord info;
     const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
     const std::uint32_t size =
-        description->GetData()->Size();
-    const void* const data = description->GetData()->GetData();
-    client->UpdateGroup(game_group.get(), gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
+        description.GetData()->Size();
+    const void* const data = description.GetData()->GetData();
+    client->UpdateGroup(&game_group, gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
                         builtInfo, data, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
-    msvc6::String* const hostName = &info.address->host;
+    msvc6::String* const hostName = &info.address.host;
     hostName->Erase(0, g_stringNpos.get());
     hostName->Tidy(1);
     for (int k = 2; k >= 0; --k) {
         texts[k].Erase(0, g_stringNpos.get());
         texts[k].Tidy(1);
     }
-    description->Destroy();
 }
 
 S3RE_METHOD(0x00454db0, CLobbyManager::UpdateGameGroup);

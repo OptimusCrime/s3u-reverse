@@ -108,7 +108,7 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
             String* const to = block + i;
             if (to != nullptr) {
                 msvc6::detail::Clear(to);
-                to->String::AssignSubstr(&Entries(self)[i], 0, 0xFFFFFFFFu);
+                *to = Entries(self)[i];
             }
         }
     }
@@ -142,7 +142,7 @@ namespace {
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(String* to, const String* from) {
     to->Tidy(0);
-    to->String::AssignSubstr(from, 0, 0xFFFFFFFFu);  // (a literal npos here)
+    *to = *from;  // (a literal npos here)
 }
 
 }  // namespace
@@ -180,12 +180,12 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const S
         if (last != nullptr) {
             //
             msvc6::detail::Clear(last);
-            last->String::AssignSubstr(last - 1, 0, 0xFFFFFFFFu);
+            *last = *(last - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            Entries(self)[k + 1].String::AssignSubstr(&Entries(self)[k], 0, msvc6::detail::Npos());
+            Entries(self)[k + 1] = Entries(self)[k];
         }
-        Entries(self)[at].String::AssignSubstr(value, 0, msvc6::detail::Npos());
+        Entries(self)[at] = *value;
     }
     ++self->length;
     ++self->filled;
@@ -196,7 +196,7 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const S
 // later ones move down).
 std::uint32_t StringVector_RemoveAt(PtrVector* self, std::int32_t index) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length - 1); ++i) {
-        Entries(self)[i].String::AssignSubstr(&Entries(self)[i + 1], 0, msvc6::detail::Npos());
+        Entries(self)[i] = Entries(self)[i + 1];
     }
     (&Entries(self)[self->length - 1])->Destroy();
     --self->length;
@@ -240,8 +240,7 @@ void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* fro
             continue;
         }
         msvc6::detail::Clear(to);
-        to->String::AssignSubstr(static_cast<const String*>(from->data) + i,
-                                 0, msvc6::detail::Npos());
+        *to = *(static_cast<const String*>(from->data) + i);
     }
 }
 

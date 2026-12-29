@@ -101,7 +101,6 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uint32_t kTimeoutBytes = sizeof(framework::CTimeout);  // 0x18
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kLineHandles = 229;    // Win32\synchronize.ipp
 constexpr std::uint32_t kLineErrorCheck = 260;
@@ -136,13 +135,11 @@ void CheckLastError(const char* file) {
     if (LastSystemError() == 0) {
         return;
     }
-    String location{};  // (its padding bytes are compared by the emulator spec)
-    location.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
+    String location(texts::kEmpty.c_str());
     S3RE_TRY {
         Win32_ThrowWin32Error(
             texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
     } S3RE_FINALLY {
-        location.Destroy();
     } S3RE_END;
 }
 

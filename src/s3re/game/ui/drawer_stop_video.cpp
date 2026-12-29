@@ -47,7 +47,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
 constexpr std::uint32_t kCommandBytes = 0x100;        // the original's command buffer (esp+0x158..)
 constexpr std::uint32_t kAnswerBytes = 0x80;
 constexpr std::uint32_t kMessageVideoEnded = 0x804;   // to the window thread
@@ -69,8 +68,6 @@ struct AliasString {
     String text;
     AliasString() { Empty(&text); }
     ~AliasString() {
-        text.Erase(0, msvc6::detail::Npos());
-        Tidy(&text, true);
     }
     AliasString(const AliasString&) = delete;
     AliasString& operator=(const AliasString&) = delete;
@@ -85,15 +82,9 @@ void menus::CDrawer::StopVideo() {
     AliasString alias;
     {
         String first;
-        Empty(&first);
         const char* name = texts::kVideoAlias.c_str();
-        first.AssignChars(name, msvc6::detail::Length(name));
-        String second;
-        Empty(&second);
-        second.AssignSubstr(&first, 0, kAll);
-        alias.text.AssignSubstr(&second, 0, msvc6::detail::Npos());
-        Tidy(&second, true);
-        Tidy(&first, true);
+        first = name;
+        alias.text = first;
     }
     DebugLog(texts::kStopAvi);
     char command[kCommandBytes];

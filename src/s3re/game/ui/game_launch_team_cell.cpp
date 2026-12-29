@@ -71,55 +71,21 @@ constexpr std::uint32_t kTextHost = 0x900b1;      // raw-ok: a text id
 constexpr std::uint32_t kTextSavegame = 0x9012a;  // raw-ok: a text id
 constexpr std::uint32_t kTextOption2A = 0x90144;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;   // TextAddress's second argument
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;     // a literal length, not npos
 constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;  // PlayerIdForRow: no player in the row
 constexpr std::uint32_t kNotReady = 0;
 
 GameSettings& Settings() { return g_gameSettings.get(); }
-void Tidy(String* s, std::uint32_t built) {
-    s->Tidy(built);
-}
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
 void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
     String message;
-    Tidy(&message, 0);
-    S3RE_TRY {
-        if (text != nullptr) {
-            String first;
-            Tidy(&first, 0);
-            S3RE_TRY {
-                first.AssignChars(text,
-                                                                   static_cast<std::uint32_t>(std::strlen(text)));
-                String copy;
-                copy.FromSubstr(&first, 0, kWhole);
-                S3RE_TRY {
-                    message.AssignSubstr(&copy, 0,
-                                                                         g_stringNpos.get());
-                } S3RE_FINALLY {
-                    if (S3RE_UNWINDING) {
-                        copy.Destroy();
-                    }
-                } S3RE_END;
-                Tidy(&copy, 1);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    first.Destroy();
-                }
-            } S3RE_END;
-            Tidy(&first, 1);
-        }
-        self->draw_thread->ShowMessageBox(
-            &message, kMessageBoxOk);
-        message.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    Tidy(&message, 1);
+    if (text != nullptr) {
+        message = text;
+    }
+    self->draw_thread->ShowMessageBox(
+        &message, kMessageBoxOk);
 }
 
 // The local player joins the row's player's team (leaving "ready" when the

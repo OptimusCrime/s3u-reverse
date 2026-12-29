@@ -105,15 +105,7 @@ constexpr std::uint8_t kSignFlip = 0x80;  // signed to unsigned 8-bit samples
 // `target` = string(string(text)) as the original inlines it into an empty
 // string: a temporary from the text, a copy of it, assign, free both.
 void AssignThroughTemporaries(String* target, const char* text) {
-    String fromText;
-    fromText.Tidy(0);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy;
-    copy.Tidy(0);
-    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = text;
 }
 
 // The same with the out-of-line constructors (0x407a50, 0x4078a0).
@@ -122,9 +114,7 @@ void AssignThroughConstructors(String* target, const char* text) {
     String copy;
     fromText.FromText(text);
     copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = copy;
 }
 
 // The inlined destruction of a string: split, erase(0, npos), free.
@@ -276,10 +266,8 @@ String* DirectX_CDirectSoundException_Describe(framework::CDirectSoundException*
 
 String* framework::CDirectSoundException::Describe(String* result) {
     String at;
-    at.Tidy(0);
     game::AssignThroughConstructors(&at, texts::kOcurredAt.c_str());
     String head;
-    head.Tidy(0);
     game::AssignThroughConstructors(&head, texts::kDirectSoundError.c_str());
 
     const char* const name = DirectX_DSErrorText(static_cast<std::int32_t>(this->result));

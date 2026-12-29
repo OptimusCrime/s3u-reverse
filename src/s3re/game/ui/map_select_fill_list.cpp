@@ -182,7 +182,7 @@ void AssignText(String* target, const char* text) {
             part.FromSubstr(&whole, 0u, kAll);
             UndoOnUnwind(
                 [&] {
-                    target->AssignSubstr(&part, 0u, msvc6::detail::Npos());
+                    *target = part;
                     part.Tidy(1u);
                     whole.Tidy(1u);
                 },
@@ -217,7 +217,7 @@ void BuildPattern(CMapSelectDialog* self, String* pattern) {
             Concat(&b, &a, &self->directory);
             UseThenFree(&b, [&] {
                 Concat(&c, &b, texts::kMapFilePattern.c_str());
-                UseThenFree(&c, [&] { pattern->AssignSubstr(&c, 0u, msvc6::detail::Npos()); });
+                UseThenFree(&c, [&] { *pattern = c; });
             });
         });
     } else {
@@ -225,7 +225,7 @@ void BuildPattern(CMapSelectDialog* self, String* pattern) {
         UseThenFree(&a, [&] {
             Concat(&b, &a, texts::kSaveFilePattern.c_str());
             UseThenFree(&b, [&] {
-                pattern->AssignSubstr(&b, 0u, msvc6::detail::Npos());
+                *pattern = b;
             });
         });
     }
@@ -241,7 +241,6 @@ void AddFound(Locals& l, const char* name) {
         }
         watcom::StringVectorOf(l.found.get())->InsertAt(index, &entry);
     });
-    EraseAndFree(&entry);
 }
 
 void FindFiles(Locals& l) {
@@ -281,7 +280,6 @@ bool NamedAfterItsGame(watcom::StringVector& found, std::uint32_t i, const filef
             same = found.At(i)->Compare(&file) == 0;
         });
     });
-    EraseAndFree(&guid);
     FreeUniqueNumberText(&text);
     return same;
 }
@@ -295,7 +293,6 @@ void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, const fileforma
     watcom::StringVectorOf(&self->file_names)->Append(watcom::StringVectorOf(l.found.get())->At(i));
     String shown;
     WithTextString(&shown, l.date, [&] { watcom::StringVectorOf(&self->shown_names)->Append(&shown); });
-    Destroy(&shown);
 }
 
 // EH states 27..30 around the open.
@@ -341,14 +338,12 @@ void Body(CMapSelectDialog* self, Locals& l) {
     watcom::StringVectorOf(&self->file_names)->Clear();
     watcom::StringVectorOf(&self->shown_names)->Clear();
     if (static_cast<std::uint32_t>(self->map_type) != kTypeRandom) {
-        String empty;
-        empty.FromText(texts::kEmpty.c_str());
+        String empty(texts::kEmpty.c_str());
         UndoOnUnwind(
             [&] {
-                self->map_name.AssignSubstr(&empty, 0u, msvc6::detail::Npos());
+                self->map_name = empty;
             },
             [&] { TidyFree(&empty); });  // EH state 14
-        empty.Tidy(1u);
         FindFiles(l);
         if (static_cast<std::uint32_t>(self->map_type) != kTypeSavedMulti) {
             AddMaps(self, l);

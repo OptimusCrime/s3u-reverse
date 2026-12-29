@@ -137,7 +137,6 @@ namespace {
 
 // The elements' constructors and destructor as the array iterators take them.
 void ConstructList(void* element) { AI_AreaList_Construct_List(static_cast<AiList*>(element)); }
-void DestroyList(void* element) { AI_AreaList_Destruct(static_cast<AiList*>(element)); }
 void ConstructBits(void* element) { BuildingTypeBits_Construct(static_cast<BuildingTypeBits*>(element)); }
 
 }  // namespace

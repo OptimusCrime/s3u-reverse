@@ -227,7 +227,7 @@ void fileformats::CMapFile::Destruct() {
 // Purpose: opens a map or savegame for reading (checking its file type and
 // checksum) or creates a savegame for writing.
 void fileformats::CMapFile::Open(const msvc6::String* path, std::uint32_t mode) {
-    this->path.AssignSubstr(path, 0, msvc6::detail::Npos());
+    this->path = *path;
     open = 1;
     this->mode = mode;
     CMapFileStream* stream = &this->stream;

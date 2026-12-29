@@ -72,15 +72,7 @@ void TextFrom(msvc6::String* text, const char* source) {
     if (source == nullptr) {
         return;
     }
-    msvc6::String first;
-    first.Tidy(0);
-    first.AssignChars(source, static_cast<std::uint32_t>(std::strlen(source)));
-    msvc6::String second;
-    second.Tidy(0);
-    second.String::AssignSubstr(&first, 0, 0xffffffffu);
-    text->String::AssignSubstr(&second, 0, g_stringNpos.get());
-    second.Tidy(1);
-    first.Tidy(1);
+    *text = source;
 }
 
 const char* Text(CLobbyDialog* self, std::uint32_t id) {
@@ -95,7 +87,6 @@ const char* Text(CLobbyDialog* self, std::uint32_t id) {
 std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*/*unused*/,
                                                  std::uint32_t index) {
     msvc6::String password;
-    password.Tidy(0);
     if (index != jg::kNoIndex) {
         [&] {
             if (static_cast<std::uint8_t>(GroupAt(this, index)->GetFlag80()) != 0) {
@@ -103,15 +94,6 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*/*unused*/,
                 msvc6::String text;
                 TextFrom(&text, Text(this, jg::kTextGroupFull));
                 menu_thread->ShowMessageBox(&text, 1u);
-                text.Erase(0, g_stringNpos.get());
-                if (text.ptr != nullptr) {  // the inlined release
-                    auto* count = &text.ReferenceCount();
-                    if (*count == 0 || *count == 0xff) {
-                        msvc6::GameOperatorDelete(count);
-                    } else {
-                        --*count;
-                    }
-                }
                 return;
             }
             if ((GroupAt(this, index)->GetFlags() & jg::kPasswordFlag) != 0) {
@@ -120,8 +102,6 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*/*unused*/,
                 TextFrom(&text, Text(this, jg::kTextPassword));
                 const std::uint32_t result =
                     menu_thread->ShowMessageBox3(&text, &password, jg::kPasswordBoxKind);
-                text.Erase(0, g_stringNpos.get());
-                text.Tidy(1);
                 if (result != 1) {
                     return;
                 }
@@ -133,8 +113,6 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*/*unused*/,
             });
         }();
     }
-    password.Erase(0, g_stringNpos.get());
-    password.Tidy(1);
     return 0;
 }
 

@@ -88,7 +88,7 @@ void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
         const std::uint32_t value = g_config.get().Dword28();
         self->lobby_manager->Start(&self->player_name, value, 1);
         self->online = 1;
-        self->lobby_group->Clear();
+        self->lobby_group.Clear();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 2
             lock.Unlock();

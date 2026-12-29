@@ -219,7 +219,7 @@ bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message
         state = first + 1;
         const auto* copied = copy.FromSubstr(built, 0, kAll);
         state = first + 2;
-        message.String::AssignSubstr(copied, 0, msvc6::detail::Npos());
+        message = *copied;
         copy.Tidy(1);
         text.Tidy(1);
     }
@@ -287,14 +287,14 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
         }
         const String* drive = FindCDDrive(&frame.found, &frame.marker);
         state = 6;
-        frame.drive.String::AssignSubstr(drive, 0, msvc6::detail::Npos());
+        frame.drive = *drive;
         state = 5;
         frame.found.Destroy();
         if (EqualsEmpty(&msvc6::String_EqualsText, &frame.drive) &&
             EqualsEmpty(&msvc6::String_NotEqualText, &frame.marker2)) {
             const String* drive2 = FindCDDrive(&frame.found2, &frame.marker2);
             state = 7;
-            frame.drive.String::AssignSubstr(drive2, 0, msvc6::detail::Npos());
+            frame.drive = *drive2;
             state = 5;
             frame.found2.Destroy();
         }

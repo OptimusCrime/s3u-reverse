@@ -186,11 +186,10 @@ void BuildGameSetup(GameSetupPacket* packet) {
         static_cast<std::uint8_t>(g_gameSettings->StartGoods());
     std::memcpy(packet->random_map, values, sizeof(values));
     packet->player_count = g_gameSettings->PlayerCount();
-    msvc6::String name{};
+    msvc6::String name;
     const auto* const result =
         g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
-    name.Destroy();
     packet->map_checksum = GameSettings_MapFile(&g_gameSettings.get())->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
     std::uint32_t guid[4];

@@ -128,7 +128,7 @@ s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Copy(const s
 }
 
 framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) {
-    block.get()->Copy(other.block.get());
+    block.Copy(&other.block);
     key = other.key;
     firstSent = other.firstSent;
     resendAt = other.resendAt;

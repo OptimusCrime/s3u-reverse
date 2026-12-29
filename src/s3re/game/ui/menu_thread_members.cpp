@@ -608,10 +608,6 @@ std::uint32_t menus::CDrawThread::ShowMessageBox(const msvc6::String* a,
         NewScreen<CMessageBox>(graphics, a, &empty, c);
     const std::uint32_t result = RunMessageBox(this, box);
     // The string's destructor, inlined: erase(0, npos), then drop its buffer.
-    msvc6::detail::Erase(&empty, 0, msvc6::detail::Npos());
-    if (empty.ptr != nullptr) {
-        msvc6::detail::Release(empty.ptr);
-    }
     return result;
 }
 

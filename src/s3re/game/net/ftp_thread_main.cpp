@@ -144,15 +144,15 @@ using menus::CFTPThread;
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
-void Assign(String* target, const String* source) { target->String::AssignSubstr(source, 0, Npos()); }
+void Assign(String* target, const String* source) { *target = *source; }
 void Tidy(String* s) { s->Tidy(1); }
 void Erase(String* s) { s->Erase(0, Npos()); }
 
 // The locals of the frame (the original's EBP offsets in the comments).
 struct Frame {
     CFTPThread* thread;
-    msvc6::ObjectBytes<framework::CRegistryKey> patches;  // -0x48
-    msvc6::ObjectBytes<framework::CRegistryKey> patch;    // -0x60
+    framework::CRegistryKey patches;  // -0x48
+    framework::CRegistryKey patch;    // -0x60
     String folder;                // -0x58
     String file;                  // -0x78
     String location;              // -0x2c (also the last log temporary)
@@ -376,7 +376,7 @@ std::int32_t ReadPatchId(Frame& f) {
     f.state = 46;
     try {
         id = static_cast<std::int32_t>(
-            f.patches->QueryDword(&g_ftpPatchIdValueName.get()));
+            f.patches.QueryDword(&g_ftpPatchIdValueName.get()));
     } catch (framework::CHResult* caught) {
         delete caught;
     }
@@ -386,34 +386,33 @@ std::int32_t ReadPatchId(Frame& f) {
 
 // 0x465dcf..0x465f09: a downloaded patch recorded in the registry.
 void RegisterPatch(Frame& f, std::uint32_t index) {
-    f.patches->Create(LocalMachineKey(), CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr,
+    f.patches.Create(LocalMachineKey(), CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr,
                       nullptr);
     std::int32_t id = ReadPatchId(f);
     const std::int32_t count =
-        static_cast<std::int32_t>(f.patches->GetSubKeyCount()) + 1;
+        static_cast<std::int32_t>(f.patches.GetSubKeyCount()) + 1;
     if (count > id) {
         id = count;
     }
-    f.patches->SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
+    f.patches.SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     msvc6::Sprintf(
         name, texts::kIntFormat.c_str(), id);
     DebugLog(texts::kPatchInstalledLog, id, name);
-    f.patch->Create(f.patches->GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    f.patch.Create(f.patches.GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
     const auto text = f.file.CStr();
-    String value;
-    value.FromChars(text, kAll);
-    Win32_CRegistryKey_SetString(f.patch.get(),
+    String value(text);
+    Win32_CRegistryKey_SetString(&f.patch,
                                  &g_ftpFileNameValueName.get(), value, 0);
-    f.patch->SetDword(&g_ftpInstalledValueName.get(), 0);
+    f.patch.SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
     const std::uint32_t version =
         static_cast<std::uint32_t>(watcom::IntVectorOf(&t->versions)->At(static_cast<std::int32_t>(index)));
-    f.patch->SetDword(&g_ftpVersionValueName.get(), version);
-    f.patch->Close();
-    f.patches->Close();
+    f.patch.SetDword(&g_ftpVersionValueName.get(), version);
+    f.patch.Close();
+    f.patches.Close();
 }
 
 // 0x4655a2..0x465f2d: the try block's body.
@@ -478,37 +477,27 @@ void OnError(Frame& f, framework::CHResult* caught) {
     CFTPThread* const t = f.thread;
     String* const message = &f.copy;
     int state = 48;
-    S3RE_TRY {
-        t->error = caught->GetCode();
-        GetMemberString1c(caught, message);
-        state = 49;
-        const bool empty = message->CompareText(texts::kEmpty.c_str()) == 0;
-        state = 50;
-        Erase(message);
-        state = 48;
-        Tidy(message);
-        String* text;
-        if (empty) {
-            text = caught->Describe(message);
-            state = 51;
-        } else {
-            text = GetMemberString1c(caught, message);
-            state = 53;
-        }
-        Assign(&t->status, text);
-        state = empty ? 52 : 54;
-        Erase(message);
-        state = 48;
-        Tidy(message);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && state > 48) {
-            if (state % 2 == 1) {  // 49, 51, 53: ~string; 50, 52, 54: _Tidy_free
-                message->Destroy();
-            } else {
-                message->TidyFree();
-            }
-        }
-    } S3RE_END;
+    t->error = caught->GetCode();
+    GetMemberString1c(caught, message);
+    state = 49;
+    const bool empty = message->CompareText(texts::kEmpty.c_str()) == 0;
+    state = 50;
+    Erase(message);
+    state = 48;
+    Tidy(message);
+    String* text;
+    if (empty) {
+        text = caught->Describe(message);
+        state = 51;
+    } else {
+        text = GetMemberString1c(caught, message);
+        state = 53;
+    }
+    Assign(&t->status, text);
+    state = empty ? 52 : 54;
+    Erase(message);
+    state = 48;
+    Tidy(message);
     delete caught;
 }
 
@@ -534,13 +523,7 @@ void RunWithLocals(Frame& f) {
     TryBody(f);
     t->done = 1;
     // file: erase (out of line), then free (state 55: _Tidy_free).
-    S3RE_TRY {
-        Erase(&f.file);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            f.file.TidyFree();
-        }
-    } S3RE_END;
+    Erase(&f.file);
     Tidy(&f.file);
 }
 
@@ -554,9 +537,9 @@ std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadP
     Frame f{};
     f.thread = framework::ObjectFromThread(threadPart);
     f.state = -1;
-    ::new (f.patches.get()) framework::CRegistryKey();
+    ::new (&f.patches) framework::CRegistryKey();
     S3RE_TRY {
-        ::new (f.patch.get()) framework::CRegistryKey();
+        ::new (&f.patch) framework::CRegistryKey();
         S3RE_TRY {
             framework::MakeEmpty(&f.folder);
             S3RE_TRY {
@@ -569,13 +552,7 @@ std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadP
                     }
                 } S3RE_END;
                 // folder: split, erase (inlined), then free (state 56: _Tidy_free).
-                S3RE_TRY {
-                    msvc6::detail::Erase(&f.folder, 0, Npos());
-                } S3RE_FINALLY {
-                    if (S3RE_UNWINDING) {
-                        f.folder.TidyFree();
-                    }
-                } S3RE_END;
+                msvc6::detail::Erase(&f.folder, 0, Npos());
                 Tidy(&f.folder);
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {
@@ -583,10 +560,10 @@ std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadP
                 }
             } S3RE_END;
         } S3RE_FINALLY {
-            f.patch->Destroy();
+            f.patch.Destroy();
         } S3RE_END;
     } S3RE_FINALLY {
-        f.patches->Destroy();
+        f.patches.Destroy();
     } S3RE_END;
     return 0;
 }

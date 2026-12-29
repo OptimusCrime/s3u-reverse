@@ -483,22 +483,17 @@ void ReleaseGraphicsLock() {
     if (AddToSemaphore(handle, 1, nullptr) != 0) {
         return;
     }
-    String location{};
+    String location;
     {
-        String text{};
+        String text;
         const auto length = static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str()));
         text.AssignChars(texts::kEmpty.c_str(), length);
-        String copy{};
-        copy.String::AssignSubstr(&text, 0, 0xffffffffu);
-        location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        text.Tidy(1);
+        location = text;
     }
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore.c_str(),
                              texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore, error,
                              &location);
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 
 // 2..12, the outer try block.

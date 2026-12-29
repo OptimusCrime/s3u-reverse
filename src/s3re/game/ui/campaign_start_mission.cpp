@@ -102,22 +102,6 @@ constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mis
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
 static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
-void Destroy(String* s) { s->Destroy(); }
-void TidyUnwind(String* s) { s->TidyFree(); }
-void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
-
-// erase(0, npos) (unwinding: _Tidy), then _Tidy(true).
-void EraseAndFree(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyUnwind(s);
-        }
-    } S3RE_END;
-    Tidy(s, 1);
-}
-
 void PostToElement(CCampaignDialog* dialog, std::uint32_t command) {
     dialog->Element()->PostCommand(command, 0);
 }
@@ -133,14 +117,8 @@ bool CdPresent(const CCampaignDialog* dialog) {
     const std::uint32_t which = MissionCd(dialog->mission);
     const String* got = dialog->draw_thread
                             ->PromptForCD(&cd, which, kCdPromptFlag);
-    S3RE_TRY {  // state 2 from here
-        present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(&cd);
-        }
-    } S3RE_END;
-    EraseAndFree(&cd);
+  // state 2 from here
+    present = got->CompareText(texts::kEmpty.c_str()) != 0;
     return present;
 }
 
@@ -169,74 +147,30 @@ void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
         (config)->PathIndexForFileKind(MissionCd(mission));
     String folder;
     const String* left = config->PathString(&folder, index);
-    S3RE_TRY {  // state 5 from here
-        String path;
-        const String* full = msvc6::String_ConcatChars2(&path, left, MissionMapName(mission));
-        S3RE_TRY {  // state 6
-            map->Open(full, kOpenMode);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                Destroy(&path);
-            }
-        } S3RE_END;
-        EraseAndFree(&path);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(&folder);
-        }
-    } S3RE_END;
-    EraseAndFree(&folder);
+  // state 5 from here
+    String path;
+    const String* full = msvc6::String_ConcatChars2(&path, left, MissionMapName(mission));
+  // state 6
+    map->Open(full, kOpenMode);
 }
 
 // name = string(string(chars)) when chars is not null (0x479c7f).
 void AssignMapName(String* name, const char* chars) {
-    String text;
-    text.FromText(chars);
-    S3RE_TRY {
-        String copy;
-        copy.FromSubstr(&text, 0, 0xffffffffu);
-        S3RE_TRY {
-            name->AssignSubstr(&copy, 0, g_stringNpos.get());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyUnwind(&copy);
-            }
-        } S3RE_END;
-        Tidy(&copy, 1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyUnwind(&text);
-        }
-    } S3RE_END;
-    Tidy(&text, 1);
+    *name = chars;
 }
 
 void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB) {
     String name;
-    Tidy(&name, 0);
-    bool assigned = false;
-    S3RE_TRY {
-        const char* chars = MissionMapName(mission);
-        if (chars != nullptr) {
-            AssignMapName(&name, chars);
-        }
-        assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
-        const std::uint32_t race = (&g_config.get())->HasAmazons();
-        tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0,
-                                                  listA,
-                                                  listB,
-                                                  map, &name, 0, 0, 0, race, 0,
-                                                  kNewGameLast);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (assigned) {
-                Destroy(&name);
-            } else {
-                TidyUnwind(&name);
-            }
-        }
-    } S3RE_END;
-    EraseAndFree(&name);
+    const char* chars = MissionMapName(mission);
+    if (chars != nullptr) {
+        AssignMapName(&name, chars);
+    }
+    const std::uint32_t race = (&g_config.get())->HasAmazons();
+    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0,
+                                              listA,
+                                              listB,
+                                              map, &name, 0, 0, 0, race, 0,
+                                              kNewGameLast);
 }
 
 void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {

@@ -70,12 +70,7 @@ LogicError::LogicError(const LogicError& source) : Exception(source) {
 // Purpose: Destructor of std::logic_error (and the errors derived from it):
 // releases the message, then runs exception's destructor.
 LogicError::~LogicError() noexcept(false) {
-    if (message.ptr != nullptr) {
-        detail::Release(message.ptr);
-    }
-    message.ptr = nullptr;
-    message.len = 0;
-    message.res = 0;
+    message.TidyFree();
 }
 
 // Purpose: The error message of a standard library error (what()), shown

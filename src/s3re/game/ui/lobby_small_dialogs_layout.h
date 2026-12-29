@@ -4,7 +4,6 @@
 // CScreenElement virtual base; the constructors are described in
 // lobby_*_dialog.cpp.
 
-#include "game/framework/string_member.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -42,8 +41,8 @@ struct CLogonDialog : ui::CDialog {
     std::uint8_t unk_cc;  // 0x00cc
     std::uint8_t prefill;  // 0x00cd show the saved name
     std::uint8_t unk00ce[0x2];
-    framework::StringMember name;  // 0x00d0
-    framework::StringMember password;  // 0x00e0
+    msvc6::String name;  // 0x00d0
+    msvc6::String password;  // 0x00e0
     ui::CStaticText title;  // 0x00f0
     ui::CStaticText name_caption;  // 0x0134
     ui::CStaticText password_caption;  // 0x0178
@@ -92,8 +91,8 @@ struct CLogonStatusDialog : ui::CDialog {
     std::uint8_t new_player;  // 0x00f0
     std::uint8_t remember;  // 0x00f1
     std::uint8_t unk00f2[0x2];
-    framework::StringMember name;  // 0x00f4
-    framework::StringMember password;  // 0x0104
+    msvc6::String name;  // 0x00f4
+    msvc6::String password;  // 0x0104
     ui::CStaticText status_text;  // 0x0114
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x0158
     std::uint8_t unk01ec[0x4];

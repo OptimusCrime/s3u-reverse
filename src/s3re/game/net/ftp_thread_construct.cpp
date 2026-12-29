@@ -87,22 +87,18 @@ std::uint32_t FindSlash(const String* s, std::uint32_t from) {
 
 // target = substr; then the temporary emptied (erase) and released.
 void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n) {
-    String piece{};
+    String piece;
     piece.FromSubstr(source, pos, n);
-    target->String::AssignSubstr(&piece, 0, kNpos);
-    piece.Erase(0, kNpos);
-    piece.Tidy(1);
+    *target = piece;
 }
 
 // The status text: built in a temporary, copied through a second one.
 void SetStatusText(CFTPThread* ftp) {
-    String text{};
-    String copy{};
+    String text;
+    String copy;
     text.FromText(texts::kFtpNoProblems.c_str());
     copy.FromSubstr(&text, 0, kNpos);
-    ftp->status.String::AssignSubstr(&copy, 0, kNpos);
-    copy.Tidy(1);
-    text.Tidy(1);
+    ftp->status = copy;
 }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
@@ -143,8 +139,7 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
       status() {
     watcom::IntVectorOf(&versions)->Assign(sizes);
     SetStatusText(this);
-    String unused{};  // an unused local string
-    unused.Tidy(0);
+    String unused;  // an unused local string
     SplitUrl(this, url);
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
         const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
@@ -153,7 +148,6 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
             files.Plain(), files.length,
             static_cast<const String*>(filesToLoad->data) + index);
     }
-    unused.Destroy();
 }
 
 CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t threadOwner)
@@ -171,14 +165,12 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
       error(0),
       status() {
     SetStatusText(this);
-    String directory{};
-    String file{};
-    directory.Default();
-    file.Default();
+    String directory;
+    String file;
     watcom::IntVectorOf(&versions)->InsertAt(versions.length, &value);
     SplitUrl(this, url);
     // The file: what follows the path's last slash.
-    file.String::AssignSubstr(&path, 0, kNpos);
+    file = path;
     while (file.Find(texts::kSlash.c_str(), 0,
                       static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
         const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
@@ -196,15 +188,6 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
         WCValOrderedVector_String_IndexCheck(files.Plain(), 0);
     DebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
-    file.Erase(0, kNpos);
-    if (file.ptr != nullptr) {
-        msvc6::detail::Release(file.ptr);
-    }
-    file.ptr = nullptr;
-    file.len = 0;
-    file.res = 0;
-    directory.Erase(0, kNpos);
-    directory.Tidy(1);
 }
 
 }  // namespace menus

@@ -208,13 +208,12 @@ void PushPlayerMessage(CLogicThread* self, std::uint8_t command) {
 // into ShowMessage's by-value argument (which ShowMessage destroys), then
 // the string erased and freed.
 void ShowText(CLogicThread* self, const char* text) {
-    String narrow{};
+    String narrow;
     framework::AssignThroughAssigns(&narrow, text);
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     WString wide;
     NarrowToWideString(&wide, &narrow);
     CLogicThread_ShowMessage(self, wide, colour);
-    framework::EraseAndFree(&narrow);
 }
 
 // 1. The first step of a built game: the minimap and the camera.

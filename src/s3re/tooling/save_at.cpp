@@ -108,18 +108,18 @@ const char* Text(const String& s) {
 class RedirectedGameFolder {
 public:
     explicit RedirectedGameFolder(const std::string& folder) {
-        std::memcpy(&saved_, &game::g_gameFolder.get(), sizeof(saved_));
+        saved_ = std::move(game::g_gameFolder.get());
         MakeString(&game::g_gameFolder.get(), folder.c_str());
     }
     ~RedirectedGameFolder() {
         DestroyString(&game::g_gameFolder.get());
-        std::memcpy(&game::g_gameFolder.get(), &saved_, sizeof(saved_));
+        game::g_gameFolder.get() = std::move(saved_);
     }
     RedirectedGameFolder(const RedirectedGameFolder&) = delete;
     RedirectedGameFolder& operator=(const RedirectedGameFolder&) = delete;
 
 private:
-    String saved_{};
+    String saved_;
 };
 
 U Low8(U value) {

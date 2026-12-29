@@ -104,8 +104,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kStringAll = 0xFFFFFFFF;          // the -1 the copies pass as length
-
 enum class Check { kEqual, kAbove };
 
 struct SizeCheck {
@@ -134,7 +132,7 @@ void AssertSize(framework::CLMGeneric* message, const SizeCheck& check) {
 // *result = a copy of `text`.
 void CopyToResult(String* result, const String* text) {
     result->Tidy(0);
-    result->String::AssignSubstr(text, 0, kStringAll);
+    *result = *text;
 }
 
 std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, std::uint32_t offset) {
@@ -147,20 +145,11 @@ std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, st
 String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& check, std::uint32_t offset) {
     AssertSize(self, check);
     const char* chars = lobby_frames::MessageText(self, offset);
-    String text{};
-    text.Tidy(0);
+    String text;
     if (chars != nullptr) {
-        String first{};
-        first.FromText(chars);
-        String second{};
-        second.FromSubstr(&first, 0, kStringAll);
-        text.String::AssignSubstr(&second, 0, g_stringNpos.get());
-        second.Tidy(1);
-        first.Tidy(1);
+        text = chars;
     }
     CopyToResult(result, &text);
-    text.Erase(0, g_stringNpos.get());
-    text.Tidy(1);
     return result;
 }
 
@@ -179,7 +168,6 @@ String* ReadText(framework::CLMGeneric* self, String* result, std::int32_t curso
     String text;
     self->ReadString(&text, &cursor);
     CopyToResult(result, &text);
-    text.Destroy();
     return result;
 }
 
@@ -194,7 +182,6 @@ std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter, Strin
 String* ReadSecondText(framework::CLMGeneric* self, String* result, TextGetterFn firstGetter, std::uint32_t skip) {
     String first;
     const std::uint32_t cursor = TextLength(self, firstGetter, &first) + skip;
-    first.Destroy();
     return ReadText(self, result, static_cast<std::int32_t>(cursor));
 }
 
@@ -204,8 +191,6 @@ String* ReadThirdText(framework::CLMGeneric* self, String* result, TextGetterFn 
     String second;
     const std::uint32_t firstLength = TextLength(self, firstGetter, &first);
     const std::uint32_t cursor = TextLength(self, secondGetter, &second) + firstLength + skip;
-    second.Destroy();
-    first.Destroy();
     return ReadText(self, result, static_cast<std::int32_t>(cursor));
 }
 
@@ -469,11 +454,10 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
     if (addressFlag == AddressFlag::kAlways || (Flags(self) & kHasAddress) != 0) {
         std::uint8_t sockaddr[16];
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
-        msvc6::ObjectBytes<SocketAddress> address;
-        ::new (address.get()) lobby::SocketAddress(sockaddr);
-        local.address->Assign(address.get());
-        address->host.Erase(0, g_stringNpos.get());
-        address->host.Tidy(1);
+        lobby::SocketAddress address(sockaddr);
+        local.address.Assign(&address);
+        address.host.Erase(0, g_stringNpos.get());
+        address.host.Tidy(1);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
         local.version = ReadDword(self, &cursor);
         local.build[0] = ReadDword(self, &cursor);
@@ -483,7 +467,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
             local.league = ReadDword(self, &cursor);
         }
     }
-    result->address->Copy(local.address.get());
+    result->address.Copy(&local.address);
     std::memcpy(result->guid, local.guid, sizeof(result->guid));
     result->version = local.version;
     result->build[0] = local.build[0];
@@ -492,7 +476,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         result->flags = local.flags;
         result->league = local.league;
     }
-    local.address->host.Destroy();
+    local.address.host.Destroy();
     return result;
 }
 

@@ -108,7 +108,6 @@ void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
         String text;
         BuildText(&text, buffer, known && k < 4 ? EmptyStart::kTidy : EmptyStart::kDefault, TextTemp::kConstruct);
         self->server_list.SetCellText(si::kCells[k].line, si::kCells[k].column, &text);
-        EraseAndTidy(&text);
     }
 }
 
@@ -123,16 +122,13 @@ void ShowMessageOfTheDay(CLobbyDialog* self, ServerInfoArgs& a) {
     const bool emptyTitle =
         (msvc6::String_EqualsText(a.title, texts::kEmpty.c_str()) & 0xff) != 0;
     if (emptyTitle && lines.length == 0) {
-        String none;
-        none.FromChars(texts::kNoMessageOfTheDay.c_str(), kAllChars);
+        String none(texts::kNoMessageOfTheDay.c_str());
         InsertLine(&lines, 0, &none);
-        Destroy(&none);
     } else {
         InsertLine(&lines, 0, a.title);
         String gap;
         FromEmptyText(&gap);
         InsertLine(&lines, 1, &gap);
-        Destroy(&gap);
     }
     for (std::int32_t i = 0; static_cast<Dword>(i) < lines.length; ++i) {
         const Dword index = WCValOrderedVector_String_IndexCheck(&lines, i);
@@ -175,7 +171,6 @@ std::uint32_t CLobbyDialog_ShowServerInfo(CLobbyDialog* self, ServerInfoArgs arg
         String loading;
         BuildText(&loading, texts::kLoadingMessage.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
         self->message_view.AppendLine(&loading, 1);
-        Destroy(&loading);
     } else if ((args.showMotd & 0xff) != 0) {
         ShowMessageOfTheDay(self, args);
     }

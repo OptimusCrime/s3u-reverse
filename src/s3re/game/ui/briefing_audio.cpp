@@ -43,37 +43,20 @@ namespace {
 
 using msvc6::String;
 
-void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
-
-void Erase(String* s) { s->Erase(0, msvc6::detail::Npos()); }
-
-void Empty(String* s) {
-    Tidy(s, false);
-}
-
 // The local `to` takes over `from` (assign(from, 0, npos)).
 void TakeOver(String* to, const String* from) {
-    to->AssignSubstr(from, 0, msvc6::detail::Npos());
+    *to = *from;
 }
 
 // A local built from a constant text through a temporary, taken over by
 // `to` (0x4978a2.. / 0x497a36..).
 void BuildFromText(String* to, const char* text) {
-    String temporary;
-    Empty(&temporary);
-    temporary.AssignChars(text, msvc6::detail::Length(text));
+    String temporary = text;
     TakeOver(to, &temporary);
-    Tidy(&temporary, true);
 }
 
 void SendString(const String* command) {
     SendPlayerText(msvc6::detail::CStr(command), nullptr, 0, nullptr);
-}
-
-// The destructor as the compiler inlined it: erase(), then _Tidy(true).
-void DestroyInline(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    Tidy(s, true);
 }
 
 }  // namespace
@@ -82,40 +65,27 @@ void DestroyInline(String* s) {
 // as an MCI device) when the briefing dialog opens.
 void Menus_PlayBriefingAudio(const String* file) {
     String open;
-    Empty(&open);
     String play;
-    Empty(&play);
     {
         String withFile;
         msvc6::Join(&withFile, texts::kMciOpen.c_str(), file);
         String withAlias;
         TakeOver(&open, msvc6::Join(&withAlias, &withFile, texts::kMciAliasBriefing.c_str()));
-        Erase(&withAlias);
-        Tidy(&withAlias, true);
-        Erase(&withFile);
-        Tidy(&withFile, true);
     }
     BuildFromText(&play, texts::kMciPlayBriefing.c_str());
     SendString(&open);
     SendString(&play);
-    Erase(&play);
-    Tidy(&play, true);
-    DestroyInline(&open);
 }
 
 // Purpose: Stops and closes the spoken briefing when the briefing dialog
 // closes.
 void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/) {
     String stop;
-    Empty(&stop);
     String close;
-    Empty(&close);
     BuildFromText(&stop, texts::kMciStopBriefing.c_str());
     BuildFromText(&close, texts::kMciCloseBriefing.c_str());
     SendString(&stop);
     SendString(&close);
-    DestroyInline(&close);
-    DestroyInline(&stop);
 }
 
 S3RE_FUNCTION(0x004977c0, Menus_PlayBriefingAudio);

@@ -36,7 +36,7 @@ public:
     const msvc6::String* get() const { return &text_; }
 
 private:
-    msvc6::String text_{};
+    msvc6::String text_;
 };
 
 inline void Click(game::CButton* button) { button->Click(); }
@@ -48,10 +48,9 @@ inline void SetEditText(game::ui::CEditControl* edit, const std::string& text) {
 }
 
 inline std::string EditText(game::ui::CEditControl* edit) {
-    msvc6::String s{};
+    msvc6::String s;
     edit->GetText(&s);
     std::string text = TextOf(s);
-    s.Tidy(1);
     return text;
 }
 

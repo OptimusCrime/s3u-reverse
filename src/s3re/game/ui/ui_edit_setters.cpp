@@ -57,7 +57,6 @@ using msvc6::WString;
 
 constexpr std::uint32_t kWholeRest = 0xffffffffu;  // the literal -1 of the local's assign
 
-constexpr std::uint8_t kFrozen = 0xff;
 constexpr std::uint8_t kMaxShared = 0xfe;  // a buffer with this count or more is copied, not shared
 
 char16_t* CharsOf(const WString& s) {
@@ -68,21 +67,8 @@ void AssignSubstr(WString* self, const WString* x, std::uint32_t pos, std::uint3
     self->AssignSubstr(x, pos, n);
 }
 
-// The local's ~wstring, inlined.
-void DestroyLocal(WString& local) {
-    if (local.ptr == nullptr) {
-        return;
-    }
-    const std::uint8_t count = local.ReferenceCount();
-    if (count == 0 || count == kFrozen) {
-        msvc6::GameOperatorDelete(local.Block());
-    } else {
-        local.ReferenceCount() = static_cast<std::uint8_t>(count - 1);
-    }
-}
-
 WString EmptyLocal() {
-    WString local{};
+    WString local;
     return local;
 }
 
@@ -123,7 +109,6 @@ std::uint32_t ui::CEditControl::SetTextW(const WString* text) {
         WString tail = EmptyLocal();
         AssignSubstr(&tail, &current, current.len - maximum, kWholeRest);
         AssignSubstr(&current, &tail, 0, g_wstringNpos);
-        DestroyLocal(tail);
     }
     cursor = current.len;
     first_visible = 0;
@@ -147,7 +132,6 @@ void ui::CEditControl::SetMaxLength(std::uint32_t n) {
     WString tail = EmptyLocal();
     AssignSubstr(&tail, &text, text.len - n, kWholeRest);
     AssignFromLocal(text, tail);
-    DestroyLocal(tail);
 }
 
 S3RE_METHOD(0x00418d40, ui::CEditControl::SetTextW);

@@ -212,8 +212,8 @@ void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(shared->GetLock());
     S3RE_TRY {
-        msvc6::ObjectBytes<lobby::PrivateChat> chat;
-        lobby::PrivateChat* const chatAddress = chat.get();
+        lobby::PrivateChat chat;
+        lobby::PrivateChat* const chatAddress = &chat;
         ::new (chatAddress) lobby::PrivateChat(partner);
         S3RE_TRY {
             shared->lobby_client->ClosePrivateChat(chatAddress);

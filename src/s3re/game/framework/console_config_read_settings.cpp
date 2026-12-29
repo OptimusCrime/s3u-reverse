@@ -138,19 +138,10 @@ bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart 
         return false;
     }
     const char* text = CStr(valueName);
-    String name{};
-    bool nameLive = false;
-    S3RE_TRY {
-        StartName(&name, start);
-        nameLive = true;
-        framework::AssignThroughConstructors(&name, text);
-        *value = key->QueryDword(&name);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && nameLive) {
-            name.Destroy();
-        }
-    } S3RE_END;
-    framework::CallEraseAndFree(&name);
+    String name;
+    StartName(&name, start);
+    framework::AssignThroughConstructors(&name, text);
+    *value = key->QueryDword(&name);
     return true;
 }
 
@@ -160,23 +151,13 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
         return;
     }
     const char* text = CStr(valueName);
-    String name{};
-    bool nameLive = false;
-    S3RE_TRY {
-        StartName(&name, start);
-        nameLive = true;
-        framework::AssignThroughConstructors(&name, text);
-        String value;
-        const auto* read = 
-            key->QueryString(&value, &name);
-        target->AssignSubstr(read, 0u, msvc6::detail::Npos());
-        framework::CallEraseAndFree(&value);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && nameLive) {
-            name.Destroy();
-        }
-    } S3RE_END;
-    framework::CallEraseAndFree(&name);
+    String name;
+    StartName(&name, start);
+    framework::AssignThroughConstructors(&name, text);
+    String value;
+    const auto* read = 
+        key->QueryString(&value, &name);
+    *target = *read;
 }
 
 // A flag value: the byte = v != 0 when the value exists.
@@ -210,10 +191,7 @@ void ReadUserName(GameConfig* self) {
     if (NameOfUser(buffer, &size) == 0) {
         return;
     }
-    String text;
-    text.FromText(buffer);
-    self->player_name.AssignSubstr(&text, 0u, msvc6::detail::Npos());
-    text.Tidy(1u);
+    self->player_name = buffer;
 }
 
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
@@ -375,10 +353,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     // 3. (0x40f311..0x40f38d)
     if ((self->IsValidSerial(&self->serial) & 0xFF) == 0) {
         self->serial_unencoded = 1;
-        String empty;
-        empty.FromText(texts::kEmpty.c_str());
-        self->serial.AssignSubstr(&empty, 0u, msvc6::detail::Npos());
-        empty.Tidy(1u);
+        self->serial = texts::kEmpty.c_str();
     }
 
     ReadIndexServers(self, key);
@@ -399,16 +374,13 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 // index servers), correcting values out of range; an invalid serial is
 // cleared and marked to be stored again.
 void GameConfig_ReadSettings(GameConfig* self) {
-    msvc6::ObjectBytes<framework::CRegistryKey> key;
-    ::new (key.get()) framework::CRegistryKey();
+    framework::CRegistryKey key;
     S3RE_TRY {
-        ReadAll(self, key.get());
+        ReadAll(self, &key);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            key->Destroy();
         }
     } S3RE_END;
-    key->Destroy();
 }
 
 // The hook (S3RE_FUNCTION, for --lobby-server) is registered in

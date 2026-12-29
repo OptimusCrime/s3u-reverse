@@ -61,18 +61,7 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;
 
 // The name = "" through a temporary;
 void ClearName(CMapSelectDialog* self) {
-    String empty;
-    ui::message::StartEmpty(&empty);
-    empty.AssignChars(texts::kEmpty.c_str(),
-                      static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str())));
-    S3RE_TRY {
-        self->map_name.String::AssignSubstr(&empty, 0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ui::message::TidyFree(&empty);
-        }
-    } S3RE_END;
-    empty.Tidy(1u);
+    self->map_name = texts::kEmpty.c_str();
 }
 
 void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form) {
@@ -91,8 +80,7 @@ void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNoMap) {
         ClearName(this);
     } else {
-        map_name.String::AssignSubstr(watcom::StringVectorOf(&file_names)->At(index), 0,
-                                      g_stringNpos.get());
+        map_name = *(watcom::StringVectorOf(&file_names)->At(index));
     }
     const std::uint32_t result = OpenSelectedMap();
     if (result == kOpenUnreadable) {

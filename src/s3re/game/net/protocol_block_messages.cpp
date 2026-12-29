@@ -130,12 +130,10 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
                                        texts::kInvalidMessageLengthNoHeader, pos, BlockSize(block));
     }
     const std::uint8_t* const at = block->CheckedAt(pos);
-    msvc6::ObjectBytes<CLMGeneric> temporary;
-    ::new (temporary.get()) framework::CLMGeneric(at, 0, BlockSize(block) - pos);
+    framework::CLMGeneric temporary(at, 0, BlockSize(block) - pos);
     S3RE_TRY {
-        message->block->Assign(temporary->block.get());
+        message->block.Assign(&temporary.block);
     } S3RE_FINALLY {
-        temporary->Destroy();
     } S3RE_END;
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         watcom::LobbyMessageVector_InsertAt(
@@ -166,36 +164,11 @@ void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVe
 
 // Purpose: Splits a received block of lobby protocol bytes into its
 // messages (all but the message-number ones), for the receiver to handle.
-VectorBase* framework::CLMMessageBlock::GetMessages(VectorBase* result) {
-    framework::CMemoryBlock* const block = this->block.get();
-    msvc6::ObjectBytes<MessageVector> list;
-    msvc6::ObjectBytes<CLMGeneric> message;
-    bool resultBegun = false;
-    bool done = false;
-    ::new (list.get()) MessageVector(kListCapacity, kListGrow);
-    ::new (message.get()) framework::CLMGeneric();
-    list->exceptions = kOrderedTag;
-    S3RE_TRY {
-        TakeMessages(block, message.get(), list.get());
-        resultBegun = true;
-        ::new (static_cast<void*>(result)) MessageVector(0, 0);
-        Lobby_MessageVector_CopyContents_60a350(result, list->Plain());
-        done = true;
-    } S3RE_FINALLY {
-        if (!done && resultBegun) {
-            watcom::ElementVectorDestructor_60a630(
-                result);
-        }
-        message->Destroy();
-        if (done) {
-            watcom::ElementVectorDestructor_60a590(
-                list->Plain());
-        } else {
-            watcom::ElementVectorDestructor_609940(
-                list->Plain());
-        }
-    } S3RE_END;
-    return result;
+MessageVector framework::CLMMessageBlock::GetMessages() {
+    MessageVector list;
+    framework::CLMGeneric message;
+    TakeMessages(&block, &message, &list);
+    return list;
 }
 
 S3RE_METHOD(0x00601810, framework::CLMMessageBlock::GetMessages);
@@ -240,53 +213,17 @@ std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
 // messages before it have arrived (probably: an out-of-order block).
 void lobby_protocol::PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework::CLMMessageBlock* block,
                                                           std::uint32_t index) {
-    auto* const fields = this;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> out;
-    msvc6::ObjectBytes<MessageVector> list;
-    msvc6::ObjectBytes<MessageVector> temporary;
+    framework::CLMMessageBlock held(block->GetAddress(), block->FirstMessageId());
+    const MessageVector messages = block->GetMessages();
+    for (std::uint32_t i = index; i < messages.length; ++i) {
+        held.AppendMessage(&messages[i]);
+    }
     MessageBlockPair pair;
-    int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair
-    const std::uint32_t firstId = FirstMessageId(block);
-    ::new (out.get()) framework::CLMMessageBlock(block->GetAddress(), firstId);
-    stage = 1;
-    S3RE_TRY {
-        ::new (list.get()) MessageVector(kListCapacity, kListGrow);
-        stage = 2;
-        block->GetMessages(temporary->Plain());
-        stage = 3;
-        if (watcom::LobbyMessageVector_BareResize(list->Plain(), 0) != 0 &&
-            list->length != 0) {
-            list->length = 0;
-        }
-        Lobby_MessageVector_CopyContents_60a350(list->Plain(), temporary->Plain());
-        stage = 2;
-        watcom::ElementVectorDestructor_60a130(temporary->Plain());
-        for (std::uint32_t i = index; i < list->length; ++i) {
-            out->AppendMessage(&(*list)[i]);
-        }
-        pair.key = FirstMessageId(out.get());
-        pair.value->Copy(out.get());
-        stage = 4;
-        fields->blocks.Plain()->BaseInsert(&pair);
-        stage = 2;
-        pair.value->Destroy();
-        fields->pendingBlocks = FirstMessageId(out.get());
-        stage = 1;
-        watcom::DestroyInPlace(list.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (stage == 4) {
-                Lobby_MessageBlockPair_Destroy(&pair);
-            }
-            if (stage == 3) {
-                watcom::ElementVectorDestructor_609940(temporary->Plain());
-            }
-            if (stage >= 2) {
-                watcom::ElementVectorDestructor_609940(list->Plain());
-            }
-        }
-        out->Destroy();
-    } S3RE_END;
+    pair.key = held.FirstMessageId();
+    ::new (pair.value.get()) framework::CLMMessageBlock(held);
+    blocks.Plain()->BaseInsert(&pair);
+    pair.value->Destroy();
+    pendingBlocks = held.FirstMessageId();
 }
 
 S3RE_METHOD(0x00605600, lobby_protocol::PlayerProtocol::HoldBackMessagesFrom);

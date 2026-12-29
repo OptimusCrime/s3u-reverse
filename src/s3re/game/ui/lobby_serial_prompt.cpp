@@ -90,21 +90,9 @@ void Empty(String* s) {
     Tidy(s, 0);
 }
 
-// erase(0, npos), then _Tidy(true): how the function destroys its locals.
-void EraseAndTidy(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    Tidy(s, 1);
-}
-
 // `text` copied into `out` through two constructed temporaries.
 void CopyTextInto(String* out, const char* text) {
-    String first;
-    first.FromText(text);
-    String second;
-    second.FromSubstr(static_cast<const String*>(&first), 0u, kAll);
-    out->AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-    Tidy(&second, 1);
-    Tidy(&first, 1);
+    *out = text;
 }
 
 // The text `id` in a local emptied first (no text: empty).
@@ -125,7 +113,6 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
         String prompt;
         LoadText(owner, kPromptText, &prompt);
         const bool ok = drawThread->ShowMessageBox3(&prompt, serial, kInputFlags) == kInputOk;
-        EraseAndTidy(&prompt);
         if (!ok) {
             break;
         }
@@ -136,18 +123,12 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
         String message;
         LoadText(owner, kInvalidText, &message);
         drawThread->ShowMessageBox(&message, kShowFlag);
-        EraseAndTidy(&message);
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
     String cleared;
-    cleared.Default();
     CopyTextInto(&cleared, texts::kEmpty.c_str());
     config->SetSerial(&cleared);
-    EraseAndTidy(&cleared);
-    String empty;
-    empty.FromText(texts::kEmpty.c_str());
-    serial->AssignSubstr(static_cast<const String*>(&empty), 0u, msvc6::detail::Npos());
-    Tidy(&empty, 1);
+    *serial = texts::kEmpty.c_str();
 }
 
 }  // namespace
@@ -157,19 +138,16 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
 // and asked again; cancelling closes the dialog and leaves it empty).
 String* Lobby_AskSerial(CLogonDialog* self, String* result) {
     String serial;
-    Empty(&serial);
     {
         String stored;
         String* text = Config()->SerialNumber(&stored);
-        serial.AssignSubstr(static_cast<const String*>(text), 0u, msvc6::detail::Npos());
-        EraseAndTidy(&stored);
+        serial = *text;
     }
     if (serial.CompareText(texts::kEmpty.c_str()) ==
         0) {
         PromptForSerial(self, &serial);
     }
     result->FromSubstrDefault(static_cast<const String*>(&serial), 0u, kAll);
-    serial.Destroy();
     return result;
 }
 
@@ -181,16 +159,7 @@ constexpr std::uint32_t kCloseCommand = 1;            // PostCommand(1, 0)
 void CopyEmptyText(String* out) {
     Empty(out);
     const char* empty = texts::kEmpty.c_str();
-    String first;
-    Empty(&first);
-    first.AssignChars(empty, msvc6::detail::Length(empty));
-    String second;
-    Empty(&second);
-    second.AssignSubstr(static_cast<const String*>(&first),
-                      0u, kAll);
-    out->AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-    Tidy(&second, 1);
-    Tidy(&first, 1);
+    *out = empty;
 }
 
 }  // namespace
@@ -207,10 +176,6 @@ void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close) {
     String first;
     CopyEmptyText(&first);
     Config()->SetLobbyLogin(0u, &first, &second, 0u);
-    first.Erase(0u, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&first);
-    second.Erase(0u, msvc6::detail::Npos());
-    second.Tidy(1u);
 }
 
 S3RE_FUNCTION(0x00439540, Lobby_AskSerial);

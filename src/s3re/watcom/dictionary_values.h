@@ -20,7 +20,10 @@ template <typename V>
 struct DictionaryValue {
     static constexpr bool kTrivialDestructor = true;
     static void Construct(V*) {}
-    static void CopyIntoNode(V* to, const V& from, const void* /*node*/) { *to = from; }
+    static void CopyIntoNode(V* to, const V& from, const void* /*node*/) {
+        static_assert(std::is_trivially_copyable_v<V>);  // `to` isn't built yet
+        *to = from;
+    }
 };
 
 // The classes.

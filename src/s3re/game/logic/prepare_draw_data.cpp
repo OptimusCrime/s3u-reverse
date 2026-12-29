@@ -230,7 +230,7 @@ void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
     for (std::uint32_t slot = 0; slot < 8; ++slot) {
         for (std::uint32_t line = 0; line < 2; ++line) {
             const msvc6::String* caption = &self->save_slot_captions[slot][line];
-            draw->panel_captions[slot][line].String::AssignSubstr(caption, 0, g_stringNpos.get());
+            draw->panel_captions[slot][line] = *caption;
         }
     }
 }
@@ -306,7 +306,7 @@ void CopyTexts(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    draw->message_header.text.AssignCopy(&self->chat_text);
+    draw->message_header.text = self->chat_text;
     draw->message_header.shown = self->chat_dirty;
     self->chat_dirty = 0;
     draw->message_header.unk10 = 0;

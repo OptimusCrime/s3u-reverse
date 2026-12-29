@@ -189,8 +189,7 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column,
         return;
     }
     auto* label = CellAs<ui::CStaticText>(this, key);
-    msvc6::String copy{};
-    copy.AssignSubstr(text, 0, msvc6::detail::Npos());
+    msvc6::String copy = *text;
     CStaticText_SetText(label, copy);
 }
 

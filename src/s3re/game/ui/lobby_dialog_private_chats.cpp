@@ -51,15 +51,13 @@ ui::CTextView& View(CLobbyDialog* self, int k) {
 
 // The chat's index in the vector, or -1.
 std::int32_t FindChat(CLobbyDialog* self, Dword id) {
-    msvc6::ObjectBytes<PrivateChat> key;
-    ::new (key.get()) game::lobby::PrivateChat(id);
+    game::lobby::PrivateChat key(id);
     std::int32_t index = 0;
     std::int32_t found = -1;
     if (self->private_chats.length != 0 &&
-        self->private_chats.Find(key.get(), chats::kFindMode, &index) != 0) {
+        self->private_chats.Find(&key, chats::kFindMode, &index) != 0) {
         found = index;
     }
-    key->Destroy();
     return found;
 }
 
@@ -67,10 +65,8 @@ std::int32_t FindChat(CLobbyDialog* self, Dword id) {
 void CopyTexts(CLobbyDialog* self, int from, int to) {
     String text;
     View(self, to).SetText(View(self, from).GetText(&text));
-    EraseAndTidy(&text);
     String line;
     self->private_edits[to].SetText(self->private_edits[from].GetText(&line));
-    EraseAndTidy(&line);
 }
 
 void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
@@ -82,7 +78,6 @@ void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
     View(self, k).SetText(&empty);
-    EraseAndTidy(&empty);
 }
 
 }  // namespace

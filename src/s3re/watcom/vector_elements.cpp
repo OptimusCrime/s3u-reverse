@@ -522,7 +522,7 @@ void ClassElement<msvc6::String>::Construct(msvc6::String* element, std::int32_t
 template <>
 void ClassElement<msvc6::String>::Copy(msvc6::String* to, const msvc6::String& from) {
     to->Tidy(0);
-    to->String::AssignSubstr(&from, 0, 0xFFFFFFFFu);
+    *to = from;
 }
 template <>
 void ClassElement<msvc6::String>::Destroy(msvc6::String* element) {
@@ -582,6 +582,40 @@ template <>
 std::uint32_t PointedElement<game::lobby::SocketAddress>::Less(game::lobby::SocketAddress* a,
                                                                game::lobby::SocketAddress* b) {
     return VectorCallback_5f3dc0(&a, &b);
+}
+
+// The copies: the classes' own copy constructors.
+template <>
+void ClassElement<game::lobby::Player>::Copy(game::lobby::Player* to, const game::lobby::Player& from) {
+    ::new (to) game::lobby::Player(from);
+}
+template <>
+void ClassElement<game::lobby::Group>::Copy(game::lobby::Group* to, const game::lobby::Group& from) {
+    ::new (to) game::lobby::Group(from);
+}
+template <>
+void ClassElement<game::lobby::ChatMessage>::Copy(game::lobby::ChatMessage* to, const game::lobby::ChatMessage& from) {
+    ::new (to) game::lobby::ChatMessage(from);
+}
+template <>
+void ClassElement<game::lobby::PrivateChat>::Copy(game::lobby::PrivateChat* to, const game::lobby::PrivateChat& from) {
+    ::new (to) game::lobby::PrivateChat(from);
+}
+template <>
+void ClassElement<game::lobby::SocketAddress>::Copy(game::lobby::SocketAddress* to, const game::lobby::SocketAddress& from) {
+    ::new (to) game::lobby::SocketAddress(from);
+}
+template <>
+void ClassElement<game::lobby::ImageDescription>::Copy(game::lobby::ImageDescription* to, const game::lobby::ImageDescription& from) {
+    ::new (to) game::lobby::ImageDescription(from);
+}
+template <>
+void ClassElement<game::lobby::ServerData>::Copy(game::lobby::ServerData* to, const game::lobby::ServerData& from) {
+    ::new (to) game::lobby::ServerData(from);
+}
+template <>
+void ClassElement<game::framework::CLMGeneric>::Copy(game::framework::CLMGeneric* to, const game::framework::CLMGeneric& from) {
+    ::new (to) game::framework::CLMGeneric(from);
 }
 
 }  // namespace s3re::watcom

@@ -92,9 +92,9 @@ void lobby::LobbySession::CreateGroup(const s3re::game::lobby::Group* group,
                                                                const s3re::game::lobby::Group* parent) {
     Cleanups c;
     framework::CLock lock{};
-    String first{};
-    String second{};
-    String third{};
+    String first;
+    String second;
+    String third;
     lobby::GroupRecord info{};
     msvc6::ObjectBytes<framework::CLMGeneric> message{};
     Guarded(c, [&] {
@@ -120,7 +120,7 @@ void lobby::LobbySession::CreateGroup(const s3re::game::lobby::Group* group,
         c.Pop();
         message->Destroy();
         c.Pop();
-        String* const host = &info.address->host;
+        String* const host = &info.address.host;
         c.Push(&msvc6::String::Destroy, host);
         EraseAndFree(c, host);
         EraseAndFree(c, &third);

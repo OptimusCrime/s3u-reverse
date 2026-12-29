@@ -62,18 +62,16 @@ void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 // 0x4210c0..0x4211d8: the text after its first "\n" (all of it when there
 // is none: npos + 1 = 0).
 void DropFirstLine(String* text) {
-    String newline{};
+    String newline;
     Tidy(&newline, false);
     newline.AssignRepeat(1, kNewline);
     const std::uint32_t at =
         text->Find(Chars(newline), 0, newline.len) + 1;
 
-    String rest{};
+    String rest;
     Tidy(&rest, false);
     rest.AssignSubstr(text, at, 0xffffffffu);
-    text->AssignSubstr(&rest, 0, g_stringNpos.get());
-    rest.Erase(0, g_stringNpos.get());
-    Tidy(&rest, true);
+    *text = rest;
 
     // The newline string's destructor, inlined: _Split, erase(0, npos), _Tidy(true).
     newline.Split();
@@ -88,7 +86,6 @@ void DropFirstLine(String* text) {
             newline.Eos(length);
         }
     }
-    Tidy(&newline, true);
 }
 
 framework::CSurface* DialogSurface() { return Dialog_Surface(); }

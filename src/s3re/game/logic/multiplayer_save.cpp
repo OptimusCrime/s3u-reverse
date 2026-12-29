@@ -76,13 +76,9 @@ S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 std::uint32_t CLogicThread::CommitMultiplayerSave() {
     // 0x50af8c..0x50b034: the GUID text, in a string built empty (0x407880).
     String guidText;
-    guidText.Default();
     char* rpcText = FormatGameGuid();
     if (rpcText != nullptr) {
-        String copy;  // string(text) 0x407a50, assign(copy, 0, npos) 0x401d60, _Tidy(true)
-        copy.FromText(rpcText);
-        guidText.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
+        guidText = rpcText;
     } else {
         guidText.AssignChars(texts::kEmpty.c_str(), 0);
     }
@@ -100,18 +96,12 @@ std::uint32_t CLogicThread::CommitMultiplayerSave() {
         String target;
         msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
         RemoveFile(msvc6::detail::CStr(&target));
-        CallEraseAndFree(&target);
-        CallEraseAndFree(&withGuid);
-        CallEraseAndFree(&multiFolder);
-        CallEraseAndFree(&folder);
-        CallEraseAndFree(&multi);
     }
 
     // 0x50b21d..0x50b39f: move Save\Multi\temp.mps there. The target is
     // built again the same way, with "Multi\" from string(text, npos)
     // (0x401a10); all strings end with the destructor 0x401b60.
-    String multi;
-    multi.FromChars(texts::kMultiFolderPrefix.c_str(), msvc6::detail::Npos());
+    String multi(texts::kMultiFolderPrefix.c_str());
     String folder;
     String multiFolder;
     SavePath(&folder, &multiFolder, &multi);
@@ -119,21 +109,11 @@ std::uint32_t CLogicThread::CommitMultiplayerSave() {
     msvc6::String_ConcatString(&withGuid, &multiFolder, &guidText);
     String target;
     msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
-    String tempName;
-    tempName.FromChars(texts::kMultiplayerSaveName.c_str(), msvc6::detail::Npos());
+    String tempName(texts::kMultiplayerSaveName.c_str());
     String tempFolder;
     String tempPath;
     SavePath(&tempFolder, &tempPath, &tempName);
     const bool moved = MoveFileTo(msvc6::detail::CStr(&tempPath), msvc6::detail::CStr(&target)) != 0;
-    tempPath.Destroy();
-    tempFolder.Destroy();
-    tempName.Destroy();
-    target.Destroy();
-    withGuid.Destroy();
-    multiFolder.Destroy();
-    folder.Destroy();
-    multi.Destroy();
-    guidText.Destroy();
     return moved ? 1 : 0;
 }
 
@@ -147,11 +127,10 @@ std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     if (rpcText != nullptr) {
         String copy;  // assign(text, n) 0x4021c0, then assign(copy, 0, npos), _Tidy(true)
         MakeEmpty(&copy);
-        copy.AssignChars(rpcText, msvc6::detail::Length(rpcText));
-        guidText.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
+        copy = rpcText;
+        guidText = copy;
     } else {
-        guidText.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+        guidText = texts::kEmpty.c_str();
     }
     FreeUniqueNumberText(&rpcText);
 
@@ -163,10 +142,6 @@ std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     String path;
     SavePath(&folder, &path, &tempName);
     const bool deleted = RemoveFile(msvc6::detail::CStr(&path)) != 0;
-    CallEraseAndFree(&path);
-    CallEraseAndFree(&folder);
-    CallEraseAndFree(&tempName);
-    EraseAndFree(&guidText);  // (inlined erase and _Tidy(true), 0x50b5e3)
     return deleted ? 1 : 0;
 }
 

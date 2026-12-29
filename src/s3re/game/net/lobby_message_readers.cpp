@@ -130,7 +130,7 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
                 image.second = self->ReadDword(&cursor);
                 tempLive = true;
                 const String* read = self->ReadString(&temp, &cursor);
-                image.name.String::AssignSubstr(read, 0, msvc6::detail::Npos());
+                image.name = *read;
                 tempLive = false;
                 DestroyWithCall(&temp);
                 watcom::LobbyImageVector_InsertAt(

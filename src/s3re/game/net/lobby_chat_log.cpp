@@ -129,11 +129,11 @@ void EraseAndFree(Cleanups& c, String* s) {
     s->Tidy(1);
 }
 
-VectorBase* ChatLinesOf(LobbySession* session) { return &session->chatMessages; }
-VectorBase* BacklogOf(LobbySession* session) { return &session->chatBacklog; }
+VectorBase* ChatLinesOf(LobbySession* session) { return &lobby::ListOf(session->chatMessages); }
+VectorBase* BacklogOf(LobbySession* session) { return &lobby::ListOf(session->chatBacklog); }
 using framework::GameFile;
 
-GameFile& LogOf(LobbySession* session) { return *session->chatLog.get(); }
+GameFile& LogOf(LobbySession* session) { return session->chatLog; }
 
 // --- the stream --------------------------------------------------------------
 
@@ -154,30 +154,29 @@ void OpenIfClosed(GameFile& log) {
 // after the entry is made).
 template <class ReadId>
 std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId) {
-    String first{};
-    String second{};
+    String first;
+    String second;
     lobby::GroupRecord entry{};
-    msvc6::ObjectBytes<lobby::Group> group{};
+    lobby::Group group;
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId()->GetMember4();
-    ::new (group.get()) lobby::Group(id, 0, &second, &first, 0, entryAddress, nullptr, 0);
-    c.Push(&lobby::Group::Destroy, group.get());
+    ::new (&group) lobby::Group(id, 0, &second, &first, 0, entryAddress, nullptr, 0);
+    c.Push(&lobby::Group::Destroy, &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        if (groups->Find(group.get(), kFindGroupMode, &found) != 0) {
+        if (groups->Find(&group, kFindGroupMode, &found) != 0) {
             index = found;
         }
     }
     c.Pop();
-    group->Destroy();
     c.Pop();
-    entry.address->host.Destroy();
+    entry.address.host.Destroy();
     EraseAndFree(c, &second);
     EraseAndFree(c, &first);
     return index;
@@ -187,21 +186,19 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
 // 0x5da3b0) returns in a temporary: `getName(String* result)`.
 template <class GetName>
 void AssignFromTemporary(Cleanups& c, String* target, GetName getName) {
-    String temporary{};
+    String temporary;
     const msvc6::String* const made = getName(&temporary);
     c.Push(&msvc6::String::Destroy, &temporary);
-    target->AssignSubstr(made, 0, Npos());
+    *target = *made;
     EraseAndFree(c, &temporary);
 }
 
 // `target` = `text` through a temporary string(text).
 void AssignFromText(Cleanups& c, String* target, const char* text) {
-    String temporary{};
-    temporary.FromText(text);
+    String temporary(text);
     c.Push(&msvc6::String::TidyFree, &temporary);
-    target->AssignSubstr(&temporary, 0, Npos());
+    *target = temporary;
     c.Pop();
-    temporary.Tidy(1);
 }
 
 lobby::PlayerVector* PlayersOf(LobbySession* session, std::uint32_t group) {
@@ -222,19 +219,17 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         AssignFromText(c, sender, texts::kServerName.c_str());
         return;
     }
-    msvc6::ObjectBytes<lobby::Player> player{};
-    ::new (player.get()) lobby::Player(message()->GetMember8());
-    c.Push(&lobby::Player::Destroy, player.get());
+    lobby::Player player(message()->GetMember8());
+    c.Push(&lobby::Player::Destroy, &player);
     auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
     std::uint32_t at = kNotFound;
     if (players->length != 0) {
-        if (players->Find(player.get(), kFindPlayerMode, &found) != 0) {
+        if (players->Find(&player, kFindPlayerMode, &found) != 0) {
             at = found;
         }
     }
     c.Pop();
-    player->Destroy();
     if (static_cast<std::int32_t>(at) >= 0) {
         auto* const list = PlayersOf(session, index);
         const std::uint32_t checked =
@@ -263,7 +258,7 @@ void WriteLine(Cleanups& c, GameFile& log, Message message, const std::int32_t* 
     const msvc6::Msvc6Tm* const calendar =
         msvc6::HostCrt_Localtime(now);
     const char* const asctime = msvc6::HostCrt_Asctime(calendar);
-    String stamp{};
+    String stamp;
     if (start == StampStart::Default) {
         stamp.Default();
     } else {
@@ -274,10 +269,10 @@ void WriteLine(Cleanups& c, GameFile& log, Message message, const std::int32_t* 
         AssignThroughTemporaries(c, &stamp, asctime, FirstTemp::FromText);
     }
     c.Retarget(&msvc6::String::Destroy);
-    String text{};
+    String text;
     const auto* const textMade = LobbyClient_CChatMessage_GetText(message(), &text);
     c.Push(&msvc6::String::Destroy, &text);
-    String clock{};
+    String clock;
     clock.FromSubstr(&stamp, 0, kStampChars);
     c.Push(&msvc6::String::Destroy, &clock);
     log << CStr(clock) << texts::kSpaceBracket << CStr(*groupName) << texts::kBracketSpace << CStr(*sender)
@@ -310,8 +305,8 @@ S3RE_METHOD(0x005cbd00, lobby::LobbySession::AddChatMessage);
 void lobby::LobbySession::AddChatMessage(s3re::game::lobby::ChatMessage* message) {
     LobbySession* const session = this;
     Cleanups c;
-    String groupName{};
-    String sender{};
+    String groupName;
+    String sender;
     Guarded(c, [&] {
         StartName(c, &groupName);
         StartName(c, &sender);
@@ -359,17 +354,16 @@ namespace {
 
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
 void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group, const String* text) {
-    msvc6::ObjectBytes<lobby::ChatMessage> chat{};
+    lobby::ChatMessage chat;
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const made = ::new (chat.get()) lobby::ChatMessage(group->GetId(), own, text, 0);
-    c.Push(&lobby::ChatMessage::Destroy, chat.get());
+    lobby::ChatMessage* const made = ::new (&chat) lobby::ChatMessage(group->GetId(), own, text, 0);
+    c.Push(&lobby::ChatMessage::Destroy, &chat);
     session->AddChatMessage(made);
     c.Pop();
-    chat->Destroy();
 }
 
 lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
-    lobby::ChatMessageVector* const backlog = &session->chatBacklog;
+    lobby::ChatMessageVector* const backlog = &lobby::ListOf(session->chatBacklog);
     const std::uint32_t at = watcom::LobbyChatMessageVector_FixIndex(backlog, i);
     return &(*backlog)[at];
 }
@@ -407,12 +401,12 @@ S3RE_METHOD(0x005c8e50, lobby::LobbySession::ToggleChatLog);
 void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
     LobbySession* const session = this;
     Cleanups c;
-    String groupName{};
-    String sender{};
+    String groupName;
+    String sender;
     Guarded(c, [&] {
         StartName(c, &groupName);
         StartName(c, &sender);
-        String line{};
+        String line;
         if (session->chatLogEnabled != 0) {
             line.Default();
             c.Push(&msvc6::String::TidyFree, &line);

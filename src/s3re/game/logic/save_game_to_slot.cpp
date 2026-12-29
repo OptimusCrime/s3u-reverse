@@ -44,10 +44,8 @@ namespace {
 // Saves under `text` (a C string) and destroys the name again; SaveGame's
 // result byte.
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
-    msvc6::String name{};
-    name.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+    msvc6::String name = text;
     const auto saved = static_cast<std::uint8_t>(thread->SaveGame(&name));
-    name.Destroy();
     return saved;
 }
 

@@ -115,7 +115,6 @@ constexpr std::uint32_t kLineInvalidNetstate = 246;  // MenuNetThread.cpp
 constexpr std::uint32_t kLineJoinBelow = 272;        // "was soll das?" (request kJoin below the state)
 constexpr std::uint32_t kLineCreateBelow = 275;      // (request kCreate below the state)
 constexpr std::uint32_t kLinePulseEvent = 289;       // Win32\synchronize.ipp, CEvent::Pulse
-constexpr std::uint32_t kAllChars = 0xffffffffu;     // the -1 the inlined copies pass as the count
 constexpr std::uint32_t kStatusConnected = 0x900aa;  // raw-ok: text id
 constexpr std::uint32_t kSessionLost = 0x88770136;    // DPERR_SESSIONLOST (setup message 2)
 constexpr std::uint32_t kSessionFull = 0x8877003c;   // DPERR_CANTCREATEPLAYER (setup message 7)
@@ -198,14 +197,14 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
         MenuSharedData& shared = (*thread.shared);
         s.state = shared.net_state;
         s.requested = shared.requested_state;
-        l.shortcut->Assign(shared.shortcut.get());
+        l.shortcut->Assign(&shared.shortcut);
         l.session.desc = shared.session.desc;
-        l.session.name.String::AssignSubstr(&shared.session.name, 0, msvc6::detail::Npos());
+        l.session.name = shared.session.name;
         s.error_flag = shared.error_flag;
         s.online = shared.online;
-        l.game_name.String::AssignSubstr(&shared.game_name, 0, msvc6::detail::Npos());
-        l.player_name.String::AssignSubstr(&shared.player_name, 0, msvc6::detail::Npos());
-        l.password.String::AssignSubstr(&shared.password, 0, msvc6::detail::Npos());
+        l.game_name = shared.game_name;
+        l.player_name = shared.player_name;
+        l.password = shared.password;
         if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
             shared.status_text = kStatusConnected;
         }
@@ -244,7 +243,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         RunningSession copy;
         copy.desc = l.session.desc;
         MakeEmpty(&copy.name);
-        copy.name.String::AssignSubstr(&l.session.name, 0, kAllChars);
+        copy.name = l.session.name;
         MenuCNetThread_SelectSession(&thread, copy);
         break;
     }
@@ -263,8 +262,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
             }
         } else {
             // A TCP/IP connection with an empty address.
-            String address;
-            address.FromChars(texts::kEmpty.c_str(), kAllChars);
+            String address(texts::kEmpty.c_str());
             Shortcut tcp;
             const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(tcp.get(), address);
             OpenConnection(thread, *made);
@@ -317,19 +315,14 @@ void PulseMenus(menus::CNetThread& thread) {
         MakeEmpty(&location);
         String text;
         MakeEmpty(&text);
-        text.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
-        String copy;
-        copy.FromSubstr(&text, 0, kAllChars);
-        location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        text.Tidy(1);
+        text = texts::kEmpty.c_str();
+        location = text;
         built = true;
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(
             texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
     }
     if (built) {  // only after ThrowWin32Error returned
-        framework::CallEraseAndFree(&location);
     }
 }
 

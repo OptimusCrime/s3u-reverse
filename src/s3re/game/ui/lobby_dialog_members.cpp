@@ -118,8 +118,7 @@ CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDia
 // result = the edit control's text (a local copy, assigned, destroyed).
 void CopyEditText(ui::CEditControl& edit, String* result) {
     String text;
-    result->String::AssignSubstr(edit.GetText(&text), 0, g_stringNpos.get());
-    text.Destroy();
+    *result = *(edit.GetText(&text));
 }
 
 }  // namespace
@@ -137,7 +136,7 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
     String argument;
     msvc6::detail::Clear(&argument);
     if (text != nullptr) {
-        argument.AssignChars(text, msvc6::detail::Length(text));
+        argument = text;
     }
     CStaticText_SetText(&status_text,
                         argument);
@@ -178,7 +177,6 @@ void Lobby_ClearSerial(CLogonStatusDialog*) {
     String serial;
     msvc6::detail::Clear(&serial);
     g_config->SetSerial(&serial);
-    serial.Destroy();
 }
 
 // Purpose: Reads the three texts typed into the dialog that creates a lobby

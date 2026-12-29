@@ -108,17 +108,7 @@ void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
 
 // A std::wstring freed as the original inlines it (and 0x409a50 does).
 void FreeWideText(msvc6::WString* text) {
-    if (text->ptr != nullptr) {
-        auto* references = &text->ReferenceCount();
-        if (*references != 0 && *references != 0xff) {
-            --*references;
-        } else {
-            msvc6::GameOperatorDelete(text->Block());
-        }
-    }
-    text->ptr = nullptr;
-    text->len = 0;
-    text->res = 0;
+    text->TidyFree();
 }
 
 // Destroys an array's elements, the last first (the original's `eh vector

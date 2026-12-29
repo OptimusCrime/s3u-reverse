@@ -78,22 +78,14 @@ void SetFromText(String* target, const char* text, Build build) {
     String first;
     if (build == Build::Assign) {
         first.Tidy(0);
-        first.AssignChars(text,
-                                                           static_cast<std::uint32_t>(std::strlen(text)));
+        first = text;
     } else {
         first.FromText(text);
     }
     String second;
     const String* copy =
         second.FromSubstr(&first, 0, kWhole);
-    target->AssignSubstr(copy, 0, g_stringNpos.get());
-    second.Tidy(1);
-    first.Tidy(1);
-}
-
-void Free(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
+    *target = *copy;
 }
 
 const char* Text(const CMainMenu* menu, std::uint32_t id) {
@@ -115,26 +107,12 @@ void CMainMenu::OnOptionButton(ui::CScreenElement*/*sender*/) {
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
-    S3RE_TRY {
-        (menu->draw_thread)
-            ->ShowMessageBox(&message,
-                             kMessageBoxOk);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    Free(&message);
+    (menu->draw_thread)
+        ->ShowMessageBox(&message,
+                         kMessageBoxOk);
     String label;
     SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
-    S3RE_TRY {
-        button->SetText(&label);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            label.Destroy();
-        }
-    } S3RE_END;
-    Free(&label);
+    button->SetText(&label);
 }
 
 S3RE_METHOD(0x00475640, CMainMenu::OnOptionButton);

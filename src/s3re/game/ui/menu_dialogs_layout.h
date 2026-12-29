@@ -4,7 +4,6 @@
 // CScreenElement virtual base; the constructors are described in
 // *_dialog_construct.cpp.
 
-#include "game/framework/string_member.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/fileformats/map_file.h"
@@ -124,9 +123,9 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t ngo_minutes;  // 0x31e4 the goods objective's time-out
     watcom::WCValOrderedVector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
     watcom::WCValOrderedVector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
-    framework::StringMember map_folder;  // 0x3220
-    framework::StringMember map_name;  // 0x3230
-    framework::StringMember game_name;  // 0x3240
+    msvc6::String map_folder;  // 0x3220
+    msvc6::String map_name;  // 0x3230
+    msvc6::String game_name;  // 0x3240
     std::uint8_t updating;  // 0x3250 UpdateControls runs: ignore the controls' messages
     std::uint8_t unk3251[0x3];
     watcom::WCValSkipListDict<int, msvc6::String> team_setups;  // 0x3254 the map's own setups
@@ -216,11 +215,11 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CDefaultFunctor<CMapSelectDialog> cancel_functor;  // 0x25e8
     ui::CSelectFunctor<CMapSelectDialog> select_functor;  // 0x2600
     std::int32_t map_type;  // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
-    framework::StringMember directory;  // 0x261c
-    framework::StringMember map_name;  // 0x262c
+    msvc6::String directory;  // 0x261c
+    msvc6::String map_name;  // 0x262c
     std::uint8_t unk263c;  // 0x263c
     std::uint8_t unk263d[0x3];
-    framework::StringMember opened_name;  // 0x2640 the map_name map_file was opened for
+    msvc6::String opened_name;  // 0x2640 the map_name map_file was opened for
     s3re::game::fileformats::CMapFile* map_file;  // 0x2650
     s3re::game::fileformats::CMapFile* map2654;  // 0x2654 the map the dialog was opened on (SetCurrentMap), handed back on Cancel
     fileformats::MapInfoChunk map_info;  // 0x2658 the map's chunk 1

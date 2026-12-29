@@ -77,19 +77,13 @@ void CopyImage(ImageDescription* to, const ImageDescription* from) {
     text->ptr = nullptr;
     text->len = 0;
     text->res = 0;
-    text->String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
+    *text = from->name;
 }
 
 // An old element's string destroyed inline (_Tidy(true) 0x401d20 if the
 // erase throws).
 void DestroyImageText(String* text) {
-    S3RE_TRY {
-        msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            text->TidyFree();
-        }
-    } S3RE_END;
+    msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(text);
 }
 
@@ -157,8 +151,6 @@ S3RE_FUNCTION(0x005f4390, LobbyImageVector_InsertAt);
 
 namespace {
 
-constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;      // the constructor-like copies pass a literal -1
-
 // An element made in an unbuilt slot: the dwords, an empty string with the
 // given allocator byte, assign(x, 0, -1).
 void ConstructImage(ImageDescription* to, const ImageDescription* from) {
@@ -166,14 +158,14 @@ void ConstructImage(ImageDescription* to, const ImageDescription* from) {
     to->second = from->second;
     String* const text = &to->name;
     text->Tidy(0);
-    text->String::AssignSubstr(&from->name, 0, kLiteralNpos);
+    *text = from->name;
 }
 
 // operator= on a built element.
 void AssignImage(ImageDescription* to, const ImageDescription* from) {
     to->id = from->id;
     to->second = from->second;
-    to->name.String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
+    to->name = from->name;
 }
 
 }  // namespace

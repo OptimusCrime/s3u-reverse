@@ -29,13 +29,46 @@ inline WStringBlock& WStringBlockOf(char16_t* text) {
 
 // (Laid out as String in 32 and 64 bits: some code treats both alike.)
 struct WString {
-    char16_t* ptr;      // _Ptr: characters, or null when empty
-    std::uint32_t len;       // _Len
-    std::uint32_t res;       // _Res
+    char16_t* ptr = nullptr;  // _Ptr: characters, or null when empty
+    std::uint32_t len = 0;    // _Len
+    std::uint32_t res = 0;    // _Res
+
+    constexpr WString() = default;
+    // Of a text (none: empty).
+    WString(const char16_t* text) {
+        if (text != nullptr) {
+            FromWcs(text);
+        }
+    }
+    WString(const WString& other) { AssignSubstr(&other, 0, 0xFFFFFFFFu); }
+    WString(WString&& other) noexcept : ptr(other.ptr), len(other.len), res(other.res) { other.Forget(); }
+    WString& operator=(const WString& other) { return *AssignSubstr(&other, 0, 0xFFFFFFFFu); }
+    WString& operator=(WString&& other) noexcept {
+        if (this != &other) {
+            TidyFree();
+            ptr = other.ptr;
+            len = other.len;
+            res = other.res;
+            other.Forget();
+        }
+        return *this;
+    }
+    constexpr ~WString() {
+        if (ptr != nullptr) {
+            TidyFree();
+        }
+    }
 
     // As String's, but the heap block starts a whole character before.
     std::uint8_t& ReferenceCount() const { return WStringBlockOf(ptr).references; }
     void* Block() const { return ptr - 1; }
+
+    // Empty without giving the buffer back (it belongs to another string now).
+    void Forget() {
+        ptr = nullptr;
+        len = 0;
+        res = 0;
+    }
 
     WString* AssignChars(const char16_t* s, std::uint32_t n);
     WString* AssignCopy(const WString* x);
@@ -49,6 +82,7 @@ struct WString {
     void Split();
     WString* SubstrConstruct(const WString* x, std::uint32_t pos, std::uint32_t n);
     void Tidy(std::uint32_t built);
+    void TidyFree() { Tidy(1); }
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

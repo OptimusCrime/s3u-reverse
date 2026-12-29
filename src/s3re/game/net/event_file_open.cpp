@@ -72,7 +72,6 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
                             [&] { joined.Destroy(); });
     framework::UndoOnUnwind([&] { msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos()); },
                             [&] { joined.TidyFree(); });
-    joined.Tidy(1);
 }
 
 // 0x49dc56..0x49dca0

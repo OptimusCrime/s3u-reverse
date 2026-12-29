@@ -99,7 +99,6 @@ using msvc6::String;
 constexpr std::uint32_t kLineConstructor = 57;
 constexpr std::uint32_t kLineCopy = 72;
 constexpr std::uint32_t kLineAssign = 116;
-constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 
 void InitString(String* s) {
     s->ptr = nullptr;
@@ -108,7 +107,7 @@ void InitString(String* s) {
 }
 
 void AssignText(String* s, const char* text) {
-    s->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+    *s = text;
 }
 
 // The connection data: a new block of the shortcut's size with a copy of
@@ -186,9 +185,9 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
     connection = nullptr;
     connectionSize = other.connectionSize;
     InitString(&shortName);
-    shortName.String::AssignSubstr(&other.shortName, 0, kWholeString);
+    shortName = other.shortName;
     InitString(&longName);
-    longName.String::AssignSubstr(&other.longName, 0, kWholeString);
+    longName = other.longName;
     flags = other.flags;
     if (other.connection != nullptr) {
         CopyConnectionUnwindingNames(this, other.connection, kLineCopy);
@@ -197,14 +196,13 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
 
 framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) {
     DeleteBlock(connection);
-    longName.Destroy();
-    shortName.Destroy();
 }
 
 // Purpose: destructor of a connection record (frees the address data and
 // the names).
 void framework::CConnectionShortcut::Destroy() {
     this->CConnectionShortcut::~CConnectionShortcut();
+    ::new (this) CConnectionShortcut();  // (an empty one remains)
 }
 
 // Purpose: whether two connection records hold the same address data.
@@ -232,7 +230,7 @@ s3re::game::framework::CConnectionShortcut* framework::CConnectionShortcut::Assi
     shortcut->connectionSize = other->connectionSize;
     const std::uint32_t npos = msvc6::detail::Npos();
     shortcut->shortName.String::AssignSubstr(&other->shortName, 0, npos);
-    shortcut->longName.String::AssignSubstr(&other->longName, 0, msvc6::detail::Npos());
+    shortcut->longName = other->longName;
     shortcut->flags = other->flags;
     if (other->connection != nullptr) {
         CopyConnection(shortcut, other->connection, kLineAssign);
@@ -286,7 +284,7 @@ const void* framework::CRunningSession::GetInstance() {
 // Purpose: a copy of the session's name.
 String* framework::CRunningSession::GetName(String* out) {
     InitString(out);
-    out->String::AssignSubstr(&name, 0, kWholeString);
+    *out = name;
     return out;
 }
 

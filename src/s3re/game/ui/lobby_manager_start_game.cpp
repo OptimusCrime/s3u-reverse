@@ -76,11 +76,10 @@ void AssignOptionGroup(Group* option, std::uint32_t bit) {
     MakeEmpty(&first, how.first);
     MakeEmpty(&second, how.second);
     GroupRecord entry;
-    msvc6::ObjectBytes<Group> group;
-    BuildGroup(group.get(), &entry, sg::kFirstOptionType + bit, &second, &first);
-    option->Assign(group.get());
-    group->Destroy();
-    Destroy(&entry.address->host);
+    Group group;
+    BuildGroup(&group, &entry, sg::kFirstOptionType + bit, &second, &first);
+    option->Assign(&group);
+    Destroy(&entry.address.host);
     EndString(&second, how.secondEnd);
     EndString(&first, how.firstEnd);
 }
@@ -93,17 +92,16 @@ S3RE_METHOD(0x00455340, CLobbyManager::StartGame);
 // chosen option in the game group, updates the game group (no longer
 // flag 0x1000, probably "open") and remembers the game as started.
 void CLobbyManager::StartGame(Dword mask) {
-    msvc6::ObjectBytes<Group> option{};  // CGroup() leaves bytes unset: frame leftovers in the original
-    ::new (option.get()) game::lobby::Group();
+    game::lobby::Group option;
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {
         if ((mask & (1u << bit)) != 0) {
-            AssignOptionGroup(option.get(), bit);
+            AssignOptionGroup(&option, bit);
             break;
         }
     }
     LobbyClient* const client = this->client;
-    Group* const game = game_group.get();
-    client->CreateGroup(option.get(), game);
+    Group* const game = &game_group;
+    client->CreateGroup(&option, game);
     String a, b, c;
     FromEmptyText(&a);
     FromEmptyText(&b);
@@ -112,13 +110,12 @@ void CLobbyManager::StartGame(Dword mask) {
     const GroupRecord* const builtInfo = info.ConstructInfo();
     const Dword flags = game->GetFlags() & ~sg::kFlagToClear;
     client->UpdateGroup(game, sg::kUpdateKind, &c, &b, &a, flags, 0, builtInfo, 0, 0);
-    info.address->host.Destroy();
+    info.address.host.Destroy();
     c.Destroy();
     b.Destroy();
     a.Destroy();
-    watcom::LobbyGroupVector_Insert(&game_groups, option.get());
+    watcom::LobbyGroupVector_Insert(&game_groups, &option);
     game_flag821 = 1;
-    option->Destroy();
 }
 
 }  // namespace s3re::game

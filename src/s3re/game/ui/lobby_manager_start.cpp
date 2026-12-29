@@ -55,8 +55,7 @@ constexpr std::uint32_t kStateLobby = 1;     // state 1: the lobby (its group +0
 s3re::game::CLobbyManager* CLobbyManager::Start(const msvc6::String* playerName,
                                              std::uint32_t value, std::uint32_t offline) {
     // 0x450e7d..0x450f39: the name, an inlined assign(*playerName, 0, npos).
-    player_name.String::AssignSubstr(playerName, 0,
-                                     g_stringNpos.get());
+    player_name = *playerName;
     language = value;
     if (static_cast<std::uint8_t>(offline) != 0) {
         state = start::kStateLobby;  // 0x4510d9
@@ -64,12 +63,10 @@ s3re::game::CLobbyManager* CLobbyManager::Start(const msvc6::String* playerName,
     }
     // 0x450f59..0x451022: an empty text (from "" through two empty temporaries).
     msvc6::String text;
-    text.Tidy(0);
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
-    msvc6::ObjectBytes<lobby::Group> group;
-    const game::lobby::Group* const made = group->ConstructDefault();
+    lobby::Group group;
+    const game::lobby::Group* const made = group.ConstructDefault();
     ChangeState(start::kStateLobby, made, &text);
-    group->Destroy();
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
     text.Split();
     std::uint32_t count = g_stringNpos.get();
@@ -84,7 +81,6 @@ s3re::game::CLobbyManager* CLobbyManager::Start(const msvc6::String* playerName,
             text.ptr[rest] = 0;
         }
     }
-    text.Tidy(1);
     return this;
 }
 

@@ -63,7 +63,7 @@ msvc6::String* GameSettings::MapName(msvc6::String* result) const {
     msvc6::detail::Clear(result);
     // 0x436a7e: the inlined assign takes min(length, 0xffffffff) characters,
     // the whole name, as assign(x, 0, npos) does.
-    result->String::AssignSubstr(&map_name, 0, msvc6::detail::Npos());
+    *result = map_name;
     return result;
 }
 

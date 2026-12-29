@@ -38,14 +38,45 @@ inline StringBlock& StringBlockOf(char* text) {
 }
 
 struct String {
-    char* ptr;               // _Ptr: characters, or null when empty
-    std::uint32_t len;       // _Len: length, excluding the terminating zero
-    std::uint32_t res;       // _Res: capacity, excluding the terminating zero
+    char* ptr = nullptr;    // _Ptr: characters, or null when empty
+    std::uint32_t len = 0;  // _Len: length, excluding the terminating zero
+    std::uint32_t res = 0;  // _Res: capacity, excluding the terminating zero
+
+    constexpr String() = default;
+    // Of a text (none: empty).
+    String(const char* text) { *this = text; }
+    String(const String& other) { AssignSubstr(&other, 0, 0xFFFFFFFFu); }
+    String(String&& other) noexcept : ptr(other.ptr), len(other.len), res(other.res) { other.Forget(); }
+    String& operator=(const String& other) { return *AssignSubstr(&other, 0, 0xFFFFFFFFu); }
+    String& operator=(String&& other) noexcept {
+        if (this != &other) {
+            TidyFree();
+            ptr = other.ptr;
+            len = other.len;
+            res = other.res;
+            other.Forget();
+        }
+        return *this;
+    }
+    constexpr ~String() {
+        if (ptr != nullptr) {
+            TidyFree();
+        }
+    }
 
     // The byte before the characters counts the other strings that share the
     // buffer (0xff: frozen); the heap block starts there. Only with a buffer.
     std::uint8_t& ReferenceCount() const { return StringBlockOf(ptr).references; }
     void* Block() const { return ptr - 1; }
+
+    // Empty without giving the buffer back (it belongs to another string now).
+    void Forget() {
+        ptr = nullptr;
+        len = 0;
+        res = 0;
+    }
+
+    String& operator=(const char* text);
 
     String* AppendSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
     String* AssignRepeat(std::uint32_t n, std::uint32_t c);

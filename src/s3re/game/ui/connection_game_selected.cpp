@@ -135,16 +135,8 @@ void UnwindFrame(Frame& frame, int state) {
 }
 
 // The inlined release of a string's buffer (its fields left as they are).
-void ReleaseInline(const String& s) {
-    if (s.ptr == nullptr) {
-        return;
-    }
-    std::uint8_t& count = s.ReferenceCount();
-    if (count != 0 && count != 0xff) {
-        --count;
-    } else {
-        msvc6::GameOperatorDelete(s.Block());
-    }
+void ReleaseInline(String& s) {
+    s.TidyFree();
 }
 
 void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state) {
@@ -154,12 +146,12 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state)
     state = 0;
     if (text != nullptr) {
         frame.first.Tidy(0);
-        frame.first.AssignChars(text, msvc6::detail::Length(text));
+        frame.first = text;
         state = 1;
         frame.second.Tidy(0);
-        frame.second.String::AssignSubstr(&frame.first, 0, kAll);
+        frame.second = frame.first;
         state = 2;
-        frame.message.String::AssignSubstr(&frame.second, 0, msvc6::detail::Npos());
+        frame.message = frame.second;
         frame.second.Tidy(1);
         frame.first.Tidy(1);
     }
@@ -180,11 +172,11 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
     state = 6;
     const char* empty = texts::kEmpty.c_str();
     frame.first.Tidy(0);
-    frame.first.AssignChars(empty, msvc6::detail::Length(empty));
+    frame.first = empty;
     state = 7;
     frame.temp.FromSubstr(&frame.first, 0, kAll);
     state = 8;
-    frame.second.String::AssignSubstr(&frame.temp, 0, msvc6::detail::Npos());
+    frame.second = frame.temp;
     frame.temp.Tidy(1);
     frame.first.Tidy(1);
     frame.flag = 1;
@@ -221,8 +213,7 @@ std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*,
             if (index != kNoGame) {
                 const framework::CRunningSession& chosen = SessionAt(*this->sessions.Plain(), index);
                 shared->session.desc = chosen.desc;
-                shared->session.name.String::AssignSubstr(&chosen.name, 0,
-                                                          msvc6::detail::Npos());
+                shared->session.name = chosen.name;
                 shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
             } else if (shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
                 shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);

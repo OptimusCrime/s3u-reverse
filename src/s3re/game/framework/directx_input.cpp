@@ -146,7 +146,6 @@ using framework::MakeEmpty;
 using msvc6::String;
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
-constexpr std::uint32_t kExceptionBytes = sizeof(framework::CDirectInputException);  // 0x20
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kEventLine = 257;  // dinput.cpp line of the lpEvent allocation
 constexpr std::uint32_t kAllItems = 0xFFFFFFFF;  // DirectInput: as many as there are  // as many events as there are
@@ -306,12 +305,8 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         if (entry.text != nullptr) {
             String fromText;
             MakeEmpty(&fromText);
-            fromText.AssignChars(entry.text, msvc6::detail::Length(entry.text));
-            String copy;
-            copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-            result->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-            copy.Tidy(1);
-            fromText.Tidy(1);
+            fromText = entry.text;
+            *result = fromText;
         }
         return result;
     }
@@ -321,21 +316,15 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         const char* const text = texts::kDIUnknownErrorCode.c_str();
         String fromText;
         MakeEmpty(&fromText);
-        fromText.AssignChars(text, msvc6::detail::Length(text));
-        String copy;
-        copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-        unknown.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        fromText.Tidy(1);
+        fromText = text;
+        unknown = fromText;
     }
     char digits[kItoaBufferBytes];
     const char* const hex = msvc6::Crt_ultoa(code, digits, kHexRadix);
     String whole;
     msvc6::String_ConcatChars(&whole, &unknown, hex);
     MakeEmpty(result);
-    result->String::AssignSubstr(&whole, 0, 0xFFFFFFFFu);
-    CallEraseAndFree(&whole);
-    EraseAndFree(&unknown);
+    *result = whole;
     return result;
 }
 
@@ -394,7 +383,6 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
     EraseAndFree(&withAt);
     withCode.Erase(0, msvc6::detail::Npos());
     withCode.Tidy(1);
-    CallEraseAndFree(&code);
     return hr;
 }
 

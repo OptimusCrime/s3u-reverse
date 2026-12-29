@@ -76,7 +76,6 @@ constexpr std::uint32_t kTextInitiating = TextId(9, 314);  // 0x9013a "Initiatin
 constexpr std::uint32_t kTextLobbyReady = TextId(9, 315);  // 0x9013b, shown with Option2A
 constexpr std::uint32_t kTextLobbyOther = TextId(9, 325);  // 0x90145, shown without it
 constexpr std::int32_t kAnyVariant = -1;            // TextAddress's second argument
-constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;  // the literal -1 of the copies
 constexpr std::uint32_t kPlayerPause = 250;          // ms between the player names
 constexpr std::uint32_t kLobbyPause = 1000;
 
@@ -95,8 +94,7 @@ void Show(CDrawer* self, void* surface, const String& copy) {
 }
 
 void ShowCopy(CDrawer* self, void* surface, const String* message) {
-    String copy;
-    copy.FromSubstr(message, 0, kWholeString);
+    String copy = *message;
     Show(self, surface, copy);
 }
 
@@ -127,8 +125,6 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
     message->AppendSubstr(&line, 0, msvc6::detail::Npos());
-    framework::CallEraseAndFree(&line);
-    framework::CallEraseAndFree(&name);
 }
 
 }  // namespace
@@ -140,16 +136,13 @@ S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 // of each player as it is listed, and in the lobby a closing message.
 void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics) {
     String message;
-    message.Default();
     if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
         String line;
         TextLine(&line, Text(graphics, kTextInitiating));
         String withNewline;
         msvc6::String_ConcatChars(&withNewline, &line, texts::kNewline.c_str());
-        message.String::AssignSubstr(&withNewline, 0, msvc6::detail::Npos());
-        framework::CallEraseAndFree(&withNewline);
-        framework::CallEraseAndFree(&line);
+        message = withNewline;
         ShowCopy(this, surface, &message);
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
             AppendPlayerName(&message, i);
@@ -170,26 +163,21 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
             message.AppendSubstr(&whole, 0, msvc6::detail::Npos());
             framework::CallEraseAndFree(&whole);
             framework::CallEraseAndFree(&withLead);
-            framework::CallEraseAndFree(&line);
             ShowCopy(this, surface, &message);
         } else {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);
-            String line;
-            line.FromChars(text, kWholeString);
+            String line(text);
             String withLead, whole;
             msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
             msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
             message.AppendSubstr(&whole, 0, msvc6::detail::Npos());
             framework::CallEraseAndFree(&whole);
             withLead.Destroy();
-            line.Destroy();
-            String copy;
-            copy.FromSubstrDefault(&message, 0, kWholeString);
+            String copy = message;
             Show(this, surface, copy);
         }
     }
-    message.Destroy();
 }
 
 }  // namespace s3re::game

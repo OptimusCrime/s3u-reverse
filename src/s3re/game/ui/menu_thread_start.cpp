@@ -168,17 +168,7 @@ bool HasStartupMap() {
                                             ->StartMap(&map);
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;
-    S3RE_TRY {
-        differs = result->CompareChars(0, result->len, empty, msvc6::detail::Length(empty)) != 0;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            // EH state 4 (0x493436): the unwind action 0x63fe51 destroys
-            // the temporary with ~string 0x401b60.
-            map.Destroy();
-        }
-    } S3RE_END;
-    msvc6::detail::Erase(&map, 0, msvc6::detail::Npos());  // the inlined erase
-    map.Tidy(1);
+    differs = result->CompareChars(0, result->len, empty, msvc6::detail::Length(empty)) != 0;
     return differs;
 }
 

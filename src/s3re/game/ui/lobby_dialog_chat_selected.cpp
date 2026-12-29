@@ -64,40 +64,13 @@ using msvc6::String;
 constexpr std::uint32_t kNoLine = 0xffffffffu;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
-// The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when it
-// throws (states 3, 4, 5).
-void DestroyInline(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-        s->Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->TidyFree();
-        }
-    } S3RE_END;
-}
-
 // "/whisper " + name + ":" into the chat edit control (0x4447f4..0x44494e).
 void PutWhisper(CLobbyDialog* self, String* name) {
     String left;
     msvc6::Join(&left, texts::kChatWhisper.c_str(), name);
-    S3RE_TRY {
-        String line;
-        msvc6::Join(&line, &left, texts::kColon.c_str());
-        S3RE_TRY {
-            self->chat_edit.SetText(&line);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                line.Destroy();
-            }
-        } S3RE_END;
-        DestroyInline(&line);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            left.Destroy();
-        }
-    } S3RE_END;
-    DestroyInline(&left);
+    String line;
+    msvc6::Join(&line, &left, texts::kColon.c_str());
+    self->chat_edit.SetText(&line);
 }
 
 }  // namespace
@@ -114,14 +87,7 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*,
     const std::uint32_t at = ListOf(players).FixIndex(index);
     String name;
     players.Elements()[at].GetName(&name);
-    S3RE_TRY {
-        PutWhisper(this, &name);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            name.Destroy();
-        }
-    } S3RE_END;
-    DestroyInline(&name);
+    PutWhisper(this, &name);
     player_list.SelectLine(kNoLine, 1u);
     return chat_edit.Element()->SetFocus(nullptr);
 }

@@ -73,7 +73,7 @@ std::uint32_t Npos() {
 }
 
 void AssignString(String* name, const String* from) {
-    name->AssignSubstr(from, 0, Npos());
+    *name = *from;
 }
 
 // std::string::operator=(const char*) as inlined here: a null text assigns
@@ -83,12 +83,8 @@ void AssignText(String* name, const char* text) {
         name->AssignChars(texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
         return;
     }
-    String local{};
-    local.Tidy(0);
-    local.AssignChars(text,
-                                                             static_cast<std::uint32_t>(std::strlen(text)));
+    String local = text;
     AssignString(name, &local);
-    local.Tidy(1);
 }
 
 // ~std::string as compiled here: erase(0, npos), then _Tidy(true).

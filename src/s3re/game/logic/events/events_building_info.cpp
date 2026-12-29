@@ -116,7 +116,6 @@ constexpr std::uint32_t kFeedbackStorehouseGood = 0x37;
 // (probably a warning; game text group 8).
 constexpr std::uint32_t kTextLastMilitaryBuilding = Tooltip(0x152);
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
-constexpr std::uint32_t kWholeString = 0xffffffff;
 
 constexpr std::uint8_t kSizeTwoDwords = 8;     // command byte 2: the message size
 constexpr std::uint8_t kSizeThreeDwords = 12;
@@ -623,12 +622,10 @@ void ShowLastMilitaryBuildingText(Run& run) {
     char* buffer = run.frame->text;
     const char* format = g_gfxData.get()->TextAddress(kTextLastMilitaryBuilding, kCurrentLanguage);
     msvc6::Sprintf(buffer, format);
-    String text;
-    text.FromChars(buffer, kWholeString);
+    String text(buffer);
     WString wide;
     game::NarrowToWideString(&wide, &text);
     ShowWideMessage(run, wide);
-    text.Destroy();
 }
 
 // 0x531466..0x531bff: a finished tower or castle: the garrison buttons

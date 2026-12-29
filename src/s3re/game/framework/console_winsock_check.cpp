@@ -79,9 +79,8 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         // The constructor leaves sin_zero (+0x0c..+0x13) alone: in the
         // original, uninitialized bytes of its frame, copied into `local`
         // and passed to bind (which ignores them); ours 0.
-        msvc6::ObjectBytes<SocketAddress> any{};
-        ::new (any.get()) lobby::SocketAddress(0, 0);
-        AssignFromTemporary(local, any.get());
+        lobby::SocketAddress any(0, 0);
+        AssignFromTemporary(local, &any);
         if (config->winsock_works != 0) {
             s = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
             if (s == kInvalidSocket) {
@@ -104,9 +103,8 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         config->winsock_works = 0;
         return;
     }
-    msvc6::ObjectBytes<SocketAddress> bound;
-    ::new (bound.get()) lobby::SocketAddress(name);
-    AssignFromTemporary(local, bound.get());
+    lobby::SocketAddress bound(name);
+    AssignFromTemporary(local, &bound);
 }
 
 void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
@@ -125,8 +123,7 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
 // the internet lobby can be offered; the result is the flag at +0x39.
 void GameConfig::CheckWinsock() {
     GameConfig* const config = this;
-    msvc6::ObjectBytes<SocketAddress> local;
-    ::new (local.get()) lobby::SocketAddress(0, 0);
+    lobby::SocketAddress local(0, 0);
     S3RE_TRY {
         lobby::CWinsockLoader loader;  // (an empty object)
         Lobby_CWinsockLoader_Construct(&loader);
@@ -135,11 +132,11 @@ void GameConfig::CheckWinsock() {
         if (Lobby_Winsock_WSAStartup(kWinsockVersion, data) != 0) {
             config->winsock_works = 0;
         }
-        TryOpenTestSocket(config, local.get());
+        TryOpenTestSocket(config, &local);
         Lobby_Winsock_WSACleanup();
     } S3RE_FINALLY {
         // The original's state 0/7 unwind action and its inline destroy.
-        local->host.Destroy();
+        local.host.Destroy();
     } S3RE_END;
 }
 

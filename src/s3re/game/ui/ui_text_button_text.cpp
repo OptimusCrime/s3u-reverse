@@ -26,7 +26,7 @@ using msvc6::String;
 
 // Purpose: Changes a text button's caption and redraws it.
 std::uint32_t ui::CTextButton::SetText(const String* text) {
-    this->text.String::AssignSubstr(text, 0, msvc6::detail::Npos());
+    this->text = *text;
     ui::CScreenElement* const element = Element();
     return element->Invalidate();
 }

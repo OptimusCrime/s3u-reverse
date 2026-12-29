@@ -134,17 +134,7 @@ constexpr std::int32_t kKeyDelete = 0x2e;
 // byte before it: 0 or 0xff frees the block, otherwise one reference less),
 // then zero the fields.
 void DestroyInline(WString* s) {
-    if (s->ptr != nullptr) {
-        auto* count = &s->ReferenceCount();
-        if (*count != 0 && *count != 0xff) {
-            --*count;
-        } else {
-            msvc6::GameOperatorDelete(s->Block());
-        }
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
+    s->TidyFree();
 }
 
 // 0x419065..0x419099: the text = L"" (assign(s, wcslen(s)) inlined).
@@ -164,17 +154,12 @@ void ClearText(WString* text) {
 // (`head` lies in the message's stack slot in the original.)
 void RemoveAtCursor(WString* text, std::uint32_t cursor) {
     WString tail;
-    tail.Tidy(0);
     tail.AssignSubstr(text, cursor + 1, 0xffffffffu);
     WString head;
-    head.Tidy(0);
     head.AssignSubstr(text, 0, cursor);
     WString joined;
     WString* sum = msvc6::WString_Concat(&joined, &head, &tail);
-    text->AssignSubstr(sum, 0, g_wstringNpos.get());
-    DestroyInline(&joined);
-    DestroyInline(&head);
-    DestroyInline(&tail);
+    *text = *sum;
 }
 
 void Tidy(WString* s, bool built) { s->Tidy(built ? 1 : 0); }
@@ -203,11 +188,6 @@ void InsertAtCursor(WString* text, std::uint32_t& cursor, std::uint32_t c) {
     WString joined;
     WString* sum = Concat(&joined, first, &tail);
     AssignSubstr(text, sum, 0, g_wstringNpos.get());
-    Tidy(&joined, true);
-    Tidy(&withCharacter, true);
-    Tidy(&head, true);
-    Tidy(&character, true);
-    Tidy(&tail, true);
     ++cursor;
 }
 
@@ -222,9 +202,6 @@ void RemoveBeforeCursor(WString* text, std::uint32_t& cursor) {
     WString joined;
     WString* sum = Concat(&joined, &head, &tail);
     AssignSubstr(text, sum, 0, g_wstringNpos.get());
-    DestroyInline(&joined);
-    DestroyInline(&head);
-    DestroyInline(&tail);
     cursor = cursor - 1;
 }
 
@@ -283,9 +260,7 @@ std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t wi
     msvc6::String narrow;
     msvc6::String* narrowed = WideToNarrowString(&narrow, visible);
     draw->Tidy(0);
-    draw->AssignSubstr(narrowed, 0, 0xffffffffu);
-    narrow.Erase(0, g_stringNpos.get());
-    narrow.Tidy(1);
+    *draw = *narrowed;
     if (draw->len == 0) {
         return 0;
     }
@@ -341,10 +316,7 @@ void ui::CEditControl::ScrollToCursor() {
                 const std::int32_t back = first - kScrollStep;
                 first = back < 0 ? 0 : back;
             }
-            draw.Erase(0, g_stringNpos.get());
-            draw.Tidy(1);
             drawGuard.armed = false;
-            DestroyInline(&visible);
             visibleGuard.armed = false;
         }
     }
@@ -357,23 +329,19 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
                                            const PixelRect* b) {
     using namespace ui::gdi;
     WString visible;
-    visible.Tidy(0);
     UnwindDestroy<WString> visibleGuard{&visible, &DestroyWide};
     AssignSubstr(&visible, &text, static_cast<std::uint32_t>(first_visible), 0xffffffffu);
     msvc6::String shown;
-    shown.Tidy(0);
     UnwindDestroy<msvc6::String> shownGuard{&shown, &DestroyNarrow};
     msvc6::String source;
     if (password == 0) {
         msvc6::String* narrowed = WideToNarrowString(&source, &visible);
-        shown.AssignSubstr(narrowed, 0, g_stringNpos.get());
+        shown = *narrowed;
     } else {
         source.Tidy(0);
         source.AssignRepeat(visible.len, kPasswordChar);
-        shown.AssignSubstr(&source, 0, g_stringNpos.get());
+        shown = source;
     }
-    source.Erase(0, g_stringNpos.get());
-    source.Tidy(1);
 
     CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = Element();
@@ -398,8 +366,6 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
         const std::uint32_t count = cursor - first_visible;
         const int measured =
             MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
-        head.Erase(0, g_stringNpos.get());
-        head.Tidy(1);
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent);
         }
@@ -420,10 +386,8 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
         }
     }
     element->ReleaseDC(surface, dc);
-    DestroyNarrow(&shown);
     shownGuard.armed = false;
     visibleGuard.armed = false;
-    visible.Tidy(1);
     return 0;
 }
 

@@ -178,29 +178,16 @@ const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) {
 
 void Lock(CGameLaunchDialog* self, framework::CLock* lock) { lock->Lock(self->shared->GetLock()); }
 
-void EraseAndFree(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    s->Tidy(1u);
-}
-
-// The same with erase(0, npos) inlined, as the last objective branch does.
-void EraseInlineAndFree(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    s->Tidy(1u);
-}
-
 void AssignText(String* out, const char* text) {
     out->Tidy(0u);
     if (text == nullptr) {
         return;
     }
-    String whole{};
-    String part{};
+    String whole;
+    String part;
     whole.FromText(text);
     part.FromSubstr(&whole, 0u, kAll);
-    out->AssignSubstr(&part, 0u, msvc6::detail::Npos());
-    part.Tidy(1u);
-    whole.Tidy(1u);
+    *out = part;
 }
 
 // CStaticText::SetText on the embedded text control; the callee owns (and
@@ -217,7 +204,7 @@ void BuildArgument(String* argument, const String* text, Build build) {
         argument->FromSubstr(text, 0u, kAll);
     } else {
         argument->Tidy(0u);
-        argument->AssignSubstr(text, 0u, kAll);
+        *argument = *text;
     }
 }
 
@@ -250,7 +237,7 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
         status.errorFlag = shared.error_flag;
         status.errorCode = static_cast<std::uint32_t>(shared.last_error);
         const char* text = TextOf(self, shared.status_text);
-        String argument{};
+        String argument;
         AssignText(&argument, text);
         SetLabel(self->status_text, argument);
     } S3RE_FINALLY {
@@ -286,21 +273,18 @@ void ShowBox(CGameLaunchDialog* self, const String* text) {
 
 void ShowTextMessage(CGameLaunchDialog* self, std::uint32_t id) {
     const char* text = TextOf(self, id);
-    String box{};
+    String box;
     AssignText(&box, text);
     ShowBox(self, &box);
-    EraseAndFree(&box);
 }
 
 // 0x48eb87: "DirectPlay error: " + the code's name, kept in `message`.
 void ShowDirectPlayError(CGameLaunchDialog* self, std::uint32_t code, String* message) {
-    String name{};
-    String joined{};
+    String name;
+    String joined;
     const String* text = DirectX_CDirectPlayException_ErrorCodeToString(&name, code);
     const String* full = msvc6::Join(&joined, texts::kDirectPlayErrorPrefix.c_str(), text);
-    message->AssignSubstr(full, 0u, msvc6::detail::Npos());
-    EraseAndFree(&joined);
-    EraseAndFree(&name);
+    *message = *full;
     ShowBox(self, message);
 }
 
@@ -331,7 +315,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
             self->OnCancel(self->Element());
         }
         void* const handle = self->shared->net_to_event->handle;
-        String location{};
+        String location;
         bool built = false;
         if (PulseSignal(handle) == 0) {
             location.FromChars(texts::kEmpty.c_str(), kAll);
@@ -342,7 +326,6 @@ void AcknowledgeError(CGameLaunchDialog* self) {
                                   lastError, &location);
         }
         if (built) {
-            location.Destroy();
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 54
@@ -356,7 +339,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
 
 // 0x48edc2: "<map text> <name>_<size>_<symmetry>".
 void ShowRandomMapLabel(CGameLaunchDialog* self) {
-    String map{};
+    String map;
     const String* const name = Settings()->MapName(&map);
     const char* chars = name->ptr != nullptr ? name->ptr : &g_stringNullBuffer.get()[0];
     const std::uint32_t symmetry = Settings()->RandomMapSymmetry();
@@ -365,37 +348,31 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
     const char* title = TextOf(self, kTextMap);
     char buffer[kLabelBufferSize];
     msvc6::Sprintf(buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
-    EraseAndFree(&map);
-    String argument{};
+    String argument;
     AssignText(&argument, buffer);
     SetLabel(self->map_text, argument);
 }
 
 // 0x48eeff: "<map text> <map name>".
 void ShowNamedMapLabel(CGameLaunchDialog* self) {
-    String map{};
-    String title{};
-    String spaced{};
-    String joined{};
-    String argument{};
+    String map;
+    String title;
+    String spaced;
+    String joined;
+    String argument;
     const String* const name = Settings()->MapName(&map);
     title.FromChars(TextOf(self, kTextMap), kAll);
     const String* left = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
     const String* text = msvc6::Join(&joined, left, name);
     BuildArgument(&argument, text, Build::kSubstrConstructor);
     SetLabel(self->map_text, argument);
-    EraseAndFree(&joined);
-    EraseAndFree(&spaced);
-    EraseAndFree(&title);
-    EraseAndFree(&map);
 }
 
 void ShowMapLabel(CGameLaunchDialog* self) {
-    String map{};
+    String map;
     const String* const name = Settings()->MapName(&map);
     const bool random =
         name->CompareText(texts::kRandomMapPath.c_str()) == 0;
-    EraseAndFree(&map);
     if (random) {
         ShowRandomMapLabel(self);
     } else {
@@ -407,10 +384,10 @@ void ShowMapLabel(CGameLaunchDialog* self) {
 // 0x401c70, + value 0x437480) on a label.
 void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint32_t titleId, std::uint32_t valueId,
                      Build build, bool eraseInline) {
-    String title{};
-    String spaced{};
-    String joined{};
-    String argument{};
+    String title;
+    String spaced;
+    String joined;
+    String argument;
     title.FromChars(TextOf(self, titleId), kAll);
     const String* left = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, valueId);
@@ -418,13 +395,7 @@ void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint3
     BuildArgument(&argument, text, build);
     SetLabel(label, argument);
     if (eraseInline) {
-        EraseInlineAndFree(&joined);
-        EraseInlineAndFree(&spaced);
-        EraseInlineAndFree(&title);
     } else {
-        EraseAndFree(&joined);
-        EraseAndFree(&spaced);
-        EraseAndFree(&title);
     }
 }
 
@@ -443,13 +414,13 @@ void ShowGoodsLabel(CGameLaunchDialog* self) {
 void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     char minutes[kNumberBufferSize];
     msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), Settings()->NgoTimeout());
-    String title{};
-    String spaced{};
-    String joined{};
-    String opened{};
-    String counted{};
-    String closed{};
-    String argument{};
+    String title;
+    String spaced;
+    String joined;
+    String opened;
+    String counted;
+    String closed;
+    String argument;
     title.FromChars(TextOf(self, kTextObjective), kAll);
     const String* a = msvc6::Join(&spaced, &title, texts::kSpace.c_str());
     const char* value = TextOf(self, kTextGoodsObjective);
@@ -459,12 +430,6 @@ void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     const String* e = msvc6::Join(&closed, d, texts::kMinutesClose.c_str());
     BuildArgument(&argument, e, Build::kTidyAssign);
     SetLabel(self->objective_text, argument);
-    EraseAndFree(&closed);
-    EraseAndFree(&counted);
-    EraseAndFree(&opened);
-    EraseAndFree(&joined);
-    EraseAndFree(&spaced);
-    EraseAndFree(&title);
 }
 
 // 0x48f487: the game's objective.
@@ -489,8 +454,7 @@ S3RE_METHOD(0x0048e180, CGameLaunchDialog::OnIdle);
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
 void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
-    String message{};
-    message.Tidy(0u);
+    String message;
     CheckLobbyConnection();
     ShowChild(Settings()->RandomRaceAmazons(), race_button4.Element());
 
@@ -512,8 +476,6 @@ void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
         UpdatePlayerList();
     }
 
-    msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    message.Tidy(1u);
 }
 
 }  // namespace s3re::game

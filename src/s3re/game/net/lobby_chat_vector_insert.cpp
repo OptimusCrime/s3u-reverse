@@ -66,7 +66,7 @@ void CopyConstruct(ChatMessage* to, const ChatMessage* from) {
 void Assign(ChatMessage* to, const ChatMessage* from) {
     to->unk04 = from->unk04;
     to->unk08 = from->unk08;
-    to->text.String::AssignSubstr(&from->text, 0, msvc6::detail::Npos());
+    to->text = from->text;
     to->unk1c = from->unk1c;
 }
 

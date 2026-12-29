@@ -53,7 +53,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
 constexpr std::uint32_t kDetachNever = 1;   //   never
@@ -82,15 +81,8 @@ void CConsoleThread::ParseCommandLine() {
     auto* thread = this;
     const char* commandLine = thread->commandLine;
     String line;
-    line.Default();
     if (commandLine != nullptr) {
-        String first;
-        first.FromText(commandLine);
-        String second;
-        second.FromSubstr(static_cast<const String*>(&first), 0u, kAll);
-        line.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-        second.Tidy(1u);
-        first.Tidy(1u);
+        line = commandLine;
     }
     if (Has(&line, texts::kOptionDebug.c_str())) {
         g_debugSwitch = 1;
@@ -120,8 +112,6 @@ void CConsoleThread::ParseCommandLine() {
     if (Has(&line, texts::kOptionHelp.c_str())) {
         PrintHelp();
     }
-    msvc6::detail::Erase(&line, 0, msvc6::detail::Npos());
-    line.Tidy(1u);
 }
 
 S3RE_METHOD(0x00405e50, CConsoleThread::ParseCommandLine);

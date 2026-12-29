@@ -133,7 +133,7 @@ void AppendSockAddr(framework::CLMGeneric* self, const lobby::SocketAddress* add
 }
 
 void AppendGroup(framework::CLMGeneric* self, const GroupRecord* group, bool entry) {
-    AppendSockAddr(self, group->address.get());
+    AppendSockAddr(self, &group->address);
     AppendField(self, group->guid, sizeof(group->guid));
     AppendDword(self, group->version);
     AppendDword(self, group->build[0]);

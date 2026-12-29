@@ -322,6 +322,15 @@ bool String::Grow(std::uint32_t n, std::uint32_t trim) {
 // assign(const char*, n) (0x004021c0), _Split (0x004020a0)
 // ---------------------------------------------------------------------------
 
+String& String::operator=(const char* text) {
+    if (text != nullptr) {
+        AssignChars(text, Length(text));
+    } else {
+        TidyFree();
+    }
+    return *this;
+}
+
 S3RE_METHOD(0x004021c0, String::AssignChars);
 
 // Purpose: Standard string: sets a string to the first n characters at s.
@@ -409,12 +418,6 @@ String* String::FromChars(const char* s, std::uint32_t n) {
         String part{};
         part.String::AssignSubstr(&text, 0, n);
         this->String::AssignSubstr(&part, 0, Npos());
-        if (part.ptr != nullptr) {
-            Release(part.ptr);
-        }
-        if (text.ptr != nullptr) {
-            Release(text.ptr);
-        }
     }
     return this;
 }
@@ -453,9 +456,6 @@ String* String_PlusChars(String* result, const String* left, const char* right) 
     }
     Clear(result);
     result->String::AssignSubstr(&sum, 0, Npos());
-    if (sum.ptr != nullptr) {
-        Release(sum.ptr);
-    }
     return result;
 }
 
@@ -470,9 +470,6 @@ String* String_ConcatChars(String* self, const String* left, const char* right) 
         String_PlusChars(&sum, left, right);
         Clear(self);
         self->String::AssignSubstr(&sum, 0, Npos());
-        if (sum.ptr != nullptr) {
-            Release(sum.ptr);
-        }
     } else {
         Clear(self);
         self->String::AssignSubstr(left, 0, 0xFFFFFFFFu);
@@ -508,9 +505,7 @@ const char* EmptyText() {
 void CopyAndDrop(String* self, String* temporary) {
     Clear(self);
     self->String::AssignSubstr(temporary, 0, Npos());
-    if (temporary->ptr != nullptr) {
-        Release(temporary->ptr);
-    }
+    temporary->TidyFree();
 }
 
 // append(x) (as append(x, 0, npos) inlined into the operator+ functions).
@@ -604,9 +599,6 @@ String* String::AssignTextOrEmpty(const char* s) {
         String text{};
         text.AssignChars(s, Length(s));
         this->String::AssignSubstr(&text, 0, Npos());
-        if (text.ptr != nullptr) {
-            Release(text.ptr);
-        }
     } else {
         this->AssignChars(EmptyText(), Length(EmptyText()));
     }

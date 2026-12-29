@@ -71,8 +71,6 @@ namespace {
 using msvc6::String;
 
 // Sizes of the exception objects these throw helpers allocate.
-constexpr std::uint32_t kAssertmentFailedBytes = sizeof(framework::CAssertmentFailed);  // 0x24
-constexpr std::uint32_t kOutOfMemoryBytes = sizeof(framework::COutOfMemory);            // 0x18
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
@@ -87,9 +85,7 @@ void AssignThroughTemporaries(String* target, const char* text) {
     String copy;
     fromText.FromText(text);
     copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = copy;
 }
 
 // The same with the out-of-line erase() (0x407b10).
@@ -120,13 +116,10 @@ String* Win32_CAssertmentFailed_Describe(framework::CAssertmentFailed* self, Str
 
 String* framework::CAssertmentFailed::Describe(String* result) {
     String newline;
-    newline.Tidy(0);
     AssignThroughTemporaries(&newline, texts::kNewline.c_str());
     String lineText;
-    lineText.Default();
     AssignThroughTemporaries(&lineText, texts::kCommaLine.c_str());
     String head;
-    head.Default();
     AssignThroughTemporaries(&head, texts::kAssertmentFailed.c_str());
 
     String withExpression, withFileText, withFile, withLineText, withNumber, whole;
@@ -172,19 +165,14 @@ S3RE_METHOD(0x006124a0, framework::COutOfMemory::COutOfMemory);
 framework::COutOfMemory::COutOfMemory(const String* text)
     : CRunTimeError(text) {
     String fullStop;
-    fullStop.Tidy(0);
     AssignThroughTemporaries(&fullStop, texts::kFullStop.c_str());
     String head;
-    head.Tidy(0);
     AssignThroughTemporaries(&head, texts::kNotEnoughMemoryAt.c_str());
     String withMessage, whole;
     msvc6::String_ConcatString(&withMessage, &head, &message);
     msvc6::String_ConcatString(&whole, &withMessage, &fullStop);
     CallEraseAndFree(&whole);
     CallEraseAndFree(&withMessage);
-    head.Split();
-    EraseAndFree(&head);
-    CallEraseAndFree(&fullStop);
 }
 
 // The message the throwers build: text + ", file " + file + ", line " +
@@ -203,7 +191,7 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     char digits[16];
     const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLineText, number);
-    message->String::AssignSubstr(&whole, 0, msvc6::detail::Npos());
+    *message = whole;
     CallEraseAndFree(&whole);
     CallEraseAndFree(&withLineText);
     CallEraseAndFree(&withFile);
@@ -218,7 +206,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
     String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
     auto* const exception = new framework::COutOfMemory(&message);
-    message.Destroy();
     throw exception;
 }
 

@@ -377,9 +377,9 @@ framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& 
     id = playerId;
     directPlay = nullptr;
     framework::MakeEmpty(&name0c);
-    name0c.String::AssignSubstr(&playerName, 0, 0xFFFFFFFFu);
+    name0c = playerName;
     framework::MakeEmpty(&name1c);
-    name1c.String::AssignSubstr(&computerName, 0, 0xFFFFFFFFu);
+    name1c = computerName;
     EraseAndFree(&playerName);
     EraseAndFree(&computerName);
 }

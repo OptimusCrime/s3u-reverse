@@ -219,16 +219,8 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
     String name;
     String* copy =
         Config()->FontName(&name);
-    S3RE_TRY {
-        const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
-        std::memcpy(font.face, text, msvc6::detail::Length(text) + 1);
-        name.Erase(0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            name.TidyFree();
-        }
-    } S3RE_END;
-    name.Tidy(1);
+    const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
+    std::memcpy(font.face, text, msvc6::detail::Length(text) + 1);
 
     font.height = static_cast<std::int32_t>(
         Config()->FontSize());

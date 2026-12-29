@@ -87,9 +87,8 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 void AssignText(msvc6::String* target, const char* text) {
     msvc6::String temp;
     framework::MakeEmpty(&temp);
-    temp.AssignChars(text, msvc6::detail::Length(text));
-    target->String::AssignSubstr(&temp, 0, msvc6::detail::Npos());
-    temp.Tidy(1);
+    temp = text;
+    *target = temp;
 }
 
 }  // namespace

@@ -218,44 +218,12 @@ std::uint8_t IdAt(MessageVector* messages, std::uint32_t i) {
 
 // vMsgs = msg->GetMessages(), through a temporary vector.
 void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
-    msvc6::ObjectBytes<MessageVector> temporary;
-    const auto* result =
-        msg->GetMessages(temporary->Plain());
-    S3RE_TRY {
-        Lobby_MessageVector_Assign_60a2f0(messages->Plain(), result);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            watcom::ElementVectorDestructor_609940(
-                temporary->Plain());
-        }
-    } S3RE_END;
-    watcom::ElementVectorDestructor_60a630(
-        temporary->Plain());
+    *messages = msg->GetMessages();
 }
 
 // 0x608627..0x6086b3: an acknowledgement's id list, read and dropped.
 void ReadIdList(framework::CLMGeneric* message) {
-    msvc6::ObjectBytes<IdVector> ids;
-    ::new (ids.get()) IdVector(kIdListCapacity, kIdListGrow);
-    S3RE_TRY {
-        msvc6::ObjectBytes<IdVector> read;
-        const VectorBase* const result = message->ReadDwordList(read->Plain());
-        S3RE_TRY {
-            watcom::DwordVector_AssignFull_5de1a0(
-                ids->Plain(), result);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                watcom::VectorDestructor_457a10(
-                    read->Plain());
-            }
-        } S3RE_END;
-        watcom::VectorDestructor_5de2d0(read->Plain());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            watcom::VectorDestructor_457a10(ids->Plain());
-        }
-    } S3RE_END;
-    watcom::VectorDestructor_5de270(ids->Plain());
+    message->ReadDwordList();
 }
 
 }  // namespace
@@ -305,22 +273,7 @@ namespace {
 
 // 0x607a07..0x607a51: vMsgs = msg->GetMessages().
 void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
-    msvc6::ObjectBytes<MessageVector> temporary;
-    auto* const result =
-        msg->GetMessages(temporary->Plain());
-    S3RE_TRY {
-        if (messages->Plain() != result) {
-            Lobby_MessageVector_Resize_60b1c0(messages->Plain(), 0);
-            Lobby_MessageVector_CopyContents_60a350(messages->Plain(), result);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            watcom::ElementVectorDestructor_609940(
-                temporary->Plain());
-        }
-    } S3RE_END;
-    watcom::ElementVectorDestructor_60a590(
-        temporary->Plain());
+    *messages = msg->GetMessages();
 }
 
 // 0x607b88..0x607c03: the dispatch's own checked index of vMsgs[*i].
@@ -473,7 +426,6 @@ void OnDataError(ReceiveFrame* f) {
     const auto* const result = address->GetText(&text, kWithPort);
     const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();
     DebugLog(texts::kGotDataError, chars, f->index);
-    text.Destroy();
     if (KnowsPlayer(f->self, f->key)) {
         DebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }
@@ -514,30 +466,6 @@ bool ReceivePass(ReceiveFrame* f) {
     return false;
 }
 
-// 0x60794d..0x6079b0: the two blocks and vMsgs destroyed.
-void DestroyLocals(ReceiveFrame* f) {
-    f->held->Destroy();
-    f->block->Destroy();
-    watcom::DestroyInPlace(f->messages);
-}
-
-void RunReceive(ReceiveFrame* f) {
-    bool completed = false;
-    S3RE_TRY {
-        while (ReceivePass(f)) {
-        }
-        completed = true;
-    } S3RE_FINALLY {
-        if (!completed) {
-            // The original's unwinding: the blocks, then vMsgs (0x609940).
-            f->held->Destroy();
-            f->block->Destroy();
-            watcom::ElementVectorDestructor_609940(f->messages->Plain());
-        }
-    } S3RE_END;
-    DestroyLocals(f);
-}
-
 }  // namespace
 
 // Purpose: Takes a datagram a lobby player sent: the block of messages is
@@ -546,26 +474,12 @@ void RunReceive(ReceiveFrame* f) {
 // the block back or closes it, and a reparse request runs it again.
 void lobby_protocol::LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress* key,
                                                           const void* data, std::uint32_t size) {
-    msvc6::ObjectBytes<MessageVector> messages;
-    ::new (messages.get()) MessageVector(kMessagesCapacity, kMessagesGrow);
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> held;
-    ReceiveFrame frame{this, key, messages.get(), block.get(), held.get(), 0, false};
-    S3RE_TRY {
-        ::new (block.get()) framework::CLMMessageBlock(key, data, size);
-        S3RE_TRY {
-            ::new (held.get()) framework::CLMMessageBlock(nullptr, 0);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                block->Destroy();
-            }
-        } S3RE_END;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            watcom::ElementVectorDestructor_609940(messages->Plain());
-        }
-    } S3RE_END;
-    RunReceive(&frame);
+    MessageVector messages(kMessagesCapacity, kMessagesGrow);
+    framework::CLMMessageBlock block(key, data, size);
+    framework::CLMMessageBlock held(nullptr, 0);
+    ReceiveFrame frame{this, key, &messages, &block, &held, 0, false};
+    while (ReceivePass(&frame)) {
+    }
 }
 
 S3RE_METHOD(0x006075b0, lobby_protocol::LobbyProtocol::ReceiveData);

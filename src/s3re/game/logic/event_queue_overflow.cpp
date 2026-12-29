@@ -46,8 +46,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assign(that, 0, -1)
-
 }  // namespace
 
 // The constructors under their second names, with the most-derived flag
@@ -71,9 +69,7 @@ String* CEventQueueOverflow::Describe(String* result) {
     String whole;
     msvc6::String_ConcatString(&whole, &head, &message);
     framework::MakeEmpty(result);
-    result->String::AssignSubstr(&whole, 0, kWholeString);
-    framework::EraseAndFree(&whole);
-    framework::EraseAndFree(&head);
+    *result = whole;
     return result;
 }
 

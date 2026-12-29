@@ -57,9 +57,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kOverflowBytes = sizeof(CEventQueueOverflow);  // 0x18
 constexpr std::uint32_t kLineSetEvent = 271;        // Win32\synchronize.ipp
-constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the temporaries
 
 void Enter(const MessageQueue* queue) {
     (queue->lock)->Enter();
@@ -67,10 +65,6 @@ void Enter(const MessageQueue* queue) {
 
 void Leave(const MessageQueue* queue) {
     (queue->lock)->Leave();
-}
-
-void MakeEmpty(String* s) {
-    s->Tidy(0);
 }
 
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
@@ -84,16 +78,10 @@ void SetEventVerified(const framework::CEvent* event) {
         return;
     }
     String location;
-    MakeEmpty(&location);
     String fromText;
-    MakeEmpty(&fromText);
     const char* empty = texts::kEmpty.c_str();
-    fromText.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
-    String copy;
-    copy.FromSubstr(&fromText, 0, kStringNpos);
-    location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    fromText = empty;
+    location = fromText;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(),
                              texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,

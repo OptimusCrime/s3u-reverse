@@ -84,9 +84,7 @@ std::int32_t AccessJoined(const char* root, const String* file, std::uint32_t mo
     msvc6::Join(&path, root, file);
     const std::int32_t result = msvc6::HostCrt_Access(TextOf(path), mode);
     if (callErase) {
-        framework::CallEraseAndFree(&path);
     } else {
-        framework::EraseAndFree(&path);
     }
     return result;
 }
@@ -138,13 +136,9 @@ void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind,
     config->PathString(&path, index);
     String joined;
     msvc6::String_ConcatChars(&joined, &path, suffix);
-    folder->String::AssignSubstr(&joined, 0, msvc6::detail::Npos());
+    *folder = joined;
     if (callErase) {
-        framework::CallEraseAndFree(&joined);
-        framework::CallEraseAndFree(&path);
     } else {
-        joined.Destroy();
-        path.Destroy();
     }
 }
 
@@ -164,7 +158,6 @@ S3RE_METHOD(0x00412c30, GameConfig::GetCDVideoDirectory);
 // videos of the main game, the add-on or the quota add-on.
 String* GameConfig::GetCDVideoDirectory(String* result, std::int32_t which) const {
     String folder;
-    folder.Default();
     switch (static_cast<std::uint32_t>(which)) {
     case 0:
         AssignPathPlus(this, &folder, kKindVideoMain, AddOnSuffix(this), true);
@@ -190,7 +183,6 @@ String* GameConfig::GetCDVideoDirectory(String* result, std::int32_t which) cons
     // that byte is reproduced from ours (deterministic: the same caller
     // gives the same stack).
     result->FromSubstr(&folder, 0, kStringNposLiteral);
-    folder.Destroy();
     return result;
 }
 
@@ -280,10 +272,7 @@ bool FindInGroup(GameConfig* config, std::int32_t* which, std::initializer_list<
 // target = string(text) through a temporary (0x407a50, the allocator byte
 // at `allocator`), assign (0x401d60) and _Tidy(true).
 void AssignFromText(String* target, const char* text) {
-    String temporary;
-    temporary.FromText(text);
-    target->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
-    temporary.Tidy(1);
+    *target = text;
 }
 
 }  // namespace
@@ -299,7 +288,6 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     String secondFile;
     framework::MakeEmpty(&secondFile);
     String root;
-    root.Default();
 
     const std::int32_t value = *which;
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
@@ -313,9 +301,6 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
             found = FindInGroup(this, which, {{kGoldCD1, true}, {kGoldCD2, true}});
         }
         // 0x4132b8 / 0x413353 / 0x4133e4: the strings with the out-of-line erase.
-        framework::CallEraseAndFree(&root);
-        framework::CallEraseAndFree(&secondFile);
-        framework::CallEraseAndFree(&file);
         return found ? 1 : 0;
     }
 
@@ -334,21 +319,16 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     {
         String found;
         GameConfig_FindCDDrive(&found, &file);
-        root.String::AssignSubstr(&found, 0, msvc6::detail::Npos());
-        framework::CallEraseAndFree(&found);
+        root = found;
     }
     const bool rootEmpty = root.CompareText(texts::kEmpty.c_str()) == 0;
     if (rootEmpty && NotEmptyText(&secondFile)) {
         String found;
         GameConfig_FindCDDrive(&found, &secondFile);
-        root.String::AssignSubstr(&found, 0, msvc6::detail::Npos());
-        found.Destroy();
+        root = found;
     }
     SetCDDrive(*which, &root);
     const bool result = NotEmptyText(&root);
-    root.Destroy();
-    secondFile.Destroy();
-    file.Destroy();
     return result ? 1 : 0;
 }
 

@@ -243,7 +243,7 @@ const watcom::SkipLinks* NextNode(const sound::EffectDict& effects, const watcom
 
 // VERIFY failed in SoundData.cpp: ThrowWin32Error with an empty message.
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
-    String message{};
+    String message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kSoundDataFile, line, error,
                                           &message);
@@ -358,9 +358,7 @@ void InitText(String* s, const char* text) {
     String text2;
     text1.FromText(text);
     text2.FromSubstr(&text1, 0, Npos());
-    s->String::AssignSubstr(&text2, 0, Npos());
-    text2.Tidy(1);
-    text1.Tidy(1);
+    *s = text2;
 }
 
 // file = "siedler3_" + name + ".dat", built like the original.
@@ -371,10 +369,7 @@ void SndFileName(String* file, const String* name) {
     InitText(&prefix, texts::kSiedler3Prefix);
     msvc6::String_ConcatString(&withName, &prefix, name);
     msvc6::String_ConcatChars(&full, &withName, texts::kDatExtension);
-    file->String::AssignSubstr(&full, 0, Npos());
-    full.Destroy();
-    withName.Destroy();
-    prefix.Destroy();
+    *file = full;
 }
 
 void AppendFolder(StringVector* folders, const String* folder) {
@@ -385,14 +380,12 @@ void AppendTextFolder(StringVector* folders, const char* text) {
     String folder;
     InitText(&folder, text);
     AppendFolder(folders, &folder);
-    folder.Destroy();
 }
 
 void AppendJoinedFolder(StringVector* folders, const String* basePath, const char* text) {
     String folder;
     msvc6::String_ConcatChars(&folder, basePath, text);
     AppendFolder(folders, &folder);
-    folder.Destroy();
 }
 
 }  // namespace
@@ -579,7 +572,7 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
         const std::int32_t result =
             static_cast<std::int32_t>(Win32_DetachMemory(sound->views[file], sound->fileSizes[file]));
         if (result < 0) {
-            String message{};
+            String message;
             Win32_ThrowHResult(
                 texts::kErrorCheck, texts::kSoundDataFile, kLineDetach, static_cast<std::uint32_t>(result), &message);
         }
@@ -592,7 +585,7 @@ S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 // files: the game can run from the install folder or the CD.
 String* sound::CSoundData::FindDirectoryContainingFile(String* result,
                                                          StringVector* folders, const String* file) {
-    String found{};
+    String found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
         ThrowWin32Error(texts::kDwResultNotZero, kLineSaveDirectory);
@@ -610,10 +603,7 @@ String* sound::CSoundData::FindDirectoryContainingFile(String* result,
                 if (WorkingFolder(kPathBuffer, current) == 0) {
                     ThrowWin32Error(texts::kDwResultNotZero, kLineFoundDirectory);
                 }
-                String text;
-                text.FromText(current);
-                found.String::AssignSubstr(&text, 0, Npos());
-                text.Tidy(1);
+                found = current;
                 if (FindEnd(search) == 0) {
                     ThrowWin32Error(texts::kBResult, kLineFindClose);
                 }
@@ -630,8 +620,6 @@ String* sound::CSoundData::FindDirectoryContainingFile(String* result,
     String withSlash;
     msvc6::String_ConcatChar(&withSlash, &found, '\\');
     result->FromSubstrDefault(&withSlash, 0, Npos());
-    withSlash.Destroy();
-    found.Destroy();
     return result;
 }
 
@@ -644,7 +632,6 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
                              std::uint32_t detachMode, std::uint32_t format) {
     CSoundData* const sound = this;
     String file;
-    file.Default();
     String names[sound::kFiles];
     InitText(&names[0], g_gfxGroupNames[kName00]);
     InitText(&names[1], g_gfxGroupNames[kName01]);
@@ -664,8 +651,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
     {
         String found;
         FindDirectoryContainingFile(&found, &folders, &file);
-        sound->folder.String::AssignSubstr(&found, 0, Npos());
-        found.Destroy();
+        sound->folder = found;
     }
 
     bool detach = false;
@@ -698,7 +684,6 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
         String path;
         msvc6::String_ConcatString(&path, &sound->folder, &file);
         Win32_CFile_Open(fileObject, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        path.Destroy();
         sound->fileSizes[index] =
             Win32_CFile_GetSize(fileObject, nullptr);
         framework::CFileMapping* const mapping = sound->mappings[index];
@@ -716,7 +701,6 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<String>>(&folders);
     names[1].Destroy();
     names[0].Destroy();
-    file.Destroy();
 }
 
 }  // namespace s3re::game

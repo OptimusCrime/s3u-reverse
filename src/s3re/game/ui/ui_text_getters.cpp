@@ -63,8 +63,7 @@ msvc6::String* ui::CEditControl::GetText(msvc6::String* result) {
     msvc6::String text;
     WideToNarrowString(&text, &this->text);  // WideToNarrowString (ours)
     msvc6::detail::Clear(result);
-    result->String::AssignSubstr(&text, 0, kAll);
-    text.Destroy();
+    *result = text;
     return result;
 }
 

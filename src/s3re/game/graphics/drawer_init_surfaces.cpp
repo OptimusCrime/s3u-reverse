@@ -53,24 +53,6 @@ using msvc6::String;
 constexpr std::int32_t kTransparent = 1;           // TRANSPARENT
 constexpr std::uint32_t kWordBreak = 0x10;         // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;       // DrawInitSurfaces.cpp
-constexpr std::uint8_t kRefCountFrozen = 0xff;
-
-// The by-value parameter's destructor as inlined at the end (0x42dda0..):
-// split and erase(0, npos), then the buffer released without clearing the
-// fields.
-void DestroyParameter(String* text) {
-    msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    char* const ptr = text->ptr;
-    if (ptr == nullptr) {
-        return;
-    }
-    const auto count = static_cast<std::uint8_t>(ptr[-1]);
-    if (count != 0 && count != kRefCountFrozen) {
-        ptr[-1] = static_cast<char>(count - 1);
-        return;
-    }
-    msvc6::GameOperatorDelete(ptr - 1);
-}
 
 }  // namespace
 
@@ -85,7 +67,7 @@ void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surf
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     if (SetPaperMode(dc, kTransparent) == 0) {
-        String message{};
+        String message;
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
                                  kLineSetBkMode, error, &message);
@@ -93,7 +75,6 @@ void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surf
     DrawTextInside(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);
     self->DoFlip();
-    DestroyParameter(&text);
 }
 
 }  // namespace s3re::game

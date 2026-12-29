@@ -52,7 +52,7 @@ ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     EmptyString(text);
-    text.String::AssignSubstr(label, 0, msvc6::detail::Npos());
+    text = *label;
     style = kTextButtonStyle;
 }
 

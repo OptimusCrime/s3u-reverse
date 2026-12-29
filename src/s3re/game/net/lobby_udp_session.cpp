@@ -173,7 +173,7 @@ void* SockAddrOf(SocketAddress* address) {
 // The local address = temporary (operator=), then the temporary's host
 // name destroyed (inlined).
 void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
-    session->local->Assign(temporary);
+    session->local.Assign(temporary);
     framework::EraseAndFree(&temporary->host);
 }
 
@@ -183,7 +183,7 @@ void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
 void DestroyMembersOnUnwind(CUDPSession* session) {
     watcom::VectorDestructor_5f3de0(
         &session->senders);
-    DestroyStringMember14_411980(session->local.get());
+    DestroyStringMember14_411980(&session->local);
 }
 
 // The constructor's WSAStartup check (members already built).
@@ -242,7 +242,7 @@ S3RE_METHOD(0x005eeb60, lobby::CUDPSession::Wait);
 // empty sender list, and WinSock started.
 lobby::CUDPSession::CUDPSession() {
     Lobby_CWinsockLoader_Construct(this);
-    ::new (local.get()) lobby::SocketAddress(0, 0);
+    ::new (&local) lobby::SocketAddress(0, 0);
     socket = kInvalidSocket;
     ::new (watcom::VectorOf<SenderVector>(&senders)) SenderVector();
     StartWinsock(this);
@@ -262,7 +262,7 @@ lobby::CUDPSession::~CUDPSession() noexcept(false) {
     senders.Resize(0);
     senders.length = 0;
     watcom::DestroyInPlace(watcom::VectorOf<SenderVector>(&senders));
-    framework::EraseAndFree(&local->host);
+    framework::EraseAndFree(&local.host);
 }
 
 // Purpose: Opens the lobby's UDP socket on a port (0: any) and keeps the
@@ -273,14 +273,13 @@ std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
     // temporary carries stack leftovers into the local address (kept until
     // getsockname's address replaces it, i.e. only after a failed socket /
     // bind); ours zeroes it (deterministic; bind ignores sin_zero).
-    msvc6::ObjectBytes<SocketAddress> requested{};
-    ::new (requested.get()) lobby::SocketAddress(0, port);
-    AssignLocal(session, requested.get());
+    lobby::SocketAddress requested(0, port);
+    AssignLocal(session, &requested);
     session->socket = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
     if (session->socket == kInvalidSocket) {
         ThrowSocketError(texts::kSocketValid, kLineSocket, LastError());
     }
-    void* const local = SockAddrOf(session->local.get());
+    void* const local = SockAddrOf(&session->local);
     if (static_cast<std::int32_t>(Lobby_Winsock_bind(session->socket, local, kSockAddrBytes)) !=
         0) {
         ThrowSocketError(texts::kRetvalZero, kLineBind, LastError());
@@ -291,9 +290,8 @@ std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
             Lobby_Winsock_getsockname(session->socket, bound, &length)) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineGetSockName, LastError());
     }
-    msvc6::ObjectBytes<SocketAddress> actual;
-    ::new (actual.get()) lobby::SocketAddress(bound);
-    AssignLocal(session, actual.get());
+    lobby::SocketAddress actual(bound);
+    AssignLocal(session, &actual);
     return 0;
 }
 

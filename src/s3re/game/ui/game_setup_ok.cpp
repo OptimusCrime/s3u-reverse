@@ -158,7 +158,6 @@ void UnwindOk(OkFrame& frame, int state) {
 }
 
 void StartEmpty(String* s) {
-    std::memset(s, 0, sizeof(String));
     s->Tidy(0u);
 }
 
@@ -166,13 +165,11 @@ void StartEmpty(String* s) {
 // `made` and a substring copy into `copy` (states madeState, copyState).
 void AssignTextThroughCopies(String* target, String* made, String* copy, const char* text, volatile int& state,
                              int madeState, int copyState) {
-    std::memset(made, 0, sizeof(String));
-    std::memset(copy, 0, sizeof(String));
     const String* const first = made->FromText(text);
     state = madeState;
     const msvc6::String* const second = copy->FromSubstr(first, 0u, kWholeString);
     state = copyState;
-    target->AssignSubstr(second, 0u, msvc6::detail::Npos());
+    *target = *second;
     copy->Tidy(1u);
     made->Tidy(1u);
 }
@@ -191,8 +188,6 @@ std::uint32_t LoadSavedGame(CGameSetupDialog* dialog, OkFrame& frame, volatile i
     state = 3;
     AssignTextThroughCopies(&frame.s5c, &frame.s1c, &frame.s2c, texts::kSaveMultiPath.c_str(), state, 4, 5);
     state = 6;
-    std::memset(&frame.s3c, 0, sizeof(String));
-    std::memset(&frame.s4c, 0, sizeof(String));
     const msvc6::String* const first = msvc6::Join(&frame.s3c, &g_gameFolder, &frame.s5c);
     state = 7;
     msvc6::Join(&frame.s4c, first, &dialog->map_name);
@@ -207,8 +202,6 @@ std::uint32_t LoadSavedGame(CGameSetupDialog* dialog, OkFrame& frame, volatile i
 
 // A new game (0x48865f).
 void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& frame, volatile int& state) {
-    std::memset(&frame.s4c, 0, sizeof(String));
-    std::memset(&frame.s3c, 0, sizeof(String));
     const msvc6::String* const first = msvc6::Join(&frame.s4c, &dialog->map_folder, texts::kBackslash.c_str());
     state = 12;
     const msvc6::String* const pathAt = msvc6::Join(&frame.s3c, first, &dialog->map_name);
@@ -238,7 +231,6 @@ void CreateSession(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state
         shared->RequestCreateSessionTCP(&dialog->game_name, &frame.s5c);
         DestroyString(&frame.s5c, state, 20, 0);
     } else {
-        std::memset(&frame.s5c, 0, sizeof(String));
         frame.s5c.FromChars(texts::kEmpty.c_str(), kWholeString);
         state = 21;
         shared->RequestCreateSession(&dialog->game_name, &frame.s5c);
@@ -250,7 +242,6 @@ void CreateSession(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state
 void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
     // The CD prompt.
     const std::uint32_t kind = dialog->single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (dialog->random_amazons != 0 ? 1 : 0);
-    std::memset(&frame.s5c, 0, sizeof(String));
     const msvc6::String* const got =
         dialog->draw_thread->PromptForCD(&frame.s5c, kind, 1u);
     state = 1;

@@ -154,10 +154,10 @@ std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::u
     lobby::StatusMessage status{};
     lobby::StatusMessage* const made =
         LobbyClient_CStatusMessage_Construct(&status, category, code, value);
-    return watcom::StatusList_Append(session->statusList.get(), made);
+    return watcom::StatusList_Append(&session->statusList, made);
 }
 
-lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->privateChats; }
+lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &lobby::ListOf(session->privateChats); }
 
 lobby::PrivateChat* ChatAt(LobbySession* session, std::uint32_t index) {
     lobby::PrivateChatVector* const chats = ChatsOf(session);
@@ -206,13 +206,11 @@ void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender)
 // returns its partner's id.
 std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
-    msvc6::ObjectBytes<lobby::PrivateChat> key{};
-    ::new (key.get()) lobby::PrivateChat(Lobby_CLMResult_GetDword8(message));
-    c.Push(&lobby::PrivateChat::Destroy, key.get());
+    lobby::PrivateChat key(Lobby_CLMResult_GetDword8(message));
+    c.Push(&lobby::PrivateChat::Destroy, &key);
     const std::uint32_t index =
-        watcom::SortedVector_Index_5dfca0(ChatsOf(session), key.get());
+        watcom::SortedVector_Index_5dfca0(ChatsOf(session), &key);
     c.Pop();
-    key->Destroy();
     if (index == kNotFound) {
         Assert(kFromChars, texts::kIndexFound, kFromChars, &Lobby_ThrowSyncError, firstLine);
     }

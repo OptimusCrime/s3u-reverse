@@ -114,20 +114,8 @@ void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race)
 // (_Tidy_free on unwinding) and freed.
 template <typename F>
 void UseThenFree(String* text, F&& body) {
-    S3RE_TRY {
-        body();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            text->Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        text->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ui::message::TidyFree(text);
-        }
-    } S3RE_END;
+    body();
+    text->Erase(0, g_stringNpos.get());
     text->Tidy(1);
 }
 
@@ -159,9 +147,9 @@ bool AmazonsGame(const CRunningSession& session) { return (session.desc.options 
 // The local session = the shared data's (0x47f5f7..0x47f630), the player name stored.
 void TakeSession(CConnectionDialog* self, CRunningSession& session) {
     session.desc = self->shared->session.desc;
-    session.name.String::AssignSubstr(&self->shared->session.name, 0, g_stringNpos.get());
+    session.name = self->shared->session.name;
     WithName(self, [&](const String* name) {
-        self->shared->player_name.String::AssignSubstr(name, 0, g_stringNpos.get());
+        self->shared->player_name = *name;
     });
 }
 
@@ -182,19 +170,10 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
     shared.requested_state = kRequestJoin;
     const char* const name = session.desc.name;
     if (name != nullptr) {
-        String temporary;
-        temporary.FromText(name);
-        S3RE_TRY {
-            shared.game_name.String::AssignSubstr(&temporary, 0, g_stringNpos.get());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                ui::message::TidyFree(&temporary);
-            }
-        } S3RE_END;
-        temporary.Tidy(1);
+        shared.game_name = name;
     } else {
         const char* empty = texts::kEmpty.c_str();
-        shared.game_name.AssignChars(empty, msvc6::detail::Length(empty));
+        shared.game_name = empty;
     }
     shared.net_to_event->Pulse();
     self->Element()->PostCommand(kCommandJoin, 0u);
@@ -256,13 +235,7 @@ void CConnectionDialog::OnJoinGame(ui::CScreenElement*/*sender*/) {
             DestroyStringMember50_45f060(&session);
         }
     } S3RE_END;
-    S3RE_TRY {
-        name->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ui::message::TidyFree(name);
-        }
-    } S3RE_END;
+    name->Erase(0, g_stringNpos.get());
     name->Tidy(1u);
 }
 

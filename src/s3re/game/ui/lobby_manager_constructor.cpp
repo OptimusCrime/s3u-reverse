@@ -90,10 +90,7 @@ void AssignEmptyThroughTemporaries(msvc6::String* target) {
     const msvc6::String* const built = fromText.FromText(texts::kEmpty.c_str());
     const msvc6::String* const copied =
         copy.FromSubstr(built, 0u, static_cast<std::uint32_t>(ctor::kAllChars));
-    target->AssignSubstr(copied, 0,
-                         g_stringNpos.get());
-    copy.Tidy(1u);
-    fromText.Tidy(1u);
+    *target = *copied;
 }
 
 // An inlined destructor of a local string: erase(0, npos), _Tidy(true).
@@ -129,23 +126,23 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
     // 0x45082c..0x450859: the lobby group from a default entry.
     lobby::GroupRecord entry;
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
-    ::new (lobby_group.get()) lobby::Group(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, nullptr, 0);
+    ::new (&lobby_group) lobby::Group(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, nullptr, 0);
     // 0x45085e..0x4508e4: the entry's host string and the locals destroyed.
-    DestroyString(&entry.address->host);
+    DestroyString(&entry.address.host);
     DestroyString(&second);
     DestroyString(&first);
 
     // 0x4508e9..0x4509f1: the groups and the two group vectors.
-    for (lobby::Group* group : {group13c.get(), group258.get(), group374.get(),
-                                chat_group.get(), group5ac.get()}) {
+    for (lobby::Group* group : {&group13c, &group258, &group374,
+                                &chat_group, &group5ac}) {
         ::new (group) lobby::Group();
     }
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&zone_groups, ctor::kVectorGrow, ctor::kVectorSecond);
     option_mask = 0;
-    ::new (game_group.get()) lobby::Group();
+    ::new (&game_group) lobby::Group();
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&game_groups, ctor::kVectorGrow, ctor::kVectorSecond);
-    for (lobby::Group* group : {group824.get(), group940.get(), group_a5c.get(),
-                                saved_group_b7c.get(), last_chat_group.get()}) {
+    for (lobby::Group* group : {&group824, &group940, &group_a5c,
+                                &saved_group_b7c, &last_chat_group}) {
         ::new (group) lobby::Group();
     }
 

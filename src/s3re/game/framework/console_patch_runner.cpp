@@ -123,18 +123,16 @@ constexpr std::size_t kKeyNameBytes = 0x400;
 constexpr std::size_t kNumberBytes = 0x400;
 constexpr int kExitFailure = -1;
 
-
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-void TidyFree(String* s) { s->TidyFree(); }
 // The out-of-line erase (0x407b10), then _Tidy(true).
 void EraseAndFree(String* s) {
     s->Erase(0, Npos());
     s->Tidy(1);
 }
 void Assign(String* target, const String* source) {
-    target->String::AssignSubstr(source, 0, Npos());
+    *target = *source;
 }
 
 [[noreturn]] void Exit(int code) {
@@ -149,8 +147,7 @@ void SetString(framework::CRegistryKey* key, const String& name, const String& v
     Win32_CRegistryKey_SetString(key, ValueName(name), value, 0);
 }
 void SetText(framework::CRegistryKey* key, const String& name, const char* text) {
-    String value{};
-    value.FromChars(text, 0xFFFFFFFFu);
+    String value(text);
     SetString(key, name, value);
 }
 
@@ -158,31 +155,18 @@ void SetText(framework::CRegistryKey* key, const String& name, const char* text)
 // is assigned, then erased and freed; ~string when the assignment throws,
 // _Tidy_free while it is erased: the original's unwind actions).
 void ReadString(framework::CRegistryKey* key, const String& name, String* target) {
-    String temp{};
+    String temp;
     key->QueryString(&temp, ValueName(name));
-    S3RE_TRY {
-        if (target != nullptr) {
-            Assign(target, &temp);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            temp.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        EraseAndFree(&temp);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&temp);
-        }
-    } S3RE_END;
+    if (target != nullptr) {
+        Assign(target, &temp);
+    }
 }
 
 struct Runner {
     CConsoleThread* self;
     String fileName;      // the patch's file (in the game folder)
-    msvc6::ObjectBytes<framework::CRegistryKey> patches;  // the patches' key
-    msvc6::ObjectBytes<framework::CRegistryKey> patch;    // one patch's sub key
+    framework::CRegistryKey patches;  // the patches' key
+    framework::CRegistryKey patch;    // one patch's sub key
     String keyName;       // its name
     String folder;        // a copy of g_gameFolder
     String convertValue;  // the "Convert" value
@@ -195,13 +179,13 @@ struct Runner {
 // 0x407d15..0x407e25: the first try block's body.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(r->patches->ValueExists(CStr(&g_patchInPatchValueName.get())))) {
-        r->inPatch = r->patches->QueryDword(ValueName(g_patchInPatchValueName));
+    if (AlOf(r->patches.ValueExists(CStr(&g_patchInPatchValueName.get())))) {
+        r->inPatch = r->patches.QueryDword(ValueName(g_patchInPatchValueName));
     }
-    if (!AlOf(r->patches->ValueExists(CStr(&g_patchConvertValueName.get())))) {
+    if (!AlOf(r->patches.ValueExists(CStr(&g_patchConvertValueName.get())))) {
         return;
     }
-    ReadString(r->patches.get(), g_patchConvertValueName, &r->convertValue);
+    ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
     if (static_cast<std::uint32_t>(r->convertValue.CompareText(texts::kZeroText.c_str())) != 0) {
         r->converting = true;
         r->convertNumber = msvc6::Crt_atoi(CStr(&r->convertValue));
@@ -211,28 +195,21 @@ void ReadPatchSettings(Runner* r) {
 
 // 0x407e3a..0x407efb: the patch being installed.
 void OpenCurrentPatch(Runner* r) {
-    ReadString(r->patches.get(), g_patchKeyNameValueName, &r->keyName);
+    ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
     const char* const name = CStr(&r->keyName);
-    r->patch->Open(r->patches->GetHandle(), name, kKeyAllAccess);
-    ReadString(r->patch.get(), g_patchFileValueName, &r->fileName);
+    r->patch.Open(r->patches.GetHandle(), name, kKeyAllAccess);
+    ReadString(&r->patch, g_patchFileValueName, &r->fileName);
 }
 
 // 0x407f3e..0x407fe3 and 0x40819f..0x4081fa.
 void CheckCurrentPatch(Runner* r) {
-    if (static_cast<std::int32_t>(r->patch->QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
-        r->patch->SetDword(ValueName(g_patchDoneValueName), 1);
-        r->patches->SetDword(ValueName(g_patchInPatchValueName), 0);
-        SetText(r->patches.get(), g_patchKeyNameValueName, texts::kEmpty);
-        String path{};
+    if (static_cast<std::int32_t>(r->patch.QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
+        r->patch.SetDword(ValueName(g_patchDoneValueName), 1);
+        r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
+        SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
+        String path;
         msvc6::Join(&path, &g_gameFolder.get(), &r->fileName);
         RemoveFile(CStr(&path));
-        S3RE_TRY {
-            EraseAndFree(&path);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyFree(&path);
-            }
-        } S3RE_END;
         r->inPatch = 0;
         return;
     }
@@ -241,9 +218,9 @@ void CheckCurrentPatch(Runner* r) {
         return;
     }
     r->inPatch = 0;
-    r->patches->SetDword(ValueName(g_patchInPatchValueName), 0);
-    SetText(r->patches.get(), g_patchKeyNameValueName, texts::kEmpty);
-    r->self->DeleteDonePatchKeys(r->patches.get());
+    r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
+    SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
+    r->self->DeleteDonePatchKeys(&r->patches);
 }
 
 // 0x408079..0x408192: sub key `name` (number n) as the pending patch.
@@ -251,23 +228,15 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     if (number == 0 || number >= r->lastIndex) {
         return;
     }
-    if (r->patch->QueryDword(ValueName(g_patchDoneValueName)) != 0) {
+    if (r->patch.QueryDword(ValueName(g_patchDoneValueName)) != 0) {
         return;
     }
-    ReadString(r->patch.get(), g_patchFileValueName, nullptr);
-    r->patch->QueryDword(ValueName(g_patchValue7a7758Name));
+    ReadString(&r->patch, g_patchFileValueName, nullptr);
+    r->patch.QueryDword(ValueName(g_patchValue7a7758Name));
     r->lastIndex = number;
-    ReadString(r->patch.get(), g_patchFileValueName, &r->fileName);
-    String temp{};
-    temp.FromText(name);
-    S3RE_TRY {
-        Assign(&r->keyName, &temp);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&temp);
-        }
-    } S3RE_END;
-    temp.Tidy(1);
+    ReadString(&r->patch, g_patchFileValueName, &r->fileName);
+    String temp(name);
+    Assign(&r->keyName, &temp);
 }
 
 template <typename Body>
@@ -283,23 +252,22 @@ bool TryCHResult(Body body) {
 
 // 0x408042..0x408074: patch = patches.GetSubKey(index), through a temporary.
 void OpenSubKey(Runner* r, std::uint32_t index) {
-    msvc6::ObjectBytes<framework::CRegistryKey> temp{};
-    r->patches->GetSubKey(temp.get(), index);
+    framework::CRegistryKey temp;
+    r->patches.GetSubKey(&temp, index);
     S3RE_TRY {
-        r->patch->Assign(temp.get());
+        r->patch.Assign(&temp);
     } S3RE_FINALLY {
-        temp->Destroy();
     } S3RE_END;
 }
 
 // 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
     const std::int32_t count =
-        static_cast<std::int32_t>(r->patches->GetSubKeyCount());
+        static_cast<std::int32_t>(r->patches.GetSubKeyCount());
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
-        if (!AlOf(r->patches->EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
+        if (!AlOf(r->patches.EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(msvc6::Crt_atoi(name));
@@ -318,7 +286,6 @@ void FindPendingPatch(Runner* r) {
         Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle,
                                           texts::kConsoleFile, line, error, &location);
     } S3RE_FINALLY {
-        location.Destroy();
     } S3RE_END;
     S3RE_UNREACHABLE();
 }
@@ -356,8 +323,8 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     char text[kNumberBytes];
     msvc6::Sprintf(text, texts::kIntFormat,
                                                                                        r->convertNumber);
-    SetText(r->patches.get(), g_patchConvertValueName, text);
-    r->patches->Close();
+    SetText(&r->patches, g_patchConvertValueName, text);
+    r->patches.Close();
     DebugLog(texts::kPatchStartConvert);
     Assign(&r->folder, &g_gameFolder.get());
     char number[kNumberBytes];
@@ -369,10 +336,9 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     const char* const fileConvertText = BuildQuotedPath(&fileConvert, &r->folder, &g_fileConvertExeName.get());
     const char* const gameText = BuildQuotedPath(&game, &r->folder, &g_s3ExeName.get());
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
-    String program{};
+    String program;
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
     msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode, texts::kConvertMode565to555.c_str(), number, nullptr);
-    EraseAndFree(&program);
     EraseAndFree(&update.full);
     EraseAndFree(&update.named);
     EraseAndFree(&update.quote);
@@ -388,38 +354,33 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
 
 // 0x408743..0x408cb3: the patch through Update.exe; the game ends.
 [[noreturn]] void RunPatch(Runner* r) {
-    r->patches->SetDword(ValueName(g_patchInPatchValueName), r->inPatch + 1);
-    String keyName{};
+    r->patches.SetDword(ValueName(g_patchInPatchValueName), r->inPatch + 1);
+    String keyName;
     keyName.FromSubstrDefault(&r->keyName, 0, 0xFFFFFFFFu);
-    SetString(r->patches.get(), g_patchKeyNameValueName, keyName);
-    SetText(r->patches.get(), g_patchConvertValueName, texts::kOneText);
-    r->patches->Close();
+    SetString(&r->patches, g_patchKeyNameValueName, keyName);
+    SetText(&r->patches, g_patchConvertValueName, texts::kOneText);
+    r->patches.Close();
     Assign(&r->folder, &g_gameFolder.get());
-    String target{};
+    String target;
     msvc6::Join(&target, &r->folder, &r->fileName);
-    String patchesFolder{};
+    String patchesFolder;
     msvc6::Join(&patchesFolder, &r->folder, texts::kPatchesFolder.c_str());
-    String source{};
+    String source;
     msvc6::Join(&source, &patchesFolder, &r->fileName);
     CopyFileTo(CStr(&source), CStr(&target), 0);
-    EraseAndFree(&source);
-    EraseAndFree(&patchesFolder);
-    EraseAndFree(&target);
     char number[kNumberBytes];
     InheritableProcessHandle(number, kLinePatchHandle);
-    String logText{};  // "PATCH: Starte Patch " + file, built and dropped (the log call is not in the build)
+    String logText;  // "PATCH: Starte Patch " + file, built and dropped (the log call is not in the build)
     msvc6::Join(&logText, texts::kPatchStartPatch.c_str(), &r->fileName);
-    EraseAndFree(&logText);
     QuotedPath file{};
     QuotedPath game{};
     QuotedPath update{};
     const char* const fileText = BuildQuotedPath(&file, &r->folder, &r->fileName);
     const char* const gameText = BuildQuotedPath(&game, &r->folder, &g_s3ExeName.get());
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
-    String program{};
+    String program;
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
     msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileText, number, nullptr);
-    EraseAndFree(&program);
     EraseAndFree(&update.full);
     EraseAndFree(&update.named);
     EraseAndFree(&update.quote);
@@ -438,7 +399,7 @@ void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
     }
-    r->patches->Create(LocalMachineKey(), CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    r->patches.Create(LocalMachineKey(), CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;
@@ -461,29 +422,6 @@ void RunWithLocals(Runner* r) {
     RunPatch(r);
 }
 
-// The locals in the original's order (EH states 0..5): each destroyed
-// when the function ends, also by an exception.
-void RunWithStrings(Runner* r) {
-    framework::MakeEmpty(&r->keyName);
-    S3RE_TRY {
-        framework::MakeEmpty(&r->folder);
-        S3RE_TRY {
-            r->converting = false;
-            framework::MakeEmpty(&r->convertValue);
-            S3RE_TRY {
-                r->convertNumber = 0;
-                RunWithLocals(r);
-            } S3RE_FINALLY {
-                r->convertValue.Destroy();
-            } S3RE_END;
-        } S3RE_FINALLY {
-            r->folder.Destroy();
-        } S3RE_END;
-    } S3RE_FINALLY {
-        r->keyName.Destroy();
-    } S3RE_END;
-}
-
 }  // namespace
 
 // Purpose: At startup (and at exit) runs the next downloaded update with
@@ -493,23 +431,8 @@ void RunWithStrings(Runner* r) {
 void CConsoleThread::RunPatches() {
     Runner r{};
     r.self = this;
-    framework::MakeEmpty(&r.fileName);
-    S3RE_TRY {
-        r.lastIndex = kNoIndex;
-        ::new (r.patches.get()) framework::CRegistryKey();
-        S3RE_TRY {
-            ::new (r.patch.get()) framework::CRegistryKey();
-            S3RE_TRY {
-                RunWithStrings(&r);
-            } S3RE_FINALLY {
-                r.patch->Destroy();
-            } S3RE_END;
-        } S3RE_FINALLY {
-            r.patches->Destroy();
-        } S3RE_END;
-    } S3RE_FINALLY {
-        r.fileName.Destroy();
-    } S3RE_END;
+    r.lastIndex = kNoIndex;
+    RunWithLocals(&r);
 }
 
 S3RE_METHOD(0x00407c30, CConsoleThread::RunPatches);

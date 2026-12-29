@@ -211,8 +211,7 @@ Player& PlayerOf(CGameData* world, std::uint32_t i) {
 // ShowMessage(wstring(text), 0): the wide string is built in the argument
 // slot and destroyed by ShowMessage.
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
-    WString wide;
-    wide.FromWcs(text.c_str());
+    WString wide(text.c_str());
     CLogicThread_ShowMessage(self, wide, 0);
 }
 
@@ -439,13 +438,12 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
         PlayerOf(self->world, i).active != kActiveHuman) {
         return;
     }
-    msvc6::ObjectBytes<lobby::Group> group;  // (built by GetStateGroup)
-    self->lobby_client->GetStateGroup(group.get(), 0);
+    lobby::Group group = self->lobby_client->GetStateGroup(0);
     framework::UndoOnUnwind(  // state 3
         [&] {
             self->player_flags[i] = 1;
             std::int32_t found = 0;
-            auto members = [&group]() { return group->GetPlayers(); };
+            auto members = [&group]() { return group.GetPlayers(); };
             if (members()->length > 0) {
                 for (;;) {
                     String name;
@@ -476,8 +474,8 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
             }
             Settings()->Option2A();
         },
-        [&] { group->Destroy(); });
-    group->Destroy();
+        [&] { group.Destroy(); });
+    group.Destroy();
 }
 
 // 3b, 0x53d0af..0x53d5a3: per player slot of a map.

@@ -94,8 +94,6 @@ constexpr std::uint8_t kSaveAllowedSize = 8;
 constexpr std::uint32_t kSaveAllowedDwords = 2;
 constexpr std::uint32_t kSignal = 1;
 
-constexpr std::uint32_t kWholeString = 0xffffffff;
-
 // Callees by address.
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
@@ -111,12 +109,10 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
     char* buffer = run.frame->text;
     const char* format = g_gfxData.get()->TextAddress(textId, kAnyTextVariant);
     msvc6::Sprintf(buffer, format);
-    String text;
-    text.FromChars(buffer, kWholeString);
+    String text(buffer);
     WString wide;
     game::NarrowToWideString(&wide, &text);
     ShowWideMessage(run, wide);
-    text.Destroy();
 }
 
 // 0x52e2ac..0x52e433: single player: the captions of the eight save slots
@@ -134,21 +130,16 @@ void ReadSaveSlotCaptions(Run& run) {
         const auto valid = static_cast<std::uint8_t>(
             thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {
-            SlotCaption(thread, slot, 0)->AssignSubstr(&label, 0, g_stringNpos.get());
+            *SlotCaption(thread, slot, 0) = label;
             String withSeparator;  // [F+0x260]
             const String* joined = msvc6::Join(&withSeparator, &third, texts::kSaveSlotSeparator.c_str());
             String line;  // [F+0x2c0]
             const String* full = msvc6::Join(&line, joined, &second);
-            SlotCaption(thread, slot, 1)->AssignSubstr(full, 0, g_stringNpos.get());
-            line.Destroy();
-            withSeparator.Destroy();
+            *SlotCaption(thread, slot, 1) = *full;
         } else {
             SlotCaption(thread, slot, 0)->AssignTextOrEmpty(texts::kEmptySaveSlot.c_str());
             SlotCaption(thread, slot, 1)->AssignTextOrEmpty(texts::kEmpty.c_str());
         }
-        label.Destroy();
-        third.Destroy();
-        second.Destroy();
     }
     run.world()->ui_special_menu = kPageSlots;
     RefreshUi(run);

@@ -61,11 +61,11 @@ public:
             FromEmptyText(&first_);
             FromEmptyText(&second_);
         }
-        BuildGroup(group_.get(), &entry_, type, &second_, &first_);
+        BuildGroup(&group_, &entry_, type, &second_, &first_);
     }
     ~TypeGroup() {
-        group_->Destroy();
-        Destroy(&entry_.address->host);
+        group_.Destroy();
+        Destroy(&entry_.address.host);
         if (how_ == Strings::kBuilt) {
             EraseAndTidy(&second_);
             EraseAndTidy(&first_);
@@ -77,14 +77,14 @@ public:
     TypeGroup(const TypeGroup&) = delete;
     TypeGroup& operator=(const TypeGroup&) = delete;
 
-    const Group* get() const { return group_.get(); }
+    const Group* get() const { return &group_; }
 
 private:
     Strings how_;
     String first_;
     String second_;
     GroupRecord entry_;
-    msvc6::ObjectBytes<Group> group_;
+    Group group_;
 };
 
 Group* Element(CLobbyManager* self, Dword index) {
@@ -148,7 +148,6 @@ void AddOption(CLobbyManager* self, Dword type) {
         TypeGroup group(type, Strings::kBuilt);
         self->SetGroup(Element(self, index), group.get(), &name);
     }
-    EraseAndTidy(&name);
 }
 
 }  // namespace

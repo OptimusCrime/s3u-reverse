@@ -104,7 +104,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 }
 
 void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerLocals* locals) {
-    VectorBase* const servers = session->serverData->Plain();
+    VectorBase* const servers = session->serverData.Plain();
     watcom::LobbyPairVector_BareResize(servers, 0);
     servers->length = 0;
     session->protocolPending = 1;
@@ -139,7 +139,7 @@ void ThrowNoServer(Cleanups& c, GetLobbyServerLocals* locals, volatile std::uint
 }
 
 void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerLocals* locals, volatile std::uint32_t& flags) {
-    lobby::ServerDataVector* const servers = session->serverData.get();
+    lobby::ServerDataVector* const servers = &session->serverData;
     if (servers->length == 0) {
         ThrowNoServer(c, locals, flags);
     }

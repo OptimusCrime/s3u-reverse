@@ -166,16 +166,11 @@ ui::CDialog* NewCampaignScreen(CDrawThread* self) {
     // CampaignMissionCD (mission) ret 4; PromptForCD (out, cd, 1) ret 0xc
     // (the 1 is pushed before CampaignMissionCD's argument, 0x4945e8).
     const std::uint32_t cd = g_config.get().CampaignMissionCD(static_cast<std::uint32_t>(self->unk144));
-    String prompt{};
+    String prompt;
     const auto* answer = self->PromptForCD(&prompt, cd, 1);
     // The inlined compare with "" (0x7a7868): only the length counts.
     const bool hasText = answer->len != 0;
     // The temporary's inlined erase and _Tidy(true).
-    msvc6::detail::Erase(&prompt, 0, msvc6::detail::Npos());
-    if (prompt.ptr != nullptr) {  // (the inlined _Tidy(true) tests the pointer)
-        msvc6::detail::Release(prompt.ptr);
-    }
-    msvc6::detail::Clear(&prompt);
     if (hasText) {
         return NewScreen<CCampaignDialog>(self->graphics, self, static_cast<std::uint32_t>(self->unk144));
     }
@@ -208,14 +203,7 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
 // string of the chunk's text, a copy of it (string(x, 0, npos)), assigned to
 // `out`.
 void AssignChunkText(String* out, const char* text) {
-    String chunkText{};
-    chunkText.Tidy(0);
-    chunkText.AssignChars(text, msvc6::detail::Length(text));
-    String copy{};
-    copy.FromSubstr(&chunkText, 0, 0xffffffffu);
-    out->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    chunkText.Tidy(1);
+    *out = text;
 }
 
 // Result 10 in single player with a briefing chunk: the briefing dialog
@@ -223,8 +211,8 @@ void AssignChunkText(String* out, const char* text) {
 void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileformats::MapTextChunk* briefingChunk) {
     const auto* const extraChunk = static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefingExtra, 0));
     const char* const briefingText = briefingChunk->text;
-    String briefing{};
-    String extra{};
+    String briefing;
+    String extra;
     if (extraChunk != nullptr) {
         bool built = false;
         void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
@@ -243,10 +231,7 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
             briefing.Tidy(1);
             // The first string's erase is out of line, its _Tidy inlined.
             extra.Erase(0, msvc6::detail::Npos());
-            if (extra.ptr != nullptr) {
-                msvc6::detail::Release(extra.ptr);
-            }
-            msvc6::detail::Clear(&extra);
+            extra.TidyFree();
         }
         map->ReleaseChunk(kChunkBriefingExtra, 0);
         map->ReleaseChunk(kChunkBriefing, 0);
@@ -265,10 +250,6 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
     }
     self->SetActualScreen(kStateBriefing, dialog);
     if (built) {
-        briefing.Erase(0, msvc6::detail::Npos());
-        briefing.Tidy(1);
-        extra.Erase(0, msvc6::detail::Npos());
-        extra.Tidy(1);
     }
     map->ReleaseChunk(kChunkBriefing, 0);
 }
@@ -421,35 +402,19 @@ enum MainMenuResult : std::uint32_t {
     kMainCredits = 24,
 };
 
-void EraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
-// erase and the inlined _Tidy(true).
-void EraseAndRelease(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    if (s->ptr != nullptr) {  // (the inlined _Tidy(true) tests the pointer)
-        msvc6::detail::Release(s->ptr);
-    }
-    msvc6::detail::Clear(s);
-}
-
 // Code 5 (0x494a76): the Amazons' intro video.
 void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
     Dialog_Shutdown(self->Element());
-    String directory{};
-    String file{};
+    String directory;
+    String file;
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
     const String* path = msvc6::String_ConcatChars2(
         &file, built, g_amazonsCampaignVideos.get()[0]);
     menus::CDrawer* const drawer =
         dynamic_cast<menus::CDrawer*>(self->drawer);
     const std::uint32_t code = drawer->PlayVideo(path);
-    EraseAndRelease(&file);
-    EraseAndRelease(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
@@ -458,19 +423,17 @@ void PlayAmazonsIntro(CDrawThread* self) {
         self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
     char text[0x800];
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), errorText, code);
-    String message{};
-    message.Tidy(0);
+    String message;
     AssignChunkText(&message, text);
     self->ShowMessageBox(&message, 1);
-    EraseAndFree(&message);
 }
 
 // Code 8 (0x494e5d): the lobby logon.
 void ShowLogon(CDrawThread* self) {
     self->unk144 = kNoMission;
     const std::uint32_t flag = g_config.get().Byte6C() & 0xff;
-    String password{};
-    String login{};
+    String password;
+    String login;
     bool built = false;
     CLogonDialog* dialog = nullptr;
     void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CLogonDialog>));
@@ -486,8 +449,6 @@ void ShowLogon(CDrawThread* self) {
     }
     self->SetActualScreen(kStateLogon, dialog);
     if (built) {
-        EraseAndFree(&login);
-        EraseAndFree(&password);
     }
 }
 

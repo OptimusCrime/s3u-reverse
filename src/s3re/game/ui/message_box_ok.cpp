@@ -44,8 +44,7 @@ void CMessageBox::OnOk(ui::CScreenElement*) {
     if (input_field != nullptr) {
         String text;
         input_field->GetText(&text);
-        this->text->String::AssignSubstr(&text, 0, msvc6::detail::Npos());
-        text.Destroy();
+        *this->text = text;
     }
     Element()->PostCommand(kResultOk, 0);
 }

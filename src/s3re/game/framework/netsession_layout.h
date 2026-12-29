@@ -59,7 +59,7 @@ struct CGameNetSession : CDirectPlay {
     std::uint8_t open;                  // +0x4c a session is open (DPOpen / connected), DPClose clears it
     std::uint8_t lobbyConnected;        // +0x4d set when the lobby's connection settings were taken
     std::uint8_t pad4e[2];              // +0x4e
-    msvc6::ObjectBytes<CConnectionShortcut> shortcut;  // +0x50 the connection in use
+    CConnectionShortcut shortcut;  // +0x50 the connection in use
     watcom::VectorBase* playerList;     // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
     // FindSession 0x5bbed0 and its EnumSessions callback 0x5bc580:
     Guid findInstance;                  // +0x94 the guidInstance looked for

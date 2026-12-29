@@ -109,10 +109,8 @@ std::uint32_t lobby::LobbyClient::IsLoggedIn() {
 S3RE_METHOD(0x005dd3b0, lobby::LobbyClient::GetOwnPlayer);
 
 // Purpose: a copy of the own player's record (an empty one when there is none).
-s3re::game::lobby::Player* lobby::LobbyClient::GetOwnPlayer(s3re::game::lobby::Player* result) {
-    (Session(this))
-        ->GetOwnPlayer(result);
-    return result;
+lobby::Player lobby::LobbyClient::GetOwnPlayer() {
+    return Session(this)->GetOwnPlayer();
 }
 
 S3RE_METHOD(0x005dd4c0, lobby::LobbyClient::TakeChatMessages);

@@ -80,8 +80,8 @@ void CMapSelectDialog::GetSelectedMap(String* directory, String* name,
         dialog->map2654 = nullptr;
         return;
     }
-    directory->String::AssignSubstr(&dialog->directory, 0, msvc6::detail::Npos());
-    name->String::AssignSubstr(&dialog->map_name, 0, msvc6::detail::Npos());
+    *directory = dialog->directory;
+    *name = dialog->map_name;
     if (dialog->map_info.kind == kMapTypeRandom) {
         fileformats::RandomMapChunk& chunk = dialog->random_chunk;
         chunk.key = kRandomMapChunk;  // index 0
@@ -92,7 +92,6 @@ void CMapSelectDialog::GetSelectedMap(String* directory, String* name,
         String text;
         dialog->seed_edit.GetText(&text);
         chunk.seed = msvc6::Crt_atoi(msvc6::detail::CStr(&text));
-        text.Destroy();
         dialog->map_file
             ->AddChunk(kRandomMapChunk, 0, &chunk);
         const std::uint32_t edge = chunk.map_size - kMinSize;

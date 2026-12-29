@@ -189,7 +189,7 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*,
                         const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
                         const auto* path = drawThread->PromptForCD(&frame.temp, cd, 1);
                         state = base;
-                        frame.chosen.String::AssignSubstr(path, 0, msvc6::detail::Npos());
+                        frame.chosen = *path;
                         state = base + 1;
                         frame.temp.Erase(0, msvc6::detail::Npos());
                         state = 0;
@@ -245,7 +245,7 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*,
                             state = base + 1;
                             textCopy2->FromSubstr(textCopy, 0, kAll);
                             state = base + 2;
-                            frame.temp.String::AssignSubstr(textCopy2, 0, msvc6::detail::Npos());
+                            frame.temp = *textCopy2;
                             textCopy2->Tidy(1);
                             textCopy->Tidy(1);
                         }

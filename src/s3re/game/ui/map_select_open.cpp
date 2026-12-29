@@ -227,7 +227,7 @@ void SetStaticText(ui::CStaticText& label, Frame& f, volatile int& state, const 
         state = first + 1;
         f.t3c.FromSubstr(&f.t4c, 0, kAll);
         state = first + 2;
-        f.argument->String::AssignSubstr(&f.t3c, 0, msvc6::detail::Npos());
+        *f.argument = f.t3c;
         f.t3c.Tidy(1);
         f.t4c.Tidy(1);
     }
@@ -253,15 +253,15 @@ void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
     // 0x48391e: the opened name "" (through a temporary).
     const char* empty = texts::kEmpty.c_str();
     Empty(&f.t20);
-    f.t20.AssignChars(empty, msvc6::detail::Length(empty));
+    f.t20 = empty;
     state = 2;
-    self->opened_name.String::AssignSubstr(&f.t20, 0, msvc6::detail::Npos());
+    self->opened_name = f.t20;
     f.t20.Tidy(1);
 }
 
 // 0x4839b8: a saved multiplayer game.
 std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& state) {
-    self->opened_name.String::AssignSubstr(&self->map_name, 0, msvc6::detail::Npos());
+    self->opened_name = self->map_name;
     self->map_file->Close();
     const char* empty = texts::kEmpty.c_str();
     if (self->map_name.CompareChars(0u, self->map_name.len, empty, msvc6::detail::Length(empty)) == 0) {
@@ -309,7 +309,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
                 state = 14;
                 f.t3c.FromSubstr(&f.t4c, 0, kAll);
                 state = 15;
-                f.t20.String::AssignSubstr(&f.t3c, 0, msvc6::detail::Npos());
+                f.t20 = f.t3c;
                 f.t3c.Tidy(1);
                 f.t4c.Tidy(1);
             }
@@ -331,22 +331,12 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
 }
 
 void ReleaseInline(String* s) {
-    if (s->ptr != nullptr) {
-        std::uint8_t& count = s->ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;
-        } else {
-            msvc6::GameOperatorDelete(s->Block());
-        }
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
+    s->TidyFree();
 }
 
 // 0x483e38: a map from a folder.
 std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
-    self->opened_name.String::AssignSubstr(&self->map_name, 0, msvc6::detail::Npos());
+    self->opened_name = self->map_name;
     self->map_file->Close();
     if (self->map_name.CompareText(texts::kEmpty.c_str()) == 0) {
         return kResultDone;

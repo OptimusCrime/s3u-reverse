@@ -85,9 +85,6 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
 
-void TidyFree(String* s) { ui::message::TidyFree(s); }
-void Destroy(String* s) { s->Destroy(); }
-
 void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
     ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, form);
 }
@@ -103,20 +100,8 @@ std::uint32_t Selection(CConnectionDialog* self) {
 template <typename F>
 void WithText(ui::CEditControl* edit, String* text, F&& body) {
     edit->GetText(text);
-    S3RE_TRY {
-        body();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(text);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        text->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(text);
-        }
-    } S3RE_END;
+    body();
+    text->Erase(0, g_stringNpos.get());
 }
 
 void OpenConnection(CConnectionDialog* self, String* address) {
@@ -128,16 +113,13 @@ void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         String address;
         WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
-        address.Tidy(1);
     }
     String name;
     WithText(self->name_edit, &name,
              [&] { g_config->SetPlayerName(&name); });
-    name.Tidy(1);
     String again;
     WithText(self->name_edit, &again,
-             [&] { self->shared->player_name.String::AssignSubstr(&again, 0, g_stringNpos.get()); });
-    again.Tidy(1);
+             [&] { self->shared->player_name = again; });
     self->Element()->PostCommand(kCommandNewGame, 0u);
 }
 
@@ -165,7 +147,6 @@ void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
     }
     String address;
     WithText(address_edit, &address, [&] { OpenConnection(this, &address); });
-    ui::message::ReleaseInline(&address);
 }
 
 // Purpose: The connection dialog's "new game" button: with a connection
@@ -188,7 +169,6 @@ void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
     bool empty = false;
     WithText(name_edit, &name,
              [&] { empty = static_cast<std::uint32_t>(name.CompareText(texts::kEmpty.c_str())) == 0; });
-    name.Tidy(1);
     if (empty) {
         ShowText(this, kTextNoName, kAnyRace, form);
         return;

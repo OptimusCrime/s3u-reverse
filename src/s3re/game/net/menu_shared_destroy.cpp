@@ -86,13 +86,13 @@ void MenuSharedData::Destroy() {
     watcom::DestroyInPlace(watcom::VectorOf<PatchVersions>(&patch_versions));
     watcom::DestroyInPlace(watcom::VectorOf<PatchFiles>(&patch_files));
     watcom::DestroyInPlace(watcom::VectorOf<PatchServers>(&patch_servers));
-    lobby_group->Destroy();
+    lobby_group.Destroy();
     DestroyString(&password);
     DestroyString(&player_name);
     DestroyString(&game_name);
     DestroyString(&session.name);
     DestroyString(&text_bc);
-    shortcut->Destroy();
+    shortcut.Destroy();
     watcom::DestroyInPlace(players.get());
     watcom::DestroyInPlace(sessions.get());
     watcom::DestroyInPlace(shortcuts.get());

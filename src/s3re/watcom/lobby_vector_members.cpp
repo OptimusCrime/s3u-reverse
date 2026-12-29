@@ -130,8 +130,8 @@ T* ElementAt(const VectorBase* self, std::int32_t index) {
 }
 
 // The elements' copy constructors and operator=.
-void CopyElement(Player* to, const Player* from) { to->Copy(from); }                    // 0x5da0a0
-void CopyElement(PrivateChat* to, const PrivateChat* from) { to->Copy(from); }          // 0x5dc660
+void CopyElement(Player* to, const Player* from) { ::new (to) Player(*from); }                    // 0x5da0a0
+void CopyElement(PrivateChat* to, const PrivateChat* from) { ::new (to) PrivateChat(*from); }          // 0x5dc660
 void CopyElement(SocketAddress* to, const SocketAddress* from) { to->Copy(from); }      // 0x5ecd50
 void CopyElement(std::uint32_t* to, const std::uint32_t* from) { *to = *from; }         // (inlined)
 void AssignElement(Group* to, const Group* from) { to->Assign(from); }                  // 0x5db590
@@ -291,12 +291,10 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
 
 // The default result: a local CPrivateChat assigned to the result.
 void AssignDefaultChat(PrivateChat* result) {
-    msvc6::ObjectBytes<PrivateChat> local;
-    ::new (local.get()) game::lobby::PrivateChat();
+    game::lobby::PrivateChat local;
     S3RE_TRY {
-        result->Assign(local.get());
+        result->Assign(&local);
     } S3RE_FINALLY {
-        local->Destroy();
     } S3RE_END;
 }
 

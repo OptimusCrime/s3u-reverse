@@ -68,25 +68,12 @@ std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t 
     return self->Find(s, pos, n);
 }
 
-// Releases a local the way the original's inlined destructor does
-// (erase(0, npos) 0x407b10, then _Tidy(1)).
-void EraseAndTidy(msvc6::String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
-}
-
 // string pattern; if (text) pattern = string(string(text), 0, npos)
 // (0x45e03f..0x45e0d0 and 0x45e164..0x45e1f5).
 void CopyPattern(msvc6::String* pattern, const char* text) {
     pattern->Default();
     if (text != nullptr) {
-        msvc6::String whole;
-        whole.FromText(text);
-        msvc6::String part;
-        part.FromSubstr(&whole, 0, 0xffffffffu);
-        pattern->String::AssignSubstr(&part, 0, g_stringNpos.get());
-        part.Tidy(1);
-        whole.Tidy(1);
+        *pattern = text;
     }
 }
 
@@ -94,13 +81,9 @@ void CopyPattern(msvc6::String* pattern, const char* text) {
 bool MatchesExactly(const msvc6::String* mapName, const KnownMapEntry& entry, std::uint32_t checksum) {
     msvc6::String upperName;
     ToUpperCopy(mapName, &upperName);
-    msvc6::String text;
-    text.FromChars(entry.name, 0xffffffffu);
+    msvc6::String text(entry.name);
     msvc6::String upperText;
     const bool equal = Compare(ToUpperCopy(&text, &upperText), &upperName) == 0;
-    upperText.Destroy();
-    text.Destroy();
-    upperName.Destroy();
     if (!equal) {
         return false;
     }
@@ -127,11 +110,6 @@ bool MatchesPrefix(const msvc6::String* mapName, const KnownMapEntry& entry, std
     patternPrefix.FromSubstr(&pattern, 0, wildcard);
     msvc6::String upperPattern;
     const bool equal = Compare(ToUpperCopy(&patternPrefix, &upperPattern), upperNameResult) == 0;
-    EraseAndTidy(&upperPattern);
-    EraseAndTidy(&patternPrefix);
-    EraseAndTidy(&upperName);
-    namePrefix.Destroy();
-    pattern.Destroy();
     return equal;
 }
 
@@ -153,7 +131,6 @@ std::uint32_t CheckMapChecksum(void* /*self*/, const msvc6::String* mapName,
         const char* wildcard = texts::kMapWildcard.c_str();
         const std::uint32_t at =
             FindChars(&pattern, wildcard, 0, static_cast<std::uint32_t>(std::strlen(wildcard)));
-        EraseAndTidy(&pattern);
         found = at == kNotFound ? MatchesExactly(mapName, entry, checksum) : MatchesPrefix(mapName, entry, at);
     }
     return found ? 1 : 0;

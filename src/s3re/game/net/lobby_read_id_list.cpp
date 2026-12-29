@@ -68,25 +68,21 @@ std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
 // target = string(string(text)).
 void BuildCheckString(String* target, const char* text) {
     target->Tidy(0);
-    String fromText{};
-    String copy{};
+    String fromText;
+    String copy;
     const String* made = fromText.FromText(text);
     made = copy.FromSubstr(made, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = *made;
 }
 
 void FailCheck(const GameText& expressionText, std::int32_t line) {
-    String file{};
-    String expression{};
+    String file;
+    String expression;
     BuildCheckString(&file, texts::kLobbyFile.c_str());
     BuildCheckString(&expression, expressionText.c_str());
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
-        expression.Destroy();
-        file.Destroy();
     } S3RE_END;
 }
 

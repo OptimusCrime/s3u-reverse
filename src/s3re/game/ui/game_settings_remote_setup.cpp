@@ -127,7 +127,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kMapFileSize = sizeof(CMapFile);  // 0x134
 constexpr std::uint32_t kOutOfMemoryLine = 344;  // 0x158
-constexpr std::uint32_t kWholeString = 0xffffffff;  // string_substr's n (not npos read from S3.EXE)
 
 constexpr std::uint32_t kChunkGame = 0x1a;     // the savegame's game values (fileformats/savegame_chunks.h)
 constexpr std::uint32_t kChunkMapInfo = 1;
@@ -193,36 +192,31 @@ void FreeByInlineErase(String* s) {
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
     TextOfUniqueNumber(&self->game_guid, &guidText);
-    String folder{};  // "Save\Multi\"
-    folder.Tidy(0);
+    String folder;  // "Save\Multi\"
     framework::UndoOnUnwind(  // state 3
         [&] {
-            String constant{};
-            constant.Tidy(0);
+            String constant;
             constant.AssignChars(texts::kSaveMultiPath.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
             framework::UndoOnUnwind(  // state 4
                 [&] {
-                    String copy{};
-                    copy.FromSubstr(&constant, 0, kWholeString);
+                    String copy = constant;
                     framework::UndoOnUnwind(  // state 5
                         [&] {
-                            folder.AssignSubstr(&copy, 0, Npos());
+                            folder = copy;
                         },
                         [&] { TidyFreeOnUnwind(&copy); });
-                    copy.Tidy(1);
                 },
                 [&] { TidyFreeOnUnwind(&constant); });
-            constant.Tidy(1);
         },
         [&] { TidyFreeOnUnwind(&folder); });
     WithStringLive(&folder, [&] {  // state 6
-        String base{};
+        String base;
         msvc6::Join(&base, &g_gameFolder.get(), &folder);
         WithStringLive(&base, [&] {  // state 7
-            String withGuid{};
+            String withGuid;
             msvc6::String_ConcatChars2(&withGuid, &base, guidText);
             WithStringLive(&withGuid, [&] {  // state 8
-                String path{};
+                String path;
                 msvc6::Join(&path, &withGuid, texts::kMultiplayerSaveExtension.c_str());
                 WithStringLive(&path, [&] {  // state 9
                     self->map_file->Open(&path, fileformats::kOpenRead);
@@ -286,10 +280,10 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
-    String folder{};
+    String folder;
     msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapFolder.c_str());
     WithStringLive(&folder, [&] {  // state 16
-        String path{};
+        String path;
         msvc6::Join(&path, &folder, &self->map_name);
         WithStringLive(&path, [&] {  // state 17
             self->map_file->Open(&path, fileformats::kOpenRead);
@@ -306,7 +300,7 @@ bool OpenMap(GameSettings* self, std::uint32_t checksum) {
 
 // Whether the map name is "\Random" (0x43278c..0x432811).
 bool IsRandomMapName(GameSettings* self) {
-    String random{};
+    String random;
     msvc6::Join(&random, texts::kBackslash.c_str(), &g_randomMapName.get());
     const char* text = random.ptr != nullptr ? random.ptr : static_cast<const char*>(g_stringNullBuffer.get());
     bool equal = false;
@@ -318,9 +312,6 @@ bool IsRandomMapName(GameSettings* self) {
         [&] { TidyFreeOnUnwind(&random); });
     // The inlined _Tidy(1): the buffer's reference count byte (before the
     // text) counted down, the buffer freed at 0 or 255.
-    if (random.ptr != nullptr) {
-        msvc6::detail::Release(random.ptr);
-    }
     return equal;
 }
 
@@ -350,7 +341,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
             DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
             multiplayer = 1;
             is_host = 0;
-            map_name.AssignSubstr(mapName, 0, Npos());
+            map_name = *mapName;
             this->option2a = static_cast<std::uint8_t>(option2a);
             by_clan = static_cast<std::uint8_t>(byClan);
             start_goods = startGoods;

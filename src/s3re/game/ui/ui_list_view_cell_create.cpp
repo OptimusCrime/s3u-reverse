@@ -108,7 +108,6 @@ constexpr std::uint32_t kProgressLine = 0xf59;
 
 constexpr std::uint32_t kNone = 0xffffffffu;      // the constructors' "no image / colour" arguments
 constexpr std::uint32_t kTextButtonStyle = 0x20001;
-constexpr std::uint32_t kWhole = 0xffffffffu;     // -1 as a string length
 
 [[noreturn]] void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
     Win32_ThrowOutOfMemory(expression, texts::kDialogFile.c_str(), line);
@@ -193,7 +192,6 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
             MakeCaption(&caption);
             const std::uint32_t font = ColumnChecked(this, column).image;
             text = ConstructGuarded(block, &caption, [&] { return ::new (block) ui::CStaticText(&rect, &caption, font); });
-            DestroyCaption(&caption);
         }
         if (text == nullptr) {
             ThrowOutOfMemory(texts::kLpText.c_str(), kTextLine);
@@ -213,8 +211,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
             } arguments{rect};
             // The string argument and the call inside the block's unwind state.
             S3RE_TRY {
-                String text{};
-                text.FromChars(texts::kEmpty.c_str(), kWhole);
+                String text(texts::kEmpty.c_str());
                 edit = CEditControl_Construct(static_cast<ui::CEditControl*>(block),
                                               arguments.rect, text);
             } S3RE_FINALLY {
@@ -255,7 +252,6 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
             button = ConstructGuarded(block, &caption, [&] {
                 return ::new (block) ui::CTextButton(&rect, &caption, image, kTextButtonStyle);
             });
-            DestroyCaption(&caption);
         }
         if (button == nullptr) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kTextButtonLine);

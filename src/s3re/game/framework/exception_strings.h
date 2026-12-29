@@ -35,23 +35,13 @@ inline void AssignThroughConstructors(String* target, const char* text) {
     String copy;
     fromText.FromText(text);
     copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = copy;
 }
 
 // The same with the temporaries built by _Tidy + assign: assign(text, n)
 // (0x4021c0) and assign(that, 0, -1) (0x401d60).
 inline void AssignThroughAssigns(String* target, const char* text) {
-    String fromText;
-    MakeEmpty(&fromText);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy;
-    MakeEmpty(&copy);
-    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = text;
 }
 
 // A string constructed empty (0x407880), then given `text` as above (the
@@ -77,13 +67,7 @@ inline void CallEraseAndFree(String* s) {
 // The destructor of a string member: erased and freed; when that throws, only
 // freed (the original's EH state for the member).
 inline void DestroyMember(String* s) {
-    S3RE_TRY {
-        EraseAndFree(s);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->Tidy(1);
-        }
-    } S3RE_END;
+    EraseAndFree(s);
 }
 
 // string(text) for one expression: the message an exception's constructor
@@ -109,7 +93,6 @@ template <class Exception>
 void DropDescription(Exception* exception, String*(* describe)(Exception* self, String* result)) {
     String description;  // built by Describe
     describe(exception, &description);
-    EraseAndFree(&description);
 }
 
 // `call` (a thrower such as ThrowWin32Error, given `s` by reference) with
@@ -119,13 +102,7 @@ void DropDescription(Exception* exception, String*(* describe)(Exception* self, 
 // `call` returns (a test stub), `s` is left to the caller.
 template <typename Call>
 void DestroyedOnUnwind(String* s, Call call) {
-    S3RE_TRY {
-        call();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->Destroy();
-        }
-    } S3RE_END;
+    call();
 }
 
 // `body`, with `undo` run while an exception from it unwinds (one EH state

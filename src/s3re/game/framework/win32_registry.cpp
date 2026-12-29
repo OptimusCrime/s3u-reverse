@@ -154,7 +154,6 @@ void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
             texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line, static_cast<std::uint32_t>(result),
             &location);
     });
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 
 // The check of a call that must succeed; EAX of the members is the result.
@@ -195,17 +194,16 @@ char* NewBuffer(std::uint32_t size, const GameText& name, std::uint32_t line) {
 void AssignThroughTemporary(String* target, const char* text) {
     String temporary;
     framework::MakeEmpty(&temporary);
-    temporary.AssignChars(text, msvc6::detail::Length(text));
-    target->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
-    temporary.Tidy(1);
+    temporary = text;
+    *target = temporary;
 }
 
 // GetSubKey's local key: destroyed (0x616490) when the function returns or
 // a call throws, as the original's exception frame does.
 struct LocalKey {
-    msvc6::ObjectBytes<CRegistryKey> key;
-    LocalKey() { ::new (key.get()) framework::CRegistryKey(); }
-    ~LocalKey() { key->Destroy(); }
+    CRegistryKey key;
+    LocalKey() { ::new (&key) framework::CRegistryKey(); }
+    ~LocalKey() { key.Destroy(); }
     LocalKey(const LocalKey&) = delete;
     LocalKey& operator=(const LocalKey&) = delete;
 };
@@ -389,7 +387,7 @@ S3RE_METHOD(0x00616490, framework::CRegistryKey::Destroy);
 
 // Purpose: destroys a key object (closes the key).
 void framework::CRegistryKey::Destroy() {
-    this->CRegistryKey::~CRegistryKey();
+    Close();
 }
 
 framework::CRegistryKey::~CRegistryKey() noexcept(false) {
@@ -438,8 +436,7 @@ s3re::msvc6::String* framework::CRegistryKey::QueryString(s3re::msvc6::String* r
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
-    out->String::AssignSubstr(&text, 0, msvc6::detail::Npos());
-    framework::EraseAndFree(&text);
+    *out = text;
     return result;
 }
 
@@ -451,7 +448,6 @@ std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, const 
     const std::uint32_t type = (expand & 0xFF) != 0 ? kRegExpandSz : kRegSz;
     self->SetValue(CStrOf(name), type, CStrOf(&value), value.len + 1);
     // The by-value argument dies here (erase, then free).
-    framework::EraseAndFree(&value);
     return 0;
 }
 
@@ -465,9 +461,9 @@ framework::CRegistryKey* framework::CRegistryKey::GetSubKey(framework::CRegistry
     length += 1;
     char* const name = NewBuffer(length, texts::kRegistryName, kLineSubKeyName);
     EnumKey(index, name, &length, nullptr, nullptr, nullptr);
-    local.key->Open(key, name, kKeyAllAccess);
+    local.key.Open(key, name, kKeyAllAccess);
     msvc6::GameOperatorDelete(name);
-    result->Copy(local.key.get());
+    result->Copy(&local.key);
     return result;  // ~LocalKey destroys the local key
 }
 
@@ -489,14 +485,12 @@ s3re::game::framework::CRegistryValueInfo* framework::CRegistryKey::GetValueInfo
     AssignThroughTemporary(&text, name);
     msvc6::GameOperatorDelete(name);
     // A local CRegistryValueInfo from a copy of the name (passed by value).
-    String copy;
-    copy.FromSubstrDefault(&text, 0, 0xFFFFFFFFu);
+    String copy = text;
     msvc6::ObjectBytes<framework::CRegistryValueInfo> local;
     CRegistryValueInfo_Construct(local.get(), copy, type);
     ::new (result) framework::CRegistryValueInfo(
         local->name, local->value);
     Win32_CRegistryValueInfo_Destroy(local.get());
-    framework::EraseAndFree(&text);
     return result;
 }
 

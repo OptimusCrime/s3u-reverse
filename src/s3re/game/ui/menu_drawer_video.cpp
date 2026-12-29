@@ -89,7 +89,7 @@ void* WindowOf(const CDrawer* self) { return self->window; }
 struct AliasString {
     String text;
     AliasString() { framework::MakeEmpty(&text); }
-    ~AliasString() { framework::EraseAndFree(&text); }
+    ~AliasString() { }
     AliasString(const AliasString&) = delete;
     AliasString& operator=(const AliasString&) = delete;
 };
@@ -110,12 +110,8 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
         String fromText;
         framework::MakeEmpty(&fromText);
         const char* const text = texts::kEmpty.c_str();
-        fromText.AssignChars(text, msvc6::detail::Length(text));
-        String copy;
-        copy.FromSubstr(&fromText, 0, 0xffffffffu);
-        location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        fromText.Tidy(1);
+        fromText = text;
+        location = fromText;
     }
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {
@@ -123,7 +119,6 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
                               texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
                               &location);
     });
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     S3RE_UNREACHABLE();
 }
 

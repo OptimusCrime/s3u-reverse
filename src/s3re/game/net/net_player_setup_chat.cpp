@@ -100,10 +100,6 @@ void InitEmpty(WString* s) {
     s->len = 0;
     s->res = 0;
 }
-// The inlined destructor: _Tidy(true) (one reference less, or freed).
-void Release(WString* s) {
-    s->Tidy(1);
-}
 
 VectorBase* Keys(DirkPlayer* setup) {
     return &setup->keys;
@@ -156,15 +152,6 @@ WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch
     }
     InitEmpty(result);
     AssignWhole(result, &local);
-    if (local.ptr != nullptr) {
-        // (the inlined _Tidy(true) without clearing the dead local)
-        std::uint8_t& count = local.ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;
-        } else {
-            msvc6::GameOperatorDelete(local.ptr - 1);
-        }
-    }
     return result;
 }
 
@@ -195,7 +182,6 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
             (&shorter)->Tidy(0);
             AssignPart(&shorter, &line, 0, length - 1);
             AssignWhole(&line, &shorter);
-            Release(&shorter);
         }
         if (setup->IsLocal() != 0) {
             watcom::UShortVectorInsertAt(keys,
@@ -205,7 +191,6 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
         WString longer;
         WString_PlusChar(&longer, &line, ch);
         AssignWhole(&line, &longer);
-        Release(&longer);
         if (setup->IsLocal() != 0) {
             watcom::UShortVectorInsertAt(keys,
                                          keys->length, &ch);
@@ -219,7 +204,6 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
     InitEmpty(&tail);
     AssignPart(&tail, &line, start, count);
     AssignWhole(&line, &tail);
-    Release(&tail);
 }
 
 // Purpose: Hands over the keys typed since the last call (to send them to

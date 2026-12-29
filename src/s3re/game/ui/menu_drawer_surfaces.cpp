@@ -227,7 +227,6 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
                               texts::kNetdialogsFile.c_str(), kLineGetCursorPos, error,
                               &location);
     });
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     S3RE_UNREACHABLE();
 }
 

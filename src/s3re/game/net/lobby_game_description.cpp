@@ -36,7 +36,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kGameDescriptionId = 0;
 constexpr std::int32_t kNameCursor = 12;            // behind the three dwords
-constexpr std::uint32_t kStringAll = 0xFFFFFFFF;    // the -1 the copy passes as length
 
 void AppendDword(framework::CLMGeneric* self, std::uint32_t value) {
     (self)->WriteDword(value);
@@ -69,8 +68,7 @@ String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, Stri
     std::int32_t cursor = kNameCursor;
     self->ReadString(&text, &cursor);
     result->Tidy(0);
-    result->String::AssignSubstr(&text, 0, kStringAll);
-    text.Destroy();
+    *result = text;
     return result;
 }
 

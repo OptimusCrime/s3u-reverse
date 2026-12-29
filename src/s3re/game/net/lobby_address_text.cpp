@@ -49,7 +49,6 @@ namespace {
 
 using lobby::SocketAddress;
 
-constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr std::uint32_t kRadix = 10;
 
 void MakeEmpty(String* s) {
@@ -76,42 +75,34 @@ void EraseAndFree(String* s) {
 // The address part of the text (inside state 1).
 void SetAddressText(SocketAddress* a, String* text) {
     if (a->host.CompareText(texts::kEmpty.c_str()) != 0) {
-        text->String::AssignSubstr(&a->host, 0, msvc6::detail::Npos());
+        *text = a->host;
         return;
     }
     const auto dotted = Lobby_Winsock_inet_ntoa(a->address);
     if (dotted == nullptr) {
-        text->AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+        *text = texts::kEmpty.c_str();
         return;
     }
-    String dottedText;
-    MakeEmpty(&dottedText);
-    dottedText.AssignChars(dotted, msvc6::detail::Length(dotted));  // (still state 1)
+    String dottedText = dotted;  // (still state 1)
     framework::UndoOnUnwind(  // state 2
-        [&] { text->String::AssignSubstr(&dottedText, 0, msvc6::detail::Npos()); },
+        [&] { *text = dottedText; },
         [&] { TidyFreeOnUnwind(&dottedText); });
-    dottedText.Tidy(1);
 }
 
 // ":" and the port appended to the text (inside state 1).
 void AppendPort(SocketAddress* a, String* text) {
     String colon;
-    MakeEmpty(&colon);
     framework::UndoOnUnwind(  // state 3
         [&] {
-            String literal;
-            literal.FromText(texts::kColon.c_str());
+            String literal(texts::kColon.c_str());
             framework::UndoOnUnwind(  // state 4
                 [&] {
-                    String copy;
-                    copy.FromSubstr(&literal, 0, kLiteralNpos);
+                    String copy = literal;
                     framework::UndoOnUnwind(  // state 5
-                        [&] { colon.String::AssignSubstr(&copy, 0, msvc6::detail::Npos()); },
+                        [&] { colon = copy; },
                         [&] { TidyFreeOnUnwind(&copy); });
-                    copy.Tidy(1);
                 },
                 [&] { TidyFreeOnUnwind(&literal); });
-            literal.Tidy(1);
         },
         [&] { TidyFreeOnUnwind(&colon); });
 
@@ -125,10 +116,8 @@ void AppendPort(SocketAddress* a, String* text) {
             framework::UndoOnUnwind(  // state 7
                 [&] { text->AppendSubstr(&joined, 0, msvc6::detail::Npos()); },
                 [&] { DestroyOnUnwind(&joined); });
-            EraseAndFree(&joined);  // state 8
         },
         [&] { DestroyOnUnwind(&colon); });
-    EraseAndFree(&colon);  // state 9
 }
 
 String* BuildText(SocketAddress* a, String* result, std::uint32_t withPort, String* text) {
@@ -141,7 +130,7 @@ String* BuildText(SocketAddress* a, String* result, std::uint32_t withPort, Stri
                 AppendPort(a, text);
             }
             result->Tidy(0);
-            result->String::AssignSubstr(text, 0, kLiteralNpos);
+            *result = *text;
         },
         [&] { DestroyOnUnwind(text); });
     // State 0 (the result, now built, destroyed) around state 10.

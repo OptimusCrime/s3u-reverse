@@ -74,8 +74,8 @@ void ConstructSecond(ServerData* element, const ServerData* from) {
 }
 
 void AssignServer(ServerData* to, const ServerData* from) {
-    to->name.String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
-    to->address.String::AssignSubstr(&from->address, 0, msvc6::detail::Npos());
+    to->name = from->name;
+    to->address = from->address;
 }
 
 }  // namespace
@@ -120,7 +120,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
         if (last != nullptr) {
             String* const first = &last->name;
             first->Tidy(0);
-            first->String::AssignSubstr(&(last - 1)->name, 0, kLiteralNpos);
+            *first = (last - 1)->name;
             ConstructSecond(last, last - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {

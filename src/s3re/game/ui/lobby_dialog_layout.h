@@ -4,7 +4,6 @@
 // screen, up to its CScreenElement virtual base. The pages and controls are
 // described in lobby_dialog_construct.cpp.
 
-#include "game/framework/string_member.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/string.h"
@@ -116,7 +115,7 @@ struct CLobbyDialog : ui::CDialog {
     watcom::WCValOrderedVector<lobby::PrivateChat> private_chats;  // 0x5e18
     std::uint32_t selection_position;  // 0x5e34 CLobbyManager::GetSelectionPosition (the constructor
                                        //        leaves it unwritten, like slot_flags: heap contents)
-    framework::StringMember group_name;  // 0x5e38
+    msvc6::String group_name;  // 0x5e38
     std::uint32_t selected;  // 0x5e48
     std::uint32_t first_shown;  // 0x5e4c
     std::uint32_t shown_offset;  // 0x5e50

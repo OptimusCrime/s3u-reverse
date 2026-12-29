@@ -122,14 +122,6 @@ void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
     String answer;
     const String* const prompted = draw_thread->PromptForCD(&answer, cd, kPromptRetry);
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
-    S3RE_TRY {
-        answer.Erase(0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            answer.TidyFree();
-        }
-    } S3RE_END;
-    ui::message::ReleaseInline(&answer);
     if (!go) {
         return;
     }

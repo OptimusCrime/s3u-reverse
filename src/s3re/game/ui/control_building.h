@@ -68,7 +68,7 @@ public:
     }
 
 private:
-    msvc6::String string_{};
+    msvc6::String string_;
 };
 
 // The string a callee returns by value: it builds it in out().
@@ -82,7 +82,7 @@ public:
     const msvc6::String* get() const { return &string_; }
 
 private:
-    msvc6::String string_{};
+    msvc6::String string_;
 };
 
 // label.SetText(text) with the game's by-value string argument.

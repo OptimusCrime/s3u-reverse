@@ -1,91 +1,20 @@
-// LobbyClient::CChatMessage's constructor and destructor (Dirk\
-// lobbyclient.cpp; layout lobby::ChatMessage in lobby_client_layout.h).
-// thiscall; names are ours.
-//
-// CChatMessage(unk04, unk08, const string& text, unk1c) (0x005dc210, was
-//   CChatMessage_5dc210) ret 0x10: unk08, unk04; the text made empty
-//   and
-//   assigned (inlined assign(text, 0, npos), as msvc6::String::AssignSubstr);
-//   the vtable 0x657184; unk1c. No exception frame. EAX = this.
-// ~CChatMessage (0x005dc350): the vtable; the text erased (inlined _Split
-//   and erase(0, npos)) and released (inlined _Tidy(true)). EAX: that
-//   _Tidy's (msvc6::detail::TidyFreeReturningEax). Unwinding (0x64b988,
-//   state 0): _Tidy(true) 0x401d20 on the text.
+// LobbyClient::CChatMessage (Dirk\lobbyclient.cpp; layout
+// lobby::ChatMessage in lobby_client_layout.h): one line of the lobby's
+// chat. The copy constructor and the destructor (0x5dc350) are the
+// compiler's.
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/string.h"
-#include "msvc6/try_finally.h"
-
-#include <cstdint>
-#include <cstring>
-#include <vector>
 
 namespace s3re::game {
 
-using lobby::ChatMessage;
-using msvc6::String;
-
-namespace {
-
-// The inlined string copy constructor.
-void CopyText(String* to, const String* from) {
-    to->ptr = nullptr;
-    to->len = 0;
-    to->res = 0;
-    to->String::AssignSubstr(from, 0, msvc6::detail::Npos());
-}
-
-void DestroyText(String* text) {
-    msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(text);
-}
-
-}  // namespace
-
+S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::ChatMessage);
 S3RE_METHOD(0x005dc210, lobby::ChatMessage::ChatMessage);
-S3RE_METHOD(0x005dc350, lobby::ChatMessage::Destroy);
+S3RE_METHOD(0x005dc350, lobby::ChatMessage::~ChatMessage);
 
-// Purpose: builds a lobby chat message record (a line of chat text and
-// its sender/channel fields).
-lobby::ChatMessage::ChatMessage(std::uint32_t unk04_, std::uint32_t unk08_, const String* text_,
-                                std::uint32_t unk1c_) {
-    unk08 = unk08_;
-    unk04 = unk04_;
-    CopyText(&text, text_);
-    unk1c = unk1c_;
-}
-
-lobby::ChatMessage::ChatMessage(const ChatMessage& other) {
-    unk04 = other.unk04;
-    unk08 = other.unk08;
-    CopyText(&text, &other.text);
-    unk1c = other.unk1c;
-}
-
-lobby::ChatMessage::ChatMessage() {
-    unk04 = 0;
-    unk08 = 0;
-    text.ptr = nullptr;
-    text.len = 0;
-    text.res = 0;
-}
-
-// Purpose: destroys a lobby chat message record.
-void lobby::ChatMessage::Destroy() {
-    this->ChatMessage::~ChatMessage();
-}
-
-lobby::ChatMessage::~ChatMessage() noexcept(false) {
-    S3RE_TRY {
-        DestroyText(&text);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            text.TidyFree();
-        }
-    } S3RE_END;
-}
+lobby::ChatMessage::ChatMessage(std::uint32_t unk04_, std::uint32_t unk08_, const msvc6::String* text_,
+                                std::uint32_t unk1c_)
+    : unk04(unk04_), unk08(unk08_), text(*text_), unk1c(unk1c_) {}
 
 }  // namespace s3re::game

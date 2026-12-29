@@ -70,7 +70,6 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -101,7 +100,6 @@ constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kHostedLobbyState1 = 3;  // the lobby manager's states that host the game
 constexpr std::uint32_t kHostedLobbyState2 = 4;
-constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
@@ -109,28 +107,16 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // string() with the given allocator byte (_Tidy(false)).
 void MakeString(String* s) {
-    *s = String{};
+    ::new (s) String{};
     s->Tidy(0);
 }
 void Assign(String* target, const msvc6::String* source) {
-    target->AssignSubstr(source, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
+    *target = *source;
 }
 // erase(0, npos), _Tidy(true): the destructor as inlined.
 void DestroyString(String* s) {
     s->Erase(0, g_stringNpos.get());
     s->Tidy(1);
-}
-// erase(0, npos) and the reference released (the other inlined form).
-void ReleaseString(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    if (s->ptr != nullptr) {
-        std::uint8_t* const count = &s->ReferenceCount();
-        if (*count == 0 || *count == 0xff) {
-            msvc6::GameOperatorDelete(count);
-        } else {
-            --*count;
-        }
-    }
 }
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
@@ -149,8 +135,8 @@ private:
 
 // 0x46138c: the catch block's message (built, never logged).
 void DropDescription(framework::CException* caught) {
-    String described{};
-    String message{};
+    String described;
+    String message;
     const msvc6::String* const text = caught->Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(),
                 text);
@@ -174,15 +160,9 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
 
 // 0x461433..0x4614e4: the own lobby player's id and name, logged.
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
-    msvc6::ObjectBytes<lobby::Player> player{};
-    const std::uint32_t id =
-        shared->lobby_client->GetOwnPlayer(player.get())->GetClan();
-    player->Destroy();
-    String text{};
-    lobby::Player* const owner = shared->lobby_client->GetOwnPlayer(player.get());
-    Assign(name, LobbyPlayer_GetText1c(owner, &text));
-    DestroyString(&text);
-    player->Destroy();
+    const lobby::Player player = shared->lobby_client->GetOwnPlayer();
+    const std::uint32_t id = player.clan;
+    *name = player.text1c;
     DebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));
     return id;
 }
@@ -204,7 +184,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
 // 0x46167a..0x4617fd: the lobby game's map name.
 void LobbyMapName(String* map) {
     if (!IsSet(g_gameSettings->IsSavegame())) {
-        String name{};
+        String name;
         Assign(map, g_gameSettings.get().MapName(&name));
         DestroyString(&name);
         return;
@@ -214,17 +194,14 @@ void LobbyMapName(String* map) {
     String chars;
     MakeString(&chars);
     const char* const backslash = texts::kBackslash.c_str();
-    chars.AssignChars(backslash, static_cast<std::uint32_t>(std::strlen(backslash)));
+    chars = backslash;
     String copy;
     const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu);
     Assign(&prefix, made);
-    copy.Tidy(1);
-    chars.Tidy(1);
-    String sum{};
+    String sum;
     const msvc6::String* const joined = msvc6::Join(&sum, &prefix, &g_savedGameName.get());
     Assign(map, joined);
     DestroyString(&sum);
-    ReleaseString(&prefix);
 }
 
 // 0x461659..0x461872: the lobby game announced (online host).
@@ -299,9 +276,8 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName,
         String text;
         MakeString(&text);
         const char* const lobbyPassword = texts::kNetLobbyGamePassword.c_str();
-        text.AssignChars(lobbyPassword, static_cast<std::uint32_t>(std::strlen(lobbyPassword)));
+        text = lobbyPassword;
         Assign(&this->password, &text);
-        text.Tidy(1);
     } else {
         Assign(&this->password, password);
     }
@@ -317,12 +293,11 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName,
     PublishCreated(this, hr, &map, &guid);
     shared->EndNetOperation(0);
 
-    String result{};
+    String result;
     const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, static_cast<std::int32_t>(hr));
     DebugLog(texts::kNetLeaveCreateSession, hr, TextOrEmpty(text));
     DestroyString(&result);
     DestroyString(&lobbyName);
-    ReleaseString(&map);
 }
 
 }  // namespace s3re::game

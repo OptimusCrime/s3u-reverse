@@ -73,9 +73,6 @@ using msvc6::String;
 constexpr std::uint32_t kKindRoom = 1;   // JoinStateGroup's first argument
 constexpr std::uint32_t kKindGroup = 2;
 constexpr std::uint32_t kNone = 0xffffffffu;
-constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copy
-
-void TidyFree(String* s) { s->TidyFree(); }
 
 void StartEmpty(String* s) {
     s->Tidy(0);
@@ -87,34 +84,8 @@ void StartEmpty(String* s) {
 // that last state).
 void BuildEmpty(String* s) {
     StartEmpty(s);
-    S3RE_TRY {
-        const char* text = texts::kEmpty.c_str();
-        String held;
-        StartEmpty(&held);
-        held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
-        S3RE_TRY {
-            String copy;
-            StartEmpty(&copy);
-            copy.String::AssignSubstr(&held, 0, kAllChars);
-            S3RE_TRY {
-                s->String::AssignSubstr(&copy, 0, g_stringNpos.get());
-                copy.Tidy(1);
-                held.Tidy(1);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    TidyFree(&copy);
-                }
-            } S3RE_END;
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyFree(&held);
-            }
-        } S3RE_END;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(s);
-        }
-    } S3RE_END;
+    const char* text = texts::kEmpty.c_str();
+    *s = text;
 }
 
 // The inlined index check (0x442b2a); the entry's index.
@@ -143,31 +114,11 @@ std::uint32_t CheckedIndex(lobby::GroupVector* v, std::uint32_t index) {
     return 0;
 }
 
-// The inlined destructor of s (0x442bcc): erase(0, npos), _Tidy(true);
-// _Tidy_free when it throws.
-void DestroyInline(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-        s->Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(s);
-        }
-    } S3RE_END;
-}
-
 void JoinUnderLock(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index) {
     String s;
     BuildEmpty(&s);
-    S3RE_TRY {
-        const std::uint32_t at = CheckedIndex(groups, index);
-        self->shared->lobby_manager->JoinStateGroup(kind, groups->Elements() + at, &s);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s.Destroy();
-        }
-    } S3RE_END;
-    DestroyInline(&s);
+    const std::uint32_t at = CheckedIndex(groups, index);
+    self->shared->lobby_manager->JoinStateGroup(kind, groups->Elements() + at, &s);
 }
 
 void OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index) {

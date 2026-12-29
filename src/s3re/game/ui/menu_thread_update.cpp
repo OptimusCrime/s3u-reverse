@@ -205,13 +205,12 @@ void EraseAndFree(String* s) {
 
 // PromptForCD into a temporary: true when a CD path was chosen (not "").
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) {
-    String path{};
+    String path;
     const auto* result =
         self->PromptForCD(&path, cd, 1);
     const char* const empty = texts::kEmpty.c_str();
     const bool chosen = static_cast<std::uint32_t>(static_cast<const msvc6::String*>(result)->CompareChars(
                             0, result->len, empty, msvc6::detail::Length(empty))) != 0;
-    EraseAndFree(&path);
     return chosen;
 }
 
@@ -242,7 +241,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
         Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
                                kLineMapFile);
     }
-    String name{};
+    String name;
     mapFile->Open(g_config.get().StartMap(&name), 1);
     EraseAndFree(&name);
     std::uint8_t hasComputer = 0;
@@ -265,7 +264,6 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
         &g_gameSettings.get(), 0, 0, 0, players.Plain(), computers.Plain(), mapFile, mapName, 0, 0, 0, amazons, 0,
         kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
-    EraseAndFree(&name);  // (the _Tidy inlined)
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 
     if (mapFile->GetChunk(kSpecialChunk, 0) != 0) {
@@ -304,16 +302,14 @@ void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
     Dialog_Shutdown(self->Element());
-    String directory{};
-    String file{};
+    String directory;
+    String file;
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
     const String* path =
         msvc6::Join(&file, folder, texts::kIntroVideoFile.c_str());
     menus::CDrawer* const drawer =
         dynamic_cast<menus::CDrawer*>(self->drawer);
     const std::uint32_t code = drawer->PlayVideo(path);
-    EraseAndFree(&file);  // (erase inlined)
-    EraseAndFree(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
@@ -322,19 +318,13 @@ void PlayIntroVideo(CDrawThread* self) {
     const char* const format =
         self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), format, code);
-    String message{};
-    message.Tidy(0);
+    String message;
     // (string(const char*) inlined; `text` is never null)
-    String built{};
-    built.Tidy(0);
-    built.AssignChars(text, msvc6::detail::Length(text));
-    String copy{};
+    String built = text;
+    String copy;
     const auto* copied = copy.FromSubstr(&built, 0, kAll);
-    message.String::AssignSubstr(copied, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    built.Tidy(1);
+    message = *copied;
     self->ShowMessageBox(&message, 1);
-    EraseAndFree(&message);
 }
 
 // Step 2: the start (state 13): the CD check and the intro video.

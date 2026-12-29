@@ -42,14 +42,7 @@ using msvc6::String;
 
 constexpr std::uint32_t kMessageText = 0x90159;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kAll = 0xffffffffu;             // the literal -1 the original pushes as n
 constexpr std::uint32_t kShowFlag = 1;                  // ShowMessageBox's second argument
-
-void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
-
-void Empty(String* s) {
-    Tidy(s, false);
-}
 
 }  // namespace
 
@@ -61,23 +54,12 @@ void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* /*sender*/) 
         (owner->graphics)
                                           ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
     String message;
-    Empty(&message);
     if (text != nullptr) {
-        String first;
-        Empty(&first);
-        first.AssignChars(text, msvc6::detail::Length(text));
-        String second;
-        Empty(&second);
-        second.AssignSubstr(&first, 0, kAll);
-        message.AssignSubstr(&second, 0, msvc6::detail::Npos());
-        Tidy(&second, true);
-        msvc6::detail::TidyFreeReturningEax(&first);
+        message = text;
     }
     (owner->draw_thread)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&message);
 }
 
 S3RE_FUNCTION(0x00439f40, Lobby_ShowMessage90159);

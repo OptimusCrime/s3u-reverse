@@ -42,8 +42,6 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // npos, as the original pushes it
-
 void MakeEmpty(String* s) {
     s->ptr = nullptr;
     s->len = 0;
@@ -83,9 +81,9 @@ framework::CLobbyServer* framework::CLobbyServer::ConstructFrom(const String* fi
                                                         const String* second) {
     CLobbyServer* const server = this;
     MakeEmpty(&server->name);
-    server->name.String::AssignSubstr(first, 0, kWhole);
+    server->name = *first;
     MakeEmpty(&server->address);
-    server->address.String::AssignSubstr(second, 0, kWhole);
+    server->address = *second;
     return this;
 }
 
@@ -128,21 +126,8 @@ S3RE_METHOD(0x005c5a70, framework::CLobbyServer::Destroy);
 // an exception unwinds it).
 void framework::CLobbyServer::Destroy() {
     CLobbyServer* const server = this;
-    S3RE_TRY {
-        EraseAndFree(&server->address);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            server->address.TidyFree();
-            server->name.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        EraseAndFree(&server->name);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            server->name.TidyFree();
-        }
-    } S3RE_END;
+    EraseAndFree(&server->address);
+    EraseAndFree(&server->name);
 }
 
 }  // namespace s3re::game

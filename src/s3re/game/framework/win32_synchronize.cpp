@@ -122,7 +122,6 @@ void ThrowLastError(const char* expression, const char* file, std::uint32_t line
         Win32_ThrowWin32Error(expression, file, line, error,
                                                     &location);
     });
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 
 // The VERIFY of a call that returns its success.

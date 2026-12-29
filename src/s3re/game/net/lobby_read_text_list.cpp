@@ -107,7 +107,6 @@ VectorBase* framework::CLMGeneric::ReadTextList(VectorBase* result,
         } else {
             // The original's unwinding (FuncInfo 0x68ca28).
             if (tempLive) {
-                temp.Destroy();
             }
             if (resultBegun) {
                 watcom::StringVectorDestructor_40a280(

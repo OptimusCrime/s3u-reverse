@@ -47,26 +47,19 @@ S3RE_METHOD(0x00443de0, CLobbyDialog::OnSendChat);
 // group (when the lobby is in a group) and empties the chat line.
 void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
     String text;
-    StartEmpty(&text);
     WithSharedLock(shared, [&] {
-        msvc6::ObjectBytes<Group> group;
-        const bool inGroup = shared->lobby_manager->GetStateGroup(group.get(), 0)->joined != 0;
-        group->Destroy();
-        if (!inGroup) {
+        if (shared->lobby_manager->GetStateGroup(0).joined == 0) {
             return;
         }
         String typed;
-        text.AssignSubstr(chat_edit.GetText(&typed), 0, msvc6::detail::Npos());
-        EraseAndTidy(&typed);
+        text = *(chat_edit.GetText(&typed));
         if (static_cast<std::uint32_t>(text.CompareChars(0, text.len, texts::kEmpty.c_str(), 0)) != 0) {
             shared->lobby_manager->SendGroupChat(&text);
         }
         String empty;
         BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
         chat_edit.SetText(&empty);
-        EraseAndTidy(&empty);
     });
-    EraseAndTidy(&text);
 }
 
 }  // namespace s3re::game

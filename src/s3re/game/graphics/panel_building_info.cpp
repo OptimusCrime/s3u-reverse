@@ -37,7 +37,6 @@ constexpr std::uint32_t kTicks = 0x40006;  // raw-ok: animation (group 4), image
 constexpr std::uint32_t kEmptySlot = 0xff;   // an input slot's value: an empty place
 constexpr std::uint32_t kLockedSlot = 0xfe;  // probably a locked place
 constexpr std::int32_t kGridSize = 6;
-constexpr std::uint32_t kAllChars = 0xffffffff;
 constexpr std::uint32_t kCentered = 9;
 constexpr std::int32_t kTradeArrow = 100;  // a trade count of 100 is shown as "-->"
 
@@ -362,11 +361,9 @@ void PanelDrawer::DrawTradePage() {
             const std::int32_t count = Value(0xb0 + 4 * static_cast<std::uint32_t>(g_tradeMenuGoods[slot]));
             Rect result{};
             if (count == kTradeArrow) {
-                msvc6::String arrow{};
-                arrow.FromChars(texts::kArrow.c_str(), kAllChars);
+                msvc6::String arrow(texts::kArrow.c_str());
                 game::CTextSurface_DrawText(self_->text_surface, &result, 1, &rect,
                                             kCentered, &arrow);
-                arrow.Destroy();
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));
             }

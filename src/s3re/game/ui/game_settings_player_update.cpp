@@ -218,8 +218,7 @@ std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player,
         std::uint32_t size = kPlayerDataBytes;
         alignas(4) std::uint8_t data[kPlayerDataBytes];
         player->GetPlayerData(data, &size, 0);
-        msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-        ::new (message.get()) lobby::CLMPlayerdata(data, size);
+        lobby::CLMPlayerdata message(data, size);
         const std::uint32_t freeId = LowestFreeNetId();
         auto setupField = [this](auto getter, std::uint32_t i) {
             const std::int32_t checked = PlayerVector_Index(
@@ -241,7 +240,7 @@ std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player,
         } else if (by_clan != 0) {
             const std::uint32_t team = this
                                            ->FindTeamForClan(CLMPlayerdata_ClanPack(
-                                               message.get()));
+                                               &message));
             for (; i < player_setups->length; ++i) {
                 if (setupField(typeOf, i) == kTypeOpen && setupField(partyOf, i) == team) {
                     break;
@@ -252,7 +251,7 @@ std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player,
                 const std::int32_t checked = TeamVector_Index(
                     teams.get(), static_cast<std::int32_t>(party));
                 CTeam* const teamAddress = teams->Elements() + checked;
-                teamAddress->CheckClans(CLMPlayerdata_ClanPack(message.get()));
+                teamAddress->CheckClans(CLMPlayerdata_ClanPack(&message));
             }
         } else {
             for (; i < player_setups->length; ++i) {
@@ -274,7 +273,6 @@ std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player,
         for (std::uint32_t j = 0; j < player_setups->length; ++j) {
             InlinedVectorAtResize<true>(Setups(this), static_cast<std::int32_t>(j), &PlayerVector_Resize)->LogSlot();
         }
-        message->Destroy();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();

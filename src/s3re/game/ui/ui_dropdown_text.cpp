@@ -62,12 +62,6 @@ msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* 
 
 namespace {
 
-constexpr std::uint8_t kUnshared = 0;     // count byte: the buffer has one owner
-constexpr std::uint8_t kFrozen = 0xff;    // count byte: never shared
-
-namespace off {  // CDropdown, from its group part
-}  // namespace off
-
 // The string vector's inlined operator[] check (see the header of
 // ui_list_view_cells.cpp; here resize is WCValVector<String>::resize).
 std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
@@ -96,21 +90,9 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
-    msvc6::WString wide;  // filled by NarrowToWideString
-    const msvc6::WString* const widened = NarrowToWideString(&wide, text);
-    std::uint32_t result =
-        SetTextW(widened);
-    // ~wstring, inlined.
-    if (wide.ptr != nullptr) {
-        const std::uint8_t count = wide.ReferenceCount();
-        if (count == kUnshared || count == kFrozen) {
-            result = msvc6::GameOperatorDelete(wide.Block());
-        } else {
-            wide.ReferenceCount() = static_cast<std::uint8_t>(count - 1);
-            result = (result & 0xffffff00u) | wide.ReferenceCount();
-        }
-    }
-    return result;
+    msvc6::WString wide;
+    NarrowToWideString(&wide, text);
+    return SetTextW(&wide);
 }
 
 // Purpose: A dropdown's handler for a pick from its list: closes the list,

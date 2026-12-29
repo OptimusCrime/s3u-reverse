@@ -112,7 +112,6 @@ constexpr std::int32_t kComputerCountLine = 3764;
 constexpr std::uint32_t kLadderTeamCount = 2;
 constexpr std::int32_t kLadderMinimumPerTeam = 2;
 constexpr std::uint32_t kKnownMapKind = 1;   // CheckMapChecksum's kind: the known maps
-constexpr std::uint32_t kAllText = 0xffffffffu;
 
 // &data[IndexCheck(i)] (the data pointer read after the check).
 std::int32_t* Element(watcom::PtrVector& v, std::int32_t i) {
@@ -166,50 +165,24 @@ String* BuildPath(CGameSetupDialog* self, String* head, String* path) {
 
 // The chosen map is not the random map and not a known ladder map.
 bool LadderMapRejected(CGameSetupDialog* self) {
-    String first{};  // zeroed: freed safely if a concatenation throws before it is built
-    String second{};
+    String first;  // zeroed: freed safely if a concatenation throws before it is built
+    String second;
     bool notRandom = false;
-    S3RE_TRY {
-        String* path = BuildPath(self, &second, &first);
-        S3RE_TRY {
-            notRandom =
-                path->CompareText(texts::kRandomMapPath.c_str()) != 0;
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                msg::TidyFree(&first);
-            }
-        } S3RE_END;
-        EraseAndTidy(&first);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(&second);
-        }
-    } S3RE_END;
+    String* path = BuildPath(self, &second, &first);
+    notRandom =
+        path->CompareText(texts::kRandomMapPath.c_str()) != 0;
+    EraseAndTidy(&first);
     EraseAndTidy(&second);
     if (!notRandom) {
         return false;
     }
     bool rejected = false;
-    S3RE_TRY {
-        String* path = BuildPath(self, &first, &second);
-        S3RE_TRY {
-            const std::uint32_t checksum =
-                self->map_file->GetChecksum();
-            std::uint32_t unusedThis = 0;
-            rejected = (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) &
-                        0xff) == 0;
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                msg::TidyFree(&second);
-            }
-        } S3RE_END;
-        EraseAndTidy(&second);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(&first);
-        }
-    } S3RE_END;
-    EraseAndTidy(&first);
+    path = BuildPath(self, &first, &second);
+    const std::uint32_t checksum =
+        self->map_file->GetChecksum();
+    std::uint32_t unusedThis = 0;
+    rejected = (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) &
+                0xff) == 0;
     return rejected;
 }
 
@@ -272,12 +245,10 @@ bool EconomicWarAllowed(CGameSetupDialog* self) {
 
 void ShowEconomicWar(CGameSetupDialog* self) {
     const char* const text = self->graphics->TextAddress(kTextEconomicWar, msg::kAnyRace);
-    String message;
-    message.FromChars(text, kAllText);
+    String message(text);
     S3RE_TRY {
         self->draw_thread->ShowMessageBox(&message, msg::kMessageBoxOk);
     } S3RE_FINALLY {
-        message.Destroy();
     } S3RE_END;
 }
 

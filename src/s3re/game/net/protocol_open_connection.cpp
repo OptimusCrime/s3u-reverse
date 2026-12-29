@@ -132,13 +132,11 @@ void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAd
     const bool known =
         static_cast<std::uint8_t>(HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
-        msvc6::ObjectBytes<PlayerIndex> probe;
-        ::new (probe.get()) lobby_protocol::PlayerIndex(key);
+        lobby_protocol::PlayerIndex probe(key);
         S3RE_TRY {
             watcom::LobbyPlayerIndexVector_InsertAt(
-                players->Plain(), players->length, probe.get());
+                players->Plain(), players->length, &probe);
         } S3RE_FINALLY {
-            probe->Destroy();
         } S3RE_END;
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {

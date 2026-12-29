@@ -113,29 +113,8 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
         }
     }
     String text;
-    ui::message::StartEmpty(&text);
-    S3RE_TRY {
-        ui::message::BuildMessage(&text, label);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ui::message::TidyFree(&text);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        self->list.SetCellText(row, 0u, &text);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            text.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        text.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ui::message::TidyFree(&text);
-        }
-    } S3RE_END;
-    text.Tidy(1);
+    ui::message::BuildMessage(&text, label);
+    self->list.SetCellText(row, 0u, &text);
 }
 
 }  // namespace

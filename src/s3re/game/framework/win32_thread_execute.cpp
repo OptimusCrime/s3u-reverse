@@ -111,8 +111,6 @@ enum ExceptionKind : std::uint32_t {
     kKindUnknown = 3,     // an STL exception or anything else
 };
 
-constexpr std::uint8_t kGuardConstructed = 1;
-
 void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
     self->HandleUnhandledException(kind, exception);
 }

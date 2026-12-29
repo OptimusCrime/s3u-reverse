@@ -205,14 +205,12 @@ void AddTeamSetup(CGameSetupDialog* self, const fileformats::MapTeamSetupChunk* 
         state = 1;
         if (text != nullptr) {
             StartEmpty(&locals.whole);
-            locals.whole.AssignChars(text,
-                     msvc6::detail::Length(text));
+            locals.whole = text;
             state = 2;
             StartEmpty(&locals.part);
-            locals.part.AssignSubstr(&locals.whole, 0u, kAll);
+            locals.part = locals.whole;
             state = 3;
-            locals.name.AssignSubstr(&locals.part, 0u,
-                     msvc6::detail::Npos());
+            locals.name = locals.part;
             locals.part.Tidy(1u);
             locals.whole.Tidy(1u);
         }
@@ -311,8 +309,7 @@ std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     } else if (sender == Element()) {
         Element()->PostCommand(kCommandCancel, 0u);
     }
-    String argument{};
-    argument.AssignSubstr(&map_name, 0u, kAll);
+    String argument = map_name;
     CStaticText_SetText(&map_folder_text, argument);
     if (dialog != 0) {
         delete dialog->Element();

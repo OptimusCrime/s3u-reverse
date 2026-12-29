@@ -87,26 +87,14 @@ void Destroy(String* s) { s->Destroy(); }
 // The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when the
 // erase throws (the _Tidy runs in the outer state).
 void DestroyInline(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->TidyFree();
-        }
-    } S3RE_END;
+    s->Erase(0, g_stringNpos.get());
     s->Tidy(1);
 }
 
 // `body` while s is live (unwinding: ~string), then s destroyed inline.
 template <typename F>
 void LiveThenInline(String* s, F&& body) {
-    S3RE_TRY {
-        body();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(s);
-        }
-    } S3RE_END;
+    body();
     DestroyInline(s);
 }
 

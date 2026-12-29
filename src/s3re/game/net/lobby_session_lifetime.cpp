@@ -82,134 +82,6 @@ void QuitAndWait(framework::CMessagedThread* thread) {
     thread->Wait(kStopWaitMilliseconds, 1);
 }
 
-// The unwind states of the destructor's last part, where the members are
-// destroyed (each state: the members Unwind destroys from it on are still alive).
-constexpr std::int32_t kStateStart = 15;
-constexpr std::int32_t kStateStream = 13;
-constexpr std::int32_t kStateTextErase = 16;
-constexpr std::int32_t kStateTextTidy = 11;
-constexpr std::int32_t kStateDone = -1;
-
-// The unwinding: per state, the member's out-of-line destructor, then on to
-// the state before it. (State 0, ~CUDPSession, is the C++ destructor's own,
-// see ~LobbySession.)
-void Unwind(LobbySession* session, std::int32_t state) {
-    if (state == kStateTextErase) {
-        session->text.TidyFree();
-        state = kStateTextTidy;
-    }
-    switch (state) {
-        case 15:
-            watcom::ElementVectorDestructor_44cbe0(&session->chatBacklog);
-            [[fallthrough]];
-        case 14:
-            session->chatLog->~GameFile();
-            [[fallthrough]];
-        case 13:
-            watcom::StringVectorDestructor_409d50(session->textArguments->Plain());
-            [[fallthrough]];
-        case 12:
-            session->text.Destroy();
-            [[fallthrough]];
-        case 11:
-            watcom::SListDestructor_5ddaf0(session->statusList.get());
-            [[fallthrough]];
-        case 10:
-            watcom::VectorDestructor_457a10(&session->ignoredPlayers);
-            [[fallthrough]];
-        case 9:
-            watcom::ElementVectorDestructor_44cbe0(&session->chatMessages);
-            [[fallthrough]];
-        case 8:
-            watcom::ElementVectorDestructor_44cb20(&session->privateChats);
-            [[fallthrough]];
-        case 7:
-            watcom::ElementVectorDestructor_44c580(&session->groups);
-            [[fallthrough]];
-        case 6:
-            watcom::ElementVectorDestructor_5dd8a0(session->serverAddresses->Plain());
-            [[fallthrough]];
-        case 5:
-            watcom::ElementVectorDestructor_5dd9c0(session->serverData->Plain());
-            [[fallthrough]];
-        case 4:
-            watcom::VectorDestructor_44caa0(session->patchIds->Plain());
-            [[fallthrough]];
-        case 3:
-            watcom::StringVectorDestructor_409d50(session->patchVersions->Plain());
-            [[fallthrough]];
-        case 2:
-            watcom::StringVectorDestructor_44c980(session->patchFiles->Plain());
-            [[fallthrough]];
-        case 1:
-            watcom::ElementVectorDestructor_5dd8a0(session->indexServerAddresses->Plain());
-            break;
-        default:
-            break;
-    }
-}
-
-// A member's own destructor; `left`: the state while it runs.
-template <typename Object>
-void DestroyMember(volatile std::int32_t* state, std::int32_t left, Object* member) {
-    *state = left;
-    watcom::DestroyInPlace(member);
-}
-
-// The destructor's body up to ~CUDPSession, run with the unwind state in
-// *state.
-void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
-    session->StopHelperThread();
-    watcom::LobbyGroupVector_BareResize(
-        &session->groups, 0);
-    session->groups.length = 0;
-    if (session->connection != nullptr) {
-        framework::DestructorOf(session->connection).DeletingDestructor(kDeleteFlag);
-    }
-    framework::CCriticalSection* const section = session->lock;
-    session->connection = nullptr;
-    if (section != nullptr) {
-        section->Destroy();
-        msvc6::GameOperatorDelete(section);
-    }
-    session->lock = nullptr;
-    session->Close();
-    using ChatVector = watcom::WCValOrderedVector<lobby::ChatMessage>;
-    DestroyMember(state, 14, watcom::VectorOf<ChatVector>(&session->chatBacklog));
-    *state = kStateStream;
-    session->chatLog->~GameFile();
-    DestroyMember(state, 12, session->textArguments.get());
-    *state = kStateTextErase;
-    session->text.Erase(0, msvc6::detail::Npos());
-    *state = kStateTextTidy;
-    session->text.Tidy(1);
-    DestroyMember(state, 10, session->statusList.get());
-    DestroyMember(state, 9, watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(&session->ignoredPlayers));
-    DestroyMember(state, 8, watcom::VectorOf<ChatVector>(&session->chatMessages));
-    DestroyMember(state, 7, watcom::VectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>(&session->privateChats));
-    DestroyMember(state, 6, watcom::VectorOf<watcom::WCValSortedVector<lobby::Group>>(&session->groups));
-    DestroyMember(state, 5, session->serverAddresses.get());
-    DestroyMember(state, 4, session->serverData.get());
-    DestroyMember(state, 3, session->patchIds.get());
-    DestroyMember(state, 2, session->patchVersions.get());
-    DestroyMember(state, 1, session->patchFiles.get());
-    DestroyMember(state, 0, session->indexServerAddresses.get());
-    *state = kStateDone;
-}
-
-// The same with the members left when something throws destroyed, as the
-// original's frame does.
-void DestroySessionMembers(LobbySession* session) {
-    volatile std::int32_t state = kStateStart;
-    S3RE_TRY {
-        DestroyMembers(session, &state);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unwind(session, state);
-        }
-    } S3RE_END;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x005c4f30, lobby::LobbySession::StopHelperThread);
@@ -238,7 +110,17 @@ S3RE_METHOD(0x005c4d30, lobby::LobbySession::~LobbySession);
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
 lobby::LobbySession::~LobbySession() noexcept(false) {
-    DestroySessionMembers(this);
+    StopHelperThread();
+    if (connection != nullptr) {
+        framework::DestructorOf(connection).DeletingDestructor(kDeleteFlag);
+    }
+    connection = nullptr;
+    if (lock != nullptr) {
+        lock->Destroy();
+        msvc6::GameOperatorDelete(lock);
+    }
+    lock = nullptr;
+    Close();
 }
 
 }  // namespace s3re::game

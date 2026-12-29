@@ -76,7 +76,7 @@ S3RE_METHOD(0x005da4e0, lobby::Player::GetAddress);
 
 // Purpose: the player's lobby address record.
 lobby::SocketAddress* lobby::Player::GetAddress() {
-    return address.get();
+    return &address;
 }
 
 S3RE_METHOD(0x005da4f0, lobby::Player::GetUnk50);
@@ -128,28 +128,28 @@ S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
 
 // Purpose: the group's players.
 lobby::PlayerVector* lobby::Group::GetPlayers() {
-    return &players;
+    return &ListOf(players);
 }
 
 S3RE_METHOD(0x005db540, lobby::Group::GetGroups);
 
 // Purpose: the groups inside this group (channels of a zone, games of a channel).
 lobby::GroupVector* lobby::Group::GetGroups() {
-    return &groups;
+    return &ListOf(groups);
 }
 
 S3RE_METHOD(0x005db550, lobby::Group::GetTextIds);
 
 // Purpose: the ids of the group's texts (server news, message themes).
 watcom::VectorBase* lobby::Group::GetTextIds() {
-    return &text_ids;
+    return text_ids.Plain();
 }
 
 S3RE_METHOD(0x005db560, lobby::Group::GetImages);
 
 // Purpose: the group's images (the server group's banner).
 watcom::VectorBase* lobby::Group::GetImages() {
-    return images->Plain();
+    return images.Plain();
 }
 
 S3RE_METHOD(0x005db570, lobby::Group::Less);
@@ -207,7 +207,7 @@ S3RE_METHOD(0x005dc760, lobby::PrivateChat::GetPartner);
 
 // Purpose: the other player of a private chat.
 lobby::Player* lobby::PrivateChat::GetPartner() {
-    return partner.get();
+    return &partner;
 }
 
 S3RE_METHOD(0x005dc770, lobby::PrivateChat::GetAddress);
@@ -227,8 +227,8 @@ S3RE_METHOD(0x005dc780, lobby::PrivateChat::Equal);
 // Purpose: two private chats are the same when they are with the same
 // player.
 std::uint32_t lobby::PrivateChat::Equal(const s3re::game::lobby::PrivateChat* other) {
-    return LobbyClient_CPlayer_IsSame(partner.get(),
-                                      other->partner.get());
+    return LobbyClient_CPlayer_IsSame(&partner,
+                                      &other->partner);
 }
 
 // Lobby::EqualField4 (0x606ac0) under the record classes that compare by
@@ -254,12 +254,12 @@ lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const framework::CLMMessa
 
 // Purpose: The bytes of a message block.
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) {
-    return self->block->data;
+    return self->block.data;
 }
 
 // Purpose: The group of a private chat.
 lobby::Group* LobbyClient_CPrivateChat_GetGroup(lobby::PrivateChat* self) {
-    return self->group.get();
+    return &self->group;
 }
 
 // Purpose: Whether a group's or a player's record is a real one (id not 0).
@@ -279,7 +279,7 @@ msvc6::String* LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, 
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    result->String::AssignSubstr(&self->text, 0, msvc6::detail::Npos());
+    *result = self->text;
     return result;
 }
 
@@ -313,7 +313,7 @@ S3RE_METHOD(0x005c6150, lobby::LobbySession::GetMember11c);
 
 // Purpose: the session's member at +0x11c (meaning unknown).
 s3re::game::lobby::GroupVector* lobby::LobbySession::GetMember11c() {
-    return &groups;
+    return &ListOf(groups);
 }
 
 S3RE_METHOD(0x005cb7d0, lobby::LobbySession::IsConnectionLost);

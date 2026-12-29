@@ -55,52 +55,15 @@ constexpr std::uint32_t kStateGameList = 4;
 constexpr std::uint32_t kStateLeave = 0xffffffffu;  // OnLeaveButton's -1
 }  // namespace zb
 
-void ReleaseInline(msvc6::String* s) {
-    if (s->ptr != nullptr) {
-        auto* count = &s->ReferenceCount();
-        if (*count == 0 || *count == 0xff) {
-            msvc6::GameOperatorDelete(count);
-        } else {
-            --*count;
-        }
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
 // 0x442584..0x44272f (0x442815..0x442a0a in OnLeaveButton): an empty text
 // (from "" through two temporaries, no allocations), a default CGroup,
 // manager->ChangeState(state, group, &text), the group destroyed, the text
 // split, erased and released inline.
 void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     msvc6::String text;
-    text.Tidy(0);
-    msvc6::ObjectBytes<game::lobby::Group> group;
-    const game::lobby::Group* const made = group->ConstructDefault();
+    game::lobby::Group group;
+    const game::lobby::Group* const made = group.ConstructDefault();
     self->shared->lobby_manager->ChangeState(state, made, &text);
-    group->Destroy();
-    // 0x4426a1..0x4426eb: the inlined split of a shared buffer.
-    const std::uint32_t npos = g_stringNpos.get();
-    if (text.ptr != nullptr) {
-        const auto count = static_cast<std::uint8_t>(text.ptr[-1]);
-        if (count != 0 && count != 0xff) {
-            char* const shared = text.ptr;
-            text.Tidy(1);
-            text.AssignChars(shared, static_cast<std::uint32_t>(std::strlen(shared)));
-        }
-    }
-    // 0x4426ef..0x44272f: the inlined erase(0, npos), then the release.
-    const std::uint32_t n = text.len < npos ? text.len : npos;
-    if (n != 0) {
-        msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
-        const std::uint32_t rest = text.len - n;
-        if (text.Grow(rest, 0)) {
-            text.len = rest;
-            text.ptr[rest] = 0;
-        }
-    }
-    ReleaseInline(&text);
 }
 
 // No button of a zone (doesn't happen; the original's register holds an address then).

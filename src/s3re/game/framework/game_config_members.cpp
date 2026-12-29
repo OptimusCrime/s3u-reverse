@@ -157,7 +157,7 @@ void GameConfig::Destruct() {
 // Purpose: Gives the dialogs the name of the font to draw texts with.
 msvc6::String* GameConfig::FontName(msvc6::String* out) const {
     msvc6::detail::Clear(out);
-    out->String::AssignSubstr(&font_name, 0, msvc6::detail::Npos());
+    *out = font_name;
     return out;
 }
 

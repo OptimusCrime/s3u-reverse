@@ -156,7 +156,7 @@ void AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t v
     lobby::StatusMessage status{};
     lobby::StatusMessage* const made =
         LobbyClient_CStatusMessage_Construct(&status, category, 0, value);
-    watcom::StatusList_Append(session->statusList.get(), made);
+    watcom::StatusList_Append(&session->statusList, made);
 }
 
 // The group the message describes; `use(made)` runs while it lives.
@@ -164,9 +164,9 @@ template <class Use>
 void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h, std::uint32_t topLevel, Use&& use) {
     lobby::GroupRecord received{};
     lobby::GroupRecord entry{};
-    msvc6::ObjectBytes<lobby::Group> group{};
-    String text1{};
-    String text2{};
+    lobby::Group group;
+    String text1;
+    String text2;
     lobby::GroupRecord* entryRead = h.readEntry(message, &received);
     if (h.copiesEntry) {
         c.Push(&DestroyStringMember14_455170, &received);
@@ -184,25 +184,20 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
     const void* const data = h.readData(message);
     const std::uint32_t flags = message->DwordAt8();
     const std::uint32_t id = message->DwordAt4();
-    lobby::Group* const made = ::new (group.get()) lobby::Group(id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
-    c.Push(&lobby::Group::Destroy, group.get());
+    lobby::Group* const made = ::new (&group) lobby::Group(id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
+    c.Push(&lobby::Group::Destroy, &group);
     use(made);
     c.Pop();
-    group->Destroy();
     c.Retarget(&msvc6::String::TidyFree);
-    text1.Erase(0, Npos());
     c.Pop();
-    text1.Tidy(1);
     c.Retarget(&msvc6::String::TidyFree);
-    text2.Erase(0, Npos());
     c.Pop();
-    text2.Tidy(1);
     if (h.copiesEntry) {
         c.Pop();
-        entry.address->host.Destroy();
+        entry.address.host.Destroy();
     }
     c.Pop();
-    received.address->host.Destroy();
+    received.address.host.Destroy();
 }
 
 // A group inside a group we know.
@@ -232,12 +227,11 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
         watcom::LobbyGroupVector_InsertAt(groups, at, made);
     });
     if ((message->DwordAt8() & kWantsImages) != 0) {
-        msvc6::ObjectBytes<framework::CLMGeneric> request{};
-        framework::CLMGeneric* const made = ::new (request.get()) lobby::CLMGetImageList(message->DwordAt4());
-        c.Push(MessageUnwind(), request.get());
+        lobby::CLMGetImageList request(message->DwordAt4());
+        auto* const made = &request;
+        c.Push(MessageUnwind(), &request);
         session->connection->SendProtocolMessage(session->server, made, 0);
         c.Pop();
-        request->Destroy();
     }
     AppendStatus(session, kStatusGroupAdded, message->DwordAt4());
 }
@@ -278,36 +272,33 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     const std::uint32_t at = watcom::LobbyPlayerVector_FixIndex(players, i);
     player->Assign(&(*players)[at]);
 
-    VectorBase* const chats = &session->privateChats;
-    msvc6::ObjectBytes<lobby::PrivateChat> key{};
-    ::new (key.get()) lobby::PrivateChat(player->GetId());
-    c.Push(&lobby::PrivateChat::Destroy, key.get());
-    const bool known = watcom::SortedVector_Contains_5dfba0(chats, key.get()) != 0;
+    VectorBase* const chats = &lobby::ListOf(session->privateChats);
+    lobby::PrivateChat key(player->GetId());
+    c.Push(&lobby::PrivateChat::Destroy, &key);
+    const bool known = watcom::SortedVector_Contains_5dfba0(chats, &key) != 0;
     c.Pop();
-    key->Destroy();
     if (known) {
         Assert(kFromChars, texts::kNotPrivateChatsContain, kFromChars, &Lobby_ThrowSyncError, h.firstLine + 41);
     }
     session->connection->AnswerPlayer(sender);
-    msvc6::ObjectBytes<lobby::PrivateChat> chat{};
-    const lobby::PrivateChat* const made = ::new (chat.get()) lobby::PrivateChat(group, player, sender, static_cast<std::uint8_t>(0));
-    c.Push(&lobby::PrivateChat::Destroy, chat.get());
+    lobby::PrivateChat chat(group, player, sender, static_cast<std::uint8_t>(0));
+    auto* const made = &chat;
+    c.Push(&lobby::PrivateChat::Destroy, &chat);
     watcom::PrivateChatVector_InsertAt(chats, chats->length, made);
     c.Pop();
-    chat->Destroy();
     AppendStatus(session, kStatusPrivateChat, player->GetId());
 }
 
 void HandleAddGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
     LobbySession* const session = self->Session();
     Cleanups c;
-    msvc6::ObjectBytes<lobby::Player> player{};
-    msvc6::ObjectBytes<lobby::Group> group{};
+    lobby::Player player{};
+    lobby::Group group{};
     Guarded(c, [&] {
-        ::new (player.get()) lobby::Player();
-        c.Push(&lobby::Player::Destroy, player.get());
-        ::new (group.get()) lobby::Group();
-        c.Push(&lobby::Group::Destroy, group.get());
+        ::new (&player) lobby::Player();
+        c.Push(&lobby::Player::Destroy, &player);
+        ::new (&group) lobby::Group();
+        c.Push(&lobby::Group::Destroy, &group);
         if (sender == session->server) {
             if (message->FirstDword() != 0) {
                 AddToParent(c, session, message, h);
@@ -315,12 +306,12 @@ void HandleAddGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobb
                 AddTopLevel(c, session, message, h);
             }
         } else {
-            OpenPrivateChat(c, session, sender, message, h, group.get(), player.get());
+            OpenPrivateChat(c, session, sender, message, h, &group, &player);
         }
         c.Pop();
-        group->Destroy();
+        group.Destroy();
         c.Pop();
-        player->Destroy();
+        player.Destroy();
     });
 }
 

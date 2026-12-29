@@ -189,7 +189,7 @@ static_assert(sizeof(LogFont) == 60);
 // VERIFY failed: Win32::ThrowWin32Error with an empty message (see the
 // header) and the current GetLastError(). Never returns.
 void ThrowVerify(const char* expression, std::uint32_t line) {
-    String message{};
+    String message;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kTextFile, line, error, &message);
 }
@@ -224,15 +224,7 @@ void* FontHandle(CTextSurface* surface, std::int32_t font) {
 // string: a temporary from the text, a copy of it, assign, free both
 // (0x4a8835..0x4a88ec).
 void AssignThroughTemporaries(String* target, const char* text) {
-    String fromText{};
-    fromText.Tidy(0);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy{};
-    copy.Tidy(0);
-    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = text;
 }
 
 }  // namespace
@@ -309,17 +301,12 @@ TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::i
                                     const msvc6::WString* text) {
     String converted;
     WideToNarrowString(&converted, text);
-    String narrow{};
-    narrow.String::AssignSubstr(&converted, 0, 0xFFFFFFFFu);
+    String narrow = converted;
     // The temporary's inlined destructor: erase(0, npos) (with the split), free.
-    msvc6::detail::Erase(&converted, 0, msvc6::detail::Npos());
-    converted.Tidy(1);
     TextRect drawn;
     const TextRect* const area =
         CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
     *result = *area;
-    msvc6::detail::Erase(&narrow, 0, msvc6::detail::Npos());
-    narrow.Tidy(1);
     return result;
 }
 
@@ -462,16 +449,13 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     msvc6::Crt_vsprintf(buffer, format, args);
     va_end(args);
 
-    String text{};
-    text.Tidy(0);
+    String text;
     AssignThroughTemporaries(&text, buffer);
     TextRect drawn;
     const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags,
                                                                          &text);
     *result = *area;
     // The string's inlined destructor: erase(0, npos), then free.
-    msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-    text.Tidy(1);
     return result;
 }
 

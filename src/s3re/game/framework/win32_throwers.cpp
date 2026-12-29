@@ -118,8 +118,6 @@ using msvc6::String;
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.
-constexpr std::uint32_t kHResultBytes = sizeof(framework::CHResult);  // 0x2c
-constexpr std::uint32_t kTimeoutBytes = sizeof(framework::CTimeout);  // 0x18
 constexpr std::uint32_t kCodeExceptionBytes = sizeof(framework::CMMException);  // 0x1c, CMCIException's too
 static_assert(sizeof(framework::CMCIException) == kCodeExceptionBytes);
 
@@ -166,7 +164,7 @@ S3RE_METHOD(0x00613220, framework::CHResult::CHResult);
 framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
     : CRunTimeError(text), code(code_) {
     framework::MakeEmpty(&location);
-    location.String::AssignSubstr(place, 0, 0xFFFFFFFFu);
+    location = *place;
     framework::DropDescription(this, &Win32_CHResult_Describe);
 }
 
@@ -179,21 +177,17 @@ void TrimmedByConstructors(String* described, const char* text, std::uint32_t tr
     String copy;
     fromText.FromText(text);
     copy.FromSubstr(&fromText, 0, trimmed);
-    described->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *described = copy;
 }
 
 // The same in the other branch (0x6136ce..0x613765): _Tidy + assign(text, n).
 void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed) {
     String chars;
     framework::MakeEmpty(&chars);
-    chars.AssignChars(text, msvc6::detail::Length(text));
+    chars = text;
     String copy;
     copy.FromSubstr(&chars, 0, trimmed);
-    described->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    chars.Tidy(1);
+    *described = copy;
 }
 
 std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
@@ -225,7 +219,6 @@ String* framework::CHResult::Describe(String* result) {
                 TrimmedByConstructors(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
             }
             msvc6::Crt_sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
-            framework::CallEraseAndFree(&described);
             FreeSystemMemory(systemText);
         }
     } else {
@@ -237,8 +230,6 @@ String* framework::CHResult::Describe(String* result) {
             TrimmedByAssign(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
         }
         msvc6::Crt_sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
-        described.Split();
-        framework::EraseAndFree(&described);
         FreeSystemMemory(systemText);
     }
     framework::MakeEmpty(result);
@@ -257,7 +248,6 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
     String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
     auto* const exception = new framework::CHResult(&message, hr, location);
-    message.Destroy();
     throw exception;
 }
 
@@ -300,7 +290,6 @@ void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
     String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
     auto* const exception = new framework::CTimeout(&message);
-    message.Destroy();
     throw exception;
 }
 
@@ -352,7 +341,6 @@ void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, s
     String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
     auto* const exception = new framework::CMMException(&message, code);
-    message.Destroy();
     throw exception;
 }
 
@@ -429,14 +417,13 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     msvc6::String_ConcatString(&withFile, &withFileText, &fileName);
     msvc6::String_ConcatString(&withLineText, &withFile, &lineText);
     msvc6::String_ConcatString(&whole, &withLineText, &lineNumber);
-    message.String::AssignSubstr(&whole, 0, msvc6::detail::Npos());
+    message = whole;
     String* const destroyed[] = {&whole,     &withLineText, &withFile,   &withFileText,
                                  &fileText, &fileName,     &lineText, &lineNumber};
     for (String* s : destroyed) {
         s->Destroy();
     }
     auto* const exception = new framework::CMCIException(&message, code);
-    message.Destroy();
     throw exception;
 }
 

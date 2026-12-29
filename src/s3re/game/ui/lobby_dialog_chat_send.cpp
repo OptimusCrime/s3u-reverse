@@ -54,7 +54,6 @@ S3RE_METHOD(0x00445700, CLobbyDialog::OnPrivateChatSend);
 // to that chat's partner and empties the line.
 std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     String text;
-    StartEmpty(&text);
     int slot = 0;
     while (slot < 3 && private_send_buttons[slot].Element() != sender) {
         ++slot;
@@ -67,21 +66,16 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     const Dword partner = slot_ids[slot];
     ui::CEditControl& edit = private_edits[slot];
     String typed;
-    text.AssignSubstr(edit.GetText(&typed), 0, msvc6::detail::Npos());
-    EraseAndTidy(&typed);
+    text = *(edit.GetText(&typed));
     String empty;
     BuildEmpty(&empty, EmptyStart::kTidy);
     edit.SetText(&empty);
-    EraseAndTidy(&empty);
     if (static_cast<std::uint32_t>(text.CompareText(texts::kEmpty.c_str())) != 0) {
         WithSharedLock(shared, [&] {
-            msvc6::ObjectBytes<PrivateChat> chat;
-            ::new (chat.get()) game::lobby::PrivateChat(partner);
-            shared->lobby_client->SendPrivateChatMessage(chat.get(), &text);
-            chat->Destroy();
+            game::lobby::PrivateChat chat(partner);
+            shared->lobby_client->SendPrivateChatMessage(&chat, &text);
         });
     }
-    EraseAndTidy(&text);
     return 0;
 }
 

@@ -105,13 +105,8 @@ constexpr std::size_t kNumberBytes = 0x400;
 constexpr std::size_t kFindDataBytes = 0x140;             // WIN32_FIND_DATAA
 constexpr int kExitFailure = -1;
 
-
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 void Destroy(String* s) { s->Destroy(); }
-void EraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 [[noreturn]] void Exit(int code) {
@@ -130,18 +125,16 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
         Win32_ThrowWin32Error(expression, texts::kConsoleFile, line, error,
                                           &location);
     } S3RE_FINALLY {
-        Destroy(&location);
     } S3RE_END;
     S3RE_UNREACHABLE();
 }
 
 // 0x4092ab..0x4093a9: true when the file exists.
 bool MissionFileExists() {
-    String path{};
+    String path;
     msvc6::Join(&path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
     std::uint8_t data[kFindDataBytes];
     void* const find = FindFirst(CStr(&path), data);
-    EraseAndFree(&path);
     if (find == NoFile()) {
         return false;
     }
@@ -165,37 +158,16 @@ void AskForMissionCD() {
 
 // 0x40942d..0x4095d2: the try block (states 6..17).
 void CopyMissionFile() {
-    String target{};
+    String target;
     msvc6::Join(&target, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
-    S3RE_TRY {
-        const char* const targetText = CStr(&target);
-        String drive{};
-        g_config.get().PathString(&drive, kCDDrive);
-        S3RE_TRY {
-            String source{};
-            msvc6::Join(&source, &drive, texts::kMissionCDUpdateFile.c_str());
-            S3RE_TRY {
-                if (CopyFileTo(CStr(&source), targetText, 0) == 0) {
-                    ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
-                }
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    Destroy(&source);
-                }
-            } S3RE_END;
-            EraseAndFree(&source);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                Destroy(&drive);
-            }
-        } S3RE_END;
-        EraseAndFree(&drive);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(&target);
-        }
-    } S3RE_END;
-    EraseAndFree(&target);
+    const char* const targetText = CStr(&target);
+    String drive;
+    g_config.get().PathString(&drive, kCDDrive);
+    String source;
+    msvc6::Join(&source, &drive, texts::kMissionCDUpdateFile.c_str());
+    if (CopyFileTo(CStr(&source), targetText, 0) == 0) {
+        ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
+    }
 }
 
 // The catch block 0x409a0e (called from it).
@@ -218,18 +190,11 @@ void TryCopyMissionFile() {
 
 // 0x4095da..0x4096fa.
 void MakeMissionFileWritable() {
-    String path{};
+    String path;
     msvc6::Join(&path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
-    S3RE_TRY {
-        if (SetFileFlags(CStr(&path), kFileAttributeNormal) == 0) {
-            ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(&path);
-        }
-    } S3RE_END;
-    EraseAndFree(&path);
+    if (SetFileFlags(CStr(&path), kFileAttributeNormal) == 0) {
+        ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
+    }
 }
 
 // "\"" + g_gameFolder + name + "\"" through three temporaries.
@@ -273,11 +238,10 @@ void DestroyQuotedPath(QuotedPath* path) {
     const char* const fileConvertText = BuildQuotedPath(&fileConvert, &g_fileConvertExeName.get());
     const char* const gameText = BuildQuotedPath(&game, &g_s3ExeName.get());
     const char* const updateText = BuildQuotedPath(&update, &g_updateExeName.get());
-    String program{};
+    String program;
     msvc6::Join(&program, &g_gameFolder.get(), &g_updateExeName.get());
     msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode,
                          texts::kConvertMode565to555.c_str(), number, nullptr);
-    Destroy(&program);
     DestroyQuotedPath(&update);
     DestroyQuotedPath(&game);
     DestroyQuotedPath(&fileConvert);

@@ -75,53 +75,35 @@ std::uint32_t TextLength(framework::CLMGeneric* self, TextFn getter, String* tem
     return getter(self, temp)->len;
 }
 
-void EraseAll(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-}
-
 // One string of the failed check: target = string(string(text)).
 void BuildCheckString(String* target, const char* text) {
     target->Tidy(0);
-    String fromText{};
-    fromText.Tidy(0);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy{};
+    String fromText = text;
+    String copy;
     const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu);
-    target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    *target = *made;
 }
 
 void FailCheck(std::int32_t line) {
-    String file{};
-    String expression{};
+    String file;
+    String expression;
     BuildCheckString(&file, texts::kLobbyFile.c_str());
     BuildCheckString(&expression, texts::kUserDescriptionFits.c_str());
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
-        expression.Destroy();
-        file.Destroy();
     } S3RE_END;
 }
 
 const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& layout) {
-    String first{};
-    String second{};
-    String third{};
+    String first;
+    String second;
+    String third;
     const std::uint32_t length1 = TextLength(self, layout.text1, &first);
     const std::uint32_t length2 = TextLength(self, layout.text2, &second);
     const std::uint32_t length3 = TextLength(self, layout.text3, &third);
     const std::uint32_t pos = length3 + length2 + length1 + layout.fixedBytes;
-    EraseAll(&third);
-    third.Tidy(1);
-    EraseAll(&second);
-    second.Tidy(1);
-    EraseAll(&first);
-    if (first.ptr != nullptr) {
-        msvc6::detail::Release(first.ptr);
-    }
     const std::uint32_t needed = layout.size(self) + pos;
     if (static_cast<std::int32_t>((self)->GetSize()) <
         static_cast<std::int32_t>(needed)) {

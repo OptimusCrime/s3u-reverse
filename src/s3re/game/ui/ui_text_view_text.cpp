@@ -73,7 +73,7 @@ bool PastShownLines(ui::CTextView* self) {
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
 std::uint32_t ui::CTextView::SetText(const String* text) {
-    this->text.String::AssignSubstr(text, 0, msvc6::detail::Npos());
+    this->text = *text;
     ReflowAndRange(this);
     if (WrappedSub(line_count, kEndMargin) < first_line || PastShownLines(this)) {
         ScrollToEnd(this);
@@ -87,13 +87,11 @@ void ui::CTextView::AppendLine(const String* line, std::uint32_t scroll) {
     const bool endShown = WrappedSub(line_count, first_line) <
                           visible_lines;
     String& text = this->text;
-    String joined{};
+    String joined;
     msvc6::String_ConcatString(&joined, &text, line);
-    String withSeparator{};
+    String withSeparator;
     msvc6::String_ConcatChar(&withSeparator, &joined, static_cast<std::uint8_t>(kLineSeparator));
-    text.String::AssignSubstr(&withSeparator, 0, msvc6::detail::Npos());
-    withSeparator.Destroy();
-    joined.Destroy();
+    text = withSeparator;
     ReflowAndRange(this);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
         if (WrappedSub(line_count, first_line) < kEndMargin || PastShownLines(this)) {

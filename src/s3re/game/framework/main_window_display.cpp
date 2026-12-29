@@ -94,12 +94,8 @@ void ThrowCursorVerify(std::uint32_t line, const String* location,
 void AssignThroughAssignAndCopy(String* target, const char* text) {
     String fromText;
     framework::MakeEmpty(&fromText);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    fromText = text;
+    *target = fromText;
 }
 
 }  // namespace
@@ -120,7 +116,6 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
             framework::MakeEmpty(&location);
             framework::AssignThroughConstructors(&location, texts::kEmpty.c_str());
             ThrowCursorVerify(kLineArrow, &location);
-            framework::CallEraseAndFree(&location);  // not reached
         }
         SetPointerPicture(cursor);
         if (unk28 != kNoCursorResource) {
@@ -132,7 +127,6 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
                 framework::MakeEmpty(&location);
                 AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
                 ThrowCursorVerify(kLineGameCursor, &location);
-                framework::CallEraseAndFree(&location);  // not reached
             }
         }
     }
@@ -153,7 +147,6 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         framework::MakeEmpty(&location);
         framework::AssignThroughConstructors(&location, texts::kEmpty.c_str());
         ThrowCursorVerify(kLineSetArrow, &location);
-        framework::CallEraseAndFree(&location);  // not reached
     }
     SetPointerPicture(cursor);
     if (unk28 == kNoCursorResource) {
@@ -176,7 +169,6 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
             framework::MakeEmpty(&location);
             AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
             ThrowCursorVerify(kLineCachedCursor, &location, texts::kVerifyLoadedCursor.c_str());
-            framework::CallEraseAndFree(&location);  // not reached
         }
     }
     cursor = *framework::ValueOf(&cursor_cache, id);

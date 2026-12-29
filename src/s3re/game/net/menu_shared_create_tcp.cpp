@@ -45,30 +45,13 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint8_t kSharedRefMax = 0xff;      // reference count byte: shared for ever
-
 using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 // An empty string object as the compiler lays it out before _Tidy.
 msvc6::String NewString() {
-    msvc6::String s{};
+    msvc6::String s;
     return s;
-}
-
-// The inlined ~string of the first temporary (0x467d6c..0x467d99).
-void DestroyInline(msvc6::String& s) {
-    if (s.ptr != nullptr) {
-        auto* const count = &s.ReferenceCount();
-        if (*count == 0 || *count == kSharedRefMax) {
-            msvc6::GameOperatorDelete(count);
-        } else {
-            --*count;
-        }
-    }
-    s.ptr = nullptr;
-    s.len = 0;
-    s.res = 0;
 }
 
 }  // namespace
@@ -85,23 +68,17 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
     msvc6::String chars = NewString();
     chars.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
-    (&chars)
-        ->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
+    chars = empty;
     msvc6::String copy = NewString();
     copy.Tidy(0);
-    (&copy)
-        ->AssignSubstr(&chars, 0, 0xffffffffu);
-    (&name)
-        ->AssignSubstr(&copy, 0, g_stringNpos.get());
-    copy.Tidy(1);
-    DestroyInline(chars);
+    copy = chars;
+    name = copy;
     // 0x467d9d: the shortcut made current.
-    msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut{};
+    framework::CConnectionShortcut shortcut;
     const framework::CConnectionShortcut* const made =
         DirectX_CTCPConnectionShortcut_Construct(
-            shortcut.get(), name);
-    self->shortcut->Assign(made);
-    shortcut->Destroy();
+            &shortcut, name);
+    self->shortcut.Assign(made);
     (self)->RequestCreateSession(gameName, playerName);
     return (self)->Unlock();
 }

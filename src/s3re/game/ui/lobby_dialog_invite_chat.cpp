@@ -53,26 +53,19 @@ void ShowBox(CLobbyDialog* self, const char* text, TextTemp temp, Dword kind) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
     self->menu_thread->ShowMessageBox(&message, kind);
-    EraseAndTidy(&message);
 }
 
 bool IsOwnPlayer(const Player& own, Dword selected) {
-    msvc6::ObjectBytes<Player> player;
-    ::new (player.get()) game::lobby::Player(selected);
-    const bool same = own.IsSame(player.get());
-    player->Destroy();
+    game::lobby::Player player(selected);
+    const bool same = own.IsSame(&player);
     return same;
 }
 
 void StartChat(CLobbyDialog* self) {
     WithSharedLock(self->shared, [&] {
-        msvc6::ObjectBytes<Player> player;
-        ::new (player.get()) game::lobby::Player(self->selected);
-        msvc6::ObjectBytes<Group> group;
-        const Group* const got = self->shared->lobby_manager->GetStateGroup(group.get(), 0);
-        self->shared->lobby_client->OpenPrivateChat(got, player.get(), 0);
-        group->Destroy();
-        player->Destroy();
+        game::lobby::Player player(self->selected);
+        const Group group = self->shared->lobby_manager->GetStateGroup(0);
+        self->shared->lobby_client->OpenPrivateChat(&group, &player, 0);
         self->OpenPrivateChat(self->selected, 0);
     });
 }
@@ -85,17 +78,14 @@ S3RE_METHOD(0x00444f50, CLobbyDialog::OnPrivateChatButton);
 // player list (in a free chat slot), or tells the player to pick someone
 // else first.
 void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
-    msvc6::ObjectBytes<Player> own;
-    ::new (own.get()) game::lobby::Player();
+    game::lobby::Player own;
     WithSharedLock(shared, [&] {
-        msvc6::ObjectBytes<Player> mine;
-        own->Assign(shared->lobby_client->GetOwnPlayer(mine.get()));
-        mine->Destroy();
+        own = shared->lobby_client->GetOwnPlayer();
     });
     const Dword selected = this->selected;
     if (selected == pc::kNone) {
         ShowBox(this, texts::kLobbyPickChatPartner.c_str(), TextTemp::kAssignCopy, pc::kBoxOk);
-    } else if (IsOwnPlayer(*own.get(), selected)) {
+    } else if (IsOwnPlayer(*&own, selected)) {
         ShowBox(this, texts::kLobbyChatWithYourself.c_str(), TextTemp::kAssign, pc::kBoxQuestion);
     } else {
         bool open = false;
@@ -109,7 +99,6 @@ void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
             StartChat(this);
         }
     }
-    own->Destroy();
 }
 
 }  // namespace s3re::game

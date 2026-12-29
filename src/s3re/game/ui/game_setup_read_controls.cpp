@@ -149,22 +149,17 @@ void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) 
 // (_Tidy(true) 0x401d20).
 void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
     String text;
-    std::memset(&text, 0, sizeof(text));
     volatile int state = -1;
     S3RE_TRY {
         const msvc6::String* const got = self->name_edit.GetText(&text);
         state = 0;
-        dialog->game_name.AssignSubstr(got, 0u, msvc6::detail::Npos());
+        dialog->game_name = *got;
         state = 1;
-        msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
         state = -1;
-        text.Tidy(1u);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             if (state == 0) {
-                text.Destroy();  // 0x63e780
             } else if (state == 1) {
-                text.TidyFree();  // 0x63e788
             }
         }
     } S3RE_END;

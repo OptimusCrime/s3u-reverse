@@ -79,39 +79,22 @@ using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.
 void AssignText(String* to, String* local) {
-    S3RE_TRY {
-        to->String::AssignSubstr(local, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        // The original's unwind action: runs while the exception unwinds,
-        // after the inner frames (e.g. a failed check's strings).
-        if (S3RE_UNWINDING) {
-            local->Destroy();
-        }
-    } S3RE_END;
+    *to = *local;
 }
 
 // The fields read from the message (EH state 0: a throw destroys it).
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
-    S3RE_TRY {
-        setup->flag54 =
-            static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
-        setup->value58 = message->DwordAt4();
-        setup->party70 = message->DwordAt12();
-        setup->request74 = CLMPlayerdata_Value4(message);
-        setup->race6c = message->DwordAt8();
-        setup->version = CLMPlayerdata_Value5(message);
-        setup->clan = CLMPlayerdata_ClanPack(message);
-        String local{};
-        AssignText(&setup->textBC, CLMPlayerdata_Text(message, &local));
-        // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
-        local.Split();
-        local.Erase(0, msvc6::detail::Npos());
-        local.Tidy(1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
+    setup->flag54 =
+        static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
+    setup->value58 = message->DwordAt4();
+    setup->party70 = message->DwordAt12();
+    setup->request74 = CLMPlayerdata_Value4(message);
+    setup->race6c = message->DwordAt8();
+    setup->version = CLMPlayerdata_Value5(message);
+    setup->clan = CLMPlayerdata_ClanPack(message);
+    String local;
+    AssignText(&setup->textBC, CLMPlayerdata_Text(message, &local));
+    // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
 }
 
 void ReadInto(DirkPlayer* setup) {
@@ -121,10 +104,8 @@ void ReadInto(DirkPlayer* setup) {
     if (size == 0) {
         return;
     }
-    msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-    ::new (message.get()) lobby::CLMPlayerdata(data, size);
-    CopyFields(setup, message.get());
-    message->Destroy();
+    lobby::CLMPlayerdata message(data, size);
+    CopyFields(setup, &message);
 }
 
 }  // namespace
@@ -163,7 +144,7 @@ void DirkPlayer::TakePlayer(DirkPlayer* other) {
     setup->ping_count = 0;
     setup->ping_next = 0;
     setup->flag54 = other->flag54;
-    setup->wtext28.AssignSubstr(&other->wtext28, 0, static_cast<std::uint32_t>(g_wstringNpos));
+    setup->wtext28 = other->wtext28;
     setup->race6c = other->race6c;
     setup->value58 = other->value58;
     setup->party70 = other->party70;
@@ -175,7 +156,7 @@ void DirkPlayer::TakePlayer(DirkPlayer* other) {
         return;
     }
     const auto* const name = setup->net_player->GetName();
-    setup->text18.String::AssignSubstr(name, 0, msvc6::detail::Npos());
+    setup->text18 = *name;
     setup->ReadNetPlayerData();
 }
 

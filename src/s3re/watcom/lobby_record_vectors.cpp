@@ -137,8 +137,6 @@ std::uint32_t LobbyGroupVector_InsertAt(VectorBase* self, std::uint32_t indexArg
 
 namespace {
 
-constexpr std::uint32_t kWholeString = 0xffffffffu;  // assign's n = -1 as 0x44c620 pushes it
-
 constexpr std::uint32_t kFindIndex = 1;   // base_find_with_index's modes as the callers pass them
 constexpr std::uint32_t kFindInsert = 3;
 
@@ -164,14 +162,14 @@ void CopyConstructString(msvc6::String* to, const msvc6::String* from) {
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
-    to->String::AssignSubstr(from, 0, msvc6::detail::Npos());
+    *to = *from;
 }
 
 // The elements' copy constructors, their assignments and their destructors
 // as the vectors use them.
-void CopyConstruct(Player* to, const Player* from) { to->Copy(from); }
-void CopyConstruct(Group* to, const Group* from) { to->Copy(from); }
-void CopyConstruct(PrivateChat* to, const PrivateChat* from) { to->Copy(from); }
+void CopyConstruct(Player* to, const Player* from) { ::new (to) Player(*from); }
+void CopyConstruct(Group* to, const Group* from) { ::new (to) Group(*from); }
+void CopyConstruct(PrivateChat* to, const PrivateChat* from) { ::new (to) PrivateChat(*from); }
 void CopyConstruct(ChatMessage* to, const ChatMessage* from) {
     ::new (to) ChatMessage(*from);
 }
@@ -483,12 +481,10 @@ std::uint32_t LobbyGroupVector_Find(VectorBase* self, const s3re::game::lobby::G
         AssignElement(out, ElementOf<Group>(self, index));
         return 1;
     }
-    msvc6::ObjectBytes<Group> none;
-    ::new (none.get()) game::lobby::Group();
+    game::lobby::Group none;
     S3RE_TRY {
-        AssignElement(out, none.get());
+        AssignElement(out, &none);
     } S3RE_FINALLY {
-        none->Destroy();
     } S3RE_END;
     return 0;
 }
@@ -525,7 +521,7 @@ ImageDescription* LobbyImageDescriptionVector_Last(VectorBase* self, ImageDescri
     result->name.ptr = nullptr;
     result->name.len = 0;
     result->name.res = 0;
-    result->name.AssignSubstr(&element->name, 0, kWholeString);
+    result->name = element->name;
     return result;
 }
 

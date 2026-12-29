@@ -43,7 +43,7 @@ void CopyString(String* target, const String* source) {
     target->ptr = nullptr;
     target->len = 0;
     target->res = 0;
-    target->String::AssignSubstr(source, 0, msvc6::detail::Npos());
+    *target = *source;
 }
 
 }  // namespace

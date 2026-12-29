@@ -189,73 +189,28 @@ S3RE_METHOD(0x005c4930, lobby::LobbySession::LobbySession);
 
 // The UDP socket base is destroyed when the body throws; the members are built and unwound here, as the original's frame does.
 lobby::LobbySession::LobbySession() {
-    LobbySession* const session = this;
     Cleanups c;
-    const auto buildMembers = [&] {
-        session->lock = nullptr;
-        session->helperThread = nullptr;
-        session->connection = nullptr;
-        session->server = 0;
-        session->ownPlayer = 0;
-        ConstructMember(c, session->indexServerAddresses.get(),
-                        &watcom::ElementVectorDestructor_5dd8a0);
-        session->connectionLost = 0;
-        session->protocolPending = 0;
-        session->answerReceived = 0;
-        session->answerCode = kValue80Initial;
-        ConstructMember(c, session->patchFiles.get(), &watcom::StringVectorDestructor_44c980);
-        ConstructMember(c, session->patchVersions.get(), &watcom::StringVectorDestructor_409d50);
-        ConstructMember(c, session->patchIds.get(), &watcom::VectorDestructor_44caa0);
-        ConstructMember(c, session->serverData.get(), &watcom::ElementVectorDestructor_5dd9c0);
-        ConstructMember(c, session->serverAddresses.get(),
-                        &watcom::ElementVectorDestructor_5dd8a0);
-        session->indexServer = 0;
-        session->lobbyServer = 0;
-        session->logonRetval = kValue118Initial;
-        ConstructMember(c, watcom::VectorOf<watcom::WCValSortedVector<lobby::Group>>(&session->groups),
-                        &watcom::ElementVectorDestructor_44c580);
-        ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>(&session->privateChats),
-                        &watcom::ElementVectorDestructor_44cb20);
-        ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatMessages),
-                        &watcom::ElementVectorDestructor_44cbe0);
-        ConstructMember(c, watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(&session->ignoredPlayers),
-                        &watcom::VectorDestructor_457a10);
-        ConstructStatusQueue(c, session->statusList.get());
-        session->textId = 0xFFFFFFFFu;
-        String& text = session->text;
-        text.Tidy(0);
-        c.Push(&msvc6::String::Destroy, &text);
-        ConstructMember(c, session->textArguments.get(), &watcom::StringVectorDestructor_409d50);
-        session->chatLogEnabled = 0;
-        c.Push(&CloseChatLog, ::new (session->chatLog.get()) framework::GameFile);
-        ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
-                        &watcom::ElementVectorDestructor_44cbe0);
-
-        session->lock = static_cast<framework::CCriticalSection*>(
+    Guarded(c, [&] {
+        lock = static_cast<framework::CCriticalSection*>(
             NewObject(c, kGuardBytes, &framework::CCriticalSection::Construct));
-        if (session->lock == nullptr) {
+        if (lock == nullptr) {
             ThrowOutOfMemory(texts::kLpGuard.c_str(), kGuardLine);
         }
-        OpenSocket(session);
-        // The protocol's listener is the session's message handler part
-        // (+0x48; its virtual functions are the handlers), its second
-        // argument the session's own socket address.
-        lobby::CLMMessageHandler* const handler = session;
-        session->connection =
-            NewObject(c, kProtocolBytes, &Lobby_CLobbyProtocol_Construct, handler,
-                      session->local.get(), kProtocolArg);
-        if (session->connection == nullptr) {
+        OpenSocket(this);
+        // The protocol's listener is the session's message handler part (its
+        // virtual functions are the handlers), its second argument the
+        // session's own socket address.
+        lobby::CLMMessageHandler* const handler = this;
+        connection = NewObject(c, kProtocolBytes, &Lobby_CLobbyProtocol_Construct, handler, &local, kProtocolArg);
+        if (connection == nullptr) {
             ThrowOutOfMemory(texts::kLpProtocol.c_str(), kProtocolLine);
         }
-        session->helperThread =
-            NewObject(c, kHelperBytes, &LobbyClient_CHelperThread_Construct,
-                      session->connection, session, session->lock);
-        if (session->helperThread == nullptr) {
+        helperThread = NewObject(c, kHelperBytes, &LobbyClient_CHelperThread_Construct, connection, this, lock);
+        if (helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
-        session->helperThread->CMessagedThread::Start(framework::AppThread());
-    };
-    Guarded(c, buildMembers);
+        helperThread->CMessagedThread::Start(framework::AppThread());
+    });
 }
 
 }  // namespace s3re::game

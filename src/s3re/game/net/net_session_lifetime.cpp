@@ -132,8 +132,6 @@ net::NetSession::~NetSession() noexcept(false) {
 // and closes the DirectPlay session.
 namespace {
 
-constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
-
 // 0x47020b..0x470246: try { DPClose } catch (CDirectPlayException* e)
 // { delete e; } (slot 0 with 1, when not null). DPClose rethrows what
 // Close or the reconnect throws (the "NET: Close end exception" path; on a

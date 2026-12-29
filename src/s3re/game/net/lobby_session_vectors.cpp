@@ -143,7 +143,7 @@ void Unwind(const VectorKind& kind, Stage stage, watcom::VectorBase* local, watc
 // The try block of TakeChatMessages (the section left on the way out by
 // its catch(...)).
 void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
-    auto* const messages = &session->chatMessages;
+    auto* const messages = &lobby::ListOf(session->chatMessages);
     S3RE_TRY {
         if (local != messages) {  // the inlined operator=
             if (watcom::LobbyChatMessageVector_BareResize(
@@ -178,7 +178,7 @@ void GetPrivateChatsBody(LobbySession* session, watcom::VectorBase* local, lobby
                      volatile Stage* stage) {
     PrivateChats().construct(local, kLocalCapacity, kLocalGrow);
     *stage = Stage::LocalBuilt;
-    auto* const chats = &session->privateChats;
+    auto* const chats = &lobby::ListOf(session->privateChats);
     for (std::uint32_t i = 0; i < chats->length; ++i) {
         const std::uint32_t index = watcom::LobbyPrivateChatVector_FixIndex(
             chats, i);

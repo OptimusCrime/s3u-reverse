@@ -75,7 +75,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kShowFlag = 1;
 constexpr std::uint32_t kDoneCommand = 2;    // PostCommand(2, 0): downloaded
 constexpr std::uint32_t kFailedCommand = 1;  // PostCommand(1, 0): after the error message
@@ -103,10 +102,6 @@ constexpr std::uint32_t kErrorExtended = 0x80072ee3;          // ERROR_INTERNET_
 constexpr std::uint32_t kErrorFtpDropped = 0x80072f4f;        // ERROR_FTP_DROPPED
 constexpr std::uint32_t kErrorModNotFound = 0x8007007e;       // ERROR_MOD_NOT_FOUND
 
-void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
-void Empty(String* s) {
-    Tidy(s, 0);
-}
 const char* Text(CDownloadDialog* dialog, std::uint32_t id) {
     return dialog->graphics->TextAddress(id, kAllVariants);
 }
@@ -123,43 +118,23 @@ void SetProgressLine(CDownloadDialog* dialog) {
     char line[kLineBytes];
     msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress,
                                                           position, of, total, unit);
-    String argument;
-    Empty(&argument);
-    String first;
-    first.FromText(static_cast<const char*>(line));
-    String second;
-    second.FromSubstr(static_cast<const String*>(&first), 0u, kAll);
-    argument.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-    Tidy(&second, 1);
-    Tidy(&first, 1);
+    String argument = static_cast<const char*>(line);
     CStaticText_SetText(dialog->text, argument);
 }
 
 // The text `id` into `message` through a local made with assign(s, n).
 void AssignThroughChars(String* message, const char* text) {
-    String local;
-    Empty(&local);
-    local.AssignChars(text, msvc6::detail::Length(text));
-    message->AssignSubstr(static_cast<const String*>(&local), 0u, msvc6::detail::Npos());
-    Tidy(&local, 1);
+    *message = text;
 }
 
 // The text `id` into `message` through a constructed local.
 void AssignThroughConstruct(String* message, const char* text) {
-    String local;
-    local.FromText(text);
-    message->AssignSubstr(static_cast<const String*>(&local), 0u, msvc6::detail::Npos());
-    Tidy(&local, 1);
+    *message = text;
 }
 
 void AssignEmpty(String* message) {
     const char* empty = texts::kEmpty.c_str();
-    message->AssignChars(empty, msvc6::detail::Length(empty));
-}
-
-void EraseAndTidy(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    Tidy(s, 1);
+    *message = empty;
 }
 
 // The error message for the FTP thread's error code into `message`.
@@ -192,9 +167,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
         const char* prefix = Text(dialog, kTextResponse);
         String joined;
         msvc6::String_ConcatCharsLeft2(&joined, prefix, text);
-        message->AssignSubstr(static_cast<const String*>(&joined), 0u, msvc6::detail::Npos());
-        EraseAndTidy(&joined);
-        EraseAndTidy(&response);
+        *message = joined;
         return;
     } else if (Error(dialog) == kErrorFtpDropped) {
         constructed = kTextConnectionLost;
@@ -203,8 +176,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
     } else {
         String response;
         String* text = dialog->thread->ResponseText(&response);
-        message->AssignSubstr(static_cast<const String*>(text), 0u, msvc6::detail::Npos());
-        EraseAndTidy(&response);
+        *message = *text;
         return;
     }
     const char* text = Text(dialog, constructed);
@@ -222,7 +194,6 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
 // showing a message for it).
 std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
     String message;
-    Empty(&message);
     framework::CLock lock{};
     lock.Lock(shared->GetLock());
     SetProgressLine(this);
@@ -237,8 +208,6 @@ std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
         }
     }
     lock.Unlock();
-    message.Erase(0u, msvc6::detail::Npos());
-    message.Tidy(1);
     return 0;  // the original leaves _Tidy's EAX; the only caller, CControl::OnTimer, ignores it
 }
 

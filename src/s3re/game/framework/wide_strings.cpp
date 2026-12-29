@@ -43,36 +43,24 @@ std::size_t Crt_wcslen(const char16_t* text);                              // ..
 
 namespace s3re::game {
 
-namespace {
-
-constexpr std::uint32_t kAll = 0xFFFFFFFFu;
-
-}  // namespace
-
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
 
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
-    msvc6::String text{};
-    text.Tidy(0);
+    msvc6::String text;
     auto* buffer = static_cast<char*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
         do {
             const char16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
             position += static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer, characters + position, source->len * 2 + 2));
-            msvc6::String piece{};
-            piece.Tidy(0);
-            piece.AssignChars(buffer, msvc6::detail::Length(buffer));
-            text.String::AssignSubstr(&piece, 0, msvc6::detail::Npos());
-            piece.Tidy(1);
+            text = buffer;
         } while (position < source->len);
     }
     msvc6::GameOperatorDelete(buffer);
     msvc6::detail::Clear(result);
-    result->String::AssignSubstr(&text, 0, kAll);
-    text.Destroy();
+    *result = text;
     return result;
 }
 
@@ -110,20 +98,12 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
 // (a count byte 0 or 0xFF: operator delete of the block, else one
 // reference less).
 
-namespace {
-
-constexpr std::uint8_t kSharedCountUnshared = 0;
-constexpr std::uint8_t kSharedCountFrozen = 0xFF;
-
-}  // namespace
-
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 S3RE_FUNCTION(0x0060b840, NarrowToWideString);
 
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
-    msvc6::WString text{};
-    text.Tidy(0);
+    msvc6::WString text;
     auto* buffer = static_cast<char16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
@@ -144,16 +124,8 @@ msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* 
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    result->AssignSubstr(&text, 0, g_wstringNpos);
+    *result = text;
     // The local's destructor.
-    if (text.ptr != nullptr) {
-        auto* const count = &text.ReferenceCount();
-        if (*count == kSharedCountUnshared || *count == kSharedCountFrozen) {
-            msvc6::GameOperatorDelete(text.Block());
-        } else {
-            --*count;
-        }
-    }
     return result;
 }
 

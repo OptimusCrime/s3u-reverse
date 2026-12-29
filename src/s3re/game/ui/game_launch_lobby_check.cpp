@@ -148,11 +148,11 @@ void BuildString(String* target, String* text, String* copy, const char* chars,
         return;
     }
     text->Tidy(0);
-    text->AssignChars(chars, msvc6::detail::Length(chars));
+    *text = chars;
     state = copyState;
     copy->FromSubstr(text, 0, kAll);
     state = copyState + 1;
-    target->String::AssignSubstr(copy, 0, msvc6::detail::Npos());
+    *target = *copy;
     copy->Tidy(1);
     text->Tidy(1);
 }

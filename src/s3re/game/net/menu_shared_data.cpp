@@ -163,7 +163,7 @@ void MenuSharedData::DisconnectFromLobby() {
     GameLock lock(GetLock());
     lobby_client->Logout();
     online = 0;
-    lobby_group->Clear();
+    lobby_group.Clear();
 }
 
 // Purpose: Tells the lobby that this game has left its lobby entry (so the

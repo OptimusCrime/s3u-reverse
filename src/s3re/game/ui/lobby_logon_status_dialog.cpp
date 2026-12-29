@@ -95,8 +95,8 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
       state_time(Now()),
       new_player(static_cast<std::uint8_t>(newPlayer)),
       remember(static_cast<std::uint8_t>(rememberLogin)),
-      name(nameText),
-      password(passwordText),
+      name(*nameText),
+      password(*passwordText),
       status_text(Place{Scaled(55, 45, 145, 75)}, kStatusText, kTextFlags),
       cancel_button(Place{Scaled(120, 79, 145, 85)}, kCancelText, 0, kButtonGfx),
       poll_functor(this, ui::On<&CLogonStatusDialog::OnPoll>),
@@ -109,7 +109,7 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
 
     // 0x43a828: the log-on name, the connection, state 1 with its time.
     WithSharedLock(shared, [this] {
-        shared->player_name.AssignSubstr(&name, 0, msvc6::detail::Npos());
+        shared->player_name = name;
         shared->ConnectToLobby();
         state = kStateConnecting;
         state_time = Now();

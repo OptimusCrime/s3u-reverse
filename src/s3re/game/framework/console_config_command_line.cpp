@@ -94,9 +94,7 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
     }
     String argument;
     argument.FromSubstr(line, begin, last - begin + 1);
-    target->AssignSubstr(&argument, 0u, msvc6::detail::Npos());
-    argument.Erase(0u, msvc6::detail::Npos());
-    argument.Tidy(1u);
+    *target = argument;
     return true;
 }
 
@@ -129,7 +127,6 @@ void WriteVersionFile(const String* fileName) {
 // (writes the version and build numbers to the file and quits).
 void GameConfig::ParseCommandLine(const String* line) {
     String fileName;
-    fileName.Tidy(0u);
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
         window_width = kMesseWidth;   // +0x8c
         window_height = kMesseHeight;  // +0x90
@@ -156,8 +153,6 @@ void GameConfig::ParseCommandLine(const String* line) {
         }
         DebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
     }
-    msvc6::detail::Erase(&fileName, 0, msvc6::detail::Npos());
-    fileName.Tidy(1u);
 }
 
 S3RE_METHOD(0x00410da0, GameConfig::ParseCommandLine);

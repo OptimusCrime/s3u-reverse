@@ -87,26 +87,6 @@ void EmptyString(msvc6::String& s) {
     s.res = 0;
 }
 
-// The constructors' body after the id: the strings, the address record
-// (strings destroyed when it throws), +0x50. (The original stores the vtable
-// last; the real class's constructor stores it first, docs/
-// virtual_classes_plan.md.)
-void BuildPlayer(Player* player, std::uint32_t id) {
-    player->id = id;
-    player->clan = 0;
-    EmptyString(player->name);
-    EmptyString(player->text1c);
-    S3RE_TRY {
-        ::new (player->address.get()) lobby::SocketAddress(0, 0);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            player->text1c.Destroy();
-            player->name.Destroy();
-        }
-    } S3RE_END;
-    player->unk50 = 0;
-}
-
 // new CLobbySession, freed when its constructor throws.
 lobby::LobbySession* AllocateSession() {
     auto* const block = static_cast<lobby::LobbySession*>(msvc6::GameOperatorNew(kSessionBytes));
@@ -155,26 +135,12 @@ void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     lock.Unlock();
 }
 
-S3RE_METHOD(0x005d9e20, lobby::Player::Player);
-
-// Purpose: constructor of a lobby player record for a player id.
-// Purpose: constructor of an empty lobby player record.
-lobby::Player::Player() {
-    BuildPlayer(this, 0);
-}
-
-S3RE_METHOD(0x005d9ec0, lobby::Player::Player);
-
-lobby::Player::Player(std::uint32_t id) {
-    BuildPlayer(this, id);
-}
-
 S3RE_METHOD(0x005db790, lobby::Group::InsertVector9c);
 
 // Purpose: inserts a value into the group's sorted vector at +0x9c at its
 // place (probably the group's member list).
 std::uint32_t lobby::Group::InsertVector9c(lobby::Player* value) {
-    watcom::VectorBase* const vector = &players;
+    watcom::VectorBase* const vector = players.Plain();
     std::int32_t index = 0;
     if (players.length != 0) {
         vector->Find(value, kFindInsertPoint, &index);

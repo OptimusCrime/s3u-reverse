@@ -78,23 +78,21 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
         const std::uint32_t at = WCValOrderedVector_String_IndexCheck(
             serverTexts.Plain(), static_cast<std::int32_t>(i));
         const String* const text = &serverTexts[at];
-        msvc6::ObjectBytes<SocketAddress> address{};  // (zeroed: the padding the parse leaves, frame leftovers in the original)
-        ::new (address.get()) lobby::SocketAddress(text);
+        lobby::SocketAddress address(text);
         const std::uint32_t length = indexServerAddresses.length;
         watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length,
-                                             address.get());
+                                             &address);
         if (indexServerAddresses.length > length && indexServerAddresses.data != nullptr) {
         }
-        address->host.Erase(0, msvc6::detail::Npos());
-        address->host.Tidy(1);
+        address.host.Erase(0, msvc6::detail::Npos());
+        address.host.Tidy(1);
     }
 }
 
 // Purpose: builds the lobby client: its address and server lists, the game's
 // GUID, and the lobby server addresses from "host:port" texts.
 lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, LobbyClientArgs args) {
-    ::new (self) lobby::LobbyClient(*args.servers, args.application);
-    watcom::DestroyInPlace(args.servers.get());
+    ::new (self) lobby::LobbyClient(args.servers, args.application);
     return self;
 }
 

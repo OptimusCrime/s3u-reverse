@@ -66,13 +66,9 @@ void CreateAndOpen(CCDAudio* self) {
         self->CreateCallbackWindow();
         self->Open();
     } catch (framework::CMCIException* caught) {
-        String described{};
-        String message{};
+        String described;
+        String message;
         BuildMessage(caught, &described, &message);
-        message.Erase(0, msvc6::detail::Npos());
-        message.Tidy(1);
-        described.Erase(0, msvc6::detail::Npos());
-        msvc6::detail::Release(described.ptr);
         delete caught;
     }
 }
@@ -93,13 +89,9 @@ std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
     try {
         return SetTimeFormatTMSF();
     } catch (framework::CMCIException* caught) {
-        String described{};
-        String message{};
+        String described;
+        String message;
         BuildMessage(caught, &described, &message);
-        msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-        message.Tidy(1);
-        msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
-        described.Tidy(1);
         Close();
         return kAfterSecondCatch;
     } catch (...) {

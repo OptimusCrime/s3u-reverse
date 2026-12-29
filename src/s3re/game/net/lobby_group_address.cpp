@@ -33,19 +33,11 @@ S3RE_METHOD(0x005db390, Group::GetAddressText);
 
 namespace {
 
-constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copy passes a literal -1
-
 void CopyText(String* result, String* local) {
-    S3RE_TRY {
-        result->ptr = nullptr;
-        result->len = 0;
-        result->res = 0;
-        result->String::AssignSubstr(local, 0, kLiteralNpos);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            local->TidyFree();
-        }
-    } S3RE_END;
+    result->ptr = nullptr;
+    result->len = 0;
+    result->res = 0;
+    *result = *local;
 }
 
 }  // namespace
@@ -54,10 +46,8 @@ void CopyText(String* result, String* local) {
 // probably for joining its game.
 String* Group::GetAddressText(String* result) {
     String local;
-    entry.address->GetText(&local, 0);
+    entry.address.GetText(&local, 0);
     CopyText(result, &local);
-    msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&local);
     return result;
 }
 

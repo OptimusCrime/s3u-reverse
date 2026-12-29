@@ -45,33 +45,6 @@ constexpr std::uint32_t kFlagE = 0x10;
 constexpr std::uint32_t kFlagRecord = 0x20;
 constexpr std::uint32_t kFlagBytes = 0x40;
 
-// std::string::assign(x, 0, npos) as inlined here.
-void AssignString(String* self, const String* x) {
-    const std::uint32_t npos = msvc6::detail::Npos();
-    const std::uint32_t n = x->len < npos ? x->len : npos;
-    if (self == x) {
-        self->Erase(n, npos);
-        self->Erase(0, 0);
-        return;
-    }
-    if (n != 0 && n == x->len) {
-        char* const text = msvc6::detail::CStr(x);
-        if (static_cast<std::uint8_t>(text[-1]) < 0xfe) {  // noqa-style: string count byte markers
-            self->Tidy(1);
-            char* const shared = msvc6::detail::CStr(x);
-            self->ptr = shared;
-            self->len = x->len;
-            self->res = x->res;
-            ++shared[-1];
-            return;
-        }
-    }
-    if (self->Grow(n, 1)) {
-        std::memcpy(self->ptr, msvc6::detail::CStr(x), n);
-        self->Eos(n);
-    }
-}
-
 }  // namespace
 
 // Purpose: Updates the chosen fields of a lobby session/game description
@@ -81,10 +54,10 @@ void Lobby_SetSessionFields(s3re::game::lobby::Group* self, std::uint32_t flags,
                             const String* b, const s3re::msvc6::String* /*unused*/, std::uint32_t d, std::uint32_t e,
                             const s3re::game::lobby::GroupRecord* record, const void* bytes, std::uint32_t count) {
     if ((flags & kFlagA) != 0) {
-        AssignString(&self->name, a);
+        self->name = *a;
     }
     if ((flags & kFlagB) != 0) {
-        AssignString(&self->description, b);
+        self->description = *b;
     }
     if ((flags & kFlagD) != 0) {
         self->flags = d;
@@ -93,7 +66,7 @@ void Lobby_SetSessionFields(s3re::game::lobby::Group* self, std::uint32_t flags,
         self->max_players = e;
     }
     if ((flags & kFlagRecord) != 0) {
-        self->entry.address->Assign(record->address.get());
+        self->entry.address.Assign(&record->address);
         std::memcpy(self->entry.guid, record->guid, sizeof(self->entry.guid));
         self->entry.version = record->version;
         self->entry.build[0] = record->build[0];
@@ -102,8 +75,8 @@ void Lobby_SetSessionFields(s3re::game::lobby::Group* self, std::uint32_t flags,
         self->entry.league = record->league;
     }
     if ((flags & kFlagBytes) != 0) {
-        Lobby_FreeBlock_601250(self->user_data.get());
-        self->user_data->AppendBytes(bytes, count);
+        Lobby_FreeBlock_601250(&self->user_data);
+        self->user_data.AppendBytes(bytes, count);
     }
 }
 

@@ -35,11 +35,6 @@ struct SkipNodePair {
 // pointers).
 template <typename Pair>
 struct SkipNode : SkipNodePair<Pair>, SkipLinks {
-    // Nothing may run when a node or pair is made or goes away: only the
-    // library's own functions build and destroy the values (a class with a
-    // constructor or destructor goes in as msvc6::ObjectBytes).
-    static_assert(std::is_trivially_default_constructible_v<Pair> && std::is_trivially_destructible_v<Pair>);
-
     // The node whose links these are (not null: told to the compiler, which
     // otherwise tests every cast to a derived class at another offset).
     static const SkipNode* Of(const SkipLinks* links) {

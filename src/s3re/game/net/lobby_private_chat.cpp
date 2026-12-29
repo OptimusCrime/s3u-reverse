@@ -1,143 +1,27 @@
-// LobbyClient::CPrivateChat's constructors, destructor and assignment
-// (Dirk\lobbyclient.cpp; layout lobby::PrivateChat in
-// lobby_client_layout.h): a CGroup at +4, the partner CPlayer at +0x120,
-// bytes +0x174 / +0x175 and the dword +0x178. All thiscall; the members'
-// own functions are S3.EXE's (called through their addresses).
-//
-// CPrivateChat() (0x005dc4e0): CGroup() (0x5da750) on +4, CPlayer()
-//   (0x5d9e20) on +0x120, +0x174 = +0x175 = 0, +0x178 = 0, vtable 0x65d27c.
-//   EAX = this.
-// CPrivateChat(group, partner, address, flag175) (0x005dc570) ret 0x10:
-//   CGroup(const CGroup&) (0x5daa50) on +4, CPlayer(const CPlayer&)
-//   (0x5da0a0) on +0x120, +0x178 = address, +0x174 = 0, +0x175 = the low
-//   byte of flag175, vtable. EAX = this.
-// CPrivateChat(id) (0x005dc5f0) ret 4: CGroup() on +4, CPlayer(id)
-//   (0x5d9ec0) on +0x120, the three fields 0, vtable. EAX = this.
-// CPrivateChat(const CPrivateChat&) (0x005dc660) ret 4: the members' copy
-//   constructors, the three fields copied, vtable. EAX = this.
-// ~CPrivateChat (0x005dc6f0): vtable, ~CPlayer (0x5da200) on +0x120, ~CGroup
-//   (0x5dac50) on +4. EAX: ~CGroup's.
-// operator= (0x005dc7a0) (other) ret 4: unless other is this: CGroup::
-//   operator= (0x5db590), CPlayer::operator= (0x5da500), the three fields
-//   copied. EAX = this.
-// Unwinding: when the partner's constructor (or ~CPlayer) throws, the
-// original's unwind action destroys the group (~CGroup on +4); ours does
-// the same in a __finally.
+// LobbyClient::CPrivateChat (Dirk\lobbyclient.cpp; layout
+// lobby::PrivateChat in lobby_client_layout.h): a group and the partner, a
+// chat between two players. The copies (constructor 0x5dc660, assignment
+// 0x5dc7a0) and the destructor (0x5dc6f0) are the compiler's.
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
-
-#include <cstdint>
-#include <cstring>
-#include <vector>
-
-// Our replacements called here.
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
-
-using lobby::PrivateChat;
-
-namespace {
-
-// Builds the partner (`build` runs the partner's constructor); a throw
-// destroys the group first, as the original's unwind action does.
-template <typename Build>
-void BuildPartner(PrivateChat* chat, Build build) {
-    S3RE_TRY {
-        build();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            chat->group->Destroy();
-        }
-    } S3RE_END;
-}
-
-void Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, lobby::SocketAddress* address) {
-    chat->flag174 = flag174;
-    chat->flag175 = flag175;
-    chat->address = address;
-}
-
-}  // namespace
 
 S3RE_METHOD(0x005dc4e0, lobby::PrivateChat::PrivateChat);
-
-// Purpose: constructor of a private chat from its group, the partner and
-// two values.
-// Purpose: constructor of a private chat with the partner's id only.
-// Purpose: constructor of an empty private chat.
-lobby::PrivateChat::PrivateChat() {
-    ::new (group.get()) lobby::Group();
-    BuildPartner(this, [this] { ::new (partner.get()) lobby::Player(); });
-    Finish(this, 0, 0, 0);
-}
-
 S3RE_METHOD(0x005dc570, lobby::PrivateChat::PrivateChat);
-
-lobby::PrivateChat::PrivateChat(const Group* group_, const Player* partner_, SocketAddress* address_, std::uint8_t flag175_) {
-    group->Copy(group_);
-    BuildPartner(this, [this, partner_] {
-        partner->Copy(partner_);
-    });
-    Finish(this, 0, flag175_, address_);
-}
-
 S3RE_METHOD(0x005dc5f0, lobby::PrivateChat::PrivateChat);
+S3RE_METHOD(0x005dc660, lobby::PrivateChat::PrivateChat);
+S3RE_METHOD(0x005dc6f0, lobby::PrivateChat::~PrivateChat);
+S3RE_METHOD(0x005dc7a0, lobby::PrivateChat::operator=);
 
-lobby::PrivateChat::PrivateChat(std::uint32_t id) {
-    ::new (group.get()) lobby::Group();
-    BuildPartner(this, [this, id] {
-        ::new (partner.get()) lobby::Player(id);
-    });
-    Finish(this, 0, 0, 0);
-}
+// Purpose: a private chat from its group, the partner and two values.
+lobby::PrivateChat::PrivateChat(const Group* group_, const Player* partner_, SocketAddress* address_,
+                                std::uint8_t flag175_)
+    : group(*group_), partner(*partner_), flag175(flag175_), address(address_) {}
 
-S3RE_METHOD(0x005dc660, lobby::PrivateChat::Copy);
-
-// Purpose: copy constructor.
-s3re::game::lobby::PrivateChat* lobby::PrivateChat::Copy(const s3re::game::lobby::PrivateChat* other) {
-    ::new (this) PrivateChat(*other);
-    return this;
-}
-
-lobby::PrivateChat::PrivateChat(const PrivateChat& other) {
-    group->Copy(other.group.get());
-    BuildPartner(this, [this, &other] {
-        partner->Copy(other.partner.get());
-    });
-    Finish(this, other.flag174, other.flag175, other.address);
-}
-
-S3RE_METHOD(0x005dc6f0, lobby::PrivateChat::Destroy);
-
-// Purpose: destructor.
-void lobby::PrivateChat::Destroy() {
-    this->PrivateChat::~PrivateChat();
-}
-
-lobby::PrivateChat::~PrivateChat() noexcept(false) {
-    BuildPartner(this, [this] { partner->Destroy(); });
-    group->Destroy();
-}
-
-S3RE_METHOD(0x005dc7a0, lobby::PrivateChat::Assign);
-
-// Purpose: assignment operator.
-s3re::game::lobby::PrivateChat* lobby::PrivateChat::Assign(const s3re::game::lobby::PrivateChat* other) {
-    PrivateChat* const chat = this;
-    const PrivateChat* const source = other;
-    if (chat != source) {
-        chat->group->Assign(source->group.get());
-        chat->partner->Assign(source->partner.get());
-        chat->flag174 = source->flag174;
-        chat->flag175 = source->flag175;
-        chat->address = source->address;
-    }
-    return this;
-}
+// Purpose: a private chat with the partner's id only (to look for one).
+lobby::PrivateChat::PrivateChat(std::uint32_t id) : partner(id) {}
 
 }  // namespace s3re::game

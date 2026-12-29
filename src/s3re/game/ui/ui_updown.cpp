@@ -106,15 +106,9 @@ void CUpDown::UpdateText() {
     msvc6::Sprintf(buffer, texts::kIntFormat, value);
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
-    msvc6::String argument{};
-    argument.Tidy(0);
-    msvc6::String text{};
-    text.AssignChars(buffer, msvc6::detail::Length(buffer));
-    msvc6::String copy{};
-    copy.Tidy(0);
-    copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
-    argument.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.TidyFree();  // the temporaries' destructors (inlined _Tidy(true))
+    msvc6::String argument;
+    msvc6::String text = buffer;
+    argument = text;
     text.TidyFree();
     CStaticText_SetText(&this->text, argument);
 }

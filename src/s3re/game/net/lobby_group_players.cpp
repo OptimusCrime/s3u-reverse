@@ -56,10 +56,6 @@ struct SocketAddress;
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::game {
-s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(
-    s3re::game::lobby::Player* self, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
-    const msvc6::String* text, msvc6::ObjectBytes<lobby::SocketAddress> address,
-    std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -103,82 +99,40 @@ PlayerHandler Message38Readers() {
 }
 
 // The player made from the message and inserted into group `index`.
-std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t index,
-                        const PlayerHandler& h) {
-    const int base = c.Depth();
-    String empty{};
-    String textA{};
-    String textB{};
-    AddressByValue address{};
-    msvc6::ObjectBytes<lobby::Player> player{};
+void AddPlayer(LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t index,
+               const PlayerHandler& h) {
+    String textA;
+    String textB;
+    lobby::SocketAddress address;
     std::uint32_t last = 0;
-    const String* textARead = nullptr;
-    const String* textBRead = nullptr;
     std::uint32_t count = 0;
+    h.readAddress(message, &address);
     if (h.shape == Shape::AddPlayer) {
-        empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
-        c.Push(&msvc6::String::Destroy, &empty);
-        h.readAddress(message, address.get());
-        c.Push(&DestroyStringMember14_411980, address.get());
-        textARead = h.readTextA(message, &textA);
-        c.Pop();  // the address now belongs to the call
-        c.Push(&msvc6::String::Destroy, &textA);
-        textBRead = &empty;
+        h.readTextA(message, &textA);
     } else {
         if (h.shape == Shape::Message38) {
             last = h.readLast(message);
         }
-        h.readAddress(message, address.get());
-        c.Push(&DestroyStringMember14_411980, address.get());
-        textBRead = h.readTextB(message, &textB);
-        c.Push(&msvc6::String::Destroy, &textB);
-        textARead = h.readTextA(message, &textA);
-        c.PopTo(base);
-        c.Push(&msvc6::String::Destroy, &textA);
-        c.Push(&msvc6::String::Destroy, &textB);
+        h.readTextB(message, &textB);
+        h.readTextA(message, &textA);
         count = h.readCount(message);
     }
-    const std::uint32_t id = h.readPlayerId(message);
-    lobby::Player* const made = LobbyClient_CPlayer_ConstructFull(
-        player.get(), id, count, textARead, textBRead, address, last);
-    c.Push(&lobby::Player::Destroy, player.get());
-    GroupAt(session, index)->InsertVector9c(made);
-    c.Pop();
-    player->Destroy();
-    if (h.shape == Shape::AddPlayer) {
-        c.Pop();
-        textA.Destroy();
-        c.Pop();
-        empty.Destroy();
-    } else {
-        // As the original's states: the second text's entry goes first, then
-        // the first text is destroyed while it is still listed.
-        c.Pop();
-        textA.Destroy();
-        c.Pop();
-        textB.Destroy();
-    }
-    return 0;
+    lobby::Player player(h.readPlayerId(message), count, &textA, &textB, address, last);
+    GroupAt(session, index)->InsertVector9c(&player);
 }
 
 void HandlePlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const PlayerHandler& h) {
     LobbySession* const session = self->Session();
+    if (sender != session->server) {
+        AssertFromServer(h.conditionRecipe, h.fromServerLine);
+    }
     Cleanups c;
-    msvc6::ObjectBytes<lobby::Player> unused{};
-    Guarded(c, [&] {
-        ::new (unused.get()) lobby::Player();
-        c.Push(&lobby::Player::Destroy, unused.get());
-        if (sender != session->server) {
-            AssertFromServer(h.conditionRecipe, h.fromServerLine);
-        }
-        const std::uint32_t index = FindGroup(c, session, message, h.readGroupId);
-        if (index == kNotFound) {
-            AssertIndexFound(h.foundLine);
-        }
-        AddPlayer(c, session, message, index, h);
-        c.Pop();
-        unused->Destroy();
-    });
+    std::uint32_t index = kNotFound;
+    Guarded(c, [&] { index = FindGroup(c, session, message, h.readGroupId); });
+    if (index == kNotFound) {
+        AssertIndexFound(h.foundLine);
+    }
+    AddPlayer(session, message, index, h);
 }
 
 }  // namespace

@@ -62,7 +62,6 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* LobbyPlayer_GetText1c(const lobby::Player* self, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -97,7 +96,6 @@ constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);  /
 constexpr std::uint32_t kStatusJoined = 0x90012;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kLobbyStateJoined = 5;
-constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 using framework::SessionDescription;
 using RunningSession = framework::CRunningSession;
@@ -111,11 +109,11 @@ bool Superseded(const menus::CNetThread* thread) {
 }
 
 void MakeString(String* s) {
-    *s = String{};
+    ::new (s) String{};
     s->Tidy(0);
 }
 void Assign(String* target, const msvc6::String* source) {
-    target->AssignSubstr(source, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
+    *target = *source;
 }
 void DestroyString(String* s) {
     s->Erase(0, g_stringNpos.get());
@@ -125,7 +123,7 @@ void DestroyString(String* s) {
 // _Tidy(false), assign(text, strlen)).
 void MakeFromText(String* s, const char* text) {
     MakeString(s);
-    s->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+    *s = text;
 }
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
@@ -189,17 +187,13 @@ std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* ses
     String empty;
     MakeFromText(&empty, texts::kEmpty.c_str());
     Assign(&thread->game_name, &empty);
-    empty.Tidy(1);
 
     String name;
     MakeString(&name);
-    String text;
-    text.FromText(texts::kEmpty.c_str());
+    String text(texts::kEmpty.c_str());
     String copy;
     const msvc6::String* const made = copy.FromSubstr(&text, 0, 0xffffffffu);
     Assign(&name, made);
-    copy.Tidy(1);
-    text.Tidy(1);
     const std::int32_t hr = OpenGame(thread, &name);
     DestroyString(&name);
     return hr;
@@ -209,16 +203,9 @@ std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* ses
 void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby, String* lobbyName) {
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
-        msvc6::ObjectBytes<lobby::Player> player{};
-        lobby::LobbyClient* const client = thread->shared->lobby_client;
-        id = client->GetOwnPlayer(player.get())->GetClan();
-        player->Destroy();
-        String text{};
-        lobby::Player* const owner = thread->shared->lobby_client->GetOwnPlayer(player.get());
-        Assign(lobbyName,
-               LobbyPlayer_GetText1c(owner, &text));
-        DestroyString(&text);
-        player->Destroy();
+        const lobby::Player player = thread->shared->lobby_client->GetOwnPlayer();
+        id = player.clan;
+        *lobbyName = player.text1c;
         DebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
@@ -262,10 +249,8 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
         String copy;
         const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu);
         Assign(&text, made);
-        copy.Tidy(1);
-        chars.Tidy(1);
         thread->shared->lobby_manager
-            ->ChangeState(kLobbyStateJoined, thread->shared->lobby_group.get(), &text);
+            ->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
         DestroyString(&text);
     }
     DebugLog(texts::kNetOpenSessionStep7);
@@ -299,7 +284,6 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
         String text;
         MakeFromText(&text, texts::kNetLobbyGamePassword.c_str());
         Assign(&self->password, &text);
-        text.Tidy(1);
     } else {
         Assign(&self->password, password);
     }
@@ -325,7 +309,7 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
     }
     self->shared->EndNetOperation(0);
 
-    String result{};
+    String result;
     const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, hr);
     DebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
     DestroyString(&result);

@@ -76,7 +76,6 @@ constexpr std::int32_t kLongLivedKinds = 250;
 constexpr std::int32_t kHiddenKinds = 20;               // kinds below this don't keep the next line
 constexpr std::uint32_t kKeyBackspace = 8;
 constexpr std::uint32_t kKeyEnter = 13;
-constexpr std::uint8_t kFrozen = 0xff;
 
 WString* TextOf(MessageLine& line) {
     return &line.text;
@@ -84,20 +83,6 @@ WString* TextOf(MessageLine& line) {
 
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
     self->AssignSubstr(x, pos, n);
-}
-
-// ~wstring as these functions inline it: one reference less of a shared
-// buffer, else operator delete(ptr - 2).
-void DestroyText(const WString& s) {
-    if (s.ptr == nullptr) {
-        return;
-    }
-    std::uint8_t& count = s.ReferenceCount();
-    if (count != 0 && count != kFrozen) {
-        count = static_cast<std::uint8_t>(count - 1);
-    } else {
-        msvc6::GameOperatorDelete(s.Block());
-    }
 }
 
 }  // namespace
@@ -120,7 +105,6 @@ void CLogicThread_ShowMessage(CLogicThread* self, WString text, std::int32_t kin
     if (kind < kHiddenKinds) {
         self->messages[self->message_index].lifetime = 0;
     }
-    DestroyText(text);
 }
 
 // Purpose: Handles a control key typed into the chat input: Backspace
@@ -131,10 +115,9 @@ std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
         return 0;
     }
     if (key == kKeyBackspace && chat_text.len > chat_prompt_length) {
-        WString shorter{};
+        WString shorter;
         Assign(&shorter, &chat_text, 0, chat_text.len - 1);
         Assign(&chat_text, &shorter, 0, g_wstringNpos);
-        DestroyText(shorter);
     }
     chat_dirty = 1;
     return 1;
@@ -153,13 +136,11 @@ std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
     if (chat_text.len >= kChatCharacters) {
         return 1;
     }
-    WString typed{};
+    WString typed;
     typed.AssignRepeat(1, character);
     WString joined;
     const WString* sum = msvc6::WString_Concat(&joined, &chat_text, &typed);
     Assign(&chat_text, sum, 0, g_wstringNpos);
-    DestroyText(joined);
-    DestroyText(typed);
     chat_dirty = 1;
     return 1;
 }

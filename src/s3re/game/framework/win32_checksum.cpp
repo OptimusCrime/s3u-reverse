@@ -127,7 +127,6 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module) {
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg, &location);
-        framework::EraseAndFree(&location);  // not reached: ThrowHResult throws
         return checksum;
     }
     const auto* base = static_cast<const std::uint8_t*>(module);

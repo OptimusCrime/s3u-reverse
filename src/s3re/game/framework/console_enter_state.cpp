@@ -229,21 +229,8 @@ void CreateConsoleQueue(CConsoleThread* self) {
 void CreateWindowWithTitle(CConsoleThread* self) {
     String title;
     framework::MakeEmpty(&title);
-    S3RE_TRY {
-        framework::AssignThroughAssigns(&title, texts::kMainWindowTitle);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::detail::TidyFreeReturningEax(&title);  // the unwind action: _Tidy_free 0x401d20
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        self->main_window->Create(&title);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            title.Destroy();  // the unwind action: ~string 0x401b60
-        }
-    } S3RE_END;
-    framework::EraseAndFree(&title);
+    framework::AssignThroughAssigns(&title, texts::kMainWindowTitle);
+    self->main_window->Create(&title);
 }
 
 // 0x404c48..0x404dd4.
@@ -343,7 +330,7 @@ namespace {
 
 lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
     lobby::LobbyClientArgs args;  // (the callee destroys the list)
-    watcom::StringVector_CopyConstruct(args.servers->Plain(), list);
+    watcom::StringVector_CopyConstruct(args.servers.Plain(), list);
     args.application = &g_applicationGuid.get();
     return LobbyClient_CLobbyClient_Construct(block, args);
 }

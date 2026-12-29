@@ -138,7 +138,7 @@ void OnTextException(CLobbyDialog* self, int code) {
         Lobby_CImageDescription_Construct(&none);
         self->banner_image.id = none.id;
         self->banner_image.second = none.second;
-        self->banner_image.name.String::AssignSubstr(&none.name, 0, msvc6::detail::Npos());
+        self->banner_image.name = none.name;
         none.name.Erase(0, msvc6::detail::Npos());
         none.name.Tidy(1);
     }

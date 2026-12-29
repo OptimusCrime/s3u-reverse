@@ -80,9 +80,7 @@ static_assert(sizeof(void*) != 4 || (sizeof(StatusMessageLink) == 0x10 && offset
 
 // LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230): a real C++ virtual
 // class (docs/virtual_classes_plan.md); its bodies are in
-// lobby_client_objects.cpp and lobby_player_records.cpp. Code that builds and
-// destroys one explicitly through the hooked functions (the original's
-// locals, CPrivateChat's member) holds msvc6::ObjectBytes<Player>.
+// lobby_client_objects.cpp and lobby_player_records.cpp.
 struct Player {
     S3RE_GAME_HEAP_OPERATORS
     Player();                          // 0x5d9e20
@@ -90,30 +88,30 @@ struct Player {
     // 0x5d9f40; `address` is the by-value argument's slot, which the
     // original copies from and destroys (lobby_player_records.cpp).
     Player(std::uint32_t id, std::uint32_t clan, const msvc6::String* name, const msvc6::String* text,
-           SocketAddress* address, std::uint32_t unk50);
-    Player(const Player& other);          // 0x5da0a0
-    Player& operator=(const Player&) = delete;  // the original's is Assign (0x5da500), a hooked function
-    virtual ~Player() noexcept(false);  // 0x5da200; slot 0: 0x5d9ea0
+           const SocketAddress& address, std::uint32_t unk50);
+    Player(const Player& other) = default;             // 0x5da0a0
+    Player& operator=(const Player& other) = default;  // 0x5da500
+    virtual ~Player() = default;                       // 0x5da200; slot 0: 0x5d9ea0
 
     // vptr                      // +0x00
-    std::uint32_t id;            // +0x04 (the comparisons use it)
-    std::uint32_t clan;          // +0x08 probably the clan's id, 0 = none (the game setup shows the clan button)
+    std::uint32_t id = 0;        // +0x04 (the comparisons use it)
+    std::uint32_t clan = 0;      // +0x08 probably the clan's id, 0 = none (the game setup shows the clan button)
     msvc6::String name;          // +0x0c
     msvc6::String text1c;        // +0x1c
-    msvc6::ObjectBytes<SocketAddress> address;  // +0x2c (built and destroyed in place, between the strings)
-    std::uint32_t unk50;         // +0x50
+    SocketAddress address;       // +0x2c
+    std::uint32_t unk50 = 0;     // +0x50
 
     // With typed arguments (game/net/lobby_group_access.h).
     std::uint32_t GetId() const;
     std::uint32_t GetClan() const;
     bool IsSame(const Player* other) const;
 
-    Player* Assign(const Player* other);
-    Player* Copy(const Player* other);
+    Player* Assign(const Player* other) { *this = *other; return this; }
     SocketAddress* GetAddress();
     std::uint32_t GetUnk50();
 
-    void Destroy();
+    // Releases what it holds; an empty one remains.
+    void Destroy() { *this = Player(); }
     msvc6::String* GetName(msvc6::String* result);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -165,17 +163,20 @@ struct PrivateChatVector : watcom::ValueVector<PrivateChat> {
 // A list as the struct above that has the game's functions for it.
 inline GroupVector& ListOf(watcom::WCVectorBase<Group>& list) { return static_cast<GroupVector&>(*list.Plain()); }
 inline PlayerVector& ListOf(watcom::WCVectorBase<Player>& list) { return static_cast<PlayerVector&>(*list.Plain()); }
+inline ChatMessageVector& ListOf(watcom::WCVectorBase<ChatMessage>& list) {
+    return static_cast<ChatMessageVector&>(*list.Plain());
+}
 inline PrivateChatVector& ListOf(watcom::WCVectorBase<PrivateChat>& list) {
     return static_cast<PrivateChatVector&>(*list.Plain());
 }
 
 struct GroupRecord {
-    msvc6::ObjectBytes<SocketAddress> address;  // (built in place; its host name destroyed by the owner)
-    std::uint8_t guid[16];       // +0x24
-    std::uint32_t version;       // +0x34 100 * major + minor
-    std::uint32_t build[2];      // +0x38 as g_buildInfo
-    std::uint32_t flags;         // +0x40 (CGroupEntry) bit 0: probably running or full
-    std::uint32_t league;        // +0x44 (CGroupEntry) 0 none, 1 league, 2 clan league
+    SocketAddress address;
+    std::uint8_t guid[16]{};     // +0x24
+    std::uint32_t version = 0;   // +0x34 100 * major + minor
+    std::uint32_t build[2]{};    // +0x38 as g_buildInfo
+    std::uint32_t flags = 0;     // +0x40 (CGroupEntry) bit 0: probably running or full
+    std::uint32_t league = 0;    // +0x44 (CGroupEntry) 0 none, 1 league, 2 clan league
 
     // By hand (game/net/lobby_group_access.h).
     const GroupRecord* ConstructEntry();  // Lobby::CGroupEntry's constructor
@@ -200,45 +201,40 @@ using TextVector = watcom::WCValOrderedVector<msvc6::String>;
 
 // The stack arguments of the lobby client's constructor (0x5dc870).
 struct LobbyClientArgs {
-    msvc6::ObjectBytes<TextVector> servers;  // by value: the callee destroys it
+    TextVector servers{0, 5};
     const framework::Guid* application;
 };
 static_assert(sizeof(void*) != 4 || sizeof(LobbyClientArgs) == 0x20);
 
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
 // class (docs/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
-// Code that builds and destroys one explicitly through the hooked functions
-// (the original's locals, the lobby manager's and CPrivateChat's members)
-// holds msvc6::ObjectBytes<Group>. The members with their own vtables (the
-// Watcom vectors, the memory block) stay plain data until their classes
-// convert.
 struct Group {
     S3RE_GAME_HEAP_OPERATORS
     Group();  // 0x5da750
     // 0x5da8a0: from the server's data
     Group(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name, const msvc6::String* text,
           std::uint32_t unk2c, const GroupRecord* entry, const void* data, std::uint32_t size);
-    Group(const Group& other);                // 0x5daa50
-    Group& operator=(const Group&) = delete;  // the original's is Assign (0x5db590), a hooked function
-    virtual ~Group() noexcept(false);         // 0x5dac50; slot 0: 0x5da880
+    Group(const Group& other) = default;             // 0x5daa50
+    Group& operator=(const Group& other) = default;  // 0x5db590
+    virtual ~Group() = default;                      // 0x5dac50; slot 0: 0x5da880
 
     // vptr                           // +0x00
-    std::uint32_t id;                 // +0x04 (operator< 0x5db570 orders by it)
+    std::uint32_t id = 0;             // +0x04 (operator< 0x5db570 orders by it)
     msvc6::String name;               // +0x08
     msvc6::String description;        // +0x18 one with a password starts with "(user) "
-    std::uint8_t joined;              // +0x28 probably: the client is in the group
-    std::uint8_t pad29[3];            // +0x29
-    std::uint32_t flags;              // +0x2c 0x400 password, 0x1000 probably open, ...
+    std::uint8_t joined = 0;          // +0x28 probably: the client is in the group
+    std::uint8_t pad29[3]{};          // +0x29
+    std::uint32_t flags = 0;          // +0x2c 0x400 password, 0x1000 probably open, ...
     GroupRecord entry;                // +0x30 CGroupEntry: the address, game and build
-    std::uint32_t player_count;       // +0x78 the count the server told, used while players is empty
-    std::uint32_t max_players;        // +0x7c
-    std::uint32_t settings80;         // +0x80 bit 0: the dialogs show it in another colour
-    std::uint32_t server_numbers[6];  // +0x84 the server's statistics (constructor 0x5ec1e0)
-    PlayerVector players;             // +0x9c (vtable 0x657058)
-    GroupVector groups;               // +0xb8 the groups inside this one (vtable 0x65707c)
-    watcom::IntVector text_ids;      // +0xd4 WCValSortedVector<unsigned>, the ids of its texts
-    msvc6::ObjectBytes<framework::CMemoryBlock> user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
-    msvc6::ObjectBytes<ImageVector> images;  // +0x100 (built and destroyed in place, between the other steps; lobby_group.cpp)
+    std::uint32_t player_count = 0;   // +0x78 the count the server told, used while players is empty
+    std::uint32_t max_players = 0;    // +0x7c
+    std::uint32_t settings80 = 0;     // +0x80 bit 0: the dialogs show it in another colour
+    std::uint32_t server_numbers[6]{};  // +0x84 the server's statistics (constructor 0x5ec1e0)
+    watcom::WCValSortedVector<Player> players{0, 5};  // +0x9c (vtable 0x657058)
+    watcom::WCValSortedVector<Group> groups{0, 5};    // +0xb8 the groups inside this one (vtable 0x65707c)
+    watcom::WCValSortedVector<std::uint32_t> text_ids{0, 5};  // +0xd4 the ids of its texts
+    framework::CMemoryBlock user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
+    ImageVector images{0, 5};  // +0x100
 
     // Shared members (game/net/lobby_group_access.h).
     const Group* ConstructDefault();  // Construct; the original passes its result on
@@ -251,10 +247,9 @@ struct Group {
     bool IsJoined() const;
 
     void AddVisibleGroup(Group* group);
-    Group* Assign(const Group* other);
+    Group* Assign(const Group* other) { *this = *other; return this; }
     std::uint32_t AssignTextIds(const watcom::VectorBase* other);
     void Clear();
-    Group* Copy(const Group* other);
     msvc6::String* GetAddressText(msvc6::String* result);
     std::uint32_t GetFlag80();
     GroupVector* GetGroups();
@@ -271,7 +266,8 @@ struct Group {
     void SetBlock84(const std::uint32_t* source);
     void SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
-    void Destroy();
+    // Releases what it holds; an empty one remains.
+    void Destroy() { *this = Group(); }
     PlayerVector* GetPlayers();
 
     // <generated methods: python tools/class_methods.py gen>
@@ -290,23 +286,20 @@ static_assert(sizeof(void*) != 4 || offsetof(Group, images) == 0x100);
 
 // LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184): a real C++
 // virtual class (docs/virtual_classes_plan.md); its bodies are in
-// lobby_chat_message.cpp. Code that builds and destroys one explicitly
-// holds msvc6::ObjectBytes<ChatMessage>.
+// lobby_chat_message.cpp.
 struct ChatMessage {
     S3RE_GAME_HEAP_OPERATORS
-    explicit ChatMessage();  // 0x5dc1e0
+    ChatMessage() = default;  // 0x5dc1e0
     ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const msvc6::String* text, std::uint32_t unk1c);  // 0x5dc210
-    // The copy constructor, only inlined in the original (in the vectors);
-    // `allocator` is the leftover byte its text's allocator gets there.
-    ChatMessage(const ChatMessage& other);
-    ChatMessage& operator=(const ChatMessage&) = delete;
-    virtual ~ChatMessage() noexcept(false);  // 0x5dc350; slot 0: 0x44ebe0
+    ChatMessage(const ChatMessage& other) = default;
+    ChatMessage& operator=(const ChatMessage& other) = default;
+    virtual ~ChatMessage() = default;  // 0x5dc350; slot 0: 0x44ebe0
 
     // vptr                // +0x00
-    std::uint32_t unk04;   // +0x04
-    std::uint32_t unk08;   // +0x08
+    std::uint32_t unk04 = 0;  // +0x04
+    std::uint32_t unk08 = 0;  // +0x08
     msvc6::String text;    // +0x0c
-    std::uint32_t unk1c;   // +0x1c
+    std::uint32_t unk1c = 0;  // +0x1c
 
     // Shared members (game/net/lobby_group_access.h).
     std::uint32_t GetMember4() const;
@@ -315,7 +308,8 @@ struct ChatMessage {
     std::uint32_t Equal(const ChatMessage* other);
     std::uint32_t GetUnk1c();
 
-    void Destroy();
+    // Releases what it holds; an empty one remains.
+    void Destroy() { *this = ChatMessage(); }
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -325,39 +319,35 @@ static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 // LobbyClient::CPrivateChat (0x17c bytes; vtable 0x65d27c): a group, the
 // partner and three fields. A real C++ virtual class
 // (docs/virtual_classes_plan.md); its bodies are in lobby_private_chat.cpp.
-// Code that builds and destroys one explicitly holds
-// msvc6::ObjectBytes<PrivateChat>. The group and the partner are built and
-// destroyed by calls of their own constructors and destructors in the
-// bodies, as the original's code does.
 struct PrivateChat {
     S3RE_GAME_HEAP_OPERATORS
-    PrivateChat();                          // 0x5dc4e0
+    PrivateChat() = default;                // 0x5dc4e0
     PrivateChat(const Group* group, const Player* partner, SocketAddress* address, std::uint8_t flag175);  // 0x5dc570
     explicit PrivateChat(std::uint32_t id);  // 0x5dc5f0
-    PrivateChat(const PrivateChat& other);   // 0x5dc660
-    PrivateChat& operator=(const PrivateChat&) = delete;  // the original's is Assign (0x5dc7a0), a hooked function
-    virtual ~PrivateChat() noexcept(false);  // 0x5dc6f0; slot 0: 0x5dc550
+    PrivateChat(const PrivateChat& other) = default;             // 0x5dc660
+    PrivateChat& operator=(const PrivateChat& other) = default;  // 0x5dc7a0
+    virtual ~PrivateChat() = default;        // 0x5dc6f0; slot 0: 0x5dc550
 
     // vptr                // +0x000
-    msvc6::ObjectBytes<Group> group;  // +0x004 built and destroyed explicitly (lobby_private_chat.cpp)
-    msvc6::ObjectBytes<Player> partner;  // +0x120 built and destroyed explicitly (lobby_private_chat.cpp)
-    std::uint8_t flag174;  // +0x174 set by 0x5dc800, read by 0x5dc750
-    std::uint8_t flag175;  // +0x175
-    std::uint8_t pad176[2];
-    SocketAddress* address;  // +0x178 the partner's address (a sender of the UDP session)
+    Group group;  // +0x004
+    Player partner;  // +0x120
+    std::uint8_t flag174 = 0;  // +0x174 set by 0x5dc800, read by 0x5dc750
+    std::uint8_t flag175 = 0;  // +0x175
+    std::uint8_t pad176[2]{};
+    SocketAddress* address = nullptr;  // +0x178 the partner's address (a sender of the UDP session)
 
     // A getter shared with another class (game/net/lobby_group_access.h).
     Group* GetGroup();
 
-    PrivateChat* Assign(const PrivateChat* other);
-    PrivateChat* Copy(const PrivateChat* other);
+    PrivateChat* Assign(const PrivateChat* other) { *this = *other; return this; }
     std::uint32_t Equal(const PrivateChat* other);
     SocketAddress** GetAddress();
     Player* GetPartner();
     std::uint32_t IsFlag174();
     void SetFlag174();
 
-    void Destroy();
+    // Releases what it holds; an empty one remains.
+    void Destroy() { *this = PrivateChat(); }
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -398,7 +388,7 @@ struct LobbyClient : framework::CObject {
     void CreateGroup(const Group* group, const Group* parent);
     void Forward_5cba60(std::uint32_t a0);
     GroupVector* GetGroups(GroupVector* result);
-    Player* GetOwnPlayer(Player* result);
+    Player GetOwnPlayer();
     std::uint32_t GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, watcom::VectorBase* files,
                                 watcom::VectorBase* versions, watcom::VectorBase* ids, std::uint32_t* dword);
     PrivateChatVector* GetPrivateChats(PrivateChatVector* result);
@@ -473,46 +463,43 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void OnMessage33(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d9090
     void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d4e50
 
-    s3re::game::framework::CCriticalSection* lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
-    s3re::game::lobby::CHelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
-    s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
-    SocketAddress* server;        // +0x58 lpServer: the server's address (a sender of the UDP session; 0: none),
+    s3re::game::framework::CCriticalSection* lock = nullptr;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
+    s3re::game::lobby::CHelperThread* helperThread = nullptr;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
+    s3re::game::lobby_protocol::LobbyProtocol* connection = nullptr;     // +0x54 the server connection (0x6091c0 is called on it)
+    SocketAddress* server = nullptr;        // +0x58 lpServer: the server's address (a sender of the UDP session; 0: none),
                                   //       the key of its player in the protocol
-    Player* ownPlayer;      // +0x5c the own CPlayer record, or 0
-    // The lists are built and destroyed in place, between the other steps of
-    // the original's constructor and destructor (lobby_session_construct.cpp,
-    // lobby_session_lifetime.cpp).
-    msvc6::ObjectBytes<SocketAddressVector> indexServerAddresses;  // +0x60 probably the index servers (SetVector60 0x5c5040)
-    std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
-    std::uint8_t protocolPending;  // +0x7d bProtocolPending: a request (patch infos, server list) sent,
+    Player* ownPlayer = nullptr;      // +0x5c the own CPlayer record, or 0
+    SocketAddressVector indexServerAddresses;  // +0x60 probably the index servers (SetVector60 0x5c5040)
+    std::uint8_t connectionLost = 0;  // +0x7c set by ReportConnectionError (0x5c4fe0)
+    std::uint8_t protocolPending = 0;  // +0x7d bProtocolPending: a request (patch infos, server list) sent,
                                    //       its answer awaited; also set while Logon (0x5c5c10) opens the servers
-    std::uint8_t answerReceived;   // +0x7e bProtocolAnswerReceived: its answer arrived
-    std::uint8_t pad7f;
-    std::uint32_t answerCode;     // +0x80 the answer's result code (GetPatchInfos: 102 or 9 = success)
-    msvc6::ObjectBytes<watcom::WCValSortedVector<msvc6::String>> patchFiles;  // +0x84 GetPatchInfos' first result
-    msvc6::ObjectBytes<TextVector> patchVersions;                             // +0xa0 its second
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<std::uint32_t>> patchIds;   // +0xbc its third
-    std::uint32_t patchDword;     // +0xd8 GetPatchInfos' last result
-    msvc6::ObjectBytes<ServerDataVector> serverData;          // +0xdc the lobby servers (GetLobbyServer)
-    msvc6::ObjectBytes<SocketAddressVector> serverAddresses;  // +0xf8 the servers Logon opens
-    std::uint8_t indexServer;     // +0x114 bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
+    std::uint8_t answerReceived = 0;   // +0x7e bProtocolAnswerReceived: its answer arrived
+    std::uint8_t pad7f = 0;
+    std::uint32_t answerCode = 0x66;     // +0x80 the answer's result code (GetPatchInfos: 102 or 9 = success)
+    watcom::WCValSortedVector<msvc6::String> patchFiles;  // +0x84 GetPatchInfos' first result
+    TextVector patchVersions;                             // +0xa0 its second
+    watcom::WCValOrderedVector<std::uint32_t> patchIds;   // +0xbc its third
+    std::uint32_t patchDword = 0;     // +0xd8 GetPatchInfos' last result
+    ServerDataVector serverData;          // +0xdc the lobby servers (GetLobbyServer)
+    SocketAddressVector serverAddresses;  // +0xf8 the servers Logon opens
+    std::uint8_t indexServer = 0;     // +0x114 bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
                                   //        cleared by GetLobbyServer
-    std::uint8_t lobbyServer;     // +0x115 bLobbyServer: set by Logon, cleared by Logout
-    std::uint8_t pad116[2];
-    std::uint32_t logonRetval;    // +0x118 LogonRetval (OnResult): 2 logged out (the constructor's),
+    std::uint8_t lobbyServer = 0;     // +0x115 bLobbyServer: set by Logon, cleared by Logout
+    std::uint8_t pad116[2]{};
+    std::uint32_t logonRetval = 2;    // +0x118 LogonRetval (OnResult): 2 logged out (the constructor's),
                                   //        3 LogonPending, else OnResult's code for the answer
-    GroupVector groups; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
-    PrivateChatVector privateChats;  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
-    ChatMessageVector chatMessages;  // +0x154 WCValOrderedVector<CChatMessage>
-    watcom::IntVector ignoredPlayers;  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
-    msvc6::ObjectBytes<StatusMessageQueue> statusList;  // +0x18c (the constructor 0x5c4930)
-    std::uint32_t textId;           // +0x1a4 the id GetTextMessage asked for (-1: none)
+    watcom::WCValSortedVector<Group> groups; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
+    watcom::WCValOrderedVector<PrivateChat> privateChats;  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
+    watcom::WCValOrderedVector<ChatMessage> chatMessages;  // +0x154 WCValOrderedVector<CChatMessage>
+    watcom::WCValSortedVector<std::uint32_t> ignoredPlayers;  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
+    StatusMessageQueue statusList;  // +0x18c (the constructor 0x5c4930)
+    std::uint32_t textId = 0xFFFFFFFF;           // +0x1a4 the id GetTextMessage asked for (-1: none)
     msvc6::String text;             // +0x1a8 its text ("" until it arrived)
-    msvc6::ObjectBytes<TextVector> textArguments;  // +0x1b8 the text's arguments
-    std::uint8_t chatLogEnabled;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
-    std::uint8_t pad1d5[3];
-    msvc6::ObjectBytes<framework::GameFile> chatLog;  // +0x1d8 "Chatlog.txt"
-    ChatMessageVector chatBacklog; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
+    TextVector textArguments;  // +0x1b8 the text's arguments
+    std::uint8_t chatLogEnabled = 0;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
+    std::uint8_t pad1d5[3]{};
+    framework::GameFile chatLog;  // +0x1d8 "Chatlog.txt"
+    watcom::WCValOrderedVector<ChatMessage> chatBacklog; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
 
     void AddChatMessage(ChatMessage* message);
     void AdjustConnectionTimeout(std::uint32_t timeout);
@@ -524,10 +511,10 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
                                   std::uint32_t a11, std::uint32_t a12, const void* a13, std::uint32_t a14);
     void CreateGroup(const Group* group, const Group* parent);
     GroupVector* GetMember11c();
-    Player* GetOwnPlayer(Player* result);
+    Player GetOwnPlayer();
     std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, watcom::VectorBase* files,
                                 watcom::VectorBase* versions, watcom::VectorBase* ids, std::uint32_t* dword);
-    Player* GetPrivateChatPartner(Player* result, const SocketAddress* id);
+    Player GetPrivateChatPartner(const SocketAddress* id);
     PrivateChatVector* GetPrivateChats(PrivateChatVector* result);
     std::uint32_t GetTextMessage(std::uint32_t id, msvc6::String* text, watcom::VectorBase* arguments);
     void IgnorePlayer(const msvc6::String* name, const Group* group, std::uint32_t ignore);

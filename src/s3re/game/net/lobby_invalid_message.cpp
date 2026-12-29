@@ -43,7 +43,7 @@ constexpr std::int32_t kLineInvalid = 821;
 
 void FromText(String* s, const char* text) {
     s->Tidy(0);
-    s->AssignChars(text, msvc6::detail::Length(text));
+    *s = text;
 }
 
 }  // namespace
@@ -55,35 +55,24 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*bloc
     const std::uint32_t id = message->GetId() & 0xFF;
     DebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
-    String file{};
-    file.Tidy(0);
+    String file;
     {
-        String fromText{};
+        String fromText;
         FromText(&fromText, texts::kProtocolFile.c_str());
-        String copy{};
-        copy.Tidy(0);
-        copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
-        file.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        fromText.Tidy(1);
+        file = fromText;
     }
-    String expression{};
-    expression.Tidy(0);
+    String expression;
     {
-        String fromText{};
+        String fromText;
         FromText(&fromText, texts::kFalse.c_str());
-        String copy{};
+        String copy;
         const String* made = copy.FromSubstr(&fromText, 0,
                                                                               0xFFFFFFFFu);
-        expression.String::AssignSubstr(made, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        fromText.Tidy(1);
+        expression = *made;
     }
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, kLineInvalid);
     } S3RE_FINALLY {
-        expression.Destroy();
-        file.Destroy();
     } S3RE_END;
 }
 

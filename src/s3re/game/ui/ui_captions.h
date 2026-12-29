@@ -22,21 +22,17 @@ namespace s3re::msvc6 {
 namespace s3re::game::ui {
 
 inline msvc6::String EmptyCaptionString() {
-    msvc6::String s{};
-    s.Tidy(0);
+    msvc6::String s;
     return s;
 }
 
 inline void MakeCaption(msvc6::String* caption) {
-    constexpr std::uint32_t kWhole = 0xffffffffu;
-    *caption = EmptyCaptionString();
+    ::new (caption) msvc6::String;
     msvc6::String empty = EmptyCaptionString();
-    empty.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+    empty = texts::kEmpty.c_str();
     msvc6::String copy = EmptyCaptionString();
-    copy.AssignSubstr(&empty, 0, kWhole);
-    caption->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    empty.Tidy(1);
+    copy = empty;
+    *caption = copy;
 }
 
 inline void DestroyCaption(msvc6::String* caption) {

@@ -327,17 +327,7 @@ std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*de
 
 // Releases the text; ~CControl follows.
 ui::CEditControl::~CEditControl() noexcept(false) {
-    if (text.ptr != nullptr) {
-        std::uint8_t& count = text.ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;  // still shared
-        } else {
-            msvc6::GameOperatorDelete(text.ptr - 1);
-        }
-    }
-    text.ptr = nullptr;
-    text.len = 0;
-    text.res = 0;
+    text.TidyFree();
 }
 
 // Purpose: Draws a list view: its frame, header, border and the visible

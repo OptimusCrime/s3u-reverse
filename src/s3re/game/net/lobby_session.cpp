@@ -70,7 +70,7 @@ void lobby::LobbySession::ReportConnectionError(framework::CException* error) {
     StatusMessage message;
     LobbyClient_CStatusMessage_Construct(
         &message, kStatusConnectionError, kStatusDetailError, code);
-    lobby::StatusMessageQueue* const list = session->statusList.get();
+    lobby::StatusMessageQueue* const list = &session->statusList;
     watcom::SLink* const link =
         watcom::StatusList_NewLink(list, &message);
     if (link == nullptr) {
@@ -85,14 +85,8 @@ S3RE_METHOD(0x005c6110, lobby::LobbySession::GetOwnPlayer);
 
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
-s3re::game::lobby::Player* lobby::LobbySession::GetOwnPlayer(s3re::game::lobby::Player* result) {
-    const lobby::Player* const own = ownPlayer;
-    if (own != 0) {
-        result->Copy(own);
-    } else {
-        ::new (result) lobby::Player();
-    }
-    return result;
+lobby::Player lobby::LobbySession::GetOwnPlayer() {
+    return ownPlayer != nullptr ? *ownPlayer : lobby::Player();
 }
 
 S3RE_METHOD(0x005cbc70, lobby::LobbySession::TakeStatusMessage);
@@ -103,12 +97,12 @@ std::uint32_t lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMe
     LobbySession* const session = this;
     StatusMessage* const out = message;
     StatusMessage value;
-    if (session->statusList->count == 0) {
+    if (session->statusList.count == 0) {
         LobbyClient_CStatusMessage_ConstructEmpty(&value);
         *out = value;
         return 0;
     }
-    lobby::StatusMessageQueue* const list = session->statusList.get();
+    lobby::StatusMessageQueue* const list = &session->statusList;
     watcom::SLink* const link = list->Get(0);
     if (link == nullptr) {
         LobbyClient_CStatusMessage_ConstructEmpty(&value);

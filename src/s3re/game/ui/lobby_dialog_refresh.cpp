@@ -78,39 +78,32 @@ game::lobby::Player* PlayerAt(CLobbyDialog* self, Dword i) {
 
 // The players-list line of player `id` (the vector's find), or -1.
 Dword FindPlayer(CLobbyDialog* self, Dword id) {
-    msvc6::ObjectBytes<game::lobby::Player> player;
-    ::new (player.get()) game::lobby::Player(id);
+    game::lobby::Player player(id);
     std::int32_t line = 0;
     Dword result = rf::kNone;
-    if (self->players.length != 0 && self->players.Find(player.get(), rf::kFindExact, &line) != 0) {
+    if (self->players.length != 0 && self->players.Find(&player, rf::kFindExact, &line) != 0) {
         result = line;
     }
-    player->Destroy();
     return result;
 }
 
 void SetTitle(CLobbyDialog* self) {
     const char* const text = self->graphics->TextAddress(rf::kTitleText, kAllChars);
-    String label;
-    label.FromChars(text, kAllChars);
+    String label(text);
     String spaced;
     msvc6::String_ConcatChars(&spaced, &label, texts::kSpace.c_str());
     String title;
     msvc6::String_ConcatString(&title, &spaced, &self->group_name);
     // The argument by value: a copy (title, 0, -1), destroyed by the callee.
-    String argument;
-    argument.FromSubstr(&title, 0, kAllChars);
+    String argument = title;
     CStaticText_SetText(&self->title, argument);
-    EraseAndTidy(&title);
-    EraseAndTidy(&spaced);
-    EraseAndTidy(&label);
 }
 
 // A copy of a chat message's text: the same code as CPlayer::GetName (both
 // strings are at +0x0c), folded by the linker.
 String* ChatMessage_GetText(const ChatMessage* self, String* result) {
     result->Tidy(0);
-    result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
+    *result = self->text;
     return result;
 }
 
@@ -122,12 +115,10 @@ void FillPlayers(CLobbyDialog* self) {
         {
             String name;
             list.SetCellText(i, 0, PlayerAt(self, i)->GetName(&name));
-            EraseAndTidy(&name);
         }
         {
             String extra;
             list.SetCellText(i, 1, LobbyPlayer_GetText1c(PlayerAt(self, i), &extra));
-            EraseAndTidy(&extra);
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             list.SetCellTextColor(i, 0, rf::kHighlight);
@@ -137,7 +128,6 @@ void FillPlayers(CLobbyDialog* self) {
             String extra;
             const String* const got = LobbyPlayer_GetText1c(PlayerAt(self, i), &extra);
             const bool bb = got->CompareText(texts::kBb.c_str()) == 0;
-            EraseAndTidy(&extra);
             if (bb) {
                 list.SetCellTextColor(i, 0, rf::kBbHighlight);
                 list.SetCellTextColor(i, 1, rf::kBbHighlight);
@@ -178,8 +168,6 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
         String line;
         msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), got);
         view->AppendLine(&line, 1);
-        EraseAndTidy(&line);
-        EraseAndTidy(&text);
         return;
     }
     const Dword line = FindPlayer(self, message()->GetMember8());
@@ -196,10 +184,6 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     String full;
     msvc6::String_ConcatString(&full, &prefix, got);
     view->AppendLine(&full, 1);
-    EraseAndTidy(&full);
-    EraseAndTidy(&prefix);
-    EraseAndTidy(&who);
-    EraseAndTidy(&text);
 }
 
 }  // namespace

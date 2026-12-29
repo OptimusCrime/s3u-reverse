@@ -105,7 +105,7 @@ MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyC
     error_flag = 0;
     unk074 = 0;
     status_text = kStatusTextNone;
-    ::new (shortcut.get()) framework::CConnectionShortcut();
+    ::new (&shortcut) framework::CConnectionShortcut();
 
     ConstructString(&text_bc);
     session.ConstructEmpty();
@@ -116,7 +116,7 @@ MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyC
     unlinked = 0;
     lobby_manager = lobbyManager;
     lobby_client = lobbyClient;
-    ::new (lobby_group.get()) lobby::Group();
+    ::new (&lobby_group) lobby::Group();
     ::new (watcom::VectorOf<PatchServers>(&patch_servers)) PatchServers();
     ::new (watcom::VectorOf<PatchFiles>(&patch_files)) PatchFiles();
     ::new (watcom::VectorOf<PatchVersions>(&patch_versions)) PatchVersions();
@@ -131,7 +131,7 @@ MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyC
         const std::uint32_t value = g_config.get().Dword28();
         lobby_manager->Start(&player_name, value, 0u);
         online = 1;
-        lobby_group->Clear();
+        lobby_group.Clear();
     }
     return this;
 }

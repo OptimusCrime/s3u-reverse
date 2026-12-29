@@ -37,9 +37,11 @@
 #include "watcom/vector_base.h"
 #include "watcom/vector_elements.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 
 namespace s3re::watcom {
 
@@ -47,6 +49,7 @@ namespace s3re::watcom {
 // ignores it.
 enum class FindMode : std::int32_t {
     First = 0,      // the first equal element (what the game passes for it)
+    Any = 1,        // an equal element
     AtIndex = 2,    // only the element at *index
     AfterLast = 3,  // behind the last equal one: where to insert the element
 };
@@ -94,6 +97,32 @@ struct WCVectorBase : WCBareVectorBase<T> {
     PlainVector* Plain() { return SameContainer<PlainVector>(this); }
     const PlainVector* Plain() const { return const_cast<WCVectorBase*>(this)->Plain(); }
 
+    // Room for `n` elements; those beyond are destroyed.
+    void Resize(std::uint32_t n);
+    // Behind the last element at most; a full vector that doesn't grow stays
+    // as it is.
+    void InsertAt(std::int32_t index, const T& value);
+    void Append(const T& value) { InsertAt(static_cast<std::int32_t>(length), value); }
+    void Clear() {
+        Resize(0);
+        length = 0;
+    }
+    bool Contains(const T& value) {
+        std::int32_t index = 0;
+        return length != 0 && Find(&value, FindMode::First, &index) != 0;
+    }
+    // Its elements, for a range-based for.
+    T* begin() const { return this->data; }
+    T* end() const { return this->data + length; }
+
+    void Swap(WCVectorBase& other) {
+        std::swap(this->data, other.data);
+        std::swap(this->capacity, other.capacity);
+        std::swap(this->filled, other.filled);
+        std::swap(length, other.length);
+        std::swap(grow, other.grow);
+    }
+
     std::uint32_t length;  // +0x14
     std::uint32_t grow;    // +0x18 how many elements a full vector grows by (0: it doesn't)
 };
@@ -126,6 +155,14 @@ struct WCSortedVectorBase : WCVectorBase<T> {
     std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) override;
     // Whether *a < *b (not 0).
     virtual std::uint32_t LessThan(const T* a, const T* b) = 0;  // slot 4
+    // At its place, behind the equal ones.
+    void Insert(const T& value) {
+        std::int32_t index = 0;
+        if (this->length != 0) {
+            Find(&value, FindMode::AfterLast, &index);
+        }
+        this->InsertAt(index, value);
+    }
 };
 
 template <typename T>
@@ -133,7 +170,13 @@ struct WCValOrderedVector : WCOrderedVectorBase<T> {
     explicit WCValOrderedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCOrderedVectorBase<T>(initialCapacity, growBy) {
     }
-    explicit WCValOrderedVector(const WCValOrderedVector& from) : WCOrderedVectorBase<T>(from) {
+    WCValOrderedVector(WCValOrderedVector&& from) : WCValOrderedVector(0, 0) { this->Swap(from); }
+    WCValOrderedVector(const WCValOrderedVector& from) : WCOrderedVectorBase<T>(from) {
+    }
+    WCValOrderedVector& operator=(const WCValOrderedVector& from) {
+        WCValOrderedVector copy(from);
+        this->Swap(copy);
+        return *this;
     }
     // An empty vector, then copyContents(this, &from): the copies the original
     // makes with the library's assignment instead.
@@ -152,7 +195,13 @@ struct WCValSortedVector : WCSortedVectorBase<T> {
     explicit WCValSortedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCSortedVectorBase<T>(initialCapacity, growBy) {
     }
-    explicit WCValSortedVector(const WCValSortedVector& from) : WCSortedVectorBase<T>(from) {
+    WCValSortedVector(WCValSortedVector&& from) : WCValSortedVector(0, 0) { this->Swap(from); }
+    WCValSortedVector(const WCValSortedVector& from) : WCSortedVectorBase<T>(from) {
+    }
+    WCValSortedVector& operator=(const WCValSortedVector& from) {
+        WCValSortedVector copy(from);
+        this->Swap(copy);
+        return *this;
     }
     // An empty vector, then copyContents(this, &from): the copies the original
     // makes with the library's assignment instead.
@@ -283,6 +332,47 @@ void WCBareVectorBase<T>::InitUpTo(std::int32_t last) {
 
 template <typename T>
 WCVectorBase<T>::~WCVectorBase() noexcept(false) {
+}
+
+template <typename T>
+void WCVectorBase<T>::Resize(std::uint32_t n) {
+    T* const block = n != 0 ? static_cast<T*>(msvc6::GameOperatorNew(n * sizeof(T))) : nullptr;
+    const std::int32_t keep = std::min(this->filled, static_cast<std::int32_t>(n));
+    for (std::int32_t i = 0; i < keep; ++i) {
+        VectorElement<T>::Copy(block + i, this->data[i]);
+    }
+    if constexpr (!VectorElement<T>::kTrivialDestructor) {
+        for (std::int32_t i = 0; i < this->filled; ++i) {
+            VectorElement<T>::Destroy(this->data + i);
+        }
+    }
+    msvc6::GameOperatorDelete(this->data);
+    this->data = block;
+    this->filled = keep;
+    this->capacity = n;
+    length = std::min(length, n);
+}
+
+template <typename T>
+void WCVectorBase<T>::InsertAt(std::int32_t index, const T& value) {
+    if (length == this->capacity) {
+        if (grow == 0) {
+            return;
+        }
+        Resize(this->capacity + grow);
+    }
+    const auto count = static_cast<std::int32_t>(length);
+    const std::int32_t at = std::clamp(index, 0, count);
+    T* const elements = this->data;
+    if (at == count) {
+        VectorElement<T>::Copy(elements + at, value);
+    } else {
+        VectorElement<T>::Copy(elements + count, elements[count - 1]);
+        std::copy_backward(elements + at, elements + count - 1, elements + count);
+        elements[at] = value;
+    }
+    ++length;
+    ++this->filled;
 }
 
 template <typename T>

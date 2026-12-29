@@ -152,27 +152,19 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
     self->RememberRemotePlayer(from);
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
-    String name{};
-    name.Tidy(0);
+    String name;
     framework::UndoOnUnwind(  // state 0
         [&] {
-            String text{};
-            text.Tidy(0);
-            text.AssignChars(setup->map_name,
-                             static_cast<std::uint32_t>(std::strlen(setup->map_name)));
+            String text = setup->map_name;
             framework::UndoOnUnwind(  // state 1
                 [&] {
-                    String copy{};
-                    copy.Tidy(0);
+                    String copy;
                     copy.String::AssignSubstr(&text, 0, kNone);
                     framework::UndoOnUnwind(  // state 2
                         [&] { name.String::AssignSubstr(&copy, 0, kNone); },
                         [&] { copy.TidyFree(); });
-                    copy.Tidy(1);
                     // 0x470fcd: text's buffer released (_Tidy(true) inlined).
-                    if (text.ptr != nullptr) {
-                        msvc6::detail::Release(text.ptr);
-                    }
+                    text.TidyFree();
                 },
                 [&] { text.TidyFree(); });
         },

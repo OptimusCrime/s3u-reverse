@@ -321,8 +321,6 @@ std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDra
         framework::MakeEmpty(&title);
         framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str());
         app->mainWindow->Create(&title);
-        title.Split();
-        framework::EraseAndFree(&title);
     }
     app->mainWindow->Show();
     drawThread->StartWithWindow(app->mainWindow->GetHandle());

@@ -384,7 +384,7 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id,
     const msvc6::String* const name = net_player->GetName();
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
-    text18.String::AssignSubstr(name, 0, static_cast<std::uint32_t>(g_stringNpos));
+    text18 = *name;
     const char* text = text18.ptr != nullptr ? text18.ptr : g_stringNullBuffer.get();
     DebugLog(texts::kReadingName, id, text);
     ReadNetPlayerData();

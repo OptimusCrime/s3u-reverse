@@ -81,11 +81,9 @@ constexpr const GameText* kMapNames[kNames] = {
 
 // 0x40643f..0x406498: folder = string(g_gameFolder + "Map\Multi\").
 void BuildFolder(String* folder) {
-    String joined{};
+    String joined;
     msvc6::Join(&joined, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
     folder->FromSubstr(&joined, 0, 0xffffffffu);
-    joined.Erase(0, msvc6::detail::Npos());
-    joined.Tidy(1);
 }
 
 // 0x4064ab..0x40732f: the names. `built` counts the strings that exist
@@ -103,8 +101,8 @@ void BuildNames(String* names, int* built) {
 }
 
 int Rename(const String* folder, const String* from, const String* to) {
-    String newPath{};
-    String oldPath{};
+    String newPath;
+    String oldPath;
     int result = 0;
     msvc6::Join(&newPath, folder, to);
     S3RE_TRY {
@@ -113,10 +111,8 @@ int Rename(const String* folder, const String* from, const String* to) {
         S3RE_TRY {
             result = msvc6::HostCrt_Rename(msvc6::detail::CStr(&oldPath), newText);
         } S3RE_FINALLY {
-            oldPath.Destroy();
         } S3RE_END;
     } S3RE_FINALLY {
-        newPath.Destroy();
     } S3RE_END;
     return result;
 }
@@ -157,7 +153,7 @@ void RenamePair(const String* folder, const String* from, const String* to) {
 // older than version 1.58 to their new file names (Map\Multi\), logging
 // each step; probably part of the patch.
 void CConsoleThread::RenameOldMultiplayerMaps() {
-    String folder{};
+    String folder;
     BuildFolder(&folder);
     String names[kNames] = {};
     int built = 0;
@@ -173,7 +169,6 @@ void CConsoleThread::RenameOldMultiplayerMaps() {
             --built;
             names[built].Destroy();
         }
-        folder.Destroy();
     } S3RE_END;
 }
 

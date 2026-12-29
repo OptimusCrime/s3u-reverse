@@ -79,105 +79,15 @@ constexpr std::uint32_t kCommandInternet = 8;
 constexpr std::uint32_t kTextNoDirectPlay = 0x90016;  // raw-ok: a text id (probably "DirectPlay is missing")
 constexpr std::uint32_t kTextNoInternet = 0x900db;    // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argument
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;    // a literal length, not npos
 constexpr std::uint32_t kMessageBoxOk = 1;
-constexpr std::uint8_t kSharedCount = 0;     // reference count byte: not shared
-constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 
-void Tidy(String* s, std::uint32_t built) {
-    s->Tidy(built);
-}
-
-// An empty string.
-void MakeEmpty(String* s) {
-    Tidy(s, 0);
-}
-
-// How the text's copy into `message` is made.
-enum class CopyKind { kAssign, kConstructor };
-
-// message = the text (through s1 = text and its copy s2).
-void FillMessage(String* message, const char* text, CopyKind kind) {
-    String first;
-    MakeEmpty(&first);
-    S3RE_TRY {
-        first.AssignChars(text,
-                                                           static_cast<std::uint32_t>(std::strlen(text)));
-        String second;
-        if (kind == CopyKind::kAssign) {
-            MakeEmpty(&second);
-        }
-        S3RE_TRY {
-            if (kind == CopyKind::kAssign) {
-                second.AssignSubstr(&first, 0, kWhole);
-            } else {
-                second.FromSubstr(&first, 0, kWhole);
-            }
-            message->AssignSubstr(&second, 0, g_stringNpos.get());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                second.Destroy();
-            }
-        } S3RE_END;
-        Tidy(&second, 1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            first.Destroy();
-        }
-    } S3RE_END;
-    Tidy(&first, 1);  // OnLanButton's inline release does the same
-}
-
-// How the message's erase(0, npos) is inlined: OnLanButton inlines _Split
-// and _Eos too, OnInternetButton calls them.
-enum class EraseKind { kAllInline, kCalls };
-
-// message.erase(0, npos), inlined (0x475fcf..0x476059, 0x476203..0x47625c).
-void EraseMessage(String* message, EraseKind kind) {
-    if (kind == EraseKind::kCalls) {
-        message->Split();
-    } else if (message->ptr != nullptr) {
-        char* const old = message->ptr;
-        const auto count = static_cast<std::uint8_t>(old[-1]);
-        if (count != kSharedCount && count != kFrozenCount) {
-            Tidy(message, 1);
-            message->AssignChars(old, static_cast<std::uint32_t>(std::strlen(old)));
-        }
+// The text in a message box.
+void ShowText(const CMainMenu* menu, std::uint32_t textId) {
+    String message;
+    if (const char* const text = menu->graphics->TextAddress(textId, kAnyRace)) {
+        message.FromText(text);
     }
-    const std::uint32_t npos = g_stringNpos.get();
-    const std::uint32_t n = message->len < npos ? message->len : npos;
-    if (n == 0) {
-        return;
-    }
-    msvc6::Crt_memmove(message->ptr, message->ptr + n, message->len - n);
-    const std::uint32_t length = message->len - n;
-    if (message->Grow(length, 0)) {
-        if (kind == EraseKind::kCalls) {
-            message->Eos(length);
-        } else {
-            message->len = length;
-            message->ptr[length] = 0;
-        }
-    }
-}
-
-// The text in a message box; `message` is left erased.
-void ShowText(const CMainMenu* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
-    const char* text = (menu->graphics)->TextAddress(textId, kAnyRace);
-    MakeEmpty(message);
-    S3RE_TRY {
-        if (text != nullptr) {
-            FillMessage(message, text, kind);
-        }
-        (menu->draw_thread)
-            ->ShowMessageBox(message,
-                             kMessageBoxOk);
-        EraseMessage(message, erase);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
+    menu->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
 }
 
 // With DirectPlay: the serial number check, then the menu's command.
@@ -195,19 +105,6 @@ bool ConfigFlag(std::uint32_t value) {
     return (value & 0xff) != 0;
 }
 
-// OnLanButton's end: the erased message's buffer released inline.
-std::uint32_t ReleaseMessage(String* message) {
-    if (message->ptr == nullptr) {
-        return 0;
-    }
-    auto* count = &message->ReferenceCount();
-    if (*count == kSharedCount || *count == kFrozenCount) {
-        return msvc6::GameOperatorDelete(count);
-    }
-    *count = static_cast<std::uint8_t>(*count - 1);
-    return *count;
-}
-
 }  // namespace
 
 // Purpose: The main menu's LAN button: opens the network game screens when
@@ -217,26 +114,20 @@ std::uint32_t CMainMenu::OnLanButton(ui::CScreenElement*/*sender*/) {
     if (ConfigFlag(g_config.get().HasDirectPlay())) {
         return StartNetwork(this, kCommandLan);
     }
-    String message;
-    ShowText(this, &message, kTextNoDirectPlay, CopyKind::kAssign,
-             EraseKind::kAllInline);
-    return ReleaseMessage(&message);
+    ShowText(this, kTextNoDirectPlay);
+    return 0;
 }
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
 void CMainMenu::OnInternetButton(ui::CScreenElement*/*sender*/) {
-    const CMainMenu* menu = this;
-    String message;
     if (!ConfigFlag(g_config.get().Byte39())) {
-        ShowText(menu, &message, kTextNoInternet, CopyKind::kConstructor, EraseKind::kCalls);
+        ShowText(this, kTextNoInternet);
     } else if (ConfigFlag(g_config.get().HasDirectPlay())) {
         StartNetwork(this, kCommandInternet);
-        return;
     } else {
-        ShowText(menu, &message, kTextNoDirectPlay, CopyKind::kAssign, EraseKind::kCalls);
+        ShowText(this, kTextNoDirectPlay);
     }
-    Tidy(&message, 1);
 }
 
 S3RE_METHOD(0x00475e70, CMainMenu::OnLanButton);

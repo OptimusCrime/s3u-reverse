@@ -71,7 +71,7 @@ void CMapSelectDialog::UpdateMapTypeTabs() {
     if (type == kTypeRandom) {
         // 0x482df7
         auto* name = &map_name;
-        name->String::AssignSubstr(&g_randomMapFolder.get(), 0, msvc6::detail::Npos());
+        *name = g_randomMapFolder.get();
         background = *this->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved);
         return;
     }

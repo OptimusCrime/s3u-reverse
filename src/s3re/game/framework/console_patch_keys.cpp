@@ -101,7 +101,7 @@ void ReadFile(framework::CRegistryKey* sub, String* file) {
     S3RE_TRY {
         sub->QueryString(&t.s, kPatchFileValue);
         live = true;
-        file->String::AssignSubstr(&t.s, 0, g_stringNpos.get());
+        *file = t.s;
     } S3RE_FINALLY {
         if (live) {
             framework::CallEraseAndFree(&t.s);
@@ -116,9 +116,9 @@ void SetName(String* name, const char* text) {
     framework::MakeEmpty(&t.s);
     bool live = false;
     S3RE_TRY {
-        t.s.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
+        t.s = text;
         live = true;  // state 8 from here (the original)
-        name->String::AssignSubstr(&t.s, 0, g_stringNpos.get());
+        *name = t.s;
     } S3RE_FINALLY {
         if (live) {
             t.s.Tidy(1);
@@ -174,12 +174,11 @@ int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, 
 
 // 0x408fb3..0x408fd5: sub = key->GetSubKey(index), through a temporary.
 void OpenSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index) {
-    msvc6::ObjectBytes<framework::CRegistryKey> temp{};
-    key->GetSubKey(temp.get(), index);
+    framework::CRegistryKey temp;
+    key->GetSubKey(&temp, index);
     S3RE_TRY {
-        sub->Assign(temp.get());
+        sub->Assign(&temp);
     } S3RE_FINALLY {
-        temp->Destroy();
     } S3RE_END;
 }
 
@@ -204,22 +203,16 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
 void CConsoleThread::DeleteDonePatchKeys(framework::CRegistryKey* key) {
-    msvc6::ObjectBytes<framework::CRegistryKey> sub{};
-    ::new (sub.get()) framework::CRegistryKey();
-    String file{};
-    String name{};
+    framework::CRegistryKey sub;
+    String file;
+    String name;
     framework::MakeEmpty(&file);
     framework::MakeEmpty(&name);
     S3RE_TRY {
-        WalkSubKeys(key, sub.get(), &file, &name);
-        name.Destroy();
-        framework::CallEraseAndFree(&file);
+        WalkSubKeys(key, &sub, &file, &name);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            name.Destroy();
-            file.Destroy();
         }
-        sub->Destroy();
     } S3RE_END;
 }
 

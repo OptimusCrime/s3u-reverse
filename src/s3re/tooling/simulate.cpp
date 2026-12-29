@@ -147,12 +147,12 @@ framework::CEvent* NewEvent(std::uint32_t signalled) {
 bool ChooseGame(const char* commandLine) {
     const std::string save = ProgramSetting("S3RE_LOAD_SAVE");
     if (!save.empty()) {
-        msvc6::String name{};
+        msvc6::String name;
         const std::uint32_t failed = g_gameSettings->LoadSaveGame(GameString(&name, save), 0);
         S3RE_LOG("simulate: savegame %s: %s", save.c_str(), failed == 0 ? "loaded" : "can't be loaded");
         return failed == 0;
     }
-    msvc6::String line{};
+    msvc6::String line;
     g_config->ParseCommandLine(GameString(&line, commandLine));
     auto* const menu =
         static_cast<menus::CDrawThread*>(msvc6::GameOperatorNew(sizeof(menus::CDrawThread)));

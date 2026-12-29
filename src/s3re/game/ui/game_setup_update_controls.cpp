@@ -199,7 +199,7 @@ void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint
         state = s + 1;
         second->FromSubstr(first, 0, kAll);
         state = s + 2;
-        f.t1c.String::AssignSubstr(second, 0, msvc6::detail::Npos());
+        f.t1c = *second;
         second->Tidy(1);
         first->Tidy(1);
     }
@@ -295,13 +295,12 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
         state = 54;
         if (text != nullptr) {
             EmptyTidy(&f.t2c);
-            f.t2c.AssignChars(text,
-                     static_cast<std::uint32_t>(std::strlen(text)));
+            f.t2c = text;
             state = 55;
             EmptyTidy(&f.t1c);
-            f.t1c.String::AssignSubstr(&f.t2c, 0, kAll);
+            f.t1c = f.t2c;
             state = 56;
-            f.argument->String::AssignSubstr(&f.t1c, 0, msvc6::detail::Npos());
+            *f.argument = f.t1c;
             f.t1c.Tidy(1);
             f.t2c.Tidy(1);
         }
@@ -309,12 +308,11 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
         state = 57;
         if (text != nullptr) {
             EmptyTidy(&f.t2c);
-            f.t2c.AssignChars(text,
-                     static_cast<std::uint32_t>(std::strlen(text)));
+            f.t2c = text;
             state = 58;
             f.t3c.FromSubstr(&f.t2c, 0, kAll);
             state = 59;
-            f.argument->String::AssignSubstr(&f.t3c, 0, msvc6::detail::Npos());
+            *f.argument = f.t3c;
             f.t3c.Tidy(1);
             f.t2c.Tidy(1);
         }
@@ -385,7 +383,7 @@ std::uint32_t CGameSetupDialog::UpdateControls() {
         // 0x489e7f: the texts.
         f.argument = &f.argumentStorage;
         EmptyTidy(f.argument);
-        f.argument->String::AssignSubstr(&map_name, 0, kAll);
+        *f.argument = map_name;
         SetStatic(map_folder_text, *f.argument);
         SetTitle(this, f, state);
 

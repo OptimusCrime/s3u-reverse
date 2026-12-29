@@ -210,7 +210,7 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
         state = 2;
         const String* joined = msvc6::Join(&f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
         state = 3;
-        f.message.String::AssignSubstr(joined, 0, msvc6::detail::Npos());
+        f.message = *joined;
         state = 4;
         EraseAndFree(&f.cat);
         state = 5;
@@ -261,7 +261,7 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
         const String* const name = ShortcutAt(*self->shared->shortcuts, i).GetShortName();
         self->provider_list->AddItem(name, kScrollTo);
     }
-    if (IsTcpIp(*self->shared->shortcut)) {
+    if (IsTcpIp(self->shared->shortcut)) {
         // 0x47e524: the address controls, then the first TCP/IP shortcut.
         ui::CEditControl* const edit = self->address_edit;
         self->AddChild(edit == nullptr ? nullptr : edit->Element());
@@ -277,7 +277,7 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
     }
     // 0x47e5b1
     MenuSharedData* const shared = self->shared;
-    self->provider_list->SetSelection(Find(*shared->shortcuts->Plain(), shared->shortcut.get(), f), kSelect);
+    self->provider_list->SetSelection(Find(*shared->shortcuts->Plain(), &shared->shortcut, f), kSelect);
 }
 
 // A listed session's DirectPlay description (through a folded getter of the
@@ -297,7 +297,7 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     state = 26;
     f.tD8.FromSubstr(&f.tE8, 0, kAll);
     state = 27;
-    f.err.String::AssignSubstr(&f.tD8, 0, msvc6::detail::Npos());
+    f.err = f.tD8;
     f.tD8.Tidy(1);
     f.tE8.Tidy(1);
     state = 28;
@@ -323,7 +323,7 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     state = 13;
     f.tF8.FromSubstr(&f.t68, 0, kAll);
     state = 14;
-    f.cat.String::AssignSubstr(&f.tF8, 0, msvc6::detail::Npos());
+    f.cat = f.tF8;
     f.tF8.Tidy(1);
     f.t68.Tidy(1);
     state = 15;
@@ -366,7 +366,7 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
         f.flag = k;
         const String* const name = SessionAt(*self->sessions.Plain(), k).GetName(&f.t78);
         state = 10;
-        f.line.String::AssignSubstr(name, 0, msvc6::detail::Npos());
+        f.line = *name;
         state = 11;
         f.t78.Erase(0, msvc6::detail::Npos());
         state = 9;
@@ -398,11 +398,11 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     state = 32;
     if (text != nullptr) {
         Empty(&f.cat);
-        f.cat.AssignChars(text, msvc6::detail::Length(text));
+        f.cat = text;
         state = 33;
         f.t68.FromSubstr(&f.cat, 0, kAll);
         state = 34;
-        f.argument->String::AssignSubstr(&f.t68, 0, msvc6::detail::Npos());
+        *f.argument = f.t68;
         f.t68.Tidy(1);
         f.cat.Tidy(1);
     }
@@ -412,16 +412,8 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
                         *f.argument);
 }
 
-void ReleaseInline(const String& s) {
-    if (s.ptr == nullptr) {
-        return;
-    }
-    std::uint8_t& count = s.ReferenceCount();
-    if (count != 0 && count != 0xff) {
-        --count;
-    } else {
-        msvc6::GameOperatorDelete(s.Block());
-    }
+void ReleaseInline(String& s) {
+    s.TidyFree();
 }
 
 }  // namespace

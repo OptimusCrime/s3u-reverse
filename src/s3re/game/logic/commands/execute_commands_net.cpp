@@ -89,7 +89,6 @@ constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kPlayers = 20;
 constexpr std::int32_t kPlayerActive = 1;
 constexpr std::int32_t kPlayerDropped = 2;
-constexpr std::uint32_t kWholeString = 0xffffffff;  // std::string(text, npos)
 constexpr std::uint32_t kComputerPlayerBytes = sizeof(ai::ComputerPlayer);  // 0x780
 constexpr std::uint32_t kLagLimit = 5000;            // ms, probably (0x22)
 constexpr std::uint32_t kSaveRequestTicks = 937;     // 0xfa: a new save only this long after the last
@@ -128,13 +127,11 @@ void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
 
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
-    String text;
-    text.FromChars(buffer, kWholeString);
+    String text(buffer);
     const std::uint32_t colour = ColourOf(colourPlayer);
     WString wide;
     game::NarrowToWideString(&wide, &text);
     ShowWide(run, wide, colour);
-    text.Destroy();
 }
 
 // Shows the text `id` of the graphics data (formatted without arguments).
@@ -152,15 +149,13 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
     const char* nameText = got->CStr();
     char buffer[2048];
     Format(buffer, GfxText(id), nameText);
-    name.Destroy();
     ShowBuffer(run, buffer, colourPlayer);
 }
 
 // Shows a wide text of S3.EXE (0x53ba60 builds the string).
 void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
-    WString wide;
-    wide.FromWcs(text);
+    WString wide(text);
     ShowWide(run, wide, colour);
 }
 

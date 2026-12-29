@@ -310,7 +310,7 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
     self->is_host = 1;
     self->map_file = mapFile;
     self->multiplayer = static_cast<std::uint8_t>(multiplayer);
-    self->map_name.AssignSubstr(mapName, 0, static_cast<std::uint32_t>(g_stringNpos));
+    self->map_name = *mapName;
     self->option2a = static_cast<std::uint8_t>(option2a);
     self->by_clan = static_cast<std::uint8_t>(byClan);
     self->start_goods = startGoods;

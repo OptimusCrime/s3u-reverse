@@ -148,7 +148,6 @@ constexpr std::int32_t kStateClosedByPeer = 4;  // Close: 4 -> 6
 constexpr std::int32_t kStateCloseMe = 5;       // iStateCloseMe
 constexpr std::int32_t kStateClosed = 6;
 constexpr std::int32_t kInvalidStateLine = 1010;   // protocol.cpp
-constexpr std::uint32_t kReparseErrorSize = sizeof(lobby::CReparseError);  // 0x18
 constexpr std::uint32_t kConnectionNotifyArg2 = 1;
 constexpr std::uint32_t kConnectionNotifyArg3 = 2;
 constexpr std::int32_t kStateOpenCheckLine = 1508;              // protocol.cpp
@@ -258,9 +257,9 @@ void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index,
             ::new (end) framework::CLMGeneric(*(end - 1));
         }
         for (std::int32_t k = static_cast<std::int32_t>(queue->length) - 2; k >= index; --k) {
-            element(k + 1)->block->Assign(element(k)->block.get());
+            element(k + 1)->block.Assign(&element(k)->block);
         }
-        element(index)->block->Assign(message->block.get());
+        element(index)->block.Assign(&message->block);
     }
     ++queue->length;
     ++queue->filled;
@@ -274,10 +273,9 @@ void lobby_protocol::PlayerProtocol::Open() {
     PlayerProtocol* const p = this;
     Reset();
     p->unk29c = 1;
-    msvc6::ObjectBytes<framework::CLMGeneric> message;  // Lobby::CLMOpenConnection (a CLMGeneric)
-    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMOpenConnection(p->randomId);
+    lobby::CLMOpenConnection message(p->randomId);
+    auto* const built = &message;
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
-    message->Destroy();
     p->state = kStateOpening;
 }
 
@@ -294,11 +292,9 @@ std::uint32_t lobby_protocol::PlayerProtocol::Close() {
     if (p->state != kStateOpen && p->state != kStateClosedByPeer) {
         return static_cast<std::uint32_t>(p->state);
     }
-    msvc6::ObjectBytes<framework::CLMGeneric> message;  // Lobby::CLMCloseConnection (a CLMGeneric)
-    framework::CLMGeneric* const built =
-        ::new (message.get()) lobby::CLMCloseConnection();
+    lobby::CLMCloseConnection message;
+    auto* const built = &message;
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
-    message->Destroy();
     const std::int32_t state = p->state;
     if (state == kStateOpen) {
         p->state = kStateCloseMe;
@@ -397,10 +393,9 @@ void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept,
         return;
     }
     p->unk2a4 = value;
-    msvc6::ObjectBytes<framework::CLMGeneric> message;  // Lobby::CLMOpenConnection (a CLMGeneric)
-    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMOpenConnection(p->randomId);
+    lobby::CLMOpenConnection message(p->randomId);
+    auto* const built = &message;
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
-    message->Destroy();
     p->state = kStateAnswered;
 }
 
@@ -436,11 +431,10 @@ void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
 // block until it is acknowledged (probably) and empties the queue.
 void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     PlayerProtocol* const p = this;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-    ::new (block.get()) framework::CLMMessageBlock(p->key, 0);
+    framework::CLMMessageBlock block(p->key, 0);
     ++p->unk274;
-    block->AppendMessageId(p->unk274);
-    block->SetSent(value);
+    block.AppendMessageId(p->unk274);
+    block.SetSent(value);
     lobby_protocol::MessageVector* const queue = &p->sendQueue;
     if (queue->length != 0) {
         for (std::uint32_t i = 0; i < queue->length; ++i) {
@@ -451,7 +445,7 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
                 return Lobby_MessageVector_Resize_60b1c0(queue->Plain(),
                                                          1);
             });
-            block->AppendMessage(&(*queue)[at]);
+            block.AppendMessage(&(*queue)[at]);
         }
     }
     watcom::LobbyMessageVector_BareResize(
@@ -459,13 +453,12 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     queue->length = 0;
     lobby_protocol::MessageBlockPair sent;
     sent.key = p->unk274;
-    sent.value->Copy(block.get());
+    sent.value->Copy(&block);
     p->sentBlocks.Plain()->BaseInsert(&sent);
     sent.value->Destroy();
     const lobby_protocol::CountDict::Pair sendsOfBlock{p->unk274, 0};
     p->sends.Plain()->BaseInsert(&sendsOfBlock);
-    p->sentBytes += block.get()->GetSize();
-    block->Destroy();
+    p->sentBytes += block.GetSize();
 }
 
 // Purpose: Takes a message block received from a player: answers whether

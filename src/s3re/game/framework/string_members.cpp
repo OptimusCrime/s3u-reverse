@@ -71,21 +71,13 @@ void CopyDwords(void* to, const void* from, std::uint32_t count) {
 }
 
 void AssignMember(String* member, const String* x) {
-    member->String::AssignSubstr(x, 0, sd::Npos());
+    *member = *x;
 }
 
 // member = string(text) through two temporaries, as 0x5b6790 does it:
 // string(text), a copy of that, then the assignment.
 void AssignTextViaTemporaries(String* member, const char* text) {
-    String first{};
-    first.AssignChars(text, sd::Length(text));
-    String second{};
-    second.String::AssignSubstr(&first, 0, 0xFFFFFFFFu);
-    member->String::AssignSubstr(&second, 0, sd::Npos());
-    second.Tidy(1);
-    if (first.ptr != nullptr) {
-        sd::Release(first.ptr);
-    }
+    *member = text;
 }
 
 }  // namespace
@@ -129,7 +121,7 @@ S3RE_FUNCTION(0x00450ae0, DestroyStringMember14_450ae0);
 // Purpose: Destructor of a lobby group entry (Lobby::CGroupEntry: the host
 // name of its address at +0x14; also run by exception cleanup).
 void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self) {
-    self->address->host.Destroy();
+    self->address.host.Destroy();
 }
 
 S3RE_FUNCTION(0x00455170, DestroyStringMember14_455170);
@@ -137,7 +129,7 @@ S3RE_FUNCTION(0x00455170, DestroyStringMember14_455170);
 // Purpose: Destructor of a lobby group info (Lobby::CGroupInfo: the host
 // name of its address at +0x14; also run by exception cleanup).
 void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self) {
-    self->address->host.Destroy();
+    self->address.host.Destroy();
 }
 
 S3RE_FUNCTION(0x0045f060, DestroyStringMember50_45f060);
@@ -177,7 +169,7 @@ S3RE_METHOD(0x00412130, GameConfig::SetPlayerName);
 // Purpose: Sets the configuration's player name (GameConfig, string member
 // at +0x14).
 void GameConfig::SetPlayerName(const String* x) {
-    player_name.String::AssignSubstr(x, 0, sd::Npos());
+    player_name = *x;
 }
 
 S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
@@ -185,7 +177,7 @@ S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
 // Purpose: Sets a control's tooltip text (CControl, string member at
 // +0x10).
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) {
-    self->tooltip_text.String::AssignSubstr(x, 0, sd::Npos());
+    self->tooltip_text = *x;
 }
 
 // ---------------------------------------------------------------------------
@@ -246,15 +238,10 @@ s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructFro
     this->desc = *desc;
     const char* text = this->desc.name;
     if (text != nullptr) {
-        String temporary{};
-        temporary.AssignChars(text, sd::Length(text));
-        name->String::AssignSubstr(&temporary, 0, sd::Npos());
-        if (temporary.ptr != nullptr) {
-            sd::Release(temporary.ptr);
-        }
+        *name = text;
     } else {
         const char* empty = texts::kEmpty;
-        name->AssignChars(empty, sd::Length(empty));
+        *name = empty;
     }
     return this;
 }
@@ -298,15 +285,12 @@ s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(CRegistr
     // ~string of the by-value parameter (its fields are not cleared: the
     // parameter goes away with the stack frame).
     sd::Erase(&name, 0, sd::Npos());
-    if (name.ptr != nullptr) {
-        sd::Release(name.ptr);
-    }
     return info;
 }
 
 framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType) {
     sd::Clear(&name);
-    name.String::AssignSubstr(&valueName, 0, 0xFFFFFFFFu);
+    name = valueName;
     value = valueType;
 }
 

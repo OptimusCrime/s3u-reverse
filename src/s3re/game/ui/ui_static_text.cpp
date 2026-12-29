@@ -123,11 +123,9 @@ namespace {
 // for every label whose text changes: numbers of spinners and progress bars,
 // list cells, dialog titles.
 void CStaticText_SetText(ui::CStaticText* self, String text) {
-    self->text.String::AssignSubstr(&text, 0, msvc6::detail::Npos());
+    self->text = text;
     self->Invalidate();
     // The by-value argument's destructor (0x41c93f..0x41c9d7).
-    msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&text);
 }
 
 }  // namespace s3re::game

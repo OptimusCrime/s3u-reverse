@@ -322,7 +322,6 @@ using framework::CPlayer;
 using PlayerIndex = framework::SessionPlayerIndex;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kDirectPlayExceptionBytes = sizeof(framework::CDirectPlayException);  // 0x20
 constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;      // DPERR_NOTLOBBIED
 constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;     // DPERR_UNAVAILABLE (a connection that cannot be used)
 constexpr std::uint32_t kEnumConnectionsFlags = 1;           // DPCONNECTION_DIRECTPLAY
@@ -335,8 +334,6 @@ constexpr std::uint32_t kEnumPlayersSession = 0x80;            // DPENUMPLAYERS_
 constexpr std::uint32_t kPlayerVectorCapacity = 10;
 constexpr std::uint32_t kPlayerVectorGrow = 5;
 constexpr std::uint32_t kPlayerVectorExceptions = 0x6e;
-// CGameNetSession::OnDestroyPlayer 0x5bcad0 (r18-part5)
-constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 // CollectSession 0x5bc310 (r18-part5)
 constexpr std::uint32_t kEnumSessionsTimedOut = 1;            // DPESC_TIMEDOUT
 // CTCPConnectionShortcut(host) 0x5bacb0 (r18-part5)
@@ -499,14 +496,14 @@ framework::CGameNetSession::CGameNetSession(const Guid* applicationGuid) {
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts, kIndexCapacity, kListGrow);
     application = applicationGuid;
     open = 0;
-    ::new (shortcut.get()) framework::CConnectionShortcut();
+    ::new (&shortcut) framework::CConnectionShortcut();
     playerList = nullptr;
 }
 
 namespace {
 
 void UnwindSession(CGameNetSession* session) {
-    session->shortcut->Destroy();
+    session->shortcut.Destroy();
     watcom::ElementVectorDestructor_4627b0(&session->shortcuts);
     watcom::VectorDestructor_5bdbd0(&session->playerIndex);
 }
@@ -526,7 +523,7 @@ void CloseUnwinding(CGameNetSession* session) {
 // Purpose: destructor of the session (closes it, frees the lists).
 framework::CGameNetSession::~CGameNetSession() noexcept(false) {
     CloseUnwinding(this);
-    shortcut->Destroy();
+    shortcut.Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<PlayerIndex>>(&playerIndex);
 }
@@ -566,7 +563,7 @@ framework::CConnectionShortcut* framework::CGameNetSession::Connect(const CConne
     DPDisconnect();
     DPConnect();
     DPInitializeConnection(shortcut->connection, 0);
-    return this->shortcut->Assign(shortcut);
+    return this->shortcut.Assign(shortcut);
 }
 
 namespace {
@@ -947,7 +944,7 @@ void CloseAndReconnect(CGameNetSession* session) {
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPClose);
         }
-        session->Connect(session->shortcut.get());
+        session->Connect(&session->shortcut);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CloseFailed(session);
@@ -1255,21 +1252,11 @@ void framework::CGameNetSession::OnDestroyPlayer(const std::uint32_t* message) {
     const std::uint32_t id = message[2];  // the DPSYS message's player id (+8)
 
     // The first by-value string: "" through two temporaries.
-    String first{};
-    first.Tidy(0);
+    String first;
     {
-        String text{};
-        text.Tidy(0);
-        text.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));  // strlen of the (writable) "" global
-        String copy{};
-        copy.Tidy(0);
-        copy.AssignSubstr(&text, 0, kWholeString);
-        first.AssignSubstr(&copy, 0, msvc6::detail::Npos());
-        copy.Tidy(1);
-        text.Tidy(1);
+        first = texts::kEmpty.c_str();
     }
-    String second{};
-    second.FromChars(texts::kEmpty.c_str(), kWholeString);
+    String second(texts::kEmpty.c_str());
 
     msvc6::ObjectBytes<CPlayer> player;
     DirectX_CPlayer_Construct(player.get(), id, second, first);
@@ -1408,76 +1395,50 @@ namespace {
 // The short name: "Configured Internet Connection" through a local (EH
 // state 3: the local freed on a throw).
 void AssignShortName(msvc6::String* name) {
-    msvc6::String local{};
-    local.Tidy(0);
-    S3RE_TRY {
-        local.AssignChars(texts::kConfiguredInternetConnection.c_str(),
-                          msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
-        name->AssignSubstr(&local, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            local.TidyFree();
-        }
-    } S3RE_END;
-    local.Tidy(1);
+    *name = texts::kConfiguredInternetConnection.c_str();
 }
 
 // The long name: "Internet connection to " + host (EH state 4: the sum
 // destroyed on a throw).
 void AssignLongName(msvc6::String* name, const msvc6::String* host) {
-    msvc6::String sum{};
+    msvc6::String sum;
     const msvc6::String* const result = msvc6::Join(&sum, texts::kInternetConnectionTo.c_str(), host);
-    S3RE_TRY {
-        name->String::AssignSubstr(result, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            sum.Destroy();
-        }
-    } S3RE_END;
-    sum.Destroy();
+    *name = *result;
 }
 
 // The body with the local CDirectPlay alive (EH state 2).
 void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* play, const msvc6::String* host) {
-    S3RE_TRY {
-        AddressElement elements[2];
-        std::memcpy(elements[0].guidDataType, g_dpaidServiceProvider.get(), kGuidBytes);
-        elements[0].dataSize = kGuidBytes;
-        elements[0].data = g_dpspGuidTcpip.get();
-        std::memcpy(elements[1].guidDataType, g_dpaidINet.get(), kGuidBytes);
-        elements[1].dataSize = host->len + 1;
-        elements[1].data = host->ptr != nullptr ? host->ptr : g_stringNullBuffer;
-        std::uint32_t size = kAddressBufferBytes;
-        std::uint8_t buffer[kAddressBufferBytes];
-        play->DPLConnect();
-        play->DPLCreateCompoundAddress(elements, 2, buffer, &size);
-        play->DPLDisconnect();
-        std::memcpy(&shortcut->serviceProvider, g_dpspGuidTcpip.get(), kGuidBytes);
-        shortcut->connection = msvc6::GameOperatorNew(size);
-        if (shortcut->connection == nullptr) {
-            Win32_ThrowOutOfMemory(
-                texts::kLpConnection.c_str(), texts::kNetsessionFile.c_str(), kLineTcpConnection);
-        }
-        std::memcpy(shortcut->connection, buffer, size);
-        shortcut->connectionSize = size;
-        AssignShortName(&shortcut->shortName);
-        AssignLongName(&shortcut->longName, host);
-        shortcut->flags = 0;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            play->Destroy();
-        }
-    } S3RE_END;
+    AddressElement elements[2];
+    std::memcpy(elements[0].guidDataType, g_dpaidServiceProvider.get(), kGuidBytes);
+    elements[0].dataSize = kGuidBytes;
+    elements[0].data = g_dpspGuidTcpip.get();
+    std::memcpy(elements[1].guidDataType, g_dpaidINet.get(), kGuidBytes);
+    elements[1].dataSize = host->len + 1;
+    elements[1].data = host->ptr != nullptr ? host->ptr : g_stringNullBuffer;
+    std::uint32_t size = kAddressBufferBytes;
+    std::uint8_t buffer[kAddressBufferBytes];
+    play->DPLConnect();
+    play->DPLCreateCompoundAddress(elements, 2, buffer, &size);
+    play->DPLDisconnect();
+    std::memcpy(&shortcut->serviceProvider, g_dpspGuidTcpip.get(), kGuidBytes);
+    shortcut->connection = msvc6::GameOperatorNew(size);
+    if (shortcut->connection == nullptr) {
+        Win32_ThrowOutOfMemory(
+            texts::kLpConnection.c_str(), texts::kNetsessionFile.c_str(), kLineTcpConnection);
+    }
+    std::memcpy(shortcut->connection, buffer, size);
+    shortcut->connectionSize = size;
+    AssignShortName(&shortcut->shortName);
+    AssignLongName(&shortcut->longName, host);
+    shortcut->flags = 0;
 }
 
 }  // namespace
 
 // (A throw destroys the CConnectionShortcut part.)
 framework::CTCPConnectionShortcut::CTCPConnectionShortcut(const msvc6::String& host) {
-    msvc6::ObjectBytes<CDirectPlay> play;
-    ::new (play.get()) framework::CDirectPlay();
-    BuildTcpConnection(this, play.get(), &host);
-    play->Destroy();
+    framework::CDirectPlay play;
+    BuildTcpConnection(this, &play, &host);
 }
 
 namespace {
@@ -1487,13 +1448,7 @@ void ConstructTcp(CConnectionShortcut* shortcut, const msvc6::String* host) {
 }
 
 void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
-    S3RE_TRY {
-        ConstructTcp(shortcut, host);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            host->Destroy();
-        }
-    } S3RE_END;
+    ConstructTcp(shortcut, host);
 }
 
 }  // namespace
@@ -1503,7 +1458,6 @@ void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
 s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(CConnectionShortcut* self, msvc6::String host) {
     ConstructTcpGuarded(self, &host);
     // The by-value host destroyed (inlined: split, erase, freed).
-    host.Destroy();
     return self;
 }
 
@@ -1614,13 +1568,7 @@ void AppendShortcut(ShortcutVector* list, const CConnectionShortcut* shortcut) {
 }
 
 void AppendShortcutUnwinding(ShortcutVector* list, const CConnectionShortcut* made, CConnectionShortcut* shortcut) {
-    S3RE_TRY {
-        AppendShortcut(list, made);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            shortcut->Destroy();
-        }
-    } S3RE_END;
+    AppendShortcut(list, made);
 }
 
 }  // namespace
@@ -1630,10 +1578,9 @@ void AppendShortcutUnwinding(ShortcutVector* list, const CConnectionShortcut* ma
 std::uint32_t DirectX_CGameNetSession_CollectConnection(const s3re::game::framework::Guid* provider, const void* connection,
                                                         std::uint32_t size, const framework::DirectPlayName* name,
                                                         std::uint32_t flags, CGameNetSession* session) {
-    msvc6::ObjectBytes<CConnectionShortcut> shortcut;
-    const void* const made = ::new (shortcut.get()) framework::CConnectionShortcut(provider, connection, size, name, flags);
-    AppendShortcutUnwinding(&session->shortcuts, static_cast<const CConnectionShortcut*>(made), shortcut.get());
-    shortcut->Destroy();
+    framework::CConnectionShortcut shortcut(provider, connection, size, name, flags);
+    auto* const made = &shortcut;
+    AppendShortcutUnwinding(&session->shortcuts, static_cast<const CConnectionShortcut*>(made), &shortcut);
     return 1;
 }
 

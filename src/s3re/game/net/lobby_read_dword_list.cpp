@@ -24,7 +24,6 @@
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_lifetime.h"
@@ -53,56 +52,29 @@ namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
-constexpr std::uint32_t kSortedTag = 0x6a;  // the local's +4
 constexpr std::uint32_t kHeaderBytes = 4;   // sizeof (MsgHeader)
 constexpr std::int32_t kLineSizeIsDwords = 693;
-constexpr std::uint32_t kFindMode = 3;
 
 }  // namespace
 
 // Purpose: Reads a lobby message whose payload is a list of dwords (ids,
 // probably) into a sorted vector.
-VectorBase* framework::CLMGeneric::ReadDwordList(VectorBase* result) {
-    watcom::IntVector list;
-    bool resultBegun = false;
-    bool done = false;
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(&list, kListCapacity, kListGrow);
-    list.unk04 = kSortedTag;
-    S3RE_TRY {
-        if ((GetSize() & 3) != 0) {
-            protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
+watcom::WCValSortedVector<std::uint32_t> framework::CLMGeneric::ReadDwordList() {
+    watcom::WCValSortedVector<std::uint32_t> list;
+    if ((GetSize() & 3) != 0) {
+        protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
+    }
+    for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize());
+         pos += 4) {
+        std::uint32_t value;
+        std::memcpy(&value, GetData()->CheckedAt(pos), sizeof(value));
+        std::int32_t index = 0;
+        if (list.length != 0) {
+            list.Find(&value, watcom::FindMode::AfterLast, &index);
         }
-        GetSize();
-        for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize());
-             pos += 4) {
-            std::uint32_t value;
-            std::memcpy(&value, GetData()->CheckedAt(pos), sizeof(value));
-            std::uint32_t index = 0;
-            if (list.length != 0) {
-                list.Find(&value, kFindMode, &index);
-            }
-            list.InsertAt(index, &value);
-        }
-        resultBegun = true;
-        watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(result, 0, 0);
-        watcom::IntVectorOf(result)->Assign(&list);
-        done = true;
-    } S3RE_FINALLY {
-        if (done) {
-            watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
-        } else {
-            if (resultBegun) {
-                watcom::VectorDestructor_5de2d0(
-                    result);
-            }
-            watcom::VectorDestructor_457a10(&list);
-        }
-    } S3RE_END;
-    return result;
+        watcom::WordVectorInsertAt(list.Plain(), index, &value);
+    }
+    return list;
 }
 
 S3RE_METHOD(0x00603580, framework::CLMGeneric::ReadDwordList);

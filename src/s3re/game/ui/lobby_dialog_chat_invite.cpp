@@ -99,7 +99,6 @@ lobby::StatusMessage* Requests(const watcom::VectorBase& v) {
     return static_cast<lobby::StatusMessage*>(v.data);
 }
 
-void TidyFree(String* s) { s->TidyFree(); }
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
     watcom::VectorBase& v = *self->messages.Plain();
@@ -119,20 +118,17 @@ void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
 
 // The requester's index in the player vector (-1: not there).
 std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
-    msvc6::ObjectBytes<lobby::Player> player;
-    ::new (player.get()) lobby::Player(id);
+    lobby::Player player(id);
     std::uint32_t index = 0xffffffffu;
     S3RE_TRY {
         std::int32_t found = 0;
-        if (self->players.length != 0 && self->players.Find(player.get(), kFindExact, &found) != 0) {
+        if (self->players.length != 0 && self->players.Find(&player, kFindExact, &found) != 0) {
             index = found;
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            player->Destroy();
         }
     } S3RE_END;
-    player->Destroy();
     return index;
 }
 
@@ -141,52 +137,21 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
     const std::uint32_t at = ListOf(self->players).FixIndex(index);
     String name;
     self->players.Elements()[at].GetName(&name);
-    S3RE_TRY {
-        String question;
-        msvc6::Join(&question, &name, texts::kLobbyWantsToChat.c_str());
-        S3RE_TRY {
-            message->String::AssignSubstr(&question, 0, g_stringNpos.get());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                question.Destroy();
-            }
-        } S3RE_END;
-        S3RE_TRY {
-            question.Erase(0, g_stringNpos.get());
-            question.Tidy(1);  // released inline in the original, the same steps
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyFree(&question);
-            }
-        } S3RE_END;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            name.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        name.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&name);
-        }
-    } S3RE_END;
-    name.Tidy(1);
+    String question;
+    msvc6::Join(&question, &name, texts::kLobbyWantsToChat.c_str());
+    *message = question;
 }
 
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
 void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
     WithSharedLock(self->shared, [&] {
-        msvc6::ObjectBytes<lobby::PrivateChat> chat;
-        ::new (chat.get()) lobby::PrivateChat(id);
+        lobby::PrivateChat chat(id);
         S3RE_TRY {
-            self->shared->lobby_client->AnswerPrivateChat(chat.get(), yes ? 1u : 0u);
+            self->shared->lobby_client->AnswerPrivateChat(&chat, yes ? 1u : 0u);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
-                chat->Destroy();
             }
         } S3RE_END;
-        chat->Destroy();
     });
 }
 
@@ -204,30 +169,15 @@ void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
         return;
     }
     String message;
-    message.Tidy(0);
-    S3RE_TRY {
-        TakeFirst(this, &request);
-        const std::uint32_t index =
-            FindPlayer(this, request.GetId());
-        BuildQuestion(this, &message, index);
-        const std::uint32_t answer = menu_thread->ShowMessageBox(&message, kAskYesNo);
-        Answer(this, request.GetId(), answer == kAnswerYes);
-        if (answer == kAnswerYes) {
-            OpenPrivateChat(request.GetId(), kAnswerYes);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        message.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(&message);
-        }
-    } S3RE_END;
-    message.Tidy(1u);
+    TakeFirst(this, &request);
+    const std::uint32_t index =
+        FindPlayer(this, request.GetId());
+    BuildQuestion(this, &message, index);
+    const std::uint32_t answer = menu_thread->ShowMessageBox(&message, kAskYesNo);
+    Answer(this, request.GetId(), answer == kAnswerYes);
+    if (answer == kAnswerYes) {
+        OpenPrivateChat(request.GetId(), kAnswerYes);
+    }
 }
 
 }  // namespace s3re::game

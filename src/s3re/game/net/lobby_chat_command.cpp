@@ -112,14 +112,14 @@ struct RunChatCommandLocals {
     String message;
     String string58;
     std::uint32_t index;
-    msvc6::ObjectBytes<lobby::ChatMessage> chat;
+    lobby::ChatMessage chat;
     String string90;
     framework::CLock lock;
     String stringA4;
     String stringB4;
     msvc6::ObjectBytes<framework::CLMGeneric> lobbyMessage;
-    msvc6::ObjectBytes<lobby::Group> group;
-    msvc6::ObjectBytes<lobby::Group> emptyGroup;
+    lobby::Group group;
+    lobby::Group emptyGroup;
 };
 // One of its strings.
 using FrameString = String RunChatCommandLocals::*;
@@ -152,7 +152,7 @@ private:
     String* Name() const { return At(&RunChatCommandLocals::name); }
     String* Message() const { return At(&RunChatCommandLocals::message); }
     // The local group (a copy of the session's).
-    lobby::Group* LocalGroup() const { return frame_->group.get(); }
+    lobby::Group* LocalGroup() const { return &frame_->group; }
     lobby::PlayerVector* Players() const { return LocalGroup()->GetPlayers(); }
     lobby::Player* PlayerAt(std::uint32_t i) const {
         lobby::PlayerVector* const players = Players();
@@ -204,7 +204,7 @@ private:
 // The local group: the session's group, or an empty one.
 void Command::FindLocalGroup() {
     lobby::Group* const local = LocalGroup();
-    lobby::GroupVector* const groups = &session_->groups;
+    lobby::GroupVector* const groups = &lobby::ListOf(session_->groups);
     auto* const index = &frame_->index;
     *index = 0;
     if (groups->length != 0) {
@@ -213,7 +213,7 @@ void Command::FindLocalGroup() {
             return;
         }
     }
-    lobby::Group* const empty = frame_->emptyGroup.get();
+    lobby::Group* const empty = &frame_->emptyGroup;
     ::new (empty) lobby::Group();
     c_.Push(&lobby::Group::Destroy, empty);
     local->Assign(empty);
@@ -245,7 +245,7 @@ void Command::IgnorePlayer(std::uint32_t cut, std::uint32_t ignore) {
 
 // A line for the group's chat (a CChatMessage handed to AddChatMessage).
 void Command::AddLine(const msvc6::String* line) {
-    lobby::ChatMessage* const chat = frame_->chat.get();
+    lobby::ChatMessage* const chat = &frame_->chat;
     const std::uint32_t own = session_->ownPlayer->GetId();
     lobby::ChatMessage* const made =
         ::new (chat) lobby::ChatMessage(group_->GetId(), own, line, 0);
@@ -262,14 +262,14 @@ void Command::Assign(const Whisper& w, String* target, const String* source, std
         const msvc6::String* const made =
             part->FromSubstrDefault(source, pos, n);
         c_.Push(&msvc6::String::Destroy, part);
-        target->AssignSubstr(made, 0, Npos());
+        *target = *made;
         Destroy(part);
         return;
     }
     String* const part = At(&RunChatCommandLocals::string14);
     part->FromSubstr(source, pos, n);
     c_.Push(&msvc6::String::Destroy, part);
-    target->AssignSubstr(part, 0, Npos());
+    *target = *part;
     EraseAndFree(part);
 }
 
@@ -384,7 +384,7 @@ void Command::AddText(const char* text) {
     c_.Push(&msvc6::String::TidyFree, first);
     second->FromSubstr(first, 0, Npos());
     c_.Push(&msvc6::String::TidyFree, second);
-    line->AssignSubstr(second, 0, Npos());
+    *line = *second;
     c_.Pop();
     second->Tidy(1);
     c_.Pop();
@@ -478,7 +478,7 @@ std::uint32_t lobby::LobbySession::RunChatCommand(const lobby::Group* group,
     RunChatCommandLocals* const locals = storage.get();
     LobbySession* const session = this;
     framework::CLock* const lock = &locals->lock;
-    lobby::Group* const local = locals->group.get();
+    lobby::Group* const local = &locals->group;
     String* const name = &locals->name;
     Cleanups c;
     Guarded(c, [&] {

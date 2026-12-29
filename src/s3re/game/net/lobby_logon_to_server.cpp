@@ -88,7 +88,7 @@ constexpr std::uint32_t kLogonPending = 3;
 
 // The locals.
 struct LogonToServerLocals {
-    msvc6::ObjectBytes<SocketAddress> local;
+    SocketAddress local;
 };
 
 bool SameText(const String& a, const String& b) {
@@ -164,7 +164,7 @@ std::uint32_t lobby::LobbyClient::LogonToServer(const String* server,
     lobby::SocketAddressVector* const addresses = &client->addresses;
     if (client->unkB1 == 0) {
         client->unkB1 = 1;
-        client->serverName.AssignSubstr(server, 0, Npos());
+        client->serverName = *server;
         watcom::SocketAddressVector_BareResize(addresses->Plain(), 0);
         addresses->length = 0;
         lobby::LobbyServerVector* const servers = &client->servers;
@@ -173,7 +173,7 @@ std::uint32_t lobby::LobbyClient::LogonToServer(const String* server,
                 watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), i);
             const String* const name = (*servers)[at].GetSecond();
             if (SameText(*name, *server)) {
-                AppendAddress(addresses, ServerAt(servers, i), locals->local.get());
+                AppendAddress(addresses, ServerAt(servers, i), &locals->local);
             }
         }
     }

@@ -74,7 +74,7 @@ inline LobbySession* SessionOf(s3re::game::lobby::CLMMessageHandler* handler) {
 }
 
 inline lobby::GroupVector* GroupsOf(LobbySession* session) {
-    return &session->groups;
+    return &lobby::ListOf(session->groups);
 }
 
 // The address of group `index` after the vector's index check (0x44d600).
@@ -102,38 +102,33 @@ inline std::uint32_t DwordAt8Of(framework::CLMGeneric* message) { return message
 // The inlined search (see above). `readId`: the message's reader of the
 // group id. Returns the index or -1. Its objects go on `c` while they live.
 inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, ReadMessageDwordFn readId) {
-    String first{};
-    String second{};
+    String first;
+    String second;
     lobby::GroupRecord entry{};
-    msvc6::ObjectBytes<lobby::Group> group{};
+    lobby::Group group;
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId(message);
-    ::new (group.get()) lobby::Group(id, 0, &second, &first, 0, entryAddress, nullptr, 0);
-    c.Push(&lobby::Group::Destroy, group.get());
+    ::new (&group) lobby::Group(id, 0, &second, &first, 0, entryAddress, nullptr, 0);
+    c.Push(&lobby::Group::Destroy, &group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        if (groups->Find(group.get(), kFindGroupMode, &found) != 0) {
+        if (groups->Find(&group, kFindGroupMode, &found) != 0) {
             index = found;
         }
     }
     c.Pop();
-    group->Destroy();
     c.Pop();
-    entry.address->host.Destroy();
+    entry.address.host.Destroy();
     c.Retarget(&msvc6::String::TidyFree);
-    second.Erase(0, Npos());
     c.Pop();
-    second.Tidy(1);
     c.Retarget(&msvc6::String::TidyFree);
-    first.Erase(0, Npos());
     c.Pop();
-    first.Tidy(1);
     return index;
 }
 

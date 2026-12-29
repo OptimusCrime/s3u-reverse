@@ -156,17 +156,17 @@ void ReleaseChunk(CMapFile* file, SaveChunk type) {
 
 // A std::string local of the original's frame.
 struct LocalString {
-    msvc6::String text{};
-    LocalString() { text.Tidy(0); }
-    void Free() { text.Tidy(1); }
+    msvc6::String text;
+    LocalString() { }
+    void Free() { }
 };
 
 // Step 3: the map name from the header's text (the null-pointer branch
 // 0x432c8b is dead: the text is inside the chunk).
 void TakeMapName(GameSettings* self, const char* name) {
     LocalString local;
-    local.text.AssignChars(name, static_cast<std::uint32_t>(std::strlen(name)));
-    self->map_name.AssignSubstr(&local.text, 0, static_cast<std::uint32_t>(g_stringNpos));
+    local.text = name;
+    self->map_name = local.text;
     local.Free();
 }
 
@@ -184,7 +184,7 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
         empty.text.AssignChars(texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
         LocalString copy;
         copy.text.AssignSubstr(&empty.text, 0, kNoValue);
-        error.text.AssignSubstr(&copy.text, 0, static_cast<std::uint32_t>(g_stringNpos));
+        error.text = copy.text;
         copy.Free();
         empty.Free();
     }

@@ -106,12 +106,10 @@ constexpr std::uint32_t kPrivateMessage = 1;  // CChatMessage's last argument
 constexpr std::uint32_t kFindModeIndex = 1;
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
-    msvc6::ObjectBytes<lobby::PrivateChat> local;
-    ::new (local.get()) lobby::PrivateChat();
+    lobby::PrivateChat local;
     S3RE_TRY {
-        (chat)->Assign(local.get());
+        (chat)->Assign(&local);
     } S3RE_FINALLY {
-        local->Destroy();
     } S3RE_END;
 }
 
@@ -130,7 +128,7 @@ void FindChat(lobby::PrivateChatVector* chats, const lobby::PrivateChat* key, lo
 
 void CloseUnderSection(LobbySession* session, const lobby::PrivateChat* key, lobby::PrivateChat* chat) {
     session->lock->Enter();
-    FindChat(&session->privateChats, key, chat);
+    FindChat(&lobby::ListOf(session->privateChats), key, chat);
     session->connection->Update_608ea0(*chat->GetAddress());
     session->lock->Leave();
 }
@@ -142,53 +140,45 @@ S3RE_METHOD(0x005ca100, lobby::LobbySession::ClosePrivateChat);
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
 void lobby::LobbySession::ClosePrivateChat(const s3re::game::lobby::PrivateChat* key) {
-    msvc6::ObjectBytes<lobby::PrivateChat> chat;
-    ::new (chat.get()) lobby::PrivateChat();
+    lobby::PrivateChat chat;
     S3RE_TRY {
-        CloseUnderSection(this, key, chat.get());
+        CloseUnderSection(this, key, &chat);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            chat->Destroy();
         }
     } S3RE_END;
-    chat->Destroy();
 }
 
 namespace {
 
 // The lobby message to the server, sent to the chat's id.
 void SendToServer(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMChatMessage2(kChatMessage2First,
-        session->ownPlayer->GetId(),
-        text, kChatMessage2Last);
+    lobby::CLMChatMessage2 message(kChatMessage2First, session->ownPlayer->GetId(), text, kChatMessage2Last);
+    auto* const built = &message;
     S3RE_TRY {
         session->connection->SendProtocolMessage(*chat->GetAddress(), built, kSendLast);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            message->Destroy();
         }
     } S3RE_END;
-    message->Destroy();
 }
 
 // The session's own copy of the message (from the own player to the partner).
 void AddOwnCopy(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t partner = (chat)->GetPartner()->GetId();
-    msvc6::ObjectBytes<lobby::ChatMessage> message;
-    lobby::ChatMessage* const built = ::new (message.get()) lobby::ChatMessage(partner, own, text, kPrivateMessage);
+    lobby::ChatMessage message(partner, own, text, kPrivateMessage);
+    auto* const built = &message;
     S3RE_TRY {
         session->AddChatMessage(built);
     } S3RE_FINALLY {
-        message->Destroy();
     } S3RE_END;
 }
 
 void SendUnderSection(LobbySession* session, const lobby::PrivateChat* key, const msvc6::String* text, lobby::PrivateChat* chat) {
     session->lock->Enter();
     S3RE_TRY {
-        FindChat(&session->privateChats, key, chat);
+        FindChat(&lobby::ListOf(session->privateChats), key, chat);
         SendToServer(session, chat, text);
         AddOwnCopy(session, chat, text);
     } S3RE_FINALLY {
@@ -208,18 +198,15 @@ S3RE_METHOD(0x005c9f60, lobby::LobbySession::SendPrivateChatMessage);
 void lobby::LobbySession::SendPrivateChatMessage(const s3re::game::lobby::PrivateChat* key,
                                                                          const msvc6::String* text) {
     auto* const session = this;
-    msvc6::ObjectBytes<lobby::PrivateChat> chat;
-    ::new (chat.get()) lobby::PrivateChat();
+    lobby::PrivateChat chat;
     S3RE_TRY {
         if ((session->IsConnectionLost() & 0xFF) == 0) {
-            SendUnderSection(session, key, text, chat.get());
+            SendUnderSection(session, key, text, &chat);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            chat->Destroy();
         }
     } S3RE_END;
-    chat->Destroy();
 }
 
 namespace {
@@ -259,18 +246,10 @@ lobby::PrivateChat* ChatAt(const lobby::PrivateChatVector* chats, std::int32_t i
 // A CLMResult built, sent to the id of the chat `pick` chooses, destroyed.
 template <typename Pick>
 void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMResult(code,
-        session->ownPlayer->GetId());
-    S3RE_TRY {
-        lobby::PrivateChat* const chat = pick();
-        session->connection->SendProtocolMessage(*chat->GetAddress(), built, kSendLast);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
-    message->Destroy();
+    lobby::CLMResult message(code, session->ownPlayer->GetId());
+    auto* const built = &message;
+    lobby::PrivateChat* const chat = pick();
+    session->connection->SendProtocolMessage(*chat->GetAddress(), built, kSendLast);
 }
 
 }  // namespace
@@ -283,7 +262,7 @@ S3RE_METHOD(0x005ca210, lobby::LobbySession::AnswerPrivateChat);
 std::uint32_t lobby::LobbySession::AnswerPrivateChat(const s3re::game::lobby::PrivateChat* key,
                                                                     std::uint32_t accept) {
     auto* const session = this;
-    auto* const chats = &session->privateChats;
+    auto* const chats = &lobby::ListOf(session->privateChats);
     session->lock->Enter();
     std::int32_t index = 0;
     std::int32_t found = -1;
@@ -334,17 +313,15 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
     S3RE_TRY {
         const std::uint32_t own = session->ownPlayer->GetId();
         const std::uint32_t groupId = group->GetId();
-        msvc6::ObjectBytes<framework::CLMGeneric> message;
-        framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMRemovePlayerFromGroup(groupId, own);
+        lobby::CLMRemovePlayerFromGroup message(groupId, own);
+        auto* const built = &message;
         S3RE_TRY {
             session->connection->SendProtocolMessage(session->server, built, kSendLast);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
-                message->Destroy();
             }
         } S3RE_END;
-        message->Destroy();
-        auto* const chats = &session->privateChats;
+        auto* const chats = &lobby::ListOf(session->privateChats);
         std::int32_t i = 0;
         while (static_cast<std::uint32_t>(i) < chats->length) {
             lobby::PrivateChat* const chat = ChatAt(chats, CheckedIndexInline(chats, i));

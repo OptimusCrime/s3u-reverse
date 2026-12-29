@@ -63,12 +63,8 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
 void AssignThroughAssignAndCopy(String* target, const char* text) {
     String fromText;
     framework::MakeEmpty(&fromText);
-    fromText.AssignChars(text, msvc6::detail::Length(text));
-    String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
-    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
+    fromText = text;
+    *target = fromText;
 }
 
 }  // namespace
@@ -96,7 +92,6 @@ void framework::CCDAudio::CreateCallbackWindow() {
         framework::MakeEmpty(&location);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         Throw(texts::kVerifyRegisterClassEx, kLineRegisterClass, &location);
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
                                                  0, kAnyPlace, kAnyPlace, kAnyPlace, kAnyPlace,
@@ -106,7 +101,6 @@ void framework::CCDAudio::CreateCallbackWindow() {
         framework::MakeEmpty(&location);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
         Throw(texts::kVerifyCDWindow, kLineCreateWindow, &location);
-        framework::EraseAndFree(&location);  // not reached
     }
 }
 

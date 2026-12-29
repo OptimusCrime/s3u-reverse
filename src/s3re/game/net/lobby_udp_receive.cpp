@@ -86,25 +86,22 @@ void DestroyText(SocketAddress* address) {
 // Whether the sender list holds an address equal to `from` (through a
 // temporary CSocketAddress).
 bool IsKnownSender(Senders* senders, const std::uint8_t* from) {
-    msvc6::ObjectBytes<SocketAddress> temporary;
-    ::new (temporary.get()) lobby::SocketAddress(from);
+    lobby::SocketAddress temporary(from);
     bool found = false;
     S3RE_TRY {
-        SocketAddress* key = temporary.get();
+        SocketAddress* key = &temporary;
         std::uint32_t index = 0;
         found = senders->length != 0 && senders->Find(&key, kFindExact, &index) != 0;
     } S3RE_FINALLY {
-        DestroyText(temporary.get());
     } S3RE_END;
     return found;
 }
 
 std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
-    msvc6::ObjectBytes<SocketAddress> temporary;
-    ::new (temporary.get()) lobby::SocketAddress(from);
+    lobby::SocketAddress temporary(from);
     std::uint32_t result = 0;
     S3RE_TRY {
-        SocketAddress* key = temporary.get();
+        SocketAddress* key = &temporary;
         std::uint32_t index = 0;
         std::int32_t found = -1;
         if (senders->length != 0 && senders->Find(&key, kFindIndex, &index) != 0) {
@@ -114,7 +111,6 @@ std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
             return senders->Resize(1);
         });
     } S3RE_FINALLY {
-        DestroyText(temporary.get());
     } S3RE_END;
     return result;
 }

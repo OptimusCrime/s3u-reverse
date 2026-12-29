@@ -1211,30 +1211,6 @@ std::int32_t HostAtoflt(void* result, const char* text) {
 
 namespace {
 
-// strncnt 0x62ec4b: the length up to a terminator, at most count.
-std::int32_t CountUpTo(const char* text, std::int32_t count) {
-    const char* p = text;
-    std::int32_t left = count;
-    while (left-- != 0 && *p != '\0') {
-        ++p;
-    }
-    return *p == '\0' ? static_cast<std::int32_t>(p - text) : count;
-}
-
-// Whether a byte lies in one of the code page's lead-byte ranges.
-bool InLeadByteRange(const CodePage& info, std::uint8_t c) {
-    for (const std::uint8_t* range = info.leadBytes; range[0] != 0 && range[1] != 0; range += 2) {
-        if (c >= range[0] && c <= range[1]) {
-            return true;
-        }
-    }
-    return false;
-}
-
-}  // namespace
-
-namespace {
-
 // The Pentium FDIV test 0x624575: 1 when 4195835 / 3145727 is computed wrong.
 std::int32_t HasFdivBug() {
     volatile double divisor = 3145727.0;

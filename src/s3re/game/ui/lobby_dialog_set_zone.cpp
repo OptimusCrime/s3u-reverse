@@ -81,7 +81,6 @@ void CLobbyDialog::SetZone(std::uint32_t zone) {
         // 0x44808b..0x4481ea: the chat view cleared, the input emptied.
         chat_view.Clear();
         msvc6::String text;
-        text.Tidy(0);  // (from "" through two empty temporaries)
         chat_edit.SetText(&text);
         text.Split();
         const std::uint32_t npos = g_stringNpos.get();
@@ -94,7 +93,6 @@ void CLobbyDialog::SetZone(std::uint32_t zone) {
                 text.ptr[rest] = 0;
             }
         }
-        text.Tidy(1);
     }
     Lobby_SetButtonPressed(1, zone, &zone_buttons[0]);
     Lobby_SetButtonPressed(4, zone, &zone_buttons[2]);

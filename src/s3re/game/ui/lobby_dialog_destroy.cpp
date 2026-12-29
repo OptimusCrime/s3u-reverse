@@ -42,7 +42,6 @@
 
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
-#include "game/framework/string_member.h"
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -84,15 +83,6 @@ void EmptyLists(CLobbyDialog* dialog) {
     dialog->private_chats.length = 0;
 }
 
-// A string made from "" (0x441a65..0x441b51).
-class EmptyLogin : public framework::StringMember {
-public:
-    EmptyLogin() : StringMember() {
-        //
-        framework::AssignThroughConstructors(this, texts::kEmpty.c_str());
-    }
-};
-
 // Step 5 (0x441bc0..0x441c04).
 void CloseTransfer(CLobbyDialog* dialog) {
     if (dialog->download == nullptr) {
@@ -119,8 +109,8 @@ CLobbyDialog::~CLobbyDialog() noexcept(false) {
     if (leaving != 0) {  // step 4
         WithSharedLock(shared, [this] {
             shared->DisconnectFromLobby();
-            EmptyLogin password;
-            EmptyLogin name;
+            msvc6::String password;
+            msvc6::String name;
             g_config.get().SetLobbyLogin(0, &name, &password, 0);
         });
     }
