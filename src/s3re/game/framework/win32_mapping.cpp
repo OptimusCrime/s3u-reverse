@@ -106,8 +106,6 @@ constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INV
 constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
 constexpr std::int32_t kAllExceptions = 0x7f;  // of the view list
-// How UnmapView looks for a view (an ordered vector ignores it).
-constexpr auto kFindView = static_cast<watcom::FindMode>(1);
 
 // Source lines of the VERIFY checks (Win32\Mapping.cpp).
 constexpr std::uint32_t kLineOpen = 46;
@@ -143,50 +141,6 @@ void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, st
     if (result == kInvalidSize || LastSystemError() == 0) {
         ThrowWin32Error(texts::kRetvalValidHigh, highLine);
     }
-}
-
-// WCValOrderedVector<void*>::insertAt(length, view) as MapView inlines it:
-// grows by `grow` when full (gives up if grow is 0 or the resize fails),
-// then stores the view at the end. The index is the length read before
-// growing, clamped to 0 when negative (the error hook 0x59f200 is an empty
-// function); with a negative length the entries are shifted up from the
-// end, as the generic insert does. Addresses wrap like the original's.
-void AppendView(ViewVector* views, void* view) {
-    auto index = static_cast<std::int32_t>(views->length);
-    if (index < 0) {
-        index = 0;
-    }
-    if (views->length == views->capacity) {
-        if (views->grow == 0) {
-            return;
-        }
-        const std::uint32_t capacity = views->capacity + views->grow;
-        if (views->Plain()->Resize(capacity) == 0) {
-            return;
-        }
-        if (views->length > capacity) {
-            views->length = capacity;
-        }
-    }
-    const auto length = static_cast<std::int32_t>(views->length);
-    const auto entry = [views](std::int32_t i) { return views->Elements() + i; };
-    if (index == length) {
-        void** const slot = entry(index);
-        if (slot != nullptr) {
-            *slot = view;
-        }
-    } else {
-        void** const last = entry(length);
-        if (last != nullptr) {
-            *last = *entry(length - 1);
-        }
-        for (std::int32_t i = length - 2; i >= index; --i) {
-            *entry(i + 1) = *entry(i);
-        }
-        *entry(index) = view;
-    }
-    ++views->length;
-    ++views->filled;
 }
 
 }  // namespace
@@ -272,8 +226,7 @@ S3RE_METHOD(0x0061a3a0, framework::CFileMapping::CFileMapping);
 // Purpose: constructor of a file mapping (no mapping object yet, an empty
 // list of views).
 framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) {
-    ::new (views.get()) ViewVector();
-    views->exceptions = kAllExceptions;
+    views.exceptions = kAllExceptions;
 }
 
 S3RE_METHOD(0x0061a460, framework::CFileMapping::~CFileMapping);
@@ -282,14 +235,6 @@ S3RE_METHOD(0x0061a460, framework::CFileMapping::~CFileMapping);
 // and frees the view list (the views themselves stay mapped).
 framework::CFileMapping::~CFileMapping() noexcept(false) {
     CFileMapping::Close();
-    // The list cleared, then destroyed.
-    const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
-    msvc6::GameOperatorDelete(views->data);
-    views->filled = filled;
-    views->data = nullptr;
-    views->capacity = 0;
-    views->length = 0;
-    watcom::DestroyInPlace(views.get());
 }
 
 S3RE_METHOD(0x0061a7a0, framework::CFileMapping::Close);
@@ -301,9 +246,9 @@ std::uint32_t framework::CFileMapping::Close() {
         return 0;
     }
     Win32_CWin32Handle_Close(this);  // the base class's
-    const std::uint32_t result = framework::DestructorOf(file).DeletingDestructor(1);  // (EAX: what it returns)
+    delete file;  // (EAX: what it returns)
     file = nullptr;
-    return result;
+    return 0;
 }
 
 S3RE_METHOD(0x0061a520, framework::CFileMapping::Create);
@@ -333,13 +278,12 @@ S3RE_METHOD(0x0061a7d0, framework::CFileMapping::MapView);
 std::uint8_t* framework::CFileMapping::MapView(std::uint32_t access,
                                                std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                std::uint32_t size) {
-    CFileMapping* const mapping = this;
     void* const address = ViewMappedFile(handle, access, offsetHigh, offsetLow, size);
     if (address == nullptr) {
         ThrowWin32Error(texts::kBaseAddressNotNull, kLineMapView);
     }
     auto* const view = static_cast<std::uint8_t*>(address);
-    AppendView(mapping->views.get(), view);
+    views.Append(view);
     return view;
 }
 
@@ -347,26 +291,14 @@ S3RE_METHOD(0x0061aa40, framework::CFileMapping::UnmapView);
 
 // Purpose: unmaps a view and forgets it.
 std::uint32_t framework::CFileMapping::UnmapView(std::uint8_t* view) {
-    CFileMapping* const mapping = this;
     CloseFileView(view);
-    ViewVector* const views = mapping->views.get();
-    void* const address = view;
-    std::int32_t index = 0;
-    if (views->length == 0) {
-        return 0;
+    for (std::uint32_t i = 0; i < views.length; ++i) {
+        if (views[i] == view) {
+            views.RemoveAt(i);
+            break;
+        }
     }
-    const std::uint32_t found = views->Find(&address, kFindView, &index);
-    if (found == 0) {
-        return 0;
-    }
-    const auto entry = [views](std::int32_t i) { return views->Elements() + i; };
-    const auto last = static_cast<std::int32_t>(views->length - 1);
-    for (std::int32_t i = index; i < last; ++i) {
-        *entry(i) = *entry(i + 1);
-    }
-    --views->length;
-    --views->filled;
-    return static_cast<std::uint32_t>(views->filled);
+    return views.length;
 }
 
 }  // namespace s3re::game

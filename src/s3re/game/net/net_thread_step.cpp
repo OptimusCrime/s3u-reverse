@@ -172,7 +172,7 @@ void WaitForWork(NetThread* thread) {
         static_cast<std::uint8_t>(
             DirectX_CLocalPlayer_HasMessages(thread->local_player)) != 1) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
-        Win32_CWin32WaitableBag_WaitFor(thread->waits.get(),
+        Win32_CWin32WaitableBag_WaitFor(&thread->waits,
                                                                                      timeout, 0);
     }
 }

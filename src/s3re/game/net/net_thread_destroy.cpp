@@ -23,6 +23,7 @@
 //   bag (0x463020 on +0xac), ~CNetThreadBase 0x46a050 (the handle part).
 //   EAX: ~CNetThreadBase's.
 
+#include "game/net/event_file_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
@@ -60,8 +61,6 @@ s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterB
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
-void Win32_CWin32WaitableBag_Waitable_Destructor(
-    s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);  // game/framework/win32_app_destructors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -106,10 +105,6 @@ void DeleteExecuteTypes(NetThread* thread) {
 
 }  // namespace
 
-net::ThreadWaits::~ThreadWaits() noexcept(false) {
-    Win32_CWin32WaitableBag_Waitable_Destructor(bag.get());
-}
-
 net::NetThread::~NetThread() noexcept(false) {
     DeleteExecuteTypes(this);
     execute_types.Clear();
@@ -131,10 +126,8 @@ net::NetThread::~NetThread() noexcept(false) {
         }
     }
     Empty(&acknowledge_vector);
-    waits->ClearAndDestroy();
-    if (event_file != 0) {
-        framework::DestructorOf(event_file).DeletingDestructor(kDeleteFlag);
-    }
+    waits.ClearAndDestroy();
+    delete event_file;
     event_file = 0;
     // (the counters follow each other in the order of the texts)
     DebugLog(texts::kNetStatistics);

@@ -52,7 +52,6 @@ namespace s3re::game {
 void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session, MessageQueue* toNetQueue,
                                    MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
 std::uint32_t Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
-void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.cpp
 void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
                               std::uint32_t initial, std::uint32_t maximum,
                               const char* name);  // framework/win32_synchronize.cpp
@@ -191,11 +190,8 @@ int RunSimulation(void* instance, char* commandLine) {
             echo->BounceThread::Step();
         }
         // The drawing side: the draw data is taken and the next asked for.
-        if (drawData != nullptr) {
-            DrawData_Destroy(drawData);
-            msvc6::GameOperatorDelete(drawData);
-            drawData = nullptr;
-        }
+        delete drawData;
+        drawData = nullptr;
         // (once per tick: a request makes the next step one without a tick)
         if (g_gameTick != drawnTick) {
             drawnTick = g_gameTick;

@@ -145,8 +145,8 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
                     framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(thread->waits.get(),
-                          watcom::WCPtrListBase_NewLink(thread->waits.get(), &value));
+    framework::AppendLink(&thread->waits,
+                          watcom::WCPtrListBase_NewLink(&thread->waits, &value));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession session = thread->session->GetSessionDesc();
     std::memcpy(guid, session.GetInstance(), sizeof(*guid));

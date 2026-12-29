@@ -86,8 +86,6 @@ std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);    // fra
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(
-    s3re::game::framework::DirectDrawDevice* self, std::uint32_t flags);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -207,11 +205,16 @@ std::uint32_t ClassElement<game::fileformats::SaveHeaderChunk>::Equal(const game
 template <>
 void ClassElement<game::framework::DirectDrawDevice>::Construct(game::framework::DirectDrawDevice* element,
                                                                 std::int32_t) {
-    element->DefaultConstruct();
+    ::new (element) game::framework::DirectDrawDevice();
 }
 template <>
 void ClassElement<game::framework::DirectDrawDevice>::Destroy(game::framework::DirectDrawDevice* element) {
-    msvc6::ScalarDeletingDestructor_5b8540(element, 0);
+    element->~DirectDrawDevice();
+}
+template <>
+void ClassElement<game::framework::DirectDrawDevice>::Copy(game::framework::DirectDrawDevice* to,
+                                                           const game::framework::DirectDrawDevice& from) {
+    ::new (to) game::framework::DirectDrawDevice(from);
 }
 template <>
 std::uint32_t ClassElement<game::framework::DirectDrawDevice>::Equal(const game::framework::DirectDrawDevice* a,

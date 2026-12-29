@@ -53,9 +53,6 @@ namespace s3re::game {
 using msvc6::String;
 namespace sd = msvc6::detail;
 
-// DPSESSIONDESC2 (80 bytes) and a GUID (16 bytes), copied as dwords.
-constexpr std::uint32_t kGuidDwords = 16 / 4;
-
 namespace {
 
 using framework::DirectDrawDevice;
@@ -74,20 +71,12 @@ void AssignMember(String* member, const String* x) {
     *member = *x;
 }
 
-// member = string(text) through two temporaries, as 0x5b6790 does it:
-// string(text), a copy of that, then the assignment.
-void AssignTextViaTemporaries(String* member, const char* text) {
-    *member = text;
-}
-
 }  // namespace
 
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);
 void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self);
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
-framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid, const char* description,
-                                             const char* name);
 
 // ---------------------------------------------------------------------------
 // Destructors
@@ -110,8 +99,6 @@ void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self) {
     self->name.Destroy();
 }
 
-
-
 S3RE_FUNCTION(0x00499470, DestroyStringMember04_499470);
 
 // Purpose: Destructor of a key and value pair (the string at +0x04), the
@@ -120,7 +107,6 @@ S3RE_FUNCTION(0x00499470, DestroyStringMember04_499470);
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self) {
     self->value.Destroy();
 }
-
 
 // ---------------------------------------------------------------------------
 // Setters
@@ -146,7 +132,6 @@ void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) {
 // Assignment operators
 // ---------------------------------------------------------------------------
 
-
 S3RE_METHOD(0x005ed590, lobby::SocketAddress::Assign);
 
 // Purpose: Copies a lobby socket address (Lobby::CSocketAddress::operator=;
@@ -164,34 +149,18 @@ s3re::game::lobby::SocketAddress* lobby::SocketAddress::Assign(const s3re::game:
 // Constructors
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005b6790, CDirectDrawDevice_Construct);
+S3RE_METHOD(0x005b6790, framework::DirectDrawDevice::DirectDrawDevice);
 
 // Purpose: Constructor of a DirectDraw device record (DirectX::CDirectDrawDevice,
 // GUID, description and name), used when the game lists the display devices
 // (CGameDrawer::EnumDevicesCallback): the GUID defaults to GUID_NULL, null
 // names stay empty.
-framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid,
-                                             const char* description, const char* name) {
-    DirectDrawDevice* const device = self;
-    CopyDwords(device->guid, &g_guidNull, kGuidDwords);
-    String* a = &device->description;
-    sd::Clear(a);
-    if (description != nullptr) {
-        AssignTextViaTemporaries(a, description);
-    }
-    String* b = &device->name;
-    // The compiler reused the stack slot of `description` for &b, and takes
-    // the allocator byte from there.
-    sd::Clear(b);
-    if (name != nullptr) {
-        AssignTextViaTemporaries(b, name);
-    }
+framework::DirectDrawDevice::DirectDrawDevice(const void* guid, const char* description, const char* name)
+    : description(description), name(name) {
     if (guid != nullptr) {
-        CopyDwords(device->guid, guid, kGuidDwords);
+        std::memcpy(this->guid, guid, sizeof(this->guid));
     }
-    return self;
 }
-
 
 framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType)
     : name(valueName), value(valueType) {}

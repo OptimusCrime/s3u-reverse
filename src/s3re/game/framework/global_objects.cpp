@@ -221,7 +221,7 @@ void DestroyComputerPlayersObjects() {
     }
 }
 
-using FontHandles = watcom::WCValOrderedVector<SystemFont*>;
+using FontHandles = watcom::WCValOrderedVector<void*>;
 
 }  // namespace
 
@@ -231,7 +231,7 @@ void CreateGlobalObjects() {
     ::new (&g_config.get()) GameConfig();
     ::new (&g_gameSettings.get()) GameSettings();
     g_cdAudio->Construct();
-    watcom::ConstructVectorOf<FontHandles>(&g_dialogFontHandles, 10u, 5u);  // (first size, growth)
+    ::new (&g_dialogFontHandles.get()) FontHandles();
     for (PlayerInfo& player : g_playerInfo.get()) {
         player.name.Default();
     }
@@ -249,7 +249,7 @@ void DestroyGlobalObjects() {
     for (PlayerInfo& player : g_playerInfo.get()) {
         player.name.Destroy();
     }
-    watcom::DestroyVectorOf<FontHandles>(&g_dialogFontHandles);
+    g_dialogFontHandles->~FontHandles();
     g_cdAudio->Destroy();
     g_gameSettings->~GameSettings();
     g_config->~GameConfig();

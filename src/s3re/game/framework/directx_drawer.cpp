@@ -227,13 +227,7 @@ S3RE_METHOD(0x005b6fc0, framework::CGameDrawer::Disconnect);
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
 std::uint32_t framework::CGameDrawer::Disconnect() {
     CDirectDraw::Disconnect();
-    framework::ModeVector& modes = *this->modes;
-    const std::int32_t kept = modes.filled < 0 ? modes.filled : 0;
-    msvc6::GameOperatorDelete(modes.Elements());
-    modes.filled = kept;
-    modes.data = nullptr;
-    modes.capacity = 0;
-    modes.length = 0;
+    modes.Clear();
     return 0;  // (no caller reads the original's leftover EAX)
 }
 

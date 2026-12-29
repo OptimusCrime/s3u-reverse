@@ -62,7 +62,7 @@ struct NetSession : framework::CGameNetSession {
     char long_text[kSessionNameBytes];   // +0x528
     // +0x928; bytes, since the original destroys it before the two names
     // (~NetSession).
-    msvc6::ObjectBytes<SyncInfoDictionary> sync_list;
+    SyncInfoDictionary sync_list;
 
     // The player with this id, null when there is none (0x471590; a static
     // member: the session is passed but not used).

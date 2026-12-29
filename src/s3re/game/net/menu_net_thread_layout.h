@@ -44,7 +44,7 @@ struct CNetThread : framework::CGameThread {
     s3re::game::MenuSharedData* shared;  // +0x44 MenuSharedData*
     s3re::game::net::NetSession* session;  // +0x48 net::NetSession*
     s3re::game::framework::CLocalPlayer* local_player;  // +0x4c (null: none)
-    msvc6::ObjectBytes<framework::CWaitableBag> waits;     // +0x50 what Step waits for
+    framework::CWaitableBag waits;     // +0x50 what Step waits for
     s3re::game::framework::CTimer* timer;  // +0x6c framework::CTimer* every 500 ms
     framework::CRunningSession chosen;          // +0x70 the chosen session
     msvc6::String game_name;           // +0xd0

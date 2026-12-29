@@ -350,11 +350,6 @@ s3re::game::ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(std::uint32_
 
 namespace {
 
-// The scalar deleting destructor of a note, with "free it".
-std::uint32_t DeleteNoteObject(BlackBoardNote* note) {
-    return framework::DestructorOf(note).DeletingDestructor(1);
-}
-
 // 0x551351..0x5513b6 of DeleteNote: takes a note out of its parent's
 // children (a singly linked list from first_child over next_sibling), or
 // out of the root notes.
@@ -469,7 +464,8 @@ std::uint32_t ai::ComputerPlayer::DeleteNote(std::uint32_t id) {
     RemovePendingNote(id);
     DeactivateNote(id);
     slot = nullptr;
-    return DeleteNoteObject(note);
+    delete note;
+    return 0;
 }
 
 S3RE_METHOD(0x00551400, ai::ComputerPlayer::AddAgent);

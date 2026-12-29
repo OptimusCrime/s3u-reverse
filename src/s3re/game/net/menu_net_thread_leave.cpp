@@ -88,7 +88,7 @@ S3RE_METHOD(0x00461c00, menus::CNetThread::LeaveSession);
 void menus::CNetThread::LeaveSession(std::uint32_t state,
                                                      std::uint32_t setRequest) {
     this->shared->BeginNetOperation(setRequest);
-    watcom::WCPtrSList<framework::CWin32Waitable>* const list = waits.get();
+    watcom::WCPtrSList<framework::CWin32Waitable>* const list = &waits;
     if (FindPlayer(list, PlayerLink(this)) != 0xffffffffu) {
         const std::uint32_t index = FindPlayer(list, PlayerLink(this));
         watcom::SLink* const link = list->Get(static_cast<std::int32_t>(index));

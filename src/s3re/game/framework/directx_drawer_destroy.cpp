@@ -49,8 +49,6 @@ std::uint32_t ElementVectorDestructor_5b7ac0(VectorBase* self);  // ../watcom/ve
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
-s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self,
-                                                          std::uint32_t flags);  // ../msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -62,22 +60,6 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // g
 
 namespace {
 
-using framework::CGameDrawer;
-
-void ShutdownIfConnected(CGameDrawer* drawer) {
-    try {
-        if (drawer->directDraw != nullptr) {
-            DirectX_CGameDrawer_Shutdown(drawer);
-        }
-    } catch (...) {  // the original's unwind actions of the vectors
-        watcom::VectorDestructor_5b7c10(
-            drawer->modes->Plain());
-        watcom::ElementVectorDestructor_5b7ac0(
-            drawer->devices->Plain());
-        throw;
-    }
-}
-
 }  // namespace
 
 S3RE_METHOD(0x005b6d70, framework::CGameDrawer::~CGameDrawer);
@@ -86,10 +68,10 @@ S3RE_METHOD(0x005b6d70, framework::CGameDrawer::~CGameDrawer);
 // is still connected, unregisters the drawer and frees its surface and
 // palette lists and its device and display-mode lists.
 framework::CGameDrawer::~CGameDrawer() noexcept(false) {
-    ShutdownIfConnected(this);
+    if (directDraw != nullptr) {
+        Shutdown();
+    }
     g_drawer = nullptr;
-    watcom::DestroyInPlace(modes.get());
-    watcom::DestroyInPlace(devices.get());
 }
 
 }  // namespace s3re::game

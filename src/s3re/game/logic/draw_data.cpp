@@ -37,10 +37,8 @@ msvc6::String* String_ConstructEmpty(msvc6::String* self);  // below
 msvc6::WString* WString_ConstructEmpty(msvc6::WString* self);  // below (the same code)
 DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self);  // graphics/graphics_helpers.cpp
 
-DrawDataView* DrawData_Construct(DrawDataView* self);
 msvc6::String* String_ConstructEmpty(msvc6::String* self);
 
-S3RE_FUNCTION(0x00523480, DrawData_Construct);
 S3RE_FUNCTION(0x00523540, String_ConstructEmpty);
 
 // Purpose: Makes an empty std::string (the element constructor of string
@@ -58,28 +56,6 @@ msvc6::WString* WString_ConstructEmpty(msvc6::WString* self) {
     self->ptr = nullptr;
     self->len = 0;
     self->res = 0;
-    return self;
-}
-
-// Purpose: Prepares a new draw-data buffer, which the logic thread fills
-// with what the draw thread shows next (texts, messages, effects).
-DrawDataView* DrawData_Construct(DrawDataView* self) {
-    for (auto& slot : self->panel_captions) {
-        for (msvc6::String& caption : slot) {
-            String_ConstructEmpty(&caption);
-        }
-    }
-    msvc6::WString& header = self->message_header.text;
-    header.ptr = nullptr;
-    header.len = 0;
-    header.res = 0;
-    for (MessageLine& line : self->messages) {
-        WString_ConstructEmpty(&line.text);
-    }
-    for (DrawExtraSprite& record : self->extras) {
-        DrawExtraSprite_Construct(&record);
-    }
-    self->unk2ec = 0;
     return self;
 }
 

@@ -44,20 +44,6 @@ using RequestVector = watcom::WCPtrOrderedVector<CRequestType>;
 using AnnounceVector = watcom::WCPtrSortedVector<CAnnounceType>;
 using AcknowledgeVector = watcom::WCPtrOrderedVector<CAcknowledgeType>;
 
-// What the thread's Step waits for: a CWin32WaitableBag, built and destroyed
-// by the framework's functions.
-struct ThreadWaits {
-    ThreadWaits();
-    ~ThreadWaits() noexcept(false);
-    ThreadWaits(const ThreadWaits&) = delete;
-    ThreadWaits& operator=(const ThreadWaits&) = delete;
-
-    framework::CWaitableBag* get() { return bag.get(); }
-    framework::CWaitableBag* operator->() { return bag.get(); }
-
-    msvc6::ObjectBytes<framework::CWaitableBag> bag;
-};
-
 // CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
 // the derived threads' constructors can declare its constructor).
 struct NetThreadBase : framework::CGameThread {
@@ -110,7 +96,7 @@ struct NetThread : NetThreadBase {
                                     //       PostStatus sends 0 / 0 (was status_zero)
     std::uint8_t unk0a5[3];
     std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
-    ThreadWaits waits;  // +0xac what Step waits for
+    framework::CWaitableBag waits;  // +0xac what Step waits for
     ExecuteTypesDict execute_types;  // +0xc8 the commands per ExecuteStep (last.key at +0x140: the key it is searched
                                      //       with)
     RequestVector outgoing;  // +0x160 CRequestType*: requests to send, our announces not seen back yet

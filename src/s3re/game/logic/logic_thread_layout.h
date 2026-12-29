@@ -114,7 +114,7 @@ struct CLogicThread : framework::CGameThread {
     DrawDataView* draw_data;   // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
     framework::CEvent* draw_event;          // +0x3d4 event set when new draw data was published
     framework::CEvent* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
-    msvc6::ObjectBytes<framework::CWaitableBag> wait_set;  // +0x3dc Step waits on it (timer, draw request)
+    framework::CWaitableBag wait_set;  // +0x3dc Step waits on it (timer, draw request)
     msvc6::WString chat_text;          // +0x3f8 the chat input line (message_lines.cpp)
     std::uint8_t chat_open;            // +0x408 1 while the chat input is open (Enter opens and sends it)
     std::uint8_t unk409[3];

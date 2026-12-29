@@ -96,6 +96,7 @@
 // RestoreSurfaces (0x00498690, slot 4): CGameDrawer::RestoreSurfaces,
 //   SetCursor(+0xa0). EAX: SetCursor's.
 
+#include "game/sound/sound_layout.h"
 #include "system/windowing.h"
 #include "watcom/isv_slist.h"
 #include "game/ui/new_screen.h"
@@ -271,14 +272,10 @@ void menus::CDrawThread::OnExit() {
     }
     Dialog_Shutdown(Element());
     DirectX_CGameDrawThread_OnExit(this);
-    if (sound != nullptr) {
-        framework::DestructorOf(sound).DeletingDestructor(1);
-    }
+    delete sound;
     gfx::CGraphicsData* const graphics = this->graphics;
     sound = nullptr;
-    if (graphics != nullptr) {
-        framework::DestructorOf(graphics).DeletingDestructor(1);
-    }
+    delete graphics;
     const std::int32_t mission = unk144 + 1;
     this->graphics = nullptr;
     g_campaignMission = mission;

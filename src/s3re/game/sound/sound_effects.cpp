@@ -93,8 +93,6 @@ static_assert(sizeof(void*) != 4 || kEffectSize == 0xc0);
 constexpr std::uint32_t kAnyVariant = 0xffffffff;
 constexpr std::uint32_t kPurgeInterval = 60000;       // ms between full purges
 constexpr std::uint32_t kKeepPlayedAgo = 300000;      // the "exactly 300 s ago" exception (quirk)
-constexpr std::uint32_t kKeyVectorCapacity = 10;
-constexpr std::uint32_t kKeyVectorGrowth = 5;
 
 const SndSound* SoundOf(const CSoundData* sound, std::uint32_t file, std::uint32_t index) {
     return AtFileOffset<SndSound>(sound->views[file], sound->tables[file]->sounds[index]);
@@ -105,7 +103,7 @@ bool PurgeStoppedDuplicates(CSoundEffect* effect) {
 }
 
 // The collection pass over every effect (id -1).
-void CollectStoppedEffects(CSoundData* sound, watcom::IntVector* keys, std::uint32_t now) {
+void CollectStoppedEffects(CSoundData* sound, watcom::WCValOrderedVector<unsigned>* keys, std::uint32_t now) {
     watcom::WCValSkipListDictIter<unsigned, CSoundEffect*> iter(sound->effects);
     while (++iter != 0) {
         if (!PurgeStoppedDuplicates(iter.Entry().value)) {
@@ -114,14 +112,13 @@ void CollectStoppedEffects(CSoundData* sound, watcom::IntVector* keys, std::uint
         const std::uint32_t key = iter.Entry().key;
         const std::uint32_t* const lastUse = sound->lastUse.ValueOf(key);
         if (now - *lastUse != kKeepPlayedAgo) {
-            std::uint32_t value = key;  // the original passes its own stack slot
-            keys->AppendFrom(&value);
+            keys->Append(key);
         }
     }
 }
 
 // The collection pass over one sound's variants.
-void CollectStoppedVariants(CSoundData* sound, watcom::IntVector* keys, std::uint32_t id, std::uint32_t variant) {
+void CollectStoppedVariants(CSoundData* sound, watcom::WCValOrderedVector<unsigned>* keys, std::uint32_t id, std::uint32_t variant) {
     const std::int32_t file = static_cast<std::int32_t>(id) >> 16;  // sar in this function
     const SndSound* const entry = SoundOf(sound, static_cast<std::uint32_t>(file), id & 0xffff);
     for (std::uint32_t v = 0; v < entry->count; ++v) {
@@ -131,14 +128,9 @@ void CollectStoppedVariants(CSoundData* sound, watcom::IntVector* keys, std::uin
         const std::uint32_t key = (id << 24) | v;
         CSoundEffect* const effect = *sound->effects.ValueOf(key);
         if (PurgeStoppedDuplicates(effect)) {
-            std::uint32_t value = key;
-            keys->AppendFrom(&value);
+            keys->Append(key);
         }
     }
-}
-
-std::uint32_t KeyAt(watcom::IntVector* keys, std::uint32_t i) {
-    return static_cast<std::uint32_t>(keys->At(static_cast<std::int32_t>(i)));
 }
 
 }  // namespace
@@ -155,30 +147,25 @@ void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant,
     if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
         return;
     }
-    watcom::IntVector keys;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&keys, kKeyVectorCapacity, kKeyVectorGrowth);
+    watcom::WCValOrderedVector<unsigned> keys;
     sound->createdTime = now;
     if (id == kAnyVariant) {
         CollectStoppedEffects(sound, &keys, now);
     } else {
         CollectStoppedVariants(sound, &keys, id, variant);
     }
-    for (std::uint32_t i = 0; i < keys.length; ++i) {
-        if (KeyAt(&keys, i) == keep) {
+    for (const unsigned key : keys) {
+        if (key == keep) {
             continue;
         }
         framework::CSoundEffect* const effect =
-            *sound->effects.ValueOf(KeyAt(&keys, i));
-        if (effect != nullptr) {
-            effect->Destroy();
-            msvc6::GameOperatorDelete(effect);
-        }
-        sound->effects.last.key = KeyAt(&keys, i);
+            *sound->effects.ValueOf(key);
+        delete effect;
+        sound->effects.last.key = key;
         sound->effects.Plain()->BaseRemove(&sound->effects.last);
-        sound->lastUse.last.key = KeyAt(&keys, i);
+        sound->lastUse.last.key = key;
         sound->lastUse.Plain()->BaseRemove(&sound->lastUse.last);
     }
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned>>(&keys);
 }
 
 namespace {

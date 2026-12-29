@@ -95,8 +95,8 @@ struct CSoundData : framework::CDirectSound {
     void SetVolume(std::int32_t volume);
 
 
-    msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,
-                                               const msvc6::String* file);
+    msvc6::String FindDirectoryContainingFile(const watcom::WCValOrderedVector<msvc6::String>& folders,
+                                              const msvc6::String& file);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

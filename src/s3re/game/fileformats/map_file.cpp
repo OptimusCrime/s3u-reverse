@@ -185,10 +185,10 @@ std::uint32_t fileformats::CMapFile::GetChecksum() {
 ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type,
                                              std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(*this->references, key) != nullptr) {
+    if (FindNode(references, key) != nullptr) {
         // 0x4a6132: cached: one more reference.
-        ++*this->references->ValueOf(key);
-        return static_cast<ChunkHeader*>(*this->chunks->ValueOf(key));
+        ++*references.ValueOf(key);
+        return static_cast<ChunkHeader*>(*chunks.ValueOf(key));
     }
     if (memory_only != 0) {
         return nullptr;
@@ -198,8 +198,8 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type,
     if (buffer == nullptr) {
         return nullptr;
     }
-    *this->chunks->ValueOf(key) = buffer;
-    *this->references->ValueOf(key) = 1;
+    *chunks.ValueOf(key) = buffer;
+    *references.ValueOf(key) = 1;
     return buffer;
 }
 
@@ -208,17 +208,17 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type,
 std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type,
                                                   std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(*this->references, key) == nullptr) {
+    if (FindNode(references, key) == nullptr) {
         return 0;
     }
-    --*this->references->ValueOf(key);
-    const int* const count = references->ValueOf(key);
+    --*references.ValueOf(key);
+    const int* const count = references.ValueOf(key);
     if (*count != 0) {
         return 1;
     }
-    msvc6::GameOperatorDelete(*this->chunks->ValueOf(key));
-    RemoveKey(*this->chunks, key);
-    return RemoveKey(*this->references, key);
+    msvc6::GameOperatorDelete(*chunks.ValueOf(key));
+    RemoveKey(chunks, key);
+    return RemoveKey(references, key);
 }
 
 // Purpose: puts a chunk that exists only in memory into the cache (the
@@ -233,19 +233,19 @@ void fileformats::CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex,
                                texts::kSaveGamesFile.c_str(), kAddChunkLine);
     }
     std::memcpy(buffer, data, size);
-    if (FindNode(*this->references, key) == nullptr) {
+    if (FindNode(references, key) == nullptr) {
         // 0x4a6509: a new key, with one reference.
         const std::uint32_t one = 1;
         watcom::SkipInsertPair_4a6aa0(
-            references->Plain(), &key, &one);
+            references.Plain(), &key, &one);
         void* const value = buffer;
-        watcom::SkipInsertPair_4a6ba0(chunks->Plain(), &key, &value);
+        watcom::SkipInsertPair_4a6ba0(chunks.Plain(), &key, &value);
         return;
     }
     // 0x4a6472: replace the cached buffer and add a reference.
-    msvc6::GameOperatorDelete(*this->chunks->ValueOf(key));
-    ++*this->references->ValueOf(key);
-    *this->chunks->ValueOf(key) = buffer;
+    msvc6::GameOperatorDelete(*chunks.ValueOf(key));
+    ++*references.ValueOf(key);
+    *chunks.ValueOf(key) = buffer;
 }
 
 S3RE_METHOD(0x004a5a60, fileformats::CMapFileStream::HasError);

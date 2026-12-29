@@ -90,41 +90,18 @@ void TrySound(GameConfig* self, framework::CDirectSound* sound) {
 
 }  // namespace
 
-// The four DirectX objects on the stack. The destructor runs at the end, and
-// also when an exception nobody here catches passes (as the original's
-// unwind map does: in the reverse order of construction).
-class DirectXProbes {
-public:
-    DirectXProbes() {
-        ::new (draw.get()) framework::CDirectDraw(nullptr);
-        ::new (play.get()) framework::CDirectPlay();
-        ::new (sound.get()) framework::CDirectSound();
-        ::new (input.get()) framework::CDirectInputDevice();
-    }
-    ~DirectXProbes() {
-        input->Destroy();
-        sound->Destroy();
-        play->Destroy();
-        draw->Destroy();
-    }
-    DirectXProbes(const DirectXProbes&) = delete;
-    DirectXProbes& operator=(const DirectXProbes&) = delete;
-
-    msvc6::ObjectBytes<framework::CDirectDraw> draw;
-    msvc6::ObjectBytes<framework::CDirectPlay> play;
-    msvc6::ObjectBytes<framework::CDirectSound> sound;
-    msvc6::ObjectBytes<framework::CDirectInputDevice> input;
-};
-
 // Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw,
 // DirectPlay (its version) and DirectSound work, by creating and releasing
 // each once.
 void GameConfig::DetectDirectX() {
-    DirectXProbes probes;
-    TryInput(this, probes.input.get());
-    TryDraw(this, probes.draw.get());
-    TryPlay(this, probes.play.get());
-    TrySound(this, probes.sound.get());
+    framework::CDirectDraw draw(nullptr);
+    framework::CDirectPlay play;
+    framework::CDirectSound sound;
+    framework::CDirectInputDevice input;
+    TryInput(this, &input);
+    TryDraw(this, &draw);
+    TryPlay(this, &play);
+    TrySound(this, &sound);
 }
 
 S3RE_METHOD(0x00411540, GameConfig::DetectDirectX);

@@ -228,7 +228,7 @@ std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
     } else {
         DebugLog(texts::kNetOnAddPlayer, id);
         DirectX_CGameNetSession_OnCreatePlayer(self, message);
-        net::SyncInfoDictionary* const sync = self->sync_list.get();
+        net::SyncInfoDictionary* const sync = &self->sync_list;
         sync->last.key = id;
         if (sync->Plain()->BaseFind(&sync->last.key) != nullptr) {
             sync->last.key = id;

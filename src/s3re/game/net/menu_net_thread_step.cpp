@@ -292,7 +292,7 @@ void UpdateSession(menus::CNetThread& thread) {
 void menus::CNetThread::Step() {
     auto& thread = *this;
     Locals l;
-    Win32_CWin32WaitableBag_WaitFor(thread.waits.get(), kWaitMs, 0);
+    Win32_CWin32WaitableBag_WaitFor(&thread.waits, kWaitMs, 0);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
     if (s.error_flag == 0 && s.state != static_cast<std::int32_t>(MenuNetState::kConnected)) {

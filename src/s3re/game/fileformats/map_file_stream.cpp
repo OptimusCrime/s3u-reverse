@@ -88,9 +88,9 @@ std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer,
     if (stream->error == 0) {
         KeepError(stream, [&] {
             if (direction == Direction::Read) {
-                Win32_CFile_Read(stream->file.get(), buffer, size, &transferred, nullptr);
+                Win32_CFile_Read(&stream->file, buffer, size, &transferred, nullptr);
             } else {
-                Win32_CFile_Write(stream->file.get(), buffer, size, &transferred, nullptr);
+                Win32_CFile_Write(&stream->file, buffer, size, &transferred, nullptr);
             }
         });
     }
@@ -106,11 +106,8 @@ std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer,
 using namespace fileformats;
 
 // Purpose: sets up the file stream of a map or savegame file object.
-CMapFileStream* CMapFileStream_Construct(CMapFileStream* self, std::uint32_t rethrow) {
-    self->rethrow = static_cast<std::uint8_t>(rethrow);
-    ::new (self->file.get()) framework::CFile();
-    self->error = 0;
-    return self;
+fileformats::CMapFileStream::CMapFileStream(std::uint32_t rethrow)
+    : rethrow(static_cast<std::uint8_t>(rethrow)), error(0) {
 }
 
 // Purpose: opens a map or savegame file for reading (loading, the map and
@@ -134,7 +131,7 @@ std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path,
         const char* name = path->ptr != nullptr ? path->ptr : static_cast<const char*>(g_stringNullBuffer);
         KeepError(this, [&] {
             try {
-                Win32_CFile_Open(file.get(), name, access, share, nullptr, creation, kFileNormal, nullptr);
+                Win32_CFile_Open(&file, name, access, share, nullptr, creation, kFileNormal, nullptr);
             } catch (framework::CFileNotFound* exception) {
                 error = kFileNotFoundError;
                 if (rethrow != 0) {
@@ -151,7 +148,7 @@ std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path,
 // error.
 std::uint32_t fileformats::CMapFileStream::Close() {
     if (this->error == 0) {
-        KeepError(this, [&] { file->Close(); });
+        KeepError(this, [&] { file.Close(); });
     }
     const std::uint32_t error = this->error;
     this->error = 0;
@@ -176,7 +173,7 @@ std::int32_t fileformats::CMapFileStream::Write(const void* buffer,
 std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset,
                                                 std::uint32_t origin) {
     std::uint32_t position = 0;
-    KeepError(this, [&] { position = Win32_CFile_Seek(file.get(), offset, nullptr, origin); });
+    KeepError(this, [&] { position = Win32_CFile_Seek(&file, offset, nullptr, origin); });
     return position;
 }
 
@@ -184,14 +181,14 @@ std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset,
 // pass.
 std::uint32_t fileformats::CMapFileStream::GetSize() {
     std::uint32_t size = 0;
-    KeepError(this, [&] { size = Win32_CFile_GetSize(file.get(), nullptr); });
+    KeepError(this, [&] { size = Win32_CFile_GetSize(&file, nullptr); });
     if (error != 0) {
         return 0xffffffffu;  // -1: also for an error pending before the call
     }
     return size;
 }
 
-S3RE_FUNCTION(0x004a55e0, CMapFileStream_Construct);
+S3RE_METHOD(0x004a55e0, fileformats::CMapFileStream::CMapFileStream);
 S3RE_METHOD(0x004a5600, fileformats::CMapFileStream::Open);
 S3RE_METHOD(0x004a5710, fileformats::CMapFileStream::Close);
 S3RE_METHOD(0x004a57b0, fileformats::CMapFileStream::Read);

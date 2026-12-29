@@ -37,31 +37,6 @@ namespace {
 
 using watcom::VectorBase;
 
-using FontVector = watcom::PointerVector<void>;
-FontVector* Fonts() { return &g_dialogFontHandles; }
-
-// The inlined operator[] check (see the header).
-std::uint32_t CheckedIndex(FontVector* fonts, std::int32_t index) {
-    const auto last = static_cast<std::int32_t>(fonts->length - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (fonts->length != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (fonts->capacity == 0) {
-        if (fonts->Resize(1) == 0) {
-            return 0;
-        }
-        if (fonts->length > 1) {
-            fonts->length = 1;
-        }
-    }
-    fonts->LengthChanged();
-    fonts->length = 1;
-    return 0;
-}
-
 std::uint32_t DeleteGdiObject(void* handle) {
     return static_cast<std::uint32_t>(DropDrawingObject(handle));
 }
@@ -70,17 +45,10 @@ std::uint32_t DeleteGdiObject(void* handle) {
 
 // Purpose: Frees the dialog fonts and the pen when the UI shuts down.
 std::uint32_t Dialog_Shutdown(ui::CScreenElement* /*element*/) {
-    FontVector* fonts = Fonts();
-    for (std::uint32_t i = 0; i < fonts->length; ++i) {
-        const std::uint32_t index = CheckedIndex(fonts, static_cast<std::int32_t>(i));
-        DeleteGdiObject((*fonts)[index]);
+    for (void* const font : g_dialogFontHandles.get()) {
+        DeleteGdiObject(font);
     }
-    const std::int32_t filled = fonts->filled < 0 ? fonts->filled : 0;
-    msvc6::GameOperatorDelete(fonts->data);
-    fonts->filled = filled;
-    fonts->data = 0;
-    fonts->capacity = 0;
-    fonts->length = 0;
+    g_dialogFontHandles->Clear();
     return DeleteGdiObject(g_dialogPen);
 }
 

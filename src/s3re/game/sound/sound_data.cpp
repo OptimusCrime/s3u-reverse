@@ -171,8 +171,6 @@ using sound::CSoundData;
 using sound::SndFileHeader;
 
 constexpr std::uint32_t kPathBuffer = 0x400;
-constexpr std::uint32_t kFolderVectorCapacity = 10;
-constexpr std::uint32_t kFolderVectorGrowth = 5;
 constexpr std::uint32_t kDictProbability = 3;
 constexpr std::uint32_t kDictMaxLevels = 8;
 constexpr std::int32_t kNoValue = -1;
@@ -204,14 +202,6 @@ constexpr std::size_t kName00 = kGfxGroupNameCount - 1;
 constexpr std::size_t kName01 = kGfxGroupNameCount - 2;
 
 using watcom::StringVector;
-
-const char* CStr(const String* s) {
-    return msvc6::detail::CStr(s);
-}
-
-std::uint32_t Npos() {
-    return msvc6::detail::Npos();
-}
 
 // The primary buffer's IDirectSoundBuffer.
 framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) {
@@ -341,42 +331,9 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
 // Open's strings
 // ---------------------------------------------------------------------------
 
-// A string built as the original's inlined `string s(text)`: default, then
-// assigned from string(string(text)).
-void InitText(String* s, const char* text) {
-    s->Default();
-    String text1;
-    String text2;
-    text1.FromText(text);
-    text2.FromSubstr(&text1, 0, Npos());
-    *s = text2;
-}
-
 // file = "siedler3_" + name + ".dat", built like the original.
-void SndFileName(String* file, const String* name) {
-    String prefix;
-    String withName;
-    String full;
-    InitText(&prefix, texts::kSiedler3Prefix);
-    msvc6::String_ConcatString(&withName, &prefix, name);
-    msvc6::String_ConcatChars(&full, &withName, texts::kDatExtension);
-    *file = full;
-}
-
-void AppendFolder(StringVector* folders, const String* folder) {
-    folders->Append(folder);
-}
-
-void AppendTextFolder(StringVector* folders, const char* text) {
-    String folder;
-    InitText(&folder, text);
-    AppendFolder(folders, &folder);
-}
-
-void AppendJoinedFolder(StringVector* folders, const String* basePath, const char* text) {
-    String folder;
-    msvc6::String_ConcatChars(&folder, basePath, text);
-    AppendFolder(folders, &folder);
+String SndFileName(const char* group) {
+    return String(texts::kSiedler3Prefix.c_str()) + group + texts::kDatExtension.c_str();
 }
 
 }  // namespace
@@ -564,8 +521,8 @@ S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
-String* sound::CSoundData::FindDirectoryContainingFile(String* result,
-                                                         StringVector* folders, const String* file) {
+String sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrderedVector<String>& folders,
+                                                       const String& file) {
     String found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
@@ -576,9 +533,9 @@ String* sound::CSoundData::FindDirectoryContainingFile(String* result,
         if (SetWorkingFolder(saved) == 0) {
             ThrowWin32Error(texts::kBResult, kLineRestoreDirectory);
         }
-        if (SetWorkingFolder(CStr(folders->At(index))) != 0) {
+        if (SetWorkingFolder(folders[index].CStr()) != 0) {
             FoundFile data;
-            void* const search = FindFirst(CStr(file), &data);
+            void* const search = FindFirst(file.CStr(), &data);
             if (search != NoFile()) {
                 char current[kPathBuffer];
                 if (WorkingFolder(kPathBuffer, current) == 0) {
@@ -591,17 +548,14 @@ String* sound::CSoundData::FindDirectoryContainingFile(String* result,
             }
         }
         ++index;
-    } while (index < folders->length && found.CompareText(texts::kEmpty) == 0);
+    } while (index < folders.length && found.len == 0);
     if (SetWorkingFolder(saved) == 0) {
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
-    if (msvc6::String_EqualsText(&found, texts::kEmpty) != 0) {
-        throw new framework::CFileNotFound(CStr(file));
+    if (found.len == 0) {
+        throw new framework::CFileNotFound(file.CStr());
     }
-    String withSlash;
-    msvc6::String_ConcatChar(&withSlash, &found, '\\');
-    result->FromSubstrDefault(&withSlash, 0, Npos());
-    return result;
+    return found + "\\";
 }
 
 S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
@@ -612,28 +566,20 @@ S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 void sound::CSoundData::Open(WindowHandle window, const String* basePath,
                              std::uint32_t detachMode, std::uint32_t format) {
     CSoundData* const sound = this;
-    String file;
-    String names[sound::kFiles];
-    InitText(&names[0], g_gfxGroupNames[kName00]);
-    InitText(&names[1], g_gfxGroupNames[kName01]);
-    StringVector folders;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<String>>(&folders, kFolderVectorCapacity, kFolderVectorGrowth);
+    const char* const groups[sound::kFiles] = {g_gfxGroupNames[kName00], g_gfxGroupNames[kName01]};
 
     sound->format = format;
     OpenDirectSound(sound, window);
 
     // The file to search for and the folders to look in.
-    SndFileName(&file, &names[0]);
-    AppendTextFolder(&folders, texts::kFullStop);
-    AppendJoinedFolder(&folders, basePath, texts::kSndFolder);
-    AppendTextFolder(&folders, texts::kDotSndFolder);
-    AppendFolder(&folders, basePath);
-    AppendJoinedFolder(&folders, basePath, texts::kParentFolder);
-    {
-        String found;
-        FindDirectoryContainingFile(&found, &folders, &file);
-        sound->folder = found;
-    }
+    const String firstFile = SndFileName(groups[0]);
+    watcom::WCValOrderedVector<String> folders;
+    folders.Append(String(texts::kFullStop.c_str()));
+    folders.Append(*basePath + texts::kSndFolder.c_str());
+    folders.Append(String(texts::kDotSndFolder.c_str()));
+    folders.Append(*basePath);
+    folders.Append(*basePath + texts::kParentFolder.c_str());
+    sound->folder = FindDirectoryContainingFile(folders, firstFile);
 
     bool detach = false;
     if (detachMode == kDetachAlways) {
@@ -649,14 +595,9 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
 
     // Map both files.
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
-        if (names[index].CompareText(texts::kEmpty) == 0) {
-            continue;  // (never: both names are set)
-        }
         framework::CFile* const fileObject = new framework::CFile();
-        SndFileName(&file, &names[index]);
-        String path;
-        msvc6::String_ConcatString(&path, &sound->folder, &file);
-        Win32_CFile_Open(fileObject, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        const String path = sound->folder + SndFileName(groups[index]);
+        Win32_CFile_Open(fileObject, path.CStr(), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
         sound->fileSizes[index] =
             Win32_CFile_GetSize(fileObject, nullptr);
         framework::CFileMapping* const mapping = sound->mappings[index];
@@ -669,11 +610,6 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
         }
         sound->tables[index] = AtFileOffset<sound::SndTable>(sound->views[index], header->table);
     }
-
-    // The locals' destructors, in the original's order.
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<String>>(&folders);
-    names[1].Destroy();
-    names[0].Destroy();
 }
 
 }  // namespace s3re::game

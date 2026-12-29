@@ -168,7 +168,6 @@ std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<fr
                                                  std::uint32_t message, std::uintptr_t wParam,
                                                  std::uintptr_t lParam);  // framework/win32_app_start.cpp
 std::uint32_t DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self);  // framework/directx_game_app.cpp
-void DrawData_Destroy(DrawDataView* self);                     // framework/console_thread_members.cpp
 void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session,
                                    s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
                                    std::uint32_t gameCounter);  // net/net_thread_base.cpp
@@ -320,10 +319,7 @@ void CConsoleThread::LeaveGame() {
         DeleteWaitable(object50);
     }
     object50 = 0;
-    if (object60 != 0) {
-        DrawData_Destroy(object60);
-        msvc6::GameOperatorDelete(object60);
-    }
+    delete object60;
     object60 = 0;
     // (through pointers: the original calls both through their vtables)
     framework::CWin32Waitable* const drawRequest = &event78;

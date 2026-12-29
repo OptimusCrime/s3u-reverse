@@ -190,7 +190,7 @@ void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
 
 // Purpose: Whether a screen has UI messages waiting.
 std::uint32_t ui::CScreen::HasQueuedMessages() const {
-    return messages->last != nullptr ? 1 : 0;
+    return messages.last != nullptr ? 1 : 0;
 }
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an

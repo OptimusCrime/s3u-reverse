@@ -80,7 +80,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.cpp
 
 namespace {
 
@@ -130,11 +129,7 @@ std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent*
 // Purpose: the draw thread's shutdown: frees its draw data, then the
 // framework part's shutdown (the drawer).
 void gfx::CDrawThread::OnExit() {
-    DrawDataView* const data = draw_data;
-    if (data != nullptr) {
-        DrawData_Destroy(data);
-        msvc6::GameOperatorDelete(data);
-    }
+    delete draw_data;
     draw_data = nullptr;
     DirectX_CGameDrawThread_OnExit(this);
 }

@@ -107,19 +107,19 @@ void InsertSorted(IdVector* vector, watcom::UnsignedLong value) {
 
 // The sync dictionary: true when `key` is there (the key goes through +0x9a0).
 bool SyncHas(net::NetSession* session, std::uint32_t key) {
-    net::SyncInfoDictionary* const list = session->sync_list.get();
+    net::SyncInfoDictionary* const list = &session->sync_list;
     list->last.key = key;
     return list->Plain()->BaseFind(&list->last.key) != nullptr;
 }
 
 void AddSync(net::NetSession* session, std::uint32_t id, std::uint32_t flags, std::uint32_t time) {
     const net::SyncInfoDictionary::Pair info{id, {flags, time}};
-    session->sync_list->Plain()->BaseInsert(&info);
+    session->sync_list.Plain()->BaseInsert(&info);
 }
 
 // 0x471a8d..0x471b39: the old entries logged, the dictionary cleared.
 void ClearSyncList(net::NetSession* session) {
-    net::SyncInfoIterator iterator(*session->sync_list);
+    net::SyncInfoIterator iterator(session->sync_list);
     while (++iterator != 0) {
         std::uint32_t flags = 0;
         if (iterator.current != 0) {
@@ -131,7 +131,7 @@ void ClearSyncList(net::NetSession* session) {
         }
         DebugLog(texts::kNetClearingSyncEntry, key, flags);
     }
-    session->sync_list->Clear();
+    session->sync_list.Clear();
 }
 
 }  // namespace

@@ -222,7 +222,7 @@ struct CScreen : CScreenGroup {
     CScreen* GetScreen() override { return this; }            // slot 30: 0x417f90
     std::uint32_t QueueMessage(Message message) override;      // slot 31: 0x417fa0
 
-    msvc6::ObjectBytes<watcom::WCQueue<Message>> messages;  // 0x7c queued console messages
+    watcom::WCQueue<Message> messages;  // 0x7c queued console messages
 
     std::uint32_t HasQueuedMessages() const;
     void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);

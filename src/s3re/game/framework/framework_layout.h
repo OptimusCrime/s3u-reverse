@@ -55,7 +55,7 @@ struct CFileMapping : CWin32Handle {
     std::uint32_t Close() override;            // slot 1: 0x61a7a0 (deletes the file too; EAX: not used)
 
     CFile* file;                // +0x0c the file or null (a mapping of the paging file)
-    msvc6::ObjectBytes<ViewVector> views;  // +0x10 addresses returned by MapView
+    ViewVector views;  // +0x10 addresses returned by MapView
 
     void* Create(CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow,
                  const char* name);
@@ -403,8 +403,8 @@ struct CGameDrawer : CDirectDraw {
     void* window;                // +0x0c HWND (Initialize)
     watcom::WCPtrSList<CSurface> surfaces;  // +0x10 every surface (restored / released together)
     watcom::WCPtrSList<CPalette> palettes;  // +0x28
-    msvc6::ObjectBytes<DeviceVector> devices;  // +0x40 (0x30-byte records)
-    msvc6::ObjectBytes<ModeVector> modes;      // +0x5c CDisplayMode (DDSURFACEDESC records)
+    DeviceVector devices;  // +0x40 (0x30-byte records)
+    ModeVector modes;      // +0x5c CDisplayMode (DDSURFACEDESC records)
     CPrimarySurface* primary;    // +0x78 the primary surface (or a CPrimaryFlipSurface)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 

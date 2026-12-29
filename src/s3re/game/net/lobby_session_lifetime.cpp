@@ -26,6 +26,7 @@
 //   runs the out-of-line destructors of the members not destroyed yet when
 //   one of these calls throws; ours does the same (Unwind, a __finally).
 
+#include "game/net/protocol_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/framework/framework_layout.h"
@@ -64,8 +65,6 @@ namespace {
 constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kStopWaitMilliseconds = 5000;
 
-constexpr std::uint32_t kDeleteFlag = 1;
-
 // The quit message and the wait for the thread's end.
 void QuitAndWait(framework::CMessagedThread* thread) {
     thread->Post(kWmQuit, 0, 0);
@@ -101,9 +100,7 @@ S3RE_METHOD(0x005c4d30, lobby::LobbySession::~LobbySession);
 // thread, deletes the connection and the lock, and destroys its lists.
 lobby::LobbySession::~LobbySession() noexcept(false) {
     StopHelperThread();
-    if (connection != nullptr) {
-        framework::DestructorOf(connection).DeletingDestructor(kDeleteFlag);
-    }
+    delete connection;
     connection = nullptr;
     delete lock;
     lock = nullptr;

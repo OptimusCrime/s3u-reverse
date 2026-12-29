@@ -82,10 +82,6 @@ std::uint32_t Now() {
 
 S3RE_METHOD(0x0046a0d0, net::NetThread::NetThread);
 
-net::ThreadWaits::ThreadWaits() {
-    ::new (bag.get()) framework::CWaitableBag;
-}
-
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
 net::NetThread::NetThread()

@@ -18,6 +18,8 @@
 //   computer player deleted (vtable slot 0, the deleting destructor, with
 //   1) and its slot cleared.
 
+#include "game/ai/ai_layout.h"
+#include "game/graphics/draw_data_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
@@ -63,12 +65,10 @@ namespace s3re::game {
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
 std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);  // framework/win32_synchronize.cpp
 void DirectX_CGameThread_OnExit(framework::CGameThread* self);  // framework/win32_synchronize.cpp
-void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.cpp
 
 namespace {
 
 constexpr std::uint32_t kReleaseOne = 1;
-constexpr std::uint32_t kDeleteObject = 1;                // the deleting destructor's flag
 
 }  // namespace
 
@@ -97,20 +97,15 @@ void CLogicThread::UpdateLobby() {
 }
 
 void CLogicThread::OnExit() {
-    wait_set.get()->ClearAndDestroy();
+    wait_set.ClearAndDestroy();
     this->StopMusic();
     Win32_CTimer_Stop(timer);
     Win32_CSemaphore_Release(g_graphicsDataLock.get(), kReleaseOne);
     DirectX_CGameThread_OnExit(this);
-    if (void* data = draw_data; data != nullptr) {
-        DrawData_Destroy(static_cast<DrawDataView*>(data));
-        msvc6::GameOperatorDelete(data);
-    }
+    delete draw_data;
     draw_data = nullptr;
     for (ai::ComputerPlayer*& player : computer_players) {
-        if (player != nullptr) {
-            framework::DestructorOf(player).DeletingDestructor(kDeleteObject);
-        }
+        delete player;
         player = nullptr;
     }
 }

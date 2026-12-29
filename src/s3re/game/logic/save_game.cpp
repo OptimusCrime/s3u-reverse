@@ -394,10 +394,8 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // computer players into a savegame file under Save\ (used by the save menu,
 // probably also by the automatic saves).
 bool CLogicThread::SaveGame(const msvc6::String* name) {
-    // The CMapFile lives on the original's stack (constructed with rethrow 0).
-    msvc6::ObjectBytes<fileformats::CMapFile> fileBytes;  // built and destroyed explicitly, as the original
-    auto* file = fileBytes.get();
-    ::new (file) fileformats::CMapFile(0);
+    fileformats::CMapFile mapFile(0);
+    CMapFile* const file = &mapFile;
 
     MakeFolder(texts::kSaveFolder);
     MakeFolder(texts::kSaveMultiFolder);
@@ -443,7 +441,6 @@ bool CLogicThread::SaveGame(const msvc6::String* name) {
     if (file->GetError() < 0) {
         ok = false;
     }
-    file->Destruct();
     return ok;
 }
 

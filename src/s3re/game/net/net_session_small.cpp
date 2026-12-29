@@ -59,6 +59,7 @@
 //   (+0x60; __fastcall(block, level * 4 + 12)) or operator delete. EAX: the
 //   deallocator's or operator delete's; 0 without a node.
 
+#include "game/net/event_file_layout.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -178,10 +179,7 @@ void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t play
 }
 
 net::BounceThread::~BounceThread() noexcept(false) {
-    if (event_file != nullptr) {
-        // Its first virtual function: the deleting destructor.
-        framework::DestructorOf(event_file).DeletingDestructor(1);
-    }
+    delete event_file;
 }
 
 // Purpose: Sets the session's player limit (never below its minimum).
@@ -288,7 +286,7 @@ framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::u
 // line per entry).
 std::uint32_t net::NetSession::CombinedSyncFlags() {
     std::uint32_t flags = 0;
-    for (const watcom::SkipLinks* links = sync_list->header->next[0]; links != nullptr; links = links->next[0]) {
+    for (const watcom::SkipLinks* links = sync_list.header->next[0]; links != nullptr; links = links->next[0]) {
         const net::SyncInfoNode* const node = net::SyncInfoNode::Of(links);
         DebugLog(texts::kNetSyncEntry, node->pair.key, node->pair.value.flags);
         flags |= node->pair.value.flags;

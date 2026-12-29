@@ -545,7 +545,7 @@ S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);         // the Dir
 S3RE_GLOBAL(g_dialogPen, 0x7a8240, void*);                     // HPEN (cursor and frames)
 // wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
 // pointer vector that Dialog::Shutdown deletes.
-S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, watcom::PointerVector<void>);
+S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, watcom::WCValOrderedVector<void*>);
 }  // namespace s3re::game
 namespace s3re::game::credits {
 struct TextStyle;

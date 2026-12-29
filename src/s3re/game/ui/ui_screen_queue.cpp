@@ -93,7 +93,7 @@ void ui::CScreen::ProcessQueuedMessage() {
         return;
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
-    TakeMessage(*this->messages.get(), message);
+    TakeMessage(this->messages, message);
     Dispatch(Element(), message);
 }
 
@@ -103,7 +103,7 @@ std::uint32_t ui::CScreen::OnMessage(Message message) {
     std::uint32_t result = 0;
     while (HasQueued(this) != 0) {
         Message queued = message;  // a null link hands over the argument
-        TakeMessage(*this->messages.get(), queued);
+        TakeMessage(this->messages, queued);
         result = Dispatch(Element(), queued);
     }
     result = Dispatch(Element(), message);

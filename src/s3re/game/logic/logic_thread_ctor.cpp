@@ -85,107 +85,35 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 
 namespace {
 
-constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line in LogicInit.cpp
-
-void DestroyMessages(CLogicThread* self) {
-    for (MessageLine& line : self->messages) {
-        msvc6::WString_Destroy(reinterpret_cast<msvc6::WString*>(&line));
-    }
-}
 
 }  // namespace
 
 S3RE_METHOD(0x0053c5e0, CLogicThread::CLogicThread);
 
-namespace {
-
-// 0x53c6bf..0x53c6fb: the chat wstring empty in place, the chat state.
-void ConstructChat(CLogicThread* self) {
-    msvc6::WString& chat = self->chat_text;
-    chat.ptr = nullptr;
-    chat.len = 0;
-    chat.res = 0;
-    self->chat_open = 0;
-    self->chat_prompt_length = 0;
+// (what isn't named here starts at 0: the game's heap clears its blocks)
+CLogicThread::CLogicThread() {
+    group_selection_changed = 0xffffffffu;  // (ProcessEvents' selection state, -1 before the first)
+    last_game_end_check = 0;
+    world = nullptr;
+    start_state = 1;
+    step = 0;
+    ui_events = nullptr;
+    toNet = nullptr;
+    fromNet = nullptr;
+    draw_slot = nullptr;
+    draw_data = nullptr;
+    draw_event = nullptr;
+    draw_request_event = nullptr;
+    chat_open = 0;
+    chat_prompt_length = 0;
+    music_stopped = 0;
+    music_track = -1;
+    volume = 0;
+    lobby = nullptr;
+    lobby_client = nullptr;
+    game_status_sent = 0;
+    desync_detected = 0;
+    timer = new framework::CTimer(0);
 }
-
-// 0x53c706..0x53c789 (state 5): the remaining fields, the vtables and the
-// timer; the timer's block is freed if its constructor throws (state 6).
-void ConstructRest(CLogicThread* self) {
-    self->music_stopped = 0;
-    self->music_track = -1;
-    self->volume = 0;
-    self->lobby = nullptr;
-    self->lobby_client = nullptr;
-    self->game_status_sent = 0;
-    self->desync_detected = 0;
-    framework::CTimer* const timer = new framework::CTimer(0);
-    self->timer = timer;
-    if (timer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpTimer.c_str(), texts::kLogicInitFile.c_str(),
-                                 kTimerCheckLine);
-    }
-}
-
-// States 2..5: the waitable bag, the chat wstring, the message lines, the
-// rest; each part destroyed again when a later one throws.
-void ConstructMembers(CLogicThread* self) {
-    framework::CWaitableBag* const bag = self->wait_set.get();
-    ::new (bag) framework::CWaitableBag;
-    try {
-        ConstructChat(self);
-        for (MessageLine& line : self->messages) {
-            String_ConstructEmpty(reinterpret_cast<msvc6::String*>(&line));
-        }
-        try {
-            ConstructRest(self);
-        } catch (...) {  // state 5
-            DestroyMessages(self);
-            throw;
-        }
-    } catch (...) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
-        Win32_CWin32WaitableBag_Waitable_Destructor(bag);
-        throw;
-    }
-}
-
-// The fields up to the status texts (state 1), then the rest.
-void ConstructParts(CLogicThread* self) {
-    self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
-    self->last_game_end_check = 0;
-    for (auto& slot : self->save_slot_captions) {
-        for (msvc6::String& caption : slot) {
-            String_ConstructEmpty(&caption);
-        }
-    }
-    try {
-        self->world = nullptr;
-        self->start_state = 1;
-        self->step = 0;
-        self->timer = nullptr;
-        self->ui_events = nullptr;
-        self->toNet = nullptr;
-        self->fromNet = nullptr;
-        self->draw_slot = nullptr;
-        self->draw_data = nullptr;
-        self->draw_event = nullptr;
-        self->draw_request_event = nullptr;
-        ConstructMembers(self);
-    } catch (...) {  // state 1
-        for (auto& slot : self->save_slot_captions) {
-            for (msvc6::String& caption : slot) {
-                caption.Destroy();
-            }
-        }
-        throw;
-    }
-}
-
-}  // namespace
-
-// (the members are built and, when a later one throws, destroyed by
-// ConstructParts: the states 1..5 of the original's unwind map; state 0, the
-// CGameThread, is C++'s)
-CLogicThread::CLogicThread() { ConstructParts(this); }
 
 }  // namespace s3re::game

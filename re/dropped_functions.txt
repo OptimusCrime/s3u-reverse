@@ -368,6 +368,7 @@
 0x004043b0 StaticDtorReg_7a76e8
 0x004043c0 StaticDtor_7a76e8
 0x00405360 ScalarDeletingDestructor_405360
+0x00405a50 DrawData::~DrawData
 0x004063f0 ostream_ApplyManipulator
 0x00406410 ostream_Flush
 0x00409a90 std::string::operator_assign_cstr
@@ -6107,6 +6108,7 @@
 0x0051f070 StaticInit_7ac300
 0x0051f090 StaticDtorReg_7ac300
 0x0051f0a0 StaticDtor_7ac300
+0x00523480 DrawData::DrawData
 0x00523a40 std::wstring::assign_copy
 0x00523b80 StaticInitEntry_7ac5b0
 0x00523b90 StaticInit_7ac5b0
@@ -12945,8 +12947,11 @@
 0x005b65a0 DirectX_CGameDrawThread_Destroy
 0x005b66a0 DirectX_CGameDrawThread_Step
 0x005b6710 DirectX_CGameDrawThread_OnActivate
+0x005b6740 DirectX::CDirectDrawDevice::CDirectDrawDevice
+0x005b69e0 DirectX::CDirectDrawDevice::Assign
 0x005b6d50 ScalarDeletingDestructor_5b6d50
 0x005b72b0 WCListIterBase::WCListIterBase
+0x005b7670 DirectX::CDirectDrawDevice::~CDirectDrawDevice
 0x005b7930 VectorCallback_5b7930
 0x005b7950 SListDestructor_5b7950
 0x005b79c0 SListDestructor_5b79c0
@@ -12970,11 +12975,15 @@
 0x005b7ff0 WCValListBase::base_destroy_link
 0x005b8030 IsvSListDestructor_5b8030
 0x005b8040 InitUpTo_5b8040
+0x005b8080 WCValOrderedVector_DirectX_CDirectDrawDevice::resize
 0x005b8290 OrderedFind_5b8290
 0x005b82f0 InitUpTo_5b82f0
+0x005b8330 WCValOrderedVector_DirectX_CDisplayMode::resize
 0x005b83e0 OrderedFind_5b83e0
 0x005b8440 ScalarDeletingDestructor_5b8440
 0x005b8460 Win32_CWin32WaitableBag_CGameThread_Destructor
+0x005b8540 DirectX::CDirectDrawDevice::scalar_deleting_destructor
+0x005b8560 DirectX::CDirectDrawDevice::CDirectDrawDevice_copy
 0x005b86a0 StaticGuardEntry_5b86a0
 0x005b86c0 AtexitReg_5b86c0
 0x005b86d0 Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk

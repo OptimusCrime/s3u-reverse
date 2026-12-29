@@ -84,8 +84,8 @@ void menus::CNetThread::EnterSession() {
 
     // 0x4610a6: the local player into the list.
     void* link = framework::CLocalPlayer::WaitableOf(local_player);
-    framework::AppendLink(waits.get(),
-                          watcom::WCPtrListBase_NewLink(waits.get(), &link));
+    framework::AppendLink(&waits,
+                          watcom::WCPtrListBase_NewLink(&waits, &link));
     poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.

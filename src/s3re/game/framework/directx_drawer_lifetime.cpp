@@ -74,13 +74,11 @@ std::uint32_t framework::DirectDrawDevice::IsEqual(const framework::DirectDrawDe
 // Purpose: constructor of the framework drawer: its surface and palette
 // lists, the device and display-mode lists, and registration as g_drawer.
 framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(other), window(nullptr) {
-    ::new (devices.get()) DeviceVector();
-    ::new (modes.get()) ModeVector();
     primary = nullptr;
     surfacesMade = 0;
     surfaces.exceptions = kAllExceptions;
     palettes.exceptions = kAllExceptions;
-    devices->exceptions = kAllExceptions;
+    devices.exceptions = kAllExceptions;
     g_drawer = this;
 }
 
@@ -98,17 +96,13 @@ std::uint32_t framework::CGameDrawer::Shutdown() {
         if (link == nullptr) {
             continue;
         }
-        void* const palette = link->element;
+        auto* const palette = static_cast<framework::CPalette*>(link->element);
         list->DestroyLink(link);
-        if (palette != nullptr) {
-            framework::DestructorOf(palette).DeletingDestructor(1);
-        }
+        delete palette;
     }
     list->ClearAndDestroy();
-    const std::uint32_t result =
-        WCValOrderedVector_CDirectDrawDevice_Resize(devices.get(), 0);
-    devices->length = 0;
-    return result;
+    devices.Clear();
+    return 0;
 }
 
 }  // namespace s3re::game

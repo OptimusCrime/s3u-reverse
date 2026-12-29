@@ -284,9 +284,6 @@ s3re::game::ListColumn* ScalarDeletingDestructor_429730(s3re::game::ListColumn* 
     return DeletingDestructor(&game::ListColumn::Destroy, self, flags);  // CListView::CColumn
 }
 
-s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, std::uint32_t flags) {
-    return DeletingDestructor(&game::framework::DirectDrawDevice::Destroy, self, flags);  // DirectX::CDirectDrawDevice
-}
 
 S3RE_FUNCTION(0x0044e300, ScalarDeletingDestructor_44e300);
 S3RE_FUNCTION(0x0044e320, ScalarDeletingDestructor_44e320);
@@ -295,6 +292,5 @@ S3RE_FUNCTION(0x005e04c0, ScalarDeletingDestructor_5e04c0);
 
 S3RE_FUNCTION(0x00429730, ScalarDeletingDestructor_429730);
 // wip/app-r4: the framework classes'
-S3RE_FUNCTION(0x005b8540, ScalarDeletingDestructor_5b8540);
 
 }  // namespace s3re::msvc6

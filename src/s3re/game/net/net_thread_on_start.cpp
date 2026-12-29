@@ -137,7 +137,7 @@ void ResetPlayers(NetThread* thread, watcom::WCValSortedVector<int>& ids) {
 
 // 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
 void AddWaitable(net::NetThread* view, void* value) {
-    watcom::IsvSList* const waitables = view->waits.get();
+    watcom::IsvSList* const waitables = &view->waits;
     watcom::SLink* const link = framework::AllocateLink(waitables);
     if (link != nullptr) {
         Net_LinkInit(link, &value);

@@ -94,29 +94,18 @@ S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
-net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
+net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()), sync_list(kSkipListProbability, kSkipListLevels) {
     ResetPlayerFields(this);
-    ::new (sync_list.get()) SyncInfoDictionary(kSkipListProbability, kSkipListLevels);
-    *sync_list->last.Value() = SyncInfo{};
+    *sync_list.last.Value() = SyncInfo{};
 }
 
 namespace {
-
-// The inlined destruction of a string member: split, erase(0, npos).
-void EraseAll(msvc6::String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-}
 
 }  // namespace
 
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
 net::NetSession::~NetSession() noexcept(false) {
-    watcom::DestroyInPlace(sync_list.get());
-    EraseAll(&short_name);
-    short_name.Tidy(1);
-    EraseAll(&long_name);
-    long_name.Tidy(1);
 }
 
 // Purpose: closes the network session when a multiplayer game is left:
@@ -141,7 +130,7 @@ void CloseUnderLock(net::NetSession* self) {
     DebugLog(texts::kNetCloseSession);
     g_gameSettings.get().Reset();
     ResetPlayerFields(self);
-    self->sync_list->Clear();
+    self->sync_list.Clear();
     CloseDirectPlay(self);
 }
 

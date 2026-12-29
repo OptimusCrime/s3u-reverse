@@ -57,8 +57,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void NoOp();  // ai/ai_constant_slots.cpp
-framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid, const char* description,
-                                             const char* name);  // framework/string_members.cpp
 
 namespace {
 
@@ -70,181 +68,11 @@ using msvc6::String;
 
 constexpr std::uint32_t kEnumOk = 1;        // DDENUMRET_OK
 
-void EmptyString(String* s) {
-    msvc6::detail::Clear(s);
-}
-
-// The inlined destruction of a string member: split, erase(0, npos), free.
-void EraseAndFree(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
-// Watcom's WCValOrderedVector::insert at the end (index = the count), as the
-// callbacks inline it: `construct(dst, src)` copy-constructs a record,
-// `assign(dst, src)` assigns one. When the vector is full and can't grow,
-// the element is dropped.
-template <typename T, typename Resize, typename Construct, typename Assign>
-void Append(watcom::WCValOrderedVector<T>* vector, Resize resize, const T* element, Construct construct, Assign assign) {
-    std::int32_t index = static_cast<std::int32_t>(vector->length);
-    if (index < 0) {
-        watcom::ErrorHook(vector);
-        index = 0;
-    }
-    if (vector->length == vector->capacity) {
-        watcom::ErrorHook(vector);
-        if (vector->grow == 0) {
-            return;
-        }
-        const std::uint32_t capacity = vector->capacity + vector->grow;
-        if (resize(vector, capacity) == 0) {
-            return;
-        }
-        if (vector->length > capacity) {
-            vector->length = capacity;
-        }
-    }
-    const std::int32_t length = static_cast<std::int32_t>(vector->length);
-    if (index == length) {
-        T* const dst = &(*vector)[index];
-        if (dst != nullptr) {
-            construct(dst, element);
-        }
-    } else {
-        T* const last = &(*vector)[length];
-        if (last != nullptr) {
-            construct(last, last - 1);
-        }
-        for (std::int32_t j = length - 2; j >= index; --j) {
-            assign(&(*vector)[j + 1], &(*vector)[j]);
-        }
-        assign(&(*vector)[index], element);
-    }
-    ++vector->length;
-    ++vector->filled;
-}
-
 }  // namespace
 
-std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* self, std::uint32_t n);
-std::uint32_t WCValOrderedVector_CDisplayMode_Resize(ModeVector* self, std::uint32_t n);
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                       const char* name, void* drawer);
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
-
-S3RE_METHOD(0x005b6740, framework::DirectDrawDevice::DefaultConstruct);
-
-// Purpose: default constructor of a DirectDraw device record (the vector's
-// empty elements): GUID_NULL and two empty strings.
-framework::DirectDrawDevice* framework::DirectDrawDevice::DefaultConstruct() {
-    DirectDrawDevice* const device = this;
-    std::memcpy(device->guid, &g_guidNull.get(), sizeof(device->guid));
-    EmptyString(&device->description);
-    EmptyString(&device->name);
-    return this;
-}
-
-S3RE_METHOD(0x005b69e0, framework::DirectDrawDevice::Assign);
-
-// Purpose: assignment of a device record (used when the list shifts its
-// elements).
-framework::DirectDrawDevice* framework::DirectDrawDevice::Assign(const s3re::game::framework::DirectDrawDevice* x) {
-    DirectDrawDevice* const device = this;
-    const auto* const other = x;
-    std::memcpy(device->guid, other->guid, sizeof(device->guid));
-    device->description = other->description;
-    device->name = other->name;
-    return this;
-}
-
-S3RE_METHOD(0x005b7670, framework::DirectDrawDevice::Destroy);
-
-// Purpose: destructor of a device record (frees its two names).
-void framework::DirectDrawDevice::Destroy() {
-    DirectDrawDevice* const device = this;
-    msvc6::detail::Erase(&device->name, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&device->name);
-    msvc6::detail::Erase(&device->description, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&device->description);
-}
-
-S3RE_METHOD(0x005b8560, framework::DirectDrawDevice::CopyConstruct);
-
-// Purpose: copy constructor of a device record (places an element in the
-// device list).
-framework::DirectDrawDevice* framework::DirectDrawDevice::CopyConstruct(const s3re::game::framework::DirectDrawDevice* x) {
-    DirectDrawDevice* const device = this;
-    const auto* const other = x;
-    std::memcpy(device->guid, other->guid, sizeof(device->guid));
-    EmptyString(&device->description);
-    device->description = other->description;
-    EmptyString(&device->name);
-    device->name = other->name;
-    return this;
-}
-
-S3RE_FUNCTION(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize);
-
-// Purpose: reallocates the device list's block to n elements (keeping the
-// first ones).
-std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* vector, std::uint32_t n) {
-    const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
-                                                                           : static_cast<std::int32_t>(n);
-    DirectDrawDevice* block = nullptr;
-    if (n != 0) {
-        block = static_cast<DirectDrawDevice*>(msvc6::GameOperatorNew(n * sizeof(DirectDrawDevice)));
-        if (block == nullptr) {
-            watcom::ErrorHook(vector);
-            return 0;
-        }
-        const auto* const old = vector->Elements();
-        for (std::int32_t i = 0; i < keep; ++i) {
-            DirectDrawDevice* const dst = &block[i];
-            std::memcpy(dst->guid, old[i].guid, sizeof(dst->guid));
-            EmptyString(&dst->description);
-            dst->description = old[i].description;
-            EmptyString(&dst->name);
-            dst->name = old[i].name;
-        }
-    }
-    auto* const old = vector->Elements();
-    for (std::int32_t i = 0; i < vector->filled; ++i) {
-        old[i].name.Erase(0, msvc6::detail::Npos());
-        msvc6::detail::TidyFreeReturningEax(&old[i].name);
-        old[i].description.Erase(0, msvc6::detail::Npos());
-        old[i].description.Tidy(1);
-    }
-    msvc6::GameOperatorDelete(vector->Elements());
-    vector->filled = keep;
-    vector->data = block;
-    vector->capacity = n;
-    return 1;
-}
-
-S3RE_FUNCTION(0x005b8330, WCValOrderedVector_CDisplayMode_Resize);
-
-// Purpose: reallocates the display-mode list's block to n records (keeping
-// the first ones).
-std::uint32_t WCValOrderedVector_CDisplayMode_Resize(ModeVector* vector, std::uint32_t n) {
-    const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
-                                                                           : static_cast<std::int32_t>(n);
-    ddraw::SurfaceDesc* block = nullptr;
-    if (n != 0) {
-        block = static_cast<ddraw::SurfaceDesc*>(msvc6::GameOperatorNew(n * sizeof(ddraw::SurfaceDesc)));
-        if (block == nullptr) {
-            watcom::ErrorHook(vector);
-            return 0;
-        }
-        for (std::int32_t i = 0; i < keep; ++i) {
-            std::memcpy(&block[i], &(*vector)[i], sizeof(block[i]));
-        }
-    }
-    msvc6::GameOperatorDelete(vector->Elements());
-    vector->capacity = n;
-    vector->data = block;
-    vector->filled = keep;
-    return 1;
-}
 
 S3RE_FUNCTION(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
 
@@ -252,19 +80,7 @@ S3RE_FUNCTION(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
 // description, name) to the drawer's device list.
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                       const char* name, void* drawer) {
-    DirectDrawDevice device;
-    CDirectDrawDevice_Construct(&device, guid,
-                                                    description, name);
-    Append(
-        static_cast<CGameDrawer*>(drawer)->devices.get(),
-        [](DeviceVector* vector, std::uint32_t n) {
-            return WCValOrderedVector_CDirectDrawDevice_Resize(vector, n);
-        },
-        &device,
-        [](DirectDrawDevice* dst, const DirectDrawDevice* src) { dst->CopyConstruct(src); },
-        [](DirectDrawDevice* dst, const DirectDrawDevice* src) { dst->Assign(src); });
-    EraseAndFree(&device.name);
-    EraseAndFree(&device.description);
+    static_cast<CGameDrawer*>(drawer)->devices.Append(DirectDrawDevice(guid, description, name));
     return kEnumOk;
 }
 
@@ -275,15 +91,7 @@ S3RE_FUNCTION(0x005b7810, DirectX_CGameDrawer_EnumModesCallback);
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
     ddraw::SurfaceDesc mode;
     DirectX_CDisplayMode_Construct(&mode, desc);
-    const auto copy = [](ddraw::SurfaceDesc* dst, const ddraw::SurfaceDesc* src) {
-        std::memcpy(dst, src, sizeof(*dst));
-    };
-    Append(
-        static_cast<CGameDrawer*>(drawer)->modes.get(),
-        [](ModeVector* vector, std::uint32_t n) {
-            return WCValOrderedVector_CDisplayMode_Resize(vector, n);
-        },
-        &mode, copy, copy);
+    static_cast<CGameDrawer*>(drawer)->modes.Append(mode);
     return kEnumOk;
 }
 

@@ -217,7 +217,7 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
 // is the node's value. (An insert that fails returns null and the original
 // then reads address 0: it would crash.)
 void* FontHandle(CTextSurface* surface, std::int32_t font) {
-    return *surface->fonts->ValueOf(font);
+    return *surface->fonts.ValueOf(font);
 }
 
 // `target` = string(string(text)) as the original inlines it into an empty
@@ -260,8 +260,7 @@ S3RE_METHOD(0x004a77c0, CTextSurface::CTextSurface);
 
 // Purpose: constructor of the text surface (no bitmap yet, an empty font
 // dictionary).
-CTextSurface::CTextSurface() {
-    ::new (fonts.get()) FontDict(kFontsProbability, kFontsLevels);
+CTextSurface::CTextSurface() : fonts(kFontsProbability, kFontsLevels) {
     bitmap = nullptr;
     bits = nullptr;
     pitch = 0;
@@ -275,7 +274,6 @@ CTextSurface::~CTextSurface() noexcept(false) {
     if (bitmap != nullptr) {
         DestroyBitmapAndFonts();
     }
-    watcom::DestroyInPlace(fonts.get());
 }
 
 S3RE_METHOD(0x004a7d30, CTextSurface::DestroyBitmapAndFonts);
@@ -286,11 +284,11 @@ void CTextSurface::DestroyBitmapAndFonts() {
     CTextSurface* const surface = this;
     DropDrawingObject(surface->bitmap);
     surface->bitmap = nullptr;
-    for (const watcom::SkipLinks* links = surface->fonts->header->next[0]; links != nullptr;) {
+    for (const watcom::SkipLinks* links = surface->fonts.header->next[0]; links != nullptr;) {
         DropDrawingObject(CTextSurface::FontDict::Node::Of(links)->pair.value);
         links = links->next[0];
     }
-    surface->fonts->Clear();
+    surface->fonts.Clear();
 }
 
 S3RE_FUNCTION(0x004a8a20, CTextSurface_DrawWideText);
@@ -367,7 +365,7 @@ void CTextSurface::AddFont(std::int32_t font, const String* face,
         created = defaultFont;
     }
     // A failed insert (null) makes the original write to address 0.
-    *this->fonts->ValueOf(font) = static_cast<SystemFont*>(created);
+    *this->fonts.ValueOf(font) = static_cast<SystemFont*>(created);
 }
 
 S3RE_METHOD(0x004a8bd0, CTextSurface::Lock);

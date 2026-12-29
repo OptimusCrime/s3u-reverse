@@ -73,7 +73,6 @@ ui::CDialog::~CDialog() noexcept(false) {
 
 // The queued messages; then the container, by its destructor.
 ui::CScreen::~CScreen() noexcept(false) {
-    watcom::DestroyInPlace(messages.get());
 }
 
 // The members (the buttons from the last to the first), then the control, by

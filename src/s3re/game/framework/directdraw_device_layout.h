@@ -12,16 +12,14 @@ namespace s3re::game::framework {
 // DirectX::CDirectDrawDevice (0x30 bytes): one DirectDraw device found by
 // CGameDrawer::EnumDevicesCallback (constructor 0x5b6790).
 struct DirectDrawDevice {
-    std::uint32_t guid[4];  // +0x00 the driver GUID (GUID_NULL: the primary display driver)
+    std::uint32_t guid[4] = {};  // +0x00 the driver GUID (GUID_NULL: the primary display driver)
     msvc6::String description;     // +0x10
     msvc6::String name;            // +0x20
 
-    DirectDrawDevice* Assign(const DirectDrawDevice* x);
-    DirectDrawDevice* CopyConstruct(const DirectDrawDevice* x);
-    DirectDrawDevice* DefaultConstruct();
-    std::uint32_t IsEqual(const DirectDrawDevice* other) const;
+    DirectDrawDevice() = default;
+    DirectDrawDevice(const void* guid, const char* description, const char* name);  // null: GUID_NULL, empty texts
 
-    void Destroy();
+    std::uint32_t IsEqual(const DirectDrawDevice* other) const;
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

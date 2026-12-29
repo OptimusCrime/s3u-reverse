@@ -47,6 +47,7 @@
 //   thiscall (): SetDisplayMode(g_displayWidth, g_displayHeight,
 //   g_displayBitsPerPixel, 0, 0) (0x42ce90). EAX = SetDisplayMode's.
 
+#include "game/graphics/text_surface.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/surface_access.h"
@@ -161,9 +162,7 @@ std::uint32_t CDrawer::RestoreSurfaces() {
 // at the end), and with them the graphics data unless they are kept.
 void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
-    if (text_surface != nullptr) {
-        framework::DestructorOf(text_surface).DeletingDestructor(1);
-    }
+    delete text_surface;
     text_surface = nullptr;
     DirectX_CGameDrawer_ReleaseSurfaces(this, keepGraphics);
     surface_5f6cc = nullptr;

@@ -572,9 +572,7 @@ framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
 }
 
 framework::CFlipSurface::~CFlipSurface() noexcept(false) {
-    if (unk08 != nullptr) {
-        framework::DestructorOf(unk08).DeletingDestructor(1);
-    }
+    delete unk08;
     delete backBuffer;
 }
 

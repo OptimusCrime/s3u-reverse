@@ -90,8 +90,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-fileformats::CMapFileStream* CMapFileStream_Construct(fileformats::CMapFileStream* self,
-                                                      std::uint32_t rethrow);    // map_file_stream.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);           // framework/win32_errors.cpp
 
@@ -192,35 +190,23 @@ std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
 namespace fileformats {
 
 // The constructor (0x4a5a70).
-CMapFile::CMapFile(std::uint32_t rethrow) {
-    memory_only = 0;
-    open = 0;
-    CMapFileStream_Construct(&stream, rethrow);
-    path.ptr = nullptr;
-    path.len = 0;
-    path.res = 0;
-    ::new (chunks.get()) ChunkDict(kDictProbability, kDictMaxLevels);
-    ::new (references.get()) ReferenceDict(kDictProbability, kDictMaxLevels);
-    checksum = 0;
+CMapFile::CMapFile(std::uint32_t rethrow)
+    : memory_only(0),
+      open(0),
+      stream(rethrow),
+      chunks(kDictProbability, kDictMaxLevels),
+      references(kDictProbability, kDictMaxLevels),
+      checksum(0) {
 }
 
 // The destructor (0x4a5b50).
 CMapFile::~CMapFile() noexcept(false) {
     if (open != 0) {
-        // Through its S3.EXE address (our Close, hooked there).
         Close();
     }
-    watcom::DestroyInPlace(references.get());  // 0x4a5b8d..0x4a5bb7
-    watcom::DestroyInPlace(chunks.get());    stream.file->Destroy();
 }
 
 }  // namespace fileformats
-
-// Purpose: destroys a map or savegame file object (closing the file if it
-// is still open); every CMapFile ends here.
-void fileformats::CMapFile::Destruct() {
-    this->CMapFile::~CMapFile();
-}
 
 // Purpose: opens a map or savegame for reading (checking its file type and
 // checksum) or creates a savegame for writing.
@@ -262,11 +248,11 @@ void fileformats::CMapFile::Open(const msvc6::String* path, std::uint32_t mode) 
 // a savegame being written, stores its checksum.
 void fileformats::CMapFile::Close() {
     // 0x4a5f94..0x4a5fc9: free every cached chunk buffer (node value).
-    for (const watcom::SkipLinks* node = chunks->header->next[0]; node != nullptr; node = node->next[0]) {
+    for (const watcom::SkipLinks* node = chunks.header->next[0]; node != nullptr; node = node->next[0]) {
         msvc6::GameOperatorDelete(fileformats::ChunkDict::Node::Of(node)->pair.value);
     }
-    chunks->Clear();
-    references->Clear();
+    chunks.Clear();
+    references.Clear();
     if (mode == fileformats::kOpenWrite) {
         std::uint32_t buffer[kChecksumBlock / 4] = {};
         const std::uint32_t checksum = ChecksumFile(&stream, buffer);
@@ -325,7 +311,7 @@ void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t sub
 
 S3RE_METHOD(0x004a5a70, fileformats::CMapFile::CMapFile);
 S3RE_METHOD(0x004a5c80, fileformats::CMapFile::Open);
-S3RE_METHOD(0x004a5b50, fileformats::CMapFile::Destruct);
+S3RE_METHOD(0x004a5b50, fileformats::CMapFile::~CMapFile);
 S3RE_METHOD(0x004a5f40, fileformats::CMapFile::Close);
 S3RE_METHOD(0x004a6540, fileformats::CMapFile::WriteChunk);
 S3RE_METHOD(0x004a6600, fileformats::CMapFile::WriteChunkWithTail);

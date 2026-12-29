@@ -99,68 +99,6 @@ constexpr int kPenWidth = 2;
 
 game::GameConfig* Config() { return &g_config.get(); }
 
-using FontVector = watcom::PointerVector<void>;
-FontVector* Fonts() { return &g_dialogFontHandles; }
-
-void ErrorHook(VectorBase* fonts) { watcom::ErrorHook(fonts); }
-
-// The inlined WCValOrderedVector::insertAt(length, font) of the fourth font
-// (0x4165f3..0x4166d4): the index check (a negative length: error hook,
-// index 0), growing when full (error hook; no grow step or a failed
-// resize: nothing inserted), then the element written or the tail moved
-// up, length and filled counted up. The original re-reads the fields after
-// every call and in the shifting loop; so does this.
-void AppendInlined(FontVector* fonts, void* font) {
-    std::uint32_t length = fonts->length;
-    std::int32_t index = static_cast<std::int32_t>(length);
-    // (index > length can't happen: they are equal.)
-    if (index < 0) {
-        ErrorHook(fonts);
-        length = fonts->length;
-        index = 0;
-    }
-    if (length == fonts->capacity) {
-        ErrorHook(fonts);
-        const std::uint32_t grow = fonts->grow;
-        if (grow == 0) {
-            return;
-        }
-        const std::uint32_t capacity = fonts->capacity + grow;
-        if (fonts->Resize(capacity) == 0) {
-            return;
-        }
-        length = fonts->length;
-        if (length > capacity) {
-            length = capacity;
-            fonts->length = length;
-        }
-    }
-    if (static_cast<std::uint32_t>(index) == length) {
-        void** slot = fonts->Elements() + index;
-        if (slot == nullptr) {
-            fonts->length = length + 1;
-            fonts->filled += 1;
-            return;
-        }
-        *slot = font;
-    } else {
-        void** data = fonts->Elements();
-        void** end = data + length;
-        if (end != nullptr) {
-            *end = end[-1];
-            data = fonts->Elements();
-            length = fonts->length;
-        }
-        for (auto k = static_cast<std::int32_t>(length - 2); k >= index; --k) {
-            data[k + 1] = data[k];
-            data = fonts->Elements();
-        }
-        data[index] = font;
-    }
-    fonts->length = fonts->length + 1;
-    fonts->filled += 1;
-}
-
 // A font, or the default font after a log line when it fails; `append` puts
 // a created font into the font vector.
 template <typename Append>
@@ -174,10 +112,7 @@ void* CreateFont(const FontDescription* font, void* defaultFont, Append append) 
     return handle;
 }
 
-void AppendCalled(void* font) {
-    FontVector* fonts = Fonts();
-    fonts->InsertAt(fonts->length, &font);
-}
+void AppendFont(void* font) { g_dialogFontHandles->Append(font); }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
     return static_cast<std::int32_t>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
@@ -227,21 +162,21 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
         Config()->Dword28() == kJapanese
             ? kShiftJisCharset
             : kDefaultCharset;
-    void* const normal = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const normal = CreateFont(&font, defaultFont, &AppendFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
     }
     font.weight = kBold;
-    void* const bold = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const bold = CreateFont(&font, defaultFont, &AppendFont);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
     font.height = Scaled(Config()->FontSize(), kLargeScale);
-    void* const large = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const large = CreateFont(&font, defaultFont, &AppendFont);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
     font.height = Scaled(Config()->FontSize(), kLargestScale);
     void* const largest =
-        CreateFont(&font, defaultFont, [](void* handle) { AppendInlined(Fonts(), handle); });
+        CreateFont(&font, defaultFont, AppendFont);
     g_dialogFonts[kLargestSlot] = largest;
 
     for (std::size_t i = 0; i < kColourSlots; ++i) {

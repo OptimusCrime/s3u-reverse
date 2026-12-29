@@ -62,8 +62,7 @@ constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 // Builds a screen: an 800 x 600 group with an empty message queue.
 ui::CScreen::CScreen()
     : CScreenGroup(&kWholeScreen) {
-    auto* const queue = ::new (messages.get()) watcom::WCQueue<Message>();
-    queue->exceptions = kAllExceptions;
+    messages.exceptions = kAllExceptions;
 }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
@@ -81,7 +80,7 @@ watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, const Message* mes
 
 // Purpose: Queues a UI message on a screen (handled on its next update).
 std::uint32_t ui::CScreen::QueueMessage(Message message) {
-    watcom::IsvSList* const queue = messages.get();
+    watcom::IsvSList* const queue = &messages;
     watcom::SLink* const link = MsgConsoleList_NewLink(queue, &message);
     if (link == nullptr) {
         watcom::ErrorHook(queue);

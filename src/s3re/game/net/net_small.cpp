@@ -415,7 +415,7 @@ void Net_PtrVectorRemoveAt(watcom::PtrVector* vector, std::int32_t index) {
 // ---------------------------------------------------------------------------
 
 void menus::CNetThread::OnExit() {
-    waits->ClearAndDestroy();
+    waits.ClearAndDestroy();
     Win32_CTimer_Stop(timer);
     DirectX_CGameThread_OnExit(this);
 }

@@ -26,6 +26,7 @@
 // CLogicThread::scalar_deleting_destructor (0x0053c7a0): (flags) ret 4:
 //   ~CLogicThread, with bit 0 operator delete(self - 4); EAX = self - 4.
 
+#include "game/layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/waitable_bag.h"
 #include "game/logic/logic_thread_layout.h"
@@ -63,28 +64,11 @@ void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framewor
 
 namespace {
 
-// The chat input's std::wstring, destroyed as the original inlines it.
-void DestroyChatText(msvc6::WString& text) {
-    text.TidyFree();
-}
-
 }  // namespace
 
 CLogicThread::~CLogicThread() noexcept(false) {
     delete timer;
-    if (world != nullptr) {
-        framework::DestructorOf(world).DeletingDestructor(1);
-    }
-    for (MessageLine& line : messages) {
-        msvc6::WString_Destroy(reinterpret_cast<msvc6::WString*>(&line));
-    }
-    DestroyChatText(chat_text);
-    watcom::DestroyInPlace(wait_set.get());
-    for (auto& slot : save_slot_captions) {
-        for (msvc6::String& caption : slot) {
-            caption.Destroy();
-        }
-    }
+    delete world;
 }
 
 }  // namespace s3re::game

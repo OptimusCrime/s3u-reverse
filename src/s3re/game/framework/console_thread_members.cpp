@@ -105,11 +105,6 @@ void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     }
 }
 
-// A std::wstring freed as the original inlines it (and 0x409a50 does).
-void FreeWideText(msvc6::WString* text) {
-    text->TidyFree();
-}
-
 // Destroys an array's elements, the last first (the original's `eh vector
 // destructor iterator' 0x61f18a; these destructors don't throw).
 template <typename T, std::size_t count, typename Destructor>
@@ -209,23 +204,8 @@ std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
     return (result & 0xffffff00u) | 1;
 }
 
-// Purpose: Destroys the draw data's texts (the message lines, the line
-// above them and the panel captions) when a game's draw data is freed.
-void DrawData_Destroy(DrawDataView* self) {
-    DestroyArray(self->messages, [](MessageLine* line) {
-        msvc6::WString_Destroy(&line->text);
-    });
-    FreeWideText(&self->message_header.text);
-    DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
-        DestroyArray(*pair, [](msvc6::String* caption) {
-            caption->Destroy();
-        });
-    });
-}
-
 S3RE_METHOD(0x00405380, CConsoleThread::LeaveState);
 S3RE_METHOD(0x00405b40, CConsoleThread::ReleaseDirectDraw);
 S3RE_METHOD(0x00405c80, CConsoleThread::SetDisplayMode);
-S3RE_FUNCTION(0x00405a50, DrawData_Destroy);
 
 }  // namespace s3re::game

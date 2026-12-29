@@ -88,7 +88,6 @@ using layout::MapEffectTable;
 std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
-DrawDataView* DrawData_Construct(DrawDataView* self);  // logic/draw_data.cpp
 MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x);  // logic/message_lines.cpp
 std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
                                        std::int32_t left, std::int32_t top, std::int32_t right,
@@ -110,8 +109,6 @@ using layout::Tile;
 using B = BuildingType;
 using S = SettlerType;
 
-constexpr std::uint32_t kDrawDataBytes = sizeof(DrawDataView);  // 0xc7720
-constexpr std::uint32_t kDrawDataCheckLine = 127;    // ThrowOutOfMemory's line (0x51f1a3 push 7Fh)
 constexpr std::int32_t kEffectsInView = 100;        // CollectVisible's limit
 constexpr std::uint32_t kPanelGoods = 36;            // entries of g_panelGoods the menus use
 constexpr std::uint32_t kMapOffsetsNearSite = 90;    // offsets 1..90 checked around a site marker
@@ -211,16 +208,7 @@ struct Frame {
 // 0x51f159..0x51f1af: the buffer, allocated on first use.
 DrawDataView* DrawBuffer(CLogicThread* self) {
     if (self->draw_data == nullptr) {
-        void* block = msvc6::GameOperatorNew(kDrawDataBytes);
-        DrawDataView* data = nullptr;
-        if (block != nullptr) {
-            data = DrawData_Construct(static_cast<DrawDataView*>(block));
-        }
-        self->draw_data = data;
-        if (data == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpCurrentDrawData.c_str(), texts::kLogicDrawFile.c_str(),
-                                                    kDrawDataCheckLine);
-        }
+        self->draw_data = new DrawDataView();
     }
     return self->draw_data;
 }

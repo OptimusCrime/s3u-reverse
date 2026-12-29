@@ -28,9 +28,11 @@ using ReferenceDict = watcom::WCValSkipListDict<unsigned, int>;  // vtable 0x658
 
 // The file stream of CMapFile (CMapFile + 8; code 0x4a55e0..0x4a5a70).
 struct CMapFileStream {
+    explicit CMapFileStream(std::uint32_t rethrow);  // 0x4a55e0
+
     std::uint8_t rethrow;          // +0x00 constructor argument: rethrow caught CHResult errors
     std::uint8_t pad01[3];         // +0x01
-    msvc6::ObjectBytes<framework::CFile> file;  // +0x04
+    framework::CFile file;  // +0x04
     std::uint32_t error;           // +0x10 0, or the error code of the caught exception
 
     std::uint32_t Close();
@@ -64,12 +66,11 @@ struct CMapFile {
     CMapFileStream stream;       // +0x008
     msvc6::String path;          // +0x01c
     std::uint32_t mode;          // +0x02c kOpenRead / kOpenWrite / kOpenNoChecksum bits
-    msvc6::ObjectBytes<ChunkDict> chunks;          // +0x030 key -> chunk buffer (header included)
-    msvc6::ObjectBytes<ReferenceDict> references;  // +0x0b0 key -> reference count
+    ChunkDict chunks;            // +0x030 key -> chunk buffer (header included)
+    ReferenceDict references;    // +0x0b0 key -> reference count
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
 
     void Close();
-    void Destruct();
     std::uint32_t GetChecksum();
     std::uint32_t GetError();
     void Open(const msvc6::String* path, std::uint32_t mode);

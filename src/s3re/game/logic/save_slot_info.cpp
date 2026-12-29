@@ -152,42 +152,17 @@ S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
                                              std::uint32_t /*unused*/, String* label, String* race,
                                              String* date) {
-    // 0x50b68e..0x50b6f7: folder = g_gameFolder + "Save\".
-    String folder;
-    {
-        String withPrefix;
-        msvc6::String_ConcatChars(&withPrefix, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-        MakeEmpty(&folder);
-        folder = withPrefix;
-    }
-    msvc6::ObjectBytes<CMapFile> file;  // built and destroyed explicitly, as the original
-    ::new (file.get()) fileformats::CMapFile(0);
+    CMapFile file(0);
     std::uint8_t valid = 0;
 
-    // 0x50b70a..0x50b8b7: the slot's file name; open it.
     char buffer[kTextBuffer];
-    String name;
     msvc6::Sprintf(buffer, texts::kSlotSaveName.c_str(), slot);
-    {
-        String text;  // assign(text, n) 0x4021c0, then name.assign(text, 0, npos), _Tidy(true)
-        text = buffer;
-        name = text;
-    }
-    {
-        String path;
-        msvc6::String_ConcatString(&path, &folder, &name);
-        file->Open(&path, kOpenForReading);
-    }
-    {
-        String logPrefix;  // "LOGIC: Checking save file " + folder + name, unused (0x408e50, 0x4077f0)
-        msvc6::String_ConcatCharsLeft(&logPrefix, texts::kCheckingSaveFile.c_str(), &folder);
-        String logLine;
-        msvc6::String_ConcatString(&logLine, &logPrefix, &name);
-    }
+    const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + buffer;
+    file.Open(&path, kOpenForReading);
 
     // 0x50b8bc..0x50bf25: chunk 0.
     const auto* header =
-        static_cast<const SaveHeaderChunk*>(file->GetChunk(0, 0));
+        static_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
         valid = 1;
         ReadDate(buffer, header, date);
@@ -195,8 +170,7 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
         ReadLabel(buffer, header, label);
     }
 
-    file->Close();
-    file->Destruct();
+    file.Close();
     return valid;
 }
 

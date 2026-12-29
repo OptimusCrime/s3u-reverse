@@ -233,7 +233,7 @@ void WaitForTick(CLogicThread* self) {
     if (g_stepCountdown == 0) {
         g_fastForwarding = 0;
         const std::uint32_t timeout = WaitTime(kWaitLogicTimer);
-        g_lastSignalled = tooling::WaitForLogicTick(self->wait_set.get(), timeout, kThrowOnTimeout);
+        g_lastSignalled = tooling::WaitForLogicTick(&self->wait_set, timeout, kThrowOnTimeout);
         return;
     }
     const std::uint32_t left = g_stepCountdown - 1;

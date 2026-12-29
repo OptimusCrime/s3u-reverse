@@ -142,7 +142,6 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     session = session_;
     shared = shared_;
     local_player = nullptr;
-    ::new (waits.get()) framework::CWaitableBag;
     this->timer = nullptr;
     in_session = flagByte;
     poll_countdown = -1;
@@ -155,13 +154,6 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
 
 menus::CNetThread::~CNetThread() noexcept(false) {
     delete timer;
-    // (this copy of the bag's destructor takes the waitables out through the
-    // out-of-line 0x462ff0; the rest of it finds the list empty)
-    framework::CWaitableBag* const bag = waits.get();
-    while (bag->last != nullptr) {
-        delete Menu_RemoveWaitable(bag, 0);
-    }
-    watcom::DestroyInPlace(bag);
 }
 
 void menus::CNetThread::OnStart() {
@@ -170,8 +162,8 @@ void menus::CNetThread::OnStart() {
     Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
     {
         const GameLock locked(shared->GetLock());
-        framework::AppendWaitable(waits.get(), shared->net_to_event);
-        framework::AppendWaitable(waits.get(), timer);
+        framework::AppendWaitable(&waits, shared->net_to_event);
+        framework::AppendWaitable(&waits, timer);
     }
     if (in_session != 0) {
         EnterSession();

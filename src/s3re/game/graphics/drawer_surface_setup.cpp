@@ -565,9 +565,7 @@ void CleanUpOnException(CDrawer* self) {
     PostToWindow(self->window, kMessageSurfacesChanged, 0, 0);
     delete self->mouse_surface;
     self->mouse_surface = nullptr;
-    if (self->text_surface != nullptr) {
-        framework::DestructorOf(self->text_surface).DeletingDestructor(1);
-    }
+    delete self->text_surface;
     self->text_surface = nullptr;
     delete self->surface_5f6cc;
     self->surface_5f6cc = nullptr;
