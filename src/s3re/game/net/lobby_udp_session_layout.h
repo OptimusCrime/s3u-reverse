@@ -25,7 +25,7 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
     // vptr                        // +0x00
     SocketAddress local;  // +0x04 (built and destroyed in place)
     std::uintptr_t socket;         // +0x28 a SOCKET
-    watcom::PointerVector<SocketAddress> senders;  // +0x2c WCPtrSortedVector<CSocketAddress>
+    watcom::WCPtrSortedVector<SocketAddress> senders;  // +0x2c (owned)
 
     SocketAddress* AddSender(const SocketAddress* address);
     std::int32_t Close();

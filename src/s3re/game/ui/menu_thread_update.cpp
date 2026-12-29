@@ -93,7 +93,6 @@
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>

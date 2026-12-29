@@ -93,7 +93,6 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
-#include "msvc6/try_finally.h"
 #include "system/program.h"
 
 #include <cstdint>
@@ -194,13 +193,12 @@ S3RE_METHOD(0x005c0770, framework::CDirectPlay::Connect);
 std::uint32_t framework::CDirectPlay::Connect() {
     DPConnect();  // outside the try: its exception passes untouched
     std::uint32_t result;
-    S3RE_TRY {
+    try {
         result = DPLConnect();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ReleaseOnException(this);
-        }
-    } S3RE_END;
+    } catch (...) {
+        ReleaseOnException(this);
+        throw;
+    }
     return result;
 }
 

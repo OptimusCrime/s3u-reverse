@@ -75,7 +75,6 @@
 #include "game/globals.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 #include "system/drawing.h"
@@ -521,20 +520,18 @@ void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint3
         Credits_TextStyle_Construct(&piece->style);
     }
     TextPiece* owned = piece;
-    S3RE_TRY {
+    try {
         AddTokenOwned(self, &owned, token, length, dc, width);
-        // A merged piece stays the caller's (AppendPiece): freed here.
+    } catch (...) {
         if (owned != nullptr) {
-            TextPiece* const merged = owned;
-            owned = nullptr;
-            DeletePiece(merged);
-        }
-    } S3RE_FINALLY {
-        // On a throw the owner frees the piece (unwind funclet 0x645680).
-        if (S3RE_UNWINDING && owned != nullptr) {
             DeletePiece(owned);
         }
-    } S3RE_END;
+        throw;
+    }
+    // A merged piece stays the caller's (AppendPiece): freed here.
+    if (owned != nullptr) {
+        DeletePiece(owned);
+    }
 }
 
 // Purpose: Sets up the credits text layout: an empty chain, the pen at

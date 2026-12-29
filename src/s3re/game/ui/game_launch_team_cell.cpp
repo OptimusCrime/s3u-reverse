@@ -37,7 +37,6 @@
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

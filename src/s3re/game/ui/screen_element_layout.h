@@ -182,14 +182,14 @@ struct CScreenGroup : virtual CScreenElement {
     std::uint8_t only_inside;      // 0x08 (this-0x78) 1 after construction; probably "only messages
                                    //      inside"; also picks Draw's clip
     std::uint8_t unk09[3];
-    msvc6::ObjectBytes<ChildVector> children;  // 0x0c (this-0x74)
+    ChildVector children;  // 0x0c (this-0x74)
     CScreenElement* focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     CScreenElement* captured;      // 0x30 (this-0x50) child that captured the input
     // What PushModal saved for PopModal (WCStacks; the last pushed is first).
-    msvc6::ObjectBytes<watcom::WCStack<CScreenElement*>> saved_captured;  // 0x34
-    msvc6::ObjectBytes<watcom::WCStack<CScreenElement*>> saved_focus;     // 0x4c
-    msvc6::ObjectBytes<watcom::WCStack<bool>> saved_added;                // 0x64 PushModal added the child
+    watcom::WCStack<CScreenElement*> saved_captured;  // 0x34
+    watcom::WCStack<CScreenElement*> saved_focus;     // 0x4c
+    watcom::WCStack<bool> saved_added;                // 0x64 PushModal added the child
 
     // The CScreenElement virtual base.
     CScreenElement* Element() const {

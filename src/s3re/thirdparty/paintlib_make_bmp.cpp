@@ -16,7 +16,6 @@
 #include "thirdparty/paintlib_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -34,16 +33,15 @@ void CPicDecoder::MakeBmp(CDataSource* dataSource, CBmp* target, std::int32_t bp
     palette = nullptr;
     dest_bpp = bppWanted;
     busy = 1;
-    S3RE_TRY {
+    try {
         DoDecode();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // the catch (...) 0x5a4c14
-            busy = 0;
-            if (palette != nullptr) {
-                msvc6::GameOperatorDelete(palette);
-            }
+    } catch (...) {  // the catch (...) 0x5a4c14
+        busy = 0;
+        if (palette != nullptr) {
+            msvc6::GameOperatorDelete(palette);
         }
-    } S3RE_END;
+        throw;
+    }
     if (palette != nullptr) {
         msvc6::GameOperatorDelete(palette);
     }

@@ -72,7 +72,6 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
-#include "msvc6/try_finally.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstddef>
@@ -280,20 +279,6 @@ void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     }
 }
 
-// SetTexts(serial number, name, password); the serial string is destroyed
-// when it throws (the original's unwind state 0x24).
-void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* serialNumber) {
-    bool done = false;
-    S3RE_TRY {
-        Client(self)->SetTexts(serialNumber, &self->name, &self->password);
-        done = true;
-    } S3RE_FINALLY {
-        if (!done) {
-            serial->Destroy();
-        }
-    } S3RE_END;
-}
-
 // 0x43b49c..0x43b5f2: the try block of state 2.
 void ListServers(CLogonStatusDialog* self) {
     self->servers = Client(self)->GetLobbyServerNames();
@@ -303,7 +288,7 @@ void ListServers(CLogonStatusDialog* self) {
     self->state = poll::kConnecting;
     String serial;
     const auto* serialNumber = g_config.get().SerialNumber(&serial);
-    SetTextsWithSerial(self, &serial, serialNumber);
+    Client(self)->SetTexts(serialNumber, &self->name, &self->password);
     SetStatusText(self, poll::kTextServersListed);
 }
 

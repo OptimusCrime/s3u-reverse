@@ -103,35 +103,9 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kPathBytes = 0x400;
-constexpr std::uint32_t kDateCharacters = 24;    // asctime's text without its "\n"
 constexpr std::uint32_t kThreadPriority = 2;     // THREAD_PRIORITY_HIGHEST
 constexpr std::uint32_t kDetachNever = 1;        // GameConfig +0x2c
 constexpr std::uint32_t kDetachAlways = 2;
-constexpr std::uint32_t kWhole = 0xffffffffu;    // the -1 length the original pushes
-
-void MakeEmpty(String* s) {
-    s->Tidy(0u);
-}
-
-// EraseAndFree with the erase's EH state (states 6, 7, 12, 22, 23, 24):
-// the string freed with _Tidy_free if the erase throws.
-void EraseAndFreeUnwinding(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    s->Tidy(1u);
-}
-
-// framework::AssignThroughConstructors (the same calls) with the EH states
-// of its two temporaries: the text's string (states 2, 9, 14, 19) and its
-// copy (3, 10, 15, 20), each freed with _Tidy_free while an exception from
-// a later step unwinds. Called inside the target's own state.
-void AssignUnwinding(String* target, const char* text) {
-    String fromText;
-    String copy;
-    fromText.FromText(text);
-    copy.FromSubstr(&fromText, 0, kWhole);
-    *target = copy;
-    copy.Tidy(1);
-}
 
 // 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(CConsoleThread* thread) {
@@ -149,53 +123,19 @@ void CreateSynchronization(CConsoleThread* thread) {
 // 5. (0x40b4b6..0x40b61e)
 void SetGameFolder() {
     char path[kPathBytes];
-    path[0] = 0;  // the original's buffer is uninitialized (only read if the call fails)
+    path[0] = 0;
     FileOfLibrary(nullptr, path, kPathBytes);
     const std::uint8_t* const text = msvc6::MultibyteText(path);
     const std::uint8_t* const lastBackslash = msvc6::HostCrt_Mbsrchr(text, '\\');
-    String program;
-    AssignUnwinding(&program, path);
-    // (last - path) + 1, wrapping as the original's pointer arithmetic does.
-    const std::uint32_t folderLength = static_cast<std::uint32_t>(lastBackslash - text) + 1;
-    String folder;
-    folder.FromSubstr(&program, 0u, folderLength);
-    g_gameFolder.get() = folder;
-    EraseAndFreeUnwinding(&folder);  // state 6
-    EraseAndFreeUnwinding(&program);  // state 7
+    const String program(path);
+    g_gameFolder.get().AssignSubstr(&program, 0u, static_cast<std::uint32_t>(lastBackslash - text) + 1);
 }
 
 // 6. (0x40b623..0x40b705)
 void ParseCommandLines(CConsoleThread* thread) {
     thread->ParseCommandLine();
-    const char* commandLine = thread->commandLine;
-    String line;
-    if (commandLine != nullptr) {
-        AssignUnwinding(&line, commandLine);
-    }
+    const String line(thread->commandLine);
     g_config.get().ParseCommandLine(&line);
-    EraseAndFreeUnwinding(&line);  // state 12
-}
-
-// 7. (0x40b70a..0x40b92a): built and dropped.
-void BuildTestRunText() {
-    std::int32_t now = 0;  // a time_t
-    msvc6::HostCrt_Time(&now);
-    const msvc6::Msvc6Tm* const calendar = msvc6::HostCrt_Localtime(&now);
-    const auto* text = msvc6::HostCrt_Asctime(calendar);
-    String date;
-    if (text != nullptr) {
-        AssignUnwinding(&date, text);
-    }
-    String day;
-    String prefix;
-    String message;
-    day.FromSubstr(&date, 0u, kDateCharacters);
-    MakeEmpty(&prefix);
-    AssignUnwinding(&prefix, texts::kTestRunOn.c_str());
-    msvc6::Join(&message, &prefix, &day);
-    EraseAndFreeUnwinding(&message);  // state 22
-    EraseAndFreeUnwinding(&prefix);  // state 23
-    EraseAndFreeUnwinding(&day);  // state 24
 }
 
 // 8. (0x40b92f..0x40b9b5)
@@ -222,7 +162,6 @@ void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part)
     tooling::GameConfig_ReadSettingsWithTooling(&g_config.get());
     SetGameFolder();
     ParseCommandLines(thread);
-    BuildTestRunText();
     LogVersion();
 
     thread->SetPriority(kThreadPriority);

@@ -57,7 +57,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

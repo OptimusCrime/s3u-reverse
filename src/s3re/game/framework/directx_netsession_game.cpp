@@ -238,7 +238,6 @@
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
 #include "game/net/message_bytes.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

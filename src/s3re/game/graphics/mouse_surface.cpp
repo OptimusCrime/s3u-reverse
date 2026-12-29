@@ -28,7 +28,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "system/drawing.h"
 
@@ -234,17 +233,10 @@ S3RE_METHOD(0x00469470, gfx::CMouseSurface::IsOverlaySupported);
 // Purpose: whether the display driver can show the cursor as a hardware
 // overlay (otherwise the game draws it itself).
 std::uint8_t gfx::CMouseSurface::IsOverlaySupported() {
-    framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(&this->lock);
+    const GameLock locked(&lock);
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
-    S3RE_TRY {
-        owner->DDGetCaps(driver, hel);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
-            lock.Unlock();
-        }
-    } S3RE_END;
+    owner->DDGetCaps(driver, hel);
     const std::uint32_t caps = driver[kCapsCaps];
     bool supported = (caps & kCapsOverlay) != 0 && driver[kCapsMaxVisibleOverlays] >= 1;
     if (supported && (caps & kCaps4000) != 0 && driver[kCaps88] != 0 && driver[kCaps8C] == 0) {
@@ -256,7 +248,6 @@ std::uint8_t gfx::CMouseSurface::IsOverlaySupported() {
     if (supported && (driver[kCapsColourKey] & kColourKey2000) == 0) {
         supported = false;
     }
-    lock.Unlock();
     return supported ? 1 : 0;
 }
 

@@ -132,19 +132,11 @@ S3RE_METHOD(0x0041acf0, ui::CImageButton::OnMouseEnter);
 S3RE_METHOD(0x0041ad30, ui::CImageButton::OnMouseLeave);
 S3RE_METHOD(0x00427d20, ui::CDialog::SetParent);
 
-// Takes every child out, then frees the lists.
+// Takes every child out.
 ui::CScreenGroup::~CScreenGroup() noexcept(false) {
-
-    while (children->length != 0) {
-        ui::CScreenElement* const child = (*children)[children->Plain()->Index(0)];
-        RemoveChild(child);
+    while (children.length != 0) {
+        RemoveChild(children[0]);
     }
-
-    watcom::DestroyInPlace(saved_added.get());
-    watcom::DestroyInPlace(saved_focus.get());
-    watcom::DestroyInPlace(saved_captured.get());
-
-    watcom::DestroyInPlace(children.get());
 }
 
 // Purpose: Shows or hides an element in a container: adds it as a child
@@ -152,14 +144,14 @@ ui::CScreenGroup::~CScreenGroup() noexcept(false) {
 std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show,
                                                ui::CScreenElement* child) {
     if (show != 0) {
-        if (children->length != 0) {
-            if (const std::uint32_t found = FindChild(*this->children, child); found != 0) {
+        if (children.length != 0) {
+            if (const std::uint32_t found = FindChild(this->children, child); found != 0) {
                 return found;
             }
         }
         return AddChild(child);
     }
-    if (children->length == 0 || FindChild(*this->children, child) == 0) {
+    if (children.length == 0 || FindChild(this->children, child) == 0) {
         return 0;
     }
     return RemoveChild(child);
@@ -169,7 +161,7 @@ std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show,
 // scroll bar shown only when the items don't fit.
 std::uint32_t ui::CListBox::UpdateLayout() {
     CScreenElement* const scrollBar = scroll_bar.Element();
-    if (children->length != 0 && FindChild(*this->children, scrollBar) != 0) {
+    if (children.length != 0 && FindChild(this->children, scrollBar) != 0) {
         RemoveChild(scrollBar);
     }
     const bool scrollBarShown =

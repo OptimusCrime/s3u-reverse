@@ -52,7 +52,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstdint>
 #include <cstring>
@@ -140,13 +139,12 @@ S3RE_METHOD(0x00601280, framework::CMemoryBlock::Reserve);
 // Purpose: Makes a protocol buffer big enough for n bytes (moving the data
 // to a new block), or frees it for 0.
 std::uint32_t framework::CMemoryBlock::Reserve(std::uint32_t n) {
-    S3RE_TRY {
+    try {
         ReserveBody(this, n);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            LogAndPass(texts::kDuringResize);
-        }
-    } S3RE_END;
+    } catch (...) {
+        LogAndPass(texts::kDuringResize);
+        throw;
+    }
     return 0;
 }
 
@@ -166,13 +164,12 @@ S3RE_METHOD(0x006011c0, framework::CMemoryBlock::AppendBytes);
 
 // Purpose: Appends n bytes to a protocol buffer (building a message).
 std::uint32_t framework::CMemoryBlock::AppendBytes(const void* p, std::uint32_t n) {
-    S3RE_TRY {
+    try {
         AppendBytesBody(this, p, n);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            LogAndPass(texts::kDuringAppend);
-        }
-    } S3RE_END;
+    } catch (...) {
+        LogAndPass(texts::kDuringAppend);
+        throw;
+    }
     return 0;
 }
 

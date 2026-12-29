@@ -29,7 +29,6 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 

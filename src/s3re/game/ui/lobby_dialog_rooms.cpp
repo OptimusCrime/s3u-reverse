@@ -184,7 +184,7 @@ void CLobbyDialog::OnMoveSelectionButton(ui::CScreenElement* sender) {
 void CLobbyDialog::SetZone(std::uint32_t state) {
     const auto chatShown = [this] {
         ui::CScreenElement* const page = chat_page.Element();
-        return children->length != 0 && children->Contains(page);
+        return children.Contains(page);
     };
     const bool wasInChat = chatShown();
     const auto show = [this](ui::CScreenGroup& page, bool shown) { ShowChild(shown ? 1u : 0u, page.Element()); };

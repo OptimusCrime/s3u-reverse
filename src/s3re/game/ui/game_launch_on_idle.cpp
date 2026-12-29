@@ -77,7 +77,6 @@
 #include "system/program.h"
 #include "system/threads.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

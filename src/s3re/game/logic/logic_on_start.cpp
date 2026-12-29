@@ -172,20 +172,6 @@ GameSettings* Settings() {
     return &g_gameSettings.get();
 }
 
-// framework::EraseAndFree with the erase's EH state (states 6, 7, 9): the
-// string freed with _Tidy_free (0x401d20) if the erase throws.
-void EraseAndFreeUnwinding(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
-// `body`, with the complete string `s` destroyed (~string) while an
-// exception from it unwinds (states 4, 8).
-template <typename Body>
-void WithStringLive(String* s, Body body) {
-    framework::UndoOnUnwind(body, [&] { s->Destroy(); });
-}
-
 Player& PlayerOf(CGameData* world, std::uint32_t i) {
     return world->players[i];
 }
@@ -375,10 +361,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
         String name;
         DirkPlayer* setup = Settings()->PlayerSetup(static_cast<std::int32_t>(i));
         setup->Name(&name);
-        WithStringLive(&name, [&] {  // state 8
-            DebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
-        });
-        EraseAndFreeUnwinding(&name);  // state 9
+        DebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], name.CStr());
         if (PlayerOf(self->world, i).active != kActiveComputer) {
             self->computer_players[i] = nullptr;
             continue;

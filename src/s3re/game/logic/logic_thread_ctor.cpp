@@ -45,7 +45,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -133,23 +132,21 @@ void ConstructRest(CLogicThread* self) {
 void ConstructMembers(CLogicThread* self) {
     framework::CWaitableBag* const bag = self->wait_set.get();
     ::new (bag) framework::CWaitableBag;
-    S3RE_TRY {
+    try {
         ConstructChat(self);
         for (MessageLine& line : self->messages) {
             String_ConstructEmpty(reinterpret_cast<msvc6::String*>(&line));
         }
-        S3RE_TRY {
+        try {
             ConstructRest(self);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {  // state 5
-                DestroyMessages(self);
-            }
-        } S3RE_END;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
-            Win32_CWin32WaitableBag_Waitable_Destructor(bag);
+        } catch (...) {  // state 5
+            DestroyMessages(self);
+            throw;
         }
-    } S3RE_END;
+    } catch (...) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
+        Win32_CWin32WaitableBag_Waitable_Destructor(bag);
+        throw;
+    }
 }
 
 // The fields up to the status texts (state 1), then the rest.
@@ -161,7 +158,7 @@ void ConstructParts(CLogicThread* self) {
             String_ConstructEmpty(&caption);
         }
     }
-    S3RE_TRY {
+    try {
         self->world = nullptr;
         self->start_state = 1;
         self->step = 0;
@@ -174,15 +171,14 @@ void ConstructParts(CLogicThread* self) {
         self->draw_event = nullptr;
         self->draw_request_event = nullptr;
         ConstructMembers(self);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // state 1
-            for (auto& slot : self->save_slot_captions) {
-                for (msvc6::String& caption : slot) {
-                    caption.Destroy();
-                }
+    } catch (...) {  // state 1
+        for (auto& slot : self->save_slot_captions) {
+            for (msvc6::String& caption : slot) {
+                caption.Destroy();
             }
         }
-    } S3RE_END;
+        throw;
+    }
 }
 
 }  // namespace

@@ -65,7 +65,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

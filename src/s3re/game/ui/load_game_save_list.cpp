@@ -60,7 +60,6 @@
 #include "watcom/vector_base.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

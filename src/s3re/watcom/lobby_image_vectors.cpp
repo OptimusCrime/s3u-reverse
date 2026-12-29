@@ -44,7 +44,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>

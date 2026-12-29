@@ -41,6 +41,7 @@
 //   skipped). Then the lock's release.
 //   EAX: ~CLock's.
 
+#include "game/framework/critical_section.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
@@ -56,7 +57,6 @@
 #include "registration.h"
 #include "system/clock.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/try_finally.h"
 
 #include <cstdint>
 #include <cstring>
@@ -97,13 +97,8 @@ void ReportSocketError(CHelperThread* thread, framework::CException* error) {
 
 // The first catch block: the report under the session's lock.
 void ReportSocketErrorLocked(CHelperThread* thread, framework::CException* error) {
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(thread->lock);
-    S3RE_TRY {
-        ReportSocketError(thread, error);
-    } S3RE_FINALLY {
-        lock.Unlock();
-    } S3RE_END;
+    const GameLock locked(thread->lock);
+    ReportSocketError(thread, error);
 }
 
 // The wait on the session, with the log of a slow one.
@@ -133,18 +128,17 @@ void ReceiveFrames(CHelperThread* thread, char* buffer) {
 }
 
 void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* buffer) {
-    S3RE_TRY {
+    try {
         try {
             ReceiveFrames(thread, buffer);
             thread->protocol->UpdatePlayers();
         } catch (lobby::CSocketError* error) {
             ReportSocketError(thread, error);
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock->Unlock();
-        }
-    } S3RE_END;
+    } catch (...) {
+        lock->Unlock();
+        throw;
+    }
 }
 
 }  // namespace

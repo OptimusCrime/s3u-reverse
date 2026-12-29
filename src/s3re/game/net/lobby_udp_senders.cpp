@@ -28,7 +28,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -44,76 +43,20 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 
 namespace s3re::game {
 
-namespace {
-
-using watcom::VectorBase;
-
-constexpr std::uint32_t kFindExact = 0;        // AddSender's lookups
-constexpr std::uint32_t kFindInsertPoint = 3;  // the insertion point
-
-using Senders = watcom::PointerVector<lobby::SocketAddress>;
-
-// The sorted insert of `entry` (WCPtrSortedVector::insert inlined).
-void Insert(Senders* senders, lobby::SocketAddress* entry) {
-    std::int32_t index = 0;
-    if (senders->length != 0) {
-        senders->Find(&entry, kFindInsertPoint, &index);
-    }
-    if (index > static_cast<std::int32_t>(senders->length)) {
-        index = static_cast<std::int32_t>(senders->length);
-    } else if (index < 0) {
-        index = 0;
-    }
-    if (senders->length == senders->capacity) {
-        if (senders->grow == 0) {
-            return;
-        }
-        if (senders->ResizeClampLength(senders->capacity + senders->grow) == 0) {
-            return;
-        }
-    }
-    lobby::SocketAddress** const slots = senders->Elements();
-    const auto at = static_cast<std::uint32_t>(index);
-    if (at == senders->length) {
-        if (slots + at != nullptr) {
-            slots[at] = entry;
-        }
-    } else {
-        if (slots + senders->length != nullptr) {
-            slots[senders->length] = slots[senders->length - 1];
-        }
-        for (std::int32_t k = static_cast<std::int32_t>(senders->length) - 2; k >= index; --k) {
-            slots[k + 1] = slots[k];
-        }
-        slots[at] = entry;
-    }
-    ++senders->length;
-    ++senders->filled;
-}
-
-}  // namespace
-
 S3RE_METHOD(0x005ee8a0, lobby::CUDPSession::AddSender);
 
 // Purpose: Returns the session's entry for a sender address, adding a copy
 // of the address to the sorted sender list first when it is not there yet
 // (probably called for each datagram received from a lobby peer).
-s3re::game::lobby::SocketAddress* lobby::CUDPSession::AddSender(const lobby::SocketAddress* address) {
-    Senders* const senders = &this->senders;
+lobby::SocketAddress* lobby::CUDPSession::AddSender(const lobby::SocketAddress* address) {
+    void* const wanted = const_cast<lobby::SocketAddress*>(address);
     std::int32_t index = 0;
-    const lobby::SocketAddress* const key = address;
-    if (senders->length == 0 || senders->Find(&key, kFindExact, &index) == 0) {
-        Insert(senders, new lobby::SocketAddress(*address));
+    if (senders.length != 0 && senders.Find(&wanted, watcom::FindMode::First, &index) != 0) {
+        return senders.At(index);
     }
-    index = 0;
-    if (senders->length == 0) {
-        return 0;
-    }
-    const lobby::SocketAddress* const lookupKey = address;
-    if (senders->Find(&lookupKey, kFindExact, &index) == 0) {
-        return 0;
-    }
-    return this->senders.Elements()[index];
+    auto* const added = new lobby::SocketAddress(*address);
+    senders.Insert(added);
+    return added;
 }
 
 }  // namespace s3re::game

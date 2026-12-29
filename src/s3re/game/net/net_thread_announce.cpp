@@ -71,7 +71,6 @@
 #include "game/framework/virtuals.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
 #include <cstddef>

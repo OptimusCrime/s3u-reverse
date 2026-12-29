@@ -33,7 +33,6 @@
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
@@ -66,18 +65,17 @@ namespace {
 using framework::CGameDrawer;
 
 void ShutdownIfConnected(CGameDrawer* drawer) {
-    S3RE_TRY {
+    try {
         if (drawer->directDraw != nullptr) {
             DirectX_CGameDrawer_Shutdown(drawer);
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // the original's unwind actions of the vectors
-            watcom::VectorDestructor_5b7c10(
-                drawer->modes->Plain());
-            watcom::ElementVectorDestructor_5b7ac0(
-                drawer->devices->Plain());
-        }
-    } S3RE_END;
+    } catch (...) {  // the original's unwind actions of the vectors
+        watcom::VectorDestructor_5b7c10(
+            drawer->modes->Plain());
+        watcom::ElementVectorDestructor_5b7ac0(
+            drawer->devices->Plain());
+        throw;
+    }
 }
 
 }  // namespace

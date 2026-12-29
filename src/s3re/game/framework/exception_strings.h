@@ -10,7 +10,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -93,30 +92,6 @@ template <class Exception>
 void DropDescription(Exception* exception, String*(* describe)(Exception* self, String* result)) {
     String description;  // built by Describe
     describe(exception, &description);
-}
-
-// `call` (a thrower such as ThrowWin32Error, given `s` by reference) with
-// `s` destroyed (~string 0x401b60) while the exception it throws unwinds,
-// as the original's EH state around the VERIFY macro's location string:
-// after the thrower's own frames, before the caller's older states. When
-// `call` returns (a test stub), `s` is left to the caller.
-template <typename Call>
-void DestroyedOnUnwind(String* s, Call call) {
-    call();
-}
-
-// `body`, with `undo` run while an exception from it unwinds (one EH state
-// of the original: the part built before `body` is destroyed again). Nests
-// for consecutive states, the newest innermost.
-template <typename Body, typename Undo>
-void UndoOnUnwind(Body body, Undo undo) {
-    S3RE_TRY {
-        body();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            undo();
-        }
-    } S3RE_END;
 }
 
 }  // namespace s3re::game::framework

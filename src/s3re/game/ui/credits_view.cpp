@@ -49,7 +49,6 @@
 #include "msvc6/crt_file.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "system/clock.h"
 #include "system/compiler.h"
 #include "system/drawing.h"
@@ -233,17 +232,16 @@ void FreeOwner(FileData* owner) {
 // Purpose: Reads a whole file into memory (the credits text).
 s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name) {
     Msvc6File* const file = msvc6::HostCrt_Fopen(name, texts::kReadMode.c_str());
-    S3RE_TRY {
-        if (file == nullptr) {
-            ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(),
-                              kLineFileMissing);
-        }
+    if (file == nullptr) {
+        ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(),
+                          kLineFileMissing);
+    }
+    try {
         ReadFileData(self, file);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && file != nullptr) {
-            Fclose(file);  // the FileHandle owner
-        }
-    } S3RE_END;
+    } catch (...) {
+        Fclose(file);
+        throw;
+    }
     Fclose(file);
     return self;
 }
@@ -256,60 +254,26 @@ std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void
         return 0;
     }
     self->notLoaded = 0;
-    FileData* owner = static_cast<FileData*>(msvc6::GameOperatorNew(sizeof(FileData)));
-    if (owner != nullptr) {
-        owner->bytes = nullptr;
+    FileData* owner = new FileData{};
+    LoadState state{};
+    try {
+        TokenizeFile(self, &owner, file, dc, width, height, state);
+    } catch (CreditsError& error) {  // 0x5a20d6
+        if (state.fontSaved) {
+            RestoreFont(dc, state);
+        }
+        if (state.scannerBuilt) {
+            FreeScanner(state);
+        }
+        FreeOwner(owner);
+        Credits_ReportCaughtException(&error, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
+        throw;
     }
-    S3RE_TRY {
-        LoadState state{};
-        try {
-            S3RE_TRY {
-                TokenizeFile(self, &owner, file, dc, width, height, state);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    if (state.fontSaved) {
-                        RestoreFont(dc, state);
-                    }
-                    if (state.scannerBuilt) {
-                        FreeScanner(state);
-                    }
-                }
-            } S3RE_END;
-        } catch (CreditsError& error) {  // 0x5a20d6
-            Credits_ReportCaughtException(&error, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
-            throw;
-        }
-        RestoreFont(dc, state);
-        FreeScanner(state);
-        Scroller* scroller = static_cast<Scroller*>(msvc6::GameOperatorNew(sizeof(Scroller)));
-        if (scroller != nullptr) {
-            scroller = ::new (scroller) Scroller(&self->layout, self->layout.frameLimit);
-        }
-        self->scroller = scroller;
-    } S3RE_FINALLY {
-        FreeOwner(owner);  // the FileData owner (state 0), also after a throw
-    } S3RE_END;
+    RestoreFont(dc, state);
+    FreeScanner(state);  // (it has taken the file's data)
+    self->scroller = new Scroller(&self->layout, self->layout.frameLimit);
     return 1;
 }
-
-namespace {
-
-// Init's unwind states of the path string (unwind map 0x680e00).
-enum class PathState { None, Built, Erasing };
-
-void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state) {
-    msvc6::Join(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
-    *state = PathState::Built;
-    const char* const name = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
-    Credits_CreditsText_Load(&self->text,
-                             name, dc, self->width, self->height);
-    *state = PathState::Erasing;
-    path->Erase(0, g_stringNpos.get());
-    *state = PathState::None;
-    path->Tidy(1);
-}
-
-}  // namespace
 
 // Purpose: Prepares the credits view on the dialog's surface: its size,
 // the credits text laid out (DATA.DAT's folder + "data.dat"), the
@@ -324,17 +288,8 @@ void Credits_CreditsView_Init(CreditsView* self, CSurface* surface) {
     self->height = static_cast<std::int32_t>(desc.height);
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(self->surface, &dc);
-    msvc6::String path;
-    PathState state = PathState::None;
-    S3RE_TRY {
-        LoadText(self, dc, &path, &state);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (state == PathState::Built) {
-            } else if (state == PathState::Erasing) {
-            }
-        }
-    } S3RE_END;
+    const msvc6::String path = g_gameFolder.get() + texts::kCreditsFileName.c_str();
+    Credits_CreditsText_Load(&self->text, path.CStr(), dc, self->width, self->height);
     ddraw::ReleaseDCChecked(self->surface, dc);
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;

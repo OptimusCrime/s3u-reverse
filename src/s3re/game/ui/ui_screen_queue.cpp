@@ -114,26 +114,26 @@ std::uint32_t ui::CScreen::OnMessage(Message message) {
 // focus saved by PushModal and removes the child if PushModal added it.
 void ui::CScreenGroup::PopModal(s3re::game::ui::CScreenElement* child) {
     ui::CScreenElement* captured = nullptr;
-    if (watcom::SLink* const link = TakeFirst(*this->saved_captured.get()); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(this->saved_captured); link != nullptr) {
         captured = static_cast<ui::CScreenElement*>(link->element);
-        DeleteLink(*this->saved_captured.get(), link);
+        DeleteLink(this->saved_captured, link);
     }
     this->captured = captured;
 
-    if (watcom::SLink* const link = TakeFirst(*this->saved_added.get()); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(this->saved_added); link != nullptr) {
         const auto added = static_cast<std::uint8_t>(link->data);
-        DeleteLink(*this->saved_added.get(), link);
+        DeleteLink(this->saved_added, link);
         if (added != 0) {
             RemoveChild(child);
         }
     }
 
-    watcom::SLink* const link = TakeFirst(*this->saved_focus.get());
+    watcom::SLink* const link = TakeFirst(this->saved_focus);
     if (link == nullptr) {
         return;
     }
     auto* const focus = static_cast<ui::CScreenElement*>(link->element);
-    DeleteLink(*this->saved_focus.get(), link);
+    DeleteLink(this->saved_focus, link);
     if (focus == nullptr) {
         return;
     }

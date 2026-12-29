@@ -93,6 +93,7 @@
 // lists and private chat slots); "lobby-script: step N: ..." for each step
 // and "lobby-script: done" at the end.
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lobby_script.h"
@@ -118,7 +119,6 @@
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 
 #include <algorithm>
@@ -369,12 +369,8 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
         S3RE_LOG("lobby-dump: no session");
         return;
     }
-    session->lock->Enter();
-    S3RE_TRY {
-        DumpSession(session);
-    } S3RE_FINALLY {
-        session->lock->Leave();
-    } S3RE_END;
+    const game::GameLock locked(session->lock);
+    DumpSession(session);
 }
 
 bool LoadScript(Script& s) {

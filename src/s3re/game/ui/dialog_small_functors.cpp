@@ -72,7 +72,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -211,14 +210,8 @@ void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
         return;
     }
     const GameLock locked(shared->GetLock());
-    lobby::PrivateChat chat;
-    lobby::PrivateChat* const chatAddress = &chat;
-    ::new (chatAddress) lobby::PrivateChat(partner);
-    S3RE_TRY {
-        shared->lobby_client->ClosePrivateChat(chatAddress);
-    } S3RE_FINALLY {
-        chatAddress->Destroy();
-    } S3RE_END;
+    lobby::PrivateChat chat(partner);
+    shared->lobby_client->ClosePrivateChat(&chat);
 }
 
 // Purpose: The map choice's Cancel button: keeps the map chosen before.

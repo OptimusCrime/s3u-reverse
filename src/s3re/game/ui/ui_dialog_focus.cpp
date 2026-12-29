@@ -83,9 +83,9 @@ ui::CControl* AsControl(ui::CScreenElement* element) {
 // with every control in it.
 std::uint32_t ui::CGroupControl::SetEnabled(std::uint32_t enabled) {
     CControl::SetEnabled(enabled);
-    for (std::uint32_t i = 0; i < children->length; ++i) {
-        if (AsControl(ChildCalled(*this->children, i)) != nullptr) {
-            AsControl(ChildInlined(*this->children, i))->SetEnabled(enabled);
+    for (std::uint32_t i = 0; i < children.length; ++i) {
+        if (AsControl(ChildCalled(this->children, i)) != nullptr) {
+            AsControl(ChildInlined(this->children, i))->SetEnabled(enabled);
         }
     }
     return 0;
@@ -98,7 +98,7 @@ namespace {
 // Tab: the focus to the next (or previous) child that takes it
 // (0x427989..0x427b74).
 void MoveFocus(ui::CDialog* self, bool backwards) {
-    ui::ChildVector& children = *self->children;
+    ui::ChildVector& children = self->children;
     if (children.length == 0) {
         return;
     }

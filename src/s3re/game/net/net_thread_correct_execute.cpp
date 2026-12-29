@@ -91,28 +91,11 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uint32_t kStepsCapacity = 10;
-constexpr std::uint32_t kStepsGrow = 5;
-constexpr std::uint32_t kFindInsert = 3;  // the mode: the insertion index
 constexpr std::uint8_t kMessageExecuteTo = 0x11;
 constexpr std::uint8_t kMessageBytes = 8;
 
 // The CNetThread members used here.
 using net::ExecuteToMessage;
-
-// The current entry's key: 0 (after the empty error hook) without a node.
-std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
-    if (iterator->current == nullptr) {
-        watcom::ErrorHook(iterator);
-        return 0;
-    }
-    return Net_IsvListFirst20(iterator)->key;
-}
-
-// The element `i` of a vector of steps through the checked operator[].
-std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    return vector->Words()[static_cast<std::uint32_t>(vector->Index(i))];
-}
 
 // The same for the requests.
 net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
@@ -121,26 +104,10 @@ net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
 
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
 // vector; the dictionary's own vector is left as it is).
-void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
-    VectorBase types;
-    auto* const copy = static_cast<watcom::PointerVector<net::CExecuteType>*>(
-        watcom::SkipIterValue_472ef0(iterator, &types));
-    framework::UndoOnUnwind(  // state 2
-        [&] {
-            for (std::uint32_t i = 0; i < copy->length; ++i) {
-                net::CExecuteType* const type = (*copy)[i];
-                if (type != nullptr) {
-                    msvc6::ScalarDeletingDestructor_46db20(type, 1);
-                }
-            }
-            copy->Resize(0);
-            copy->length = 0;
-        },
-        [&] {
-            watcom::VectorDestructor_4721c0(
-                &types);
-        });
-    watcom::DestroyVectorOf<net::ExecuteTypes>(&types);
+void DeleteExecuteTypes(const net::ExecuteTypes& types) {
+    for (std::uint32_t i = 0; i < types.length; ++i) {
+        delete types.At(i);
+    }
 }
 
 }  // namespace
@@ -153,10 +120,6 @@ S3RE_METHOD(0x0046d820, net::NetThread::CorrectExecuteTo);
 // and sends the queued requests again.
 std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
-    watcom::WCValSkipListDictIter<watcom::UnsignedLong, net::ExecuteTypes> walk(execute_types);
-    watcom::SkipListIterBase& iterator = *walk.Plain();
-    watcom::WCValSortedVector<watcom::UnsignedLong> later_steps(kStepsCapacity, kStepsGrow);
-    watcom::IntVector& steps = *watcom::IntVectorOf(&later_steps);
     if (debug_log != 0) {
         DebugLog(texts::kNetCorrectExecuteTo, message->step);
     }
@@ -165,27 +128,19 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
     DebugLog(texts::kNetTtpDeactivated);
     executeTo.step = message->step;
     OnNetExecuteTo(&executeTo);
-    pending.Plain()->Resize(0);
-    pending.length = 0;
-    acknowledge_vector.Plain()->Resize(0);
-    acknowledge_vector.length = 0;
-    // 0x46d903: the entries after the step.
-    while (watcom::SkipListIter_Increment(
-               &iterator) != 0) {
-        if (CurrentKey(&iterator) <= message->step) {
-            continue;
+    pending.Clear();
+    acknowledge_vector.Clear();
+
+    // The steps after the corrected one are dropped; the host announces them anew.
+    watcom::WCValSortedVector<watcom::UnsignedLong> later_steps;
+    for (net::ExecuteTypesIterator walk(execute_types); ++walk != 0;) {
+        if (walk.Entry().key > message->step) {
+            DeleteExecuteTypes(*walk.Entry().Value());
+            later_steps.Insert(walk.Entry().key);
         }
-        DeleteExecuteTypes(&iterator);
-        std::uint32_t key = CurrentKey(&iterator);
-        std::uint32_t index = 0;
-        if (steps.length != 0) {
-            steps.Find(&key, kFindInsert, &index);
-        }
-        steps.InsertAt(index, &key);
     }
-    // 0x46d9f8: their dictionary entries removed.
-    for (std::uint32_t i = 0; i < steps.length; ++i) {
-        execute_types.last.key = At(&steps, i);
+    for (const watcom::UnsignedLong step : later_steps) {
+        execute_types.last.key = step;
         execute_types.Plain()->BaseRemove(&execute_types.last.key);
     }
     DebugLog(texts::kNetRequestsRetransmitted, requests_sorted.length);
@@ -204,8 +159,7 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
             outgoing.Plain()->InsertAt(outgoing.length, &request);
         }
     }
-    requests_sorted.Plain()->Resize(0);
-    requests_sorted.length = 0;
+    requests_sorted.Clear();
     return 0;  // (the original: what the destructor of the steps left; no caller reads it)
 }
 

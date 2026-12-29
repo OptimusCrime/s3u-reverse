@@ -86,7 +86,6 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
 #include <cstddef>

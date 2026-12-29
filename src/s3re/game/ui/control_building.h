@@ -7,7 +7,6 @@
 #include "game/framework/exception_strings.h"
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>

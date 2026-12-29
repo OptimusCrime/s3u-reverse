@@ -42,7 +42,6 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "thirdparty/paintlib_layout.h"
 
 #include <algorithm>
@@ -78,21 +77,6 @@ namespace fn {
 constexpr std::uint32_t kBannerBpp = 32;
 constexpr std::uint32_t kRedMask565 = 0xf800;
 
-constexpr int kCodeResetsPair[] = {4, 3, 5};
-
-// The state of the original's unwind map that matters here.
-// The bitmap and the decoder are built and destroyed explicitly where the
-// original's unwind map does (their bytes: members of the classes would run
-// their constructors and destructors themselves).
-struct Frame {
-    msvc6::ObjectBytes<thirdparty::CAnyBmp> bmp;
-    msvc6::ObjectBytes<thirdparty::CPNGDecoder> decoder;
-    String path;
-    bool bmpBuilt = false;
-    bool decoderBuilt = false;
-    bool pathBuilt = false;
-};
-
 std::uint16_t Pixel16(const std::uint8_t* bgra, bool is565) {
     const std::uint32_t r = bgra[2] & 0xf8u;
     const std::uint32_t b = static_cast<std::uint32_t>(bgra[0] >> 3);
@@ -114,68 +98,22 @@ void CopyPixels(const thirdparty::CBmp& bmp, const ddraw::SurfaceDesc& desc) {
     }
 }
 
-// The try block (states 2..4).
-void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
-    msvc6::String_ConcatChars(&f.path, &g_gameFolder.get(), texts::kBannerFile.c_str());
-    f.pathBuilt = true;
-    thirdparty::CPicDecoder_MakeBmpFromFile(
-        f.decoder.get(), msvc6::detail::CStr(&f.path), f.bmp.get(), kBannerBpp);
-    f.pathBuilt = false;
-    f.path.Erase(0, msvc6::detail::Npos());
-    f.path.Tidy(1);
+// Reads the picture and copies it into the banner's surface.
+void LoadIntoSurface(CLobbyDialog* self) {
+    thirdparty::CAnyBmp bitmap;
+    thirdparty::CPNGDecoder decoder;
+    const String path = g_gameFolder.get() + texts::kBannerFile.c_str();
+    thirdparty::CPicDecoder_MakeBmpFromFile(&decoder, path.CStr(), &bitmap, kBannerBpp);
 
-    auto* const surface =
-        self->banner.GetSurface();
+    auto* const surface = self->banner.GetSurface();
     ddraw::SurfaceDesc desc;  // Lock fills it
     surface->Lock(nullptr, &desc, 0);
-    CopyPixels(*f.bmp.get(), desc);
+    CopyPixels(bitmap, desc);
     ddraw::UnlockChecked(surface, desc.surface);
 }
 
-// The catch block.
-void OnTextException(CLobbyDialog* self, int code) {
-    if (code == kCodeResetsPair[0] || code == kCodeResetsPair[1] || code == kCodeResetsPair[2]) {
-        lobby::ImageDescription none;  // an empty one
-        Lobby_CImageDescription_Construct(&none);
-        self->banner_image.id = none.id;
-        self->banner_image.second = none.second;
-        self->banner_image.name = none.name;
-        none.name.Erase(0, msvc6::detail::Npos());
-        none.name.Tidy(1);
-    }
-}
-
-void TryLoad(CLobbyDialog* self, Frame& f) {
-    try {
-        LoadIntoSurface(self, f);
-    } catch (const thirdparty::CTextException& exception) {
-        if (f.pathBuilt) {  // the unwinding to the try's state
-            f.pathBuilt = false;
-            f.path.Destroy();
-        }
-        OnTextException(self, exception.code);
-    }
-}
-
-void LoadBannerBody(CLobbyDialog* self, Frame& f) {
-    S3RE_TRY {
-        ::new (f.bmp.get()) thirdparty::CAnyBmp();
-        f.bmpBuilt = true;
-        ::new (f.decoder.get()) thirdparty::CPNGDecoder();
-        f.decoderBuilt = true;
-        TryLoad(self, f);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && f.pathBuilt) {
-            f.path.Destroy();
-        }
-        if (f.decoderBuilt) {
-            thirdparty::CPNGDecoder_Destroy(f.decoder.get());
-        }
-        if (f.bmpBuilt) {
-            thirdparty::CAnyBmp_Destroy(f.bmp.get());
-        }
-    } S3RE_END;
-}
+// The decoder's errors after which the banner is to be downloaded again (probably: no such file, or a broken one).
+bool ResetsBanner(int code) { return code == 3 || code == 4 || code == 5; }
 
 }  // namespace
 
@@ -209,8 +147,16 @@ void CLobbyDialog::CloseDownloadDialog() {
 // is missing or broken the remembered banner pair is reset (probably so the
 // next lobby visit downloads it again).
 void CLobbyDialog::LoadBanner() {
-    Frame f;
-    LoadBannerBody(this, f);
+    try {
+        LoadIntoSurface(this);
+    } catch (const thirdparty::CTextException& exception) {
+        if (ResetsBanner(exception.code)) {
+            const lobby::ImageDescription none{};
+            banner_image.id = none.id;
+            banner_image.second = none.second;
+            banner_image.name = none.name;
+        }
+    }
 }
 
 }  // namespace s3re::game

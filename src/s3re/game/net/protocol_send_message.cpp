@@ -32,7 +32,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
@@ -75,21 +74,9 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, const framework::CLMG
 
 // The index of the player `key` in the index (-1: none).
 std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
-    msvc6::ObjectBytes<PlayerIndex> probe;
-    std::int32_t found = -1;
-    ::new (probe.get()) lobby_protocol::PlayerIndex(key);
-    S3RE_TRY {
-        std::int32_t index = 0;
-        lobby_protocol::PlayerIndexVector* const players = &self->players;
-        if (players->length != 0) {
-            if (players->Find(probe.get(), kFindMode, &index) != 0) {
-                found = index;
-            }
-        }
-    } S3RE_FINALLY {
-        probe->Destroy();
-    } S3RE_END;
-    return found;
+    const PlayerIndex probe(key);
+    std::int32_t index = 0;
+    return self->players.length != 0 && self->players.Find(&probe, kFindMode, &index) != 0 ? index : -1;
 }
 
 void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message, bool direct,
@@ -130,11 +117,8 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
 std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
     framework::CLMMessageBlock block(key, 0);
-    S3RE_TRY {
-        SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0,
-                    &block);
-    } S3RE_FINALLY {
-    } S3RE_END;
+    SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0,
+                &block);
     return 0;
 }
 

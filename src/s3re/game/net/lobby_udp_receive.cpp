@@ -32,7 +32,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -71,42 +70,6 @@ using Senders = watcom::PointerVector<SocketAddress>;
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;
 constexpr std::int32_t kLineSocketError = 2486;
-constexpr std::int32_t kLineOutOfMemory = 2492;
-constexpr std::uint32_t kFindExact = 0;
-constexpr std::uint32_t kFindIndex = 1;
-constexpr std::uint32_t kFindInsertPosition = 3;
-
-// Whether the sender list holds an address equal to `from` (through a
-// temporary CSocketAddress).
-bool IsKnownSender(Senders* senders, const std::uint8_t* from) {
-    lobby::SocketAddress temporary(from);
-    bool found = false;
-    S3RE_TRY {
-        SocketAddress* key = &temporary;
-        std::uint32_t index = 0;
-        found = senders->length != 0 && senders->Find(&key, kFindExact, &index) != 0;
-    } S3RE_FINALLY {
-    } S3RE_END;
-    return found;
-}
-
-std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
-    lobby::SocketAddress temporary(from);
-    std::uint32_t result = 0;
-    S3RE_TRY {
-        SocketAddress* key = &temporary;
-        std::uint32_t index = 0;
-        std::int32_t found = -1;
-        if (senders->length != 0 && senders->Find(&key, kFindIndex, &index) != 0) {
-            found = static_cast<std::int32_t>(index);
-        }
-        result = watcom::CheckedIndex(senders, found, [senders] {
-            return senders->Resize(1);
-        });
-    } S3RE_FINALLY {
-    } S3RE_END;
-    return result;
-}
 
 }  // namespace
 
@@ -124,23 +87,8 @@ std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
         Lobby_ThrowSocketError(texts::kRetvalNotSocketError, texts::kLobbyFile,
                                kLineSocketError, error);
     }
-    Senders* const senders = &this->senders;
-    if (!IsKnownSender(senders, from)) {
-        SocketAddress* const address = new lobby::SocketAddress(from);
-        *lplpFrom = address;
-        if (address == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLplpFrom, texts::kLobbyFile,
-                                   kLineOutOfMemory);
-        }
-        std::uint32_t index = 0;
-        SocketAddress* value = *lplpFrom;
-        if (senders->length != 0) {
-            senders->Find(&value, kFindInsertPosition, &index);
-        }
-        senders->InsertAt(index, &value);
-    }
-    const std::uint32_t index = SenderIndex(senders, from);
-    *lplpFrom = this->senders.Elements()[index];
+    const lobby::SocketAddress sender(from);
+    *lplpFrom = AddSender(&sender);
     return n;
 }
 

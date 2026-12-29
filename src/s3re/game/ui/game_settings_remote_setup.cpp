@@ -137,81 +137,14 @@ using GameChunk = fileformats::SaveSetup1AChunk;
 // Chunk 1 of a random map (0x20 bytes, as the map dialog builds it).
 using fileformats::MapInfoChunk;
 
-std::uint32_t Npos() {
-    return static_cast<std::uint32_t>(g_stringNpos);
-}
-
-void DestroyOnUnwind(String* s) { s->Destroy(); }
-
-// `body`, with the complete string `s` destroyed while an exception from it
-// unwinds.
-template <typename Body>
-void WithStringLive(String* s, Body body) {
-    framework::UndoOnUnwind(body, [&] { DestroyOnUnwind(s); });
-}
-
-// The out-of-line destruction of a local string: erase(0, npos), _Tidy(1);
-// _Tidy_free if the erase throws (states 10, 11, 12, 13, 15).
-void FreeByErase(String* s) {
-    s->Erase(0, Npos());
-    s->Tidy(1);
-}
-
-// The inlined erase(0, npos) of the map path (0x432925..0x43298b).
-void InlineErase(String* s) {
-    std::uint32_t n = Npos();
-    s->Split();
-    const std::uint32_t length = s->len;
-    if (length < n) {
-        n = length;
-    }
-    if (n != 0) {
-        msvc6::Crt_memmove(s->ptr, s->ptr + n, length - n);
-        const std::uint32_t remaining = s->len - n;
-        if (s->Grow(remaining, 0)) {
-            s->Eos(remaining);
-        }
-    }
-}
-
-// The inlined erase, then _Tidy(1); _Tidy_free if the erase throws (states
-// 18, 19).
-void FreeByInlineErase(String* s) {
-    InlineErase(s);
-    s->Tidy(1);
-}
-
 // Step 3, a savegame: its file and its chunk 0x1a (0x43249e..0x432787).
 // Returns whether the setup failed.
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
     TextOfUniqueNumber(&self->game_guid, &guidText);
-    String folder;  // "Save\Multi\"
-    {
-        String constant;
-        constant.AssignChars(texts::kSaveMultiPath.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
-        String copy = constant;
-        folder = copy;
-    }
-    WithStringLive(&folder, [&] {  // state 6
-        String base;
-        msvc6::Join(&base, &g_gameFolder.get(), &folder);
-        WithStringLive(&base, [&] {  // state 7
-            String withGuid;
-            msvc6::String_ConcatChars2(&withGuid, &base, guidText);
-            WithStringLive(&withGuid, [&] {  // state 8
-                String path;
-                msvc6::Join(&path, &withGuid, texts::kMultiplayerSaveExtension.c_str());
-                WithStringLive(&path, [&] {  // state 9
-                    self->map_file->Open(&path, fileformats::kOpenRead);
-                });
-                FreeByErase(&path);  // state 10
-            });
-            FreeByErase(&withGuid);  // state 11
-        });
-        FreeByErase(&base);  // state 12
-    });
-    FreeByErase(&folder);  // state 13
+    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + guidText +
+                        texts::kMultiplayerSaveExtension.c_str();
+    self->map_file->Open(&path, fileformats::kOpenRead);
     FreeUniqueNumberText(&guidText);
 
     const auto* chunk =
@@ -264,17 +197,8 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
-    String folder;
-    msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapFolder.c_str());
-    WithStringLive(&folder, [&] {  // state 16
-        String path;
-        msvc6::Join(&path, &folder, &self->map_name);
-        WithStringLive(&path, [&] {  // state 17
-            self->map_file->Open(&path, fileformats::kOpenRead);
-        });
-        FreeByInlineErase(&path);  // state 18
-    });
-    FreeByInlineErase(&folder);  // state 19
+    const String path = g_gameFolder.get() + texts::kMapFolder.c_str() + self->map_name;
+    self->map_file->Open(&path, fileformats::kOpenRead);
     if (self->map_file->GetChecksum() != checksum) {
         self->map_file->Close();
         return true;
@@ -283,18 +207,8 @@ bool OpenMap(GameSettings* self, std::uint32_t checksum) {
 }
 
 // Whether the map name is "\Random" (0x43278c..0x432811).
-bool IsRandomMapName(GameSettings* self) {
-    String random;
-    msvc6::Join(&random, texts::kBackslash.c_str(), &g_randomMapName.get());
-    const char* text = random.ptr != nullptr ? random.ptr : static_cast<const char*>(g_stringNullBuffer.get());
-    bool equal = false;
-    WithStringLive(&random, [&] {  // state 14
-        equal = self->map_name.CompareChars(0, self->map_name.len, text, random.len) == 0;
-    });
-    random.Erase(0, Npos());
-    // The inlined _Tidy(1): the buffer's reference count byte (before the
-    // text) counted down, the buffer freed at 0 or 255.
-    return equal;
+bool IsRandomMapName(const GameSettings* self) {
+    return self->map_name == String(texts::kBackslash.c_str()) + g_randomMapName.get();
 }
 
 }  // namespace

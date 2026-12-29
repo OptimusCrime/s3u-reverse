@@ -76,7 +76,7 @@ namespace {
 
 std::uint32_t FindChild(ui::CScreenGroup* group, ui::CScreenElement* const* child, watcom::FindMode mode,
                         std::int32_t* index) {
-    return group->children->Find(child, mode, index);
+    return group->children.Find(child, mode, index);
 }
 
 // WCPtrSList<CScreenElement>'s NewLink: folded with every pointer list's.
@@ -103,7 +103,7 @@ void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
 std::uint32_t ui::CScreenGroup::AddChild(ui::CScreenElement* child) {
-    ui::ChildVector& children = *this->children;
+    ui::ChildVector& children = this->children;
     auto index = static_cast<std::int32_t>(children.length);
     if (index < 0) {
         index = 0;
@@ -152,7 +152,7 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
         child->KillFocus();
         Element()->SetFocus(nullptr);
     }
-    ui::ChildVector& children = *this->children;
+    ui::ChildVector& children = this->children;
     std::int32_t index = 0;
     if (children.length != 0 && FindChild(this, &child, ui::kFindChildMode, &index) != 0) {
         // The inlined removeAt(index).
@@ -169,9 +169,9 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
 void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
-    PushElement(*this->saved_focus.get(), focus);
-    PushElement(*this->saved_captured.get(), captured);
-    const ui::ChildVector& children = *this->children;
+    PushElement(this->saved_focus, focus);
+    PushElement(this->saved_captured, captured);
+    const ui::ChildVector& children = this->children;
     std::int32_t index = 0;
     std::uint8_t added;
     if (children.length != 0 && FindChild(this, &element, watcom::FindMode::First, &index) != 0) {
@@ -180,7 +180,7 @@ void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
         AddChild(element);
         added = 1;
     }
-    PushFlag(*this->saved_added.get(), added);
+    PushFlag(this->saved_added, added);
     const auto* const group = dynamic_cast<ui::CScreenGroup*>(element);
     element->SetFocus(group->focus);
     captured = element;

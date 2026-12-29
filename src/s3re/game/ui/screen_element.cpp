@@ -548,8 +548,8 @@ S3RE_METHOD(0x0041c3c0, ui::CStaticControl::CStaticControl);
 namespace {
 
 CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
-    const std::uint32_t at = group->children->Plain()->OwnIndex(static_cast<std::int32_t>(index));
-    return (*group->children)[at];
+    const std::uint32_t at = group->children.Plain()->OwnIndex(static_cast<std::int32_t>(index));
+    return group->children[at];
 }
 
 }  // namespace
@@ -561,7 +561,7 @@ S3RE_METHOD(0x00417be0, ui::CScreenGroup::SetFlag1F);
 std::uint32_t ui::CScreenGroup::SetFlag1F(std::uint32_t argument) {
     Element()->CScreenElement::SetFlag1F(argument);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < children->length; ++i) {
+    for (std::uint32_t i = 0; i < children.length; ++i) {
         result = Child(this, i)->SetFlag1F(argument);
     }
     return result;
@@ -575,7 +575,7 @@ S3RE_METHOD(0x00417ab0, ui::CScreenGroup::OnMoved);
 std::uint32_t ui::CScreenGroup::OnMoved(const PixelRect* /*rect*/,
                                         const std::int32_t* delta) {
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < children->length; ++i) {
+    for (std::uint32_t i = 0; i < children.length; ++i) {
         result = Child(this, i)->MoveBy(delta[0], delta[1]);
     }
     return result;
@@ -589,14 +589,14 @@ S3RE_METHOD(0x00417480, ui::CScreenGroup::Draw);
 std::uint32_t ui::CScreenGroup::Draw(framework::CSurface* surface, const PixelRect* rectA,
                                      const PixelRect* rectB) {
     Element()->CScreenElement::Draw(surface, rectA, rectB);
-    for (std::uint32_t i = 0; i < children->length; ++i) {
+    for (std::uint32_t i = 0; i < children.length; ++i) {
         PixelRect visible;
         const PixelRect* area = only_inside != 0 ? rectA : rectB;
         Intersect(&visible, *area, *Child(this, i)->Rect());
         Child(this, i)->Draw(surface, &visible, rectB);
     }
     Element()->needs_redraw = 0;
-    return children->length;
+    return children.length;
 }
 
 S3RE_METHOD(0x00417130, ui::CScreenGroup::RouteMessage);
@@ -635,12 +635,12 @@ std::uint32_t ui::CScreenGroup::RouteMessage(Message message) {
             return handled;
         case type::kTimer:
         case type::kMouseMove:  // to every child
-            for (std::uint32_t i = 0; i < children->length; ++i) {
+            for (std::uint32_t i = 0; i < children.length; ++i) {
                 Child(this, i)->RouteMessage(message);
             }
             return handled;
         default:
-            for (std::uint32_t i = 0; i < children->length && handled == 0; ++i) {
+            for (std::uint32_t i = 0; i < children.length && handled == 0; ++i) {
                 const std::uint32_t accepts =
                     Child(this, i)->WantsMessage(&message);
                 if (static_cast<std::uint8_t>(accepts) != 0) {
@@ -660,7 +660,7 @@ S3RE_METHOD(0x004176b0, ui::CScreenGroup::OnMouseMove);
 std::uint32_t ui::CScreenGroup::OnMouseMove(Message message) {
     Element()->TrackMouse(message);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < children->length; ++i) {
+    for (std::uint32_t i = 0; i < children.length; ++i) {
         result = Child(this, i)->TrackMouse(message);
     }
     return result & ~0xffu;
@@ -840,7 +840,7 @@ S3RE_METHOD(0x004177f0, ui::CScreenGroup::OnShow);
 // (0x582530) is empty. Was OnEnable.
 // EAX: the vbtable pointer at this-0x7c (left over from that base call).
 std::uint32_t ui::CScreenGroup::OnShow(std::uint32_t shown) {
-    for (std::uint32_t i = 0; i < children->length; ++i) {
+    for (std::uint32_t i = 0; i < children.length; ++i) {
         Child(this, i)->OnShow(shown);
     }
     return 0;

@@ -44,20 +44,6 @@ namespace {
 
 constexpr std::int32_t kGroupExceptions = 110;  // which errors of the children vector would throw; set last
 
-// The stacks' destructors: ~WCStack<CScreenElement*>, ~WCStack<bool>.
-void DestroyElementStack(watcom::IsvSList* stack) { watcom::SListDestructor_427ea0(stack); }
-void DestroyBoolStack(watcom::IsvSList* stack) { watcom::SListDestructor_427f10(stack); }
-
-// One of the group's stacks, then the parts after it; destroyed again when
-// one of those throws (EH states 2..4).
-template <typename Stack, typename Rest>
-void ConstructStack(msvc6::ObjectBytes<Stack>& member, void (*destroy)(watcom::IsvSList*), Rest rest) {
-    Stack* const stack = ::new (member.get()) Stack();
-    framework::UndoOnUnwind(rest, [&] {
-        destroy(stack);
-    });
-}
-
 }  // namespace
 
 // Builds a group: no children yet, room for ten, placed at `place`. Each
@@ -65,25 +51,11 @@ void ConstructStack(msvc6::ObjectBytes<Stack>& member, void (*destroy)(watcom::I
 ui::CScreenGroup::CScreenGroup(const PixelRect* place)
     : CScreenElement(place) {
     only_inside = 1;
-    ::new (children.get()) ui::ChildVector();
     focus = nullptr;
     unk2c = 0;
     captured = nullptr;
-    const auto placeGroup = [&] {
-        SetRect(place);
-    };
-    framework::UndoOnUnwind(
-        [&] {
-            ConstructStack(saved_captured, &DestroyElementStack, [&] {
-                ConstructStack(saved_focus, &DestroyElementStack, [&] {
-                    ConstructStack(saved_added, &DestroyBoolStack, placeGroup);
-                });
-            });
-        },
-        [&] {
-            watcom::DestroyInPlace(children.get());
-        });
-    children->exceptions = kGroupExceptions;
+    SetRect(place);
+    children.exceptions = kGroupExceptions;
 }
 
 

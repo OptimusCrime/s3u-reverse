@@ -96,20 +96,11 @@ void Empty(Vector* vector) {
 // The dictionary's entries: each one's vector of execute types (a copy)
 // has its pointees destroyed and freed.
 void DeleteExecuteTypes(NetThread* thread) {
-    net::ExecuteTypesIterator iterator(thread->execute_types);
-    while (++iterator != 0) {
-        msvc6::ObjectBytes<net::ExecuteTypes> copy;
-        auto* const types = watcom::VectorOf<net::ExecuteTypes>(
-            watcom::SkipIterValue_472ef0(iterator.Plain(), copy->Plain()));
-        for (std::uint32_t i = 0; i < types->length; ++i) {
-            net::CExecuteType* const type = types->At(i);
-            if (type != nullptr) {
-                CExecuteType_Destroy(type);
-                msvc6::GameOperatorDelete(type);
-            }
+    for (net::ExecuteTypesIterator walk(thread->execute_types); ++walk != 0;) {
+        const net::ExecuteTypes& types = *walk.Entry().Value();
+        for (std::uint32_t i = 0; i < types.length; ++i) {
+            delete types.At(i);
         }
-        Empty(types);
-        watcom::DestroyInPlace(copy.get());
     }
 }
 

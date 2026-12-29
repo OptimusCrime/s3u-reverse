@@ -45,7 +45,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/except.h"
 #include "watcom/vector_base.h"
@@ -96,16 +95,9 @@ std::uint32_t BlockSize(framework::CMemoryBlock* block) {
 // the block's bytes.
 void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
     DebugLog(texts::kLobInvalidMessageLength);
-    for (std::uint32_t i = 0; i < list->length; ++i) {
-        const std::uint32_t sizeIndex = watcom::LobbyMessageVector_IndexCheck(
-            list->Plain(), i);
-        CLMGeneric* const forSize = &(*list)[sizeIndex];
-        const std::uint32_t idIndex = watcom::LobbyMessageVector_IndexCheck(
-            list->Plain(), i);
-        CLMGeneric* const forId = &(*list)[idIndex];
-        const std::uint32_t size = forSize->GetSize();
-        const std::uint32_t id = forId->GetId() & 0xff;
-        DebugLog(texts::kLobMessageIdSize, id, size);
+    for (CLMGeneric& message : *list) {
+        const std::uint32_t size = message.GetSize();
+        DebugLog(texts::kLobMessageIdSize, message.GetId() & 0xff, size);
     }
     DebugLog(texts::kLobMessageDumpFollows);
     for (std::uint32_t i = 0; i < BlockSize(block); ++i) {
@@ -123,10 +115,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     }
     const std::uint8_t* const at = block->CheckedAt(pos);
     framework::CLMGeneric temporary(at, 0, BlockSize(block) - pos);
-    S3RE_TRY {
-        message->block.Assign(&temporary.block);
-    } S3RE_FINALLY {
-    } S3RE_END;
+    message->block.Assign(&temporary.block);
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         watcom::LobbyMessageVector_InsertAt(
             list->Plain(), list->length, message);

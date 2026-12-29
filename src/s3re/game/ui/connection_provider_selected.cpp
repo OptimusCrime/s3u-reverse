@@ -52,7 +52,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "watcom/vector_base.h"

@@ -75,7 +75,6 @@
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
-#include "msvc6/try_finally.h"
 
 #include <cstdint>
 #include <cstring>

@@ -20,7 +20,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -70,10 +69,7 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*bloc
                                                                               0xFFFFFFFFu);
         expression = *made;
     }
-    S3RE_TRY {
-        Lobby_ThrowDataError(&expression, &file, kLineInvalid);
-    } S3RE_FINALLY {
-    } S3RE_END;
+    Lobby_ThrowDataError(&expression, &file, kLineInvalid);
 }
 
 S3RE_FUNCTION(0x00603c20, Lobby_CLMMessageHandler_OnInvalidMessage);

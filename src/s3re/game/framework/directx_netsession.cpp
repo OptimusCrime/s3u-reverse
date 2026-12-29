@@ -70,7 +70,6 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "game/call.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

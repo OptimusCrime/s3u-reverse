@@ -39,7 +39,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/wstring.h"
 
 #include <cstdint>

@@ -61,7 +61,6 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 #include "game/graphics/gfx_lookup.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -135,13 +134,12 @@ std::uint32_t Unlock(const DrawState& state) {
 // The try block: the body, unlocking when an exception leaves it.
 template <class Control>
 void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState<Control>& state)) {
-    S3RE_TRY {
+    try {
         body(state);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unlock(state);
-        }
-    } S3RE_END;
+    } catch (...) {
+        Unlock(state);
+        throw;
+    }
 }
 
 gfx::CGraphicsData& GraphicsData() {

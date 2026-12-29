@@ -32,7 +32,6 @@
 #include "game/call.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
@@ -69,20 +68,9 @@ constexpr std::uint32_t kAnswerAccept = 1;
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
 std::int32_t FindPlayer(PlayerIndexVector* players, lobby::SocketAddress* key) {
-    msvc6::ObjectBytes<PlayerIndex> probe;
-    std::int32_t found = -1;
-    ::new (probe.get()) lobby_protocol::PlayerIndex(key);
-    S3RE_TRY {
-        std::int32_t index = 0;
-        if (players->length != 0) {
-            if (players->Find(probe.get(), kFindMode, &index) != 0) {
-                found = index;
-            }
-        }
-    } S3RE_FINALLY {
-        probe->Destroy();
-    } S3RE_END;
-    return found;
+    const PlayerIndex probe(key);
+    std::int32_t index = 0;
+    return players->length != 0 && players->Find(&probe, kFindMode, &index) != 0 ? index : -1;
 }
 
 // The second branch's inlined checked index, with its own copy of the
@@ -133,11 +121,8 @@ void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAd
         static_cast<std::uint8_t>(HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
         lobby_protocol::PlayerIndex probe(key);
-        S3RE_TRY {
-            watcom::LobbyPlayerIndexVector_InsertAt(
-                players->Plain(), players->length, &probe);
-        } S3RE_FINALLY {
-        } S3RE_END;
+        watcom::LobbyPlayerIndexVector_InsertAt(
+            players->Plain(), players->length, &probe);
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {
             return watcom::LobbyPlayerIndexVector_BareResize(

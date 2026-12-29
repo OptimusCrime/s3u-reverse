@@ -18,13 +18,13 @@
 // SendGameStatus (0x005cb000) (group, a2..a6) ret 0x18: Lobby::CLMGameStatus
 //   (0x5ec280) (id of group, a2..a6).
 
+#include "game/framework/critical_section.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/protocol_layout.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
@@ -46,42 +46,15 @@ using lobby::LobbySession;
 
 namespace {
 
-// The message handed to the connection; destroyed when that throws.
-void SendBuilt(LobbySession* session, framework::CLMGeneric* message, framework::CLMGeneric* built) {
-    S3RE_TRY {
-        session->connection
-            ->SendProtocolMessage(session->server, built, 0);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
-    message->Destroy();
-}
-
-// `build` constructs the message (the groups' ids are read there, after the
-// connection test, as in the original).
-template <typename Build>
-void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build) {
-    S3RE_TRY {
-        if (static_cast<std::uint8_t>(
-                session->IsConnectionLost()) == 0) {
-            msvc6::ObjectBytes<framework::CLMGeneric> message;
-            SendBuilt(session, message.get(), build(message.get()));
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock->Unlock();
-        }
-    } S3RE_END;
-}
-
+// Sends the message `build` makes to the lobby server, unless the
+// connection is lost, with the session locked.
 template <typename Build>
 void SendLocked(LobbySession* session, Build build) {
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(session->lock);
-    SendIfConnected(session, &lock, build);
-    lock.Unlock();
+    const GameLock locked(session->lock);
+    if (static_cast<std::uint8_t>(session->IsConnectionLost()) == 0) {
+        auto message = build();
+        session->connection->SendProtocolMessage(session->server, &message, 0);
+    }
 }
 
 }  // namespace
@@ -93,8 +66,8 @@ void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group,
                                                               std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
                                                               const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
                                                               const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
-    SendLocked(this, [&](framework::CLMGeneric* message) {
-        return ::new (message) lobby::CLMUpdateGroup(group->GetId(), a2, a3, a4, a5,
+    SendLocked(this, [&] {
+        return lobby::CLMUpdateGroup(group->GetId(), a2, a3, a4, a5,
                                               a6, a7, a8, a9, a10);
     });
 }
@@ -104,9 +77,9 @@ S3RE_METHOD(0x005caf60, lobby::LobbySession::RemoveGroup);
 // Purpose: asks the lobby server to remove a group from its parent group.
 void lobby::LobbySession::RemoveGroup(const s3re::game::lobby::Group* group,
                                                               const s3re::game::lobby::Group* parent) {
-    SendLocked(this, [&](framework::CLMGeneric* message) {
+    SendLocked(this, [&] {
         const std::uint32_t parentId = parent->GetId();
-        return ::new (message) lobby::CLMRemoveGroupFromGroup(group->GetId(),
+        return lobby::CLMRemoveGroupFromGroup(group->GetId(),
                                                        parentId);
     });
 }
@@ -118,8 +91,8 @@ void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group,
                                                                  const msvc6::String* a2, s3re::watcom::VectorBase* a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6) {
-    SendLocked(this, [&](framework::CLMGeneric* message) {
-        return ::new (message) lobby::CLMGameStatus(group->GetId(), a2, a3, a4, a5,
+    SendLocked(this, [&] {
+        return lobby::CLMGameStatus(group->GetId(), a2, a3, a4, a5,
                                              a6);
     });
 }

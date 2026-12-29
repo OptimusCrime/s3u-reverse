@@ -37,7 +37,6 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

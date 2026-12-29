@@ -111,7 +111,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
 #include "watcom/ptr_vector.h"

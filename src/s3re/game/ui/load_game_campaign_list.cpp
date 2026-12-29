@@ -31,7 +31,6 @@
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

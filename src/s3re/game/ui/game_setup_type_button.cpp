@@ -45,7 +45,6 @@
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>

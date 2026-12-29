@@ -51,64 +51,23 @@ namespace {
 
 constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
-constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
-constexpr char kSeparator = ':';
-
-void MakeEmpty(String* s) {
-    s->Tidy(0);
-}
-
-// `body`, with the complete string `s` destroyed (~string) while an
-// exception from it unwinds.
-template <typename Body>
-void WithStringLive(String* s, Body body) {
-    framework::UndoOnUnwind(body, [&] { s->Destroy(); });
-}
-
-// `to` assigned from string(text, pos, n), the temporary then destroyed
-// (states 5 and 6, or 7 and 8).
-void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t n) {
-    String part;
-    part.FromSubstr(text, pos, n);
-    WithStringLive(&part, [&] { *to = part; });
-}
-
 }  // namespace
 
 // Purpose: makes a lobby socket address from "host:port" text (the host
 // either a dotted IPv4 address or a name resolved later).
 lobby::SocketAddress::SocketAddress(const String* text) {
-    Lobby_CWinsockLoader_Construct(this);
+    // Without a colon the whole text is the host, and also read as the port (as the original does).
+    const std::uint32_t colon = text->Find(":", 0, 1);
     String hostText;
-    WithStringLive(&host, [&] {  // state 0
-        MakeEmpty(&hostText);
-        WithStringLive(&hostText, [&] {  // state 1
-            String portText;
-            WithStringLive(&portText, [&] {  // state 2
-                String separator;
-                separator.FromRepeat(1, static_cast<std::uint8_t>(kSeparator));
-                std::uint32_t pos = 0;
-                WithStringLive(&separator, [&] {  // state 3
-                    pos = text->Find(msvc6::detail::CStr(&separator), 0, separator.len);
-                });
-
-                AssignPart(&hostText, text, 0, pos);
-                AssignPart(&portText, text, pos + 1, kLiteralNpos);
-
-                family = kAfInet;
-                const std::int32_t number = msvc6::Crt_atoi(msvc6::detail::CStr(&portText));
-                port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(number)));
-                const std::uint32_t resolved = Lobby_Winsock_inet_addr(msvc6::detail::CStr(&hostText));
-                if (resolved == kInaddrNone) {
-                    host = hostText;
-                }
-                address = resolved;
-            });
-        });
-        // State 10: the inline erase, _Tidy_free if it throws.
-        msvc6::detail::Erase(&hostText, 0, msvc6::detail::Npos());
-        hostText.Tidy(1);
-    });
+    hostText.AssignSubstr(text, 0, colon);
+    String portText;
+    portText.AssignSubstr(text, colon + 1, msvc6::detail::Npos());
+    family = kAfInet;
+    port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(msvc6::Crt_atoi(portText.CStr()))));
+    address = Lobby_Winsock_inet_addr(hostText.CStr());
+    if (address == kInaddrNone) {
+        host = hostText;  // (resolved when it is needed)
+    }
 }
 
 }  // namespace s3re::game

@@ -36,6 +36,7 @@
 // CGameSetupDialog::TeamRow (0x00488ab0; (team) ret 4): returns its argument
 //   (the team list's row of a team: the identity).
 
+#include "game/framework/critical_section.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
@@ -48,7 +49,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -151,16 +151,8 @@ void CGameLaunchDialog::OnWarp(ui::CScreenElement*) {
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return;
     }
-    MenuSharedData* const sharedData = shared;
-    framework::CLock lock{};  // the local Win32::CLock (one pointer)
-    lock.Lock(sharedData->GetLock());
-    S3RE_TRY {
-        const std::uint32_t kind =
-            g_gameSettings.get().TeamLayoutKind();
-        sharedData->lobby_manager->StartGame(kind);
-    } S3RE_FINALLY {
-        lock.Unlock();
-    } S3RE_END;
+    const GameLock locked(shared->GetLock());
+    shared->lobby_manager->StartGame(g_gameSettings.get().TeamLayoutKind());
 }
 
 // Purpose: When the game setup screen is shown, opens its map choice.

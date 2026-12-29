@@ -39,7 +39,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/game_new.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 

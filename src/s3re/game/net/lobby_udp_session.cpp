@@ -68,7 +68,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "system/exceptions.h"
 #include "watcom/value_vector.h"
 #include "watcom/ptr_vector.h"
@@ -123,8 +122,6 @@ constexpr std::uint32_t kAfInet = 2;
 constexpr std::uint32_t kSockDgram = 2;
 constexpr std::uint32_t kShutdownBoth = 2;  // SD_BOTH
 constexpr std::uint32_t kSockAddrBytes = 16;
-using SenderVector = watcom::WCPtrSortedVector<lobby::SocketAddress>;
-constexpr std::uint32_t kFindExact = 1;  // the vector find's mode argument
 constexpr std::uint32_t kMillisecondsPerSecond = 1000;
 constexpr std::uint32_t kMicrosecondsPerMillisecond = 1000;
 constexpr std::uint32_t kInfinite = 0xFFFFFFFFu;
@@ -170,54 +167,13 @@ void* SockAddrOf(SocketAddress* address) {
     return address->GetSockAddr();
 }
 
-// The local address = temporary (operator=), then the temporary's host
-// name destroyed (inlined).
-void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
-    session->local.Assign(temporary);
-    framework::EraseAndFree(&temporary->host);
-}
-
-// What the original's exception frame destroys when the constructor or the
-// destructor throws (its unwind actions): the sender vector (0x5f3de0),
-// then the local address's host name (0x411980).
-void DestroyMembersOnUnwind(CUDPSession* session) {
-    watcom::VectorDestructor_5f3de0(
-        &session->senders);
-    DestroyStringMember14_411980(&session->local);
-}
-
 // The constructor's WSAStartup check (members already built).
-void StartWinsock(CUDPSession* session) {
-    S3RE_TRY {
-        std::uint8_t data[kWSADataBytes];  // WSADATA, not kept
-        const std::int32_t result = static_cast<std::int32_t>(
-            Lobby_Winsock_WSAStartup(kWinsockVersion, data));
-        if (result != 0) {
-            ThrowSocketError(texts::kErrorCheck, kLineStartup, result);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            DestroyMembersOnUnwind(session);
-        }
-    } S3RE_END;
-}
-
-std::int32_t CloseSocket(lobby::CUDPSession* self);
-
-// The destructor's first part: closing the socket and stopping WinSock.
-void CloseAndCleanUp(CUDPSession* session) {
-    S3RE_TRY {
-        if (session->socket != kInvalidSocket) {
-            CloseSocket(session);
-        }
-        if (static_cast<std::int32_t>(Lobby_Winsock_WSACleanup()) != 0) {
-            ThrowSocketError(texts::kRetvalZero, kLineCleanup, LastError());
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            DestroyMembersOnUnwind(session);
-        }
-    } S3RE_END;
+void StartWinsock() {
+    std::uint8_t data[kWSADataBytes];  // WSADATA, not kept
+    const std::int32_t result = static_cast<std::int32_t>(Lobby_Winsock_WSAStartup(kWinsockVersion, data));
+    if (result != 0) {
+        ThrowSocketError(texts::kErrorCheck, kLineStartup, result);
+    }
 }
 
 // select on the socket for reading.
@@ -240,28 +196,22 @@ S3RE_METHOD(0x005eeb60, lobby::CUDPSession::Wait);
 
 // Purpose: Constructor of the lobby's UDP socket object: no socket yet, an
 // empty sender list, and WinSock started.
-lobby::CUDPSession::CUDPSession() {
-    Lobby_CWinsockLoader_Construct(this);
-    ::new (&local) lobby::SocketAddress(0, 0);
-    socket = kInvalidSocket;
-    ::new (watcom::VectorOf<SenderVector>(&senders)) SenderVector();
-    StartWinsock(this);
+lobby::CUDPSession::CUDPSession() : socket(kInvalidSocket) {
+    StartWinsock();
 }
 
 // Purpose: Destructor of the lobby's UDP socket object: closes the socket,
 // stops WinSock and frees the sender list.
 lobby::CUDPSession::~CUDPSession() noexcept(false) {
-    CloseAndCleanUp(this);
-    for (std::uint32_t i = 0; i < senders.length; ++i) {
-        SocketAddress* const sender = senders[i];
-        if (sender != nullptr) {
-            framework::CallEraseAndFree(&sender->host);
-            msvc6::GameOperatorDelete(sender);
-        }
+    if (socket != kInvalidSocket) {
+        Close();
     }
-    senders.Resize(0);
-    senders.length = 0;
-    watcom::DestroyInPlace(watcom::VectorOf<SenderVector>(&senders));
+    if (static_cast<std::int32_t>(Lobby_Winsock_WSACleanup()) != 0) {
+        ThrowSocketError(texts::kRetvalZero, kLineCleanup, LastError());
+    }
+    for (std::uint32_t i = 0; i < senders.length; ++i) {
+        delete senders.At(i);
+    }
 }
 
 // Purpose: Opens the lobby's UDP socket on a port (0: any) and keeps the
@@ -273,7 +223,7 @@ std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
     // getsockname's address replaces it, i.e. only after a failed socket /
     // bind); ours zeroes it (deterministic; bind ignores sin_zero).
     lobby::SocketAddress requested(0, port);
-    AssignLocal(session, &requested);
+    session->local = requested;
     session->socket = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
     if (session->socket == kInvalidSocket) {
         ThrowSocketError(texts::kSocketValid, kLineSocket, LastError());
@@ -290,7 +240,7 @@ std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
         ThrowSocketError(texts::kRetvalZero, kLineGetSockName, LastError());
     }
     lobby::SocketAddress actual(bound);
-    AssignLocal(session, &actual);
+    session->local = actual;
     return 0;
 }
 
@@ -309,12 +259,6 @@ std::int32_t lobby::CUDPSession::Close() {
     session->socket = kInvalidSocket;
     return result;
 }
-
-namespace {
-std::int32_t CloseSocket(lobby::CUDPSession* self) {
-    return self->Close();
-}
-}  // namespace
 
 // Purpose: Sends a datagram to a lobby address over the UDP socket.
 std::int32_t lobby::CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, const void* data,
@@ -336,21 +280,13 @@ void lobby::CUDPSession::RemoveSender(s3re::game::lobby::SocketAddress* address)
     if (senders.length == 0) {
         return;
     }
+    void* const wanted = address;
     std::int32_t index = 0;
-    if (senders.Find(&address, kFindExact, &index) == 0) {
+    if (senders.Find(&wanted, watcom::FindMode::Any, &index) == 0) {
         return;
     }
-    SocketAddress** const entries = senders.Elements();
-    SocketAddress* const removed = entries[index];
-    for (std::int32_t i = index; i < static_cast<std::int32_t>(senders.length) - 1; ++i) {
-        entries[i] = entries[i + 1];
-    }
-    --senders.length;
-    --senders.filled;
-    if (removed != nullptr) {
-        DestroyStringMember14_411980(removed);
-        msvc6::GameOperatorDelete(removed);
-    }
+    delete senders.At(index);
+    senders.RemoveAt(index);
 }
 
 // Purpose: Tells whether a datagram is waiting on the UDP socket (without

@@ -127,7 +127,6 @@
 #include "msvc6/wstring.h"
 #include "watcom/vector_base.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
 #include "tooling/wrapped.h"

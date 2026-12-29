@@ -34,7 +34,6 @@
 #include "game/ui/credits_text.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 #include "system/drawing.h"
 
@@ -145,13 +144,12 @@ TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style) {
         Credits_TextStyle_Construct(entry);
     }
     *entry = *style;
-    S3RE_TRY {
+    try {
         Credits_TextStyle_CreateFont(entry);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(entry);  // the owner (unwind funclet 0x6456c0)
-        }
-    } S3RE_END;
+    } catch (...) {
+        msvc6::GameOperatorDelete(entry);  // the owner (unwind funclet 0x6456c0)
+        throw;
+    }
     entry->next = *head;
     *head = entry;
     msvc6::GameOperatorDelete(nullptr);  // the owner, released

@@ -96,7 +96,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -788,13 +787,12 @@ void DrawLocked(CDrawer* self, DrawDataView* data) {
 }
 
 void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data) {
-    S3RE_TRY {
+    try {
         DrawLocked(self, data);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnlockDrawSurface(self);
-        }
-    } S3RE_END;
+    } catch (...) {
+        UnlockDrawSurface(self);
+        throw;
+    }
 }
 
 }  // namespace

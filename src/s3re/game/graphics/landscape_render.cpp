@@ -54,7 +54,6 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -632,13 +631,12 @@ void Unlock(CLandscapeSurface* self, void* pixels) {
 }
 
 void DrawRowsUnlockingOnException(const Frame& f) {
-    S3RE_TRY {
+    try {
         DrawRows(f);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unlock(f.self, f.pixels);
-        }
-    } S3RE_END;
+    } catch (...) {
+        Unlock(f.self, f.pixels);
+        throw;
+    }
 }
 
 }  // namespace

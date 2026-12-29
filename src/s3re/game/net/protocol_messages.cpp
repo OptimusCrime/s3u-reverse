@@ -117,7 +117,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
@@ -175,25 +174,6 @@ constexpr std::int32_t kLineDwordPayloadSize = 735;
 
 // --- the game's std::string members ----------------------------------------
 
-void StringAssignChars(String* s, const char* text, std::uint32_t n) {
-    s->AssignChars(text, n);
-}
-
-// A string holding `text` in one buffer of the game's heap.
-void MakeString(String* s, const char* text) {
-    ::new (s) String{};
-    StringAssignChars(s, text, static_cast<std::uint32_t>(std::strlen(text)));
-}
-
-// The original's unwinding of a failed check (r21-part4): the exception
-// leaves the frame that built the two strings, which destroys the message
-// first, then the file name, each with ~string 0x401b60 (erase, which
-// leaves a zero over the first character, then _Tidy(true)).
-void FreeCheckStrings(String* message, String* file) {
-    message->Destroy();
-    file->Destroy();
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -203,15 +183,9 @@ void FreeCheckStrings(String* message, String* file) {
 namespace protocol {
 
 void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::int32_t line) {
-    String file;
-    String message;
-    MakeString(&file, texts::kProtocolFile);
-    MakeString(&message, text);
-    S3RE_TRY {
-        thrower(&message, &file, line);
-    } S3RE_FINALLY {
-        FreeCheckStrings(&message, &file);
-    } S3RE_END;
+    const String file(texts::kProtocolFile.c_str());
+    const String message(text.c_str());
+    thrower(&message, &file, line);
     S3RE_UNREACHABLE();  // the thrower never returns
 }
 
@@ -220,29 +194,17 @@ void CheckFailed(const GameText& text, std::int32_t line) {
 }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a) {
-    String file;
-    String message;
-    MakeString(&file, texts::kProtocolFile);
-    MakeString(&message, text);
-    S3RE_TRY {
-        Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a);
-    } S3RE_FINALLY {
-        FreeCheckStrings(&message, &file);
-    } S3RE_END;
+    const String file(texts::kProtocolFile.c_str());
+    const String message(text.c_str());
+    Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a);
     S3RE_UNREACHABLE();
 }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a,
                           std::uint32_t b) {
-    String file;
-    String message;
-    MakeString(&file, texts::kProtocolFile);
-    MakeString(&message, text);
-    S3RE_TRY {
-        Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a, b);
-    } S3RE_FINALLY {
-        FreeCheckStrings(&message, &file);
-    } S3RE_END;
+    const String file(texts::kProtocolFile.c_str());
+    const String message(text.c_str());
+    Lobby_ThrowDataErrorFormatted(&message, &file, line, format.c_str(), a, b);
     S3RE_UNREACHABLE();
 }
 

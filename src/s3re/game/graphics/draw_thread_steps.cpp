@@ -58,7 +58,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/threads.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>

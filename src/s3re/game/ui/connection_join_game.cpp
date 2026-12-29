@@ -54,7 +54,6 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "game/framework/running_session.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
