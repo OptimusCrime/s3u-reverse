@@ -119,6 +119,10 @@ void JmpThunk_464de0();  // ../msvc6/thunks_adjustor.cpp
 
 namespace s3re::game {
 
+// The callbacks (below).
+std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status,
+                                                        const void* info, std::uint32_t length);
+
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
@@ -138,7 +142,6 @@ using framework::CFTPSession;
 using framework::CInternetHandle;
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStatusCallbackThunk = S3RE_CODE(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk);  // the INTERNET_STATUS_CALLBACK (stdcall, 5 arguments)
 constexpr std::uint32_t kStatusResponseReceived = 0x29;  // INTERNET_STATUS_RESPONSE_RECEIVED (41)
 
 constexpr std::uint32_t kErrorModNotFound = 126;              // ERROR_MOD_NOT_FOUND
@@ -358,7 +361,7 @@ std::uint32_t framework::CInternetHandle::Attach(void* handle, std::uint32_t own
     CInternetHandle* const object = this;
     object->owns = static_cast<std::uint8_t>(owns);
     object->handle = handle;
-    const std::uint32_t old = Win32_CWininetLoader_InternetSetStatusCallback(handle, kStatusCallbackThunk);
+    const std::uint32_t old = Win32_CWininetLoader_InternetSetStatusCallback(handle, CallAddress(&Win32_CInternetHandle_StatusCallbackThunk));
     if (old == kInvalidStatusCallback) {
         ThrowLastError(texts::kOldCallbackValid.c_str(), kLineAttach);
     }

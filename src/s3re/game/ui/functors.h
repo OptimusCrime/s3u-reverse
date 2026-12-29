@@ -56,7 +56,7 @@ auto MemberFunction(std::uintptr_t code) noexcept {
 template <typename Owner, typename... Args>
 class MemberPointer {
 public:
-    // The member is one of our hooked functions, named with S3RE_CALL. Some
+    // The member is one of our functions. Some
     // still take the sender or an index as a number of another type.
     template <typename Result, typename... Parameters>
     MemberPointer(Result(* function)(Owner* self, Parameters...))

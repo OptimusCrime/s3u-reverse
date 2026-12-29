@@ -30,7 +30,7 @@
 // function's frame would move them. The in-process test compares the
 // callees' ECX and stack pointers and those leftover bytes.
 //
-// The hook stays installed in every mode (S3RE_TOOLED_FUNCTION): in test mode
+// The hook stays installed in every mode (S3RE_FUNCTION): in test mode
 // (s3re_launcher --test) the game is not started and the test suite runs
 // instead (the number of failed tests becomes the exit code); in original
 // mode the original WinMain runs.
@@ -84,12 +84,6 @@ int S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCo
     return static_cast<int>(application.Execute());
 }
 
-namespace {
-
-int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand);
-
-S3RE_TOOLED_FUNCTION(0x0045a120, Hooked_WinMain);
-
 int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand) {
     S3RE_LOG("WinMain(instance=%p, previous=%p, commandLine=\"%s\", showCommand=%d)", instance, previous,
              commandLine != nullptr ? commandLine : "(null)", showCommand);
@@ -99,6 +93,6 @@ int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCo
     return result;
 }
 
-}  // namespace
+S3RE_FUNCTION(0x0045a120, Hooked_WinMain);
 
 }  // namespace s3re::game

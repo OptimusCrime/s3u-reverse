@@ -111,8 +111,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // _findfirst
-
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 constexpr std::uint32_t kBusyCursor = 6;

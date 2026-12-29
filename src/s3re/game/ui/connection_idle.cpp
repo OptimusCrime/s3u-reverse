@@ -113,8 +113,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
-
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
 constexpr std::uint32_t kSessionLost = 0x88770136u;    // DPERR_SESSIONLOST
 constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id

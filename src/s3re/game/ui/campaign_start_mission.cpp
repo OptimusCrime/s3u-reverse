@@ -55,6 +55,7 @@
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -230,7 +231,7 @@ void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t 
         }
         assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
         const std::uint32_t race = (&g_config.get())->HasAmazons();
-        S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, 0, 0, 0,
+        tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0,
                                                   listA,
                                                   listB,
                                                   map, &name, 0, 0, 0, race, 0,

@@ -1,7 +1,7 @@
 #pragma once
 
 // Version of the DLL code that still runs in original mode
-// (`s3re_launcher --original`): every S3RE_PASSTHROUGH and S3RE_TOOLED_FUNCTION
+// (`s3re_launcher --original`): every S3RE_PASSTHROUGH and S3RE_FUNCTION
 // hook and what it calls (determinism trace, command recorder and replay,
 // --seed, --load-save, --exit-after-ticks, --fast, --lobby-server,
 // --lobby-logon, --lobby-logon-plan, --lobby-patch, --ftp-dir, --registry-guard, --lan-warp, --lan-host / --lan-join, --stay-active, --windowed, --menu-script, --input-script, --fault, --focus-loss, --exit-after-seconds, DebugLog and crash

@@ -23,7 +23,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_heap.cpp,
+// Our replacement called here (msvc6/host_crt_heap.cpp,
 // the host's _nh_malloc).
 void* HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode);
 // The host's free (msvc6/host_crt_heap.cpp, a naked function).

@@ -1,7 +1,7 @@
 #pragma once
 
 // The fields of the controls whose members other files call by our name
-// (S3RE_CALL, game/call.h; standalone stage 3): CButton, CVScrollBar,
+// (standalone stage 3): CButton, CVScrollBar,
 // CDropdown (ui_button_scroll.cpp), CUpDown (ui_updown.cpp), CListView's
 // CColumn, CScreen's message queue and the static images
 // (ui_control_members.cpp). Each struct is anchored where the member's

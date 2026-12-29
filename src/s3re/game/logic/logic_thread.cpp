@@ -4,7 +4,7 @@
 // thread vtable, called repeatedly by DirectX::CGameThread::Main. thiscall,
 // no stack arguments, plain `ret` (EAX is not meaningful to the caller).
 //
-// The hook provides tooling, so it is S3RE_TOOLED_FUNCTION (installed in
+// The hook provides tooling, so it is S3RE_FUNCTION (installed in
 // original mode too): the determinism trace, the command recorder (it
 // registers the logic thread object) and S3RE_EXIT_AFTER_TICKS
 // (`s3re_launcher --exit-after-ticks N`), which shuts the game down once the
@@ -36,6 +36,7 @@
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
 #include "tooling/windowed.h"
+#include "tooling/wrapped.h"
 
 #include <atomic>
 #include <cstdint>
@@ -48,15 +49,11 @@ namespace s3re::game {
 
 namespace {
 
-using StepFn = void (*)(CLogicThread* self);
-
 }  // namespace
-
-void Hooked_CLogicThread_Step(CLogicThread* self);
 
 namespace {
 
-S3RE_TOOLED_FUNCTION(0x0053db30, Hooked_CLogicThread_Step);
+S3RE_FUNCTION(0x0053db30, Hooked_CLogicThread_Step);
 
 std::atomic<bool> g_loggedFirstStep{false};
 
@@ -115,7 +112,7 @@ void LogX87ControlWord(bool first) {
 
 // (the hooked function adds the tooling around the step, CLogicThread_Step_Impl)
 void CLogicThread::Step() {
-    S3RE_CALL_TOOLED(0x0053db30, Hooked_CLogicThread_Step, StepFn)(this);
+    Hooked_CLogicThread_Step(this);
 }
 
 void Hooked_CLogicThread_Step(CLogicThread* self) {

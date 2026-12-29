@@ -1,6 +1,6 @@
 // The elements of the game's Watcom vectors (watcom/vector_elements.h): each
-// class's own default constructor, destructor and comparisons, named through
-// S3RE_CALL. The comparisons are the original's slot functions (Equivalent,
+// class's own default constructor, destructor and comparisons.
+// The comparisons are the original's slot functions (Equivalent,
 // LessThan), some of them shared by several classes: an id or key in the
 // first dword (0x427fc0), or at +4 (0x44c4a0, 0x44c4c0).
 

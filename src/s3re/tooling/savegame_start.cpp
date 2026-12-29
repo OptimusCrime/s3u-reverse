@@ -32,7 +32,7 @@
 //
 // Update is reimplemented and verified (game/ui/menu_thread_update.cpp;
 // round c4, verified in the testing round t2), so this hook is an
-// S3RE_TOOLED_FUNCTION (it was an S3RE_PASSTHROUGH, then in round c4 an
+// S3RE_FUNCTION (it was an S3RE_PASSTHROUGH, then in round c4 an
 // S3RE_HOOK_UNVERIFIED_ALWAYS): installed in every mode, it runs the
 // tooling and then our Update, or the original in original mode (as
 // before: original mode's behaviour is unchanged). The same hook drives the
@@ -62,11 +62,6 @@ namespace s3re::game {
 
 namespace {
 
-using LoadSaveGameFn = int (*)(void* settings, const msvc6::String* path,
-                               int multiplayer);
-using DrawThreadPostFn = void (*)(menus::CDrawThread* self, int arg);
-using ClearStartupMapFn = void (*)(void* config);
-
 }  // namespace
 
 std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
@@ -74,11 +69,7 @@ std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
 
 namespace {
 
-S3RE_TOOLED_FUNCTION(0x00493880, MenuDrawThread_UpdateWithTooling);
-
-const auto GameSettings_LoadSaveGame = reinterpret_cast<LoadSaveGameFn>(S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame));
-const auto MenuDrawThread_Post = reinterpret_cast<DrawThreadPostFn>(S3RE_CODE(0x00496c90, MenuDrawThread_ExitMenus));
-const auto Config_ClearStartupMap = reinterpret_cast<ClearStartupMapFn>(S3RE_CODE(0x00413d50, GameConfig_ClearStartMap));
+S3RE_FUNCTION(0x00493880, MenuDrawThread_UpdateWithTooling);
 
 constexpr std::uint32_t kMenuStartupMap = 0x14;
 constexpr std::uint32_t kMenuStartGame = 4;
@@ -107,8 +98,8 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     S3RE_LOG("load-save: loaded %s; starting the game", path.c_str());
     self->unk144 = -1;
     self->menuState = kMenuStartGame;
-    MenuDrawThread_Post(self, 1);
-    Config_ClearStartupMap(&g_config);
+    MenuDrawThread_ExitMenus(self, 1);
+    GameConfig_ClearStartMap(&g_config);
 }
 
 }  // namespace

@@ -19,6 +19,7 @@
 #include "game/framework/running_session.h"
 #include "host/network_bytes.h"
 #include "platform/sockets.h"
+#include "tooling/wrapped.h"
 
 namespace s3re::host {
 
@@ -67,7 +68,6 @@ constexpr std::uint32_t kPlayerTypePlayer = 1;
 constexpr std::uint32_t kPlayerLocal = 0x8;  // DPPLAYER_LOCAL
 constexpr std::uint32_t kSystemPlayer = 0;
 constexpr std::uint32_t kAllPlayers = 0;
-
 
 // A session's description with its own texts.
 struct Session {

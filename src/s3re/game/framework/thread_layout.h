@@ -523,3 +523,12 @@ inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CG
 static_assert(sizeof(void*) != 4 || sizeof(s3re::game::framework::CWaitableBag) == 0x1c);
 static_assert(sizeof(void*) != 4 || sizeof(s3re::game::framework::CGameThreadBag) == 0x1c);
 static_assert(sizeof(void*) != 4 || offsetof(s3re::game::framework::CWaitableBag, last) == 0x0c);  // (the list part is at +0x04)
+
+namespace s3re::game {
+
+// Win32::CWin32WaitableBag::WaitFor (0x463100, win32_waitable_bag.cpp): the object that was signalled, or null at the
+// time-out (thrown when asked to).
+framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, std::uint32_t timeout,
+                                                           std::uint32_t throwOnTimeout);
+
+}  // namespace s3re::game

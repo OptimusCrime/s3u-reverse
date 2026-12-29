@@ -18,7 +18,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_time.cpp,
+// Our replacement called here (msvc6/host_crt_time.cpp,
 // the host's _Strftime).
 std::uint32_t HostCrt_Strftime(char* buffer, std::uint32_t size, const char* format, const Msvc6Tm* time,
                                const void* names);

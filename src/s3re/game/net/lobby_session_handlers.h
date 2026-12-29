@@ -62,20 +62,9 @@ using namespace lobby_frames;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-inline S3RE_CODE_CONSTANT std::uintptr_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);  // Lobby::CGroupEntry::CGroupEntry
-inline S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // ~CGroupEntry (the EH maps')
-inline S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da8a0, LobbyClient_CGroup_ConstructFull);  // LobbyClient::CGroup::CGroup_full (8 arguments)
-inline S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
-inline S3RE_CODE_CONSTANT std::uintptr_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);  // WCValOrderedVector<CGroup>::base_index_check
-inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDefault = S3RE_CODE(0x005d9e20, LobbyClient_CPlayer_Construct);   // LobbyClient::CPlayer::CPlayer
-inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerFull = S3RE_CODE(0x005d9f40, LobbyClient_CPlayer_ConstructFull);  // LobbyClient::CPlayer::CPlayer_full (ret 0x38)
-inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);   // LobbyClient::CPlayer::~CPlayer
-inline S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);  // ~Lobby::CSocketAddress
-
 // Lobby::CSocketAddress passed by value (0x24 bytes): the callee destroys it.
 using AddressByValue = msvc6::ObjectBytes<lobby::SocketAddress>;
 static_assert(sizeof(void*) != 4 || sizeof(AddressByValue) == 0x24);
-
 
 inline constexpr std::uint32_t kEntryHostOffset = 0x14;  // the entry's address host string
 inline constexpr std::uint32_t kGroupBytes = 0x11c;
@@ -110,7 +99,6 @@ inline void AssertIndexFound(std::int32_t line) {
     AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(), kFromChars,
                   &Lobby_ThrowSyncError, line});
 }
-
 
 // The inlined search (see above). `readId`: the message's reader of the
 // group id. Returns the index or -1. Its objects go on `c` while they live.

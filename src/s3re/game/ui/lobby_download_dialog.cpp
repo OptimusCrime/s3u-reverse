@@ -97,7 +97,6 @@ using msvc6::String;
 
 namespace dld {
 constexpr std::uint32_t kFtpThreadBytes = sizeof(menus::CFTPThread);  // 0xd8  // the CFTPThread with its CThread virtual base
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x0044e300, ScalarDeletingDestructor_44e300);     // String's scalar deleting destructor (flags)
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall name, file; line)
 constexpr std::uint32_t kBackground = 0x20010;
 constexpr std::int32_t kOutOfMemoryLine = 0x2a0;

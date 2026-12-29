@@ -9,6 +9,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 
@@ -94,7 +95,6 @@ __forceinline const GroupRecord* GroupRecord::ConstructInfo() {
 }
 
 // --- CGroup
-
 
 // Whether the record holds a group (id != 0). In EAX: only AL is defined.
 __forceinline const Group* Group::ConstructDefault() {

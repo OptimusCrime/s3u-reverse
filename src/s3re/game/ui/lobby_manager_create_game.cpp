@@ -56,7 +56,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // LobbyClient::CGroup::~CGroup
 constexpr std::uint32_t kSwitchGroup = 0x00452120;      // CLobbyManager::SwitchGroup
 }  // namespace callee
 
@@ -197,7 +196,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace hostcallee {
-S3RE_CODE_CONSTANT std::uintptr_t kThrowAssert = S3RE_CODE(0x006119b0, Win32_ThrowAssertmentFailed);     // Win32::ThrowAssertmentFailed
 }  // namespace hostcallee
 
 constexpr std::uint32_t kStateZoneChat = 3;

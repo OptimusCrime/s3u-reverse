@@ -2,8 +2,7 @@
 
 // The menus' controls as the scripts that click through them use them
 // (menu_script.cpp, lan_start.cpp, lobby_start.cpp, lobby_script.cpp):
-// typed, through the game's own functions (also in original mode, where
-// S3RE_CALL leads to S3.EXE's).
+// typed, through the game's own functions.
 
 #include "game/ui/button_methods.h"
 #include "game/ui/controls_layout.h"

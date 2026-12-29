@@ -138,16 +138,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-using Thiscall0 = void (*)(void* self);
-using LockConstructFn = void* (*)(void* self, game::framework::CCriticalSection* section);
-using PlayerFromIdFn = void* (*)(void* self, std::uint32_t id);
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);    // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerFromId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);     // LobbyClient::CPlayer::CPlayer(id)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);    // ~CPlayer
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // ~CGroup
-
 constexpr std::uint32_t kStateLobby = 7;  // menu state of the lobby dialog
 
 // The lobby dialog (constructor 0x43e800, lobby_dialog_construct.cpp).
@@ -448,13 +438,13 @@ void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
     game::framework::CLock lock{};
     msvc6::ObjectBytes<game::lobby::Player> player{};
     msvc6::ObjectBytes<game::lobby::Group> group{};
-    reinterpret_cast<LockConstructFn>(kLockConstruct)(&lock, shared->GetLock());
-    reinterpret_cast<PlayerFromIdFn>(kPlayerFromId)(player.get(), id);
+    game::Win32_CLock_Construct(&lock, shared->GetLock());
+    game::LobbyClient_CPlayer_ConstructWithId(player.get(), id);
     shared->lobby_manager->GetStateGroup(group.get(), 0);
     shared->lobby_client->OpenPrivateChat(group.get(), player.get(), 0);
-    reinterpret_cast<Thiscall0>(kGroupDestroy)(group.get());
-    reinterpret_cast<Thiscall0>(kPlayerDestroy)(player.get());
-    reinterpret_cast<Thiscall0>(kLockDestroy)(&lock);
+    game::LobbyClient_CGroup_Destroy(group.get());
+    game::LobbyClient_CPlayer_Destroy(player.get());
+    game::Win32_CLock_Destroy(&lock);
     dialog->OpenPrivateChat(id, 0);
 }
 

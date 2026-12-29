@@ -76,6 +76,7 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
+std::uint32_t StaticDtor_7e8e30();  // msvc6/static_stub_others.cpp
 std::int32_t Crt_atexit(std::uintptr_t function);  // ../msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
 
@@ -105,8 +106,6 @@ static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, allocatorByte) 
 static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, ehState) == 0x24 - 0x04);
 
 namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kDestroyCaughtStatic = S3RE_CODE(0x0060e480, StaticDtor_7e8e30);  // the atexit stub: ~CStructuredException(0x7e8e30)
 
 // CThread::state (+0x18) values.
 constexpr std::uint32_t kStateStarting = 5;
@@ -158,7 +157,7 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     g_caughtStructuredGuard = static_cast<std::uint8_t>(guard | kGuardConstructed);
     ::new (copy) CStructuredException(*frame->caughtStructured);
     copy->message.allocator = frame->allocatorByte;
-    msvc6::Crt_atexit(kDestroyCaughtStatic);
+    msvc6::Crt_atexit(CallAddress(&msvc6::StaticDtor_7e8e30));
 }
 
 // The catch blocks' work.

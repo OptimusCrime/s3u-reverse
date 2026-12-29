@@ -67,6 +67,7 @@
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 #include <cstring>
@@ -74,7 +75,6 @@
 #include <vector>
 
 namespace s3re::watcom {
-
 
 namespace {
 

@@ -145,9 +145,6 @@ constexpr std::uint32_t kNotifyBuildingUnmanned = 16;
 // The ring of six piles of the harbour and the marketplace.
 constexpr std::uint32_t kRingPiles = 6;
 
-// TileDistance (stdcall) called as a thiscall on the world, as the original
-// does (the world in ECX is unused): S3RE_CALL_AS with this type.
-
 // Record access by number (the numbers are not range-checked, as in the
 // original).
 Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }

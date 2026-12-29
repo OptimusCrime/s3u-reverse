@@ -52,10 +52,6 @@ constexpr std::uint32_t kEntryHost = 0x14;    // CGroupEntry's host string
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copies
 
 namespace fn {
-S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);  // std::string(const char*, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // ~string
-S3RE_CODE_CONSTANT std::uintptr_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);   // Lobby::CGroupEntry::CGroupEntry
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // LobbyClient::CGroup::~CGroup
 }  // namespace fn
 
 // How an inlined `string s = string(string(""), 0, -1)` starts: _Tidy(false)

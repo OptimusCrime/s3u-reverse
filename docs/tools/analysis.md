@@ -62,11 +62,6 @@ Moved out of `CLAUDE.md` on 2026-11-24.
 - **Very large decompilations** (e.g. `UpdateSettlers`, 340k characters) are
   too big for the context window. Analyze the saved tool output with a
   script (callees, strings, field offsets) instead of reading it whole.
-- **Function addresses as data** (standalone stage 3, step 6): `python
-  tools/code_addresses.py gen` after adding an `S3RE_CODE(address,
-  function)` of a new address writes `game/code_addresses.h`;
-  `inventory.py check` fails if it is out of date, and call_lint.py checks
-  that the function is the one registered at the address.
 - **The pointers in S3.EXE's data** (standalone stage 3, step 5): `python
   tools/data_pointers.py report` counts the words of .rdata and .data
   that hold pointers by kind and lists the unexplained ones; `gen`

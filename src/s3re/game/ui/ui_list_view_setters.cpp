@@ -116,8 +116,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-S3RE_CODE_CONSTANT std::uintptr_t kLineAssign = S3RE_CODE(0x00427800, CLine_Assign);          // CLine::operator= (ours)
-
 constexpr std::uint32_t kKeyColumnMask = 0xffff;
 constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
 

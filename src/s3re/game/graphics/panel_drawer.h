@@ -18,6 +18,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
 #include "msvc6/string.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 
@@ -48,8 +49,6 @@ constexpr std::uint32_t kNoImage = 0xffffffff;   // an empty slot of an image ta
 
 using Rect = gfx::ClipRect;
 static_assert(sizeof(Rect) == 16);
-
-
 
 // The image of a slot (1..36) of the goods grid; slot 0 reads the dword
 // before the table, as the original does (0x6a5714).

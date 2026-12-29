@@ -58,8 +58,6 @@ namespace {
 namespace gu {
 constexpr std::uint32_t kGameUpdateKind = 0x50;  // UpdateGroup's second argument
 
-S3RE_CODE_CONSTANT std::uintptr_t kGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);               // Lobby::CLMGeneric::GetData
-S3RE_CODE_CONSTANT std::uintptr_t kBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);             // Lobby::CMemoryBlock::Size
 }  // namespace gu
 
 }  // namespace

@@ -163,12 +163,8 @@ namespace s3re::game::ui {
 namespace {
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uintptr_t kRemoveGroup = S3RE_CODE(0x005dd630, LobbyClient_CLobbyClient_RemoveGroup);        // CLobbyClient::RemoveGroup
 constexpr std::uint32_t kDebugLog = 0x00428720;
-S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x00428ee0, PtrVector_Index);         // watcom::PtrVector::IndexCheck
-S3RE_CODE_CONSTANT std::uintptr_t kSwitchGroup = S3RE_CODE(0x00452120, CLobbyManager_SwitchGroup);
 constexpr std::uint32_t kThrowAssert = 0x006119b0;        // Win32::ThrowAssertmentFailed
-S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 }  // namespace callee
 
@@ -1032,7 +1028,6 @@ namespace s3re::game::ui {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);       // WCValOrderedVector<CGroup>::base_index_check
 constexpr std::uint32_t kGroupSortedFind = 0x0044d730;       // slot 3 of the sorted vector: base_find_with_index
 constexpr std::uint32_t kFindInsertPlace = 3;
 
@@ -1189,10 +1184,6 @@ namespace s3re::game::ui {
 //              (SetSelection 0x41f3b0(index, 1)); the text erased and
 //              released. Only caller OnChatCommandButton 0x446270, which
 //              ignores EAX. (No unwinding, as above.)
-
-namespace {
-
-}  // namespace
 
 // Purpose: Refills one of the lobby dialog's list boxes with the names of a
 // group list (probably the channels or games), keeping the selected name

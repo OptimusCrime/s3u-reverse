@@ -70,8 +70,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
-
 constexpr std::uint32_t kFindGroupExact = 0;  // the groups' slot 3 mode used here
 constexpr std::uint32_t kSendDirect = 1;      // SendMessage's last argument
 constexpr std::uint32_t kSpaceRun = 5;        // "     " (0x7a1a88)

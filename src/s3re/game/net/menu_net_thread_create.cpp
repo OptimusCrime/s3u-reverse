@@ -101,8 +101,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerName = S3RE_CODE(0x00613910, GetMemberString1c);         // GetMemberString1c(result*)
-
 constexpr std::uint32_t kStatusCreating = 0x90014;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kHostedLobbyState1 = 3;  // the lobby manager's states that host the game

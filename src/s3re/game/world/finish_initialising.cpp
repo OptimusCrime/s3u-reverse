@@ -33,7 +33,7 @@
 
 namespace s3re::game {
 
-// Our replacement called here (S3RE_CALL, game/call.h; environment/map_effects.cpp).
+// Our replacement called here (environment/map_effects.cpp).
 
 namespace {
 

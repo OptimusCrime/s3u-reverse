@@ -41,8 +41,6 @@ void* Dialog_Font(std::uint32_t index);
 
 namespace s3re::game::ui::gdi {
 
-S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
-
 constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
 constexpr std::int32_t kTransparent = 1;           // SetBkMode's TRANSPARENT
 constexpr std::int32_t kRegionError = 0;           // SelectClipRgn's ERROR

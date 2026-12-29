@@ -81,35 +81,6 @@ struct Run {
 // ---------------------------------------------------------------- callees
 // The S3.EXE addresses of the callees the tests stub.
 namespace callee {
-inline S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);
-inline S3RE_CODE_CONSTANT std::uintptr_t kNextSearchGeneration = S3RE_CODE(0x004ff3f0, CGameData_NextSearchGeneration);
-inline S3RE_CODE_CONSTANT std::uintptr_t kClampCamera = S3RE_CODE(0x0051b4d0, CGameData_ClampCamera);
-inline S3RE_CODE_CONSTANT std::uintptr_t kChangePileGood = S3RE_CODE(0x004dfb40, CGameData_ChangePileGood);
-inline S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag02 = S3RE_CODE(0x004df490, CGameData_ClearBuildingFlag02);
-inline S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag04 = S3RE_CODE(0x004df510, CGameData_ClearBuildingFlag04);
-inline S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag08 = S3RE_CODE(0x004df590, CGameData_ClearBuildingFlag08);
-inline S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag10 = S3RE_CODE(0x004df610, CGameData_ClearBuildingFlag10);
-inline S3RE_CODE_CONSTANT std::uintptr_t kSetBuildingFlag02 = S3RE_CODE(0x004df690, CGameData_SetBuildingFlag02);
-inline S3RE_CODE_CONSTANT std::uintptr_t kSetBuildingFlag04 = S3RE_CODE(0x004df730, CGameData_SetBuildingFlag04);
-inline S3RE_CODE_CONSTANT std::uintptr_t kSetBuildingFlag08 = S3RE_CODE(0x004df7d0, CGameData_SetBuildingFlag08);
-inline S3RE_CODE_CONSTANT std::uintptr_t kSetBuildingFlag10 = S3RE_CODE(0x004df850, CGameData_SetBuildingFlag10);
-inline S3RE_CODE_CONSTANT std::uintptr_t kRecallSiteCarriers = S3RE_CODE(0x004dee20, CGameData_RecallSiteCarriers);
-inline S3RE_CODE_CONSTANT std::uintptr_t kRecallBuildingCarriers = S3RE_CODE(0x004deec0, CGameData_RecallBuildingCarriers);
-inline S3RE_CODE_CONSTANT std::uintptr_t kRecallCarriersOfOtherSites = S3RE_CODE(0x004df8e0, CGameData_RecallCarriersOfOtherSites);
-inline S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);
-inline S3RE_CODE_CONSTANT std::uintptr_t kDrawWorkAreaOverlay = S3RE_CODE(0x00523840, CLogicThread_DrawWorkAreaOverlay);  // ECX = the thread
-inline S3RE_CODE_CONSTANT std::uintptr_t kClearAreaGoodsSettings1D2 = S3RE_CODE(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2);
-inline S3RE_CODE_CONSTANT std::uintptr_t kResetAreaConditionCounters = S3RE_CODE(0x0051bc20, CGameData_ResetAreaConditionCounters);
-inline S3RE_CODE_CONSTANT std::uintptr_t kBlockBuildingLine = S3RE_CODE(0x004dbb90, CGameData_BlockBuildingLine);
-inline S3RE_CODE_CONSTANT std::uintptr_t kPlaceDockLine = S3RE_CODE(0x004db710, CGameData_PlaceDockLine);
-inline S3RE_CODE_CONSTANT std::uintptr_t kSetPromotionCost = S3RE_CODE(0x00508450, CGameData_SetPromotionCost);
-inline S3RE_CODE_CONSTANT std::uintptr_t kAddTimer = S3RE_CODE(0x004fefd0, CGameData_AddTimer);
-inline S3RE_CODE_CONSTANT std::uintptr_t kIsOnMap = S3RE_CODE(0x005194e0, CGameData_IsOnMap);
-inline S3RE_CODE_CONSTANT std::uintptr_t kNeighbourX = S3RE_CODE(0x00503700, NeighbourX);
-inline S3RE_CODE_CONSTANT std::uintptr_t kNeighbourY = S3RE_CODE(0x00503730, NeighbourY);
-inline S3RE_CODE_CONSTANT std::uintptr_t kPlaceSettlerNear = S3RE_CODE(0x0050ce80, CGameData_PlaceSettlerNear);
-inline S3RE_CODE_CONSTANT std::uintptr_t kPopMessage = S3RE_CODE(0x00430980, MessageQueue_Pop);   // MessageQueue::Pop, ECX = the queue
-inline S3RE_CODE_CONSTANT std::uintptr_t kPushMessage = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);  // MessageQueue::Push(dwords, count, signal)
 inline constexpr std::uintptr_t kWaitTime = 0x0040d0e0;     // the wait time of a kind (ECX = 5 here), ms
 }  // namespace callee
 

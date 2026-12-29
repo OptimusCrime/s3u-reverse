@@ -134,6 +134,10 @@
 #include <string>
 #include <vector>
 
+namespace s3re::game {
+std::uint32_t DirectX_CApplication_IsActive(const framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
+}  // namespace s3re::game
+
 namespace s3re::tooling {
 
 namespace {
@@ -146,7 +150,6 @@ using msvc6::String;
 // a team's last `computers` players computer players.
 constexpr std::uint32_t kColumnPlayers = 1;
 constexpr std::uint32_t kColumnComputers = 2;
-S3RE_CODE_CONSTANT std::uintptr_t kAppIsActive = S3RE_CODE(0x005b8c40, DirectX_CApplication_IsActive);         // DirectX::CApplication::IsActive (AL)
 
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateVideo = 10;
@@ -1039,10 +1042,9 @@ void KeepMenusStepping(game::menus::CDrawThread* thread) {
         S3RE_LOG("stay-active: the menus' draw thread keeps stepping while the game is inactive");
         thread->wait_inactive = 0;
     }
-    using IsActiveFn = std::uint32_t (*)(const void* app);
     const auto* const app = game::g_app.get();
     const int active =
-        app != nullptr ? static_cast<std::uint8_t>(reinterpret_cast<IsActiveFn>(kAppIsActive)(app)) : -1;
+        app != nullptr ? static_cast<std::uint8_t>(game::DirectX_CApplication_IsActive(static_cast<const game::framework::CDirectXApplication*>(app))) : -1;
     if (active != lastActive) {
         S3RE_LOG("stay-active: the game is %s (menu state %u)", active == 1 ? "active" : "inactive",
                  thread->menuState);

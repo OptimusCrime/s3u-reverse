@@ -10,6 +10,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 
@@ -56,6 +57,5 @@ inline void AssignSessions(watcom::VectorBase* to, const watcom::VectorBase* fro
         RunningSessionVector_Assign(to, from);
     }
 }
-
 
 }  // namespace s3re::game

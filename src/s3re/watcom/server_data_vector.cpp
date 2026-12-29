@@ -44,7 +44,7 @@
 
 namespace s3re::watcom {
 
-// Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
+// Our replacement called here (lobby_pair_vectors.cpp).
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
 
 using msvc6::String;

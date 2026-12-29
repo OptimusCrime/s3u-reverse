@@ -28,7 +28,7 @@
 namespace s3re::msvc6 {
 
 namespace old_ios {
-// Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_streambuf.cpp,
+// Our replacements called here (msvc6/host_crt_streambuf.cpp,
 // the host's _mtlock / _mtunlock).
 void Host_MtLock(void* lock);
 void Host_MtUnlock(void* lock);

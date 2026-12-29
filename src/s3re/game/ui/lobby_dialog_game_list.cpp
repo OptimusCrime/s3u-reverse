@@ -75,7 +75,6 @@ constexpr Dword kTextNoSavedGames = 0x9001f;  // raw-ok: a text id; probably: th
 constexpr Dword kTextFull = 0x9016b;  // raw-ok: a text id; appended to the name (probably "full" / running)
 constexpr Dword kNoLine = 0xffffffffu;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr Dword kHighlight = 0xff;
 }  // namespace gl
 

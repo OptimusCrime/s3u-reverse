@@ -71,8 +71,6 @@ namespace {
 using namespace lobby_frames;
 using lobby::LobbySession;
 
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
-
 constexpr std::uint32_t kInfoHostOffset = 0x14;
 
 constexpr StringRecipe kFirstRecipe{Make::TidyThenTemps, FirstTemp::TidyAssign};

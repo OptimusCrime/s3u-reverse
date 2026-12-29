@@ -18,8 +18,7 @@ struct IUnknownVirtuals {
     virtual std::uint32_t Release() = 0;                                     // +0x08
 };
 
-// IDirectPlay4A. The callbacks are code addresses (S3RE_CODE): in the hooked
-// game DirectPlay calls the original's.
+// IDirectPlay4A. The callbacks are the addresses of functions (CallAddress).
 struct DirectPlay4 : IUnknownVirtuals {
     virtual std::int32_t AddPlayerToGroup() = 0;  // +0x0c
     virtual std::int32_t Close() = 0;             // +0x10

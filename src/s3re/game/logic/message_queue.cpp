@@ -132,7 +132,7 @@ void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
 }  // namespace
 
 S3RE_FUNCTION(0x00430980, MessageQueue_Pop);
-// Push: no hook here; the command recorder's S3RE_TOOLED_FUNCTION on 0x4309c0
+// Push: no hook here; the command recorder's S3RE_FUNCTION on 0x4309c0
 // (tooling/replay/command_log.cpp) calls MessageQueue_Push outside original
 // mode.
 

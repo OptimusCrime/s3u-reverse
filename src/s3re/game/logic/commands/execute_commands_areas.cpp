@@ -50,9 +50,6 @@ using layout::Player;
 using layout::Settler;
 using layout::Tile;
 
-S3RE_CODE_CONSTANT std::uintptr_t kRemoveSettlerFromGroups = S3RE_CODE(0x005428e0, CLogicThread_RemoveSettlerFromGroups);  // ECX = the thread
-S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroupMenu = S3RE_CODE(0x00542990, CLogicThread_UpdateGroupMenu);          // ECX = the thread
-
 constexpr std::int32_t kMenuAreas = 2;   // ui_2d290[0] is its page
 constexpr std::int32_t kMenuPlayer = 3;  // ui_2d2a0 is its page
 constexpr std::int32_t kPageTransport = 4;

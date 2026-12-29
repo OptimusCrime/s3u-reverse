@@ -31,6 +31,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "log.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -39,8 +40,6 @@ namespace s3re::tooling {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);  // MessageQueue::Push
-S3RE_CODE_CONSTANT std::uintptr_t kFinishGame = S3RE_CODE(0x0053e720, CLogicThread_FinishGame);  // CLogicThread::FinishGame
 constexpr std::uint8_t kNoOwner = 0xff;       // Building::owner of a free record
 constexpr std::uint8_t kCommandBytes = 8;
 constexpr std::uint32_t kSignal = 1;
@@ -81,9 +80,7 @@ void PushDestroy(game::CLogicThread* self, std::uint32_t building, std::uint8_t 
     message[4] = static_cast<std::uint8_t>(building >> 8);
     message[5] = static_cast<std::uint8_t>(building);
     message[6] = player;
-    using Fn = void (*)(void* queue, const std::uint8_t* dwords, std::uint32_t count,
-                        std::uint32_t signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, message, kCommandBytes / 4, kSignal);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, kCommandBytes / 4, kSignal);
 }
 
 }  // namespace
@@ -95,8 +92,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
         S3RE_LOG("finish: tick %lu: FinishGame (--finish-at %lu; game outcome %ld)",
                  static_cast<unsigned long>(game::g_gameTick), static_cast<unsigned long>(finishAt),
                  static_cast<long>(game::g_gameOutcome));
-        using Fn = void (*)(game::CLogicThread* thread);
-        reinterpret_cast<Fn>(kFinishGame)(self);
+        game::CLogicThread_FinishGame(self);
     }
     const std::uint32_t at = GiveUpTick();
     if (at == 0 || g_done || game::g_gameTick < at || self->world == nullptr) {

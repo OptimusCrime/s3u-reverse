@@ -169,20 +169,9 @@ JobResult RunSpecialJobs(SettlerContext& ctx);   // settler_jobs_special.cpp
 // thiscall on the world unless noted.
 // ---------------------------------------------------------------------------
 constexpr std::uintptr_t kBuildingDone = 0x004dbc50;                 // (building)
-S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag02 = S3RE_CODE(0x004df490, CGameData_ClearBuildingFlag02);          // (building)
-S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag04 = S3RE_CODE(0x004df510, CGameData_ClearBuildingFlag04);          // (building)
-S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag08 = S3RE_CODE(0x004df590, CGameData_ClearBuildingFlag08);          // (building)
-S3RE_CODE_CONSTANT std::uintptr_t kClearBuildingFlag10 = S3RE_CODE(0x004df610, CGameData_ClearBuildingFlag10);          // (building)
-S3RE_CODE_CONSTANT std::uintptr_t kAddTimer = S3RE_CODE(0x004fefd0, CGameData_AddTimer);        // 10 args
-S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);                 // stdcall (x1, y1, x2, y2), ECX = world
-S3RE_CODE_CONSTANT std::uintptr_t kClearAreaGoodsSettings1D2 = S3RE_CODE(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2);    // 1 arg
-S3RE_CODE_CONSTANT std::uintptr_t kNeighbourX = S3RE_CODE(0x00503700, NeighbourX);                   // stdcall (x, direction)
-S3RE_CODE_CONSTANT std::uintptr_t kNeighbourY = S3RE_CODE(0x00503730, NeighbourY);                   // stdcall (y, direction)
 constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;         // (pile)
 constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;                // 4 args -> settler
 constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;          // 4 args
-S3RE_CODE_CONSTANT std::uintptr_t kSettlerStartHealth = S3RE_CODE(0x00510470, CGameData_SettlerStartHealth);           // (type)
-S3RE_CODE_CONSTANT std::uintptr_t kIsOnMap = S3RE_CODE(0x005194e0, CGameData_IsOnMap);                      // (x, y)
 constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;         // 2 args
 // MapEffects members, thiscall on world->map_effects.
 

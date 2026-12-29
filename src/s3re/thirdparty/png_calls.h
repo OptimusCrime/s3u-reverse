@@ -45,8 +45,7 @@ struct InflateCodes;
 struct InflateHuft;
 using ZCheckFunc = std::uint32_t (*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);  // as png_struct.h
 
-// Our libpng / zlib replacements, called through S3RE_CALL (game/call.h;
-// defined in thirdparty/png_*.cpp and zlib_*.cpp).
+// Our libpng / zlib functions (thirdparty/png_*.cpp and zlib_*.cpp).
 void png_build_gamma_table(PngStruct* png);
 void png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 void png_chunk_error(PngStruct* png, const char* message);
@@ -189,19 +188,6 @@ std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, cons
 namespace calls {
 
 // The C runtime (statically linked MSVC 6).
-inline S3RE_CODE_CONSTANT std::uintptr_t kMalloc = S3RE_CODE(0x00621784, Crt_Malloc);
-inline S3RE_CODE_CONSTANT std::uintptr_t kFree = S3RE_CODE(0x00621b7e, HostCrt_Free);
-inline S3RE_CODE_CONSTANT std::uintptr_t kCalloc = S3RE_CODE(0x00622199, HostCrt_Calloc);
-inline S3RE_CODE_CONSTANT std::uintptr_t kFprintf = S3RE_CODE(0x006214d6, HostCrt_Fprintf);
-inline S3RE_CODE_CONSTANT std::uintptr_t kFread = S3RE_CODE(0x0062166d, HostCrt_Fread);
-inline S3RE_CODE_CONSTANT std::uintptr_t kSetjmp3 = S3RE_CODE(0x00621d18, Crt_setjmp3);
-
-// libpng 1.0.2.
-inline S3RE_CODE_CONSTANT std::uintptr_t kPngCreateStruct = S3RE_CODE(0x005aa000, png_create_struct);
-inline S3RE_CODE_CONSTANT std::uintptr_t kPngSetReadFn = S3RE_CODE(0x005a9af0, png_set_read_fn);
-inline S3RE_CODE_CONSTANT std::uintptr_t kPngZalloc = S3RE_CODE(0x005a4e30, png_zalloc);
-inline S3RE_CODE_CONSTANT std::uintptr_t kPngZfree = S3RE_CODE(0x005a4ea0, png_zfree);
-inline S3RE_CODE_CONSTANT std::uintptr_t kPngDefaultReadData = S3RE_CODE(0x005a9b50, png_default_read_data);
 
 // zlib 1.1.3.
 

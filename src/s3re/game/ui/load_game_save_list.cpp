@@ -115,8 +115,6 @@ namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // the CRT's _findfirst
-
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
 constexpr std::intptr_t kNoHandle = -1;

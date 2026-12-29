@@ -45,12 +45,6 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);       // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);         // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);         // std::string::erase(pos, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);          // std::string::_Tidy(built)
-
 using PatchServers = watcom::WCValSortedVector<msvc6::String>;
 using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;
 using PatchVersions = watcom::WCValOrderedVector<unsigned int>;

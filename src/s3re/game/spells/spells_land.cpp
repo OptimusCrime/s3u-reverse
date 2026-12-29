@@ -133,7 +133,7 @@ struct TerrainGrid {
     std::uint8_t terrain[kGridStride][kGridStride];     // 0x1018 [gx][gy] the new terrain
 };
 
-// Defined below; the helpers above them call them through S3RE_CALL.
+// Defined below.
 
 namespace {
 static_assert(sizeof(TerrainGrid) == 0x2018);

@@ -59,6 +59,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/throw.h"
 #include "msvc6/crt_api_idioms.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -81,7 +82,7 @@ const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
 }  // namespace s3re::msvc6
 
 // Our replacement called here. Its registration is
-// the --lobby tooling hook (tooling/lobby_start.cpp, S3RE_TOOLED_FUNCTION): the
+// the --lobby tooling hook (tooling/lobby_start.cpp, S3RE_FUNCTION): the
 // injected build still calls the address and so the tooling; the direct
 // build calls the replacement itself.
 namespace s3re::game::config_registry {
@@ -291,8 +292,7 @@ void LogVersion() {
 void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part) {
     CConsoleThread* const thread = framework::ObjectFromThread(part);
     CreateSynchronization(thread);
-    S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings))
-    (&g_config.get());
+    tooling::GameConfig_ReadSettingsWithTooling(&g_config.get());
     SetGameFolder();
     ParseCommandLines(thread);
     BuildTestRunText();

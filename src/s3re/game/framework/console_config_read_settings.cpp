@@ -431,7 +431,7 @@ void GameConfig_ReadSettings(GameConfig* self) {
     key->Destroy();
 }
 
-// The hook (S3RE_TOOLED_FUNCTION, for --lobby-server) is registered in
+// The hook (S3RE_FUNCTION, for --lobby-server) is registered in
 // tooling/lobby_start.cpp: it runs this function, or the original in
 // original mode, and then the tooling.
 

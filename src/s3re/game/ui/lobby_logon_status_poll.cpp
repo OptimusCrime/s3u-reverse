@@ -166,8 +166,6 @@ constexpr std::uint32_t kWaitTime = 0x0040d0e0;               // App::WaitTime (
 constexpr std::uint32_t kStaticSetText = 0x0041c810;          // CStaticText::SetText(string by value)
 constexpr std::uint32_t kGetServerNames = 0x005dccb0;         // CLobbyClient::GetLobbyServerNames(result, wait)
 constexpr std::uint32_t kIndexCheck = 0x00428c80;             // WCValOrderedVector<String>::IndexCheck
-S3RE_CODE_CONSTANT std::uintptr_t kConnect = S3RE_CODE(0x005dd090, LobbyClient_CLobbyClient_LogonToServer);                // Lobby_sub_5dd090(server, newPlayer, remember)
-S3RE_CODE_CONSTANT std::uintptr_t kErrorCode = S3RE_CODE(0x00613900, GetMemberDword18);              // GetMemberDword18 (the error's code)
 }  // namespace callee
 
 constexpr char kCLobbyClientErrorPointerName[] = ".PAVCLobbyClientError@LobbyClient@@";

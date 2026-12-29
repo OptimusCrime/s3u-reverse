@@ -77,7 +77,7 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_random.cpp).
+// Our replacement called here (msvc6/crt_random.cpp).
 std::uint32_t Crt_rand();
 }  // namespace s3re::msvc6
 

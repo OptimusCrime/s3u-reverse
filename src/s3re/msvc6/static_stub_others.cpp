@@ -44,8 +44,6 @@ std::uint32_t Crt_rand();                   // msvc6/crt_random.cpp
 
 namespace {
 
-constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;  // `eh vector constructor iterator', stdcall
-constexpr std::uintptr_t kEhVectorDestructor = 0x0061f18a;   // `eh vector destructor iterator', stdcall
 
 constexpr std::uint32_t kPlayerCount = 20;  // the per-player arrays below
 
@@ -55,13 +53,13 @@ constexpr std::uint32_t kPlayerCount = 20;  // the per-player arrays below
 std::uint32_t EhVectorConstruct(std::uintptr_t array, std::uint32_t size, std::uint32_t count, std::uintptr_t ctor,
                                 std::uintptr_t dtor) {
     using Fn = std::uint32_t (*)(std::uintptr_t, std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t);
-    return S3RE_CALL_AS(kEhVectorConstructor, EhVector_Construct, Fn)(array, size, count, ctor, dtor);
+    return reinterpret_cast<Fn>(&EhVector_Construct)(array, size, count, ctor, dtor);
 }
 
 // The CRT's eh vector destructor iterator: destroys the objects last first.
 std::uint32_t EhVectorDestroy(std::uintptr_t array, std::uint32_t size, std::uint32_t count, std::uintptr_t dtor) {
     using Fn = std::uint32_t (*)(std::uintptr_t, std::uint32_t, std::uint32_t, std::uintptr_t);
-    return S3RE_CALL_AS(kEhVectorDestructor, EhVector_Destroy, Fn)(array, size, count, dtor);
+    return reinterpret_cast<Fn>(&EhVector_Destroy)(array, size, count, dtor);
 }
 
 // Sets bit 0 of a guard byte; returns whether it was clear. Like the

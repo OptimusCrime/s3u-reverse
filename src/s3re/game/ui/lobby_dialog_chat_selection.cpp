@@ -47,7 +47,6 @@ using namespace lobby;
 
 namespace cs {
 constexpr Dword kNone = 0xffffffffu;
-S3RE_CODE_CONSTANT std::uintptr_t kVectorError = S3RE_CODE(0x0059f200, NoOp);  // NoOp (the library's error hook)
 }  // namespace cs
 
 // The inlined index check (0x4449cc).

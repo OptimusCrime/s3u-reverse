@@ -82,13 +82,6 @@ constexpr std::uint32_t kSkipListSecond = 8;
 constexpr std::uint32_t kLobbyGroupId = 1;      // CGroup_full's first argument
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the substring copy's length -1
 
-// Callees.
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);        // std::string::_Tidy(bool)
-S3RE_CODE_CONSTANT std::uintptr_t kStringSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);      // std::string(const string&, pos, n, const allocator&)
-S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);       // std::string::erase(pos, n)
-S3RE_CODE_CONSTANT std::uintptr_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);    // Lobby::CGroupEntry::CGroupEntry
-S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);    // LobbyClient::CGroup::CGroup()
-
 }  // namespace ctor
 
 // An empty string member or local (_Tidy(false)); the allocator byte is an

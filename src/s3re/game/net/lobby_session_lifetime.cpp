@@ -84,7 +84,6 @@ constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kStopWaitMilliseconds = 5000;
 constexpr std::uint32_t kThreadBaseEntry = 1;  // the helper thread's vbtable entry of its CThread base
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // the string's unwind action
 constexpr std::uint32_t kDeleteFlag = 1;
 
 int CatchCHResult(msvc6::Thrown info, framework::CException** caught) {

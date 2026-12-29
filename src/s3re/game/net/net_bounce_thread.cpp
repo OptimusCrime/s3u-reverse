@@ -61,6 +61,7 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -201,7 +202,7 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     thread->count -= 1;  // the step message itself is replaced
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
+    replay::Hooked_MessageQueue_Push(
         thread->from_net_queue,
         thread->messages, thread->count, kPushFlag);
     thread->count = 0;

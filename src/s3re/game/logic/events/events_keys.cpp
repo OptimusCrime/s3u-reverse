@@ -43,14 +43,9 @@
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
+#include "tooling/wrapped.h"
 
 #include <cstring>
-
-namespace s3re::replay {
-// tooling/replay/command_log.cpp (the hook on MessageQueue::Push)
-void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, std::int32_t count,
-                              std::int32_t signal);
-}  // namespace s3re::replay
 
 namespace s3re::game {
 // Purpose: Sets the game options' screen layout (F1..F3: the display mode

@@ -64,7 +64,7 @@ namespace s3re::game {
 
 namespace s3re::watcom {
 
-// Our replacements called here (S3RE_CALL, game/call.h; below).
+// Our replacements called here (below).
 std::uint32_t LobbyMessageVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t LobbyMessageBlockVector_BareResize(VectorBase* self, std::uint32_t n);

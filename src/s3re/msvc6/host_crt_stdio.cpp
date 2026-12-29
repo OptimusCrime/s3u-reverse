@@ -275,7 +275,7 @@ std::int32_t HostCrt_Ftell(Msvc6File* file) {
     return position;
 }
 
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_output.cpp).
+// Our replacement called here (msvc6/crt_output.cpp).
 std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
 
 namespace {

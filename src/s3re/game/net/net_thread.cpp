@@ -19,13 +19,14 @@
 // The hook logs every announced packet when S3RE_LOG_COMMANDS is set
 // (`s3re_launcher --log-commands`), then runs our reimplementation
 // (net_thread_announce.cpp; s5, a passthrough before), or the original in
-// original mode (S3RE_TOOLED_FUNCTION).
+// original mode (S3RE_FUNCTION).
 
 #include "game/globals.h"
 #include "registration.h"
 #include "log.h"
 #include "system/compiler.h"
 #include "system/environment_variables.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,11 +42,6 @@ struct NetThread;
 std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet);
 
 namespace {
-
-std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
-                                              const std::uint8_t* packet);
-
-S3RE_TOOLED_FUNCTION(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);
 
 // The announce packet's header (layout in the comment at the top); the
 // command payload follows it.
@@ -69,6 +65,8 @@ bool LogCommands() {
     return value;
 }
 
+}  // namespace
+
 std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
                                               const std::uint8_t* packet) {
     if (LogCommands()) {
@@ -88,6 +86,6 @@ std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
     return CNetThread_OnNetAnnounce(self, packet);
 }
 
-}  // namespace
+S3RE_FUNCTION(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);
 
 }  // namespace s3re::game

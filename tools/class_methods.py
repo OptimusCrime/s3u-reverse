@@ -544,7 +544,7 @@ BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
 DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*\b(\w+)\(([^;{}]*?)\)\s*\{", re.M)
-HOOK = re.compile(r"\bS3RE_(?:TOOLED_)?FUNCTION\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
+HOOK = re.compile(r"\bS3RE_FUNCTION\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
 RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
 # player number, these destructors the address of their second base, the thread
@@ -557,7 +557,7 @@ NOT_METHODS = {# no `this` (a result to construct, a callback's own argument), o
                "MapEffect_Make_543a10", "MapEffect_Make_543aa0", "MapEffect_Make_543b40",
                "MapEffect_Make_543bc0", "MapEffect_Make_543c40", "MapEffect_Make_543ce0",
                "MapEffect_Make_543d60", "MapEffect_Make_543df0", "MapEffect_Make_543e80",
-               "MapEffect_Make_543ef0", "MapEffect_Make_543f70", "MenuDrawThread_UpdateWithTooling",
+               "MapEffect_Make_543ef0", "MapEffect_Make_543f70", "MenuDrawThread_UpdateWithTooling", "GameConfig_ReadSettingsWithTooling",
                "String_CharsPlus", "String_ConcatChar", "String_ConcatChars", "String_ConcatChars2",
                "String_ConcatCharsLeft", "String_ConcatCharsLeft2", "String_ConcatString",
                "String_EqualsText", "String_FindText", "String_NotEqualText", "String_PlusChar",

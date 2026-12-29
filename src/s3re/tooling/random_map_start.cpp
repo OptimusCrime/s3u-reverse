@@ -39,7 +39,7 @@
 // 0x14) builds the player setup from a map file (0x4a67c0 reads its chunk 3,
 // which a random map doesn't have: players per party, and computers per
 // party = the same minus one human in party 0) and then calls NewGame with
-// that file (start goods argument 0). This hook on NewGame (S3RE_TOOLED_FUNCTION:
+// that file (start goods argument 0). This hook on NewGame (S3RE_FUNCTION:
 // it then runs our GameSettings_NewGame, or the original in original mode),
 // only for that call site (return address 0x493a56 in the original Update;
 // with our Update, game::IsStartupMapNewGameCall) and only once:
@@ -97,51 +97,9 @@ namespace s3re::tooling {
 
 namespace {
 
-struct CGameSettings;  // GameSettings at 0x7a7a18, opaque
-struct CMapFile;       // Dirk::CMapFile, opaque, 0x134 bytes
+using game::fileformats::CMapFile;
+using watcom::VectorBase;
 
-// Watcom WCValVector<int> as WCIntVector_Construct 0x4376b0 builds it
-// (framework_small.cpp); NewGame reads `data` and `count`, the dialog's
-// insert (0x488c5d..0x488d49) increments `entries` and `count` together.
-struct WCIntVector {
-    void* vtable;            // +0x00
-    std::uint32_t unk04;     // +0x04
-    std::int32_t* data;      // +0x08
-    std::uint32_t capacity;  // +0x0c
-    std::uint32_t entries;   // +0x10
-    std::uint32_t count;     // +0x14
-    std::uint32_t grow;      // +0x18
-};
-static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, data) == 0x08);
-static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, capacity) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, count) == 0x14);
-
-using OperatorNewFn = void* (*)(std::uint32_t size);
-using MapFileCtorFn = void (*)(CMapFile* self, std::uint32_t mode);
-using MapFileMemoryOnlyFn = void (*)(CMapFile* self);
-using MapFileAddChunkFn = void (*)(CMapFile* self, std::uint32_t type,
-                                   std::uint32_t subIndex, const void* data);
-
-void Hooked_GameSettings_NewGame(CGameSettings* self, std::uint32_t a1,
-                                 std::uint32_t a2, std::uint32_t a3,
-                                 WCIntVector* playersPerParty,
-                                 WCIntVector* computersPerParty, CMapFile* mapFile,
-                                 void* a7, std::uint32_t a8, std::uint32_t startGoods,
-                                 std::uint32_t a10, std::uint32_t a11,
-                                 std::uint32_t a12, std::uint32_t a13);
-// Our NewGame (game_settings_new_game.cpp) is the replacement; the hook stays
-// installed in original mode too and then calls the original.
-S3RE_TOOLED_FUNCTION(0x00431ab0, Hooked_GameSettings_NewGame);
-
-const auto GameOperatorNew = reinterpret_cast<OperatorNewFn>(S3RE_CODE(0x0061efb9, Crt_OperatorNew));
-const auto GameOperatorDelete = reinterpret_cast<void (*)(void*)>(S3RE_CODE(0x0061e4ef, Crt_OperatorDelete));
-const auto MapFile_Construct = reinterpret_cast<MapFileCtorFn>(S3RE_CODE(0x004a5a70, CMapFile_Construct));
-const auto MapFile_SetMemoryOnly = reinterpret_cast<MapFileMemoryOnlyFn>(S3RE_CODE(0x004a60c0, CMapFile_SetMemoryOnly));
-const auto MapFile_AddChunk = reinterpret_cast<MapFileAddChunkFn>(S3RE_CODE(0x004a63f0, CMapFile_AddChunk));
-
-// Return address of the NewGame call in Menus::CDrawThread::Update (the
-// -map start).
-constexpr std::uintptr_t kStartupMapCallReturn = 0x00493a56;
 constexpr std::uint32_t kMapFileSize = sizeof(game::fileformats::CMapFile);  // 0x134
 constexpr std::uint32_t kHumanType = 0;     // DirkPlayer type of a human player
 constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer player
@@ -212,45 +170,50 @@ recording::GameSetup ReadParams() {
 
 // What the map dialog builds for a random map (0x4808d0, 0x483816, 0x481fa6).
 CMapFile* MakeRandomMapFile(const recording::GameSetup& params) {
-    void* memory = GameOperatorNew(kMapFileSize);
+    void* memory = msvc6::GameOperatorNew(kMapFileSize);
     if (memory == nullptr) {
         return nullptr;
     }
     std::memset(memory, 0, kMapFileSize);
     CMapFile* file = static_cast<CMapFile*>(memory);
-    MapFile_Construct(file, 0);
-    MapFile_SetMemoryOnly(file);
+    game::CMapFile_Construct(file, 0);
+    game::CMapFile_SetMemoryOnly(file);
 
     RandomMapChunk random;
     random.mapSize = params.size;
     random.field0c = params.field0c;
     random.symmetry = params.symmetry;
     random.seed = params.mapSeed;
-    MapFile_AddChunk(file, 5, 0, &random);
+    game::CMapFile_AddChunk(file, 5, 0, reinterpret_cast<const game::fileformats::ChunkHeader*>(&random));
 
     MapInfoChunk info;
     info.startPositions = StartPositions(params.size);
-    MapFile_AddChunk(file, 1, 0, &info);
+    game::CMapFile_AddChunk(file, 1, 0, reinterpret_cast<const game::fileformats::ChunkHeader*>(&info));
     return file;
+}
+
+// The numbers of a party vector (WCValVector<int>).
+std::int32_t* PlayersOf(VectorBase* vector) {
+    return static_cast<std::int32_t*>(vector->data);
 }
 
 // Makes room for `count` entries: the vectors come from 0x4a67c0 sized
 // for the -map file's parties. The buffer belongs to the vector, whose
 // destructor (WCIntVector_Destroy 0x414590) frees it with the game's
 // operator delete, so it is allocated with the game's operator new.
-bool Reserve(WCIntVector* vector, std::uint32_t count) {
+bool Reserve(VectorBase* vector, std::uint32_t count) {
     if (vector->data != nullptr && vector->capacity >= count) {
         return true;
     }
-    auto* data = static_cast<std::int32_t*>(GameOperatorNew(count * sizeof(std::int32_t)));
+    auto* data = static_cast<std::int32_t*>(msvc6::GameOperatorNew(count * sizeof(std::int32_t)));
     if (data == nullptr) {
         return false;
     }
     std::memset(data, 0, count * sizeof(std::int32_t));
     if (vector->data != nullptr) {
         std::memcpy(data, vector->data,
-                    (vector->count < count ? vector->count : count) * sizeof(std::int32_t));
-        GameOperatorDelete(vector->data);
+                    (vector->length < count ? vector->length : count) * sizeof(std::int32_t));
+        msvc6::GameOperatorDelete(vector->data);
     }
     vector->data = data;
     vector->capacity = count;
@@ -260,21 +223,21 @@ bool Reserve(WCIntVector* vector, std::uint32_t count) {
 // Rewrites the two party vectors of the -map start to `computers` + 1
 // parties of one player each: the human alone in party 0, a computer
 // player in every other one. False if out of memory.
-bool SetOnePlayerParties(WCIntVector* players, WCIntVector* computers,
+bool SetOnePlayerParties(VectorBase* players, VectorBase* computers,
                          std::uint32_t computerCount) {
     const std::uint32_t parties = computerCount + 1;
     S3RE_LOG("random-map: party vectors from the -map file: %u parties (capacity %u), "
              "%u (capacity %u)",
-             players->count, players->capacity, computers->count, computers->capacity);
+             players->length, players->capacity, computers->length, computers->capacity);
     if (!Reserve(players, parties) || !Reserve(computers, parties)) {
         return false;
     }
     for (std::uint32_t party = 0; party < parties; ++party) {
-        players->data[party] = 1;
-        computers->data[party] = party == 0 ? 0 : 1;
+        PlayersOf(players)[party] = 1;
+        PlayersOf(computers)[party] = party == 0 ? 0 : 1;
     }
-    players->count = players->entries = parties;
-    computers->count = computers->entries = parties;
+    players->length = players->filled = parties;
+    computers->length = computers->filled = parties;
     return true;
 }
 
@@ -288,18 +251,16 @@ std::uint32_t g_computerRaceDuringNewGame = recording::kRandomRace;
 recording::GameSetup g_applied;
 std::atomic<bool> g_appliedReady{false};
 
-void Hooked_GameSettings_NewGame(CGameSettings* self, std::uint32_t a1,
-                                 std::uint32_t a2, std::uint32_t a3,
-                                 WCIntVector* playersPerParty,
-                                 WCIntVector* computersPerParty, CMapFile* mapFile,
-                                 void* a7, std::uint32_t a8, std::uint32_t startGoods,
-                                 std::uint32_t a10, std::uint32_t a11,
-                                 std::uint32_t a12, std::uint32_t a13) {
+}  // namespace
+
+void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
+                                     VectorBase* playersPerParty, VectorBase* computersPerParty, CMapFile* mapFile,
+                                     const msvc6::String* a7, std::int32_t a8, std::uint32_t startGoods,
+                                     std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
     bool applied = false;
     recording::GameSetup params;
     if (!g_handled &&
-        (reinterpret_cast<std::uintptr_t>(S3RE_RETURN_ADDRESS()) == kStartupMapCallReturn ||
-         game::IsStartupMapNewGameCall())) {
+        game::IsStartupMapNewGameCall()) {
         g_handled = true;
         params = ReadParams();
         const std::uint32_t ngoMinutes = EnvironmentNumber("S3RE_NGO", 0);
@@ -328,10 +289,10 @@ void Hooked_GameSettings_NewGame(CGameSettings* self, std::uint32_t a1,
                 // A start position is looked up by its party in the map's team setup (chunk 3):
                 // for a party the setup doesn't have NewGame reads behind the positions.
                 constexpr std::uint32_t kNoSetup = 0xffffffff;
-                if (a8 != kNoSetup && playersPerParty->count != 0 && params.computers >= playersPerParty->count) {
+                if (a8 != kNoSetup && playersPerParty->length != 0 && params.computers >= playersPerParty->length) {
                     S3RE_LOG("map-options: %u computer players instead of %u: the map's setup has %u parties",
-                             playersPerParty->count - 1, params.computers, playersPerParty->count);
-                    params.computers = playersPerParty->count - 1;
+                             playersPerParty->length - 1, params.computers, playersPerParty->length);
+                    params.computers = playersPerParty->length - 1;
                 }
             }
             if (params.goods != 0) {
@@ -355,12 +316,8 @@ void Hooked_GameSettings_NewGame(CGameSettings* self, std::uint32_t a1,
             applied = true;
         }
     }
-    game::GameSettings_NewGame(reinterpret_cast<game::GameSettings*>(self), a1, a2, a3,
-                               reinterpret_cast<watcom::VectorBase*>(playersPerParty),
-                               reinterpret_cast<watcom::VectorBase*>(computersPerParty),
-                               reinterpret_cast<game::fileformats::CMapFile*>(mapFile),
-                               static_cast<const msvc6::String*>(a7), static_cast<std::int32_t>(a8),
-                               startGoods, a10, a11, a12, a13);
+    game::GameSettings_NewGame(self, a1, a2, a3, playersPerParty, computersPerParty, mapFile, a7, a8, startGoods, a10, a11,
+                               a12, a13);
     g_humanRaceDuringNewGame = recording::kRandomRace;
     g_computerRaceDuringNewGame = recording::kRandomRace;
     if (applied) {
@@ -368,8 +325,6 @@ void Hooked_GameSettings_NewGame(CGameSettings* self, std::uint32_t a1,
         g_appliedReady.store(true, std::memory_order_release);
     }
 }
-
-}  // namespace
 
 std::uint32_t StartPositions(std::uint32_t size) {
     const std::uint32_t distance = size - 0x20;

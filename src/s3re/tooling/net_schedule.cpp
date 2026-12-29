@@ -58,7 +58,6 @@ namespace {
 
 using game::net::NetThread;
 
-S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep() (ours or the original)
 constexpr std::uint32_t kIssueStepOffset = 6;                // the request's bytes 6..7 (unused by the game)
 constexpr int kLoggedSchedules = 20;
 
@@ -140,8 +139,7 @@ std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* messa
     std::memcpy(&low, message + kIssueStepOffset, 2);
     const std::uint32_t issue = g_localRequest ? g_localIssueStep : Extend(low, self->last_step);
     const std::int32_t target = static_cast<std::int32_t>(issue) + delay;
-    using MinStepFn = std::int32_t (*)(NetThread*);
-    const std::int32_t minStep = reinterpret_cast<MinStepFn>(kMinActivePlayerStep)(self);
+    const std::int32_t minStep = game::CNetThread_MinActivePlayerStep(self);
     const std::int32_t ping = self->ping_steps22c;
     if (minStep == -1 || target < minStep + ping) {
         S3RE_LOG("net-schedule: missed: player %u, issued at %u, target %d, min step %d + ping %d (last %u)", player,
@@ -162,6 +160,6 @@ std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* messa
 }  // namespace s3re::tooling
 
 namespace s3re::game {
-S3RE_TOOLED_FUNCTION(0x0046c3d0, ::s3re::tooling::OnLogicRequestWithTooling);
-S3RE_TOOLED_FUNCTION(0x0046c8d0, ::s3re::tooling::OnNetRequestWithTooling);
+S3RE_FUNCTION(0x0046c3d0, ::s3re::tooling::OnLogicRequestWithTooling);
+S3RE_FUNCTION(0x0046c8d0, ::s3re::tooling::OnNetRequestWithTooling);
 }  // namespace s3re::game

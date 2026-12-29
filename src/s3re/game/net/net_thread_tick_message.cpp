@@ -28,6 +28,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_vectors.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -35,15 +36,9 @@
 #include <new>
 
 // Our replacements called here.
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
-
-namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
 
 // The values of the dictionary of execute types (watcom/dictionary_values.h).
 namespace s3re::watcom {
@@ -72,7 +67,7 @@ constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
 using net::TickMessage;
 
 void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint32_t flag) {
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
+    replay::Hooked_MessageQueue_Push(
         queue, data, static_cast<int>(dwords), static_cast<int>(flag));
 }
 

@@ -233,9 +233,6 @@ constexpr std::uint32_t kPercent = 100;             // settings_extra are percen
 // NotifyLocalPlayer's kinds (the table at S3.EXE 0x659dd0).
 constexpr std::uint32_t kNoticeNoCarriers = 12;  // 0xc: no carrier can be spared for a worker
 
-// NotifyLocalPlayer and SetPileGood (package B, verified), called through
-// S3RE_CALL.
-
 void Notify(CGameData* world, std::uint32_t player, std::uint32_t kind, std::uint32_t x, std::uint32_t y) {
     world->NotifyLocalPlayer(player, kind, x, y);
 }

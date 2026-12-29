@@ -99,10 +99,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kToUpperCopy = S3RE_CODE(0x00444580, Lobby_ToUpperCopy);       // Lobby_ToUpperCopy (hidden result)
-
 constexpr std::uint32_t kSendDirect = 1;   // SendMessage's last argument for the whisper
 constexpr std::uint32_t kSendServer = 0;   // and for the command
 constexpr std::uint32_t kWhisperFlag = 1;  // CLMChatMessage2's last argument

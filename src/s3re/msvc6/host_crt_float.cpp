@@ -71,11 +71,11 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_float.cpp).
+// Our replacement called here (msvc6/crt_float.cpp).
 void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
 char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals);
 
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_locale.cpp).
+// Our replacement called here (msvc6/host_crt_locale.cpp).
 std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);
 
 namespace {

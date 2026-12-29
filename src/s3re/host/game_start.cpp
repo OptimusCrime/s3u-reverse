@@ -26,6 +26,7 @@
 #include "system/c_library.h"
 #include "system/program.h"
 #include "tooling/simulate.h"
+#include "tooling/wrapped.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -48,14 +49,11 @@ std::uintptr_t CodeTarget(std::uintptr_t address) {
 namespace {
 
 using InitFn = void (*)();
-using WinMainFn = int (*)(void*, void*, char*, int);
 using s3re::game::g_crtCInitializers;
 using s3re::game::g_crtFpInit;
 using s3re::game::g_crtPreTerminators;
 using s3re::game::g_crtTerminators;
 using s3re::host::Provided;
-
-S3RE_CODE_CONSTANT std::uintptr_t kWinMain = S3RE_CODE(0x0045a120, Hooked_WinMain);
 
 // One run of _initterm 0x61f170 over a table: calls each non-null entry
 // the host provides.
@@ -164,13 +162,7 @@ using s3re::msvc6::HostOnexit;
     s3re::EndProgram(code);
 }
 
-// The bare `ret` at 0x61e6e2 (no inventory row: it sits right after
-// AtexitReg_61e6d6, which registers it with atexit as the destructor of a
-// function-local static of the C runtime); exit calls it.
-void HostEmptyDestructor() {}
-
 S3RE_HOST_CRT(0x0061e794, _onexit, HostOnexit);
-S3RE_HOST_CRT(0x0061e6e2, EmptyDestructor_61e6e2, HostEmptyDestructor);
 S3RE_HOST_CRT(0x0061f097, exit, s3re::host::HostExit);
 S3RE_HOST_CRT(0x0061f0a8, __exit, HostQuickExit);
 
@@ -225,7 +217,7 @@ extern "C" int HostRun() {
         return s3re::tooling::RunSimulation(s3re::LoadedLibrary(nullptr), commandLine);
     }
     S3RE_LOG("host: WinMain('%s', %d)", commandLine, show);
-    const int code = reinterpret_cast<WinMainFn>(kWinMain)(
+    const int code = s3re::game::Hooked_WinMain(
         s3re::LoadedLibrary(nullptr), nullptr, commandLine, show);
     s3re::host::HostExit(code);
     return code;

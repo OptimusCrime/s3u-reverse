@@ -146,6 +146,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/leftover_register.h"
 #include "watcom/skip_list.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -168,9 +169,6 @@ namespace s3re::msvc6 {
 void JmpThunk_5befd0();  // 0x5befd0
 std::uint32_t StaticInit_7a7a18_470e00();  // 0x470e00 msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
-namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
 namespace s3re::watcom {
 struct VectorBase;
 std::uint32_t RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, std::uint32_t n);  // 0x463510
@@ -191,8 +189,6 @@ std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);  //
 void DirectX_CGameThread_OnExit(framework::CGameThread* self);   // game/framework/win32_synchronize.cpp
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti

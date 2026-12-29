@@ -33,12 +33,5 @@ using DataErrorThrower = void (*)(const msvc6::String* text, const msvc6::String
                                        std::uint32_t a, std::uint32_t b);
 
 // S3.EXE addresses of the members (ours where hooked).
-inline S3RE_CODE_CONSTANT std::uintptr_t kBlockCheckedAt = S3RE_CODE(0x00600f10, Lobby_MemoryBlock_CheckedAt);  // CMemoryBlock::CheckedAt(index)
-inline S3RE_CODE_CONSTANT std::uintptr_t kGetHeader = S3RE_CODE(0x00602ff0, Lobby_CLMGeneric_GetHeader);       // CLMGeneric::GetHeader(out)
-inline S3RE_CODE_CONSTANT std::uintptr_t kGetSize = S3RE_CODE(0x006021b0, Lobby_CLMGeneric_GetSize);         // CLMGeneric::GetSize()
-inline S3RE_CODE_CONSTANT std::uintptr_t kGetId = S3RE_CODE(0x006021a0, Lobby_CLMGeneric_GetId);           // CLMGeneric::GetId()
-inline S3RE_CODE_CONSTANT std::uintptr_t kGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);         // CLMGeneric::GetData()
-inline S3RE_CODE_CONSTANT std::uintptr_t kWrite = S3RE_CODE(0x006027f0, Lobby_CLMGeneric_Write);           // CLMGeneric::Write(p, n)
-inline S3RE_CODE_CONSTANT std::uintptr_t kRead = S3RE_CODE(0x00602850, Lobby_CLMGeneric_Read);            // CLMGeneric::Read(out, n, offset)
 
 }  // namespace s3re::game::protocol

@@ -53,6 +53,7 @@
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -133,7 +134,7 @@ void net::NetThread::ReportSilentPlayers() {
         message[1] = static_cast<std::uint8_t>(silent);
         const std::uint32_t elapsed = now - player_times[silent];
         std::memcpy(message + 4, &elapsed, 4);
-        S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
+        replay::Hooked_MessageQueue_Push(
             from_net_queue, message, kMessageDwords, 0);
         player_misses[silent] = now;
     }

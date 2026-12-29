@@ -71,11 +71,7 @@ constexpr Dword kHighlight = 0xff00;  // raw-ok: a colour
 constexpr Dword kBbHighlight = 0xff3300;  // raw-ok: a colour
 constexpr Dword kNone = 0xffffffffu;
 
-S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
 constexpr std::uint32_t kSetStaticText = 0x0041c810;
-S3RE_CODE_CONSTANT std::uintptr_t kScrollTo = S3RE_CODE(0x00425110, CListView_ScrollTo);
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerName = S3RE_CODE(0x005da3b0, LobbyClient_CPlayer_GetName);     // also the messages' text
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);
 }  // namespace rf
 
 game::lobby::Player* PlayerAt(CLobbyDialog* self, Dword i) {

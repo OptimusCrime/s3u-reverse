@@ -18,6 +18,7 @@ std::uint32_t GameSettings_IsHost(s3re::game::GameSettings* self);
 std::uint32_t GameSettings_IsMultiplayer(s3re::game::GameSettings* self);
 std::uint32_t GameSettings_LoadSaveGame(s3re::game::GameSettings* self, const s3re::msvc6::String* path, std::uint32_t multiplayer);
 std::uint32_t GameSettings_NetIdOfPlayer(s3re::game::GameSettings* self, std::uint32_t id);
+void GameSettings_NewGame(s3re::game::GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan, s3re::watcom::VectorBase* playersPerParty, s3re::watcom::VectorBase* computersPerParty, s3re::game::fileformats::CMapFile* mapFile, const s3re::msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 s3re::game::fileformats::CMapFile* GameSettings_MapFile(const s3re::game::GameSettings* self);
 std::uint8_t GameSettings_AreSlotInfosRequested(const s3re::game::GameSettings* self);
 
@@ -48,6 +49,9 @@ __forceinline std::uint32_t GameSettings::LoadSaveGame(const s3re::msvc6::String
 }
 __forceinline std::uint32_t GameSettings::NetIdOfPlayer(std::uint32_t id) {
     return GameSettings_NetIdOfPlayer(this, id);
+}
+__forceinline void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan, s3re::watcom::VectorBase* playersPerParty, s3re::watcom::VectorBase* computersPerParty, s3re::game::fileformats::CMapFile* mapFile, const s3re::msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+    return GameSettings_NewGame(this, multiplayer, option2a, byClan, playersPerParty, computersPerParty, mapFile, mapName, setupIndex, startGoods, valueC8, randomRaceAmazons, goodsObjective, ngoTimeout);
 }
 __forceinline s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const {
     return GameSettings_MapFile(this);

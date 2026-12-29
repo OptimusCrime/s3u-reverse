@@ -2,7 +2,7 @@
 // slot 9, called repeatedly by DirectX::CGameThread::Main. thiscall, no
 // stack arguments, plain `ret` (EAX not used by the caller). Reimplemented
 // as CLogicThread_Step_Impl (wip/logic-r8); the hook that runs it is the
-// tooling wrapper in logic_thread.cpp (S3RE_TOOLED_FUNCTION: original code in
+// tooling wrapper in logic_thread.cpp (S3RE_FUNCTION: original code in
 // original mode, ours otherwise).
 //
 // What it does:
@@ -93,15 +93,13 @@
 #include "system/clock.h"
 #include "tooling/fast.h"
 #include "msvc6/format.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
 namespace s3re::replay {
-// Our replacements called here.
-void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, std::int32_t count,
-                              std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 

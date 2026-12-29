@@ -60,7 +60,6 @@ using namespace ui::dialog;
 using watcom::PtrVector;
 using ui::setup::Grow;
 using ui::setup::InlineAt;
-using ui::setup::kVectorError;
 
 constexpr std::size_t kPlayersPerTeam = 0x24f8;  // the up-down sending "players per team"
 constexpr std::size_t kSecondUpDown = 0x2780;    // the other up-down

@@ -74,9 +74,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);        // CLine::CLine(const&) (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineAssign = S3RE_CODE(0x00427800, CLine_Assign);      // CLine::operator= (ours)
-
 constexpr std::int32_t kClientInset = 4;
 constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
 constexpr std::int32_t kVectorStep = 0x18;              // a Watcom vector's growth step

@@ -49,6 +49,7 @@
 #include "system/environment_variables.h"
 #include "tooling/spell_test.h"
 #include "tooling/test_commands.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -301,7 +302,6 @@ void Start(game::CLogicThread* self) {
         }
     }
 }
-
 
 void Update(game::CLogicThread* self, U p, Trader& trader, U tick) {
     game::CGameData* world = self->world;

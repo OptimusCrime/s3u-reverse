@@ -378,4 +378,6 @@ void GameSettings_NewGame(GameSettings* self, std::uint32_t multiplayer, std::ui
     }
 }
 
+S3RE_FUNCTION(0x00431ab0, GameSettings_NewGame);
+
 }  // namespace s3re::game

@@ -137,9 +137,6 @@ enum SetupMessage : std::uint32_t {
 using Shortcut = msvc6::ObjectBytes<framework::CConnectionShortcut>;
 using RunningSession = framework::CRunningSession;
 
-using BagWaitForFn = framework::CWin32Waitable* (*)(framework::CWaitableBag* self, std::uint32_t timeout,
-                                                        std::uint32_t throwOnTimeout);
-
 void Assert(const GameText& text, std::uint32_t line) {
     Win32_ThrowAssertmentFailed(text.c_str(), texts::kMenuNetThreadFile.c_str(),
                                 line);
@@ -374,7 +371,7 @@ void menus::CNetThread::Step() {
     MakeEmpty(&l.game_name, 0);  // allocator bytes: see the header
     MakeEmpty(&l.player_name, 0);
     MakeEmpty(&l.password, 0);
-    S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(thread.waits.get(), kWaitMs, 0);
+    Win32_CWin32WaitableBag_WaitFor(thread.waits.get(), kWaitMs, 0);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
     if (s.error_flag == 0 && s.state != static_cast<std::int32_t>(MenuNetState::kConnected)) {

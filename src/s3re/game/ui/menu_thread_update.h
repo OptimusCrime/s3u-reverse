@@ -2,7 +2,7 @@
 
 // Menus::CDrawThread::Update (0x00493880), the menu thread's per-frame
 // update (menu_thread_update.cpp). Its hook is installed by the --load-save
-// tooling (tooling/savegame_start.cpp, S3RE_TOOLED_FUNCTION), which calls the
+// tooling (tooling/savegame_start.cpp, S3RE_FUNCTION), which calls the
 // original in original mode and this otherwise.
 
 #include "game/ui/menus_layout.h"

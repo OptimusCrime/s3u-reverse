@@ -37,6 +37,7 @@
 
 #include "common/word_size.h"
 #include "game/call.h"
+#include "game/debug_log.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "msvc6/exception_data.h"
@@ -48,19 +49,12 @@
 
 namespace s3re::msvc6 {
 
+// The destructor of the C runtime's two function-local statics: empty.
+static void DestroyNothing() {}
+
 // Our replacements called here.
 std::uintptr_t HostOnexit(std::uintptr_t function);  // host/game_start.cpp (_onexit, the host's)
 std::int32_t Crt_atexit(std::uintptr_t function);    // below
-
-namespace {
-
-const auto CrtOnexit = &HostOnexit;  // _onexit
-const auto Atexit = &Crt_atexit;
-
-S3RE_CODE_CONSTANT std::uintptr_t kDebugLogReturn = S3RE_CODE(0x00428720, Hooked_DebugLog);  // DebugLog: a bare `ret`
-S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmptyDestructor);  // a bare `ret` after 0x61e6d6
-
-}  // namespace
 
 std::int32_t Crt_atexit(std::uintptr_t function);
 std::int32_t AtexitReg_61e6ca();
@@ -75,18 +69,18 @@ S3RE_FUNCTION(0x0061f027, Crt_CxxThrowException);
 // Purpose: Registers a function to run when the program exits (C runtime
 // atexit; the destructors of the game's globals).
 std::int32_t Crt_atexit(std::uintptr_t function) {
-    return CrtOnexit(function) != 0 ? 0 : -1;
+    return HostOnexit(function) != 0 ? 0 : -1;
 }
 
 // Purpose: The C runtime's registration of a function-local static's
-// (empty) destructor: DebugLog's `ret`.
+// (empty) destructor.
 std::int32_t AtexitReg_61e6ca() {
-    return Atexit(kDebugLogReturn);
+    return Crt_atexit(CallAddress(&DestroyNothing));
 }
 
-// Purpose: The same for a second function-local static: a bare `ret`.
+// Purpose: The same for a second function-local static.
 std::int32_t AtexitReg_61e6d6() {
-    return Atexit(kEmptyReturn);
+    return Crt_atexit(CallAddress(&DestroyNothing));
 }
 
 // Purpose: Throws a C++ exception (`throw object;` compiles to this): raises

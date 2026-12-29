@@ -47,7 +47,6 @@ constexpr Dword kFindPosition = 1;
 constexpr Dword kFindInsertAt = 3;
 constexpr Dword kNotFound = 0xffffffffu;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // the element slot of an index
 }  // namespace so
 
 enum class Strings { kBuilt, kFromChars };

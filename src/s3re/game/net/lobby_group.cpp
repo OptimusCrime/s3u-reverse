@@ -192,7 +192,6 @@ s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Gr
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // its host name's destructor (+0x14)
 constexpr std::uint32_t kImageBytes = 0x18;             // Lobby::CImageDescription
 constexpr std::uint32_t kImageText = 0x08;              // its string
 constexpr std::uint32_t kEntrySinZero = 0x3c;           // the entry's sockaddr_in's sin_zero (8 bytes)

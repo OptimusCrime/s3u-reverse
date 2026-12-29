@@ -42,7 +42,6 @@ namespace {
 
 using U = std::uint32_t;
 
-S3RE_CODE_CONSTANT std::uintptr_t kAdvanceTutorialStep = S3RE_CODE(0x0053f950, CLogicThread_AdvanceTutorialStep);  // CLogicThread::AdvanceTutorialStep
 constexpr std::int32_t kTutorialMission = 99;
 constexpr U kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 
@@ -111,8 +110,7 @@ void TutorialWalkIfDue(game::CLogicThread* self) {
         return;
     }
     S3RE_LOG("tutorial-walk: tick %u: step %d not reached in %u ticks; AdvanceTutorialStep", tick, step, ticks);
-    using AdvanceFn = void (*)(game::CLogicThread*);
-    reinterpret_cast<AdvanceFn>(kAdvanceTutorialStep)(self);
+    game::CLogicThread_AdvanceTutorialStep(self);
 }
 
 }  // namespace s3re::tooling

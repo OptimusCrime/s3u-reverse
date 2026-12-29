@@ -103,8 +103,6 @@ PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessag
 
 S3RE_FUNCTION(0x005a5030, png_create_read_struct);
 
-static S3RE_CODE_CONSTANT std::uintptr_t kCreateStruct = S3RE_CODE(0x005aa000, png_create_struct);
-
 // Purpose: Creates libpng's read state for one PNG decode (PaintLib's PNG
 // decoder, the lobby's banner), with the recovery point png_error jumps
 // back to.

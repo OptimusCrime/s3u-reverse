@@ -42,7 +42,6 @@ namespace s3re::game::ui::message {
 
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // string::_Tidy_free
 constexpr std::uint32_t kAllChars = 0xffffffffu;        // the literal -1 of the inlined copy
 constexpr std::uint8_t kFrozen = 0xff;                  // a buffer's reference count: not shared
 
@@ -111,9 +110,6 @@ inline void ReleaseInline(const String* s) {
     msvc6::GameOperatorDelete(count);
 }
 
-S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // ~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);      // string::_Tidy
 constexpr std::uint32_t kAnyRace = 0xffffffffu;         // TextAddress's second argument
 constexpr std::uint32_t kMessageBoxOk = 1;
 

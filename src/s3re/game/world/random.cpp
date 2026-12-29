@@ -162,6 +162,6 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
 }
 
 // Stays installed in original mode, for --seed.
-S3RE_TOOLED_FUNCTION(0x004feb40, CGameData_SeedRandom);
+S3RE_FUNCTION(0x004feb40, CGameData_SeedRandom);
 
 }  // namespace s3re::game

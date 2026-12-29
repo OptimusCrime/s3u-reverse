@@ -197,9 +197,6 @@ namespace {
 
 using lobby::SocketAddress;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);    // std::string::_Tidy(true), out of line
-
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string (the EH map's)
 constexpr std::uint8_t kCountFrozen = 0xFF;                 // a buffer's count byte: not shared
 constexpr std::uint32_t kFlagSizedBlock = 1u << 18;        // 0x40000 (a flag; raw-ok): the message carries a block
 constexpr std::uint32_t kNoParent = 0xFFFFFFFFu;           // CLMAddGroupToGroup2's second argument

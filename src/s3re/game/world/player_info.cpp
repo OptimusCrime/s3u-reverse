@@ -49,7 +49,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/string.cpp).
+// Our replacement called here (msvc6/string.cpp).
 String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 }  // namespace s3re::msvc6
 

@@ -57,7 +57,7 @@ OUT = os.path.join(ROOT, "src", "s3re", "host", "data_pointers.cpp")
 CODE_OUT = os.path.join(ROOT, "src", "s3re", "host", "code_targets.cpp")
 
 # A function registered for an original address (registration.h, host/host_mode.h).
-REGISTERED_RE = re.compile(r"\bS3RE_(?:FUNCTION|TOOLED_FUNCTION|HOST_CRT)\(\s*(0x[0-9a-fA-F]+)\s*,")
+REGISTERED_RE = re.compile(r"\bS3RE_(?:FUNCTION|HOST_CRT)\(\s*(0x[0-9a-fA-F]+)\s*,")
 TEXT = (0x401000, 0x6547F6)
 RDATA = (0x655000, 0x691B36)
 DATA = (0x692000, 0x7EAAC8)
@@ -304,16 +304,16 @@ def generate(pointers, kinds):
 def generate_code_targets(pointers):
     """The functions the game's variables and tables point at (not the vtables' slots:
     our classes have their own), for the 64-bit build, which has no code at S3.EXE's addresses."""
-    import call_lint
+    import source_text
 
     image = Image()
     _, fields = compiler_structures(image)
     registered = set()
-    for path in call_lint.source_files():
+    for path in source_text.source_files():
         if "_tests" in os.path.basename(path):
             continue
         with open(path, encoding="utf-8", errors="replace") as f:
-            registered |= {int(a, 16) for a in REGISTERED_RE.findall(call_lint.strip_comments(f.read()))}
+            registered |= {int(a, 16) for a in REGISTERED_RE.findall(source_text.strip_comments(f.read()))}
     rows = sorted((int(r["address"], 16), r["type"]) for r in read_csv("globals.csv"))
     starts = [r[0] for r in rows]
 

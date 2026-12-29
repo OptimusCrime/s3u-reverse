@@ -98,6 +98,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -111,10 +112,6 @@
 namespace s3re::game {
 struct MessageQueue;
 }  // namespace s3re::game
-namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
-
 namespace s3re::msvc6 {
 std::int32_t HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text,
@@ -133,8 +130,6 @@ namespace {
 
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kDIAcquire = S3RE_CODE(0x005b9f90, DirectX_CDirectInputDevice_DIAcquire);                 // DirectX::CDirectInputDevice::DIAcquire
-S3RE_CODE_CONSTANT std::uintptr_t kDIUnacquire = S3RE_CODE(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire);               // DirectX::CDirectInputDevice::DIUnacquire
 constexpr std::uint32_t kSlotSoftwareCursor = 29;                // SetSoftwareCursor (hwnd, 0)
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 

@@ -120,10 +120,6 @@ static_assert(sizeof(ScreenPixelFormat) == 0x20);
 using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
 
-S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kThrowOutOfMemory = S3RE_CODE(0x00610960, Win32_ThrowOutOfMemory);    // Win32::ThrowOutOfMemory (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);         // the game's operator new
-
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
 constexpr std::uint32_t kTooltipFont = 12;       // Dialog::Font index for measuring

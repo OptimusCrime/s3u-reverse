@@ -92,8 +92,8 @@ OVERRIDE_COLUMNS = ["address", "source"] + META
 RUN_COLUMNS = ["source"] + META
 SOURCE_RE = re.compile(r"(replay|save|random|lobby|lan|menu|mission|spells|save-during-run|save-load-back|scripted):\S.*")
 
-# S3RE_FUNCTION(address, function) and S3RE_TOOLED_FUNCTION.
-HOOK_RE = re.compile(r"S3RE_(FUNCTION|TOOLED_FUNCTION|METHOD)\(\s*(0x[0-9a-fA-F]+)\s*,\s*([\w:]+)")
+# S3RE_FUNCTION(address, function) and S3RE_METHOD.
+HOOK_RE = re.compile(r"S3RE_(FUNCTION|METHOD)\(\s*(0x[0-9a-fA-F]+)\s*,\s*([\w:]+)")
 
 # Evidence categories of a verified function.
 SEEN, TESTS_ONLY, UNMEASURED = "whole_game", "tests_only", "unmeasured"

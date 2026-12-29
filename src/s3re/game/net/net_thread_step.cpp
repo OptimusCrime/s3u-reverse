@@ -77,15 +77,13 @@
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
 #include "game/net/message_bytes.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 void CNetThread_SendToPlayerMask(
     net::NetThread* self, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
@@ -104,10 +102,6 @@ std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
                                       const std::uint8_t* message,
                                       std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
-
-namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
 
 namespace s3re::game {
 
@@ -163,8 +157,6 @@ using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uin
 
 // CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw on a timeout): the
 // object that was signalled.
-using BagWaitForFn = framework::CWin32Waitable* (*)(framework::CWaitableBag* self, std::uint32_t timeout,
-                                                        std::uint32_t throwOnTimeout);
 
 // A message from the logic thread, popped as dwords.
 union LogicMessageBuffer {
@@ -194,7 +186,7 @@ void WaitForWork(NetThread* thread) {
         static_cast<std::uint8_t>(
             DirectX_CLocalPlayer_HasMessages(thread->local_player)) != 1) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
-        S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(thread->waits.get(),
+        Win32_CWin32WaitableBag_WaitFor(thread->waits.get(),
                                                                                      timeout, 0);
     }
 }
@@ -294,7 +286,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
                 self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message));
                 break;
             case NetMessage::Announce:
-                S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
+                Hooked_CNetThread_OnNetAnnounce(
                     self,
                     message);
                 break;
@@ -378,7 +370,7 @@ void net::NetThread::ReportBadPacket(std::uint32_t index) {
         return;
     }
     bad_packet_times[index] = now;
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
+    replay::Hooked_MessageQueue_Push(
         from_net_queue, message, sizeof(message) / 4, 0);
 }
 

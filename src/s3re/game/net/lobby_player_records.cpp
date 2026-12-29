@@ -108,7 +108,6 @@ s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::C
 namespace {
 
 using lobby::CLobbyClientError;
-S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980); // the by-value address's destructor (its +0x14 string)
 constexpr std::uint32_t kDescribeBytes = 0x400;
 
 void MakeEmpty(String* s, std::uint8_t allocator) {

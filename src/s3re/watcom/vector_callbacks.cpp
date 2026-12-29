@@ -111,7 +111,7 @@ void Lobby_GetMemberOfPartAt4();
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
+// Our replacement called here (msvc6/crt_strings.cpp).
 int Crt_strncmp(const char* a, const char* b, std::size_t n);
 }  // namespace s3re::msvc6
 

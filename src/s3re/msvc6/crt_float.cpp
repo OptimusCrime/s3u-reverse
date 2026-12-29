@@ -43,7 +43,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_float.cpp,
+// Our replacements called here (msvc6/host_crt_float.cpp,
 // the host's C runtime functions).
 char* HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
 char* HostCftof(const double* value, char* buffer, std::int32_t precision);

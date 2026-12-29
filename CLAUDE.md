@@ -185,7 +185,7 @@ C++ code.
   (still the default of several checks). Linux: `tools/wsl_build.sh`; macOS: preset `macos`.
 - **Code layout:**
   - `src/s3re/`: the game. `S3RE_FUNCTION(address, function)` says which function of ours stands for an address of S3.EXE
-    (`registration.h`, `game/call.h`: `S3RE_CODE`); calls name the function itself.
+    (`registration.h`), `S3RE_METHOD` the same for a member function; calls name the function itself.
     Game code goes under `src/s3re/game/` (decided 2026-11-23, plan and
     history in `docs/source_layout_plan.md`; the move was made by
     `tools/move_sources.py`). The shared headers stay in `game/` itself

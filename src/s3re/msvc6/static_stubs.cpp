@@ -15,7 +15,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_support.cpp).
+// Our replacement called here (msvc6/crt_support.cpp).
 std::int32_t Crt_atexit(std::uintptr_t function);
 
 std::uint32_t CallThenJump(std::uintptr_t init, std::uintptr_t reg) {

@@ -276,6 +276,19 @@ void JmpThunk_5bd9e0();                                             // ../msvc6/
 
 namespace s3re::game {
 
+// The callbacks (below).
+std::uint32_t DirectX_CGameNetSession_IndexSessionPlayer(std::uint32_t id, std::uint32_t, const framework::DirectPlayName* name,
+                                                         std::uint32_t, framework::CGameNetSession* session);
+std::uint32_t DirectX_CGameNetSession_MatchSession(const std::uint8_t* desc, std::uint32_t,
+                                                   std::uint32_t flags, framework::CGameNetSession* session);
+std::uint32_t DirectX_CGameNetSession_CollectConnection(const s3re::game::framework::Guid* provider, const void* connection,
+                                                        std::uint32_t size, const framework::DirectPlayName* name,
+                                                        std::uint32_t flags, framework::CGameNetSession* session);
+std::uint32_t DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, std::uint32_t, const framework::DirectPlayName* name,
+                                                    std::uint32_t, framework::CGameNetSession* session);
+std::uint32_t DirectX_CDirectPlay_CollectSession(const framework::SessionDescription* desc, std::uint32_t* timeout,
+                                                          std::uint32_t flags, watcom::VectorBase* list);
+
 // Our replacements called here.
 void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self);  // framework/directx_netsession.cpp
 void DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self);  // framework/directx_play.cpp
@@ -322,21 +335,16 @@ using watcom::VectorBase;
 
 constexpr std::uintptr_t kDPClose = 0x005bb950;
 constexpr std::uint32_t kDirectPlayExceptionBytes = sizeof(framework::CDirectPlayException);  // 0x20
-S3RE_CODE_CONSTANT std::uintptr_t kEnumPlayersCallback = S3RE_CODE(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer);
-S3RE_CODE_CONSTANT std::uintptr_t kEnumSessionsCallback = S3RE_CODE(0x005bc580, DirectX_CGameNetSession_MatchSession);
 constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;      // DPERR_NOTLOBBIED
 constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;     // DPERR_UNAVAILABLE (a connection that cannot be used)
-S3RE_CODE_CONSTANT std::uintptr_t kCollectConnectionCallback = S3RE_CODE(0x005bc1a0, DirectX_CGameNetSession_CollectConnection);
 constexpr std::uint32_t kEnumConnectionsFlags = 1;           // DPCONNECTION_DIRECTPLAY
 constexpr std::uint32_t kEnumSessionsAsync = 0x10;           // DPENUMSESSIONS_ASYNC
 // CDirectPlay::EnumSessions 0x5bbd60 (r18-part5)
-S3RE_CODE_CONSTANT std::uintptr_t kCollectSessionCallback = S3RE_CODE(0x005bc310, DirectX_CDirectPlay_CollectSession);
 constexpr std::uint32_t kRunningSessionsCapacity = 10;
 constexpr std::uint32_t kRunningSessionsGrow = 5;
 constexpr std::uint32_t kRunningSessionBytes = 0x60;
 constexpr std::uint32_t kRunningSessionName = 0x50;  // the element's std::string
 // CDirectPlay::GetPlayers 0x5bbfe0 (r18-part5)
-S3RE_CODE_CONSTANT std::uintptr_t kCollectPlayerCallback = S3RE_CODE(0x005bc770, DirectX_CGameNetSession_CollectPlayer);
 constexpr std::uint32_t kEnumPlayersSession = 0x80;            // DPENUMPLAYERS_SESSION
 constexpr std::uint32_t kPlayerVectorCapacity = 10;
 constexpr std::uint32_t kPlayerVectorGrow = 5;
@@ -641,7 +649,7 @@ namespace {
 
 std::uint32_t EnumPlayers(CGameNetSession* session) {
     session->open = 1;
-    const std::int32_t hr = session->play->EnumPlayers(nullptr, kEnumPlayersCallback, session, 0);
+    const std::int32_t hr = session->play->EnumPlayers(nullptr, CallAddress(&DirectX_CGameNetSession_IndexSessionPlayer), session, 0);
     return ThrowIfFailed(hr, texts::kDPEnumPlayers);
 }
 
@@ -1188,11 +1196,11 @@ std::uint8_t framework::CGameNetSession::FindSession(s3re::game::framework::Sess
     for (;;) {
         if (Milliseconds() - start >= kFindSessionMilliseconds) {
             ThrowIfFailed(
-                session->play->EnumSessions(desc, 0, kEnumSessionsCallback, session, flags | kEnumSessionsStopAsync),
+                session->play->EnumSessions(desc, 0, CallAddress(&DirectX_CGameNetSession_MatchSession), session, flags | kEnumSessionsStopAsync),
                 texts::kDPEnumSessions);
             break;
         }
-        ThrowIfFailed(session->play->EnumSessions(desc, 0, kEnumSessionsCallback, session, flags | kEnumSessionsAsync),
+        ThrowIfFailed(session->play->EnumSessions(desc, 0, CallAddress(&DirectX_CGameNetSession_MatchSession), session, flags | kEnumSessionsAsync),
                       texts::kDPEnumSessions);
         found = session->found;
         if (found != 0) {
@@ -1228,7 +1236,7 @@ void EnumInto(CGameNetSession* session, VectorBase* temp, const framework::Sessi
     static_cast<void>(vtable);
     S3RE_TRY {
         const std::int32_t hr =
-            session->play->EnumSessions(desc, 0, kCollectSessionCallback, temp, flags);
+            session->play->EnumSessions(desc, 0, CallAddress(&DirectX_CDirectPlay_CollectSession), temp, flags);
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumSessions);
         }
@@ -1297,7 +1305,7 @@ void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, framework::CRunn
         session->playerList = temp;
         const auto* const instance = static_cast<const framework::Guid*>(runningSession->GetInstance());
         const std::int32_t hr =
-            session->play->EnumPlayers(instance, kCollectPlayerCallback, session, kEnumPlayersSession);
+            session->play->EnumPlayers(instance, CallAddress(&DirectX_CGameNetSession_CollectPlayer), session, kEnumPlayersSession);
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumPlayers);
         }
@@ -1919,7 +1927,7 @@ VectorBase* framework::CGameNetSession::GetConnections() {
     }
     const framework::Guid* const application = session->application;
     const bool anyApplication = std::memcmp(application, &g_guidNull, sizeof(framework::Guid)) == 0;
-    DPEnumConnections(anyApplication ? nullptr : application, kCollectConnectionCallback, this,
+    DPEnumConnections(anyApplication ? nullptr : application, CallAddress(&DirectX_CGameNetSession_CollectConnection), this,
                       kEnumConnectionsFlags);
     std::uint32_t i = 0;
     while (i < list->length) {

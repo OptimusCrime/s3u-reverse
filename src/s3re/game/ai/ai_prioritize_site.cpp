@@ -37,6 +37,7 @@
 #include "game/layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -44,9 +45,6 @@
 #include <vector>
 
 namespace s3re::replay {
-// Our replacements called here.
-void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, std::int32_t count,
-                              std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
                                                                 // MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 

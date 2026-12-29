@@ -47,13 +47,13 @@
 #include <vector>
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h; framework/framework_small.cpp).
+// Our replacement called here (framework/framework_small.cpp).
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
 
-// Our replacement called here (S3RE_CALL, game/call.h; isv_slist.cpp).
+// Our replacement called here (isv_slist.cpp).
 
 namespace framework = game::framework;
 namespace lobby = game::lobby;

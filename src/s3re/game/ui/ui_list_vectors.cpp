@@ -64,9 +64,6 @@ namespace {
 
 using watcom::VectorBase;
 
-// The elements' members (called as ListColumn's and ListLine's methods).
-S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyConstruct);             // CLine::CLine(const&) (ours)
-
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kLineBytes = sizeof(ListLine);  // 0x14
 static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == kColumnBytes);

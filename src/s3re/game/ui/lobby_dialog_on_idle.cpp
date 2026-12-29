@@ -154,11 +154,7 @@ constexpr Dword kSelectAndShow = 1;
 constexpr std::uint32_t kBufferBytes = 0x400;
 
 // Callees.
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kGroupVector9c = S3RE_CODE(0x005db530, LobbyClient_CGroup_GetPlayers);
 constexpr std::uint32_t kSprintf = 0x0061f27e;
-S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
 constexpr std::uint32_t kSetStaticText = 0x0041c810;    // CStaticText::SetText (string by value)
 }  // namespace oi
 

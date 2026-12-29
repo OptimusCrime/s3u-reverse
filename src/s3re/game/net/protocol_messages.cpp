@@ -176,8 +176,6 @@ constexpr std::int32_t kLineDwordPayloadSize = 735;
 
 // Game functions called through their S3.EXE addresses.
 
-S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);
-
 // --- the game's std::string members ----------------------------------------
 
 void StringTidy(String* s, std::uint32_t built) {

@@ -1,5 +1,5 @@
 // The static-initializer stubs that other stubs call or register with
-// atexit (S3RE_CALL, game/call.h; standalone stage 3, step 2). The other
+// atexit (standalone stage 3, step 2). The other
 // callees: msvc6/static_stub_callees.h.
 
 #pragma once

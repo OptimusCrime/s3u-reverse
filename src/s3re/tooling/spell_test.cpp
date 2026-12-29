@@ -69,6 +69,7 @@
 #include "game/world.h"
 #include "log.h"
 #include "system/environment_variables.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -81,9 +82,6 @@ using game::Spell;
 using game::Value;
 using U = std::uint32_t;
 
-S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);           // MessageQueue::Push
-S3RE_CODE_CONSTANT std::uintptr_t kCreateSettler = S3RE_CODE(0x0050c9e0, CGameData_CreateSettler);  // CGameData::CreateSettler(x, y, type, player)
-S3RE_CODE_CONSTANT std::uintptr_t kCreateSevenTileUnit = S3RE_CODE(0x0050dd20, CGameData_CreateSevenTileUnit);  // CGameData::CreateSevenTileUnit(type, player, x, y)
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint8_t kCommandBytes = 12;
 constexpr U kSignal = 1;
@@ -181,7 +179,7 @@ U MakePriest(game::CGameData* world, U player, U x, U y) {
     }
     using CreateFn = U (*)(game::CGameData*, U, U, U, U);
     const U settler =
-        reinterpret_cast<CreateFn>(kCreateSettler)(world, px, py, Value(game::SettlerType::Mage), player);
+        game::CGameData_CreateSettler(world, px, py, Value(game::SettlerType::Mage), player);
     S3RE_LOG("spell-test: player %u: priest %u at %u,%u", player, settler, px, py);
     return settler;
 }
@@ -217,7 +215,7 @@ U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDista
         return 0;
     }
     using CreateFn = U (*)(game::CGameData*, U, U, U, U);
-    reinterpret_cast<CreateFn>(kCreateSevenTileUnit)(world, Value(game::SettlerType::Catapult), player, cx,
+    game::CGameData_CreateSevenTileUnit(world, Value(game::SettlerType::Catapult), player, cx,
                                                      cy);
     const U settler = world->tiles[cx][cy].settler;
     S3RE_LOG("spell-test: player %u: catapult %u at %u,%u", player, settler, cx, cy);
@@ -309,8 +307,7 @@ void PushCast(game::CLogicThread* self, U player, U slot, U x, U y, U priest) {
     message[9] = static_cast<std::uint8_t>(y);
     message[10] = static_cast<std::uint8_t>(priest >> 8);
     message[11] = static_cast<std::uint8_t>(priest);
-    using Fn = void (*)(void* queue, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, message, kCommandBytes / 4, kSignal);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, kCommandBytes / 4, kSignal);
 }
 
 void PushCommand(game::CLogicThread* self, game::CommandId id, U player, U a, U b, U c) {
@@ -324,8 +321,7 @@ void PushCommand(game::CLogicThread* self, game::CommandId id, U player, U a, U 
     message[7] = static_cast<std::uint8_t>(b);
     message[8] = static_cast<std::uint8_t>(c >> 8);
     message[9] = static_cast<std::uint8_t>(c);
-    using Fn = void (*)(void* queue, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, message, kCommandBytes / 4, kSignal);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, kCommandBytes / 4, kSignal);
 }
 
 void MakeCatapults(game::CGameData* world) {

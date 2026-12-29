@@ -95,6 +95,7 @@
 #include "watcom/value_vectors.h"
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -191,8 +192,6 @@ constexpr int kEventDwords = 5;
 using Event = ui::Message;  // a menu event / message (its code: `type`)
 
 // CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
-using WaitForFn = void* (*)(framework::CWaitableBag* self, std::uint32_t timeout,
-                            std::uint32_t throwOnTimeout);
 
 ui::CScreen* ScreenPart(CDrawThread* self) { return self; }
 
@@ -267,7 +266,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     const msvc6::String* const mapName = g_config.get().StartMap(&name);
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
-    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
+    tooling::GameSettings_NewGameWithTooling(
         &g_gameSettings.get(), 0, 0, 0, players.Plain(), computers.Plain(), mapFile, mapName, 0, 0, 0, amazons, 0,
         kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
@@ -438,7 +437,7 @@ bool IsStartupMapNewGameCall() {
 }
 
 std::uint32_t menus::CDrawThread::Draw(std::uint32_t fullRedraw) {
-    return S3RE_CALL_TOOLED(0x00493880, MenuDrawThread_UpdateWithTooling, decltype(&MenuDrawThread_Update))(
+    return MenuDrawThread_UpdateWithTooling(
         this, fullRedraw);
 }
 
@@ -454,7 +453,7 @@ std::uint32_t MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
         self->menuState != kStateLobbyGame) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindMenu);
-        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(&self->waits,
+        signalled = Win32_CWin32WaitableBag_WaitFor(&self->waits,
                                                                                               timeout, 0);
     }
 

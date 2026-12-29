@@ -557,7 +557,6 @@ namespace {
 
 constexpr std::int32_t kGroupIdsLine = 2040;     // vf35's ASSERT(lpFrom == lpServer)
 constexpr std::int32_t kGroupFoundLine = 2043;   // vf35's ASSERT(index != -1)
-S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // ~CGroupEntry (the EH map's)
 constexpr std::uint32_t kFindGroupMode = 1;             // the groups' slot 3 mode used to find the group
 constexpr std::uint32_t kEntryHostOffset = 0x14;        // the entry's address host string
 constexpr std::uint32_t kNotFound = 0xFFFFFFFF;         // index -1

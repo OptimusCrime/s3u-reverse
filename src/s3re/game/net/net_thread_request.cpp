@@ -32,6 +32,7 @@
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -109,7 +110,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
         announces->Find(&value, kModeInsert, &pos);
     }
     watcom::IntVectorOf(announces->Plain())->InsertAt(static_cast<std::uint32_t>(pos), &value);
-    S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
+    Hooked_CNetThread_OnNetAnnounce(
         self, bytes);
     self->step_changed = 1;
 }
@@ -119,7 +120,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
 std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player);
 
-// The hook (S3RE_TOOLED_FUNCTION, for --net-fixed-delay) is registered in
+// The hook (S3RE_FUNCTION, for --net-fixed-delay) is registered in
 // tooling/net_schedule.cpp: it runs this function, or the original in
 // original mode, with the tooling around it.
 

@@ -41,6 +41,7 @@
 #include "system/files.h"
 #include "system/threads.h"
 #include "tooling/shutdown.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 #include <new>
@@ -48,7 +49,6 @@
 #include <utility>
 
 namespace s3re::game {
-void Hooked_CLogicThread_Step(CLogicThread* self);  // game/logic/logic_thread.cpp (with the trace)
 void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session, MessageQueue* toNetQueue,
                                    MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
 menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, MessageQueue* eventQueue,

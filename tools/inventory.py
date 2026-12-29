@@ -97,7 +97,7 @@ HOOKS = ("none", "passthrough", "replaced", "unverified")
 
 ADDRESS_RE = re.compile(r"0x[0-9a-f]{8}")
 NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(::~?[A-Za-z_][A-Za-z0-9_]*)*")
-HOOK_RE = re.compile(r"S3RE_(FUNCTION|TOOLED_FUNCTION|METHOD)\(\s*(0x[0-9a-fA-F]+)\s*,\s*([\w:]+)")
+HOOK_RE = re.compile(r"S3RE_(FUNCTION|METHOD)\(\s*(0x[0-9a-fA-F]+)\s*,\s*([\w:]+)")
 
 
 def load_baseline() -> dict[int, tuple[str, str]]:
@@ -273,13 +273,6 @@ def check() -> int:
 
     import windows_names  # no Windows names in the finished folders (docs/windows_free_plan.md)
     errors.extend(windows_names.findings(windows_names.survey()))
-
-    import call_lint  # S3RE_CALL names the function registered at its address (game/call.h)
-    errors.extend(call_lint.findings())
-
-    import code_addresses  # the declarations behind S3RE_CODE (game/code_addresses.h)
-    if not code_addresses.up_to_date():
-        errors.append("src/s3re/game/code_addresses.h is out of date: python tools/code_addresses.py gen")
 
     import class_methods  # the classes' methods (game/world_methods.h, ...) from the replacements
     errors.extend(class_methods.errors())

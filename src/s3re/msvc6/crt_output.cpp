@@ -51,7 +51,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_stdio.cpp
+// Our replacements called here (msvc6/host_crt_stdio.cpp
 // and msvc6/host_crt_locale.cpp, the host's _flsbuf and wctomb).
 std::int32_t HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
 std::int32_t HostCrt_Wctomb(char* text, std::uint32_t wide);

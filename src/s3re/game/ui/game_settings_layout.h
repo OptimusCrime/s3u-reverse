@@ -286,6 +286,7 @@ struct GameSettings {
     std::uint32_t IsMultiplayer();
     std::uint32_t LoadSaveGame(const s3re::msvc6::String* path, std::uint32_t multiplayer);
     std::uint32_t NetIdOfPlayer(std::uint32_t id);
+    void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan, s3re::watcom::VectorBase* playersPerParty, s3re::watcom::VectorBase* computersPerParty, s3re::game::fileformats::CMapFile* mapFile, const s3re::msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
     s3re::game::fileformats::CMapFile* GetMapFile() const;
     std::uint8_t AreSlotInfosRequested() const;
     // </generated methods>

@@ -77,7 +77,7 @@
 //   a, b, c, colour) ret 0x24: +0x60 = byte60 (low byte), +0x5c = type,
 //   +0x14 = party, +0x70 = party if it was -1, +0x64 = race, +0x6c = race if
 //   it was -1, +0x68 = raceByte (low byte), +0xa8/+0xac/+0xb0 = a/b/c, +0xb4
-//   = colour. EAX = colour. The installed hook is S3RE_TOOLED_FUNCTION: it first
+//   = colour. EAX = colour. The installed hook is S3RE_FUNCTION: it first
 //   applies the --race override of the --random-map tooling
 //   (tooling/random_map_start.cpp), then runs ours (the original in
 //   original mode).
@@ -388,7 +388,7 @@ std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type,
                                                  std::uint32_t raceByte, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c, std::uint32_t colour);
 // Stays installed in original mode, for the --race override of --random-map.
-S3RE_TOOLED_FUNCTION(0x0049f120, DirkPlayer_SetHook);
+S3RE_FUNCTION(0x0049f120, DirkPlayer_SetHook);
 
 // Purpose: Fills in a player setup (type, party, race, start position
 // values, colour) when the game setup dialogs or the map loader set a

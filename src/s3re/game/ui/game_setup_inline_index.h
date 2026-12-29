@@ -30,10 +30,6 @@ std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, std::uint32_t n);
 
 namespace s3re::game::ui::setup {
 
-S3RE_CODE_CONSTANT std::uintptr_t kResize = S3RE_CODE(0x00429a00, PtrVector_Resize);        // watcom::PtrVector::resize
-S3RE_CODE_CONSTANT std::uintptr_t kResizeClamp = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);   // watcom::PtrVector::resize_437fe0
-S3RE_CODE_CONSTANT std::uintptr_t kVectorError = S3RE_CODE(0x0059f200, NoOp);   // NoOp (the library's error hook)
-
 // resize_437fe0 (clamps the length itself) or resize followed by an
 // inline clamp of the length.
 enum class Grow { kResizeClamp, kResize };

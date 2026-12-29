@@ -99,8 +99,6 @@ constexpr std::int32_t kLanguages = 7;
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 
-// Callees.
-S3RE_CODE_CONSTANT std::uintptr_t kSwitchGroup = S3RE_CODE(0x00452120, CLobbyManager_SwitchGroup);
 }  // namespace up
 
 // WCValOrderedVector<String>.

@@ -125,7 +125,6 @@ using msvc6::String;
 
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.

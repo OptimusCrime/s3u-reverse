@@ -7,6 +7,7 @@
 #pragma once
 
 #include "game/ui/ui_message.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 
@@ -338,9 +339,7 @@ std::uint32_t CListViewFunctor_Invoke(s3re::game::ui::CListViewFunctor<s3re::gam
 std::uint32_t MenuDrawThread_UpdateWithTooling(s3re::game::menus::CDrawThread* self, std::uint32_t redraw);  // 0x493880 tooling/savegame_start.cpp
 std::uint32_t MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, std::uint32_t flag);  // 0x497ef0 game/ui/menu_drawer_surfaces.cpp
 s3re::game::CLogicThread* CLogicThread_DeletingDestroy(s3re::game::framework::CWin32Handle* self, std::uint32_t flags);  // 0x53c7a0 game/logic/logic_thread_dtor.cpp
-void CLogicThread_OnStart(s3re::game::CLogicThread* self);  // 0x53c9e0 game/logic/logic_on_start.cpp
-void Hooked_CLogicThread_Step(s3re::game::CLogicThread* self);  // 0x53db30 game/logic/logic_thread.cpp
-void CLandscapeSurface_RestoreIfLost();  // 0x54cbc0 game/framework/forwarding_thunks.cpp
+void CLogicThread_OnStart(s3re::game::CLogicThread* self);void CLandscapeSurface_RestoreIfLost();  // 0x54cbc0 game/framework/forwarding_thunks.cpp
 std::uint32_t BLACK_BOARD_AGENT_DeleteThis(s3re::game::ai::BlackBoardAgent* self);  // 0x56faf0 game/ai/ai_small_helpers.cpp
 std::uint32_t AI_BlackBoardEmptyVirtual(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);  // 0x55ec00 game/ai/ai_small_helpers.cpp
 void CCentrumCheckAgent_Run(s3re::game::ai::CentrumCheckAgent* self);  // 0x560e00 game/ai/ai_centrum_check.cpp

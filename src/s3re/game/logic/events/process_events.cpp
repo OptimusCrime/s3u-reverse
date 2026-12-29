@@ -29,12 +29,9 @@
 
 #include "game/globals.h"
 #include "registration.h"
+#include "tooling/wrapped.h"
 
 #include <cstring>
-
-namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
 
 namespace s3re::game {
 
@@ -137,7 +134,7 @@ void Feedback(Run& run, std::uint32_t value) {
 }
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
+    replay::Hooked_MessageQueue_Push(
         run.thread->toNet, run.frame->command, static_cast<int>(dwords), static_cast<int>(signal));
 }
 

@@ -132,7 +132,6 @@ namespace {
 
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);          // the CRT's sprintf
 constexpr std::uint32_t kHeaderIconSet = 0x40009;        // raw-ok: animation ids (group 4)
 constexpr std::uint32_t kHeaderIconUnset = 0x4000a;      // raw-ok
 constexpr std::uint32_t kLineColourIcons = 0x40000;      // raw-ok

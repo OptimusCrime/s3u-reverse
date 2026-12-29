@@ -85,13 +85,13 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; deleting_destructors.cpp).
+// Our replacement called here (deleting_destructors.cpp).
 s3re::game::lobby::SocketAddress* ScalarDeletingDestructor_5e04c0(s3re::game::lobby::SocketAddress* self, std::uint32_t flags);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 
-// Our replacements called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
+// Our replacements called here (lobby_pair_vectors.cpp).
 std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
 

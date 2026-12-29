@@ -44,6 +44,7 @@
 #include "watcom/value_slist_iter.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/except.h"
+#include "tooling/wrapped.h"
 
 #include <bit>
 #include <cstdint>
@@ -56,7 +57,6 @@ namespace s3re::watcom {
 namespace {
 
 }  // namespace
-
 
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).

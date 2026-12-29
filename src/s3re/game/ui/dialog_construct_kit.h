@@ -41,7 +41,5 @@ inline ui::CScreenElement* ElementOf(const Control* control) {
 }
 
 // The game's operator new 0x61efb9 / operator delete 0x61e4ef.
-S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
-S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
 
 }  // namespace s3re::game::ui::dialog

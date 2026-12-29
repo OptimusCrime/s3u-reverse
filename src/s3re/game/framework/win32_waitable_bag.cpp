@@ -291,6 +291,7 @@ framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self
     return link != nullptr ? static_cast<CWin32Waitable*>(link->element) : nullptr;
 }
 
+S3RE_FUNCTION(0x00463100, Win32_CWin32WaitableBag_WaitFor);
 S3RE_FUNCTION(0x0060da30, Win32_CWin32WaitableBag_WaitForDispatchingMessages);
 S3RE_FUNCTION(0x0060dcd0, Win32_CWin32WaitableBag_MsgWaitFor);
 S3RE_FUNCTION(0x00463db0, WCPtrSList_CWin32Waitable_Find);

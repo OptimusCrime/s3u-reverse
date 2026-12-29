@@ -88,8 +88,6 @@ s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Constr
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (verified)
-
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::int32_t kInvalidGameStateLine = 0x19f;

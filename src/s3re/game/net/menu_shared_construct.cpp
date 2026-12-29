@@ -58,10 +58,6 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);               // std::string::_Tidy(built)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);           // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
-
 using PatchServers = watcom::WCValSortedVector<msvc6::String>;
 using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;
 using PatchVersions = watcom::WCValOrderedVector<unsigned int>;

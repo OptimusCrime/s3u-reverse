@@ -81,8 +81,6 @@ using lobby::LobbyClient;
 using lobby::SocketAddress;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);     // ~CSocketAddress
-
 constexpr std::uint32_t kFlagA = 1;
 constexpr std::uint32_t kFlagLoginArg = 2;
 constexpr std::uint32_t kFlagB = 4;

@@ -75,6 +75,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -202,7 +203,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
         LogPendingPackets(thread);
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
+    replay::Hooked_MessageQueue_Push(
         thread->from_net_queue,
         &left, 2, 0);
     if (thread->is_host != 0 &&
@@ -231,7 +232,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     thread->playing = 0;
     const std::uint8_t stop[4] = {kMessageStopPlayback, 1, 4, 1};
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
+    replay::Hooked_MessageQueue_Push(
         thread->from_net_queue,
         stop, 1, 0);
     if (thread->debug_log != 0) {

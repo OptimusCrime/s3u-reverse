@@ -39,7 +39,7 @@
 #include <mutex>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
+// Our replacements called here (msvc6/crt_strings.cpp).
 std::size_t Crt_strlen(const char* s);
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6

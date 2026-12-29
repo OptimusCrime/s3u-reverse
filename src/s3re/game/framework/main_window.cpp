@@ -105,6 +105,7 @@
 #include "game/framework/exceptions.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -118,13 +119,6 @@
 namespace s3re::game {
 struct MessageQueue;
 }  // namespace s3re::game
-namespace s3re::replay {
-void Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
-
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 // Our replacements called here.

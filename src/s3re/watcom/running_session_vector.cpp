@@ -48,7 +48,7 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
+// Our replacement called here (msvc6/crt_strings.cpp).
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 

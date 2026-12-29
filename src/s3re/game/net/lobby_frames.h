@@ -16,17 +16,12 @@
 //   destructors newest first, as __CxxFrameHandler does. An entry may be
 //   conditional on a flag word (bit 0), as the hidden result object of a
 //   function returning a class by value ("constructed" flag in the frame).
-//   Each entry's destructor is one of our typed declarations named with
-//   S3RE_CALL, so the compiler checks it against the object.
-// - The string members (MSVC 6 std::string out of line): their addresses,
-//   for S3RE_CALL.
+//   Each entry's destructor is one of our typed declarations, so the
+//   compiler checks it against the object.
 // - AssertFailed: an inlined ASSERT: the file and condition strings, each
 //   made in one of the ways the compiler used, and the thrower
 //   (Lobby::ThrowDataError 0x5ffcc0 / ThrowSyncError 0x600170, fastcall
 //   (condition, file), line). The throwers never return.
-//
-// Calls of S3.EXE functions are typed: S3RE_CALL with our declaration, or
-// the generated methods (msvc6::String, CLMGeneric, CMemoryBlock).
 //
 // Allocator bytes: the original passes uninitialized bytes of its own frame
 // as the strings' allocator objects almost everywhere here; ours pass 0
@@ -64,19 +59,6 @@ namespace s3re::game::lobby_frames {
 using msvc6::String;
 
 // The string members.
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);          // _Tidy(bool)
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // _Tidy(true), out of line
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // ~string
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringDefault = S3RE_CODE(0x00407880, String_Default);       // string(const allocator&)
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringFromText = S3RE_CODE(0x00407a50, String_FromText);      // string(const char*, const allocator&)
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);     // string(const char*, n)
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringSubstr = S3RE_CODE(0x004078a0, String_FromSubstr);        // string(const string&, pos, n, alloc)
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);  // assign(const string&, pos, n)
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringAssignChars = S3RE_CODE(0x004021c0, String_AssignChars);   // assign(const char*, n)
-inline S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);         // erase(pos, n)
-
-inline S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);  // Lobby::ThrowDataError (fastcall, line)
-inline S3RE_CODE_CONSTANT std::uintptr_t kThrowSyncError = S3RE_CODE(0x00600170, Lobby_ThrowSyncError);  // Lobby::ThrowSyncError (fastcall, line)
 
 inline std::uint32_t Npos() { return msvc6::detail::Npos(); }
 

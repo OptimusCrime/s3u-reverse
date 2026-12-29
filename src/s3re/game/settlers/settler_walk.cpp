@@ -186,9 +186,6 @@ namespace {
 
 using layout::Settler;
 
-// TileDistance (stdcall) called as a thiscall on the world, as the original
-// does (the world in ECX is unused): S3RE_CALL_AS with this type.
-
 std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) {
     return NeighbourX(x, direction);
 }

@@ -41,6 +41,7 @@
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -62,7 +63,6 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep
 constexpr std::uint32_t kPendingPacketBytes = sizeof(net::CAnnounceType);  // 0x30
 constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)
@@ -169,7 +169,7 @@ void net::NetThread::PlayEventsFromFile() {
             GameDebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
         InsertSorted(pending, NewPendingPacket(this, packet));
-        S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
+        Hooked_CNetThread_OnNetAnnounce(
             this, packet);
         step_changed = 1;
         const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;

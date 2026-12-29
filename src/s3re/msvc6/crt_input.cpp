@@ -44,7 +44,7 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h; the host's C
+// Our replacements called here (the host's C
 // runtime functions in msvc6/host_crt_*.cpp, isspace in msvc6/crt_misc.cpp).
 std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);
 std::int32_t Crt_isspace(std::int32_t c);

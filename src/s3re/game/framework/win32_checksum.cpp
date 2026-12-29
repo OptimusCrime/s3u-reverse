@@ -10,7 +10,7 @@
 //   block holds, a quirk kept) the value data[i] + i is added to the sum
 //   and xor-ed into the other. Result: (sum << 32) + xor, computed with
 //   __allmul (0x622a60) as sum * 2^32 (the carry added to EDX is 0).
-//   Hooked in every mode (S3RE_TOOLED_FUNCTION): a block in S3.EXE's code
+//   Hooked in every mode (S3RE_FUNCTION): a block in S3.EXE's code
 //   section is read from the copy made before the hooks were installed
 //   (pristine_code.h), in original mode for the original too, so the
 //   checksum is the unmodified game's and not changed by the hooks' jumps
@@ -84,7 +84,7 @@ std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size,
 std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
                                                             std::uint32_t seedXor, std::uint32_t seedSum);
 
-S3RE_TOOLED_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
+S3RE_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
 
 // The installed hook: the block as loaded (the copy without the hooks'
 // jumps), then the original (original mode) or ours. The size argument

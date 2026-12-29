@@ -50,8 +50,6 @@ namespace start {
 constexpr std::int32_t kPlayerName = 0x10;   // std::string
 constexpr std::uint32_t kStateLobby = 1;     // state 1: the lobby (its group +0x20)
 
-S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup()
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
 }  // namespace start
 
 }  // namespace

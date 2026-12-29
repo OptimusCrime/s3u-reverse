@@ -57,6 +57,7 @@
 #include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -230,7 +231,7 @@ void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& fr
     const std::uint32_t checked1284 = msvc6::ByteOverLeftover(dialog->map_file, dialog->by_clan);
     const std::uint32_t checked1318 = (dialog->ngo_minutes & 0xffffff00u) | dialog->random_amazons;
     const std::uint32_t checked13ac = msvc6::ByteOverLeftover(pathAt, dialog->goods_objective);
-    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
+    tooling::GameSettings_NewGameWithTooling(
         &g_gameSettings.get(), multiplayer, either, checked1284, dialog->humans_per_team.Plain(),
         dialog->computers_per_team.Plain(), dialog->map_file, pathAt, static_cast<std::int32_t>(teamValue),
         dialog->goods_choice, dialog->timeout_choice, checked1318, checked13ac, dialog->ngo_minutes);

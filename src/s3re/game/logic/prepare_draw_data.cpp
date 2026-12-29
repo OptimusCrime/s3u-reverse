@@ -110,10 +110,6 @@ using layout::Tile;
 using B = BuildingType;
 using S = SettlerType;
 
-// Callees (all verified replacements; called through their S3.EXE
-// addresses).
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);   // std::string::assign(x, pos, n)
-
 constexpr std::uint32_t kDrawDataBytes = sizeof(DrawDataView);  // 0xc7720
 constexpr std::uint32_t kDrawDataCheckLine = 127;    // ThrowOutOfMemory's line (0x51f1a3 push 7Fh)
 constexpr std::int32_t kEffectsInView = 100;        // CollectVisible's limit

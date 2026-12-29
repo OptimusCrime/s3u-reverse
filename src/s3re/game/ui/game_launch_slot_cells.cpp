@@ -96,9 +96,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);      // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
-
 constexpr std::int32_t kNetStateLaunch = 4;
 constexpr std::int32_t kNetStateLaunchReady = 5;
 constexpr std::uint32_t kTypeOpen = 0;

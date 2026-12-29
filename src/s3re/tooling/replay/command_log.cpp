@@ -12,6 +12,7 @@
 #include "system/c_library.h"
 #include "system/environment_variables.h"
 #include "tooling/random_map_start.h"
+#include "tooling/wrapped.h"
 
 #include <atomic>
 #include <cstdint>
@@ -41,7 +42,7 @@ namespace {
 // mode for the recorder and replay, and pushes through the original code
 // there and through ours otherwise (ForwardPush).
 
-S3RE_TOOLED_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
+S3RE_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
 
 void ForwardPush(MessageQueue* self, const std::uint32_t* dwords, int count, int signal) {
     game::MessageQueue_Push(self, dwords, count, static_cast<std::uint32_t>(signal));
