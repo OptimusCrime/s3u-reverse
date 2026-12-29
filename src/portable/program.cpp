@@ -17,7 +17,7 @@
 #include "host/cd_audio.h"
 #include "host/host_mode.h"
 #include "host/our_data.h"
-#include "launcher/game_build.h"
+#include "common/game_build.h"
 #include "log.h"
 #include "game/framework/exceptions.h"
 #include "msvc6/catch_match.h"

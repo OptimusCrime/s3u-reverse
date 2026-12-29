@@ -6,7 +6,6 @@ set(S3RE_SOURCES
     hooks.cpp
     log.cpp
     pristine_code.cpp
-    s3re.def
 
     # host/: s3re.dll inside s3re_host.exe (no S3.EXE code runs;
     # docs/standalone_plan.md): jumps over int 3, start-up and exit, the
@@ -121,7 +120,6 @@ set(S3RE_SOURCES
     msvc6/host_crt_iostream.cpp
     msvc6/host_crt_streambuf.cpp
     msvc6/host_crt_eh.cpp
-    msvc6/host_crt_eh_safeseh.asm
     msvc6/host_crt_float.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
@@ -896,7 +894,6 @@ set(S3RE_SOURCES
     game/framework/win32_structured_exception.cpp
     game/framework/win32_unhandled.cpp
     game/framework/win32_thread_execute.cpp
-    game/framework/win32_thread_execute_safeseh.asm
     game/framework/win32_thread_members.cpp
     game/framework/winmain.cpp
     game/framework/protect_cd.cpp
@@ -954,19 +951,12 @@ set(S3RE_SOURCES
     game/ui/game_launch_race_button.cpp
 )
 
-# Stage 3 of the standalone plan (game/call.h): S3RE_CALL sites call our
-# replacements directly instead of the original addresses. Off for the
-# injected build (tests and the emulator rely on calls by address). The
-# x86-direct preset turns it on and makes one ordinary program of it,
-# s3re.exe, with the host's main (src/host) linked in.
-option(S3RE_DIRECT_CALLS "s3re.exe: our functions called directly, no S3.EXE address" OFF)
 # Step 2 of docs/portable_plan.md: the direct build without Windows' headers and
 # functions (src/portable has the ones the game uses). So far the simulation
 # alone, built with clang (tools/build_clang.py --portable).
 option(S3RE_PORTABLE "s3re.exe: src/portable instead of Windows' headers" OFF)
 if(S3RE_PORTABLE)
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "(_tests\\.cpp|\\.asm|\\.def)$")
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "\\.asm$")
     # Only for Windows, the injected build or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code|msvc6/system_c)\\.cpp$")
@@ -999,7 +989,7 @@ if(S3RE_PORTABLE)
     target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis)
     target_include_directories(s3re BEFORE PRIVATE ../portable)
     target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
-    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 S3RE_PORTABLE=1 NOMINMAX)
+    target_compile_definitions(s3re PRIVATE S3RE_PORTABLE=1 NOMINMAX)
     if(NOT WIN32)
         # The calling conventions and __forceinline in the game's declarations.
         target_compile_options(s3re PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h)
@@ -1122,54 +1112,34 @@ if(S3RE_PORTABLE)
     return()
 endif()
 list(APPEND S3RE_SOURCES ../platform/sockets.h ../platform/sockets.cpp)
-if(S3RE_DIRECT_CALLS)
-    # No original code to compare with: the tests are left out. What is left
-    # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests(_safeseh\\.asm|\\.cpp)$")
-    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-        list(FILTER S3RE_SOURCES EXCLUDE REGEX "_safeseh\\.asm$")
-        # The test harness is 32-bit code (thiscall, code patches).
-        list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
-    endif()
-    add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h
-        ../host/cd_audio_tracks.h ../host/cd_audio_tracks_windows.cpp)
-    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
-    set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
-        "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")
-    target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
-    target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
-    # The options of s3re_host.exe (src/host/CMakeLists.txt says why), but
-    # for the base: away from S3.EXE's range, which stays inaccessible.
-    if(CMAKE_SIZEOF_VOID_P EQUAL 4)
-        target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /SAFESEH:NO /MANIFESTUAC:NO)
-    else()
-        # 64-bit (docs/64bit_plan.md). Until every pointer kept in 32 bits is
-        # found the program stays below 2 GB, where such a pointer still works.
-        option(S3RE_HIGH_ADDRESSES "64-bit: allow addresses above 4 GB" OFF)
-        if(S3RE_HIGH_ADDRESSES)
-            target_link_options(s3re PRIVATE /MANIFESTUAC:NO)
-        else()
-            target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /LARGEADDRESSAWARE:NO /MANIFESTUAC:NO)
-        endif()
-        # Win32::CThread::Execute catches Windows exceptions too (its
-        # translator, catch (...)): the file says why.
-        set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
-        # Every variable by itself for the linker: with /OPT:REF a function only a
-        # hook's variables name is left out (hooks.h).
-        target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
-        # A pointer cut to 32 bits, or made from them, is an error.
-        target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
-    endif()
+add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h
+    ../host/cd_audio_tracks.h ../host/cd_audio_tracks_windows.cpp)
+set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
+    "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
+target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
+# (Without the UAC part of the manifest Windows takes the program for an old one and keeps its registry
+# writes under HKLM in the VirtualStore, as S3.EXE's.) Until every pointer kept in 32 bits is found the
+# program stays below 2 GB, where such a pointer still works (docs/64bit_plan.md).
+option(S3RE_HIGH_ADDRESSES "allow addresses above 4 GB" OFF)
+if(S3RE_HIGH_ADDRESSES)
+    target_link_options(s3re PRIVATE /MANIFESTUAC:NO)
 else()
-    add_library(s3re SHARED ${S3RE_SOURCES})
+    target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /LARGEADDRESSAWARE:NO /MANIFESTUAC:NO)
 endif()
+# Win32::CThread::Execute catches Windows exceptions too (its
+# translator, catch (...)): the file says why.
+set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
+# Every variable by itself for the linker: with /OPT:REF a function only a
+# hook's variables name is left out (hooks.h).
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
+# A pointer cut to 32 bits, or made from them, is an error.
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(s3re PRIVATE detours)
 target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 
-# The test sections of the source files (`#if S3RE_WITH_TESTS`).
-target_compile_definitions(s3re PRIVATE S3RE_WITH_TESTS=$<NOT:$<BOOL:${S3RE_DIRECT_CALLS}>>)
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>
     # As meant (and as every compiler takes it): nameless structs in unions, a part's functions
     # inherited "by dominance", libpng's setjmp in a function of C++.
@@ -1179,20 +1149,4 @@ target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_L
     $<$<COMPILE_LANGUAGE:CXX>:/we4717>
     # `delete` of a class that is only declared: its destructor would not run.
     $<$<COMPILE_LANGUAGE:CXX>:/we4150>)
-# The assembler file only registers a safe exception handler (SafeSEH table).
-set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
-set_source_files_properties(msvc6/host_crt_eh_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
-set_source_files_properties(msvc6/host_crt_eh_tests_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
-# Symbol map next to the DLL (s3re.map), for the emulator tests in
-# tools/emutest, which call our functions by name.
-target_link_options(s3re PRIVATE /MAP)
-# Optimized builds keep every function under its own name for the emulator
-# (run.py --build Release finds our replacements by name in s3re.map):
-# identical-code folding (/OPT:ICF, the linker's default with
-# optimizations) would merge identical functions and keep one name, and
-# /OPT:REF would drop a replacement whose only use (the counting thunk of
-# its hook) inlined it.
-# The direct build is not tested in the emulator and leaves its tests out:
-# there /OPT:REF drops what only they used.
-target_link_options(s3re PRIVATE $<$<NOT:$<CONFIG:Debug>>:/OPT:NOICF>
-                    $<$<NOT:$<CONFIG:Debug>>:$<IF:$<BOOL:${S3RE_DIRECT_CALLS}>,/OPT:REF,/OPT:NOREF>>)
+target_link_options(s3re PRIVATE /MAP $<$<NOT:$<CONFIG:Debug>>:/OPT:NOICF> $<$<NOT:$<CONFIG:Debug>>:/OPT:REF>)

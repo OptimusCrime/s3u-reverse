@@ -43,7 +43,7 @@
 #include <vector>
 
 #include "host/cd_audio.h"
-#include "launcher/game_build.h"
+#include "common/game_build.h"
 #include "s3re/host/image_data.h"
 #include "s3re/host/our_data.h"
 #include "s3re/host/reserve_range.h"
