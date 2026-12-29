@@ -450,10 +450,9 @@ constexpr std::size_t kSpellsPerRace = 8;
 }  // namespace
 
 void AI_CastBattleSpells(AiGroupOrders* self, std::uint32_t player);
-void AI_InitBattleSpellSlots(AiCommandSender* self);
 
 S3RE_FUNCTION(0x005953b0, AI_CastBattleSpells);
-S3RE_FUNCTION(0x00590870, AI_InitBattleSpellSlots);
+S3RE_METHOD(0x00590870, ai::AiCommandSender::InitBattleSpellSlots);
 
 // Purpose: Lets every mage of a computer player cast one of its race's battle
 // spells that the player can pay for, now and then (each try about one in
@@ -471,11 +470,11 @@ void AI_CastBattleSpells(AiGroupOrders* self, std::uint32_t player) {
 // Purpose: Finds, per race, where its battle spells stand in the race's spell
 // list (the index the CastSpell command takes); run when the military AI
 // starts or loads its state.
-void AI_InitBattleSpellSlots(AiCommandSender* self) {
+void ai::AiCommandSender::InitBattleSpellSlots() {
     for (const SlotSpell& entry : kSlotSpells) {
         for (std::size_t i = 0; i < kSpellsPerRace; ++i) {
             if (g_raceSpells[entry.race][i] == entry.spell) {
-                self->battle_spells[entry.race][entry.slot] = static_cast<std::uint8_t>(i);
+                battle_spells[entry.race][entry.slot] = static_cast<std::uint8_t>(i);
                 break;
             }
         }

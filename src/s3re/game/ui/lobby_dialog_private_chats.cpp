@@ -31,11 +31,12 @@
 
 #include <cstring>
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace chats {
 constexpr int kSlots = 3;
@@ -86,27 +87,25 @@ void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
 
 }  // namespace
 
-void CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self);
-
-S3RE_FUNCTION(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots);
+S3RE_METHOD(0x0044a590, CLobbyDialog::UpdatePrivateChatSlots);
 
 // Purpose: Keeps the lobby dialog's three private chat slots in step with
 // the open private chats: a slot whose chat is gone takes the next slot's
 // chat, and a slot whose chat was flagged (probably closed by the partner)
 // has its text cleared once.
-void CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self) {
+void CLobbyDialog::UpdatePrivateChatSlots() {
     for (int k = 0; k < chats::kSlots; ++k) {
-        const std::int32_t index = FindChat(self, self->slot_ids[k]);
+        const std::int32_t index = FindChat(this, slot_ids[k]);
         if (index == -1) {
             if (k + 1 < chats::kSlots) {
-                self->slot_ids[k] = self->slot_ids[k + 1];
-                CopyTexts(self, k + 1, k);
-                self->slot_ids[k + 1] = chats::kNoChat;
+                slot_ids[k] = slot_ids[k + 1];
+                CopyTexts(this, k + 1, k);
+                slot_ids[k + 1] = chats::kNoChat;
             }
             continue;
         }
-        ClearIfFlagged(self, k, index);
+        ClearIfFlagged(this, k, index);
     }
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

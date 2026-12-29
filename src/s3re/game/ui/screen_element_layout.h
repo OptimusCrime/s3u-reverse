@@ -433,20 +433,6 @@ CScreenElement& CompleteElement(Object& object) {
 #endif
 }
 
-// The vbtable pointer of a control or group: what the original's functions
-// leave in EAX after they looked up the element with it, or its displacement
-// (entry 1). For CGroupControl and below, the control part's.
-template <typename Object>
-const std::int32_t* Vbtable(const Object* object) {
-#ifdef S3RE_PORTABLE  // (nobody reads what is left in EAX, and other compilers have no such table)
-    static constexpr std::int32_t kNoTable[2] = {};
-    static_cast<void>(object);
-    return kNoTable;
-#else
-    return RawAt<const std::int32_t*>(object, kVbptrOffset);
-#endif
-}
-
 }  // namespace s3re::game::ui
 
 #include "game/ui/control_methods.h"

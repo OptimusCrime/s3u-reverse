@@ -153,19 +153,19 @@ void BuildString(String* target, String* text, String* copy, const char* chars, 
         return;
     }
     text->allocator = *allocator;
-    msvc6::String_Tidy(text, 0);
-    msvc6::String_AssignChars(text, chars, msvc6::detail::Length(chars));
+    text->Tidy(0);
+    text->AssignChars(chars, msvc6::detail::Length(chars));
     state = copyState;
-    msvc6::String_FromSubstr(copy, text, 0, kAll, allocator);
+    copy->FromSubstr(text, 0, kAll, allocator);
     state = copyState + 1;
-    msvc6::String_AssignSubstr(target, copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(copy, 1);
-    msvc6::String_Tidy(text, 1);
+    target->String::AssignSubstr(copy, 0, msvc6::detail::Npos());
+    copy->Tidy(1);
+    text->Tidy(1);
 }
 
 void EmptyString(String* target, const std::uint8_t* allocator) {
     target->allocator = *allocator;
-    msvc6::String_Tidy(target, 0);
+    target->Tidy(0);
 }
 
 }  // namespace
@@ -204,9 +204,9 @@ void CGameLaunchDialog::CheckLobbyConnection() {
         state = 4;
         draw_thread->ShowMessageBox(&frame.message, 1);
         state = 5;
-        msvc6::String_Erase(&frame.message, 0, msvc6::detail::Npos());
+        frame.message.Erase(0, msvc6::detail::Npos());
         state = 0;
-        msvc6::String_Tidy(&frame.message, 1);
+        frame.message.Tidy(1);
         // 0x4910ad: leave the lobby.
         frame.lock2.Lock(shared->GetLock());
         state = 6;
@@ -221,12 +221,12 @@ void CGameLaunchDialog::CheckLobbyConnection() {
         state = 14;
         g_config.get().SetLobbyLogin(0, &frame.password, &frame.name, 0);
         state = 15;
-        msvc6::String_Erase(&frame.password, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.password, 1);
+        frame.password.Erase(0, msvc6::detail::Npos());
+        frame.password.Tidy(1);
         state = 16;
-        msvc6::String_Erase(&frame.name, 0, msvc6::detail::Npos());
+        frame.name.Erase(0, msvc6::detail::Npos());
         state = 6;
-        msvc6::String_Tidy(&frame.name, 1);
+        frame.name.Tidy(1);
         Element()->PostCommand(kCommandLobbyLost, 0);
         state = 0;
         frame.lock2.Unlock();

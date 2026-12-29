@@ -140,16 +140,17 @@ struct CGameSetupDialog : ui::CDialog {
     void UpdateGameTypeOptions();
     std::uint32_t Validate();
 
+    void OnCancel(ui::CScreenElement* arg1);
+    std::uint32_t OnChooseMap(const ui::CScreenElement* sender);
+    std::uint32_t OnGameTypeButton(ui::CScreenElement* sender);
+    void OnOk(ui::CScreenElement* arg1);
+    std::uint32_t OnPlayersPerTeamChanged(ui::CScreenElement* sender);
+    std::uint32_t OnTeamCountChanged(ui::CScreenElement* arg1);
+    std::uint32_t OnTeamListChanged(ui::CScreenElement* arg1, std::uint32_t arg2, std::uint32_t arg3);
+    std::uint32_t OnTeamSetupSelected(ui::CScreenElement* element, std::uint32_t arg2);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnCancel(std::uintptr_t arg1);
-    std::uint32_t OnChooseMap(const s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnGameTypeButton(s3re::game::ui::CScreenElement* sender);
-    void OnOk(s3re::game::ui::CScreenElement* arg1);
-    std::uint32_t OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnTeamCountChanged(std::uintptr_t arg1);
-    std::uint32_t OnTeamListChanged(std::uintptr_t arg1, std::uint32_t arg2, std::uint32_t arg3);
-    std::uint32_t OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t arg2);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, map_label) == 0x1e4);
@@ -239,12 +240,13 @@ struct CMapSelectDialog : ui::CDialog {
     void SetCurrentMap(const msvc6::String* directory, const msvc6::String* name, fileformats::CMapFile* map);
     void UpdateMapTypeTabs();
 
+    void OnCancel(ui::CScreenElement* arg1);
+    void OnMapSelected(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnOk(ui::CScreenElement* arg1);
+    std::uint32_t OnTabButton(ui::CScreenElement* sender);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnCancel(std::uintptr_t arg1);
-    void OnMapSelected(std::uintptr_t arg1, std::uint32_t index);
-    void OnOk(std::uintptr_t arg1);
-    std::uint32_t OnTabButton(s3re::game::ui::CScreenElement* sender);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_single) == 0x15c);
@@ -314,20 +316,21 @@ struct CGameLaunchDialog : ui::CDialog {
     std::int32_t PlayerIdForRow(std::uint32_t row);
     void UpdatePlayerList();
 
+    void OnCancel(ui::CScreenElement* arg1);
+    std::uint32_t OnChatCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t cell);
+    std::uint32_t OnCloseSlotCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t arg3);
+    CGameLaunchDialog* OnHoverOff(ui::CScreenElement* arg1);
+    CGameLaunchDialog* OnHoverOn(ui::CScreenElement* arg1);
+    void OnIdle(ui::CScreenElement* arg1);
+    void OnRaceButton(ui::CScreenElement* sender);
+    void OnReadyCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t arg3);
+    std::uint32_t OnRemovePlayerCell(ui::CScreenElement* arg1, std::uint32_t row, std::uint32_t arg3);
+    void OnStartGame(ui::CScreenElement* arg1);
+    void OnTeamCell(ui::CScreenElement* column, std::uint32_t row, std::uint32_t c);
+    void OnWarp(ui::CScreenElement* arg1);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnCancel(s3re::game::ui::CScreenElement* arg1);
-    std::uint32_t OnChatCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t cell);
-    std::uint32_t OnCloseSlotCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t arg3);
-    s3re::game::CGameLaunchDialog* OnHoverOff(std::uintptr_t arg1);
-    s3re::game::CGameLaunchDialog* OnHoverOn(std::uintptr_t arg1);
-    void OnIdle(std::uintptr_t arg1);
-    void OnRaceButton(std::uintptr_t sender);
-    void OnReadyCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t arg3);
-    std::uint32_t OnRemovePlayerCell(std::uintptr_t arg1, std::uint32_t row, std::uint32_t arg3);
-    void OnStartGame(std::uintptr_t arg1);
-    void OnTeamCell(std::uintptr_t column, std::uint32_t row, std::uint32_t c);
-    void OnWarp(std::uintptr_t arg1);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, player_list) == 0xd0);
@@ -376,14 +379,15 @@ struct CConnectionDialog : ui::CDialog {
     CConnectionDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  MenuSharedData* sharedData, std::uint32_t mostDerived);
 
+    std::uint32_t OnGameSelected(ui::CScreenElement* arg1, std::uint32_t index);
+    std::uint32_t OnIdle(ui::CScreenElement* arg1);
+    void OnJoinGame(ui::CScreenElement* sender);
+    void OnNewGame(ui::CScreenElement* arg1);
+    void OnProviderSelected(ui::CScreenElement* sender, std::int32_t index);
+    void OnSearchGames(ui::CScreenElement* arg1);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    std::uint32_t OnGameSelected(std::uintptr_t arg1, std::uint32_t index);
-    std::uint32_t OnIdle(std::uintptr_t arg1);
-    void OnJoinGame(std::uintptr_t sender);
-    void OnNewGame(std::uintptr_t arg1);
-    void OnProviderSelected(std::uintptr_t sender, std::int32_t index);
-    void OnSearchGames(std::uintptr_t arg1);
     s3re::game::CConnectionDialog* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
@@ -416,10 +420,11 @@ struct CLoadGameDialog : ui::CDialog {
     void FillList();
     void FillSaveGameList();
 
+    std::uint32_t OnEntryChosen(ui::CScreenElement* arg1, std::int32_t index);
+    void OnTabButton(ui::CScreenElement* sender);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    std::uint32_t OnEntryChosen(std::uintptr_t arg1, std::int32_t index);
-    void OnTabButton(s3re::game::ui::CScreenElement* sender);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, list) == 0x120);

@@ -110,15 +110,15 @@ constexpr std::uint8_t kSignFlip = 0x80;  // signed to unsigned 8-bit samples
 void AssignThroughTemporaries(String* target, const char* text, std::uint8_t allocator) {
     String fromText;
     fromText.allocator = allocator;
-    msvc6::String_Tidy(&fromText, 0);
-    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+    fromText.Tidy(0);
+    fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
     copy.allocator = allocator;
-    msvc6::String_Tidy(&copy, 0);
-    msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    copy.Tidy(0);
+    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // The same with the out-of-line constructors (0x407a50, 0x4078a0).
@@ -126,23 +126,23 @@ void AssignThroughConstructors(String* target, const char* text) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, text, &allocator);
-    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    fromText.FromText(text, &allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // The inlined destruction of a string: split, erase(0, npos), free.
 void EraseAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // The same with the out-of-line erase() (0x407b10).
 void CallEraseAndFree(String* s) {
-    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Erase(0, msvc6::detail::Npos());
+    s->Tidy(1);
 }
 
 // The name of a sample in memory, for CMemorySoundFile's constructor. All
@@ -236,7 +236,7 @@ framework::CSoundFile::CSoundFile(const String* fileName) {
     // The copy constructor's allocator byte: the low byte of the argument
     // (deliberate, see the header).
     const auto allocator = msvc6::AllocatorByteFrom(fileName);
-    msvc6::String_FromSubstr(&name, fileName, 0, 0xFFFFFFFFu, &allocator);
+    name.FromSubstr(fileName, 0, 0xFFFFFFFFu, &allocator);
 }
 
 framework::CSoundFile::~CSoundFile() noexcept(false) {
@@ -335,11 +335,11 @@ String* framework::CDirectSoundException::Describe(String* result) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized (see the header)
     String at;
     at.allocator = allocator;
-    msvc6::String_Tidy(&at, 0);
+    at.Tidy(0);
     game::AssignThroughConstructors(&at, texts::kOcurredAt.c_str());
     String head;
     head.allocator = allocator;
-    msvc6::String_Tidy(&head, 0);
+    head.Tidy(0);
     game::AssignThroughConstructors(&head, texts::kDirectSoundError.c_str());
 
     const char* const name = DirectX_DSErrorText(static_cast<std::int32_t>(this->result));
@@ -347,7 +347,7 @@ String* framework::CDirectSoundException::Describe(String* result) {
     msvc6::String_ConcatChars(&withName, &head, name);
     msvc6::String_ConcatString(&withAt, &withName, &at);
     msvc6::String_ConcatChars2(&whole, &withAt, where);
-    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
     String* const destroyed[] = {&whole, &withAt, &withName, &head, &at};
     for (String* s : destroyed) {
         CallEraseAndFree(s);

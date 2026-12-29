@@ -156,7 +156,7 @@ void MakeFolder(const GameText& folder) {
     msvc6::String path;
     msvc6::String_ConcatChars(&path, &g_gameFolder.get(), folder.c_str());
     msvc6::HostCrt_Mkdir(msvc6::detail::CStr(&path));
-    msvc6::String_Destroy(&path);
+    path.Destroy();
 }
 
 // 0x509b79..0x509e26: opens g_gameFolder + "Save\" + name for writing.
@@ -166,8 +166,8 @@ void OpenSaveFile(CMapFile* file, const msvc6::String* name) {
     msvc6::String path;
     msvc6::String_ConcatString(&path, &folder, name);
     file->Open(&path, fileformats::kOpenWrite);
-    msvc6::String_Destroy(&path);
-    msvc6::String_Destroy(&folder);
+    path.Destroy();
+    folder.Destroy();
 }
 
 // 0x509e26..0x50a03c: chunk 0 ("desc").
@@ -184,7 +184,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     msvc6::String mapName;
     g_gameSettings->MapName(&mapName);
     CopyText(header->map_name, msvc6::detail::CStr(&mapName));
-    msvc6::String_Destroy(&mapName);
+    mapName.Destroy();
     WriteChunk(file, SaveChunk::Header, header);
     FreeChunk(header);
 }

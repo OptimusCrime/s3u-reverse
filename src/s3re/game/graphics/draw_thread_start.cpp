@@ -89,7 +89,7 @@ void LogDescription(framework::CException* caught) {
     msvc6::String text{};
     const msvc6::String* described = caught->Describe(&text);
     GameDebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
-    msvc6::String_Destroy(&text);
+    text.Destroy();
 }
 
 enum class Handled { kNone, kAppNotActive, kDirectDraw, kWin32, kAll };

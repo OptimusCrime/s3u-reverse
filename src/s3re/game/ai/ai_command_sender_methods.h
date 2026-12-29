@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void AI_InitBattleSpellSlots(s3re::game::ai::AiCommandSender* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ai {
 
-__forceinline void AiCommandSender::InitBattleSpellSlots() {
-    return s3re::game::AI_InitBattleSpellSlots(this);
-}
 
 }  // namespace s3re::game::ai

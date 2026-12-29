@@ -78,7 +78,8 @@ namespace s3re::game {
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -156,8 +157,8 @@ void LoadIntoSurface(CLobbyDialog* self, Frame& f) {
     thirdparty::CPicDecoder_MakeBmpFromFile(
         f.decoder.get(), msvc6::detail::CStr(&f.path), f.bmp.get(), kBannerBpp);
     f.pathBuilt = false;
-    msvc6::String_Erase(&f.path, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&f.path, 1);
+    f.path.Erase(0, msvc6::detail::Npos());
+    f.path.Tidy(1);
 
     auto* const surface =
         self->banner.GetSurface();
@@ -175,9 +176,9 @@ void OnTextException(CLobbyDialog* self, thirdparty::CTextException* caught) {
         Lobby_CImageDescription_Construct(&none);
         self->banner_image.id = none.id;
         self->banner_image.second = none.second;
-        msvc6::String_AssignSubstr(&self->banner_image.name, &none.name, 0, msvc6::detail::Npos());
-        msvc6::String_Erase(&none.name, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&none.name, 1);
+        self->banner_image.name.String::AssignSubstr(&none.name, 0, msvc6::detail::Npos());
+        none.name.Erase(0, msvc6::detail::Npos());
+        none.name.Tidy(1);
     }
     thirdparty::CTextException_Destroy(caught);
 }
@@ -203,13 +204,13 @@ void TryLoad(CLobbyDialog* self, Frame& f) {
         }
         if (f.pathBuilt) {  // the unwinding to the try's state
             f.pathBuilt = false;
-            msvc6::String_Destroy(&f.path);
+            f.path.Destroy();
         }
         OnTextException(self, caught.copy.get());
     }
 }
 
-void LoadBanner(CLobbyDialog* self, Frame& f) {
+void LoadBannerBody(CLobbyDialog* self, Frame& f) {
     S3RE_TRY {
         thirdparty::CAnyBmp_Construct(f.bmp.get());
         f.bmpBuilt = true;
@@ -218,7 +219,7 @@ void LoadBanner(CLobbyDialog* self, Frame& f) {
         TryLoad(self, f);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING && f.pathBuilt) {
-            msvc6::String_Destroy(&f.path);
+            f.path.Destroy();
         }
         if (f.decoderBuilt) {
             thirdparty::CPNGDecoder_Destroy(f.decoder.get());
@@ -231,17 +232,15 @@ void LoadBanner(CLobbyDialog* self, Frame& f) {
 
 }  // namespace
 
-void CLobbyDialog_LoadBanner(CLobbyDialog* self);
-
-S3RE_FUNCTION(0x004489d0, CLobbyDialog_LoadBanner);
+S3RE_METHOD(0x004489d0, CLobbyDialog::LoadBanner);
 
 // Purpose: Loads the lobby's advertising banner (Banner\Banner.png, the
 // downloaded picture) into the lobby dialog's banner surface; when the file
 // is missing or broken the remembered banner pair is reset (probably so the
 // next lobby visit downloads it again).
-void CLobbyDialog_LoadBanner(CLobbyDialog* self) {
+void CLobbyDialog::LoadBanner() {
     Frame f;
-    LoadBanner(self, f);
+    LoadBannerBody(this, f);
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

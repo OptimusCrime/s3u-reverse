@@ -67,11 +67,8 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos, std::uint32_t n);
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-String* String_FromSubstr(String* self, const String* x, std::uint32_t pos, std::uint32_t n,
-                          const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -83,8 +80,6 @@ namespace s3re::game {
 // net/menu_shared_requests.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
-std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String* path,
-                                        std::uint32_t multiplayer);
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_validate.cpp
 // ui/prompt_for_cd.cpp
@@ -301,27 +296,25 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
 
 }  // namespace
 
-void CGameSetupDialog_OnOk(CGameSetupDialog* self, ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x00488300, CGameSetupDialog_OnOk);
+S3RE_METHOD(0x00488300, CGameSetupDialog::OnOk);
 
 // Purpose: the OK button of the game setup dialog: checks the settings and
 // the CD, then starts the new (or saved) multiplayer game and asks the net
 // thread to host it, and closes the dialog.
-void CGameSetupDialog_OnOk(CGameSetupDialog* self, ui::CScreenElement*) {
-    const std::uint32_t valid = self->Validate();
+void CGameSetupDialog::OnOk(ui::CScreenElement*) {
+    const std::uint32_t valid = Validate();
     if (static_cast<std::uint8_t>(valid) == 0) {
         return;
     }
-    self->ReadControls();
-    auto* dialog = self;
+    ReadControls();
+    auto* dialog = this;
     OkFrame frame;
     frame.lock.section = nullptr;
     volatile int state = -1;
     S3RE_TRY {
         frame.lock.Lock(dialog->shared->GetLock());
         state = 0;
-        OkUnderLock(self, dialog, frame, state);
+        OkUnderLock(this, dialog, frame, state);
         state = -1;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {

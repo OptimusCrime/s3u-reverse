@@ -230,8 +230,7 @@ void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
     for (std::uint32_t slot = 0; slot < 8; ++slot) {
         for (std::uint32_t line = 0; line < 2; ++line) {
             const msvc6::String* caption = &self->save_slot_captions[slot][line];
-            msvc6::String_AssignSubstr(&draw->panel_captions[slot][line],
-                                       caption, 0, g_stringNpos.get());
+            draw->panel_captions[slot][line].String::AssignSubstr(caption, 0, g_stringNpos.get());
         }
     }
 }
@@ -1612,26 +1611,26 @@ std::uint32_t Finish(const Frame& f) {
 // visible map cells, the side panel's numbers, texts, effects, view
 // position) into the draw-data buffer and hands it over, when the draw
 // thread asked for a new frame (or when forced).
-void CLogicThread_PrepareDrawData(CLogicThread* self, std::uint32_t force) {
+void CLogicThread::PrepareDrawData(std::uint32_t force) {
     using namespace prepare_draw_data;
     const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get());
     if (static_cast<std::uint8_t>(force) == 0) {
-        const std::uint32_t requested = self->TakeDrawRequest();
+        const std::uint32_t requested = TakeDrawRequest();
         if (requested == 0) {
             return;
         }
     }
     Frame f{};
-    f.thread = self;
+    f.thread = this;
     f.fogSpeed = fogSpeed;
-    f.draw = DrawBuffer(self);
-    f.world = self->world;
+    f.draw = DrawBuffer(this);
+    f.world = this->world;
     CGameData* world = f.world;
     const std::int32_t mode = world->ui_selection_mode;
     f.view_x = world->camera_x;
     f.view_y = world->camera_y;
     if (mode == kMenuOptions && world->ui_special_menu == kSaveMenuPage) {
-        CopySaveSlotCaptions(self, f.draw);
+        CopySaveSlotCaptions(this, f.draw);
     }
     CopyScalars(f);
     CopyTexts(f);
@@ -1647,6 +1646,6 @@ void CLogicThread_PrepareDrawData(CLogicThread* self, std::uint32_t force) {
     Finish(f);
 }
 
-S3RE_FUNCTION(0x0051f110, CLogicThread_PrepareDrawData);
+S3RE_METHOD(0x0051f110, CLogicThread::PrepareDrawData);
 
 }  // namespace s3re::game

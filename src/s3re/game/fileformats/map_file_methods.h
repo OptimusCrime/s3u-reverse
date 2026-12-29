@@ -8,32 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CMapFile_AddChunk(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
-s3re::game::fileformats::CMapFile* CMapFile_Construct(s3re::game::fileformats::CMapFile* self, std::uint32_t rethrow);
-s3re::game::fileformats::ChunkHeader* CMapFile_GetChunk(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex);
-std::uint32_t CMapFile_ReleaseChunk(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex);
-void CMapFile_SetMemoryOnly(s3re::game::fileformats::CMapFile* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::fileformats {
 
-__forceinline void CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data) {
-    return s3re::game::CMapFile_AddChunk(this, type, subIndex, data);
-}
-__forceinline s3re::game::fileformats::CMapFile* CMapFile::Construct(std::uint32_t rethrow) {
-    return s3re::game::CMapFile_Construct(this, rethrow);
-}
-__forceinline s3re::game::fileformats::ChunkHeader* CMapFile::GetChunk(std::uint32_t type, std::uint32_t subIndex) {
-    return s3re::game::CMapFile_GetChunk(this, type, subIndex);
-}
-__forceinline std::uint32_t CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
-    return s3re::game::CMapFile_ReleaseChunk(this, type, subIndex);
-}
-__forceinline void CMapFile::SetMemoryOnly() {
-    return s3re::game::CMapFile_SetMemoryOnly(this);
-}
 
 }  // namespace s3re::game::fileformats

@@ -24,8 +24,6 @@ void NoOp();
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
-std::uint32_t PtrVector_Resize(PtrVector* self, std::uint32_t n);
-std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui::setup {
@@ -47,11 +45,11 @@ inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow 
     watcom::ErrorHook(v);
     if (v->capacity == 0) {
         if (grow == Grow::kResizeClamp) {
-            if (watcom::PtrVector_ResizeClampLength(v, 1u) == 0) {
+            if (v->ResizeClampLength(1u) == 0) {
                 return 0;
             }
         } else {
-            if (watcom::PtrVector_Resize(v, 1u) == 0) {
+            if (v->Resize(1u) == 0) {
                 return 0;
             }
             if (v->length > 1) {

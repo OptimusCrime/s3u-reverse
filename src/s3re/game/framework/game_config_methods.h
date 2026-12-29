@@ -10,16 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t GameConfig_Byte59(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_Byte5A(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_Byte5B(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_Byte5C(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_Byte5D(const s3re::game::GameConfig* self);
-void GameConfig_ClearStartMap(s3re::game::GameConfig* self);
-s3re::game::GameConfig* GameConfig_Construct(s3re::game::GameConfig* self);
-void GameConfig_Destruct(s3re::game::GameConfig* self);
-std::uint32_t GameConfig_GfxGroup61(const s3re::game::GameConfig* self);
-std::uint32_t GameConfig_HasAmazons(const s3re::game::GameConfig* self);
+void GameConfig_ReadCampaigns(s3re::game::GameConfig* self);
 std::uint32_t GameConfig_DetachFlags(const s3re::game::GameConfig* self);
 std::uint32_t GameConfig_ScreenLayout(const s3re::game::GameConfig* self);
 void SetStringMember14_412130(s3re::game::GameConfig* self, const s3re::msvc6::String* x);
@@ -31,62 +22,10 @@ std::uint32_t GetMemberDword90(const s3re::game::GameConfig* self);
 
 }  // namespace s3re::game
 
-namespace s3re::game::config_registry {
-
-void GameConfig_ReadCampaigns(s3re::game::GameConfig* self);
-void GameConfig_ReadSerial(s3re::game::GameConfig* self);
-void GameConfig_WriteCampaigns(s3re::game::GameConfig* self);
-void GameConfig_WriteSerial(s3re::game::GameConfig* self);
-void GameConfig_WriteSettings(s3re::game::GameConfig* self);
-
-}  // namespace s3re::game::config_registry
-
 namespace s3re::game {
 
-__forceinline std::uint32_t GameConfig::Byte59() const {
-    return GameConfig_Byte59(this);
-}
-__forceinline std::uint32_t GameConfig::Byte5A() const {
-    return GameConfig_Byte5A(this);
-}
-__forceinline std::uint32_t GameConfig::Byte5B() const {
-    return GameConfig_Byte5B(this);
-}
-__forceinline std::uint32_t GameConfig::Byte5C() const {
-    return GameConfig_Byte5C(this);
-}
-__forceinline std::uint32_t GameConfig::Byte5D() const {
-    return GameConfig_Byte5D(this);
-}
-__forceinline void GameConfig::ClearStartMap() {
-    return GameConfig_ClearStartMap(this);
-}
-__forceinline s3re::game::GameConfig* GameConfig::Construct() {
-    return GameConfig_Construct(this);
-}
-__forceinline void GameConfig::Destruct() {
-    return GameConfig_Destruct(this);
-}
-__forceinline std::uint32_t GameConfig::GfxGroup61() const {
-    return GameConfig_GfxGroup61(this);
-}
-__forceinline std::uint32_t GameConfig::HasAmazons() const {
-    return GameConfig_HasAmazons(this);
-}
 __forceinline void GameConfig::ReadCampaigns() {
-    return s3re::game::config_registry::GameConfig_ReadCampaigns(this);
-}
-__forceinline void GameConfig::ReadSerial() {
-    return s3re::game::config_registry::GameConfig_ReadSerial(this);
-}
-__forceinline void GameConfig::WriteCampaigns() {
-    return s3re::game::config_registry::GameConfig_WriteCampaigns(this);
-}
-__forceinline void GameConfig::WriteSerial() {
-    return s3re::game::config_registry::GameConfig_WriteSerial(this);
-}
-__forceinline void GameConfig::WriteSettings() {
-    return s3re::game::config_registry::GameConfig_WriteSettings(this);
+    return GameConfig_ReadCampaigns(this);
 }
 __forceinline std::uint32_t GameConfig::GetDetachFlags() const {
     return GameConfig_DetachFlags(this);

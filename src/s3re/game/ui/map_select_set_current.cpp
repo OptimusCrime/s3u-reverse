@@ -116,7 +116,7 @@ void Unwind(Frame& frame, int state) {
         frame.result.TidyFree();
         break;
     case 3:
-        msvc6::String_Destroy(&frame.result);
+        frame.result.Destroy();
         break;
     default:
         break;
@@ -134,8 +134,8 @@ void CMapSelectDialog::SetCurrentMap(const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map) {
     unk263c = 1;
     map_type = MapType(directory);
-    msvc6::String_AssignSubstr(&this->directory, directory, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&map_name, name, 0, msvc6::detail::Npos());
+    this->directory.String::AssignSubstr(directory, 0, msvc6::detail::Npos());
+    map_name.String::AssignSubstr(name, 0, msvc6::detail::Npos());
     map2654 = map;
     const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(
         map->GetChunk(kChunkId, 0));
@@ -153,23 +153,23 @@ void CMapSelectDialog::SetCurrentMap(const String* directory,
     volatile int state = -1;
     S3RE_TRY {
         frame.result.allocator = allocator;
-        msvc6::String_Tidy(&frame.result, 0);
+        frame.result.Tidy(0);
         state = 0;
         frame.text.allocator = allocator;
-        msvc6::String_Tidy(&frame.text, 0);
-        msvc6::String_AssignChars(&frame.text, number, msvc6::detail::Length(number));
+        frame.text.Tidy(0);
+        frame.text.AssignChars(number, msvc6::detail::Length(number));
         frame.copy.allocator = allocator;
         state = 1;
-        msvc6::String_Tidy(&frame.copy, 0);
-        msvc6::String_AssignSubstr(&frame.copy, &frame.text, 0, kAll);
+        frame.copy.Tidy(0);
+        frame.copy.String::AssignSubstr(&frame.text, 0, kAll);
         state = 2;
-        msvc6::String_AssignSubstr(&frame.result, &frame.copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.copy, 1);
-        msvc6::String_Tidy(&frame.text, 1);
+        frame.result.String::AssignSubstr(&frame.copy, 0, msvc6::detail::Npos());
+        frame.copy.Tidy(1);
+        frame.text.Tidy(1);
         state = 3;
         seed_edit.SetText(&frame.result);
         state = 4;
-        msvc6::String_Destroy(&frame.result);  // the inlined erase() and _Tidy(true)
+        frame.result.Destroy();  // the inlined erase() and _Tidy(true)
         state = -1;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {

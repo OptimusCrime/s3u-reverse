@@ -63,11 +63,12 @@ void AdjustorThunk_5dc1a0();  // 0x5dc1a0
 void AdjustorThunk_5dc1b0();  // 0x5dc1b0
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace gl {
 constexpr Dword kTextNoGames = 0x9016d;  // raw-ok: a text id
@@ -103,7 +104,6 @@ void SetCell(ui::CListView* list, Dword line, Dword column, const char* text, Te
 }
 
 void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
-    const auto sprintf = &msvc6::Crt_sprintf;
     const GroupRecord& entry = Game(games, k)->entry;
     const bool sameVersion = entry.build[0] == g_buildInfo[0] && Game(games, k)->entry.build[1] == g_buildInfo[1];
     String name;
@@ -112,10 +112,10 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
             Game(games, k)->GetName(&name);
             const char* text = PtrOrEmpty(name);
             const char* const extra = self->graphics->TextAddress(gl::kTextFull, kAllChars);
-            sprintf(buffer, texts::kTwoStrings.c_str(), text, extra);
+            msvc6::Crt_sprintf(buffer, texts::kTwoStrings.c_str(), text, extra);
         } else {
             Game(games, k)->GetName(&name);
-            sprintf(buffer, texts::kPercentS.c_str(), PtrOrEmpty(name));
+            msvc6::Crt_sprintf(buffer, texts::kPercentS.c_str(), PtrOrEmpty(name));
         }
     } else {
         const Group* const first = Game(games, k);
@@ -124,13 +124,12 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
         const char* text = PtrOrEmpty(name);
         const std::int32_t low = static_cast<std::int32_t>(first->entry.version) % 100;
         const std::int32_t high = static_cast<std::int32_t>(second->entry.version) / 100;
-        sprintf(buffer, texts::kNameAndVersion.c_str(), text, high, low);
+        msvc6::Crt_sprintf(buffer, texts::kNameAndVersion.c_str(), text, high, low);
     }
     EraseAndTidy(&name);
 }
 
 void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
-    const auto sprintf = &msvc6::Crt_sprintf;
     GroupVector& games = ListOf(self->games);
     msvc6::ObjectBytes<framework::CLMGeneric> description;
     {
@@ -151,7 +150,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
         EraseAndTidy(&name);
     }
     char number[128];
-    sprintf(number, texts::kIntFormat.c_str(), description->FirstDword());
+    msvc6::Crt_sprintf(number, texts::kIntFormat.c_str(), description->FirstDword());
     SetCell(list, k, 2, number, TextTemp::kConstruct);
     {
         const Group* const first = Game(games, k);
@@ -159,7 +158,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
         const Dword total = first->max_players;
         const Dword count = second->GetPlayerCount();
         char players[128];
-        sprintf(players, texts::kIntSlashInt.c_str(), count, total);
+        msvc6::Crt_sprintf(players, texts::kIntSlashInt.c_str(), count, total);
         SetCell(list, k, 3, players, TextTemp::kConstruct);
     }
     if (Game(games, k)->entry.league == 0) {
@@ -189,20 +188,18 @@ void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
 
 }  // namespace
 
-void CLobbyDialog_FillGameList(CLobbyDialog* self, ui::CListView* list);
-
-S3RE_FUNCTION(0x0044aeb0, CLobbyDialog_FillGameList);
+S3RE_METHOD(0x0044aeb0, CLobbyDialog::FillGameList);
 
 // Purpose: Refills the lobby's list of games on offer (name, description,
 // a number, players and league per game) and keeps the scroll position.
-void CLobbyDialog_FillGameList(CLobbyDialog* self, ui::CListView* list) {
+void CLobbyDialog::FillGameList(ui::CListView* list) {
     std::int32_t top = CListView_GetTopLine(list);
     list->RemoveAllLines();
-    if (self->games.length == 0) {
-        FillNoGames(self, list);
+    if (games.length == 0) {
+        FillNoGames(this, list);
     } else {
-        for (Dword k = 0; k < self->games.length; ++k) {
-            FillGame(self, list, k);
+        for (Dword k = 0; k < games.length; ++k) {
+            FillGame(this, list, k);
         }
     }
     const auto visible = static_cast<std::int32_t>(list->GetFullyVisibleLineCount());
@@ -217,4 +214,4 @@ void CLobbyDialog_FillGameList(CLobbyDialog* self, ui::CListView* list) {
     list->ScrollTo(static_cast<Dword>(top));
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

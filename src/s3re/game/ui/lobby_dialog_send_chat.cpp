@@ -30,45 +30,44 @@
 
 #include <cstring>
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace sc {
 }  // namespace sc
 
 }  // namespace
 
-void CLobbyDialog_OnSendChat(CLobbyDialog* self, ui::CScreenElement* unused);
-
-S3RE_FUNCTION(0x00443de0, CLobbyDialog_OnSendChat);
+S3RE_METHOD(0x00443de0, CLobbyDialog::OnSendChat);
 
 // Purpose: Sends the text typed into the lobby's chat line to the current
 // group (when the lobby is in a group) and empties the chat line.
-void CLobbyDialog_OnSendChat(CLobbyDialog* self, ui::CScreenElement*) {
+void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
     String text;
     StartEmpty(&text);
-    WithSharedLock(self->shared, [&] {
+    WithSharedLock(shared, [&] {
         msvc6::ObjectBytes<Group> group;
-        const bool inGroup = self->shared->lobby_manager->GetStateGroup(group.get(), 0)->joined != 0;
+        const bool inGroup = shared->lobby_manager->GetStateGroup(group.get(), 0)->joined != 0;
         group->Destroy();
         if (!inGroup) {
             return;
         }
         String typed;
-        text.AssignSubstr(self->chat_edit.GetText(&typed), 0, msvc6::detail::Npos());
+        text.AssignSubstr(chat_edit.GetText(&typed), 0, msvc6::detail::Npos());
         EraseAndTidy(&typed);
         if (static_cast<std::uint32_t>(text.CompareChars(0, text.len, texts::kEmpty.c_str(), 0)) != 0) {
-            self->shared->lobby_manager->SendGroupChat(&text);
+            shared->lobby_manager->SendGroupChat(&text);
         }
         String empty;
         BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
-        self->chat_edit.SetText(&empty);
+        chat_edit.SetText(&empty);
         EraseAndTidy(&empty);
     });
     EraseAndTidy(&text);
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

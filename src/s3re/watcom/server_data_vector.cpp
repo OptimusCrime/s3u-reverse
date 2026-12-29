@@ -66,18 +66,18 @@ ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {
 void ConstructSecond(ServerData* element, const ServerData* from, const std::uint8_t* allocator) {
     bool done = false;
     S3RE_TRY {
-        msvc6::String_FromSubstr(&element->address, &from->address, 0, kLiteralNpos, allocator);
+        element->address.FromSubstr(&from->address, 0, kLiteralNpos, allocator);
         done = true;
     } S3RE_FINALLY {
         if (!done) {
-            msvc6::String_Destroy(&element->name);
+            element->name.Destroy();
         }
     } S3RE_END;
 }
 
 void AssignServer(ServerData* to, const ServerData* from) {
-    msvc6::String_AssignSubstr(&to->name, &from->name, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&to->address, &from->address, 0, msvc6::detail::Npos());
+    to->name.String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
+    to->address.String::AssignSubstr(&from->address, 0, msvc6::detail::Npos());
 }
 
 }  // namespace
@@ -116,7 +116,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
         if (slot != nullptr) {
             // (The allocator byte: the low byte of the value argument's stack slot, the address.)
             const auto valueByte = msvc6::AllocatorByteFrom(value);
-            msvc6::String_FromSubstr(&slot->name, &value->name, 0, kLiteralNpos, &valueByte);
+            slot->name.FromSubstr(&value->name, 0, kLiteralNpos, &valueByte);
             const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame)
             ConstructSecond(slot, value, &uninitialized);
         }
@@ -125,8 +125,8 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
         if (last != nullptr) {
             String* const first = &last->name;
             first->allocator = indexByte;
-            msvc6::String_Tidy(first, 0);
-            msvc6::String_AssignSubstr(first, &(last - 1)->name, 0, kLiteralNpos);
+            first->Tidy(0);
+            first->String::AssignSubstr(&(last - 1)->name, 0, kLiteralNpos);
             ConstructSecond(last, last - 1, &indexByte);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {

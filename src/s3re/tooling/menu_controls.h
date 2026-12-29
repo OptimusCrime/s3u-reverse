@@ -27,10 +27,10 @@ inline std::string TextOf(const msvc6::String& s) {
 class GameText {
 public:
     explicit GameText(const std::string& text) {
-        msvc6::String_Tidy(&text_, 0);
-        msvc6::String_AssignChars(&text_, text.c_str(), static_cast<std::uint32_t>(text.size()));
+        text_.Tidy(0);
+        text_.AssignChars(text.c_str(), static_cast<std::uint32_t>(text.size()));
     }
-    ~GameText() { msvc6::String_Tidy(&text_, 1); }
+    ~GameText() { text_.Tidy(1); }
     GameText(const GameText&) = delete;
     GameText& operator=(const GameText&) = delete;
     const msvc6::String* get() const { return &text_; }
@@ -51,7 +51,7 @@ inline std::string EditText(game::ui::CEditControl* edit) {
     msvc6::String s{};
     edit->GetText(&s);
     std::string text = TextOf(s);
-    msvc6::String_Tidy(&s, 1);
+    s.Tidy(1);
     return text;
 }
 

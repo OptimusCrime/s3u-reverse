@@ -40,6 +40,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <new>
 #include <type_traits>
 
@@ -79,6 +80,22 @@ public:
         count_ = count_ + 1;
     }
     void Pop() { count_ = count_ - 1; }
+    // The same for a member function.
+    template <class R, class T>
+    void Push(R (T::*destructor)(), std::type_identity_t<T>* object) {
+        PushIf(destructor, object, nullptr);
+    }
+    template <class R, class T>
+    void PushIf(R (T::*destructor)(), std::type_identity_t<T>* object, const volatile std::uint32_t* flag,
+                std::uint32_t mask = 1) {
+        entries_[count_].Set(destructor, object, flag, mask);
+        count_ = count_ + 1;
+    }
+    template <class R, class T>
+    void Retarget(R (T::*destructor)()) {
+        Entry& entry = entries_[count_ - 1];
+        entry.Set(destructor, static_cast<T*>(entry.object), entry.flag, entry.mask);
+    }
     // The newest object's destructor changes (a state change in place).
     template <class R, class T>
     void Retarget(R(* destructor)(T*)) {
@@ -107,27 +124,26 @@ private:
     struct Destroyer {
         virtual void Destroy(void* object) const = 0;
     };
-    template <class R, class T>
+    template <class T, class Destructor>
     struct DestroyerOf final : Destroyer {
-        using Destructor = R (*)(T*);
         explicit DestroyerOf(Destructor function) : destructor(function) {}
-        void Destroy(void* object) const override { destructor(static_cast<T*>(object)); }
+        void Destroy(void* object) const override { std::invoke(destructor, static_cast<T*>(object)); }
         Destructor destructor;
     };
 
     struct Entry {
-        template <class R, class T>
-        void Set(R(* destructor)(T*), T* destroyed, const volatile std::uint32_t* when,
-                 std::uint32_t bits) {
-            static_assert(sizeof(DestroyerOf<R, T>) <= sizeof(storage) && std::is_trivially_destructible_v<DestroyerOf<R, T>>);
-            destroyer = ::new (static_cast<void*>(storage)) DestroyerOf<R, T>(destructor);
+        template <class Destructor, class T>
+        void Set(Destructor destructor, T* destroyed, const volatile std::uint32_t* when, std::uint32_t bits) {
+            using Kind = DestroyerOf<T, Destructor>;
+            static_assert(sizeof(Kind) <= sizeof(storage) && std::is_trivially_destructible_v<Kind>);
+            destroyer = ::new (static_cast<void*>(storage)) Kind(destructor);
             object = destroyed;
             flag = when;
             mask = bits;
         }
         void Destroy() const { destroyer->Destroy(object); }
 
-        alignas(void*) unsigned char storage[2 * sizeof(void*)];  // the Destroyer: its vtable and the function
+        alignas(void*) unsigned char storage[4 * sizeof(void*)];  // the Destroyer: its vtable and the function
         const Destroyer* destroyer;                               // in `storage`
         void* object;
         const volatile std::uint32_t* flag;
@@ -140,7 +156,7 @@ private:
 // The EH maps' destructor of a CLMGeneric: the thunk 0x434680 (jmp to
 // ~CLMGeneric 0x602190; msvc6/thunks_adjustor.cpp registers that as its
 // type).
-inline auto MessageUnwind() { return &Lobby_CLMGeneric_Destroy; }
+inline auto MessageUnwind() { return &framework::CLMGeneric::Destroy; }
 
 // Runs `body`; a game C++ exception leaving it first unwinds `cleanups`.
 template <class Body>
@@ -176,9 +192,9 @@ inline void AssignThroughTemporaries(Cleanups& c, String* target, const char* te
         first.Tidy(0);
         first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     }
-    c.Push(&msvc6::String_TidyFree, &first);
+    c.Push(&msvc6::String::TidyFree, &first);
     second.FromSubstr(&first, 0, Npos(), &allocator);
-    c.Push(&msvc6::String_TidyFree, &second);
+    c.Push(&msvc6::String::TidyFree, &second);
     target->AssignSubstr(&second, 0, Npos());
     c.Pop();
     second.Tidy(1);
@@ -205,7 +221,7 @@ inline void BuildString(Cleanups& c, String* s, const char* text, const StringRe
     switch (recipe.make) {
     case Make::FromChars:
         s->FromChars(text, 0xFFFFFFFFu);
-        c.Push(&msvc6::String_Destroy, s);
+        c.Push(&msvc6::String::Destroy, s);
         return;
     case Make::TidyThenTemps:
         s->allocator = allocator;
@@ -215,9 +231,9 @@ inline void BuildString(Cleanups& c, String* s, const char* text, const StringRe
         s->Default(&allocator);
         break;
     }
-    c.Push(&msvc6::String_TidyFree, s);
+    c.Push(&msvc6::String::TidyFree, s);
     AssignThroughTemporaries(c, s, text, recipe.temp);
-    c.Retarget(&msvc6::String_Destroy);
+    c.Retarget(&msvc6::String::Destroy);
 }
 
 // The throwers: &Lobby_ThrowDataError or

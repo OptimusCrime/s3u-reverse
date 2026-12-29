@@ -147,13 +147,13 @@ void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind,
     config->PathString(&path, index);
     String joined;
     msvc6::String_ConcatChars(&joined, &path, suffix);
-    msvc6::String_AssignSubstr(folder, &joined, 0, msvc6::detail::Npos());
+    folder->String::AssignSubstr(&joined, 0, msvc6::detail::Npos());
     if (callErase) {
         framework::CallEraseAndFree(&joined);
         framework::CallEraseAndFree(&path);
     } else {
-        msvc6::String_Destroy(&joined);
-        msvc6::String_Destroy(&path);
+        joined.Destroy();
+        path.Destroy();
     }
 }
 
@@ -174,7 +174,7 @@ S3RE_METHOD(0x00412c30, GameConfig::GetCDVideoDirectory);
 String* GameConfig::GetCDVideoDirectory(String* result, std::int32_t which) const {
     const std::uint8_t allocator = 0;
     String folder;
-    msvc6::String_Default(&folder, &allocator);
+    folder.Default(&allocator);
     switch (static_cast<std::uint32_t>(which)) {
     case 0:
         AssignPathPlus(this, &folder, kKindVideoMain, AddOnSuffix(this), true);
@@ -200,8 +200,8 @@ String* GameConfig::GetCDVideoDirectory(String* result, std::int32_t which) cons
     // that byte is reproduced from ours (deterministic: the same caller
     // gives the same stack).
     const auto copyAllocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kFolderBelowReturnAddress);
-    msvc6::String_FromSubstr(result, &folder, 0, kStringNposLiteral, &copyAllocator);
-    msvc6::String_Destroy(&folder);
+    result->FromSubstr(&folder, 0, kStringNposLiteral, &copyAllocator);
+    folder.Destroy();
     return result;
 }
 
@@ -230,7 +230,7 @@ String* GameConfig::SetCDDrive(std::int32_t which, const String* path) {
     GameDebugLog(texts::kSetCDDriveLog, which, text);
     const std::uint32_t slot = static_cast<std::uint32_t>(which) < kLastPathSlot ? static_cast<std::uint32_t>(which)
                                                                                  : kLastPathSlot;
-    return msvc6::String_AssignSubstr(&paths[slot], path, 0, msvc6::detail::Npos());
+    return paths[slot].String::AssignSubstr(path, 0, msvc6::detail::Npos());
 }
 
 // ---------------------------------------------------------------------------
@@ -295,9 +295,9 @@ bool FindInGroup(GameConfig* config, std::int32_t* which, std::initializer_list<
 // at `allocator`), assign (0x401d60) and _Tidy(true).
 void AssignFromText(String* target, const char* text, const std::uint8_t* allocator) {
     String temporary;
-    msvc6::String_FromText(&temporary, text, allocator);
-    msvc6::String_AssignSubstr(target, &temporary, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&temporary, 1);
+    temporary.FromText(text, allocator);
+    target->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
+    temporary.Tidy(1);
 }
 
 }  // namespace
@@ -315,7 +315,7 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     framework::MakeEmpty(&secondFile, pointerByte);
     const std::uint8_t rootAllocator = 0;
     String root;
-    msvc6::String_Default(&root, &rootAllocator);
+    root.Default(&rootAllocator);
 
     const std::int32_t value = *which;
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
@@ -350,21 +350,21 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     {
         String found;
         GameConfig_FindCDDrive(&found, &file);
-        msvc6::String_AssignSubstr(&root, &found, 0, msvc6::detail::Npos());
+        root.String::AssignSubstr(&found, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&found);
     }
     const bool rootEmpty = root.CompareText(texts::kEmpty.c_str()) == 0;
     if (rootEmpty && NotEmptyText(&secondFile)) {
         String found;
         GameConfig_FindCDDrive(&found, &secondFile);
-        msvc6::String_AssignSubstr(&root, &found, 0, msvc6::detail::Npos());
-        msvc6::String_Destroy(&found);
+        root.String::AssignSubstr(&found, 0, msvc6::detail::Npos());
+        found.Destroy();
     }
     SetCDDrive(*which, &root);
     const bool result = NotEmptyText(&root);
-    msvc6::String_Destroy(&root);
-    msvc6::String_Destroy(&secondFile);
-    msvc6::String_Destroy(&file);
+    root.Destroy();
+    secondFile.Destroy();
+    file.Destroy();
     return result ? 1 : 0;
 }
 

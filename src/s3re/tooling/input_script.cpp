@@ -351,7 +351,7 @@ void SyncDrawThread(game::CLogicThread* thread) {
     // number), which the game never does.
     const auto* const before = thread->draw_data;
     while (thread->draw_data == before && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
-        game::CLogicThread_PrepareDrawData(thread, 0);
+        thread->PrepareDrawData(0);
         if (thread->draw_data == before) {
             PauseThread(kSyncPauseMs);
         }
@@ -430,7 +430,7 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
             const game::layout::Building& b = world->buildings[n];
             if (game::Value(b.art) != type || (b.buildup != 0) != site || seen++ != wanted) continue;
             using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
-            game::CGameData_CenterCameraOnTile(world, b.x, b.y);
+            world->CenterCameraOnTile(b.x, b.y);
             g_script.target = n;
             g_script.viewX = b.x;
             g_script.viewY = b.y;
@@ -454,7 +454,7 @@ constexpr std::uint32_t kSurveyStep = 16;  // tiles between the places view-terr
 
 void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Line& line, std::uint32_t what) {
     using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
-    game::CGameData_CenterCameraOnTile(world, static_cast<std::int32_t>(x),
+    world->CenterCameraOnTile(static_cast<std::int32_t>(x),
                                                     static_cast<std::int32_t>(y));
     g_script.viewX = x;
     g_script.viewY = y;
@@ -587,7 +587,7 @@ void ViewSettler(game::CGameData* world, const Line& line) {
             continue;
         }
         using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
-        game::CGameData_CenterCameraOnTile(world, settler.x, settler.y);
+        world->CenterCameraOnTile(settler.x, settler.y);
         g_script.settler = n;
         S3RE_LOG("input-script: view settler %u (type %u) at %u,%u", n, type, settler.x, settler.y);
         return;
@@ -692,7 +692,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return;
     }
     if (a == "open-save-list") {
-        const bool multiplayer = (game::GameSettings_IsMultiplayer(&game::g_gameSettings.get()) &
+        const bool multiplayer = (game::g_gameSettings.get().IsMultiplayer() &
                                   0xff) != 0;
         if (world == nullptr || menu != kMenuSaveLoad || world->ui_special_menu != 0 || multiplayer) {
             Bad(line, "open-save-list needs a single-player game with menu 7's first page open");

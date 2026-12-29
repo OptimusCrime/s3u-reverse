@@ -80,16 +80,16 @@ U Pack(U esi, U edi, U ebx) {
 
 // Purpose: The colour of one minimap pixel: territory or terrain colour of the land it covers, darkened by
 // the fog of war, with settlers, borders and buildings marked depending on the minimap options.
-U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std::int32_t x1,
-                         std::int32_t y1) {
+U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1,
+                          std::int32_t y1) {
     U esi = 0;
     U edi = 0;
     U ebx = 0;
     const U origin = TileOffset(static_cast<U>(x0), static_cast<U>(y0));
-    const Tile& t = TileAt(world, origin);
+    const Tile& t = TileAt(this, origin);
     const U level = t.draw_flags & 7u;
     const std::int32_t mode = g_minimapMode;
-    const U local = static_cast<U>(world->local_player);
+    const U local = static_cast<U>(local_player);
     // Visits the rectangle's tiles (rows y0..y1 outside, x0..x1 inside).
     auto scan = [&](auto visit) {
         if (y0 > y1) {
@@ -100,7 +100,7 @@ U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std
             if (x0 <= x1) {
                 U tile = row;
                 for (std::int32_t i = x1 - x0 + 1; i != 0; --i) {
-                    visit(TileAt(world, tile));
+                    visit(TileAt(this, tile));
                     tile += kTileRowBytes;
                 }
             }
@@ -110,7 +110,7 @@ U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std
     auto teamColour = [&](U player, U own, U friendly) {
         if (player == local) {
             esi = edi = ebx = own;
-        } else if (Team(world, player) == Team(world, local)) {
+        } else if (Team(this, player) == Team(this, local)) {
             edi = friendly;
             esi = 0;
             ebx = friendly;
@@ -132,7 +132,7 @@ U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std
             scan([&](const Tile& tile) {
                 if (none && tile.settler != 0) {
                     if (settlers == 2 ||
-                        g_settlerTypeClass[Value(world->settlers[tile.settler].art)] != 0) {
+                        g_settlerTypeClass[Value(this->settlers[tile.settler].art)] != 0) {
                         esi = edi = ebx = 0;
                         none = false;
                     }
@@ -170,18 +170,18 @@ U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std
                 if (!none || tile.settler == 0) {
                     return;
                 }
-                const Settler& s = world->settlers[tile.settler];
+                const Settler& s = this->settlers[tile.settler];
                 const bool hidden = s.art == SettlerType::Thief && (s.flags & 0x10) == 0;
                 if (settlers != 2) {
                     if (g_settlerTypeClass[Value(s.art)] == 0) {
                         return;
                     }
-                    if (hidden && Team(world, s.owner) != Team(world, local)) {
+                    if (hidden && Team(this, s.owner) != Team(this, local)) {
                         return;
                     }
                 }
                 U owner = s.owner;
-                if (hidden && Team(world, local) != Team(world, owner)) {
+                if (hidden && Team(this, local) != Team(this, owner)) {
                     owner = tile.owner == 0xff ? local : tile.owner;
                 }
                 teamColour(owner, 0xff, 0xdc);
@@ -246,7 +246,6 @@ U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std
 
 // Purpose: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state.
 void CGameData::UpdateMinimapSlice(U slice) {
-    const auto pixel = &CGameData_MinimapPixel;
     auto width = [] { return static_cast<U>(g_minimapWidth); };
     const U scale = static_cast<U>(static_cast<std::int32_t>(map_size << 8) / static_cast<std::int32_t>(width()));
     g_minimapSliceDirty[slice] = 1;
@@ -255,7 +254,7 @@ void CGameData::UpdateMinimapSlice(U slice) {
     U w = width();
     for (U r = (order >> 3) & 7, ry = r * scale; r < w; r += 8, ry += scale * 8) {
         for (U c = order & 7, cx = c * scale; c < w; c += 8, cx += scale * 8) {
-            const U value = pixel(this, static_cast<std::int32_t>(cx >> 8), static_cast<std::int32_t>(ry >> 8),
+            const U value = this->MinimapPixel(static_cast<std::int32_t>(cx >> 8), static_cast<std::int32_t>(ry >> 8),
                                   static_cast<std::int32_t>((cx + scale - 0x100) >> 8),
                                   static_cast<std::int32_t>((ry + scale - 0x100) >> 8));
             minimap[width() * r + c] = static_cast<std::uint16_t>(value);
@@ -264,7 +263,7 @@ void CGameData::UpdateMinimapSlice(U slice) {
     }
 }
 
-S3RE_FUNCTION(0x004fb720, CGameData_MinimapPixel);
+S3RE_METHOD(0x004fb720, CGameData::MinimapPixel);
 S3RE_METHOD(0x004fb520, CGameData::UpdateMinimapSlice);
 
 // CGameData::BuildMinimap (0x004fb650): () thiscall: recomputes the whole minimap at once (after loading,
@@ -286,12 +285,11 @@ std::int32_t Shift8(U value) {
 }  // namespace
 
 // Purpose: Draws the whole minimap from the map, e.g. after loading a game or when the minimap mode changes.
-U CGameData_BuildMinimap(CGameData* world) {
-    const auto pixel = &CGameData_MinimapPixel;
+U CGameData::BuildMinimap() {
     const auto rows = static_cast<std::int32_t>(g_minimapWidth);
-    const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / rows);
+    const U scale = static_cast<U>(static_cast<std::int32_t>(map_size << 8) / rows);
     if (rows <= 0) {
-        world->minimap_ready = kMinimapReady;
+        minimap_ready = kMinimapReady;
         return scale;
     }
     std::int32_t r = 0;
@@ -301,15 +299,15 @@ U CGameData_BuildMinimap(CGameData* world) {
         const std::int32_t bottom = Shift8(ry + scale - 0x100);
         U cx = 0;
         for (std::int32_t c = 0; c < static_cast<std::int32_t>(g_minimapWidth); ++c, cx += scale) {
-            const U value = pixel(world, Shift8(cx), top, Shift8(cx + scale - 0x100), bottom);
-            world->minimap[static_cast<U>(g_minimapWidth) * static_cast<U>(r) + static_cast<U>(c)] =
+            const U value = MinimapPixel(Shift8(cx), top, Shift8(cx + scale - 0x100), bottom);
+            minimap[static_cast<U>(g_minimapWidth) * static_cast<U>(r) + static_cast<U>(c)] =
                 static_cast<std::uint16_t>(value);
         }
     }
-    world->minimap_ready = kMinimapReady;
+    minimap_ready = kMinimapReady;
     return static_cast<U>(r);
 }
 
-S3RE_FUNCTION(0x004fb650, CGameData_BuildMinimap);
+S3RE_METHOD(0x004fb650, CGameData::BuildMinimap);
 
 }  // namespace s3re::game

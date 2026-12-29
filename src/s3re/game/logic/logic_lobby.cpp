@@ -207,8 +207,6 @@ void NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);  // framework/framework_helpers.cpp
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // framework/framework_helpers.cpp
 
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);  // net/lobby_player_records.cpp
-
 namespace {
 
 using msvc6::String;
@@ -237,27 +235,27 @@ void BuildMessageString(String* s, const char* text) {
         String fromText;
         framework::MakeEmpty(&fromText, 0);
         S3RE_TRY {
-            msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+            fromText.AssignChars(text, msvc6::detail::Length(text));
             String copy;
             framework::MakeEmpty(&copy, 0);
             S3RE_TRY {
-                msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
-                msvc6::String_AssignSubstr(s, &copy, 0, msvc6::detail::Npos());
+                copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
+                s->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {
-                    msvc6::String_TidyFree(&copy);
+                    copy.TidyFree();
                 }
             } S3RE_END;
-            msvc6::String_Tidy(&copy, 1);
+            copy.Tidy(1);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
-                msvc6::String_TidyFree(&fromText);
+                fromText.TidyFree();
             }
         } S3RE_END;
-        msvc6::String_Tidy(&fromText, 1);
+        fromText.Tidy(1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_TidyFree(s);
+            s->TidyFree();
         }
     } S3RE_END;
 }
@@ -270,7 +268,7 @@ void ShowMessageString(CLogicThread* thread, String* s, std::uint32_t colour) {
         CLogicThread_ShowMessage(thread, wide, colour);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(s);
+            s->Destroy();
         }
     } S3RE_END;
 }
@@ -281,10 +279,10 @@ void EraseAndFreeMessage(String* s) {
         msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_TidyFree(s);
+            s->TidyFree();
         }
     } S3RE_END;
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // --- PollLobbyChat ---------------------------------------------------------
@@ -328,7 +326,7 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     String text{};
     ChatMessage_GetText(
         watcom::ChatMessageVector_Index(messages, index), &text);
-    c.Push(&msvc6::String_Destroy, &text);
+    c.Push(&msvc6::String::Destroy, &text);
     WString wide;
     NarrowToWideString(&wide, &text);
     c.Push(&msvc6::WString_Destroy, &wide);
@@ -339,10 +337,10 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     CLogicThread_ShowMessage(self, line, colour);
     c.Pop();
     FreeWide(&wide);
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     c.Pop();
-    msvc6::String_Tidy(&text, 1);
+    text.Tidy(1);
 }
 
 void PollChat(Cleanups& c, CLogicThread* self) {
@@ -479,13 +477,13 @@ void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t fl
     GameDebugLog(texts::kLogicSendGameStatus, winner);
     String name{};
     const msvc6::String* const result = g_gameSettings->MapName(&name);
-    c.Push(&msvc6::String_Destroy, &name);
+    c.Push(&msvc6::String::Destroy, &name);
     self->lobby_client->SendGameStatus(result, v, flags, static_cast<std::uint32_t>(winner),
                                        static_cast<std::uint32_t>(g_gameTick));
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
     c.Pop();
-    msvc6::String_Tidy(&name, 1);  // inlined in the original (the same steps)
+    name.Tidy(1);  // inlined in the original (the same steps)
 }
 
 void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
@@ -540,12 +538,12 @@ void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how)
     std::uint8_t allocator = 0;
     s->allocator = allocator;
     s->Tidy(0);
-    c.Push(&msvc6::String_TidyFree, s);
+    c.Push(&msvc6::String::TidyFree, s);
     String first{};
     first.allocator = allocator;
     first.Tidy(0);
     first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
-    c.Push(&msvc6::String_TidyFree, &first);
+    c.Push(&msvc6::String::TidyFree, &first);
     String second{};
     if (how == StatusText::ConnectionLost) {
         second.allocator = allocator;
@@ -554,7 +552,7 @@ void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how)
     } else {
         second.FromSubstr(&first, 0, kAllWhole, &allocator);
     }
-    c.Push(&msvc6::String_TidyFree, &second);
+    c.Push(&msvc6::String::TidyFree, &second);
     s->AssignSubstr(&second, 0, lobby_frames::Npos());
     c.Pop();
     second.Tidy(1);
@@ -567,12 +565,12 @@ void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusTex
     msvc6::Sprintf(buffer, GfxText(id));
     String s{};
     BuildStatusString(c, &s, buffer, how);
-    c.Retarget(&msvc6::String_Destroy);
+    c.Retarget(&msvc6::String::Destroy);
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     WString wide;
     NarrowToWideString(&wide, &s);
     CLogicThread_ShowMessage(self, wide, colour);
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     if (how == StatusText::ConnectionLost) {
         msvc6::detail::Erase(&s, 0, msvc6::detail::Npos());
     } else {
@@ -580,7 +578,7 @@ void ShowStatusText(Cleanups& c, CLogicThread* self, std::uint32_t id, StatusTex
     }
     c.Pop();
     if (how == StatusText::Invalid) {
-        msvc6::String_Tidy(&s, 1);  // inlined in the original (the same steps)
+        s.Tidy(1);  // inlined in the original (the same steps)
     } else {
         s.Tidy(1);
     }

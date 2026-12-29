@@ -13,12 +13,9 @@ namespace s3re::game {
 void CListView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self);
 std::uint32_t CListView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
 std::uint32_t CListView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
-void CListView_OnCellClicked(s3re::game::ui::CListView* self, s3re::game::ui::CScreenElement* cell);
 std::uint32_t CListView_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::ui::Message message);
 std::uint32_t CListView_OnMessage13(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::ui::Message message);
 std::uint32_t CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
-std::uint32_t CListView_OnScrollBarMoved(s3re::game::ui::CListView* self, std::uintptr_t arg1, std::uint32_t top);
-std::uint32_t CListView_ScrollTo(s3re::game::ui::CListView* self, std::uint32_t line);
 
 }  // namespace s3re::game
 
@@ -33,9 +30,6 @@ __forceinline std::uint32_t CListView::Draw(s3re::game::framework::CSurface* sur
 __forceinline std::uint32_t CListView::FillBackground(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect) {
     return s3re::game::CListView_FillBackground(s3re::game::ui::ElementPlace(this), surface, rect);
 }
-__forceinline void CListView::OnCellClicked(s3re::game::ui::CScreenElement* cell) {
-    return s3re::game::CListView_OnCellClicked(this, cell);
-}
 __forceinline std::uint32_t CListView::OnLButtonDown(s3re::game::ui::Message message) {
     return s3re::game::CListView_OnLButtonDown(s3re::game::ui::ElementPlace(this), message);
 }
@@ -44,12 +38,6 @@ __forceinline std::uint32_t CListView::OnMessage13(s3re::game::ui::Message messa
 }
 __forceinline std::uint32_t CListView::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
     return s3re::game::CListView_OnResized(s3re::game::ui::ElementPlace(this), rect, delta);
-}
-__forceinline std::uint32_t CListView::OnScrollBarMoved(std::uintptr_t arg1, std::uint32_t top) {
-    return s3re::game::CListView_OnScrollBarMoved(this, arg1, top);
-}
-__forceinline std::uint32_t CListView::ScrollTo(std::uint32_t line) {
-    return s3re::game::CListView_ScrollTo(this, line);
 }
 
 }  // namespace s3re::game::ui

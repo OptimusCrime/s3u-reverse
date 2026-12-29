@@ -32,9 +32,9 @@ S3RE_METHOD(0x005dce50, lobby::LobbyClient::SetTexts);
 // name, password and a third login field).
 void lobby::LobbyClient::SetTexts(const String* a, const String* b,
                                   const String* c) {
-    msvc6::String_AssignSubstr(&logon6c, a, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&logon80, b, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&logon90, c, 0, msvc6::detail::Npos());
+    logon6c.String::AssignSubstr(a, 0, msvc6::detail::Npos());
+    logon80.String::AssignSubstr(b, 0, msvc6::detail::Npos());
+    logon90.String::AssignSubstr(c, 0, msvc6::detail::Npos());
 }
 
 }  // namespace s3re::game

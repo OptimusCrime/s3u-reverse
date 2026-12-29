@@ -68,7 +68,6 @@ std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 String* String_ConcatChars2(String* self, const String* left, const char* right);
-void String_TidyFree(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -278,14 +277,13 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // Purpose: Starts the selected campaign mission when the campaign dialog's
 // start button is pressed: checks for the mission's CD, opens the mission
 // map and sets up a new game with it.
-std::uint32_t CCampaignDialog_OnStartMission(CCampaignDialog* self,
-                                                       std::uintptr_t /*sender*/) {
+std::uint32_t CCampaignDialog::OnStartMission(ui::CScreenElement*/*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
-    StartMission(self, listA.Plain(), listB.Plain());
+    StartMission(this, listA.Plain(), listB.Plain());
     return 0;
 }
 
-S3RE_FUNCTION(0x00479a30, CCampaignDialog_OnStartMission);
+S3RE_METHOD(0x00479a30, CCampaignDialog::OnStartMission);
 
 }  // namespace s3re::game

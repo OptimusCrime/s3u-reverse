@@ -42,7 +42,8 @@ namespace s3re::msvc6 {
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 // ui/lobby_manager_members.cpp
 std::uint32_t Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, CImageButton* button);
@@ -68,22 +69,22 @@ bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
 // Purpose: Switches the lobby dialog to another zone (rooms, groups, chat,
 // games, game setup): shows that zone's panel, resets the chat input
 // outside the chat zone and presses the matching tab button.
-void CLobbyDialog_SetZone(CLobbyDialog* self, std::uint32_t zone) {
-    const bool chatShown = Contains(self, self->chat_page.Element());
-    ui::CScreenGroup* const group = self;
-    group->ShowChild(1u, self->menu_page.Element());
-    group->ShowChild(zone == 1 ? 1u : 0u, self->status_page.Element());
-    group->ShowChild(zone == sz::kZoneGroups ? 1u : 0u, self->room_page.Element());
-    group->ShowChild(zone == sz::kZoneChat ? 1u : 0u, self->chat_page.Element());
-    group->ShowChild(zone == 4 ? 1u : 0u, self->game_page.Element());
-    group->ShowChild(zone == 6 ? 1u : 0u, self->private_page.Element());
+void CLobbyDialog::SetZone(std::uint32_t zone) {
+    const bool chatShown = Contains(this, chat_page.Element());
+    ui::CScreenGroup* const group = this;
+    group->ShowChild(1u, menu_page.Element());
+    group->ShowChild(zone == 1 ? 1u : 0u, status_page.Element());
+    group->ShowChild(zone == sz::kZoneGroups ? 1u : 0u, room_page.Element());
+    group->ShowChild(zone == sz::kZoneChat ? 1u : 0u, chat_page.Element());
+    group->ShowChild(zone == 4 ? 1u : 0u, game_page.Element());
+    group->ShowChild(zone == 6 ? 1u : 0u, private_page.Element());
     if (zone != sz::kZoneChat) {
         // 0x44808b..0x4481ea: the chat view cleared, the input emptied.
-        self->chat_view.Clear();
+        chat_view.Clear();
         msvc6::String text;
         text.allocator = static_cast<std::uint8_t>(zone);
-        msvc6::String_Tidy(&text, 0);  // (from "" through two empty temporaries)
-        self->chat_edit.SetText(&text);
+        text.Tidy(0);  // (from "" through two empty temporaries)
+        chat_edit.SetText(&text);
         text.Split();
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;
@@ -95,22 +96,21 @@ void CLobbyDialog_SetZone(CLobbyDialog* self, std::uint32_t zone) {
                 text.ptr[rest] = 0;
             }
         }
-        msvc6::String_Tidy(&text, 1);
+        text.Tidy(1);
     }
-    const auto pressed = &Lobby_SetButtonPressed;
-    pressed(1, zone, &self->zone_buttons[0]);
-    pressed(4, zone, &self->zone_buttons[2]);
-    pressed(6, zone, &self->zone_buttons[3]);
-    pressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone, &self->zone_buttons[1]);
+    Lobby_SetButtonPressed(1, zone, &zone_buttons[0]);
+    Lobby_SetButtonPressed(4, zone, &zone_buttons[2]);
+    Lobby_SetButtonPressed(6, zone, &zone_buttons[3]);
+    Lobby_SetButtonPressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone, &zone_buttons[1]);
     if (!chatShown) {
         // 0x448251..0x4482af: when the chat panel is (now) in the container,
         // the chat input's element gets slot 3 (0).
-        if (Contains(self, self->chat_page.Element())) {
-            self->chat_edit.Element()->SetFocus(nullptr);
+        if (Contains(this, chat_page.Element())) {
+            chat_edit.Element()->SetFocus(nullptr);
         }
     }
 }
 
-S3RE_FUNCTION(0x00447f00, CLobbyDialog_SetZone);
+S3RE_METHOD(0x00447f00, CLobbyDialog::SetZone);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

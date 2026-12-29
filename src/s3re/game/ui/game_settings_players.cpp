@@ -140,7 +140,6 @@ namespace s3re::game {
 // framework/framework_helpers.cpp
 // ui/game_settings_players.cpp
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
-DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self, const DirkPlayer* from);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
@@ -340,31 +339,28 @@ void AssignWide(msvc6::WString* self, const msvc6::WString* x, std::uint32_t n) 
 
 }  // namespace
 
-DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self,
-                                                          const DirkPlayer* from);
-S3RE_FUNCTION(0x0049eaf0, DirkPlayer_CopyConstruct);
+S3RE_METHOD(0x0049eaf0, DirkPlayer::CopyConstruct);
 S3RE_METHOD(0x0049edf0, DirkPlayer::Assign);
 
 // Purpose: Copies a player setup into a new record (the player-setup
 // vector's growth, the game settings dialogs); the strings are shared or
 // copied, the vector at +0x38 starts empty.
-DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self,
-                                                          const DirkPlayer* from) {
+DirkPlayer* DirkPlayer::CopyConstruct(const DirkPlayer* from) {
     // The allocator bytes of the two std::strings: the low byte of `from`
     // (the compiler let the empty allocators share the argument's stack slot).
     const auto allocator = msvc6::AllocatorByteFrom(from);
-    CopyPlainFields(self, from);
-    EmptyString(&self->text18);
-    self->text18.allocator = allocator;
-    AssignString(&self->text18, &from->text18, 0xFFFFFFFFu);  // (a literal -1, not npos)
-    EmptyString(&self->wtext28);
-    self->wtext28.allocator = from->wtext28.allocator;
-    AssignWide(&self->wtext28, &from->wtext28, g_wstringNpos);
-    ConstructShorts(&self->keys);
-    EmptyString(&self->textBC);
-    self->textBC.allocator = allocator;
-    AssignString(&self->textBC, &from->textBC, 0xFFFFFFFFu);
-    return self;
+    CopyPlainFields(this, from);
+    EmptyString(&text18);
+    text18.allocator = allocator;
+    AssignString(&text18, &from->text18, 0xFFFFFFFFu);  // (a literal -1, not npos)
+    EmptyString(&wtext28);
+    wtext28.allocator = from->wtext28.allocator;
+    AssignWide(&wtext28, &from->wtext28, g_wstringNpos);
+    ConstructShorts(&keys);
+    EmptyString(&textBC);
+    textBC.allocator = allocator;
+    AssignString(&textBC, &from->textBC, 0xFFFFFFFFu);
+    return this;
 }
 
 // Purpose: Copies one player setup over another (GameSettings::SaveSetup's

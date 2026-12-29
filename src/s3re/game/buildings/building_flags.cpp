@@ -137,46 +137,46 @@ void SetRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, st
 
 // Purpose: Withdraws one kind of request a building has made (one of four request bits), keeping the
 // player's request counters right. Names are provisional.
-void CGameData_ClearBuildingFlag02(CGameData* world, std::uint32_t b) {
-    ClearRequest(world, b, kRequest02, kCounter02);  // 0x4df490
+void CGameData::ClearBuildingFlag02(std::uint32_t b) {
+    ClearRequest(this, b, kRequest02, kCounter02);  // 0x4df490
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void CGameData_ClearBuildingFlag04(CGameData* world, std::uint32_t b) {
-    ClearRequest(world, b, kRequest04, kCounter04);  // 0x4df510
+void CGameData::ClearBuildingFlag04(std::uint32_t b) {
+    ClearRequest(this, b, kRequest04, kCounter04);  // 0x4df510
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void CGameData_ClearBuildingFlag08(CGameData* world, std::uint32_t b) {
-    ClearRequest(world, b, kRequest08, kCounter08);  // 0x4df590
+void CGameData::ClearBuildingFlag08(std::uint32_t b) {
+    ClearRequest(this, b, kRequest08, kCounter08);  // 0x4df590
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void CGameData_ClearBuildingFlag10(CGameData* world, std::uint32_t b) {
-    ClearRequest(world, b, kRequest10, kCounter10);  // 0x4df610
+void CGameData::ClearBuildingFlag10(std::uint32_t b) {
+    ClearRequest(this, b, kRequest10, kCounter10);  // 0x4df610
 }
 // Purpose: Makes one kind of request for a building (e.g. 'needs a worker'), if the player doesn't have too
 // many open already, and counts it. Names are provisional.
-void CGameData_SetBuildingFlag02(CGameData* world, std::uint32_t b) {
-    SetRequest(world, b, kRequest02, kCounter02, Condition::BoardsMissingDiffer);  // 0x4df690
+void CGameData::SetBuildingFlag02(std::uint32_t b) {
+    SetRequest(this, b, kRequest02, kCounter02, Condition::BoardsMissingDiffer);  // 0x4df690
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void CGameData_SetBuildingFlag04(CGameData* world, std::uint32_t b) {
-    SetRequest(world, b, kRequest04, kCounter04, Condition::StonesMissingDiffer);  // 0x4df730
+void CGameData::SetBuildingFlag04(std::uint32_t b) {
+    SetRequest(this, b, kRequest04, kCounter04, Condition::StonesMissingDiffer);  // 0x4df730
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void CGameData_SetBuildingFlag08(CGameData* world, std::uint32_t b) {
-    SetRequest(world, b, kRequest08, kCounter08, Condition::None);  // 0x4df7d0
+void CGameData::SetBuildingFlag08(std::uint32_t b) {
+    SetRequest(this, b, kRequest08, kCounter08, Condition::None);  // 0x4df7d0
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void CGameData_SetBuildingFlag10(CGameData* world, std::uint32_t b) {
-    SetRequest(world, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
+void CGameData::SetBuildingFlag10(std::uint32_t b) {
+    SetRequest(this, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
 }
 
-S3RE_FUNCTION(0x004df490, CGameData_ClearBuildingFlag02);
-S3RE_FUNCTION(0x004df510, CGameData_ClearBuildingFlag04);
-S3RE_FUNCTION(0x004df590, CGameData_ClearBuildingFlag08);
-S3RE_FUNCTION(0x004df610, CGameData_ClearBuildingFlag10);
-S3RE_FUNCTION(0x004df690, CGameData_SetBuildingFlag02);
-S3RE_FUNCTION(0x004df730, CGameData_SetBuildingFlag04);
-S3RE_FUNCTION(0x004df7d0, CGameData_SetBuildingFlag08);
-S3RE_FUNCTION(0x004df850, CGameData_SetBuildingFlag10);
+S3RE_METHOD(0x004df490, CGameData::ClearBuildingFlag02);
+S3RE_METHOD(0x004df510, CGameData::ClearBuildingFlag04);
+S3RE_METHOD(0x004df590, CGameData::ClearBuildingFlag08);
+S3RE_METHOD(0x004df610, CGameData::ClearBuildingFlag10);
+S3RE_METHOD(0x004df690, CGameData::SetBuildingFlag02);
+S3RE_METHOD(0x004df730, CGameData::SetBuildingFlag04);
+S3RE_METHOD(0x004df7d0, CGameData::SetBuildingFlag08);
+S3RE_METHOD(0x004df850, CGameData::SetBuildingFlag10);
 
 }  // namespace s3re::game

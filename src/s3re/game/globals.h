@@ -236,22 +236,23 @@ struct GameConfig {
     msvc6::String* StartMap(msvc6::String* out) const;
     const msvc6::String* String14() const;
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Byte59() const;
     std::uint32_t Byte5A() const;
     std::uint32_t Byte5B() const;
     std::uint32_t Byte5C() const;
     std::uint32_t Byte5D() const;
     void ClearStartMap();
-    s3re::game::GameConfig* Construct();
+    GameConfig* Construct();
     void Destruct();
     std::uint32_t GfxGroup61() const;
     std::uint32_t HasAmazons() const;
-    void ReadCampaigns();
     void ReadSerial();
     void WriteCampaigns();
     void WriteSerial();
     void WriteSettings();
+
+    // <generated methods: python tools/class_methods.py gen>
+    void ReadCampaigns();
     std::uint32_t GetDetachFlags() const;
     std::uint32_t GetScreenLayout() const;
     void SetPlayerName(const s3re::msvc6::String* x) const;

@@ -201,7 +201,7 @@ CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t ma
       min(static_cast<std::int32_t>(minimum)),
       max(static_cast<std::int32_t>(maximum)),
       value(static_cast<std::int32_t>(minimum)),
-      button_callback(this, &CUpDown_OnButtonClicked) {
+      button_callback(this, ui::On<&CUpDown::OnButtonClicked>) {
     up.click_functor = &button_callback;
     down.click_functor = &button_callback;
     CScreenGroup::AddChild(&text);
@@ -233,8 +233,8 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
       top_line(0),
       selection(kNoLine),
       scroll_bar(Place{{Minus(place->right, kSideButtonWidth), place->top, place->right, place->bottom}}, 0),
-      scroll_callback(this, &CListView_OnScrollBarMoved),
-      cell_callback(this, &CListView_OnCellClicked),
+      scroll_callback(this, ui::On<&ui::CListView::OnScrollBarMoved>),
+      cell_callback(this, ui::On<&ui::CListView::OnCellClicked>),
       scroll_bar_shown(0),
       no_highlight(static_cast<std::uint8_t>(flags & kNoHighlightFlag)),
       headers_shown(static_cast<std::uint8_t>((flags & kHeadersFlag) != 0)),
@@ -277,7 +277,7 @@ CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
                             kNoFrame)},
           {ui::CImageButton(Place{{place->left, place->bottom, place->right, place->bottom}}, 0, kScrollImage4, 0, 1,
                             kNoFrame)}},
-      button_callback(this, &CVScrollBar_OnButtonClicked),
+      button_callback(this, ui::On<&CVScrollBar::OnButtonClicked>),
       track{place->left, Plus(place->top, kSideButtonWidth), place->right, Minus(place->bottom, kSideButtonWidth)},
       range(0),
       position(0),

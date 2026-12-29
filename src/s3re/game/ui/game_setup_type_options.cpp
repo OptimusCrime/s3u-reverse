@@ -55,7 +55,7 @@ const std::int32_t* EntryChecked(watcom::PtrVector& vector, std::int32_t index) 
 // The entry after an inlined check that grows with `resize`.
 std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom::PtrVectorResizeFn resize) {
     const std::uint32_t i = watcom::CheckedIndex(static_cast<watcom::VectorBase *>(&vector), index,
-                                                 [&] { return resize(&vector, 1); });
+                                                 [&] { return (vector.*resize)(1); });
     return static_cast<const std::int32_t*>(vector.data)[i];
 }
 
@@ -97,16 +97,16 @@ void CGameSetupDialog::UpdateGameTypeOptions() {
         if (*EntryChecked(computers, 0) != 0) {
             optionA = optionB = optionC = false;
         }
-        if (EntryInlined(computers, 1, &watcom::PtrVector_ResizeClampLength) != 0) {
+        if (EntryInlined(computers, 1, &watcom::PtrVector::ResizeClampLength) != 0) {
             optionA = optionB = optionC = false;
         }
-        if (EntryInlined(players, 0, &watcom::PtrVector_ResizeClampLength) > 1) {
+        if (EntryInlined(players, 0, &watcom::PtrVector::ResizeClampLength) > 1) {
             optionA = false;
         }
-        if (EntryInlined(players, 1, &watcom::PtrVector_Resize) > 1) {
+        if (EntryInlined(players, 1, &watcom::PtrVector::Resize) > 1) {
             optionA = false;
         }
-        if (EntryInlined(players, 1, &watcom::PtrVector_Resize) < 2) {
+        if (EntryInlined(players, 1, &watcom::PtrVector::Resize) < 2) {
             optionB = false;
         }
     }

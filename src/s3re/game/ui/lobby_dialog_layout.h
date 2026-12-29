@@ -69,7 +69,7 @@ struct CLobbyDialog : ui::CDialog {
     ui::CStaticText channel_caption2;  // 0x1f50 above the channel list's right half
     ui::CStaticImage chat_image;  // 0x1f94
     ui::WithElement<ui::CListView> room_game_list;  // 0x1fb8
-    ui::WithElement<ui::CTextButton> room_message_button;  // 0x2574 CLobbyDialog_ShowLobbyMessage
+    ui::WithElement<ui::CTextButton> room_message_button;  // 0x2574 CLobbyDialog::ShowLobbyMessage
     ui::WithElement<ui::CTextView> chat_view;  // 0x2608
     ui::WithElement<ui::CEditControl> chat_edit;  // 0x2a5c
     ui::WithElement<ui::CImageButton> chat_send_button;  // 0x2aec
@@ -95,7 +95,7 @@ struct CLobbyDialog : ui::CDialog {
     ui::WithElement<ui::CImageButton> private_close_buttons[3];  // 0x4534
     ui::CStaticImage game_image;  // 0x46b4
     ui::WithElement<ui::CListView> game_list;  // 0x46d8
-    ui::WithElement<ui::CTextButton> game_message_button;  // 0x4c94 CLobbyDialog_ShowLobbyMessage
+    ui::WithElement<ui::CTextButton> game_message_button;  // 0x4c94 CLobbyDialog::ShowLobbyMessage
     ui::WithElement<ui::CImageButton> filter_buttons[9];  // 0x4d28 the game list's options
     ui::WithElement<ui::CImageButton> none_button;  // 0x51a8 clears every option
     ui::WithElement<ui::CImageButton> all_button;  // 0x5228 sets every option
@@ -154,42 +154,44 @@ struct CLobbyDialog : ui::CDialog {
     ui::CDefaultFunctor<CLobbyDialog> private_chat_invite_functor;  // 0x6088
     ui::CDefaultFunctor<CLobbyDialog> chat_command_functor;  // 0x60a0
 
-    // <generated methods: python tools/class_methods.py gen>
     void CloseDownloadDialog();
-    s3re::game::CLobbyDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
-    void CreateGroup(std::uintptr_t unused);
-    void Destroy();
-    void FillGameList(s3re::game::ui::CListView* list);
-    void FillGroupList(s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
-    std::uint32_t JoinGroupAt(std::uintptr_t unused, std::uint32_t index);
+    CLobbyDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner, MenuSharedData* shared,
+                            std::uint32_t mostDerived);
+    void CreateGroup(ui::CScreenElement* unused);
+    void FillGameList(ui::CListView* list);
+    void FillGroupList(ui::CListBox* listBox, lobby::GroupVector* groups);
+    std::uint32_t JoinGroupAt(ui::CScreenElement* unused, std::uint32_t index);
     void LayoutChatZone();
     void LayoutColumns();
     void LoadBanner();
-    std::uint32_t OnChatCommandButton(s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnChatPlayerCell(std::uintptr_t a, std::uint32_t index);
-    std::uint32_t OnChatPlayerSelected(std::uintptr_t arg1, std::uint32_t index);
-    void OnChatPlayerSelection(std::uintptr_t arg1, std::uint32_t index);
-    void OnClosePrivateChat(s3re::game::ui::CScreenElement* sender);
-    const void* OnEditActivated(s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnExitButton(std::uintptr_t arg1);
-    void OnGroupListCell(std::uintptr_t arg1, std::uint32_t index);
-    std::uint32_t OnIdle(std::uintptr_t arg1);
-    void OnJoinGame(std::uintptr_t arg1, std::uint32_t index);
-    void OnLeaveButton(std::uintptr_t button);
-    void OnMoveSelectionButton(s3re::game::ui::CScreenElement* sender);
-    void OnOptionBox(s3re::game::ui::CScreenElement* element);
-    void OnPrivateChatButton(std::uintptr_t arg1);
-    void OnPrivateChatInvite(std::uintptr_t arg1);
-    std::uint32_t OnPrivateChatSend(s3re::game::ui::CScreenElement* sender);
-    void OnRoomListCell(std::uintptr_t arg1, std::uint32_t index);
-    void OnSendChat(s3re::game::ui::CScreenElement* arg1);
-    void OnZoneButton(s3re::game::ui::CScreenElement* button);
+    std::uint32_t OnChatCommandButton(ui::CScreenElement* sender);
+    std::uint32_t OnChatPlayerCell(ui::CScreenElement* a, std::uint32_t index);
+    std::uint32_t OnChatPlayerSelected(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnChatPlayerSelection(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnClosePrivateChat(ui::CScreenElement* sender);
+    const void* OnEditActivated(ui::CScreenElement* sender);
+    std::uint32_t OnExitButton(ui::CScreenElement* arg1);
+    void OnGroupListCell(ui::CScreenElement* arg1, std::uint32_t index);
+    std::uint32_t OnIdle(ui::CScreenElement* arg1);
+    void OnJoinGame(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnLeaveButton(ui::CScreenElement* button);
+    void OnMoveSelectionButton(ui::CScreenElement* sender);
+    void OnOptionBox(ui::CScreenElement* element);
+    void OnPrivateChatButton(ui::CScreenElement* arg1);
+    void OnPrivateChatInvite(ui::CScreenElement* arg1);
+    std::uint32_t OnPrivateChatSend(ui::CScreenElement* sender);
+    void OnRoomListCell(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnSendChat(ui::CScreenElement* arg1);
+    void OnZoneButton(ui::CScreenElement* button);
     void OpenPrivateChat(std::uint32_t player, std::uint32_t waiting);
     std::uint32_t ProcessStatusMessages();
-    void Refresh(s3re::game::lobby::ChatMessageVector* messages);
+    void Refresh(lobby::ChatMessageVector* messages);
     void SetZone(std::uint32_t zone);
-    void ShowLobbyMessage(std::uintptr_t unused);
+    void ShowLobbyMessage(ui::CScreenElement* unused);
     void UpdatePrivateChatSlots();
+
+    // <generated methods: python tools/class_methods.py gen>
+    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLobbyDialog, menu_page) == 0x16c);

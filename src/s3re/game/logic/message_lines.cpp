@@ -126,18 +126,18 @@ void CLogicThread_ShowMessage(CLogicThread* self, WString text, std::int32_t kin
 // Purpose: Handles a control key typed into the chat input: Backspace
 // removes the last character (not the prompt), Enter is left to the
 // caller (it sends the message).
-std::uint32_t CLogicThread_ChatInputKey(CLogicThread* self, std::uint32_t key) {
+std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
     if (key == kKeyEnter) {
         return 0;
     }
-    if (key == kKeyBackspace && self->chat_text.len > self->chat_prompt_length) {
+    if (key == kKeyBackspace && chat_text.len > chat_prompt_length) {
         WString shorter{};
         shorter.allocator = static_cast<std::uint8_t>(key);  // (the key argument's byte, as in the original)
-        Assign(&shorter, &self->chat_text, 0, self->chat_text.len - 1);
-        Assign(&self->chat_text, &shorter, 0, g_wstringNpos);
+        Assign(&shorter, &chat_text, 0, chat_text.len - 1);
+        Assign(&chat_text, &shorter, 0, g_wstringNpos);
         DestroyText(shorter);
     }
-    self->chat_dirty = 1;
+    chat_dirty = 1;
     return 1;
 }
 
@@ -147,23 +147,22 @@ constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (
 
 // Purpose: Adds a typed character to the chat input (printable characters
 // only, up to 80).
-std::uint32_t CLogicThread_ChatInputChar(CLogicThread* self, std::uint32_t character) {
-    const auto hasKind = &msvc6::HostCrt_Iswctype;
-    if (hasKind(character, kPrintable) == 0 || hasKind(character, kControl) != 0) {
+std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
+    if (msvc6::HostCrt_Iswctype(character, kPrintable) == 0 || msvc6::HostCrt_Iswctype(character, kControl) != 0) {
         return 0;
     }
-    if (self->chat_text.len >= kChatCharacters) {
+    if (chat_text.len >= kChatCharacters) {
         return 1;
     }
     WString typed{};
     typed.allocator = static_cast<std::uint8_t>(character);
     typed.AssignRepeat(1, character);
     WString joined;
-    const WString* sum = msvc6::WString_Concat(&joined, &self->chat_text, &typed);
-    Assign(&self->chat_text, sum, 0, g_wstringNpos);
+    const WString* sum = msvc6::WString_Concat(&joined, &chat_text, &typed);
+    Assign(&chat_text, sum, 0, g_wstringNpos);
     DestroyText(joined);
     DestroyText(typed);
-    self->chat_dirty = 1;
+    chat_dirty = 1;
     return 1;
 }
 
@@ -179,7 +178,7 @@ MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x) {
 
 S3RE_FUNCTION(0x00523330, MessageLine_Assign);
 S3RE_FUNCTION(0x0051e440, CLogicThread_ShowMessage);
-S3RE_FUNCTION(0x0051e160, CLogicThread_ChatInputKey);
-S3RE_FUNCTION(0x0051e2e0, CLogicThread_ChatInputChar);
+S3RE_METHOD(0x0051e160, CLogicThread::ChatInputKey);
+S3RE_METHOD(0x0051e2e0, CLogicThread::ChatInputChar);
 
 }  // namespace s3re::game

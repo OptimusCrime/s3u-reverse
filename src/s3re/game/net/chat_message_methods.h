@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::lobby {
 
-__forceinline void ChatMessage::Destroy() {
-    return s3re::game::LobbyClient_CChatMessage_Destroy(this);
-}
 
 }  // namespace s3re::game::lobby

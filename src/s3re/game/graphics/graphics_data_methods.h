@@ -10,26 +10,18 @@
 
 namespace s3re::game {
 
-s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self);
 s3re::msvc6::String* CGraphicsData_FindDirectoryContainingFile(void* self, s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
 void CGraphicsData_SetShadowMethod(void* self, std::uint32_t method);
-const char* CGraphicsData_TextAddress(s3re::game::gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 
 }  // namespace s3re::game
 
 namespace s3re::game::gfx {
 
-__forceinline s3re::game::gfx::CGraphicsData* CGraphicsData::Construct() {
-    return s3re::game::CGraphicsData_Construct(this);
-}
 __forceinline s3re::msvc6::String* CGraphicsData::FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file) {
     return s3re::game::CGraphicsData_FindDirectoryContainingFile(this, result, folders, file);
 }
 __forceinline void CGraphicsData::SetShadowMethod(std::uint32_t method) {
     return s3re::game::CGraphicsData_SetShadowMethod(this, method);
-}
-__forceinline const char* CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t variant) {
-    return s3re::game::CGraphicsData_TextAddress(this, id, variant);
 }
 
 }  // namespace s3re::game::gfx

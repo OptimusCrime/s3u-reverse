@@ -10,98 +10,14 @@
 
 namespace s3re::game {
 
-void CLogicThread_AdvanceTutorialStep(s3re::game::CLogicThread* self);
-std::uint32_t CLogicThread_ChatInputChar(s3re::game::CLogicThread* self, std::uint32_t character);
-std::uint32_t CLogicThread_ChatInputKey(s3re::game::CLogicThread* self, std::uint32_t key);
-s3re::game::CGameData* CLogicThread_ClearPendingUiRefresh(s3re::game::CLogicThread* self);
-s3re::game::CGameData* CLogicThread_ClearSelection(s3re::game::CLogicThread* self);
-std::uint32_t CLogicThread_CommitMultiplayerSave(s3re::game::CLogicThread* self);
-void CLogicThread_CountMilitaryBuildings(s3re::game::CLogicThread* self, std::int32_t* out);
-std::uint32_t CLogicThread_DiscardMultiplayerTempSave(s3re::game::CLogicThread* self);
-void CLogicThread_DrawBuildingRouteOverlay(s3re::game::CLogicThread* self, std::uint32_t building);
-void CLogicThread_DrawWorkAreaOverlay(s3re::game::CLogicThread* self, std::uint32_t building);
-void CLogicThread_FinishGame(s3re::game::CLogicThread* self);
-std::uint32_t CLogicThread_GoodsPriorityPosition(s3re::game::CLogicThread* self, std::uint32_t area, std::uint32_t good);
-void CLogicThread_PlayNextMusicTrack(s3re::game::CLogicThread* self);
-void CLogicThread_PrepareDrawData(s3re::game::CLogicThread* self, std::uint32_t force);
-std::uint32_t CLogicThread_PushUiFeedback(s3re::game::CLogicThread* self, std::uint32_t value);
-std::uint32_t CLogicThread_ReadSaveSlotInfo(s3re::game::CLogicThread* self, std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date);
 void CLogicThread_RemoveSettlerFromGroups(void* self, std::uint32_t settler, std::uint32_t group);
-std::uint32_t CLogicThread_SaveGameToSlot(s3re::game::CLogicThread* self, std::uint32_t multiplayer, std::int32_t slot);
-void CLogicThread_SelectSettlerGroup(s3re::game::CLogicThread* self, std::uint32_t group);
-void CLogicThread_SelectSettlersOfType(s3re::game::CLogicThread* self, std::uint32_t type, std::uint32_t mode);
-s3re::game::CGameData* CLogicThread_StoreSettlerGroup(s3re::game::CLogicThread* self, std::uint32_t slot);
-s3re::game::CGameData* CLogicThread_UpdateGroupMenu(s3re::game::CLogicThread* self, std::uint32_t group);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline void CLogicThread::AdvanceTutorialStep() {
-    return CLogicThread_AdvanceTutorialStep(this);
-}
-__forceinline std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
-    return CLogicThread_ChatInputChar(this, character);
-}
-__forceinline std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
-    return CLogicThread_ChatInputKey(this, key);
-}
-__forceinline s3re::game::CGameData* CLogicThread::ClearPendingUiRefresh() {
-    return CLogicThread_ClearPendingUiRefresh(this);
-}
-__forceinline s3re::game::CGameData* CLogicThread::ClearSelection() {
-    return CLogicThread_ClearSelection(this);
-}
-__forceinline std::uint32_t CLogicThread::CommitMultiplayerSave() {
-    return CLogicThread_CommitMultiplayerSave(this);
-}
-__forceinline void CLogicThread::CountMilitaryBuildings(std::int32_t* out) {
-    return CLogicThread_CountMilitaryBuildings(this, out);
-}
-__forceinline std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
-    return CLogicThread_DiscardMultiplayerTempSave(this);
-}
-__forceinline void CLogicThread::DrawBuildingRouteOverlay(std::uint32_t building) {
-    return CLogicThread_DrawBuildingRouteOverlay(this, building);
-}
-__forceinline void CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
-    return CLogicThread_DrawWorkAreaOverlay(this, building);
-}
-__forceinline void CLogicThread::FinishGame() {
-    return CLogicThread_FinishGame(this);
-}
-__forceinline std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area, std::uint32_t good) {
-    return CLogicThread_GoodsPriorityPosition(this, area, good);
-}
-__forceinline void CLogicThread::PlayNextMusicTrack() {
-    return CLogicThread_PlayNextMusicTrack(this);
-}
-__forceinline void CLogicThread::PrepareDrawData(std::uint32_t force) {
-    return CLogicThread_PrepareDrawData(this, force);
-}
-__forceinline std::uint32_t CLogicThread::PushUiFeedback(std::uint32_t value) {
-    return CLogicThread_PushUiFeedback(this, value);
-}
-__forceinline std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date) {
-    return CLogicThread_ReadSaveSlotInfo(this, slot, unused, label, race, date);
-}
 __forceinline void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group) {
     return CLogicThread_RemoveSettlerFromGroups(this, settler, group);
-}
-__forceinline std::uint32_t CLogicThread::SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot) {
-    return CLogicThread_SaveGameToSlot(this, multiplayer, slot);
-}
-__forceinline void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
-    return CLogicThread_SelectSettlerGroup(this, group);
-}
-__forceinline void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) {
-    return CLogicThread_SelectSettlersOfType(this, type, mode);
-}
-__forceinline s3re::game::CGameData* CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
-    return CLogicThread_StoreSettlerGroup(this, slot);
-}
-__forceinline s3re::game::CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
-    return CLogicThread_UpdateGroupMenu(this, group);
 }
 
 }  // namespace s3re::game

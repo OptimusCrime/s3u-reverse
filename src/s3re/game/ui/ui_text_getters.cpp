@@ -49,7 +49,7 @@ S3RE_METHOD(0x00418a10, ui::CEditControl::GetText);
 msvc6::String* ui::CTextView::GetText(msvc6::String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
-    return msvc6::String_AssignSubstr(result, &text, 0, kAll);
+    return result->String::AssignSubstr(&text, 0, kAll);
 }
 
 // Purpose: Returns a copy of an edit field's (16-bit) text.
@@ -69,8 +69,8 @@ msvc6::String* ui::CEditControl::GetText(msvc6::String* result) {
     WideToNarrowString(&text, &this->text);  // WideToNarrowString (ours)
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
-    msvc6::String_AssignSubstr(result, &text, 0, kAll);
-    msvc6::String_Destroy(&text);
+    result->String::AssignSubstr(&text, 0, kAll);
+    text.Destroy();
     return result;
 }
 

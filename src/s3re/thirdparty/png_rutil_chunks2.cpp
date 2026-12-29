@@ -217,10 +217,9 @@ void png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length) {
         for (int k = 0; k < 8; ++k) {
             if (FarFromSrgb(values[k], k)) {
                 Warning(png, t::kPngChrmWithSrgb);
-                const auto fprintf = &msvc6::HostCrt_Fprintf;
-                fprintf(&game::g_crtStderr, t::kPngChrmPrintWhiteRed, static_cast<double>(whiteX),
+                msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngChrmPrintWhiteRed, static_cast<double>(whiteX),
                         static_cast<double>(whiteY), static_cast<double>(redX), static_cast<double>(redY));
-                fprintf(&game::g_crtStderr, t::kPngChrmPrintGreenBlue, static_cast<double>(greenX),
+                msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngChrmPrintGreenBlue, static_cast<double>(greenX),
                         static_cast<double>(greenY), static_cast<double>(blueX), static_cast<double>(blueY));
                 return;
             }

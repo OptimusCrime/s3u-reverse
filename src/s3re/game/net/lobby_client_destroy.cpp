@@ -45,11 +45,11 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
         }
     }
     for (String* text : {&serverName, &logon90}) {
-        msvc6::String_Erase(text, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(text, 1);
+        text->Erase(0, msvc6::detail::Npos());
+        text->Tidy(1);
     }
     for (String* text : {&logon80, &logon6c}) {
-        msvc6::String_Erase(text, 0, msvc6::detail::Npos());
+        text->Erase(0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(text);
     }
 }

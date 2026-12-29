@@ -8,15 +8,6 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self);
-s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, std::uint32_t id, std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text, std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size);
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);
-s3re::game::lobby::PlayerVector* LobbyClient_CGroup_GetPlayers(s3re::game::lobby::Group* self);
-
-}  // namespace s3re::game
-
 namespace s3re::watcom {
 
 void LobbyClient_CGroup_SetVector100(s3re::game::lobby::Group* self, const s3re::watcom::VectorBase* other);
@@ -25,18 +16,6 @@ void LobbyClient_CGroup_SetVector100(s3re::game::lobby::Group* self, const s3re:
 
 namespace s3re::game::lobby {
 
-__forceinline s3re::game::lobby::Group* Group::Construct() {
-    return s3re::game::LobbyClient_CGroup_Construct(this);
-}
-__forceinline s3re::game::lobby::Group* Group::ConstructFull(std::uint32_t id, std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text, std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size) {
-    return s3re::game::LobbyClient_CGroup_ConstructFull(this, id, unk28, name, text, unk2c, entry, data, size);
-}
-__forceinline void Group::Destroy() {
-    return s3re::game::LobbyClient_CGroup_Destroy(this);
-}
-__forceinline s3re::game::lobby::PlayerVector* Group::GetPlayers() {
-    return s3re::game::LobbyClient_CGroup_GetPlayers(this);
-}
 __forceinline void Group::SetVector100(const s3re::watcom::VectorBase* other) {
     return s3re::watcom::LobbyClient_CGroup_SetVector100(this, other);
 }

@@ -165,7 +165,7 @@ bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart 
         *value = key->QueryDword(&name);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING && nameLive) {
-            msvc6::String_Destroy(&name);
+            name.Destroy();
         }
     } S3RE_END;
     framework::CallEraseAndFree(&name);
@@ -191,7 +191,7 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
         framework::CallEraseAndFree(&value);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING && nameLive) {
-            msvc6::String_Destroy(&name);
+            name.Destroy();
         }
     } S3RE_END;
     framework::CallEraseAndFree(&name);

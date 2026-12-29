@@ -122,14 +122,11 @@ std::uint32_t LogError(const GameText& format, std::uint32_t error) {
 
 }  // namespace
 
-void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self);
-void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self);
-
-S3RE_FUNCTION(0x006154c0, Win32_CCDAudio_Construct);
+S3RE_METHOD(0x006154c0, framework::CCDAudio::Construct);
 
 // Purpose: constructor of the CD music player (not opened yet).
-void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self) {
-    return ::new (self) CCDAudio();
+void* framework::CCDAudio::Construct() {
+    return ::new (this) CCDAudio();
 }
 
 framework::CCDAudio::CCDAudio() : instance(nullptr), device(0), window(nullptr), notified(0) {  // (+0x10 is left)
@@ -252,11 +249,11 @@ void framework::CCDAudio::DoPlay(std::uint32_t from, std::uint32_t to) {
     }
 }
 
-S3RE_FUNCTION(0x00615500, Win32_CCDAudio_Destroy);
+S3RE_METHOD(0x00615500, framework::CCDAudio::Destroy);
 
 // Purpose: destructor of the CD music player (closes the device).
-void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self) {
-    self->CCDAudio::~CCDAudio();
+void framework::CCDAudio::Destroy() {
+    this->CCDAudio::~CCDAudio();
 }
 
 framework::CCDAudio::~CCDAudio() noexcept(false) {

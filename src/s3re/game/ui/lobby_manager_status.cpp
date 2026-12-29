@@ -41,11 +41,12 @@
 
 #include <cstring>
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 constexpr std::uint32_t kStateChat = 3;  // CLobbyManager states
 constexpr std::uint32_t kStateGame = 5;
@@ -154,27 +155,25 @@ void OnGroupGone(CLobbyManager* self, const StatusMessage* message) {
 
 }  // namespace
 
-std::uint32_t CLobbyManager_TakeStatusMessage(CLobbyManager* self, StatusMessage* message);
-
-S3RE_FUNCTION(0x00452510, CLobbyManager_TakeStatusMessage);
+S3RE_METHOD(0x00452510, CLobbyManager::TakeStatusMessage);
 
 // Purpose: Takes the next status message of the lobby connection and
 // reacts to it: a failed group request (keep or leave that group), the
 // chat group closed (back to the zone) or the connection lost (offline).
-std::uint32_t CLobbyManager_TakeStatusMessage(CLobbyManager* self, StatusMessage* message) {
-    const Dword taken = self->client->TakeStatusMessage(message) & 0xff;
+std::uint32_t CLobbyManager::TakeStatusMessage(StatusMessage* message) {
+    const Dword taken = client->TakeStatusMessage(message) & 0xff;
     if (taken == 0) {
         return taken;
     }
     // The kind is read again for every test, as the original does.
     if (message->GetKind() == kKindGroupFailed && message->GetValue() == 0) {
-        OnGroupFailed(self, message);
+        OnGroupFailed(this, message);
     } else if (message->GetKind() == kKindGroupGone && message->GetValue() != 0) {
-        OnGroupGone(self, message);
+        OnGroupGone(this, message);
     } else if (message->GetKind() == kKindDisconnected && message->GetValue() != 0) {
-        ChangeStateEmpty(self, kStateOffline);
+        ChangeStateEmpty(this, kStateOffline);
     }
     return taken;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

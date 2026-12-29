@@ -32,15 +32,10 @@ std::size_t Crt_strlen(const char* s);                                         /
 
 namespace {
 
-const auto CrtStrlen = &Crt_strlen;
-const auto StringTidy = &String_Tidy;
-const auto StringTidyFree = &String_TidyFree;
-const auto StringAssignChars = &String_AssignChars;
-
 // The message string; the unwinding of the throw destroys it.
 struct MessageString {
     String s;
-    ~MessageString() { StringTidyFree(&s); }
+    ~MessageString() { s.TidyFree(); }
 };
 
 // Throws an Error (length_error, out_of_range) with a message by value.
@@ -48,8 +43,8 @@ template <typename Error>
 [[noreturn]] void ThrowStdError(const char* text, const ThrowInfo* info) {
     MessageString message;
     message.s.allocator = 0;  // an uninitialized stack byte in the original (never read)
-    StringTidy(&message.s, 0);
-    StringAssignChars(&message.s, text, static_cast<std::uint32_t>(CrtStrlen(text)));
+    message.s.Tidy(0);
+    message.s.AssignChars(text, static_cast<std::uint32_t>(Crt_strlen(text)));
     ObjectBytes<Error> error;  // destroyed through the throw info, not by this frame
     ::new (error.get()) Error(message.s);
     ThrowObject(error.get(), info);

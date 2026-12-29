@@ -172,7 +172,7 @@ std::uint32_t AddToDroppedPile(CGameData* world, std::uint32_t good, std::uint32
 // (nx, ny): on the map, free of flags 0x0f, settlers, piles and buildings,
 // with a walk region, and no pile or building on its six neighbours.
 bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
-    if (CGameData_IsOnMap(world, nx, ny) == 0) {
+    if (world->IsOnMap(nx, ny) == 0) {
         return false;
     }
     const std::uint32_t at = TileOffset(nx, ny);
@@ -203,7 +203,7 @@ void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount,
         const MapOffset& offset = offsets[i];
         const std::uint32_t tx = static_cast<std::uint32_t>(offset.dx) + x;
         const std::uint32_t ty = static_cast<std::uint32_t>(offset.dy) + y;
-        if (CGameData_IsOnMap(this, tx, ty) != 0) {
+        if (this->IsOnMap(tx, ty) != 0) {
             remaining = AddToDroppedPile(this, good, remaining, tx, ty);
         }
         // New piles trail the search by 37 entries, so nearby piles are

@@ -31,15 +31,14 @@ constexpr std::uint32_t kCommandSinglePlayer = 6;          // probably the dialo
 
 // Purpose: Opens the single player menu from the main menu once the serial
 // number has been checked.
-std::uint32_t CMainMenu_OnSinglePlayerButton(CMainMenu* self,
-                                                      std::uintptr_t /*sender*/) {
-    const std::uint32_t serial = self->CheckSerialNumber();
+std::uint32_t CMainMenu::OnSinglePlayerButton(ui::CScreenElement*/*sender*/) {
+    const std::uint32_t serial = CheckSerialNumber();
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }
-    return self->Element()->PostCommand(kCommandSinglePlayer, 0);
+    return Element()->PostCommand(kCommandSinglePlayer, 0);
 }
 
-S3RE_FUNCTION(0x00475e40, CMainMenu_OnSinglePlayerButton);
+S3RE_METHOD(0x00475e40, CMainMenu::OnSinglePlayerButton);
 
 }  // namespace s3re::game

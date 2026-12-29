@@ -57,7 +57,6 @@ using layout::MapEffect;
 using layout::MapEffectTable;
 
 // map_effects.cpp
-std::uint32_t MapEffects_Add(MapEffectTable* self, const MapEffect* effect);
 layout::MapEffect* MapEffect_Make_543930(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                        std::uint32_t, std::uint32_t, std::uint32_t);
 layout::MapEffect* MapEffect_Make_543a10(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
@@ -180,70 +179,70 @@ U ThreeStages(MapEffectTable* self, U tick, const Flight& f, U g, U a2, U a3, U 
     const U t1 = Div256(f.time * 64);
     MapEffect effect;
     MapEffect_Make_543a10(&effect, tick, t1, a2, a3, p1x, p1y, a4, a5, g, 0, 1);
-    MapEffects_Add(self, &effect);
+    self->Add(&effect);
     MapEffect_Make_543aa0(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 196), a4,
                           a5, a8, a9, g, 1, 1);
-    MapEffects_Add(self, &effect);
+    self->Add(&effect);
     MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), Div256(f.time * 50), p2x, p2y, a6, a7, a8, a9, g,
                           2, 1);
-    return MapEffects_Add(self, &effect);
+    return self->Add(&effect);
 }
 
 // The start, end and impact effects after a flight.
 void EndEffects(MapEffectTable* self, U tick, U time, U startKind, U endKind, U a2, U a3, U a6, U a7, U a8, U a9) {
     MapEffect effect;
     MapEffect_Make_543f70(&effect, tick, a2, a3, startKind);
-    MapEffects_Add(self, &effect);
+    self->Add(&effect);
     MapEffect_Make_543f70(&effect, tick + time, a6, a7, endKind);
-    MapEffects_Add(self, &effect);
+    self->Add(&effect);
     MapEffect_Make_543930(&effect, tick + time, 9, a6, a7, a8, a9 + 3, kImpactGraphics);
-    MapEffects_Add(self, &effect);
+    self->Add(&effect);
 }
 
 }  // namespace
 
 // Purpose: Empties a map effect record when its effect is removed (all fields back to "unused").
-std::uint32_t MapEffect_Reset(MapEffect* self) {
-    self->start_tick = 0;
-    self->duration = 0;
-    self->anim_period = 0;
-    self->source_kind = 0;
-    self->source_id = 0;
-    self->start_x = 0;
-    self->start_y = 0;
-    self->end_x = 0;
-    self->end_y = 0;
-    self->arc = 0;
-    self->start_tile_x = 0;
-    self->start_tile_y = 0;
-    self->end_tile_x = 0;
-    self->end_tile_y = 0;
-    self->graphic = 0xffffffffu;
-    self->first_frame = 0;
-    self->frame_count = 0;
-    self->colour = 0xff;
-    self->brightness = 0xff;
-    self->sound = 0xffffffffu;
-    self->list = 0;
-    self->previous = 0;
-    self->next = 0;
+std::uint32_t layout::MapEffect::Reset() {
+    start_tick = 0;
+    duration = 0;
+    anim_period = 0;
+    source_kind = 0;
+    source_id = 0;
+    start_x = 0;
+    start_y = 0;
+    end_x = 0;
+    end_y = 0;
+    arc = 0;
+    start_tile_x = 0;
+    start_tile_y = 0;
+    end_tile_x = 0;
+    end_tile_y = 0;
+    graphic = 0xffffffffu;
+    first_frame = 0;
+    frame_count = 0;
+    colour = 0xff;
+    brightness = 0xff;
+    sound = 0xffffffffu;
+    list = 0;
+    previous = 0;
+    next = 0;
     return 0;
 }
 
 // Purpose: Takes a map effect out of the list of its map block (before the record is freed).
-std::uint32_t MapEffects_Unlink(MapEffectTable* self, std::uint32_t slot) {
-    MapEffect& record = self->records[slot];
+std::uint32_t layout::MapEffectTable::Unlink(std::uint32_t slot) {
+    MapEffect& record = records[slot];
     const U previous = record.previous;
     const U next = record.next;
     const U list = record.list;
     if (previous != 0) {
-        self->records[previous].SetLinks(list, kKeepLink, next);
+        records[previous].SetLinks(list, kKeepLink, next);
     } else {
-        self->cell_heads[list] = next;
+        cell_heads[list] = next;
     }
     if (record.next != 0) {
         // The original re-reads the record's links here.
-        self->records[record.next].SetLinks(list, record.previous, kKeepLink);
+        records[record.next].SetLinks(list, record.previous, kKeepLink);
     }
     return record.SetLinks(0, 0, 0);
 }
@@ -263,8 +262,8 @@ void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id
             MapEffect& record = records[slot];
             const U next = record.next;
             if (matches(record)) {
-                MapEffects_Unlink(this, slot);
-                MapEffect_Reset(&record);
+                this->Unlink(slot);
+                record.Reset();
             }
             slot = next;
         }
@@ -273,8 +272,8 @@ void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id
     for (std::int32_t slot = 0; slot <= slots_used; ++slot) {
         MapEffect& record = records[slot];
         if (matches(record)) {
-            MapEffects_Unlink(this, static_cast<U>(slot));
-            MapEffect_Reset(&record);
+            this->Unlink(static_cast<U>(slot));
+            record.Reset();
         }
     }
 }
@@ -311,13 +310,13 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile0(U a1, U a2, U a3, U a4, U
     const U t1 = Div256(f.time * 64);
     MapEffect effect;
     MapEffect_Make_543a10(&effect, tick, t1, a2, a3, p1x, p1y, a4, a5, kProjectile0Graphics, 0, 12);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     MapEffect_Make_543c40(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 80), a4,
                           a5, a8, a9, kProjectile0Graphics, 12);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), t1, p2x, p2y, a6, a7, a8, a9,
                           kProjectile0Graphics, 0, 12);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     EndEffects(this, tick, f.time, 84, 88, a2, a3, a6, a7, a8, a9);  // kinds 0x54, 0x58
     return f.time + 2;
 }
@@ -330,7 +329,7 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile2(U a1, U a2, U a3, U a4, U
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor2);
     MapEffect effect;
     MapEffect_Make_543c40(&effect, tick, f.time, a2, a3, a6, a7, f.arc, a4, a5, a8, a9, kProjectile2Graphics, 12);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     EndEffects(this, tick, f.time, 86, 90, a2, a3, a6, a7, a8, a9);  // kinds 0x56, 0x5a
     return f.time + 8;
 }
@@ -392,21 +391,21 @@ void layout::MapEffectTable::Spawn_544630(U a1, U a2, U a3, U a4, U a5, U a6, U 
     const U frames = kWorkFrames[i], start = kWorkStart[i], graphics = kWorkGraphics[i];
     MapEffect effect;
     MapEffect_Make_543b40(&effect, 0, a4, a1 + start, frames, a5, a6, a7, a8, graphics);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     const U second = a1 + start + frames;
     MapEffect_Make_543bc0(&effect, 0, a4, second, kWorkKinds[i], a5, a6, a7, a8, graphics, frames - 1, 1);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     const U x = AddOffset(a5, kWorkOffsets[i][0]), y = AddOffset(a6, kWorkOffsets[i][1]);
     const U delay = kWorkSparkDelay[i];
     const U spark = start - delay + a1;
     MapEffect_Make_543bc0(&effect, 0, a4, spark, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     MapEffect_Make_543df0(&effect, 0, a4, spark + kSparkFadeTicks, delay + frames - 2 * kSparkFadeTicks, 48, x,
                           y, a7, a8, kSparkGraphics, 6, 24);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     MapEffect_Make_543bc0(&effect, 0, a4, second - kSparkFadeTicks, kSparkFadeTicks, x, y, a7, a8,
                           kSparkGraphics, 30, 6);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
 }
 
 // Purpose: Shows a worker's tool effect (kToolGraphics, or sparks kSparkGraphics for variants 2
@@ -419,22 +418,22 @@ void layout::MapEffectTable::Spawn_5449f0(U a1, U a2, U a3, U a4, U a5, U a6, U 
     if (static_cast<std::int32_t>(a3) < 2) {
         MapEffect_Make_543d60(&effect, 0, a4, a1 + kToolStart[i], kToolDelay[i], 80, x, y, a7, a8, kToolGraphics,
                               40);
-        MapEffects_Add(this, &effect);
+        this->Add(&effect);
         return;
     }
     const U start = a1 + kToolStart[i];
     MapEffect_Make_543bc0(&effect, 0, a4, start, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     MapEffect_Make_543df0(&effect, 0, a4, start + kSparkFadeTicks, kToolDelay[i] - 2 * kSparkFadeTicks, 72, x,
                           y, a7, a8, kSparkGraphics, 6, 24);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
     MapEffect_Make_543bc0(&effect, 0, a4, kToolStart[i] + kToolDelay[i] + a1 - kSparkFadeTicks, kSparkFadeTicks,
                           x, y, a7, a8, kSparkGraphics, 30, 6);
-    MapEffects_Add(this, &effect);
+    this->Add(&effect);
 }
 
-S3RE_FUNCTION(0x00543fd0, MapEffect_Reset);
-S3RE_FUNCTION(0x00545e40, MapEffects_Unlink);
+S3RE_METHOD(0x00543fd0, layout::MapEffect::Reset);
+S3RE_METHOD(0x00545e40, layout::MapEffectTable::Unlink);
 S3RE_METHOD(0x00545c80, layout::MapEffectTable::RemoveMatching);
 S3RE_METHOD(0x00545150, layout::MapEffectTable::SpawnArrow);
 S3RE_METHOD(0x005453f0, layout::MapEffectTable::SpawnProjectile1);

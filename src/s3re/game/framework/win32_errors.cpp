@@ -95,23 +95,23 @@ using framework::CException;
 void AssignThroughTemporaries(String* target, const char* text, const std::uint8_t* allocator) {
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, text, allocator);
-    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, allocator);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    fromText.FromText(text, allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, allocator);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // The inlined "erase(0, npos), then free" of a string that goes out of scope.
 void EraseAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // The same with the out-of-line erase() (0x407b10).
 void CallEraseAndFree(String* s) {
-    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Erase(0, msvc6::detail::Npos());
+    s->Tidy(1);
 }
 
 }  // namespace
@@ -151,13 +151,13 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String newline;
     newline.allocator = allocator;
-    msvc6::String_Tidy(&newline, 0);
+    newline.Tidy(0);
     AssignThroughTemporaries(&newline, texts::kNewline.c_str(), &allocator);
     String lineText;
-    msvc6::String_Default(&lineText, &allocator);
+    lineText.Default(&allocator);
     AssignThroughTemporaries(&lineText, texts::kCommaLine.c_str(), &allocator);
     String head;
-    msvc6::String_Default(&head, &allocator);
+    head.Default(&allocator);
     AssignThroughTemporaries(&head, texts::kAssertmentFailed.c_str(), &allocator);
 
     String withExpression, withFileText, withFile, withLineText, withNumber, whole;
@@ -173,7 +173,7 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     String* const destroyed[] = {&whole, &withNumber, &withLineText, &withFile, &withFileText,
                                  &withExpression, &head, &lineText, &newline};
     for (String* s : destroyed) {
-        msvc6::String_Destroy(s);
+        s->Destroy();
     }
     return result;
 }
@@ -219,11 +219,11 @@ framework::COutOfMemory::COutOfMemory(const String* text)
     const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String fullStop;
     fullStop.allocator = allocator;
-    msvc6::String_Tidy(&fullStop, 0);
+    fullStop.Tidy(0);
     AssignThroughTemporaries(&fullStop, texts::kFullStop.c_str(), &allocator);
     String head;
     head.allocator = allocator;
-    msvc6::String_Tidy(&head, 0);
+    head.Tidy(0);
     AssignThroughTemporaries(&head, texts::kNotEnoughMemoryAt.c_str(), &allocator);
     String withMessage, whole;
     msvc6::String_ConcatString(&withMessage, &head, &message);
@@ -242,7 +242,7 @@ framework::COutOfMemory::COutOfMemory(const String* text)
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line) {
     const std::uint8_t allocator = 0;  // the original's is uninitialized
     message->allocator = allocator;
-    msvc6::String_Tidy(message, 0);
+    message->Tidy(0);
     if (text != nullptr) {
         AssignThroughTemporaries(message, text, &allocator);
     }
@@ -253,7 +253,7 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     char digits[16];
     const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLineText, number);
-    msvc6::String_AssignSubstr(message, &whole, 0, msvc6::detail::Npos());
+    message->String::AssignSubstr(&whole, 0, msvc6::detail::Npos());
     CallEraseAndFree(&whole);
     CallEraseAndFree(&withLineText);
     CallEraseAndFree(&withFile);

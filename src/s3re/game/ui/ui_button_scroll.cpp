@@ -264,19 +264,19 @@ std::uint32_t CVScrollBar::GetPosition() const {
 
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
-void CDropdown_OnArrowClicked(CDropdown* self, ui::CScreenElement*) {
-    const PixelRect field = *self->Element()->Rect();
-    if (self->open == 0) {
+void CDropdown::OnArrowClicked(ui::CScreenElement*) {
+    const PixelRect field = *this->Element()->Rect();
+    if (open == 0) {
         const PixelRect list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
-                             self->list_height + field.bottom + kListExtra};
-        self->list.Element()->SetRect(&list);
-        self->AddChild(self->list.Element());
-        self->open = 1;
-        g_openDropdown.get() = self;
+                             list_height + field.bottom + kListExtra};
+        this->list.Element()->SetRect(&list);
+        AddChild(this->list.Element());
+        open = 1;
+        g_openDropdown.get() = this;
         return;
     }
-    self->RemoveChild(self->list.Element());
-    self->open = 0;
+    RemoveChild(this->list.Element());
+    open = 0;
 }
 
 // Purpose: A dropdown gains or loses the focus: an open list of another
@@ -306,7 +306,7 @@ S3RE_METHOD(0x0041e290, CVScrollBar::ScrollBy);
 S3RE_METHOD(0x0041e330, CVScrollBar::SetPosition);
 S3RE_METHOD(0x0041e380, CVScrollBar::SetRange);
 S3RE_METHOD(0x0041e400, CVScrollBar::GetPosition);
-S3RE_FUNCTION(0x00422590, CDropdown_OnArrowClicked);
+S3RE_METHOD(0x00422590, CDropdown::OnArrowClicked);
 S3RE_FUNCTION(0x00422770, CDropdown_OnFocusChanged);
 S3RE_FUNCTION(0x004227d0, CDropdown_Draw);
 

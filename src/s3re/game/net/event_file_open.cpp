@@ -118,10 +118,10 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
     msvc6::String joined;
     msvc6::Join(&joined, &g_gameFolder.get(), path);
     framework::UndoOnUnwind([&] { OpenBody(file, msvc6::detail::CStr(&joined), kOpenRead); },
-                            [&] { msvc6::String_Destroy(&joined); });
+                            [&] { joined.Destroy(); });
     framework::UndoOnUnwind([&] { msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos()); },
-                            [&] { msvc6::String_TidyFree(&joined); });
-    msvc6::String_Tidy(&joined, 1);
+                            [&] { joined.TidyFree(); });
+    joined.Tidy(1);
 }
 
 // 0x49dc56..0x49dca0: throw new Win32::CFileNotFound(path, 1).

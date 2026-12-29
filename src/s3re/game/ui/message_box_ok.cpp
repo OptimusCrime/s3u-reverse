@@ -40,16 +40,16 @@ constexpr std::uint32_t kResultOk = 1;
 
 // Purpose: Closes the menu message box with "OK", handing the text typed
 // into its input field (if it has one) back to the caller.
-void CMessageBox_OnOk(CMessageBox* self, std::uintptr_t) {
-    if (self->input_field != nullptr) {
+void CMessageBox::OnOk(ui::CScreenElement*) {
+    if (input_field != nullptr) {
         String text;
-        self->input_field->GetText(&text);
-        msvc6::String_AssignSubstr(self->text, &text, 0, msvc6::detail::Npos());
-        msvc6::String_Destroy(&text);
+        input_field->GetText(&text);
+        this->text->String::AssignSubstr(&text, 0, msvc6::detail::Npos());
+        text.Destroy();
     }
-    self->Element()->PostCommand(kResultOk, 0);
+    Element()->PostCommand(kResultOk, 0);
 }
 
-S3RE_FUNCTION(0x00492d40, CMessageBox_OnOk);
+S3RE_METHOD(0x00492d40, CMessageBox::OnOk);
 
 }  // namespace s3re::game

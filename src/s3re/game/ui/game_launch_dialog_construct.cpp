@@ -190,18 +190,18 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
       map_text(Place{Scaled(125, 5, 195, 11)}, &kNoCaption, kFont),
       goods_text(Place{Scaled(125, 11, 195, 17)}, &kNoCaption, kFont),
       objective_text(Place{Scaled(5, 129, 90, 135)}, 0x90169, kFont),
-      cancel_functor(this, &CGameLaunchDialog_OnCancel),
-      start_functor(this, &CGameLaunchDialog_OnStartGame),
-      warp_functor(this, &CGameLaunchDialog_OnWarp),
-      idle_functor(this, &CGameLaunchDialog_OnIdle),
-      ready_functor(this, &CGameLaunchDialog_OnReadyCell),
-      chat_functor(this, &CGameLaunchDialog_OnChatCell),
-      remove_functor(this, &CGameLaunchDialog_OnRemovePlayerCell),
-      close_slot_functor(this, &CGameLaunchDialog_OnCloseSlotCell),
-      team_functor(this, &CGameLaunchDialog_OnTeamCell),
-      race_functor(this, &CGameLaunchDialog_OnRaceButton),
-      hover_on_functor(this, &CGameLaunchDialog_OnHoverOn),
-      hover_off_functor(this, &CGameLaunchDialog_OnHoverOff) {
+      cancel_functor(this, ui::On<&CGameLaunchDialog::OnCancel>),
+      start_functor(this, ui::On<&CGameLaunchDialog::OnStartGame>),
+      warp_functor(this, ui::On<&CGameLaunchDialog::OnWarp>),
+      idle_functor(this, ui::On<&CGameLaunchDialog::OnIdle>),
+      ready_functor(this, ui::On<&CGameLaunchDialog::OnReadyCell>),
+      chat_functor(this, ui::On<&CGameLaunchDialog::OnChatCell>),
+      remove_functor(this, ui::On<&CGameLaunchDialog::OnRemovePlayerCell>),
+      close_slot_functor(this, ui::On<&CGameLaunchDialog::OnCloseSlotCell>),
+      team_functor(this, ui::On<&CGameLaunchDialog::OnTeamCell>),
+      race_functor(this, ui::On<&CGameLaunchDialog::OnRaceButton>),
+      hover_on_functor(this, ui::On<&CGameLaunchDialog::OnHoverOn>),
+      hover_off_functor(this, ui::On<&CGameLaunchDialog::OnHoverOff>) {
     player_list.Element()->SetFlag1F(1);
     AddColumns(this);
     SetUpButtons(this);

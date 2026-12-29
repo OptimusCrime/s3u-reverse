@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t CNetThread_MinActivePlayerStep(s3re::game::net::NetThread* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::net {
 
-__forceinline std::uint32_t NetThread::MinActivePlayerStep() {
-    return s3re::game::CNetThread_MinActivePlayerStep(this);
-}
 
 }  // namespace s3re::game::net

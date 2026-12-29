@@ -178,23 +178,23 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
         c.Push(&DestroyStringMember14_450ae0, &received);
     }
     const String* const text2Read = h.readText2(message, &text2);
-    c.Push(&msvc6::String_Destroy, &text2);
+    c.Push(&msvc6::String::Destroy, &text2);
     const String* const text1Read = h.readText1(message, &text1);
-    c.Push(&msvc6::String_Destroy, &text1);
+    c.Push(&msvc6::String::Destroy, &text1);
     const std::uint32_t value = h.readValue(message);
     const void* const data = h.readData(message);
     const std::uint32_t flags = message->DwordAt8();
     const std::uint32_t id = message->DwordAt4();
     lobby::Group* const made = group->ConstructFull(id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
-    c.Push(&LobbyClient_CGroup_Destroy, group.get());
+    c.Push(&lobby::Group::Destroy, group.get());
     use(made);
     c.Pop();
     group->Destroy();
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     text1.Erase(0, Npos());
     c.Pop();
     text1.Tidy(1);
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     text2.Erase(0, Npos());
     c.Pop();
     text2.Tidy(1);
@@ -209,7 +209,7 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
 // A group inside a group we know.
 void AddToParent(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
     std::uint32_t index = kNotFound;
-    SearchGroup(c, session, message, &Lobby_ReadMessageDword, kParentSearch,
+    SearchGroup(c, session, message, &FirstDwordOf, kParentSearch,
                 [&](bool hit, std::uint32_t found) { index = hit ? found : kNotFound; });
     if (index == kNotFound) {
         Assert(kTidyTemps, texts::kIndexFound, kTidyTemps, &Lobby_ThrowSyncError, h.firstLine);
@@ -221,7 +221,7 @@ void AddToParent(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
 
 // A new top-level group.
 void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h) {
-    if (SearchGroup(c, session, message, &Lobby_ReadMessageDword4, kJoinedSearch, [](bool, std::uint32_t) {})) {
+    if (SearchGroup(c, session, message, &DwordAt4Of, kJoinedSearch, [](bool, std::uint32_t) {})) {
         Assert(kDefaultTemps, texts::kNotJoinedGroupsContain, kDefaultTemps, &Lobby_ThrowSyncError, h.firstLine + 8);
     }
     MakeGroup(c, message, h, h.wrongTopLevelFlag ? 0 : 1, [&](lobby::Group* made) {
@@ -254,7 +254,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     if (message->DwordAt4() != 0) {
         Assert(kDefaultTemps, texts::kGroupIdIsZero, kDefaultTemps, &Lobby_ThrowDataError, h.firstLine + 24);
     }
-    const std::uint32_t index = FindGroup(c, session, message, &Lobby_ReadMessageDword);
+    const std::uint32_t index = FindGroup(c, session, message, &FirstDwordOf);
     if (index == kNotFound) {
         Assert(kDefaultTemps, texts::kIndexFound, kDefaultTemps, &Lobby_ThrowSyncError, h.firstLine + 28);
     }
@@ -283,7 +283,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     VectorBase* const chats = &session->privateChats;
     msvc6::ObjectBytes<lobby::PrivateChat> key{};
     key->ConstructWithId(player->GetId());
-    c.Push(&LobbyClient_CPrivateChat_Destroy, key.get());
+    c.Push(&lobby::PrivateChat::Destroy, key.get());
     const bool known = watcom::SortedVector_Contains_5dfba0(chats, key.get()) != 0;
     c.Pop();
     key->Destroy();
@@ -293,7 +293,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     session->connection->AnswerPlayer(sender);
     msvc6::ObjectBytes<lobby::PrivateChat> chat{};
     const lobby::PrivateChat* const made = chat->ConstructFrom(group, player, sender, 0);
-    c.Push(&LobbyClient_CPrivateChat_Destroy, chat.get());
+    c.Push(&lobby::PrivateChat::Destroy, chat.get());
     watcom::PrivateChatVector_InsertAt(chats, chats->length, made);
     c.Pop();
     chat->Destroy();
@@ -307,9 +307,9 @@ void HandleAddGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobb
     msvc6::ObjectBytes<lobby::Group> group{};
     Guarded(c, [&] {
         player->Construct();
-        c.Push(&LobbyClient_CPlayer_Destroy, player.get());
+        c.Push(&lobby::Player::Destroy, player.get());
         group->Construct();
-        c.Push(&LobbyClient_CGroup_Destroy, group.get());
+        c.Push(&lobby::Group::Destroy, group.get());
         if (sender == session->server) {
             if (message->FirstDword() != 0) {
                 AddToParent(c, session, message, h);

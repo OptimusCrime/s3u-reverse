@@ -261,7 +261,7 @@ framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
 }
 
 // ---------------------------------------------------------------------------
-// DirkPlayer_Destruct (0x0049ec80)
+// DirkPlayer::Destruct (0x0049ec80)
 // ---------------------------------------------------------------------------
 //
 // () thiscall, the DirkPlayer destructor (game_settings_layout.h;
@@ -277,19 +277,17 @@ framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
 //   - ~string of +0x18 (inlined the same way).
 // EAX is not used by callers.
 
-void DirkPlayer_Destruct(s3re::game::DirkPlayer* self);
-
 namespace {
 
 }  // namespace
 
-S3RE_FUNCTION(0x0049ec80, DirkPlayer_Destruct);
+S3RE_METHOD(0x0049ec80, DirkPlayer::Destruct);
 
 // Purpose: Destructor of a network helper record with three texts and a
 // list (probably a message or session description of the network code).
-void DirkPlayer_Destruct(s3re::game::DirkPlayer* self) {
-    DirkPlayer* const record = self;
-    msvc6::String_Destroy(&record->textBC);
+void DirkPlayer::Destruct() {
+    DirkPlayer* const record = this;
+    record->textBC.Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned short>>(&record->keys);
     msvc6::WString& wide = record->wtext28;
     if (wide.ptr != nullptr) {
@@ -303,7 +301,7 @@ void DirkPlayer_Destruct(s3re::game::DirkPlayer* self) {
     record->wtext28.ptr = nullptr;
     record->wtext28.len = 0;
     record->wtext28.res = 0;
-    msvc6::String_Destroy(&record->text18);
+    record->text18.Destroy();
 }
 
 }  // namespace s3re::game

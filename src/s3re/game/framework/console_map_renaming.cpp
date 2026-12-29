@@ -99,7 +99,7 @@ void BuildFolder(String* folder) {
 void BuildNames(String* names, int* built) {
     const std::uint8_t allocator = 0;  // the original's: uninitialized frame bytes
     for (int i = 0; i < kNamesBuiltByDefault; ++i) {
-        msvc6::String_Default(&names[i], &allocator);
+        names[i].Default(&allocator);
         ++*built;
         framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str(), &allocator);
     }

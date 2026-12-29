@@ -208,7 +208,7 @@ void EraseAll(msvc6::String* s) {
     char* ptr = s->ptr;
     if (ptr != nullptr && static_cast<std::uint8_t>(ptr[-1]) != 0 && static_cast<std::uint8_t>(ptr[-1]) != 0xff) {
         // _Split: a shared buffer is copied first.
-        msvc6::String_Tidy(s, 1);
+        s->Tidy(1);
         const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(ptr));
         if (s->Grow(length, 1)) {
             std::memcpy(s->ptr, ptr, length);
@@ -232,7 +232,7 @@ void EraseAll(msvc6::String* s) {
     if (ptr != nullptr && static_cast<std::uint8_t>(ptr[-1]) != 0 && static_cast<std::uint8_t>(ptr[-1]) != 0xff) {
         if (length == 0) {
             --ptr[-1];
-            msvc6::String_Tidy(s, 0);
+            s->Tidy(0);
             return;
         }
     } else {
@@ -283,11 +283,11 @@ void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator
     if (text != nullptr) {
         msvc6::String first{};
         first.allocator = allocator;
-        msvc6::String_AssignChars(&first, text, static_cast<std::uint32_t>(std::strlen(text)));
+        first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
         msvc6::String second{};
         second.allocator = allocator;
-        msvc6::String_AssignSubstr(&second, &first, 0, 0xffffffffu);
-        msvc6::String_AssignSubstr(&caption, &second, 0, g_stringNpos);
+        second.String::AssignSubstr(&first, 0, 0xffffffffu);
+        caption.String::AssignSubstr(&second, 0, g_stringNpos);
         ReleaseString(&second);
         ReleaseString(&first);
     }

@@ -81,8 +81,9 @@ struct CGameNetSession : CDirectPlay {
     CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);
     bool Startup();
 
-    // <generated methods: python tools/class_methods.py gen>
     void DPClose();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, playerIndex) == 0x10);

@@ -305,7 +305,7 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
       scroll_listener(nullptr),
       background_colour(0),
       scroll_bar(ScrollBarPlace(*place), 0),
-      scroll_callback(this, &CTextView_OnScrollBarMoved),
+      scroll_callback(this, ui::On<&ui::CTextView::OnScrollBarMoved>),
       first_line(0),
       visible_lines(0),
       line_count(0),
@@ -345,7 +345,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
       scroll_listener(nullptr),
       background_colour(0),
       scroll_bar(ScrollBarPlace(place), 0),
-      scroll_callback(this, &CListBox_OnScrollBarMoved),
+      scroll_callback(this, ui::On<&ui::CListBox::OnScrollBarMoved>),
       fixed_range(static_cast<std::uint8_t>(flags & kFixedRangeFlag)),
       scroll_bar_allowed(static_cast<std::uint8_t>((flags & kNoScrollBarFlag) == 0)),
       line_height(0),
@@ -398,8 +398,8 @@ CDropdown::CDropdown(const PixelRect* place)
       list(PixelRect{Minus(place->left, kListLeftInset), Plus(place->bottom, kListTopGap),
                      Minus(place->right, kListRightInset), Plus(place->bottom, kListHeight)},
            kListFlags),
-      arrow_callback(this, &CDropdown_OnArrowClicked),
-      list_callback(this, &CDropdown_OnListSelect),
+      arrow_callback(this, ui::On<&CDropdown::OnArrowClicked>),
+      list_callback(this, ui::On<&CDropdown::OnListSelect>),
       open(0),
       list_height(0) {
     only_inside = 0;

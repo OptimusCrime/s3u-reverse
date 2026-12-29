@@ -72,7 +72,6 @@ struct Group;
 struct GroupVector;
 }  // namespace s3re::game::lobby
 namespace s3re::game::ui {
-std::uint32_t CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 struct String;
@@ -85,11 +84,12 @@ std::uint32_t StringVectorDestructor_40a280(s3re::watcom::VectorBase* self);  //
 s3re::watcom::KeyedStringVector* KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
 }  // namespace s3re::watcom
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace up {
 constexpr Dword kFindPosition = 1;
@@ -301,24 +301,22 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
 
 }  // namespace
 
-std::uint32_t CLobbyManager_Update(CLobbyManager* self, Dword unused);
-
-S3RE_FUNCTION(0x004532f0, CLobbyManager_Update);
+S3RE_METHOD(0x004532f0, CLobbyManager::Update);
 
 // Purpose: The lobby manager's per-frame update: takes the server's group
 // list and new chat messages, refreshes the groups of the current screen,
 // fetches the message-of-the-day / savegame texts and collects the chat
 // messages for the chat group.
-std::uint32_t CLobbyManager_Update(CLobbyManager* self, Dword) {
+std::uint32_t CLobbyManager::Update(Dword) {
     GroupVector groups;
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&groups, up::kInitialCapacity, up::kGrowBy);
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&groups, up::kInitialCapacity, up::kGrowBy);
     ChatMessageVector messages;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&messages, up::kInitialCapacity, up::kGrowBy);
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&messages, up::kInitialCapacity, up::kGrowBy);
     GroupVector themeGroups;
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&themeGroups, up::kInitialCapacity, up::kGrowBy);
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&themeGroups, up::kInitialCapacity, up::kGrowBy);
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Tidy(&text, 0);
+    text.Tidy(0);
     StringVector lines;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);
     StatusMessage unused;
@@ -331,53 +329,53 @@ std::uint32_t CLobbyManager_Update(CLobbyManager* self, Dword) {
         texts::kMessageThemesKorean,
     };
 
-    LobbyClient* const client = self->client;
+    LobbyClient* const client = this->client;
     {
         GroupVector temporary;
         AssignVector(groups, client->GetGroups(&temporary));
-        watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&temporary);
+        watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&temporary);
     }
     {
         ChatMessageVector temporary;
         AssignVector(messages, client->TakeChatMessages(&temporary));
-        watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&temporary);
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&temporary);
     }
-    Refresh(self, groups, self->lobby_group.get());
-    switch (self->state) {
+    Refresh(this, groups, lobby_group.get());
+    switch (state) {
     case 1:
-        UpdateSavegameTexts(self, groups, &text, lines);
+        UpdateSavegameTexts(this, groups, &text, lines);
         break;
     case 2:
-        Refresh(self, groups, self->group13c.get());
-        Refresh(self, groups, self->group258.get());
+        Refresh(this, groups, group13c.get());
+        Refresh(this, groups, group258.get());
         break;
     case 3:
-        Refresh(self, groups, self->chat_group.get());
+        Refresh(this, groups, chat_group.get());
         break;
     case 4:
-        Refresh(self, groups, self->group5ac.get());
-        for (Dword i = 0; i < self->zone_groups.length; ++i) {
-            Refresh(self, groups, GroupAt(self->zone_groups, i));
+        Refresh(this, groups, group5ac.get());
+        for (Dword i = 0; i < zone_groups.length; ++i) {
+            Refresh(this, groups, GroupAt(zone_groups, i));
         }
         break;
     case 5:
-        Refresh(self, groups, self->game_group.get());
+        Refresh(this, groups, game_group.get());
         break;
     case 6:
-        UpdateMessageThemes(self, groups, themeGroups, english.get(), themes, &text, lines);
+        UpdateMessageThemes(this, groups, themeGroups, english.get(), themes, &text, lines);
         break;
     default:
         break;
     }
-    CollectChatMessages(self, messages);
+    CollectChatMessages(this, messages);
 
     english->Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines);
     EraseAndTidy(&text);
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&themeGroups);
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&messages);
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&groups);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&themeGroups);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&messages);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&groups);
     return 0;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

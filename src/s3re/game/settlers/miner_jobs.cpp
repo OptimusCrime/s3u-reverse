@@ -99,8 +99,6 @@ std::uint32_t CGameData::TileSlope(std::uint32_t x, std::uint32_t y) {
 }
 
 std::uint8_t GetMemberByte189(const GameConfig* self);
-std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, std::uint32_t player,
-                                              std::uint32_t index, std::uint32_t amount);
 
 namespace {
 
@@ -189,7 +187,7 @@ void CGameData::MinerJobFood(std::uint32_t settler) {
             PileIncAmountLeaving(pile);
             TakeGoodFromPile(SlotPile(buildings[current()], slots[k]));
             const std::uint32_t taken = SlotPile(buildings[current()], slots[k]);
-            CGameData_SubtractPlayerCounter(this, miner.owner, Value(piles[taken].good), 1);
+            this->SubtractPlayerCounter(miner.owner, Value(piles[taken].good), 1);
             miner.food = static_cast<std::uint8_t>(miner.food + (k == 0 ? kFirstChoiceFood : kOtherFood));
             if (players[miner.owner].active == kComputerPlayer) {
                 miner.food = static_cast<std::uint8_t>(miner.food + kComputerExtraFood);
@@ -248,15 +246,15 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
     }
     // 1. Try one tile around the mine (0x4fa2c1..).
     bool found = false;
-    const layout::MapOffset& offset = offsets[CGameData_Random(this) & kDigOffsets];
+    const layout::MapOffset& offset = offsets[this->Random() & kDigOffsets];
     const layout::Building& mine = buildings[miner.building];
     const std::uint32_t tx = mine.x + static_cast<std::uint32_t>(offset.dx);
     const std::uint32_t ty = mine.y + static_cast<std::uint32_t>(offset.dy);
-    if (CGameData_IsOnMap(this, tx, ty) != 0) {
+    if (this->IsOnMap(tx, ty) != 0) {
         std::uint8_t& resources = TileAtOffset(this, TileOffset(tx, ty)).resources;
         if (static_cast<std::uint32_t>(resources & kResourceKindMask) == kind) {
             const std::uint8_t before = resources;
-            if (static_cast<std::uint16_t>(CGameData_Random(this) & kDigChanceMask) <
+            if (static_cast<std::uint16_t>(this->Random() & kDigChanceMask) <
                 static_cast<std::uint16_t>(before & kResourceAmountMask)) {
                 found = true;
                 resources = static_cast<std::uint8_t>(before - 1);
@@ -265,7 +263,7 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
                 }
                 if (CampaignMission() != 0 && (GetMemberByte189(&g_config) & 0xff) != 0 &&
                     players[miner.owner].active == kComputerPlayer &&
-                    CGameData_Random(this) > kCampaignComputerFailAbove) {
+                    this->Random() > kCampaignComputerFailAbove) {
                     found = false;  // in campaigns computer players sometimes find nothing
                 }
             }

@@ -131,16 +131,13 @@ const char16_t* TextOrEmpty(const WString& s) {
 
 }  // namespace
 
-std::uint32_t CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, std::uintptr_t column,
-                                           std::uint32_t row, std::uint32_t cell);
-
-S3RE_FUNCTION(0x0048d620, CGameLaunchDialog_OnChatCell);
+S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
 
 // Purpose: The player typed into the chat cell of the game launch list:
 // sends the new characters (or a backspace, or a clear) as chat keys of
 // the local player and puts the resulting chat line back into the cell.
-std::uint32_t CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, std::uintptr_t,
-                                           std::uint32_t row, std::uint32_t cell) {
+std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*,
+                                            std::uint32_t row, std::uint32_t cell) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
@@ -160,12 +157,12 @@ std::uint32_t CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, std::uintptr
             frame.typed.Tidy(1);
             S3RE_LEAVE;
         }
-        frame.lock.Lock(self->shared->GetLock());
-        const std::uint32_t netState = static_cast<std::uint32_t>(self->shared->net_state);
+        frame.lock.Lock(shared->GetLock());
+        const std::uint32_t netState = static_cast<std::uint32_t>(shared->net_state);
         frame.lock.Unlock();
         if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
             // 0x48d6e4: what the cell holds and the chat line.
-            auto* edit = self->player_list.GetCellEdit(row, cell);
+            auto* edit = player_list.GetCellEdit(row, cell);
             const auto* text = edit->GetTextW(&frame.temp);
             state = 2;
             frame.typed.AssignSubstr(text, 0, g_wstringNpos.get());

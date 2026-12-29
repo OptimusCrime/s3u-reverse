@@ -74,29 +74,27 @@ void ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
 
 }  // namespace
 
-void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x00445f90, CLobbyDialog_OnMoveSelectionButton);
+S3RE_METHOD(0x00445f90, CLobbyDialog::OnMoveSelectionButton);
 
 // Purpose: One of the three buttons of the lobby dialog that move a
 // selection (probably the player or group list's) was pressed: the lobby
 // manager makes the move when it is allowed, otherwise a message says it
 // can't be done.
-void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, ui::CScreenElement* sender) {
-    const std::uint32_t mask = sender == self->previous_button.Element() ? 1u
-                         : sender == self->next_button.Element()   ? 2u
-                         : sender == self->last_button.Element()   ? 4u
+void CLobbyDialog::OnMoveSelectionButton(ui::CScreenElement* sender) {
+    const std::uint32_t mask = sender == previous_button.Element() ? 1u
+                         : sender == next_button.Element()   ? 2u
+                         : sender == last_button.Element()   ? 4u
                                                                    : 0u;
     if (mask == 0) {
         Win32_ThrowAssertmentFailed(texts::kInvalidSender.c_str(),
                                     texts::kLobbyDialogsFile.c_str(), kInvalidSenderLine);
         return;  // not reached: the assert throws
     }
-    if ((self->selection_position & mask) != 0) {
-        WithSharedLock(self->shared, [&] { self->shared->lobby_manager->MoveSelection(mask); });
+    if ((selection_position & mask) != 0) {
+        WithSharedLock(shared, [&] { shared->lobby_manager->MoveSelection(mask); });
         return;
     }
-    ShowCantMove(self, msvc6::AllocatorByteFrom(sender));
+    ShowCantMove(this, msvc6::AllocatorByteFrom(sender));
 }
 
 }  // namespace s3re::game

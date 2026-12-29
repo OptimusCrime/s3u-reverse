@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self);
-s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, std::uint32_t id);
-void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self);
-s3re::msvc6::String* LobbyClient_CPlayer_GetName(s3re::game::lobby::Player* self, s3re::msvc6::String* result);
-
-}  // namespace s3re::game
-
 namespace s3re::game::lobby {
 
-__forceinline s3re::game::lobby::Player* Player::Construct() {
-    return s3re::game::LobbyClient_CPlayer_Construct(this);
-}
-__forceinline s3re::game::lobby::Player* Player::ConstructWithId(std::uint32_t id) {
-    return s3re::game::LobbyClient_CPlayer_ConstructWithId(this, id);
-}
-__forceinline void Player::Destroy() {
-    return s3re::game::LobbyClient_CPlayer_Destroy(this);
-}
-__forceinline s3re::msvc6::String* Player::GetName(s3re::msvc6::String* result) {
-    return s3re::game::LobbyClient_CPlayer_GetName(this, result);
-}
 
 }  // namespace s3re::game::lobby

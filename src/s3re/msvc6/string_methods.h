@@ -10,50 +10,5 @@
 
 namespace s3re::msvc6 {
 
-s3re::msvc6::String* String_AssignChars(s3re::msvc6::String* self, const char* s, std::uint32_t n);
-s3re::msvc6::String* String_AssignSubstr(s3re::msvc6::String* self, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-s3re::msvc6::String* String_Default(s3re::msvc6::String* self, const std::uint8_t* allocator);
-void String_Destroy(s3re::msvc6::String* self);
-s3re::msvc6::String* String_Erase(s3re::msvc6::String* self, std::uint32_t pos, std::uint32_t n);
-s3re::msvc6::String* String_FromChars(s3re::msvc6::String* self, const char* s, std::uint32_t n);
-s3re::msvc6::String* String_FromSubstr(s3re::msvc6::String* self, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-s3re::msvc6::String* String_FromText(s3re::msvc6::String* self, const char* s, const std::uint8_t* allocator);
-void String_Tidy(s3re::msvc6::String* self, std::uint32_t built);
-void String_TidyFree(s3re::msvc6::String* self);
-
-}  // namespace s3re::msvc6
-
-namespace s3re::msvc6 {
-
-__forceinline s3re::msvc6::String* String::AssignChars(const char* s, std::uint32_t n) {
-    return String_AssignChars(this, s, n);
-}
-__forceinline s3re::msvc6::String* String::AssignSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n) {
-    return String_AssignSubstr(this, x, pos, n);
-}
-__forceinline s3re::msvc6::String* String::Default(const std::uint8_t* allocator) {
-    return String_Default(this, allocator);
-}
-__forceinline void String::Destroy() {
-    return String_Destroy(this);
-}
-__forceinline s3re::msvc6::String* String::Erase(std::uint32_t pos, std::uint32_t n) {
-    return String_Erase(this, pos, n);
-}
-__forceinline s3re::msvc6::String* String::FromChars(const char* s, std::uint32_t n) {
-    return String_FromChars(this, s, n);
-}
-__forceinline s3re::msvc6::String* String::FromSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator) {
-    return String_FromSubstr(this, x, pos, n, allocator);
-}
-__forceinline s3re::msvc6::String* String::FromText(const char* s, const std::uint8_t* allocator) {
-    return String_FromText(this, s, allocator);
-}
-__forceinline void String::Tidy(std::uint32_t built) {
-    return String_Tidy(this, built);
-}
-__forceinline void String::TidyFree() {
-    return String_TidyFree(this);
-}
 
 }  // namespace s3re::msvc6

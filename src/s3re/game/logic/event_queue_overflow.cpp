@@ -95,7 +95,7 @@ String* CEventQueueOverflow::Describe(String* result) {
     String whole;
     msvc6::String_ConcatString(&whole, &head, &message);
     framework::MakeEmpty(result, allocator);
-    msvc6::String_AssignSubstr(result, &whole, 0, kWholeString);
+    result->String::AssignSubstr(&whole, 0, kWholeString);
     framework::EraseAndFree(&whole);
     framework::EraseAndFree(&head);
     return result;

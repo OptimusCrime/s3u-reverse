@@ -66,7 +66,8 @@ PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t 
                                               std::uint32_t d);
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -114,19 +115,19 @@ ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
 // Purpose: Lays out the lobby dialog's side-by-side columns (probably the
 // game setup's lists): shows as many columns as lists are set, splits the
 // width among them and places each column's parts.
-void CLobbyDialog_LayoutColumns(CLobbyDialog* self) {
+void CLobbyDialog::LayoutColumns() {
     std::int32_t count = 0;
-    for (const std::uint32_t id : self->slot_ids) {
+    for (const std::uint32_t id : slot_ids) {
         if (id != cols::kNoList) {
             ++count;
         }
     }
     if (count != 0) {
         const std::int32_t width = (cols::kWidthUnits - count) * 3 / count;
-        auto* group = &self->spare_page;
+        auto* group = &spare_page;
         for (std::int32_t column = 0; column < 3; ++column) {
             const std::uint32_t show = count >= column + 1 ? 1u : 0u;
-            const ColumnParts parts = PartsOf(self, column);
+            const ColumnParts parts = PartsOf(this, column);
             for (ui::CScreenElement* const part : {parts.view, parts.edit, parts.send_button, parts.close_button}) {
                 group->ShowChild(show, part);
             }
@@ -135,79 +136,79 @@ void CLobbyDialog_LayoutColumns(CLobbyDialog* self) {
             const std::int32_t left = column == 0 ? cols::kLeft : width * column + cols::kLeft + cols::kGap;
             const std::int32_t right = width * (column + 1) + cols::kLeft;
             const std::int32_t barLeft = right - cols::kBarWidth;
-            const ColumnParts parts = PartsOf(self, column);
+            const ColumnParts parts = PartsOf(this, column);
             PlacePart(parts.view, left, cols::kTop, right, cols::kBottom);
             PlacePart(parts.edit, left, cols::kBottom, barLeft, cols::kBarBottom);
             PlacePart(parts.send_button, barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    self->ShowChild(static_cast<std::uint32_t>(count),
-                    self->spare_page.Element());
+    ShowChild(static_cast<std::uint32_t>(count),
+              spare_page.Element());
 }
 
-S3RE_FUNCTION(0x0044c020, CLobbyDialog_LayoutColumns);
+S3RE_METHOD(0x0044c020, CLobbyDialog::LayoutColumns);
 
 // Purpose: Lays out the lobby dialog's chat zone: the optional list on top
 // (up to five lines high), the chat view, the input line and the buttons
 // beside it, then the side-by-side columns.
-void CLobbyDialog_LayoutChatZone(CLobbyDialog* self) {
-    auto* group = &self->chat_page;
+void CLobbyDialog::LayoutChatZone() {
+    auto* group = &chat_page;
     auto show = [&](std::uint32_t visible, ui::CScreenElement* element) { group->ShowChild(visible, element); };
-    show(1, self->chat_view.Element());
-    show(1, self->chat_edit.Element());
-    show(1, self->chat_send_button.Element());
-    show(1, self->player_list.Element());
-    show(0, self->hidden_button.Element());
-    show(0, self->private_chat_button.Element());
-    show(0, self->private_button.Element());
-    show(1, self->room_message_button.Element());
-    show(1, &self->title);
-    show(1, &self->splitter_v);
+    show(1, chat_view.Element());
+    show(1, chat_edit.Element());
+    show(1, chat_send_button.Element());
+    show(1, player_list.Element());
+    show(0, hidden_button.Element());
+    show(0, private_chat_button.Element());
+    show(0, private_button.Element());
+    show(1, room_message_button.Element());
+    show(1, &title);
+    show(1, &splitter_v);
 
     // 0x44bc9f..0x44bd9d: the list on top.
     std::uint32_t top = 0;
-    const std::uint32_t count = self->games.length;
+    const std::uint32_t count = games.length;
     if (count == 0) {
-        show(0, self->room_game_list.Element());
-        show(0, &self->splitter_h);
+        show(0, room_game_list.Element());
+        show(0, &splitter_h);
     } else {
         const std::uint32_t rows = count > chat::kMaxRows ? chat::kMaxRows : count;
-        const std::uint32_t lines = self->room_game_list.GetDefaultLineHeight() * rows;
-        const std::uint32_t size = (lines + self->room_game_list.GetHeaderHeight() + 11) >> 2;
+        const std::uint32_t lines = room_game_list.GetDefaultLineHeight() * rows;
+        const std::uint32_t size = (lines + room_game_list.GetHeaderHeight() + 11) >> 2;
         top = size + 4;
-        show(1, self->room_game_list.Element());
-        show(1, &self->splitter_h);
-        PlacePart(self->room_game_list.Element(), 30, 15, 195, static_cast<std::int32_t>(size + 15));
-        PlacePart(&self->splitter_h, 30, static_cast<std::int32_t>(size + 15), 195,
+        show(1, room_game_list.Element());
+        show(1, &splitter_h);
+        PlacePart(room_game_list.Element(), 30, 15, 195, static_cast<std::int32_t>(size + 15));
+        PlacePart(&splitter_h, 30, static_cast<std::int32_t>(size + 15), 195,
                   static_cast<std::int32_t>(top + 15));
     }
 
     // 0x44bda2..0x44bff9: the chat area.
     const std::int32_t y = static_cast<std::int32_t>(top + 15);
-    const std::int32_t bottom = self->private_chats.length != 0 ? 70 : 135;
+    const std::int32_t bottom = private_chats.length != 0 ? 70 : 135;
     const std::int32_t bar = bottom - 6;
-    PlacePart(&self->splitter_v, 145, y, 150, bottom);
-    PlacePart(&self->title, 30, 5, 195, 11);
-    PlacePart(self->chat_view.Element(), 30, y, 145, bar);
-    PlacePart(self->chat_edit.Element(), 30, bar, 139, bottom);
-    PlacePart(self->chat_send_button.Element(), 139, bar, 145, bottom);
-    PlacePart(self->player_list.Element(), 150, y, 195, bar);
-    PlacePart(self->help_button.Element(), 150, bar, 165, bottom);
-    PlacePart(self->whisper_button.Element(), 165, bar, 180, bottom);
-    PlacePart(self->ignore_button.Element(), 180, bar, 195, bottom);
-    PlacePart(self->hidden_button.Element(), 189, bar, 195, bottom);
-    PlacePart(self->private_chat_button.Element(), 169, bar, 175, bottom);
-    PlacePart(self->private_button.Element(), 189, bar, 185, bottom);
-    PlacePart(self->room_message_button.Element(), 165, 139, 195, 145);
+    PlacePart(&splitter_v, 145, y, 150, bottom);
+    PlacePart(&title, 30, 5, 195, 11);
+    PlacePart(chat_view.Element(), 30, y, 145, bar);
+    PlacePart(chat_edit.Element(), 30, bar, 139, bottom);
+    PlacePart(chat_send_button.Element(), 139, bar, 145, bottom);
+    PlacePart(player_list.Element(), 150, y, 195, bar);
+    PlacePart(help_button.Element(), 150, bar, 165, bottom);
+    PlacePart(whisper_button.Element(), 165, bar, 180, bottom);
+    PlacePart(ignore_button.Element(), 180, bar, 195, bottom);
+    PlacePart(hidden_button.Element(), 189, bar, 195, bottom);
+    PlacePart(private_chat_button.Element(), 169, bar, 175, bottom);
+    PlacePart(private_button.Element(), 189, bar, 185, bottom);
+    PlacePart(room_message_button.Element(), 165, 139, 195, 145);
 
-    self->LayoutColumns();
-    CButton* const button = self->default_send_button;
+    LayoutColumns();
+    CButton* const button = default_send_button;
     if (button == nullptr) {
         return;
     }
-    self->SetDefaultButton(button);
+    SetDefaultButton(button);
 }
 
-S3RE_FUNCTION(0x0044bb50, CLobbyDialog_LayoutChatZone);
+S3RE_METHOD(0x0044bb50, CLobbyDialog::LayoutChatZone);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

@@ -113,7 +113,6 @@ namespace s3re::game {
 std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t CGameData_BuildMinimap(CGameData* world);  // map/minimap.cpp
 void NoOp();  // ai/ai_constant_slots.cpp
 
 namespace {
@@ -221,13 +220,13 @@ void ShowText(CLogicThread* self, const char* text) {
 // 1. The first step of a built game: the minimap and the camera.
 void FirstStepOfGame(CLogicThread* self) {
     WaitOn(g_graphicsDataLock.get(), kWaitGraphicsLock);
-    CGameData_BuildMinimap(self->world);
+    self->world->BuildMinimap();
     self->world->redraw = 0;
     self->world->camera_drawn_x = kCameraNotDrawn;
     self->world->camera_drawn_y = kCameraNotDrawn;
     self->world->minimap_ready = 1;
     self->world->refresh_ui = 1;
-    CGameData_ClampCamera(self->world);
+    self->world->ClampCamera();
     g_logicStartState = 0;
 }
 

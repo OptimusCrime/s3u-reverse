@@ -179,7 +179,7 @@ U MakePriest(game::CGameData* world, U player, U x, U y) {
     }
     using CreateFn = U (*)(game::CGameData*, U, U, U, U);
     const U settler =
-        game::CGameData_CreateSettler(world, px, py, Value(game::SettlerType::Mage), player);
+        world->CreateSettler(px, py, Value(game::SettlerType::Mage), player);
     S3RE_LOG("spell-test: player %u: priest %u at %u,%u", player, settler, px, py);
     return settler;
 }
@@ -215,7 +215,7 @@ U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDista
         return 0;
     }
     using CreateFn = U (*)(game::CGameData*, U, U, U, U);
-    game::CGameData_CreateSevenTileUnit(world, Value(game::SettlerType::Catapult), player, cx,
+    world->CreateSevenTileUnit(Value(game::SettlerType::Catapult), player, cx,
                                                      cy);
     const U settler = world->tiles[cx][cy].settler;
     S3RE_LOG("spell-test: player %u: catapult %u at %u,%u", player, settler, cx, cy);

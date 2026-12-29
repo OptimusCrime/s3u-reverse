@@ -137,7 +137,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // net/menu_shared_data.cpp
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
-void MenuDrawThread_ExitMenus(menus::CDrawThread* self, std::uint32_t code);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp
@@ -205,7 +204,7 @@ void ClearStartMap() { g_config.get().ClearStartMap(); }
 
 void EraseAndFree(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // PromptForCD into a temporary: true when a CD path was chosen (not "").
@@ -330,17 +329,17 @@ void PlayIntroVideo(CDrawThread* self) {
     const std::uint8_t frameByte = 0;  // the original's unwritten frame byte
     String message{};
     message.allocator = frameByte;
-    msvc6::String_Tidy(&message, 0);
+    message.Tidy(0);
     // (string(const char*) inlined; `text` is never null)
     String built{};
     built.allocator = frameByte;
-    msvc6::String_Tidy(&built, 0);
-    msvc6::String_AssignChars(&built, text, msvc6::detail::Length(text));
+    built.Tidy(0);
+    built.AssignChars(text, msvc6::detail::Length(text));
     String copy{};
     const auto* copied = copy.FromSubstr(&built, 0, kAll, &frameByte);
-    msvc6::String_AssignSubstr(&message, copied, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&built, 1);
+    message.String::AssignSubstr(copied, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    built.Tidy(1);
     self->ShowMessageBox(&message, 1);
     EraseAndFree(&message);
 }

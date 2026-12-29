@@ -65,7 +65,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -127,13 +126,13 @@ void UseThenFree(String* text, F&& body) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(text, 0, g_stringNpos.get());
+        text->Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(text);
         }
     } S3RE_END;
-    msvc6::String_Tidy(text, 1);
+    text->Tidy(1);
 }
 
 // `body` with the name edit's text.
@@ -164,9 +163,9 @@ bool AmazonsGame(const CRunningSession& session) { return (session.desc.options 
 // The local session = the shared data's (0x47f5f7..0x47f630), the player name stored.
 void TakeSession(CConnectionDialog* self, CRunningSession& session) {
     session.desc = self->shared->session.desc;
-    msvc6::String_AssignSubstr(&session.name, &self->shared->session.name, 0, g_stringNpos.get());
+    session.name.String::AssignSubstr(&self->shared->session.name, 0, g_stringNpos.get());
     WithName(self, [&](const String* name) {
-        msvc6::String_AssignSubstr(&self->shared->player_name, name, 0, g_stringNpos.get());
+        self->shared->player_name.String::AssignSubstr(name, 0, g_stringNpos.get());
     });
 }
 
@@ -189,18 +188,18 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
     if (name != nullptr) {
         String temporary;
         const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-        msvc6::String_FromText(&temporary, name, &allocator);
+        temporary.FromText(name, &allocator);
         S3RE_TRY {
-            msvc6::String_AssignSubstr(&shared.game_name, &temporary, 0, g_stringNpos.get());
+            shared.game_name.String::AssignSubstr(&temporary, 0, g_stringNpos.get());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&temporary);
             }
         } S3RE_END;
-        msvc6::String_Tidy(&temporary, 1);
+        temporary.Tidy(1);
     } else {
         const char* empty = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&shared.game_name, empty, msvc6::detail::Length(empty));
+        shared.game_name.AssignChars(empty, msvc6::detail::Length(empty));
     }
     shared.net_to_event->Pulse();
     self->Element()->PostCommand(kCommandJoin, 0u);
@@ -251,19 +250,19 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
 // name, takes the selected game's session and, if the game can be joined
 // (same build, the Amazons if the game uses them, a player name, the CD),
 // asks the menu's net thread to join it.
-void CConnectionDialog_OnJoinGame(CConnectionDialog* self, std::uintptr_t /*sender*/) {
+void CConnectionDialog::OnJoinGame(ui::CScreenElement*/*sender*/) {
     CRunningSession session{};  // frame leftovers in the original (see the header)
     session.ConstructEmpty();
     String* const name = &session.name;
     S3RE_TRY {
-        JoinGame(self, session);
+        JoinGame(this, session);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             DestroyStringMember50_45f060(&session);
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(name, 0, g_stringNpos.get());
+        name->Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(name);
@@ -272,6 +271,6 @@ void CConnectionDialog_OnJoinGame(CConnectionDialog* self, std::uintptr_t /*send
     name->Tidy(1u);
 }
 
-S3RE_FUNCTION(0x0047f480, CConnectionDialog_OnJoinGame);
+S3RE_METHOD(0x0047f480, CConnectionDialog::OnJoinGame);
 
 }  // namespace s3re::game

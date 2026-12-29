@@ -59,11 +59,12 @@ struct VectorBase;
 std::uint32_t LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value);  // 0x44e080
 }  // namespace s3re::watcom
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace dlg {
 constexpr int kSlots = 3;
@@ -100,58 +101,56 @@ bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self);
-
-S3RE_FUNCTION(0x004482d0, CLobbyDialog_ProcessStatusMessages);
+S3RE_METHOD(0x004482d0, CLobbyDialog::ProcessStatusMessages);
 
 // Purpose: Handles the lobby's pending status messages in the lobby
 // dialog: tells the player about refused passwords, group changes and
 // private chats, collects chat messages and leaves the lobby when the
 // connection is lost.
-std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self) {
+std::uint32_t CLobbyDialog::ProcessStatusMessages() {
     StatusMessage message;
     LobbyClient_CStatusMessage_ConstructEmpty(&message);
     std::uint8_t result = 1;
-    while (TakeMessage(self, &message)) {
+    while (TakeMessage(this, &message)) {
         const Dword kind = message.GetKind();
         if (kind == kKindGroupRequest) {
             const Dword value = message.GetValue();
             if (value == kValueWrongPassword) {
-                ShowMessage(self, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
             } else if (message.GetValue() != 0) {
-                ShowMessage(self, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                watcom::LobbyStatusMessageVector_InsertAt(self->messages.Plain(),
-                                                          self->messages.length, &message);
+                watcom::LobbyStatusMessageVector_InsertAt(messages.Plain(),
+                                                          messages.length, &message);
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();
             if (value == kValueChatRefused) {
-                ShowMessage(self, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
+                ShowMessage(this, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
             } else if (message.GetValue() != 0) {
-                ShowMessage(self, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
             } else {
                 for (int k = 0; k < dlg::kSlots; ++k) {
-                    if (message.GetId() == self->slot_ids[k]) {
-                        self->slot_flags[k] = 0;
+                    if (message.GetId() == slot_ids[k]) {
+                        slot_flags[k] = 0;
                         break;
                     }
                 }
             }
         } else if (kind == kKindDisconnected) {
             if (message.GetValue() != 0) {
-                const char* const text = self->graphics
+                const char* const text = graphics
                                        ->TextAddress(kConnectionLostText, kAnyLanguage);
-                ShowMessage(self, text, TextTemp::kAssign);
-                self->leaving = 1;
+                ShowMessage(this, text, TextTemp::kAssign);
+                leaving = 1;
                 result = 0;
-                self->Element()->PostCommand(kCommandLeave, 0);
+                Element()->PostCommand(kCommandLeave, 0);
             }
         }
     }
     return result;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

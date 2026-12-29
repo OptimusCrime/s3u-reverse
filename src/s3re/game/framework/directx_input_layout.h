@@ -73,9 +73,10 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     std::uint32_t Release();
     std::int32_t DISetDataFormat(const DirectInputDataFormat* format);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::int32_t DIAcquire();
     std::int32_t DIUnacquire();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDirectInputDevice, handle) == 0x0c);  // (the CWin32Waitable part is at +0x04)

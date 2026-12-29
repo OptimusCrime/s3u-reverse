@@ -70,28 +70,25 @@ constexpr std::size_t kLocked = 0x3250;
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, s3re::game::ui::CScreenElement* element,
-                                                   std::uint32_t unused);
-
-S3RE_FUNCTION(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected);
+S3RE_METHOD(0x00486ea0, CGameSetupDialog::OnTeamSetupSelected);
 
 // Purpose: A dropdown of the game setup dialog changed: reads the
 // controls into the settings, switches the team mode for the team setup
 // dropdown, applies the team setup and refreshes the controls (not while
 // the dialog is locked).
-std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, s3re::game::ui::CScreenElement* element,
-                                                   std::uint32_t) {
+std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element,
+                                                    std::uint32_t) {
     watcom::WCValOrderedVector<msvc6::String> unused;
-    if (self->updating == 0) {
-        self->ReadControls();
-        if (element == self->team_setup_dropdown.Element()) {
-            self->team_variant = 0;
-            if (self->single_player != 0 && self->team_setup == 1) {
-                self->team_variant = 1;
+    if (updating == 0) {
+        ReadControls();
+        if (element == team_setup_dropdown.Element()) {
+            team_variant = 0;
+            if (single_player != 0 && team_setup == 1) {
+                team_variant = 1;
             }
         }
-        self->ApplyTeamSetup();
-        self->UpdateControls();
+        ApplyTeamSetup();
+        UpdateControls();
     }
     return 0;
 }

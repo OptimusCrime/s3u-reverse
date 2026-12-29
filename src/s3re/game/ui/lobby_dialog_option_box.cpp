@@ -1,7 +1,7 @@
 // The lobby dialog's game option check boxes (Dirk\LobbyDialogs.cpp;
 // r18-part2). Thiscall, ret 4. No direct callers (a handler slot).
 //
-//   0x00444b40 CLobbyDialog_OnOptionBox (element):
+//   0x00444b40 CLobbyDialog::OnOptionBox (element):
 //              - checked = CButton::IsChecked (0x41a9a0) of
 //                __RTDynamicCast(element, 0, 0x6976a0, 0x697e48, 0)
 //                (0x61f9f0; the result is used unchecked);
@@ -35,18 +35,15 @@ namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
-namespace s3re::game::ui {
-// Our replacements called here.
-// ui/lobby_manager_members.cpp
-std::uint32_t Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
-}  // namespace s3re::game::ui
-
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_rtti.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
+
+std::uint32_t Lobby_SetFlagBits(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
 
 namespace {
 
@@ -70,31 +67,31 @@ void CheckAll(CLobbyDialog* self, std::uint32_t check) {
 // Purpose: Reacts to the lobby dialog's game option check boxes (and the
 // "none"/"all" buttons): updates the option mask and passes it to the
 // lobby manager and the game configuration.
-void CLobbyDialog_OnOptionBox(CLobbyDialog* self, s3re::game::ui::CScreenElement* element) {
+void CLobbyDialog::OnOptionBox(s3re::game::ui::CScreenElement* element) {
     auto* const button = msvc6::DynamicCast<CButton>(element, ob::kSourceType, ob::kButtonType);
     const auto checked = button->IsChecked();
     bool done = false;
     for (std::int32_t k = 0; k < ob::kBoxCount && !done; ++k) {
-        if (element == self->filter_buttons[k].Element()) {
-            Lobby_SetFlagBits(&self->option_mask, 1u << k, checked);
+        if (element == filter_buttons[k].Element()) {
+            Lobby_SetFlagBits(&option_mask, 1u << k, checked);
             done = true;
         }
     }
     if (!done) {
-        if (element == self->none_button.Element()) {
-            self->option_mask = 0;
-            CheckAll(self, 0);
-        } else if (element == self->all_button.Element()) {
-            self->option_mask = ob::kAllOptions;
-            CheckAll(self, 1);
+        if (element == none_button.Element()) {
+            option_mask = 0;
+            CheckAll(this, 0);
+        } else if (element == all_button.Element()) {
+            option_mask = ob::kAllOptions;
+            CheckAll(this, 1);
         }
     }
-    WithSharedLock(self->shared, [&] {
-        self->shared->lobby_manager->SetOptionMask(self->option_mask);
-        g_config.get().SetLobbyValue68(self->option_mask);
+    WithSharedLock(shared, [&] {
+        shared->lobby_manager->SetOptionMask(option_mask);
+        g_config.get().SetLobbyValue68(option_mask);
     });
 }
 
-S3RE_FUNCTION(0x00444b40, CLobbyDialog_OnOptionBox);
+S3RE_METHOD(0x00444b40, CLobbyDialog::OnOptionBox);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

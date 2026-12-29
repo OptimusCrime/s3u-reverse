@@ -156,7 +156,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
     case kKindStructured: {
         String described;
         const String* const description = Describe(exception, &described);
-        msvc6::String_AssignSubstr(message, description, 0, msvc6::detail::Npos());
+        message->String::AssignSubstr(description, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&described);
         if (kind == kKindException && exception != nullptr) {
             delete static_cast<framework::CException*>(exception);
@@ -169,9 +169,9 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
                                                           : texts::kUnknownExceptionShouldnt.c_str();
         String temporary;
         framework::MakeEmpty(&temporary, allocator);
-        msvc6::String_AssignChars(&temporary, text, msvc6::detail::Length(text));
-        msvc6::String_AssignSubstr(message, &temporary, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&temporary, 1);
+        temporary.AssignChars(text, msvc6::detail::Length(text));
+        message->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
+        temporary.Tidy(1);
         break;
     }
     default:

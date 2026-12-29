@@ -281,15 +281,15 @@ String* DescribeStructured(const CStructuredException* self, String* result, [[m
     if (text != nullptr) {
         String fromText;
         framework::MakeEmpty(&fromText, allocator);
-        msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+        fromText.AssignChars(text, msvc6::detail::Length(text));
         String counted;
-        msvc6::String_FromSubstr(&counted, &fromText, 0, count, &allocator);
-        msvc6::String_AssignSubstr(&whole, &counted, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&counted, 1);
-        msvc6::String_Tidy(&fromText, 1);
+        counted.FromSubstr(&fromText, 0, count, &allocator);
+        whole.String::AssignSubstr(&counted, 0, msvc6::detail::Npos());
+        counted.Tidy(1);
+        fromText.Tidy(1);
     }
     framework::MakeEmpty(result, allocator);
-    msvc6::String_AssignSubstr(result, &whole, 0, kWhole);
+    result->String::AssignSubstr(&whole, 0, kWhole);
     framework::CallEraseAndFree(&whole);
     msvc6::old_ios::DestroyWholeStream(out, &msvc6::old_ios::Host_Ostrstream_Dtor,
                                        &msvc6::old_ios::Host_Ios_Dtor);

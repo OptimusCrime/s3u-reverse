@@ -96,8 +96,8 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
       ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
       cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
       third_button(Place{Scaled(55, 79, 80, 85)}, kThirdText, 0, kButtonGfx),
-      ok_functor(this, &CCreateGroupDialog_OnConfirm),
-      third_functor(this, &CCreateGroupDialog_OnThirdButton) {
+      ok_functor(this, ui::On<&CCreateGroupDialog::OnConfirm>),
+      third_functor(this, ui::On<&CCreateGroupDialog::OnThirdButton>) {
     third_button.click_functor = &third_functor;
     ok_button.click_functor = &ok_functor;
     cancel_button.command_id = kCancelResult;
@@ -121,7 +121,8 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 S3RE_CONSTRUCT_PART(CCreateGroupDialog, CCreateGroupDialog_ConstructPart, gfx::CGraphicsData* graphics,
                     menus::CDrawThread* owner, std::uint32_t mostDerived);
@@ -129,13 +130,12 @@ S3RE_CONSTRUCT_PART(CCreateGroupDialog, CCreateGroupDialog_ConstructPart, gfx::C
 // Purpose: Builds the lobby's "create group" dialog: input lines for the
 // group's name and description (and its password on the larger view) and
 // three buttons: OK, Cancel and the one that switches to the larger view.
-s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(CCreateGroupDialog* dialog,
-                                                             gfx::CGraphicsData* graphics,
-                                                             s3re::game::menus::CDrawThread* owner,
-                                                             std::uint32_t mostDerived) {
-    return CCreateGroupDialog_ConstructPart(dialog, graphics, owner, mostDerived);
+s3re::game::CCreateGroupDialog* CCreateGroupDialog::Construct(gfx::CGraphicsData* graphics,
+                                                              s3re::game::menus::CDrawThread* owner,
+                                                              std::uint32_t mostDerived) {
+    return CCreateGroupDialog_ConstructPart(this, graphics, owner, mostDerived);
 }
 
-S3RE_FUNCTION(0x0043d9a0, CCreateGroupDialog_Construct);
+S3RE_METHOD(0x0043d9a0, CCreateGroupDialog::Construct);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

@@ -66,8 +66,6 @@ std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/deleting_destructors.cpp
 s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags);
 // msvc6/string.cpp
-String* String_AssignChars(String* self, const char* s, std::uint32_t n);
-String* String_FromText(String* self, const char* s, const std::uint8_t* allocator);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -181,7 +179,7 @@ void UnwindFrame(Frame& f, int state) {
 
 void EmptyTidy(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 const char* Text(CGameSetupDialog* self, std::uint32_t id) {
@@ -204,18 +202,18 @@ void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint
         const std::uint8_t allocator = 0;
         first->FromText(text, &allocator);
         state = s + 1;
-        msvc6::String_FromSubstr(second, first, 0, kAll, &allocator);
+        second->FromSubstr(first, 0, kAll, &allocator);
         state = s + 2;
-        msvc6::String_AssignSubstr(&f.t1c, second, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(second, 1);
-        msvc6::String_Tidy(first, 1);
+        f.t1c.String::AssignSubstr(second, 0, msvc6::detail::Npos());
+        second->Tidy(1);
+        first->Tidy(1);
     }
     state = s + 3;
     watcom::StringVectorOf(f.items.get())->Append(&f.t1c);
     state = s + 4;
     f.t1c.Erase(0, msvc6::detail::Npos());
     state = 1;
-    msvc6::String_Tidy(&f.t1c, 1);
+    f.t1c.Tidy(1);
 }
 
 // 0x488e65: the list of the team setup's variants.
@@ -234,7 +232,7 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
             state = 8;
             f.t2c.Erase(0, msvc6::detail::Npos());
             state = 1;
-            msvc6::String_Tidy(&f.t2c, 1);
+            f.t2c.Tidy(1);
         }
     } else if (setup == 1) {
         int s = 9;
@@ -258,7 +256,7 @@ std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) {
 // The address of an entry, after the index check (read later: the original
 // reads column 2's entries only after all its index checks).
 const std::uint32_t* EntryAddress(PtrVector& v, std::int32_t index) {
-    const std::uint32_t i = watcom::PtrVector_Index(&v, index);
+    const std::uint32_t i = v.Index(index);
     return v.Words() + i;
 }
 
@@ -306,11 +304,11 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
                      static_cast<std::uint32_t>(std::strlen(text)));
             state = 55;
             EmptyTidy(&f.t1c);
-            msvc6::String_AssignSubstr(&f.t1c, &f.t2c, 0, kAll);
+            f.t1c.String::AssignSubstr(&f.t2c, 0, kAll);
             state = 56;
-            msvc6::String_AssignSubstr(f.argument, &f.t1c, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&f.t1c, 1);
-            msvc6::String_Tidy(&f.t2c, 1);
+            f.argument->String::AssignSubstr(&f.t1c, 0, msvc6::detail::Npos());
+            f.t1c.Tidy(1);
+            f.t2c.Tidy(1);
         }
     } else {
         state = 57;
@@ -320,11 +318,11 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
                      static_cast<std::uint32_t>(std::strlen(text)));
             state = 58;
             const std::uint8_t allocator = 0;
-            msvc6::String_FromSubstr(&f.t3c, &f.t2c, 0, kAll, &allocator);
+            f.t3c.FromSubstr(&f.t2c, 0, kAll, &allocator);
             state = 59;
-            msvc6::String_AssignSubstr(f.argument, &f.t3c, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&f.t3c, 1);
-            msvc6::String_Tidy(&f.t2c, 1);
+            f.argument->String::AssignSubstr(&f.t3c, 0, msvc6::detail::Npos());
+            f.t3c.Tidy(1);
+            f.t2c.Tidy(1);
         }
     }
     state = 1;
@@ -393,7 +391,7 @@ std::uint32_t CGameSetupDialog::UpdateControls() {
         // 0x489e7f: the texts.
         f.argument = &f.argumentStorage;
         EmptyTidy(f.argument);
-        msvc6::String_AssignSubstr(f.argument, &map_name, 0, kAll);
+        f.argument->String::AssignSubstr(&map_name, 0, kAll);
         SetStatic(map_folder_text, *f.argument);
         SetTitle(this, f, state);
 

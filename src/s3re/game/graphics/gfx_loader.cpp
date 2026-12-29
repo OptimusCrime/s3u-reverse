@@ -261,14 +261,14 @@ void ThrowFileNotFound(const char* name) {
 // string(), then assigned from string(string(text)).
 void InitGroupName(String* name, const char* text) {
     std::uint8_t allocator = 0;
-    msvc6::String_Default(name, &allocator);
+    name->Default(&allocator);
     String text1;
     String text2;
-    msvc6::String_FromText(&text1, text, &allocator);
-    msvc6::String_FromSubstr(&text2, &text1, 0, Npos(), &allocator);
-    msvc6::String_AssignSubstr(name, &text2, 0, Npos());
-    msvc6::String_Tidy(&text2, 1);
-    msvc6::String_Tidy(&text1, 1);
+    text1.FromText(text, &allocator);
+    text2.FromSubstr(&text1, 0, Npos(), &allocator);
+    name->String::AssignSubstr(&text2, 0, Npos());
+    text2.Tidy(1);
+    text1.Tidy(1);
 }
 
 // The group names, by group (null: no group; "" then).
@@ -290,7 +290,7 @@ const char* GroupNameText(std::size_t group) {
 // x = itoa(value, 16) as a temporary string (string(const char*, npos)).
 void HexString(String* out, std::uint32_t value, char* buffer) {
     msvc6::Crt_ltoa(value, buffer, 16);
-    msvc6::String_FromChars(out, buffer, 0xffffffff);
+    out->FromChars(buffer, 0xffffffff);
 }
 
 // file = "siedler3_" + group + "." + format + ".dat", built like the original.
@@ -300,17 +300,17 @@ void GroupFileName(String* file, const String* group, const String* format) {
     String withDot;
     String withFormat;
     String full;
-    msvc6::String_FromChars(&prefix, texts::kSiedler3Prefix, 0xffffffff);
+    prefix.FromChars(texts::kSiedler3Prefix, 0xffffffff);
     msvc6::String_ConcatString(&withGroup, &prefix, group);
     msvc6::String_ConcatChars(&withDot, &withGroup, texts::kFullStop);
     msvc6::String_ConcatString(&withFormat, &withDot, format);
     msvc6::String_ConcatChars(&full, &withFormat, texts::kDatExtension);
-    msvc6::String_AssignSubstr(file, &full, 0, Npos());
-    msvc6::String_Destroy(&full);
-    msvc6::String_Destroy(&withFormat);
-    msvc6::String_Destroy(&withDot);
-    msvc6::String_Destroy(&withGroup);
-    msvc6::String_Destroy(&prefix);
+    file->String::AssignSubstr(&full, 0, Npos());
+    full.Destroy();
+    withFormat.Destroy();
+    withDot.Destroy();
+    withGroup.Destroy();
+    prefix.Destroy();
 }
 
 void AppendFolder(StringVector* folders, const String* folder) {
@@ -321,11 +321,10 @@ void AppendFolder(StringVector* folders, const String* folder) {
 
 }  // namespace
 
-s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self);
 String* CGraphicsData_FindDirectoryContainingFile(void* self, String* result, StringVector* folders,
                                                             const String* file);
 
-S3RE_FUNCTION(0x005f67c0, CGraphicsData_Construct);
+S3RE_METHOD(0x005f67c0, gfx::CGraphicsData::Construct);
 
 gfx::CGraphicsData::CGraphicsData() {
     name.allocator = 0;  // the original's is an uninitialized local (known difference)
@@ -348,8 +347,8 @@ gfx::CGraphicsData::CGraphicsData() {
 
 // Purpose: constructor of the graphics data (one mapping object per
 // graphics file group, nothing loaded yet).
-s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(CGraphicsData* self) {
-    return ::new (self) CGraphicsData();
+s3re::game::gfx::CGraphicsData* gfx::CGraphicsData::Construct() {
+    return ::new (this) CGraphicsData();
 }
 
 S3RE_METHOD(0x005f68b0, gfx::CGraphicsData::Destroy);
@@ -364,7 +363,7 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
             delete mapping;
         }
     }
-    msvc6::String_Destroy(&name);
+    name.Destroy();
 }
 
 // Purpose: destructor of the graphics data: unmaps the files and deletes
@@ -412,9 +411,9 @@ String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, String* result
                 }
                 std::uint8_t textAllocator = 0;
                 String text;
-                msvc6::String_FromText(&text, current, &textAllocator);
-                msvc6::String_AssignSubstr(&found, &text, 0, Npos());
-                msvc6::String_Tidy(&text, 1);
+                text.FromText(current, &textAllocator);
+                found.String::AssignSubstr(&text, 0, Npos());
+                text.Tidy(1);
                 if (FindEnd(search) == 0) {
                     ThrowWin32Error(texts::kBResult, kLineFindClose, 0);
                 }
@@ -430,8 +429,8 @@ String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, String* result
     String withSlash;
     msvc6::String_ConcatChar(&withSlash, &found, '\\');
     result->FromSubstrDefault(&withSlash, 0, Npos());
-    msvc6::String_Destroy(&withSlash);
-    msvc6::String_Destroy(&found);
+    withSlash.Destroy();
+    found.Destroy();
     return result;
 }
 
@@ -473,7 +472,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
 
     // The searched file name and the 70 group names.
     String file;
-    msvc6::String_Default(&file, &allocator);
+    file.Default(&allocator);
     String names[gfx::kGroups];
     constexpr std::size_t kInitializedNames = 59;  // names[59..61] are built from C text, the rest default
     for (std::size_t group = 0; group < kInitializedNames; ++group) {
@@ -482,7 +481,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
     }
     for (std::size_t group = kInitializedNames; group <= 61; ++group) {
         const char* const text = GroupNameText(group);
-        msvc6::String_FromChars(&names[group], text != nullptr ? text : texts::kEmpty.c_str(), 0xffffffff);
+        names[group].FromChars(text != nullptr ? text : texts::kEmpty.c_str(), 0xffffffff);
     }
     std::memset(&names[62], 0, sizeof(String) * (gfx::kGroups - 62));
     for (std::size_t group = 62; group < gfx::kGroups; ++group) {
@@ -514,14 +513,14 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
     char digits[3][36];
     String hex;
     HexString(&hex, gfx->pixelFormat.red_mask, digits[0]);
-    msvc6::String_AssignSubstr(&formatName, &hex, 0, Npos());
-    msvc6::String_Destroy(&hex);
+    formatName.String::AssignSubstr(&hex, 0, Npos());
+    hex.Destroy();
     HexString(&hex, gfx->pixelFormat.green_mask, digits[1]);
     formatName.AppendSubstr(&hex, 0, Npos());
-    msvc6::String_Destroy(&hex);
+    hex.Destroy();
     HexString(&hex, gfx->pixelFormat.blue_mask, digits[2]);
     formatName.AppendSubstr(&hex, 0, Npos());
-    msvc6::String_Destroy(&hex);
+    hex.Destroy();
 
     // The file to search for: first a "??" pattern, then group 0's file
     // (which replaces it).
@@ -529,38 +528,38 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         String pattern;
         String withFormat;
         String full;
-        msvc6::String_FromChars(&pattern, texts::kSiedler3Pattern, 0xffffffff);
+        pattern.FromChars(texts::kSiedler3Pattern, 0xffffffff);
         msvc6::String_ConcatString(&withFormat, &pattern, &formatName);
         msvc6::String_ConcatChars(&full, &withFormat, texts::kDatExtension);
-        msvc6::String_AssignSubstr(&file, &full, 0, Npos());
-        msvc6::String_Destroy(&full);
-        msvc6::String_Destroy(&withFormat);
-        msvc6::String_Destroy(&pattern);
+        file.String::AssignSubstr(&full, 0, Npos());
+        full.Destroy();
+        withFormat.Destroy();
+        pattern.Destroy();
     }
     GroupFileName(&file, &names[0], &formatName);
 
     // The folders to look in.
     {
         String folder;
-        msvc6::String_FromChars(&folder, texts::kFullStop, 0xffffffff);
+        folder.FromChars(texts::kFullStop, 0xffffffff);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder);
+        folder.Destroy();
         msvc6::String_ConcatChars(&folder, basePath, texts::kGfxFolder);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder);
-        msvc6::String_FromChars(&folder, texts::kDotGfxFolder, 0xffffffff);
+        folder.Destroy();
+        folder.FromChars(texts::kDotGfxFolder, 0xffffffff);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder);
+        folder.Destroy();
         AppendFolder(&folders, basePath);
         msvc6::String_ConcatChars(&folder, basePath, texts::kParentFolder);
         AppendFolder(&folders, &folder);
-        msvc6::String_Destroy(&folder);
+        folder.Destroy();
     }
     {
         String found;
         FindDirectoryContainingFile(&found, &folders, &file);
-        msvc6::String_AssignSubstr(&gfx->name, &found, 0, Npos());
-        msvc6::String_Destroy(&found);
+        gfx->name.String::AssignSubstr(&found, 0, Npos());
+        found.Destroy();
     }
 
     bool detach = false;
@@ -590,7 +589,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         String path;
         msvc6::String_ConcatString(&path, &gfx->name, &file);
         Win32_CFile_Open(fileObject, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        msvc6::String_Destroy(&path);
+        path.Destroy();
         gfx->fileSizes[group] = Win32_CFile_GetSize(
             fileObject, nullptr);
         gfx->mappings[group]->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
@@ -659,11 +658,11 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
 
     // The locals' destructors, in the original's order.
     watcom::StringVectorDestructor_409d50(&folders);
-    msvc6::String_Destroy(&formatName);
+    formatName.Destroy();
     for (std::size_t group = gfx::kGroups; group-- > 0;) {
-        msvc6::String_Destroy(&names[group]);
+        names[group].Destroy();
     }
-    msvc6::String_Destroy(&file);
+    file.Destroy();
 }
 
 }  // namespace s3re::game

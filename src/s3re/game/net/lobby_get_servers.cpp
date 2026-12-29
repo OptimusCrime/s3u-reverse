@@ -96,7 +96,7 @@ void ReadText(Cleanups& c, String* target, const char* text, const std::uint8_t*
     }
     String temp{};
     temp.FromText(text, allocator);
-    c.Push(&msvc6::String_TidyFree, &temp);
+    c.Push(&msvc6::String::TidyFree, &temp);
     target->AssignSubstr(&temp, 0, Npos());
     c.Pop();
     temp.Tidy(1);
@@ -146,7 +146,7 @@ VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServer
         c.PushIf(&watcom::ElementVectorDestructor_5dd9c0, result->Plain(),
                  &resultConstructed);
         pair.name.Default(&frame->nameAllocator);
-        c.Push(&msvc6::String_Destroy, &pair.name);
+        c.Push(&msvc6::String::Destroy, &pair.name);
         String_EmptyHighByteAllocator(&pair.address);
         c.Retarget(&DestroyStringMembers10And00_5e1b10);
         ::new (&list) ServerDataVector();
@@ -174,7 +174,7 @@ VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServer
         resultConstructed = 1;
         c.Pop();
         watcom::DestroyInPlace(&list);
-        c.Retarget(&msvc6::String_Destroy);  // the name is left
+        c.Retarget(&msvc6::String::Destroy);  // the name is left
         pair.address.Destroy();
         c.Pop();
         pair.name.Destroy();

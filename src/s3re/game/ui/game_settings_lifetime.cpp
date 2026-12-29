@@ -94,9 +94,9 @@ constexpr std::uint8_t kFrameAllocator = 0;
 void AssignText(msvc6::String* target, const char* text) {
     msvc6::String temp;
     framework::MakeEmpty(&temp, kFrameAllocator);
-    msvc6::String_AssignChars(&temp, text, msvc6::detail::Length(text));
-    msvc6::String_AssignSubstr(target, &temp, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&temp, 1);
+    temp.AssignChars(text, msvc6::detail::Length(text));
+    target->String::AssignSubstr(&temp, 0, msvc6::detail::Npos());
+    temp.Tidy(1);
 }
 
 }  // namespace
@@ -140,35 +140,35 @@ void GameSettings::Reset() {
 }
 
 // Purpose: Builds the global game settings object at program start.
-GameSettings* GameSettings_Construct(GameSettings* self) {
-    self->lock.Construct();
-    framework::MakeEmpty(&self->string18, kFrameAllocator);
-    self->map_name.allocator = kFrameAllocator;
-    msvc6::detail::Clear(&self->map_name);
-    ::new (self->teams.get()) TeamVector();
-    ::new (self->player_setups.get()) PlayerSetupVector();
-    self->map_file = nullptr;
-    ::new (self->net_ids.get()) watcom::WCValOrderedVector<int>();
+GameSettings* GameSettings::Construct() {
+    this->lock.Construct();
+    framework::MakeEmpty(&string18, kFrameAllocator);
+    map_name.allocator = kFrameAllocator;
+    msvc6::detail::Clear(&map_name);
+    ::new (teams.get()) TeamVector();
+    ::new (player_setups.get()) PlayerSetupVector();
+    map_file = nullptr;
+    ::new (net_ids.get()) watcom::WCValOrderedVector<int>();
     {
-        GameLock lock(&self->lock);
-        self->Reset();
+        GameLock lock(&this->lock);
+        Reset();
         msvc6::Crt_srand(static_cast<std::uint32_t>(msvc6::HostCrt_Time(nullptr)));
     }
-    return self;
+    return this;
 }
 
 // Purpose: Destroys the global game settings object at program exit.
-void GameSettings_Destruct(GameSettings* self) {
-    watcom::DestroyInPlace(self->net_ids.get());
-    watcom::DestroyInPlace(self->player_setups.get());
-    watcom::DestroyInPlace(self->teams.get());
-    framework::EraseAndFree(&self->map_name);
-    framework::EraseAndFree(&self->string18);
-    self->lock.Destroy();
+void GameSettings::Destruct() {
+    watcom::DestroyInPlace(net_ids.get());
+    watcom::DestroyInPlace(player_setups.get());
+    watcom::DestroyInPlace(teams.get());
+    framework::EraseAndFree(&map_name);
+    framework::EraseAndFree(&string18);
+    lock.Destroy();
 }
 
 S3RE_METHOD(0x00433810, GameSettings::Reset);
-S3RE_FUNCTION(0x00431780, GameSettings_Construct);
-S3RE_FUNCTION(0x0040cf10, GameSettings_Destruct);
+S3RE_METHOD(0x00431780, GameSettings::Construct);
+S3RE_METHOD(0x0040cf10, GameSettings::Destruct);
 
 }  // namespace s3re::game

@@ -123,6 +123,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <functional>
 
 // The functions called here.
 namespace s3re::game {
@@ -158,7 +159,8 @@ std::uint32_t Crt_OperatorDelete(void* block);
 unsigned char* HostCrt_Mbsupr(unsigned char* text);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -188,7 +190,7 @@ constexpr std::uint32_t kNone = 0xffffffffu;
 // 0..length-1 becomes 0 or length-1; an empty vector first gets one
 // default element (bare resize to 1 when it has no block, then slot 1).
 template <typename Vector, typename Resize>
-std::uint32_t CheckIndex(Vector& vector, std::int32_t index, Resize* bareResize) {
+std::uint32_t CheckIndex(Vector& vector, std::int32_t index, Resize bareResize) {
     const std::uint32_t length = vector.length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -198,7 +200,7 @@ std::uint32_t CheckIndex(Vector& vector, std::int32_t index, Resize* bareResize)
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (vector.capacity == 0) {
-        if (bareResize(&vector, 1u) == 0) {
+        if (std::invoke(bareResize, &vector, 1u) == 0) {
             return 0;
         }
         if (vector.length > 1) {
@@ -228,71 +230,71 @@ void ResetSelection(CLobbyManager* self) {
 
 // Purpose: Clears the lobby manager's suspended flag (probably set while a
 // dialog of its own is open).
-void CLobbyManager_ClearSuspended(CLobbyManager* self) {
-    self->suspended = 0;
+void CLobbyManager::ClearSuspended() {
+    suspended = 0;
 }
 
 // Purpose: Makes one of the manager's group records the given group and
 // joins it on the lobby server.
-std::uint32_t CLobbyManager_SetGroup(CLobbyManager* self, lobby::Group* group,
-                                     const lobby::Group* newGroup, const msvc6::String* password) {
+std::uint32_t CLobbyManager::SetGroup(lobby::Group* group,
+                                      const lobby::Group* newGroup, const msvc6::String* password) {
     if (!group->IsSame(newGroup)) {
         group->Assign(newGroup);
     }
     const std::uint32_t valid = group->IsValidEax();
-    return (valid & 0xff) != 0 ? self->client->JoinGroup(group, password) : valid;
+    return (valid & 0xff) != 0 ? client->JoinGroup(group, password) : valid;
 }
 
 // Purpose: Leaves a group on the lobby server and clears the record.
-void CLobbyManager_ReleaseGroup(CLobbyManager* self, lobby::Group* group) {
+void CLobbyManager::ReleaseGroup(lobby::Group* group) {
     if (group->IsValid()) {
-        self->client->LeaveGroup(group);
+        client->LeaveGroup(group);
     }
     group->Clear();
 }
 
 // Purpose: Leaves a lobby state (lobby, group list, chat, game...):
 // releases the groups that state joined and resets its selection.
-void CLobbyManager_LeaveState(CLobbyManager* self, std::uint32_t state) {
+void CLobbyManager::LeaveState(std::uint32_t state) {
     switch (state) {
     case kStateLobby:
-        ResetSelection(self);
-        self->ReleaseGroup(self->lobby_group.get());
+        ResetSelection(this);
+        ReleaseGroup(lobby_group.get());
         return;
     case kStateGroups:
-        self->saved_group_b7c->Assign(self->group258.get());
-        self->ReleaseGroup(self->group258.get());
-        self->ReleaseGroup(self->group13c.get());
+        saved_group_b7c->Assign(group258.get());
+        ReleaseGroup(group258.get());
+        ReleaseGroup(group13c.get());
         return;
     case kStateChat: {
-        self->last_chat_group->Assign(self->chat_group.get());
-        self->ReleaseGroup(self->chat_group.get());
-        self->start_mode = state;
+        last_chat_group->Assign(chat_group.get());
+        ReleaseGroup(chat_group.get());
+        start_mode = state;
         return;
     }
     case kStateGroupList: {
-        for (std::uint32_t i = 0; i < self->zone_groups.length; ++i) {
-            self->ReleaseGroup(GroupAt(self->zone_groups, i));
+        for (std::uint32_t i = 0; i < zone_groups.length; ++i) {
+            ReleaseGroup(GroupAt(zone_groups, i));
         }
-        self->zone_groups.BareResize(0);
-        self->zone_groups.length = 0;
-        self->ReleaseGroup(self->group5ac.get());
-        self->start_mode = state;
+        zone_groups.BareResize(0);
+        zone_groups.length = 0;
+        ReleaseGroup(group5ac.get());
+        start_mode = state;
         return;
     }
     case kStateGame: {
-        self->ReleaseGroup(self->game_group.get());
-        self->game_groups.BareResize(0);
-        self->game_groups.length = 0;
+        ReleaseGroup(game_group.get());
+        game_groups.BareResize(0);
+        game_groups.length = 0;
         constexpr std::uint32_t kStatusDelay = 60000;
-        self->client->Forward_5cba60(kStatusDelay);
+        client->Forward_5cba60(kStatusDelay);
         return;
     }
     case kStateGameSetup:
-        ResetSelection(self);
-        self->ReleaseGroup(self->group_a5c.get());
-        self->ReleaseGroup(self->group940.get());
-        self->ReleaseGroup(self->group824.get());
+        ResetSelection(this);
+        ReleaseGroup(group_a5c.get());
+        ReleaseGroup(group940.get());
+        ReleaseGroup(group824.get());
         return;
     default:
         return;
@@ -301,46 +303,46 @@ void CLobbyManager_LeaveState(CLobbyManager* self, std::uint32_t state) {
 
 // Purpose: Switches the lobby screen to another state (unless suspended
 // or already there).
-void CLobbyManager_ChangeState(CLobbyManager* self, std::uint32_t state,
+void CLobbyManager::ChangeState(std::uint32_t state,
                                                    const lobby::Group* group, const msvc6::String* password) {
-    if (self->suspended != 0) {
+    if (suspended != 0) {
         return;
     }
-    const std::uint32_t current = self->state;
+    const std::uint32_t current = this->state;
     if (state == current) {
         return;
     }
-    self->LeaveState(current);
-    self->EnterState(state, group, password);
+    LeaveState(current);
+    EnterState(state, group, password);
 }
 
 // Purpose: Moves a group record to another group: leaves the old one and
 // joins the new one, unless they are the same.
-void CLobbyManager_SwitchGroup(CLobbyManager* self, const lobby::Group* newGroup,
+void CLobbyManager::SwitchGroup(const lobby::Group* newGroup,
                                                    lobby::Group* group, const msvc6::String* password) {
     const std::uint32_t same = group->IsSameEax(newGroup);
     if ((same & 0xff) != 0) {
         return;
     }
-    self->ReleaseGroup(group);
-    self->SetGroup(group, newGroup, password);
+    ReleaseGroup(group);
+    SetGroup(group, newGroup, password);
 }
 
 // Purpose: Returns a copy of the group the current lobby state shows
 // (`which` picks one of two in the states with two).
-lobby::Group* CLobbyManager_GetStateGroup(CLobbyManager* self, lobby::Group* result,
-                                          std::uint32_t which) {
+lobby::Group* CLobbyManager::GetStateGroup(lobby::Group* result,
+                                               std::uint32_t which) {
     const lobby::Group* group = nullptr;
-    switch (self->state) {
-    case kStateLobby: group = self->lobby_group.get(); break;
+    switch (state) {
+    case kStateLobby: group = lobby_group.get(); break;
     case kStateGroups:
-        group = which == 1 ? self->group13c.get() : which == 2 ? self->group258.get() : self->chat_group.get();
+        group = which == 1 ? group13c.get() : which == 2 ? group258.get() : chat_group.get();
         break;
-    case kStateChat: group = self->chat_group.get(); break;
-    case kStateGroupList: group = self->group5ac.get(); break;
-    case kStateGame: group = self->game_group.get(); break;
+    case kStateChat: group = chat_group.get(); break;
+    case kStateGroupList: group = group5ac.get(); break;
+    case kStateGame: group = game_group.get(); break;
     case kStateGameSetup:
-        group = which == 1 ? self->group940.get() : which == 2 ? self->group_a5c.get() : self->group5ac.get();
+        group = which == 1 ? group940.get() : which == 2 ? group_a5c.get() : group5ac.get();
         break;
     default: break;
     }
@@ -353,20 +355,19 @@ lobby::Group* CLobbyManager_GetStateGroup(CLobbyManager* self, lobby::Group* res
 }
 
 // Purpose: Sends a chat line to the current chat group, unless suspended.
-void CLobbyManager_SendGroupChat(CLobbyManager* self, const msvc6::String* text) {
-    if (self->suspended != 0) {
+void CLobbyManager::SendGroupChat(const msvc6::String* text) {
+    if (suspended != 0) {
         return;
     }
-    if (self->chat_group->IsJoined()) {
-        self->client->SendChatMessage(self->chat_group.get(), text);
+    if (chat_group->IsJoined()) {
+        client->SendChatMessage(chat_group.get(), text);
     }
 }
 
 // Purpose: Hands the chat messages received since the last call to the
 // lobby screen: moves the message vector into *result and empties it.
-lobby::ChatMessageVector* CLobbyManager_TakeChatMessages(CLobbyManager* self,
-                                                         lobby::ChatMessageVector* result) {
-    lobby::ChatMessageVector& messages = self->chat_messages;
+lobby::ChatMessageVector* CLobbyManager::TakeChatMessages(lobby::ChatMessageVector* result) {
+    lobby::ChatMessageVector& messages = chat_messages;
     // The vector's copy constructor, inlined.
     auto copyInto = [](lobby::ChatMessageVector* target, const lobby::ChatMessageVector* source) {
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(target, 0, 0);
@@ -385,92 +386,92 @@ lobby::ChatMessageVector* CLobbyManager_TakeChatMessages(CLobbyManager* self,
 
 // Purpose: Sends the game's status (players, map...) to the lobby server
 // for the game group.
-void CLobbyManager_SendGameStatus(CLobbyManager* self, const msvc6::String* a, s3re::watcom::VectorBase* b,
+void CLobbyManager::SendGameStatus(const msvc6::String* a, s3re::watcom::VectorBase* b,
                                                       std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    self->client->SendGameStatus(self->game_group.get(), a, b, c, d, e);
+    client->SendGameStatus(game_group.get(), a, b, c, d, e);
 }
 
 // Purpose: Whether the game flag 0x400 of the game group can be toggled
 // (probably: in a game, flag +0x820 set, the group valid).
-std::uint32_t CLobbyManager_CanToggleGameFlag(CLobbyManager* self) {
-    std::uint32_t eax = self->state;
+std::uint32_t CLobbyManager::CanToggleGameFlag() {
+    std::uint32_t eax = state;
     if (eax != kStateGame) {
         return eax & 0xffffff00u;
     }
-    eax = (eax & 0xffffff00u) | self->game_flag820;
+    eax = (eax & 0xffffff00u) | game_flag820;
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = self->game_group->GetFlags();
+    eax = game_group->GetFlags();
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = self->game_group->IsValidEax();
+    eax = game_group->IsValidEax();
     return (eax & 0xffffff00u) | (static_cast<std::uint8_t>(eax) != 0 ? 1u : 0u);
 }
 
 // Purpose: Whether the game can be started (probably: in a game, flags
 // +0x820 set and +0x821 clear, the game group valid with flag 0x400, and
 // either flag 0x1000 or start mode 3).
-std::uint32_t CLobbyManager_CanStartGame(CLobbyManager* self) {
+std::uint32_t CLobbyManager::CanStartGame() {
     // EAX's upper bytes are undefined where the original only sets AL.
-    if (self->state != kStateGame) {
+    if (state != kStateGame) {
         return 0;
     }
-    std::uint32_t eax = self->game_flag820;
+    std::uint32_t eax = game_flag820;
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = (eax & 0xffffff00u) | self->game_flag821;
+    eax = (eax & 0xffffff00u) | game_flag821;
     if (static_cast<std::uint8_t>(eax) != 0) {
         return eax & 0xffffff00u;
     }
-    eax = self->game_group->IsValidEax();
+    eax = game_group->IsValidEax();
     if (static_cast<std::uint8_t>(eax) == 0) {
         return eax;
     }
-    eax = self->game_group->GetFlags();
+    eax = game_group->GetFlags();
     if ((eax & kGroupFlagToggle) == 0) {
         return eax & 0xffffff00u;
     }
-    eax = self->game_group->GetFlags();
+    eax = game_group->GetFlags();
     if ((eax & kGroupFlagReady) != 0) {
         return (eax & 0xffffff00u) | 1u;
     }
-    eax = self->start_mode;
+    eax = start_mode;
     return (eax & 0xffffff00u) | (eax == kStartModeDefault ? 1u : 0u);
 }
 
 // Purpose: Sets the game options mask; in the group list state each of
 // the nine option bits is also applied to its control.
-void CLobbyManager_SetOptionMask(CLobbyManager* self, std::uint32_t mask) {
-    if (self->state != kStateGroupList) {
-        self->option_mask = mask;
+void CLobbyManager::SetOptionMask(std::uint32_t mask) {
+    if (state != kStateGroupList) {
+        option_mask = mask;
         return;
     }
     for (int bit = 0; bit < kOptionBits; ++bit) {
-        self->SetOption(mask & (1u << bit), kFirstOption + static_cast<std::uint32_t>(bit));
+        SetOption(mask & (1u << bit), kFirstOption + static_cast<std::uint32_t>(bit));
     }
-    self->option_mask = mask;
+    option_mask = mask;
 }
 
 // Purpose: Where the selected entry lies in the list, for the scroll
 // buttons: 1 = not the first, 2 = before the last, 4 = index + 1 is not
 // the count (0 without a selection).
-std::uint32_t CLobbyManager_GetSelectionPosition(CLobbyManager* self) {
+std::uint32_t CLobbyManager::GetSelectionPosition() {
     std::uint32_t flags = 0;
     std::int32_t index;
-    if (static_cast<std::uint32_t>(self->selected_key) != kNone) {
-        if (self->entries.length == 0) {
+    if (static_cast<std::uint32_t>(selected_key) != kNone) {
+        if (entries.length == 0) {
             return 0;
         }
         std::int32_t found = 0;
-        if (watcom::VectorAt(self->entries).Find(&self->selected_key, 1, &found) == 0) {
+        if (watcom::VectorAt(entries).Find(&selected_key, 1, &found) == 0) {
             return 0;
         }
         index = found;
     } else {
-        index = self->selected_index;
+        index = selected_index;
     }
     if (index == -1) {
         return flags;
@@ -478,7 +479,7 @@ std::uint32_t CLobbyManager_GetSelectionPosition(CLobbyManager* self) {
     if (index > 0) {
         flags = 1;
     }
-    const std::int32_t count = static_cast<std::int32_t>(self->entries.length);
+    const std::int32_t count = static_cast<std::int32_t>(entries.length);
     if (index + 1 < count) {
         flags |= 2;
     }
@@ -490,36 +491,35 @@ std::uint32_t CLobbyManager_GetSelectionPosition(CLobbyManager* self) {
 
 // Purpose: Whether the selection changed since the last call (clears the
 // flag).
-std::uint32_t CLobbyManager_TakeSelectionChanged(CLobbyManager* self) {
-    const std::uint8_t changed = self->selection_changed;
-    self->selection_changed = 0;
+std::uint32_t CLobbyManager::TakeSelectionChanged() {
+    const std::uint8_t changed = selection_changed;
+    selection_changed = 0;
     return changed;
 }
 
 // Purpose: Looks the selected entry up in the entry list (by its key);
 // true without a selection.
-std::uint32_t CLobbyManager_FindSelectedEntry(CLobbyManager* self) {
-    const std::int32_t index = self->selected_index;
+std::uint32_t CLobbyManager::FindSelectedEntry() {
+    const std::int32_t index = selected_index;
     if (index == -1) {
         return 1;  // AL only
     }
-    const auto resize = &watcom::PtrVector_Resize;
-    self->texts.lookup_key = self->entries.Words()[CheckIndex(self->entries, index, resize)];
-    const watcom::SkipLinks* const found = watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key);
+    texts.lookup_key = entries.Words()[CheckIndex(entries, index, &watcom::PtrVector::Resize)];
+    const watcom::SkipLinks* const found = watcom::SkipListOf(&texts)->BaseFind(&texts.lookup_key);
     return msvc6::ByteOverLeftover(found, found != nullptr ? 1 : 0);
 }
 
 // Purpose: Returns the selected index and the number of entries.
-std::uint32_t CLobbyManager_GetSelection(CLobbyManager* self, std::uint32_t* index,
-                                         std::uint32_t* count) {
-    *index = static_cast<std::uint32_t>(self->selected_index);
-    *count = self->entries.length;
+std::uint32_t CLobbyManager::GetSelection(std::uint32_t* index,
+                                          std::uint32_t* count) {
+    *index = static_cast<std::uint32_t>(selected_index);
+    *count = entries.length;
     return *count;
 }
 
 // Purpose: Refreshes a group record from a sorted group vector (the
 // vector's copy of the same group), if it is in there.
-std::uint32_t CLobbyManager_RefreshGroupFromVector(CLobbyManager* /*self*/, lobby::GroupVector* groups, lobby::Group* group) {
+std::uint32_t CLobbyManager::RefreshGroupFromVector(lobby::GroupVector* groups, lobby::Group* group) {
     std::uint32_t eax = group->IsValidEax();
     if ((eax & 0xff) == 0) {
         return eax;
@@ -538,17 +538,17 @@ constexpr std::uint32_t kCommandCancel = 1;
 constexpr std::uint32_t kButtonImages = 0x2002b;
 
 // Purpose: Puts a text into the "create player" dialog's name field.
-void CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, const s3re::msvc6::String* text) {
-    self->name_edit.SetText(text);
+void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {
+    name_edit.SetText(text);
 }
 
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
 // still open and posts the cancel command to the dialog.
-std::uint32_t CDownloadDialog_Cancel(CDownloadDialog* self, std::uintptr_t) {
-    if (static_cast<std::uint8_t>(self->thread->IsDone()) == 0) {
-        self->thread->CloseConnection();
+std::uint32_t CDownloadDialog::Cancel(ui::CScreenElement*) {
+    if (static_cast<std::uint8_t>(thread->IsDone()) == 0) {
+        thread->CloseConnection();
     }
-    return self->Element()->PostCommand(kCommandCancel, 0u);
+    return Element()->PostCommand(kCommandCancel, 0u);
 }
 
 // Purpose: Sets or clears bits in a flag word (only when they change);
@@ -581,104 +581,104 @@ std::uint32_t Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected
 // Purpose: When the lobby's download dialog has finished (its FTP transfer
 // closed without error), saves the lobby pair in the game config, deletes
 // the dialog and continues (0x4489d0).
-void CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self) {
-    if (self->download == nullptr) {
+void CLobbyDialog::CloseDownloadDialog() {
+    if (download == nullptr) {
         return;
     }
-    if (self->download->IsDone() == 0) {
+    if (download->IsDone() == 0) {
         return;
     }
-    if (self->download->GetError() != 0) {
+    if (download->GetError() != 0) {
         return;
     }
-    g_config.get().SetLobbyPair148(self->banner_image.id, self->banner_image.second);
-    if (self->download != nullptr) {
-        self->download->Delete();
+    g_config.get().SetLobbyPair148(banner_image.id, banner_image.second);
+    if (download != nullptr) {
+        download->Delete();
     }
-    self->download = nullptr;
-    self->LoadBanner();
+    download = nullptr;
+    LoadBanner();
 }
 
 // Purpose: The main window's activation: releases the cursor clip, stores
 // the mode and the active flag, closes the window when asked to on
 // activation, and marks it inactive unless the mode is 1.
-std::uint32_t CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* self, std::uint32_t mode,
-                                               std::uint32_t active) {
-    self->ReleaseCursorClip();
+std::uint32_t CSiedlerMainWindow::SetActiveMode(std::uint32_t mode,
+                                                std::uint32_t active) {
+    ReleaseCursorClip();
     const auto activeByte = static_cast<std::uint8_t>(active);
-    self->active = activeByte;
-    self->mouse_mode = mode;
+    this->active = activeByte;
+    mouse_mode = mode;
     std::uint32_t eax = mode;
     if (mode == 1 && activeByte != 0) {
-        eax = (eax & 0xffffff00u) | self->close_pending;
-        if (self->close_pending != 0) {
-            self->close_pending = 0;
-            eax = self->CGameMainWindow::OnClose(self->window);
+        eax = (eax & 0xffffff00u) | close_pending;
+        if (close_pending != 0) {
+            close_pending = 0;
+            eax = CGameMainWindow::OnClose(window);
         }
     }
-    self->signal_queue = self->mouse_mode == 1 ? 0 : 1;
+    signal_queue = mouse_mode == 1 ? 0 : 1;
     return eax;
 }
 
 // Purpose: Leaves the game's groups on the lobby server (the groups linked
 // to the game record +0x6e8), logging each, then probably re-arms the
 // client's status timer (10 minutes).
-void CLobbyManager_UnlinkGameGroups(CLobbyManager* self, std::uint32_t /*unused*/) {
+void CLobbyManager::UnlinkGameGroups(std::uint32_t /*unused*/) {
     constexpr std::uint32_t kStatusDelay = 600000;
     // 0x454c45..0x454d61; the length is read again after every group.
-    for (std::uint32_t i = 0; i < self->game_groups.length; ++i) {
-        const lobby::Group* const logged = GroupAt(self->game_groups, i);
-        const std::uint32_t gameId = self->game_group->GetId();
+    for (std::uint32_t i = 0; i < game_groups.length; ++i) {
+        const lobby::Group* const logged = GroupAt(game_groups, i);
+        const std::uint32_t gameId = game_group->GetId();
         const std::uint32_t groupId = logged->GetId();
         GameDebugLog(texts::kLobUnlink, groupId, gameId);
-        self->client->RemoveGroup(GroupAt(self->game_groups, i), self->game_group.get());
+        client->RemoveGroup(GroupAt(game_groups, i), game_group.get());
     }
-    self->client->Forward_5cba60(kStatusDelay);
+    client->Forward_5cba60(kStatusDelay);
 }
 
 // Purpose: Gives the text of the selected entry of the lobby's list (empty
 // when nothing is selected).
-msvc6::String* CLobbyManager_GetSelectedText(CLobbyManager* self, msvc6::String* result) {
+msvc6::String* CLobbyManager::GetSelectedText(msvc6::String* result) {
     constexpr std::uint32_t kAll = 0xffffffffu;
     const auto allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String text;
     text.allocator = allocator;
-    msvc6::String_Tidy(&text, 0);
-    if (self->selected_index != -1) {
+    text.Tidy(0);
+    if (selected_index != -1) {
         auto findSelected = [&] {
-            const std::uint32_t index = self->entries.Index(self->selected_index);
-            self->texts.lookup_key = self->entries.Words()[index];
-            return watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key);
+            const std::uint32_t index = entries.Index(selected_index);
+            texts.lookup_key = entries.Words()[index];
+            return watcom::SkipListOf(&texts)->BaseFind(&texts.lookup_key);
         };
         if (findSelected() != nullptr) {
             const msvc6::String* const source = watcom::ValueOfNode<msvc6::String>(findSelected());
             if (source == nullptr) {
-                watcom::ErrorHook(&self->texts);
+                watcom::ErrorHook(&texts);
             }
-            msvc6::String_AssignSubstr(&text, source, 0,
-                                       g_stringNpos.get());
+            text.String::AssignSubstr(source, 0,
+                                      g_stringNpos.get());
         }
     }
     result->allocator = allocator;
     msvc6::detail::Clear(result);
-    msvc6::String_AssignSubstr(result, &text, 0, kAll);
-    msvc6::String_Destroy(&text);
+    result->String::AssignSubstr(&text, 0, kAll);
+    text.Destroy();
     return result;
 }
 
 // Purpose: Joins a group in the lobby's current zone: the group list's
 // selected group (state 2) or the game setup's group (state 6, which also
 // clears the entry list and the selection).
-void CLobbyManager_JoinStateGroup(CLobbyManager* self, std::uint32_t /*unused*/,
+void CLobbyManager::JoinStateGroup(std::uint32_t /*unused*/,
                                                       const lobby::Group* group, const msvc6::String* password) {
     constexpr std::int32_t kInvalidZoneLine = 0x161;
-    std::uint32_t eax = self->suspended;
+    std::uint32_t eax = suspended;
     if (eax != 0) {
         return;
     }
-    switch (self->state) {
+    switch (state) {
     case kStateGroups:
-        self->SwitchGroup(group, self->group258.get(), password);
+        SwitchGroup(group, group258.get(), password);
         return;
     case kStateGameSetup:
         break;
@@ -693,17 +693,17 @@ void CLobbyManager_JoinStateGroup(CLobbyManager* self, std::uint32_t /*unused*/,
     msvc6::String name;
     name.allocator = msvc6::AllocatorByteFrom(group);
     msvc6::detail::Clear(&name);
-    self->SwitchGroup(group, self->group_a5c.get(), &name);
-    msvc6::String_Destroy(&name);
+    SwitchGroup(group, group_a5c.get(), &name);
+    name.Destroy();
     // 0x452301..0x452347: the entry vector emptied, the selection reset.
-    watcom::PtrVector& entries = self->entries;
+    watcom::PtrVector& entries = this->entries;
     const std::int32_t filled = entries.filled;
     msvc6::GameOperatorDelete(entries.data);
     entries.filled = filled < 0 ? filled : 0;
     entries.data = 0;
     entries.capacity = 0;
     entries.length = 0;
-    ResetSelection(self);
+    ResetSelection(this);
 }
 
 // ---- the entry list's record
@@ -716,40 +716,40 @@ LobbyKeyedText* LobbyKeyedText_Construct(LobbyKeyedText* self, const std::uint32
     self->key = *key;
     self->text.allocator = msvc6::AllocatorByteFrom(key);
     msvc6::detail::Clear(&self->text);
-    msvc6::String_AssignSubstr(&self->text, text, 0, kAll);
+    self->text.String::AssignSubstr(text, 0, kAll);
     return self;
 }
 
-S3RE_FUNCTION(0x00451110, CLobbyManager_ClearSuspended);
-S3RE_FUNCTION(0x00451120, CLobbyManager_SetGroup);
-S3RE_FUNCTION(0x00451eb0, CLobbyManager_ReleaseGroup);
-S3RE_FUNCTION(0x00451ee0, CLobbyManager_LeaveState);
-S3RE_FUNCTION(0x004520e0, CLobbyManager_ChangeState);
-S3RE_FUNCTION(0x00452120, CLobbyManager_SwitchGroup);
-S3RE_FUNCTION(0x00452390, CLobbyManager_GetStateGroup);
-S3RE_FUNCTION(0x00454140, CLobbyManager_SendGroupChat);
-S3RE_FUNCTION(0x00454170, CLobbyManager_TakeChatMessages);
-S3RE_FUNCTION(0x00454d80, CLobbyManager_SendGameStatus);
-S3RE_FUNCTION(0x00455280, CLobbyManager_CanToggleGameFlag);
-S3RE_FUNCTION(0x004552c0, CLobbyManager_CanStartGame);
-S3RE_FUNCTION(0x00457030, CLobbyManager_SetOptionMask);
-S3RE_FUNCTION(0x00457570, CLobbyManager_GetSelectionPosition);
-S3RE_FUNCTION(0x00454c20, CLobbyManager_UnlinkGameGroups);
-S3RE_FUNCTION(0x004575f0, CLobbyManager_GetSelectedText);
-S3RE_FUNCTION(0x00452160, CLobbyManager_JoinStateGroup);
+S3RE_METHOD(0x00451110, CLobbyManager::ClearSuspended);
+S3RE_METHOD(0x00451120, CLobbyManager::SetGroup);
+S3RE_METHOD(0x00451eb0, CLobbyManager::ReleaseGroup);
+S3RE_METHOD(0x00451ee0, CLobbyManager::LeaveState);
+S3RE_METHOD(0x004520e0, CLobbyManager::ChangeState);
+S3RE_METHOD(0x00452120, CLobbyManager::SwitchGroup);
+S3RE_METHOD(0x00452390, CLobbyManager::GetStateGroup);
+S3RE_METHOD(0x00454140, CLobbyManager::SendGroupChat);
+S3RE_METHOD(0x00454170, CLobbyManager::TakeChatMessages);
+S3RE_METHOD(0x00454d80, CLobbyManager::SendGameStatus);
+S3RE_METHOD(0x00455280, CLobbyManager::CanToggleGameFlag);
+S3RE_METHOD(0x004552c0, CLobbyManager::CanStartGame);
+S3RE_METHOD(0x00457030, CLobbyManager::SetOptionMask);
+S3RE_METHOD(0x00457570, CLobbyManager::GetSelectionPosition);
+S3RE_METHOD(0x00454c20, CLobbyManager::UnlinkGameGroups);
+S3RE_METHOD(0x004575f0, CLobbyManager::GetSelectedText);
+S3RE_METHOD(0x00452160, CLobbyManager::JoinStateGroup);
 S3RE_FUNCTION(0x00458060, LobbyKeyedText_Construct);
-S3RE_FUNCTION(0x00457930, CLobbyManager_TakeSelectionChanged);
-S3RE_FUNCTION(0x00457940, CLobbyManager_FindSelectedEntry);
-S3RE_FUNCTION(0x004579f0, CLobbyManager_GetSelection);
-S3RE_FUNCTION(0x004524c0, CLobbyManager_RefreshGroupFromVector);
-S3RE_FUNCTION(0x0043c440, CCreatePlayerDialog_SetNameText);
-S3RE_FUNCTION(0x0043d1a0, CDownloadDialog_Cancel);
+S3RE_METHOD(0x00457930, CLobbyManager::TakeSelectionChanged);
+S3RE_METHOD(0x00457940, CLobbyManager::FindSelectedEntry);
+S3RE_METHOD(0x004579f0, CLobbyManager::GetSelection);
+S3RE_METHOD(0x004524c0, CLobbyManager::RefreshGroupFromVector);
+S3RE_METHOD(0x0043c440, CCreatePlayerDialog::SetNameText);
+S3RE_METHOD(0x0043d1a0, CDownloadDialog::Cancel);
 S3RE_FUNCTION(0x00444b00, Lobby_SetFlagBits);
 S3RE_FUNCTION(0x00447ec0, Lobby_SetButtonPressed);
-S3RE_FUNCTION(0x00448960, CLobbyDialog_CloseDownloadDialog);
-S3RE_FUNCTION(0x0045ae60, CSiedlerMainWindow_SetActiveMode);
+S3RE_METHOD(0x00448960, CLobbyDialog::CloseDownloadDialog);
+S3RE_METHOD(0x0045ae60, CSiedlerMainWindow::SetActiveMode);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -779,7 +779,8 @@ S3RE_FUNCTION(0x00451100, Folded_GetMember8);
 
 }  // namespace s3re::game::ui
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 // ---- CLobbyManager::MoveSelection 0x457330 (lobbydialogs-r17)
 //
@@ -825,7 +826,7 @@ std::uint32_t FindEntry(watcom::PtrVector& entries, const void* value, std::int3
 // resize 0x437fe0 when it has none; if that fails, index 0 as it is) and
 // one default element (slot 1, length 1).
 template <typename Vector, typename Resize>
-std::int32_t ClampedIndex(Vector& vector, std::int32_t index, Resize* bareResize) {
+std::int32_t ClampedIndex(Vector& vector, std::int32_t index, Resize bareResize) {
     const auto last = static_cast<std::int32_t>(vector.length - 1);
     if (index >= 0 && index <= last) {
         return index;
@@ -836,7 +837,7 @@ std::int32_t ClampedIndex(Vector& vector, std::int32_t index, Resize* bareResize
     }
     watcom::ErrorHook(&vector);
     watcom::ErrorHook(&vector);
-    if (vector.capacity == 0 && bareResize(&vector, 1u) == 0) {
+    if (vector.capacity == 0 && std::invoke(bareResize, &vector, 1u) == 0) {
         return 0;
     }
     vector.Virtual().LengthChanged(0);
@@ -848,23 +849,22 @@ std::int32_t ClampedIndex(Vector& vector, std::int32_t index, Resize* bareResize
 
 // Purpose: Moves the lobby list's selection one entry up, one down or to
 // the last entry (the list's scroll buttons, probably also the arrow keys).
-void CLobbyManager_MoveSelection(CLobbyManager* self, std::uint32_t direction) {
-    watcom::PtrVector& entries = self->entries;
-    const auto bareResize = &watcom::PtrVector_ResizeClampLength;
+void CLobbyManager::MoveSelection(std::uint32_t direction) {
+    watcom::PtrVector& entries = this->entries;
     std::uint32_t key = 0;  // uninitialized in the original (see above)
 
     // 0x457336..0x457386: the current position.
     std::int32_t current;
-    if (self->selected_key != -1) {
+    if (selected_key != -1) {
         std::int32_t found = 0;
         if (entries.length != 0 &&
-            FindEntry(entries, &self->selected_key, &found) != 0) {
+            FindEntry(entries, &selected_key, &found) != 0) {
             current = found;
         } else {
             current = -1;
         }
     } else {
-        current = self->selected_index;
+        current = selected_index;
     }
 
     // 0x45738b..0x457487: the new entry's key.
@@ -883,7 +883,7 @@ void CLobbyManager_MoveSelection(CLobbyManager* self, std::uint32_t direction) {
         break;
     case kMoveToLast: {
         const std::int32_t index =
-            ClampedIndex(entries, static_cast<std::int32_t>(entries.length - 1), bareResize);
+            ClampedIndex(entries, static_cast<std::int32_t>(entries.length - 1), &watcom::PtrVector::ResizeClampLength);
         key = entries.Words()[index];
         break;
     }
@@ -896,10 +896,10 @@ void CLobbyManager_MoveSelection(CLobbyManager* self, std::uint32_t direction) {
     }
 
     // 0x45748c..0x45750f: is the selected entry in the skip list?
-    const std::int32_t selected = ClampedIndex(entries, self->selected_index, bareResize);
-    self->texts.lookup_key = entries.Words()[selected];
-    if (watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key) == nullptr) {
-        self->selected_key = key;
+    const std::int32_t selected = ClampedIndex(entries, selected_index, &watcom::PtrVector::ResizeClampLength);
+    this->texts.lookup_key = entries.Words()[selected];
+    if (watcom::SkipListOf(&this->texts)->BaseFind(&this->texts.lookup_key) == nullptr) {
+        selected_key = key;
         return;
     }
     // 0x457526..0x457567: select the new key's index.
@@ -908,15 +908,16 @@ void CLobbyManager_MoveSelection(CLobbyManager* self, std::uint32_t direction) {
     if (entries.length != 0 && FindEntry(entries, &key, &found) != 0) {
         index = found;
     }
-    self->selected_index = index;
-    self->selection_changed = 1;
+    selected_index = index;
+    selection_changed = 1;
 }
 
-S3RE_FUNCTION(0x00457330, CLobbyManager_MoveSelection);
+S3RE_METHOD(0x00457330, CLobbyManager::MoveSelection);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 // ---- CLobbyManager::GetSelectedStrings 0x457790 (lobbydialogs-r17)
 //
@@ -956,17 +957,16 @@ watcom::SkipLinks* FindSelectedStrings(CLobbyManager* self) {
 // Purpose: Gives a copy of the string list stored for the lobby list's
 // selected entry (probably the selected group's or player's details),
 // empty when nothing is selected.
-watcom::VectorBase* CLobbyManager_GetSelectedStrings(CLobbyManager* self,
-                                                     watcom::VectorBase* result) {
+watcom::VectorBase* CLobbyManager::GetSelectedStrings(watcom::VectorBase* result) {
     watcom::VectorBase local{};
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
         [&] {
-            if (self->selected_index != -1 && FindSelectedStrings(self) != nullptr) {
+            if (selected_index != -1 && FindSelectedStrings(this) != nullptr) {
                 const watcom::VectorBase* const source =
-                    watcom::ValueOfNode<watcom::VectorBase>(FindSelectedStrings(self));
+                    watcom::ValueOfNode<watcom::VectorBase>(FindSelectedStrings(this));
                 if (source == nullptr) {
-                    watcom::ErrorHook(&self->text_lists);
+                    watcom::ErrorHook(&text_lists);
                 }
                 // 0x457844: the inline operator= (its self check never holds).
                 if (&local != source) {
@@ -1000,11 +1000,12 @@ watcom::VectorBase* CLobbyManager_GetSelectedStrings(CLobbyManager* self,
     return result;
 }
 
-S3RE_FUNCTION(0x00457790, CLobbyManager_GetSelectedStrings);
+S3RE_METHOD(0x00457790, CLobbyManager::GetSelectedStrings);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 // ---- CLobbyManager::MergeGroupLists 0x4570f0 (lobbydialogs-r17)
 //
@@ -1041,12 +1042,12 @@ lobby::GroupVector& GroupSubList(lobby::GroupVector& groups, std::uint32_t i) {
 
 // Purpose: Gives one sorted list of the groups listed under all groups of
 // the lobby's group list (probably the games or players of every channel).
-lobby::GroupVector* CLobbyManager_MergeGroupLists(CLobbyManager* self, lobby::GroupVector* result) {
+lobby::GroupVector* CLobbyManager::MergeGroupLists(lobby::GroupVector* result) {
     lobby::GroupVector local{};
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&local, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
         [&] {
-            lobby::GroupVector& groups = self->zone_groups;
+            lobby::GroupVector& groups = zone_groups;
             for (std::uint32_t i = 0; i < groups.length; ++i) {
                 if (GroupSubList(groups, i).length == 0) {
                     continue;
@@ -1088,9 +1089,9 @@ lobby::GroupVector* CLobbyManager_MergeGroupLists(CLobbyManager* self, lobby::Gr
     return result;
 }
 
-S3RE_FUNCTION(0x004570f0, CLobbyManager_MergeGroupLists);
+S3RE_METHOD(0x004570f0, CLobbyManager::MergeGroupLists);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -1138,8 +1139,8 @@ char* WritableAt(msvc6::String* s, std::uint32_t i) {
 msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* result) {
     msvc6::String local;
     local.allocator = self->allocator;
-    msvc6::String_Tidy(&local, 0);
-    msvc6::String_AssignSubstr(&local, self, 0, g_stringNpos.get());
+    local.Tidy(0);
+    local.String::AssignSubstr(self, 0, g_stringNpos.get());
     unsigned char text[2];
     text[1] = 0;
     for (std::uint32_t i = 0; i < local.len; ++i) {
@@ -1155,9 +1156,9 @@ msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* resul
     }
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
-    msvc6::String_AssignSubstr(result, &local, 0, 0xffffffffu);
+    result->String::AssignSubstr(&local, 0, 0xffffffffu);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&local, 1);
+    local.Tidy(1);
     return result;
 }
 
@@ -1165,7 +1166,8 @@ S3RE_FUNCTION(0x00444580, Lobby_ToUpperCopy);
 
 }  // namespace s3re::game::ui
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 // ---- CLobbyDialog::FillGroupList 0x447c80 (lobbydialogs-r17)
 //
@@ -1188,14 +1190,14 @@ namespace s3re::game::ui {
 // Purpose: Refills one of the lobby dialog's list boxes with the names of a
 // group list (probably the channels or games), keeping the selected name
 // selected.
-void CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, CListBox* listBox,
+void CLobbyDialog::FillGroupList(CListBox* listBox,
                                                     lobby::GroupVector* groups) {
     msvc6::String selected;
     selected.allocator = msvc6::AllocatorByteFrom(listBox);
-    msvc6::String_Tidy(&selected, 0);
+    selected.Tidy(0);
     if (listBox->GetSelection() != kNone) {
         const std::uint32_t index = listBox->GetSelection();
-        msvc6::String_AssignSubstr(&selected, listBox->GetItems()->At(index), 0, g_stringNpos.get());
+        selected.String::AssignSubstr(listBox->GetItems()->At(index), 0, g_stringNpos.get());
     }
     listBox->Clear();
     for (std::uint32_t b = 0; b < groups->length; ++b) {
@@ -1205,7 +1207,7 @@ void CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, CListBox* listBox,
         const msvc6::String* const text = (groups->Elements() + k)->GetName(&name);
         listBox->AddItem(text, 0u);
         msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&name, 1);
+        name.Tidy(1);
     }
     // 0x447e05: select the old text again.
     watcom::StringVector& items = *listBox->GetItems();
@@ -1216,9 +1218,9 @@ void CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, CListBox* listBox,
     }
     listBox->SetSelection(static_cast<std::uint32_t>(index), 1u);
     msvc6::detail::Erase(&selected, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&selected, 1);
+    selected.Tidy(1);
 }
 
-S3RE_FUNCTION(0x00447c80, CLobbyDialog_FillGroupList);
+S3RE_METHOD(0x00447c80, CLobbyDialog::FillGroupList);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

@@ -2,7 +2,7 @@
 // Thiscall, ret 4 (the argument is unused). No direct callers (a handler
 // slot).
 //
-//   0x00443340 CLobbyDialog_ShowLobbyMessage (unused):
+//   0x00443340 CLobbyDialog::ShowLobbyMessage (unused):
 //              - a CLock (0x60da00) on the menu shared data's lock
 //                (+0xc8 -> CMenuSharedData::GetLock 0x4672d0), released at
 //                the end (0x60da20; EAX is its);
@@ -51,7 +51,8 @@ std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -85,10 +86,10 @@ void ReleaseInline(msvc6::String* s) {
 // Purpose: Shows the lobby's message box (text 0x900b3) from a lobby
 // dialog, unless the lobby manager's group check fails; offline the dialog
 // is closed instead (probably).
-void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, std::uintptr_t /*unused*/) {
-    WithSharedLock(self->shared, [&] {
-        CLobbyManager* const manager = self->shared->lobby_manager;
-        // (the getter is shared with other classes: Lobby_MemoryBlock_Size)
+void CLobbyDialog::ShowLobbyMessage(ui::CScreenElement*/*unused*/) {
+    WithSharedLock(this->shared, [&] {
+        CLobbyManager* const manager = this->shared->lobby_manager;
+        // (the getter is shared with other classes: CMemoryBlock::Size)
         if (manager->GetState() == mb::kStateCheckGroup) {
             msvc6::ObjectBytes<game::lobby::Group> group;
             const bool joined = manager->GetStateGroup(group.get(), 0u)->IsJoined();
@@ -97,38 +98,38 @@ void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, std::uintptr_t /*unused*/
                 return;
             }
         }
-        if (self->shared->busy == 0) {
-            self->Element()->PostCommand(mb::kCommandClose, 0u);
+        if (this->shared->busy == 0) {
+            Element()->PostCommand(mb::kCommandClose, 0u);
             return;
         }
         const auto* source =
-            self->graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage);
+            graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage);
         msvc6::String text;
         text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
-        msvc6::String_Tidy(&text, 0);
+        text.Tidy(0);
         if (source != nullptr) {
             // 0x443431..0x4434e1: text = string(string(source)).
             msvc6::String first;
             first.allocator = 0;
-            msvc6::String_Tidy(&first, 0);
-            msvc6::String_AssignChars(&first, source, static_cast<std::uint32_t>(std::strlen(source)));
+            first.Tidy(0);
+            first.AssignChars(source, static_cast<std::uint32_t>(std::strlen(source)));
             msvc6::String second;
             second.allocator = 0;
-            msvc6::String_Tidy(&second, 0);
-            msvc6::String_AssignSubstr(&second, &first, 0, 0xffffffffu);
-            msvc6::String_AssignSubstr(&text, &second, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&second, 1);
+            second.Tidy(0);
+            second.String::AssignSubstr(&first, 0, 0xffffffffu);
+            text.String::AssignSubstr(&second, 0, g_stringNpos.get());
+            second.Tidy(1);
             ReleaseInline(&first);
         }
-        self->menu_thread->ShowMessageBox(&text, 1u);
+        menu_thread->ShowMessageBox(&text, 1u);
         // 0x4434fd..0x443547: the inlined split of a shared buffer.
         const std::uint32_t npos = g_stringNpos.get();
         if (text.ptr != nullptr) {
             const std::uint8_t count = static_cast<std::uint8_t>(text.ptr[-1]);
             if (count != 0 && count != 0xff) {
                 char* const shared = text.ptr;
-                msvc6::String_Tidy(&text, 1);
-                msvc6::String_AssignChars(&text, shared, static_cast<std::uint32_t>(std::strlen(shared)));
+                text.Tidy(1);
+                text.AssignChars(shared, static_cast<std::uint32_t>(std::strlen(shared)));
             }
         }
         // 0x443549..0x443588: the inlined erase(0, npos).
@@ -145,6 +146,6 @@ void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, std::uintptr_t /*unused*/
     });
 }
 
-S3RE_FUNCTION(0x00443340, CLobbyDialog_ShowLobbyMessage);
+S3RE_METHOD(0x00443340, CLobbyDialog::ShowLobbyMessage);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

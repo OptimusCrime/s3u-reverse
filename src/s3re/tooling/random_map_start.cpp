@@ -40,7 +40,7 @@
 // which a random map doesn't have: players per party, and computers per
 // party = the same minus one human in party 0) and then calls NewGame with
 // that file (start goods argument 0). This hook on NewGame (S3RE_FUNCTION:
-// it then runs our GameSettings_NewGame, or the original in original mode),
+// it then runs our GameSettings::NewGame, or the original in original mode),
 // only for that call site (return address 0x493a56 in the original Update;
 // with our Update, game::IsStartupMapNewGameCall) and only once:
 // - builds a random map file exactly like the dialog and passes it instead
@@ -176,19 +176,19 @@ CMapFile* MakeRandomMapFile(const recording::GameSetup& params) {
     }
     std::memset(memory, 0, kMapFileSize);
     CMapFile* file = static_cast<CMapFile*>(memory);
-    game::CMapFile_Construct(file, 0);
-    game::CMapFile_SetMemoryOnly(file);
+    file->Construct(0);
+    file->SetMemoryOnly();
 
     RandomMapChunk random;
     random.mapSize = params.size;
     random.field0c = params.field0c;
     random.symmetry = params.symmetry;
     random.seed = params.mapSeed;
-    game::CMapFile_AddChunk(file, 5, 0, reinterpret_cast<const game::fileformats::ChunkHeader*>(&random));
+    file->AddChunk(5, 0, reinterpret_cast<const game::fileformats::ChunkHeader*>(&random));
 
     MapInfoChunk info;
     info.startPositions = StartPositions(params.size);
-    game::CMapFile_AddChunk(file, 1, 0, reinterpret_cast<const game::fileformats::ChunkHeader*>(&info));
+    file->AddChunk(1, 0, reinterpret_cast<const game::fileformats::ChunkHeader*>(&info));
     return file;
 }
 
@@ -316,8 +316,8 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
             applied = true;
         }
     }
-    game::GameSettings_NewGame(self, a1, a2, a3, playersPerParty, computersPerParty, mapFile, a7, a8, startGoods, a10, a11,
-                               a12, a13);
+    self->NewGame(a1, a2, a3, playersPerParty, computersPerParty, mapFile, a7, a8, startGoods, a10, a11,
+                  a12, a13);
     g_humanRaceDuringNewGame = recording::kRandomRace;
     g_computerRaceDuringNewGame = recording::kRandomRace;
     if (applied) {

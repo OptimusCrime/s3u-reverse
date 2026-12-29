@@ -63,7 +63,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t GameSettings_IsHost(::s3re::game::GameSettings* self);  // game/ui/game_settings_load.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self);  // game/framework/game_config_fields.cpp
@@ -193,7 +192,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     const auto* const result =
         g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
-    msvc6::String_Destroy(&name);
+    name.Destroy();
     packet->map_checksum = GameSettings_MapFile(&g_gameSettings.get())->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
     std::uint32_t guid[4];
@@ -230,7 +229,7 @@ std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
                                          const framework::CreatePlayerMessage* message) {
     const std::uint32_t id = message->id;
     if (self->closed != 0) {
-        if (static_cast<std::uint8_t>(GameSettings_IsHost(&g_gameSettings)) != 0) {
+        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {
             DirectX_CGameNetSession_OnCreatePlayer(self, message);
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
@@ -245,7 +244,7 @@ std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
             sync->Plain()->BaseRemove(&sync->last.key);
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
-        if (static_cast<std::uint8_t>(GameSettings_IsHost(&g_gameSettings)) == 0) {
+        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) == 0) {
             AttachPlayerGuarded(self, id);
         } else if (AddPlayerGuarded(self, id) == 0) {
             GameDebugLog(texts::kNetKillPlayerGameFull);

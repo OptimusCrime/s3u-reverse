@@ -28,7 +28,7 @@ using msvc6::String;
 // _Tidy(false).
 inline void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 // `target` = string(text) through two constructed temporaries:
@@ -37,11 +37,11 @@ inline void MakeEmpty(String* s, std::uint8_t allocator) {
 inline void AssignThroughConstructors(String* target, const char* text, const std::uint8_t* allocator) {
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, text, allocator);
-    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, allocator);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    fromText.FromText(text, allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, allocator);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // The same with the temporaries built by _Tidy + assign: assign(text, n)
@@ -49,19 +49,19 @@ inline void AssignThroughConstructors(String* target, const char* text, const st
 inline void AssignThroughAssigns(String* target, const char* text, std::uint8_t allocator) {
     String fromText;
     MakeEmpty(&fromText, allocator);
-    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+    fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
     MakeEmpty(&copy, allocator);
-    msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // A string constructed empty (0x407880), then given `text` as above (the
 // `string s = "..."` of the exception code).
 inline void ConstructFromText(String* s, const char* text, const std::uint8_t* allocator) {
-    msvc6::String_Default(s, allocator);
+    s->Default(allocator);
     AssignThroughConstructors(s, text, allocator);
 }
 
@@ -69,13 +69,13 @@ inline void ConstructFromText(String* s, const char* text, const std::uint8_t* a
 // (erase splits a shared buffer first).
 inline void EraseAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // The same with the out-of-line erase (0x407b10).
 inline void CallEraseAndFree(String* s) {
-    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Erase(0, msvc6::detail::Npos());
+    s->Tidy(1);
 }
 
 // The destructor of a string member: erased and freed; when that throws, only
@@ -85,7 +85,7 @@ inline void DestroyMember(String* s) {
         EraseAndFree(s);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Tidy(s, 1);
+            s->Tidy(1);
         }
     } S3RE_END;
 }
@@ -151,7 +151,7 @@ void DestroyedOnUnwind(String* s, Call call) {
         call();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(s);
+            s->Destroy();
         }
     } S3RE_END;
 }
@@ -186,7 +186,7 @@ template <typename Construct>
     S3RE_TRY {
         ThrowPointer(ConstructThrownObject(bytes, construct), info);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(message);
+        message->Destroy();
     } S3RE_END;
     S3RE_UNREACHABLE();
 }

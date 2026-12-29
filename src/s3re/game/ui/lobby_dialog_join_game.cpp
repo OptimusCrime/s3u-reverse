@@ -52,11 +52,12 @@
 
 #include <cstring>
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace jg {
 constexpr Dword kNoIndex = 0xffffffffu;
@@ -114,40 +115,38 @@ void Join(CLobbyDialog* self, const Group& game) {
 
 }  // namespace
 
-void CLobbyDialog_OnJoinGame(CLobbyDialog* self, std::uintptr_t unused, Dword index);
-
-S3RE_FUNCTION(0x004435f0, CLobbyDialog_OnJoinGame);
+S3RE_METHOD(0x004435f0, CLobbyDialog::OnJoinGame);
 
 // Purpose: Joins the lobby game the player picked in the game list, after
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
-void CLobbyDialog_OnJoinGame(CLobbyDialog* self, std::uintptr_t, Dword index) {
+void CLobbyDialog::OnJoinGame(ui::CScreenElement*, Dword index) {
     msvc6::ObjectBytes<Group> game;
     game->Construct();
-    if (index != jg::kNoIndex && self->games.length != 0) {
+    if (index != jg::kNoIndex && games.length != 0) {
         bool busy = false;
-        WithSharedLock(self->shared, [&] {
-            const Dword at = ListOf(self->games).FixIndex(index);
-            game->Assign(self->games.Elements() + at);
-            busy = self->shared->busy != 0;
+        WithSharedLock(shared, [&] {
+            const Dword at = ListOf(games).FixIndex(index);
+            game->Assign(games.Elements() + at);
+            busy = shared->busy != 0;
         });
         if (game->entry.build[0] == g_buildInfo.get()[0] && game->entry.build[1] == g_buildInfo.get()[1]) {
             if ((game->entry.flags & kAmazonsGame) != 0 && (g_config.get().HasAmazons() & 0xff) == 0) {
-                ShowTextMessage(self, kTextNeedsAmazons);
+                ShowTextMessage(this, kTextNeedsAmazons);
             } else if ((game->GetFlag80() & 0xff) != 0) {
-                ShowTextMessage(self, kTextGameFull);
-            } else if (game->entry.league == kLeagueNeedingId && OwnPlayerHasNoId(self)) {
-                ShowTextMessage(self, kTextNeedsPlayerId);
+                ShowTextMessage(this, kTextGameFull);
+            } else if (game->entry.league == kLeagueNeedingId && OwnPlayerHasNoId(this)) {
+                ShowTextMessage(this, kTextNeedsPlayerId);
             } else if (busy) {
-                ShowTextMessage(self, kTextBusy);
+                ShowTextMessage(this, kTextBusy);
             } else {
-                Join(self, *game.get());
+                Join(this, *game.get());
             }
         } else {
-            ShowTextMessage(self, kTextWrongVersion);
+            ShowTextMessage(this, kTextWrongVersion);
         }
     }
     game->Destroy();
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

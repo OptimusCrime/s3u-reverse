@@ -51,7 +51,7 @@ constexpr std::uint32_t kTypeUser = 3;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 
 void SetDirectory(CMapSelectDialog* self, const String& name, std::uint32_t type) {
-    msvc6::String_AssignSubstr(&self->directory, &name, 0, g_stringNpos.get());
+    self->directory.String::AssignSubstr(&name, 0, g_stringNpos.get());
     self->map_type = static_cast<std::int32_t>(type);
 }
 
@@ -61,34 +61,32 @@ bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>
 
 }  // namespace
 
-std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, s3re::game::ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x00482fb0, CMapSelectDialog_OnTabButton);
+S3RE_METHOD(0x00482fb0, CMapSelectDialog::OnTabButton);
 
 // Purpose: A map type tab of the map select dialog (single player, multi
 // player, user maps, saved multi player games): switches the directory the
 // map list shows, refills the list and opens the selected map.
-std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, s3re::game::ui::CScreenElement* sender) {
-    if (self->unk263c != 0) {
-        return self->unk263c;
+std::uint32_t CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
+    if (unk263c != 0) {
+        return unk263c;
     }
-    self->unk263c = 1;
-    if (Is(sender, self->tab_single)) {
-        SetDirectory(self, g_mapDirSingle.get(), kTypeSingle);
-    } else if (Is(sender, self->tab_multi)) {
-        SetDirectory(self, g_mapDirMulti.get(), kTypeMulti);
-    } else if (Is(sender, self->tab_user)) {
-        SetDirectory(self, g_mapDirUser.get(), kTypeUser);
-    } else if (Is(sender, self->tab_random)) {
-        self->directory.AssignTextOrEmpty(texts::kEmpty.c_str());
-        self->map_type = kTypeNone;
-    } else if (Is(sender, self->tab_saved)) {
-        SetDirectory(self, g_mapDirSavedMulti.get(), kTypeSavedMulti);
+    unk263c = 1;
+    if (Is(sender, tab_single)) {
+        SetDirectory(this, g_mapDirSingle.get(), kTypeSingle);
+    } else if (Is(sender, tab_multi)) {
+        SetDirectory(this, g_mapDirMulti.get(), kTypeMulti);
+    } else if (Is(sender, tab_user)) {
+        SetDirectory(this, g_mapDirUser.get(), kTypeUser);
+    } else if (Is(sender, tab_random)) {
+        directory.AssignTextOrEmpty(texts::kEmpty.c_str());
+        map_type = kTypeNone;
+    } else if (Is(sender, tab_saved)) {
+        SetDirectory(this, g_mapDirSavedMulti.get(), kTypeSavedMulti);
     }
-    self->UpdateMapTypeTabs();
-    self->FillMapList();
-    const std::uint32_t result = self->OpenSelectedMap();
-    self->unk263c = 0;
+    UpdateMapTypeTabs();
+    FillMapList();
+    const std::uint32_t result = OpenSelectedMap();
+    unk263c = 0;
     return result;
 }
 

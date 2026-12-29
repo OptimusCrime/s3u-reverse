@@ -50,7 +50,7 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId(message);
     group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(&LobbyClient_CGroup_Destroy, group.get());
+    c.Push(&lobby::Group::Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t index = 0;
     bool hit = false;
@@ -63,18 +63,18 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     c.Pop();
     String& host = entry.address->host;
     if (how.inlineEntryHost) {
-        c.Push(&msvc6::String_TidyFree, &host);
+        c.Push(&msvc6::String::TidyFree, &host);
         host.Erase(0, Npos());
         c.Pop();
         host.Tidy(1);
     } else {
         host.Destroy();
     }
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     second.Erase(0, Npos());
     c.Pop();
     second.Tidy(1);
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     first.Erase(0, Npos());
     c.Pop();
     first.Tidy(1);

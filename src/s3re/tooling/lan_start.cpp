@@ -527,7 +527,7 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
     }
     S3RE_LOG("lan: join: team switch: in team %u (row %d), the team cell of row %d (team %u)", party, row, target,
              RowParty(dialog, static_cast<std::uint32_t>(target)));
-    dialog->OnTeamCell(kColumnTeam, static_cast<std::uint32_t>(target), 0);
+    dialog->OnTeamCell(nullptr, static_cast<std::uint32_t>(target), kColumnTeam);
     ++s.teamSwitchStage;
     return true;
 }

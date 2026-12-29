@@ -925,8 +925,9 @@ struct AiCommandSender {
     void SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
     void SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
 
-    // <generated methods: python tools/class_methods.py gen>
     void InitBattleSpellSlots();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(offsetof(AiCommandSender, message) == 0x0c);

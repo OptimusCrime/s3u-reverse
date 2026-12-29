@@ -26,8 +26,8 @@ namespace {
 
 std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
     const DirkPlayer* setup = InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
-                                              &DirkPlayer_CopyConstruct,
-                                              &DirkPlayer_Destruct);
+                                              &DirkPlayer::CopyConstruct,
+                                              &DirkPlayer::Destruct);
     return static_cast<std::int32_t>(setup->request74);
 }
 

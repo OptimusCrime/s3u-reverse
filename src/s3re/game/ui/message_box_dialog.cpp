@@ -91,7 +91,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
       ok_button(nullptr),
       cancel_button(nullptr),
       input_field(nullptr),
-      ok_functor(this, &CMessageBox_OnOk) {
+      ok_functor(this, ui::On<&CMessageBox::OnOk>) {
     if ((flags & kFlagOk) != 0) {  // 0x492909
         ok_button = new ui::CTextButton(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonFile);
         ok_button->click_functor = &ok_functor;

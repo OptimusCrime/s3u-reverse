@@ -67,14 +67,12 @@ using lobby::PrivateChat;
 using lobby::StatusMessage;
 
 // The replacements are declared here so that the tests below can name them.
-lobby::PlayerVector* LobbyClient_CGroup_GetPlayers(lobby::Group* self);
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self, std::uint32_t a,
                                                              std::uint32_t b, std::uint32_t c);
 std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
 msvc6::old_ios::Filebuf* Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self);
 // The shared functions of the getters below.
 void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);  // game/net/lobby_player_records.cpp
 
 // ---------------------------------------------------------------------------
 // CPlayer
@@ -132,11 +130,11 @@ std::uint32_t lobby::Group::GetFlag80() {
     return settings80 & 1;
 }
 
-S3RE_FUNCTION(0x005db530, LobbyClient_CGroup_GetPlayers);
+S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
 
 // Purpose: the group's players.
-lobby::PlayerVector* LobbyClient_CGroup_GetPlayers(lobby::Group* self) {
-    return &self->players;
+lobby::PlayerVector* lobby::Group::GetPlayers() {
+    return &players;
 }
 
 S3RE_METHOD(0x005db540, lobby::Group::GetGroups);
@@ -294,7 +292,7 @@ msvc6::String* LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, 
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    msvc6::String_AssignSubstr(result, &self->text, 0, msvc6::detail::Npos());
+    result->String::AssignSubstr(&self->text, 0, msvc6::detail::Npos());
     return result;
 }
 

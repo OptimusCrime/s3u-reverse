@@ -66,7 +66,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // net/lobby_player_records.cpp
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
@@ -89,13 +88,13 @@ void Destroy(String* s) { s->Destroy(); }
 // erase throws (the _Tidy runs in the outer state).
 void DestroyInline(String* s) {
     S3RE_TRY {
-        msvc6::String_Erase(s, 0, g_stringNpos.get());
+        s->Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             s->TidyFree();
         }
     } S3RE_END;
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // `body` while s is live (unwinding: ~string), then s destroyed inline.
@@ -169,7 +168,7 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
     self->chat_edit.GetText(&text);
     LiveThenInline(&text, [&] {
         String head;
-        msvc6::String_FromSubstr(&head, &text, 0, kWhisperLength, allocator);
+        head.FromSubstr(&text, 0, kWhisperLength, allocator);
         LiveThenInline(&head, [&] {
             String upper;
             game::ui::Lobby_ToUpperCopy(&head, &upper);
@@ -190,7 +189,7 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
         String head;
         if (length == kWLength) {
             const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-            msvc6::String_FromSubstr(&head, &text, 0, length, &allocator);
+            head.FromSubstr(&text, 0, length, &allocator);
         } else {
             head.FromSubstrDefault(&text, 0, length);
         }
@@ -208,32 +207,29 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, std::uintptr_t a,
-                                            std::uint32_t index);
-
-S3RE_FUNCTION(0x004440d0, CLobbyDialog_OnChatPlayerCell);
+S3RE_METHOD(0x004440d0, CLobbyDialog::OnChatPlayerCell);
 
 // Purpose: A click on a player in the lobby's chat player list: the name is
 // appended to the chat line; after a whisper command ("/whisper ", "/w ",
 // "/msg ") a ": " follows it, so the message can be typed right away.
-std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, std::uintptr_t a,
-                                            std::uint32_t index) {
+std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement* a,
+                                             std::uint32_t index) {
     if (index == kNone) {
         return index;
     }
-    AppendName(self, index);
-    const auto allocator = static_cast<std::uint8_t>(a);  // the copy's allocator byte is the low byte of `a`
-    if (StartsWithWhisper(self, &allocator)) {
-        AppendColon(self, true);
+    AppendName(this, index);
+    const std::uint8_t allocator = 0;
+    if (StartsWithWhisper(this, &allocator)) {
+        AppendColon(this, true);
     }
-    if (StartsWith(self, kWLength, texts::kWCommand.c_str())) {
-        AppendColon(self, false);
+    if (StartsWith(this, kWLength, texts::kWCommand.c_str())) {
+        AppendColon(this, false);
     }
-    if (StartsWith(self, kMsgLength, texts::kMsgCommand.c_str())) {
-        AppendColon(self, false);
+    if (StartsWith(this, kMsgLength, texts::kMsgCommand.c_str())) {
+        AppendColon(this, false);
     }
-    self->player_list.SelectLine(kNoLine, 1u);
-    return self->chat_edit.Element()->SetFocus(nullptr);
+    player_list.SelectLine(kNoLine, 1u);
+    return chat_edit.Element()->SetFocus(nullptr);
 }
 
 }  // namespace s3re::game

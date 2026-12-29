@@ -161,7 +161,6 @@ void* LobbyGroupVector_Assign(VectorBase* self, const VectorBase* from);
 std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, const VectorBase* from);
 void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);
 std::uint32_t LobbyImageVector_BareResize(VectorBase* self, std::uint32_t n);
-std::uint32_t PtrVector_Resize(PtrVector* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -183,12 +182,6 @@ using lobby::Group;
 using lobby::GroupRecord;
 using msvc6::String;
 using watcom::VectorBase;
-
-s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self);
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);
-s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, std::uint32_t id, std::uint32_t unk28,
-                                                         const s3re::msvc6::String* name, const s3re::msvc6::String* text, std::uint32_t unk2c,
-                                                         const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size);
 
 namespace {
 
@@ -346,17 +339,17 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005da750, LobbyClient_CGroup_Construct);
-S3RE_FUNCTION(0x005dac50, LobbyClient_CGroup_Destroy);
+S3RE_METHOD(0x005da750, lobby::Group::Construct);
+S3RE_METHOD(0x005dac50, lobby::Group::Destroy);
 S3RE_METHOD(0x005db7e0, lobby::Group::RemovePlayer);
 S3RE_METHOD(0x005dbe30, lobby::Group::AssignTextIds);
 S3RE_METHOD(0x005dd3d0, lobby::LobbyClient::GetGroups);
 
 // Purpose: builds an empty lobby group record (a chat room or game group
 // in the lobby).
-s3re::game::lobby::Group* LobbyClient_CGroup_Construct(Group* self) {
-    ::new (self) Group();
-    return self;
+s3re::game::lobby::Group* lobby::Group::Construct() {
+    ::new (this) Group();
+    return this;
 }
 
 lobby::Group::Group() {
@@ -372,8 +365,8 @@ lobby::Group::Group() {
 }
 
 // Purpose: destroys a lobby group record.
-void LobbyClient_CGroup_Destroy(Group* self) {
-    self->Group::~Group();
+void lobby::Group::Destroy() {
+    this->Group::~Group();
 }
 
 lobby::Group::~Group() noexcept(false) {
@@ -485,7 +478,7 @@ msvc6::String* CopyString(const String* from, msvc6::String* result) {
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
-    msvc6::String_AssignSubstr(out, from, 0, msvc6::detail::Npos());
+    out->String::AssignSubstr(from, 0, msvc6::detail::Npos());
     return result;
 }
 
@@ -606,17 +599,17 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005da8a0, LobbyClient_CGroup_ConstructFull);
+S3RE_METHOD(0x005da8a0, lobby::Group::ConstructFull);
 S3RE_METHOD(0x005daa50, lobby::Group::Copy);
 
 // Purpose: builds a lobby group record from the server's data (id, name,
 // text, flags, its entry and an optional data block).
-s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(Group* group, std::uint32_t id,
+s3re::game::lobby::Group* lobby::Group::ConstructFull(std::uint32_t id,
                                                          std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text,
                                                          std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data,
                                                          std::uint32_t size) {
-    ::new (group) Group(id, unk28, name, text, unk2c, entry, data, size);
-    return group;
+    ::new (this) Group(id, unk28, name, text, unk2c, entry, data, size);
+    return this;
 }
 
 lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String* name_, const msvc6::String* text,
@@ -690,7 +683,7 @@ void AssignGroup(Group* group, const Group* other) {
         AssignVectorInline(
             &group->text_ids, &other->text_ids,
             [](VectorBase* v) {
-                return watcom::PtrVector_Resize(v, 0);
+                return v->Resize(0);
             },
             [](VectorBase* to, const VectorBase* from) {
                 watcom::VectorBaseCopy_4732f0(to, from);

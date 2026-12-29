@@ -365,21 +365,21 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
     msvc6::String message{};
     if (block != nullptr) {
         message.allocator = flagByte;
-        msvc6::String_Tidy(&message, 0);
+        message.Tidy(0);
         msvc6::String text{};
         text.allocator = flagByte;
-        msvc6::String_Tidy(&text, 0);
+        text.Tidy(0);
         const char* const name = texts::kReceivedOpenConnection.c_str();
-        msvc6::String_AssignChars(&text, name, static_cast<std::uint32_t>(std::strlen(name)));
+        text.AssignChars(name, static_cast<std::uint32_t>(std::strlen(name)));
         msvc6::String copy{};
         copy.allocator = flagByte;
-        msvc6::String_Tidy(&copy, 0);
-        msvc6::String_AssignSubstr(&copy, &text, 0, 0xFFFFFFFFu);
-        msvc6::String_AssignSubstr(&message, &copy, 0, g_stringNpos);
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&text, 1);
+        copy.Tidy(0);
+        copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
+        message.String::AssignSubstr(&copy, 0, g_stringNpos);
+        copy.Tidy(1);
+        text.Tidy(1);
         error = Lobby_CReparseError_Construct(block, &message, 1);
-        msvc6::String_Destroy(&message);  // ~string 0x401b60, as the original's unwinding
+        message.Destroy();  // ~string 0x401b60, as the original's unwinding
     }
     msvc6::ThrowObject(&error, throw_info::kCReparseErrorPointer);
 }

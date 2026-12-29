@@ -144,17 +144,17 @@ void EraseAndFreeUnwinding(String* s) {
 void AssignUnwinding(String* target, const char* text) {
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, text, &kAllocatorByte);
+    fromText.FromText(text, &kAllocatorByte);
     framework::UndoOnUnwind(
         [&] {
-            msvc6::String_FromSubstr(&copy, &fromText, 0, kWhole, &kAllocatorByte);
+            copy.FromSubstr(&fromText, 0, kWhole, &kAllocatorByte);
             framework::UndoOnUnwind(
-                [&] { msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos()); },
+                [&] { target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos()); },
                 [&] { TidyFreeOnUnwind(&copy); });
-            msvc6::String_Tidy(&copy, 1);
+            copy.Tidy(1);
         },
         [&] { TidyFreeOnUnwind(&fromText); });
-    msvc6::String_Tidy(&fromText, 1);
+    fromText.Tidy(1);
 }
 
 // 1.-3. (0x40b40f..0x40b4ac)

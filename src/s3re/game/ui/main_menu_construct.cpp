@@ -161,15 +161,15 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       quit_button(ButtonAt(135), 0x90003, 0, kButtonGfx),
       load_game_button(ButtonAt(85), 0x900d5, 0, kButtonGfx),
       version_text(Place{Scaled(8, 143, 195, 149)}, &kNoCaption, kStaticTextFlags),
-      tutorial_functor(this, &CMainMenu_OnTutorialButton),
-      campaign_functor(this, &CMainMenu_OnCampaignButton),
-      option_functor(this, &CMainMenu_OnOptionButton),
-      help_functor(this, &CMainMenu_OnHelpButton),
-      credits_functor(this, &CMainMenu_OnCredits),
-      single_player_functor(this, &CMainMenu_OnSinglePlayerButton),
-      lan_functor(this, &CMainMenu_OnLanButton),
-      internet_functor(this, &CMainMenu_OnInternetButton),
-      quit_functor(this, &CMainMenu_OnQuitButton) {
+      tutorial_functor(this, ui::On<&CMainMenu::OnTutorialButton>),
+      campaign_functor(this, ui::On<&CMainMenu::OnCampaignButton>),
+      option_functor(this, ui::On<&CMainMenu::OnOptionButton>),
+      help_functor(this, ui::On<&CMainMenu::OnHelpButton>),
+      credits_functor(this, ui::On<&CMainMenu::OnCredits>),
+      single_player_functor(this, ui::On<&CMainMenu::OnSinglePlayerButton>),
+      lan_functor(this, ui::On<&CMainMenu::OnLanButton>),
+      internet_functor(this, ui::On<&CMainMenu::OnInternetButton>),
+      quit_functor(this, ui::On<&CMainMenu_OnQuitButton>) {
     GameConfig& config = g_config.get();
     option_button.SetChecked(config.GetByte189());
     // 0x474818 / 0x474a2c: the option button's text.

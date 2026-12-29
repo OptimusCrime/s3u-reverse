@@ -51,9 +51,6 @@ namespace s3re::game {
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
-s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, const msvc6::String* playerName,
-                                             std::uint32_t value,
-                                             std::uint32_t offline);  // game/ui/lobby_manager_start.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::game {

@@ -94,9 +94,9 @@ struct Frame {
 void UnwindFrame(Frame& frame, int state) {
     while (state >= 0) {
         switch (state) {
-            case 0: msvc6::String_Tidy(&frame.message, 1); state = -1; break;
-            case 1: msvc6::String_Tidy(&frame.first, 1); state = 0; break;
-            case 2: msvc6::String_Tidy(&frame.second, 1); state = 1; break;
+            case 0: frame.message.Tidy(1); state = -1; break;
+            case 1: frame.first.Tidy(1); state = 0; break;
+            case 2: frame.second.Tidy(1); state = 1; break;
             case 3:
                 static_cast<msvc6::String*>(&frame.message)->Destroy();
                 state = -1;
@@ -152,20 +152,20 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state,
     const char* const text =
         self->graphics->TextAddress(kTextBusy, kAnyVariant);
     frame.message.allocator = allocator;
-    msvc6::String_Tidy(&frame.message, 0);
+    frame.message.Tidy(0);
     state = 0;
     if (text != nullptr) {
         frame.first.allocator = allocator;
-        msvc6::String_Tidy(&frame.first, 0);
-        msvc6::String_AssignChars(&frame.first, text, msvc6::detail::Length(text));
+        frame.first.Tidy(0);
+        frame.first.AssignChars(text, msvc6::detail::Length(text));
         state = 1;
         frame.second.allocator = allocator;
-        msvc6::String_Tidy(&frame.second, 0);
-        msvc6::String_AssignSubstr(&frame.second, &frame.first, 0, kAll);
+        frame.second.Tidy(0);
+        frame.second.String::AssignSubstr(&frame.first, 0, kAll);
         state = 2;
-        msvc6::String_AssignSubstr(&frame.message, &frame.second, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.second, 1);
-        msvc6::String_Tidy(&frame.first, 1);
+        frame.message.String::AssignSubstr(&frame.second, 0, msvc6::detail::Npos());
+        frame.second.Tidy(1);
+        frame.first.Tidy(1);
     }
     state = 3;
     self->draw_thread->ShowMessageBox(&frame.message, kButtonsOk);
@@ -182,18 +182,18 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
     }
     const auto allocator = static_cast<std::uint8_t>(index);
     frame.second.allocator = allocator;
-    msvc6::String_Tidy(&frame.second, 0);
+    frame.second.Tidy(0);
     state = 6;
     const char* empty = texts::kEmpty.c_str();
     frame.first.allocator = allocator;
-    msvc6::String_Tidy(&frame.first, 0);
-    msvc6::String_AssignChars(&frame.first, empty, msvc6::detail::Length(empty));
+    frame.first.Tidy(0);
+    frame.first.AssignChars(empty, msvc6::detail::Length(empty));
     state = 7;
-    msvc6::String_FromSubstr(&frame.temp, &frame.first, 0, kAll, &allocator);
+    frame.temp.FromSubstr(&frame.first, 0, kAll, &allocator);
     state = 8;
-    msvc6::String_AssignSubstr(&frame.second, &frame.temp, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&frame.temp, 1);
-    msvc6::String_Tidy(&frame.first, 1);
+    frame.second.String::AssignSubstr(&frame.temp, 0, msvc6::detail::Npos());
+    frame.temp.Tidy(1);
+    frame.first.Tidy(1);
     frame.flag = 1;
     state = 9;
     const std::uint32_t code = LastSystemError();
@@ -203,41 +203,38 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
     state = 5;
     state = 10;
     frame.second.Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&frame.second, 1);
+    frame.second.Tidy(1);
 }
 
 }  // namespace
 
-std::uint32_t CConnectionDialog_OnGameSelected(CConnectionDialog* self, std::uintptr_t unused,
-                                               std::uint32_t index);
-
-S3RE_FUNCTION(0x0047ecc0, CConnectionDialog_OnGameSelected);
+S3RE_METHOD(0x0047ecc0, CConnectionDialog::OnGameSelected);
 
 // Purpose: A game was clicked in the connection dialog's list of network
 // games: remembers it as the game to join (or none) in the shared menu
 // data and wakes the network thread; while the network side is busy only
 // a message is shown.
-std::uint32_t CConnectionDialog_OnGameSelected(CConnectionDialog* self, std::uintptr_t,
-                                               std::uint32_t index) {
+std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*,
+                                                std::uint32_t index) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     S3RE_TRY {
-        if (self->shared->busy != 0) {
-            ShowBusyMessage(self, frame, state, static_cast<std::uint8_t>(index));
+        if (shared->busy != 0) {
+            ShowBusyMessage(this, frame, state, static_cast<std::uint8_t>(index));
         } else {
-            frame.lock.Lock(self->shared->GetLock());
+            frame.lock.Lock(shared->GetLock());
             state = 5;
             if (index != kNoGame) {
-                const framework::CRunningSession& chosen = SessionAt(*self->sessions.Plain(), index);
-                self->shared->session.desc = chosen.desc;
-                msvc6::String_AssignSubstr(&self->shared->session.name, &chosen.name, 0,
-                                           msvc6::detail::Npos());
-                self->shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
-            } else if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
-                self->shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
+                const framework::CRunningSession& chosen = SessionAt(*this->sessions.Plain(), index);
+                shared->session.desc = chosen.desc;
+                shared->session.name.String::AssignSubstr(&chosen.name, 0,
+                                                          msvc6::detail::Npos());
+                shared->requested_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
+            } else if (shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
+                shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
             }
-            PulseOrThrow(*self->shared, frame, state, index);
+            PulseOrThrow(*this->shared, frame, state, index);
             state = -1;
             frame.lock.Unlock();
         }

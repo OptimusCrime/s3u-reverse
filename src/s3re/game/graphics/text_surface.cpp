@@ -233,14 +233,14 @@ void* FontHandle(CTextSurface* surface, std::int32_t font) {
 // (0x4a8835..0x4a88ec).
 void AssignThroughTemporaries(String* target, const char* text) {
     String fromText{};
-    msvc6::String_Tidy(&fromText, 0);
-    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+    fromText.Tidy(0);
+    fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy{};
-    msvc6::String_Tidy(&copy, 0);
-    msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    copy.Tidy(0);
+    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 }  // namespace
@@ -327,16 +327,16 @@ TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::i
     WideToNarrowString(&converted, text);
     String narrow{};
     narrow.allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_AssignSubstr(&narrow, &converted, 0, 0xFFFFFFFFu);
+    narrow.String::AssignSubstr(&converted, 0, 0xFFFFFFFFu);
     // The temporary's inlined destructor: erase(0, npos) (with the split), free.
     msvc6::detail::Erase(&converted, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&converted, 1);
+    converted.Tidy(1);
     TextRect drawn;
     const TextRect* const area =
         CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
     *result = *area;
     msvc6::detail::Erase(&narrow, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&narrow, 1);
+    narrow.Tidy(1);
     return result;
 }
 
@@ -481,7 +481,7 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     va_end(args);
 
     String text{};
-    msvc6::String_Tidy(&text, 0);
+    text.Tidy(0);
     AssignThroughTemporaries(&text, buffer);
     TextRect drawn;
     const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags,
@@ -489,7 +489,7 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     *result = *area;
     // The string's inlined destructor: erase(0, npos), then free.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&text, 1);
+    text.Tidy(1);
     return result;
 }
 

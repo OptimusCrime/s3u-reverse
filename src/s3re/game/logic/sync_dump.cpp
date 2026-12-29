@@ -83,7 +83,6 @@ bool PrepareHeader(const CGameData* world, std::uint32_t kind, char* path, char*
 
 // 0x4ff944..0x4ffa0b: every tile of the map_size square, outer index first.
 void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
-    const auto fprintf = &msvc6::HostCrt_Fprintf;
     for (std::uint32_t a = 0; a < world->map_size; ++a) {
         for (std::uint32_t b = 0; b < world->map_size; ++b) {
             const layout::Tile& t = world->tiles[a][b];
@@ -94,7 +93,7 @@ void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
                    static_cast<std::uint32_t>(t.walk_region), static_cast<std::uint32_t>(t.resources),
                    static_cast<std::uint32_t>(t.traffic), static_cast<std::uint32_t>(t.area),
                    static_cast<std::uint32_t>(t.wide_region));
-            fprintf(file, text);
+            msvc6::HostCrt_Fprintf(file, text);
         }
     }
 }
@@ -102,17 +101,16 @@ void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
 // 0x4ff89f..0x4ff93d: the bytes of a table, a line per record.
 void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, const std::uint8_t* end,
                std::uint32_t recordSize) {
-    const auto fprintf = &msvc6::HostCrt_Fprintf;
     const auto count = static_cast<std::uint32_t>(end - start);
     Format(text, texts::kDumpFirstByte.c_str(), 0u, static_cast<std::uint32_t>(start[0]));
-    fprintf(file, text);
+    msvc6::HostCrt_Fprintf(file, text);
     for (std::uint32_t i = 1; i < count; ++i) {
         if (i % recordSize == 0) {
             Format(text, texts::kDumpRecordStart.c_str(), i);
-            fprintf(file, text);
+            msvc6::HostCrt_Fprintf(file, text);
         }
         Format(text, texts::kDumpByte.c_str(), static_cast<std::uint32_t>(start[i]));
-        fprintf(file, text);
+        msvc6::HostCrt_Fprintf(file, text);
     }
 }
 

@@ -77,8 +77,6 @@ struct String;
 
 namespace s3re::game {
 s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);             // game/net/lobby_socket_address.cpp
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);  // game/net/lobby_private_chat.cpp
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);      // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, std::uint32_t index,
@@ -123,7 +121,7 @@ static_assert(sizeof(void*) != 4 || (offsetof(OpenPrivateChatLocals, third) == 0
 static_assert(sizeof(void*) != 4 || offsetof(OpenPrivateChatInfo, info) == 0x19c);
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -149,7 +147,7 @@ void TakePartner(Cleanups& c, LobbySession* session, const lobby::Group* group, 
         return;
     }
     temporary->Construct();
-    c.Push(&LobbyClient_CPlayer_Destroy, temporary);
+    c.Push(&lobby::Player::Destroy, temporary);
     local->Assign(temporary);
     c.Pop();
     temporary->Destroy();
@@ -178,7 +176,7 @@ void SendOpenMessage(Cleanups& c, OpenPrivateChatFrame* frame, LobbySession* ses
     message->Destroy();
     c.Pop();
     String* const host = &info->address->host;
-    c.Push(&msvc6::String_Destroy, host);
+    c.Push(&msvc6::String::Destroy, host);
     EraseAndFree(c, host);
     EraseAndFree(c, third);
     EraseAndFree(c, second);
@@ -216,11 +214,11 @@ void OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const 
     Cleanups c;
     Guarded(c, [&] {
         local->Construct();
-        c.Push(&LobbyClient_CPlayer_Destroy, local);
+        c.Push(&lobby::Player::Destroy, local);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) == 0) {
             session->lock->Enter();
-            c.Push(&Win32_CCriticalSection_Leave, session->lock);  // the catch (...)
+            c.Push(&framework::CCriticalSection::Leave, session->lock);  // the catch (...)
             TakePartner(c, session, group, partner, local, frame->locals.temporaryPlayer.get());
             lobby::SocketAddress* const peer = session->AddSender(local->GetAddress());
             session->connection->OpenPlayer(peer);
@@ -228,7 +226,7 @@ void OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const 
             auto* const chat = frame->locals.chat.get();
             const lobby::PrivateChat* const made =
                 chat->ConstructFrom(group, local, peer, kChatOpened);
-            c.Push(&LobbyClient_CPrivateChat_Destroy, chat);
+            c.Push(&lobby::PrivateChat::Destroy, chat);
             auto* const chats = &session->privateChats;
             watcom::PrivateChatVector_InsertAt(chats, chats->length, made);
             c.Pop();

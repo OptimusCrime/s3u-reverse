@@ -116,7 +116,7 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework
         if (ChatOfGroup(session, chats, index, i)) {
             partner->ConstructWithId(
                 Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
-            c.Push(&LobbyClient_CPlayer_Destroy, partner.get());
+            c.Push(&lobby::Player::Destroy, partner.get());
             lobby::PrivateChat* const chat = ChatAt(chats, i);
             const bool samePlayer =
                 (LobbyClient_CPlayer_IsSame(chat->GetPartner(), partner.get()) & 0xff) !=
@@ -178,7 +178,7 @@ void HandleRemovePlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::
         }
         lobby::Player* const made = player->ConstructWithId(
             Lobby_CLMRemovePlayerFromGroup_GetDword8(message));
-        c.Push(&LobbyClient_CPlayer_Destroy, player.get());
+        c.Push(&lobby::Player::Destroy, player.get());
         GroupAt(session, index)->RemovePlayer(made);
         c.Pop();
         player->Destroy();

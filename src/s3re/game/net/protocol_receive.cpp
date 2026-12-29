@@ -148,7 +148,6 @@ std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t x);  // game/net/protocol_players.cpp
 void* Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(
     void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game

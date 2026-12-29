@@ -208,9 +208,9 @@ char* NewBuffer(std::uint32_t size, const GameText& name, std::uint32_t line) {
 void AssignThroughTemporary(String* target, const char* text, std::uint8_t allocator) {
     String temporary;
     framework::MakeEmpty(&temporary, allocator);
-    msvc6::String_AssignChars(&temporary, text, msvc6::detail::Length(text));
-    msvc6::String_AssignSubstr(target, &temporary, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&temporary, 1);
+    temporary.AssignChars(text, msvc6::detail::Length(text));
+    target->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
+    temporary.Tidy(1);
 }
 
 // GetSubKey's local key: destroyed (0x616490) when the function returns or
@@ -455,7 +455,7 @@ s3re::msvc6::String* framework::CRegistryKey::QueryString(s3re::msvc6::String* r
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
-    msvc6::String_AssignSubstr(out, &text, 0, msvc6::detail::Npos());
+    out->String::AssignSubstr(&text, 0, msvc6::detail::Npos());
     framework::EraseAndFree(&text);
     return result;
 }

@@ -79,12 +79,12 @@ constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argu
 String EmptyString(std::uint32_t allocatorFrom) {
     String s{};
     s.allocator = static_cast<std::uint8_t>(allocatorFrom);
-    msvc6::String_Tidy(&s, 0);
+    s.Tidy(0);
     return s;
 }
 
 void AssignText(String* s, const char* text) {
-    msvc6::String_AssignChars(s, text, msvc6::detail::Length(text));
+    s->AssignChars(text, msvc6::detail::Length(text));
 }
 
 // The caption's destructor as inlined (split, erase(0, npos), _Tidy(true)).
@@ -132,9 +132,9 @@ void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width,
     String copy{};
     const std::uint8_t copyAllocator = 0;
     copy.FromSubstr(&empty, 0, 0xffffffffu, &copyAllocator);
-    msvc6::String_AssignSubstr(&caption, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&empty, 1);
+    caption.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    empty.Tidy(1);
     const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
     DestroyCaption(&caption);
     FinishColumn(this, index, listener);
@@ -149,8 +149,8 @@ void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type
     if (text != nullptr) {
         String temporary = EmptyString(textId);
         AssignText(&temporary, text);
-        msvc6::String_AssignSubstr(&caption, &temporary, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&temporary, 1);
+        caption.String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
+        temporary.Tidy(1);
     } else {
         AssignText(&caption, texts::kEmpty.c_str());
     }

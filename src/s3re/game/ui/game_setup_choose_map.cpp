@@ -72,7 +72,6 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
-void String_Destroy(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -291,41 +290,39 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, const ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x004878b0, CGameSetupDialog_OnChooseMap);
+S3RE_METHOD(0x004878b0, CGameSetupDialog::OnChooseMap);
 
 // Purpose: Opens the map selection dialog from the game setup screen and,
 // when the player picks a map, takes over its players and team setups.
-std::uint32_t CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, const ui::CScreenElement* sender) {
-    self->ReadControls();
-    CMapSelectDialog* const dialog = NewMapSelectDialog(self);
+std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
+    ReadControls();
+    CMapSelectDialog* const dialog = NewMapSelectDialog(this);
     if (dialog == 0) {
         Win32_ThrowOutOfMemory(texts::kLpDialog.c_str(), texts::kNetdialogsFile.c_str(),
                                kOutOfMemoryLine);
     }
     dialog->SetCurrentMap(
-        &self->map_folder, &self->map_name,
-        self->map_file);
+        &map_folder, &map_name,
+        map_file);
     const std::uint32_t result =
-        self->draw_thread->RunModalDialog(dialog);
-    dialog->GetSelectedMap(&self->map_folder, &self->map_name, &self->teams_locked, &self->map_file);
+        draw_thread->RunModalDialog(dialog);
+    dialog->GetSelectedMap(&map_folder, &map_name, &teams_locked, &map_file);
     if (result == kResultOk) {
-        if (IsSavedMultiFolder(self)) {
-            self->OnOk(self->Element());
+        if (IsSavedMultiFolder(this)) {
+            OnOk(Element());
         } else {
-            ApplyChosenMap(self);
+            ApplyChosenMap(this);
         }
-    } else if (sender == self->Element()) {
-        self->Element()->PostCommand(kCommandCancel, 0u);
+    } else if (sender == Element()) {
+        Element()->PostCommand(kCommandCancel, 0u);
     }
     String argument{};
-    argument.AssignSubstr(&self->map_name, 0u, kAll);
-    CStaticText_SetText(&self->map_folder_text, argument);
+    argument.AssignSubstr(&map_name, 0u, kAll);
+    CStaticText_SetText(&map_folder_text, argument);
     if (dialog != 0) {
         delete dialog->Element();
     }
-    return self->UpdateControls();
+    return UpdateControls();
 }
 
 }  // namespace s3re::game

@@ -60,7 +60,7 @@
 //      0x433e50; the local vector's block freed.
 //
 // Status: in-process test GameSettings_NewGame_* (game_settings_new_game_tests
-// in this file) and the emulator spec GameSettings_NewGame.
+// in this file) and the emulator spec GameSettings::NewGame.
 //
 // Known differences:
 //  - The local strings' allocator bytes (the GUID failure path) are
@@ -331,31 +331,31 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 // the options, and one player setup per player of each party (human or
 // computer, start position from the map or a random free one), grouped into
 // teams.
-void GameSettings_NewGame(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a,
-                          std::uint32_t byClan, VectorBase* playersPerParty, VectorBase* computersPerParty,
-                          CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
-                          std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
-                          std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
-    GameLock lock(&self->lock);
-    NewGameState s{self, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
+void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a,
+                           std::uint32_t byClan, VectorBase* playersPerParty, VectorBase* computersPerParty,
+                           CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
+                           std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
+                           std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+    GameLock lock(&this->lock);
+    NewGameState s{this, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     GameDebugLog(texts::kGameParamGameSetup);
-    StoreOptions(self, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
+    StoreOptions(this, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
                  goodsObjective, ngoTimeout);
 
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
         s.total += CheckedEntry(playersPerParty, static_cast<std::int32_t>(p));
     }
-    if (const auto* const info = GetChunk<fileformats::MapInfoChunk>(self->map_file, kChunkMapInfo, 0);
+    if (const auto* const info = GetChunk<fileformats::MapInfoChunk>(map_file, kChunkMapInfo, 0);
         info != nullptr) {
         s.startPositions = info->slot_count;
-        if (self->start_goods == 0) {
-            self->start_goods = info->start_goods;
+        if (start_goods == 0) {
+            start_goods = info->start_goods;
         }
-        self->map_file->ReleaseChunk(kChunkMapInfo, 0);
+        map_file->ReleaseChunk(kChunkMapInfo, 0);
     }
-    s.positions = GetChunk<fileformats::MapSlotsChunk>(self->map_file, kChunkStartPositions, 0);
+    s.positions = GetChunk<fileformats::MapSlotsChunk>(map_file, kChunkStartPositions, 0);
     if (setupIndex != kNoSetup) {
-        s.setups = GetChunk<fileformats::MapTeamSetupChunk>(self->map_file, kChunkSetups,
+        s.setups = GetChunk<fileformats::MapTeamSetupChunk>(map_file, kChunkSetups,
                                                             static_cast<std::uint32_t>(setupIndex));
     }
 
@@ -367,17 +367,17 @@ void GameSettings_NewGame(GameSettings* self, std::uint32_t multiplayer, std::ui
         for (std::int32_t i = 0; i < CheckedEntry(playersPerParty, party); ++i) {
             AddPlayer(s, &team, party, i, search);
         }
-        InsertTeam(self, &team);
+        InsertTeam(this, &team);
         CTeam_Destroy(&team);
     }
 
-    self->map_file->ReleaseChunk(kChunkStartPositions, 0);
-    self->map_file->ReleaseChunk(kChunkSetups, 0);
+    map_file->ReleaseChunk(kChunkStartPositions, 0);
+    map_file->ReleaseChunk(kChunkSetups, 0);
     if ((multiplayer & 0xff) == 0) {
-        self->SetupLocalPlayer(nullptr, 0);
+        SetupLocalPlayer(nullptr, 0);
     }
 }
 
-S3RE_FUNCTION(0x00431ab0, GameSettings_NewGame);
+S3RE_METHOD(0x00431ab0, GameSettings::NewGame);
 
 }  // namespace s3re::game

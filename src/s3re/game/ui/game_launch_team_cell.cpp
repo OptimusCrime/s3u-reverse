@@ -47,7 +47,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -148,35 +147,35 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // local player asks to join that player's team, unless the game's settings
 // don't allow team changes (host, savegame, fixed teams: then a message
 // says so).
-void CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, std::uintptr_t /*column*/,
+void CGameLaunchDialog::OnTeamCell(ui::CScreenElement*/*column*/,
                                                       std::uint32_t row, std::uint32_t /*c*/) {
     const std::uint32_t party = Settings().FirstSetupHasParty();
     if ((party & 0xff) == 0) {
         return;
     }
     framework::CLock lock{};  // a Win32::CLock (one pointer)
-    lock.Lock(self->shared->GetLock());
-    const std::int32_t state = self->shared->net_state;
+    lock.Lock(shared->GetLock());
+    const std::int32_t state = shared->net_state;
     lock.Unlock();
     if (state != kStateSetup && state != kStateSetupToo) {
         return;
     }
     const auto rowByte = static_cast<std::uint8_t>(row);  // the allocator bytes: the low byte of `row`'s slot
     if ((Settings().IsHost() & 0xff) != 0) {
-        ShowText(self, kTextHost, rowByte);
+        ShowText(this, kTextHost, rowByte);
         return;
     }
     if (Settings().IsSavegame() != 0) {
-        ShowText(self, kTextSavegame, rowByte);
+        ShowText(this, kTextSavegame, rowByte);
         return;
     }
     if (Settings().Option2A() != 0) {
-        ShowText(self, kTextOption2A, rowByte);
+        ShowText(this, kTextOption2A, rowByte);
         return;
     }
-    JoinTeamOfRow(self, row);
+    JoinTeamOfRow(this, row);
 }
 
-S3RE_FUNCTION(0x0048d9e0, CGameLaunchDialog_OnTeamCell);
+S3RE_METHOD(0x0048d9e0, CGameLaunchDialog::OnTeamCell);
 
 }  // namespace s3re::game

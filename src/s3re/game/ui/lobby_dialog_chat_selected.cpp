@@ -53,7 +53,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // net/lobby_player_records.cpp
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_selection.cpp
 
@@ -69,8 +68,8 @@ constexpr std::uint32_t kNone = 0xffffffffu;
 // throws (states 3, 4, 5).
 void DestroyInline(String* s) {
     S3RE_TRY {
-        msvc6::String_Erase(s, 0, g_stringNpos.get());
-        msvc6::String_Tidy(s, 1);
+        s->Erase(0, g_stringNpos.get());
+        s->Tidy(1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             s->TidyFree();
@@ -103,31 +102,28 @@ void PutWhisper(CLobbyDialog* self, String* name) {
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, std::uintptr_t a,
-                                                std::uint32_t index);
-
-S3RE_FUNCTION(0x004447a0, CLobbyDialog_OnChatPlayerSelected);
+S3RE_METHOD(0x004447a0, CLobbyDialog::OnChatPlayerSelected);
 
 // Purpose: A player picked in the lobby's chat player list: the chat line
 // starts a whisper to that player ("/whisper name:") and gets the focus.
-std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, std::uintptr_t,
-                                                std::uint32_t index) {
+std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*,
+                                                 std::uint32_t index) {
     if (index == kNone) {
         return index;
     }
-    const std::uint32_t at = ListOf(self->players).FixIndex(index);
+    const std::uint32_t at = ListOf(players).FixIndex(index);
     String name;
-    self->players.Elements()[at].GetName(&name);
+    players.Elements()[at].GetName(&name);
     S3RE_TRY {
-        PutWhisper(self, &name);
+        PutWhisper(this, &name);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             name.Destroy();
         }
     } S3RE_END;
     DestroyInline(&name);
-    self->player_list.SelectLine(kNoLine, 1u);
-    return self->chat_edit.Element()->SetFocus(nullptr);
+    player_list.SelectLine(kNoLine, 1u);
+    return chat_edit.Element()->SetFocus(nullptr);
 }
 
 }  // namespace s3re::game

@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t MapEffects_Add(s3re::game::layout::MapEffectTable* self, const s3re::game::layout::MapEffect* effect);
-std::uint32_t MapEffects_Unlink(s3re::game::layout::MapEffectTable* self, std::uint32_t slot);
-
-}  // namespace s3re::game
-
 namespace s3re::game::layout {
 
-__forceinline std::uint32_t MapEffectTable::Add(const s3re::game::layout::MapEffect* effect) {
-    return s3re::game::MapEffects_Add(this, effect);
-}
-__forceinline std::uint32_t MapEffectTable::Unlink(std::uint32_t slot) {
-    return s3re::game::MapEffects_Unlink(this, slot);
-}
 
 }  // namespace s3re::game::layout

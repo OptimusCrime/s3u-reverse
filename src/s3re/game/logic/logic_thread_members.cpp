@@ -107,19 +107,19 @@ std::uint32_t CLogicThread::AgeMessages() {
 
 // Purpose: Deselects everything in the user interface (no settler group, no
 // building) and resets the group's special menu.
-CGameData* CLogicThread_ClearSelection(CLogicThread* self) {
+CGameData* CLogicThread::ClearSelection() {
     g_currentSettlerGroup = kNoGroup;
     if (g_selectedBuilding != 0) {
         g_selectedBuilding = 0;
-        self->group_selection_changed = 0;
+        group_selection_changed = 0;
     }
-    return self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    return UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
 // Purpose: Stores the settlers of the current selection as settler group
 // `slot` (probably the player's numbered groups), taking them out of the
 // other groups, and shows that group.
-CGameData* CLogicThread_StoreSettlerGroup(CLogicThread* self, std::uint32_t slot) {
+CGameData* CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::int32_t current = g_currentSettlerGroup.get();
     const std::uint16_t count = SettlersInGroup(current);  // (-1 without a selection)
@@ -134,20 +134,20 @@ CGameData* CLogicThread_StoreSettlerGroup(CLogicThread* self, std::uint32_t slot
     // The count is re-read after every call (RemoveSettlerFromGroups skips
     // `slot`, so it doesn't change).
     for (std::uint32_t i = 0; i < groups.counts[slot]; ++i) {
-        self->RemoveSettlerFromGroups(groups.lists[slot][i], slot);
+        RemoveSettlerFromGroups(groups.lists[slot][i], slot);
     }
     g_currentSettlerGroup = static_cast<std::int32_t>(slot);
-    return self->UpdateGroupMenu(slot);
+    return UpdateGroupMenu(slot);
 }
 
 // Purpose: Where a good stands in an area's transport order (probably shown
 // by the transport priority menu).
-std::uint32_t CLogicThread_GoodsPriorityPosition(CLogicThread* self, std::uint32_t area,
-                                                 std::uint32_t good) {
+std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area,
+                                                  std::uint32_t good) {
     if (area >= kAreaLimit) {
         return 0;
     }
-    const layout::Area& record = self->world->areas[area];
+    const layout::Area& record = world->areas[area];
     if (record.player == kFreeArea) {
         return 0;
     }
@@ -180,9 +180,9 @@ DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint
 S3RE_METHOD(0x0053c970, CLogicThread::Setup);
 S3RE_METHOD(0x0051e650, CLogicThread::ClearMessages);
 S3RE_METHOD(0x0051e680, CLogicThread::AgeMessages);
-S3RE_FUNCTION(0x00542630, CLogicThread_ClearSelection);
-S3RE_FUNCTION(0x00542820, CLogicThread_StoreSettlerGroup);
-S3RE_FUNCTION(0x00542d40, CLogicThread_GoodsPriorityPosition);
+S3RE_METHOD(0x00542630, CLogicThread::ClearSelection);
+S3RE_METHOD(0x00542820, CLogicThread::StoreSettlerGroup);
+S3RE_METHOD(0x00542d40, CLogicThread::GoodsPriorityPosition);
 S3RE_FUNCTION(0x005437e0, DrawExtraSprite_Construct_args);
 
 // CLogicThread::SelectSettlerGroup (0x00542660): (group) thiscall, ret 4; ProcessEvents calls it for a
@@ -220,8 +220,8 @@ void ShowGroup(CLogicThread* thread) {
 
 // Purpose: Selects a numbered settler group (hotkey); pressing it again
 // moves the camera to the group.
-void CLogicThread_SelectSettlerGroup(CLogicThread* self, std::uint32_t group) {
-    CLogicThread* thread = self;
+void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
+    CLogicThread* thread = this;
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::uint16_t count = groups.counts[group];
     if (count == 0) {
@@ -230,7 +230,7 @@ void CLogicThread_SelectSettlerGroup(CLogicThread* self, std::uint32_t group) {
     if (static_cast<std::uint32_t>(g_currentSettlerGroup.get()) != group) {
         g_currentSettlerGroup = static_cast<std::int32_t>(group);
         ShowGroup(thread);
-        self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+        UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
         return;
     }
     CGameData* world = thread->world;
@@ -253,12 +253,12 @@ void CLogicThread_SelectSettlerGroup(CLogicThread* self, std::uint32_t group) {
 // Purpose: Selects the local player's settlers of one type around the
 // screen centre (probably a double click on a settler: the nearest one, or
 // up to 100 nearby, or on a larger area) as settler group 0.
-void CLogicThread_SelectSettlersOfType(CLogicThread* self, std::uint32_t type,
+void CLogicThread::SelectSettlersOfType(std::uint32_t type,
                                                            std::uint32_t mode) {
     if (mode != 1 && mode != 2 && mode != 3) {
         return;
     }
-    CLogicThread* thread = self;
+    CLogicThread* thread = this;
     const std::uint32_t centreX = thread->world->ScreenCenterTileX();
     const std::uint32_t centreY = thread->world->ScreenCenterTileY();
     const std::uint32_t wanted = mode == 1 ? 1 : 100;
@@ -294,7 +294,7 @@ void CLogicThread_SelectSettlersOfType(CLogicThread* self, std::uint32_t type,
             continue;
         }
         list[found] = static_cast<std::uint16_t>(number);
-        self->RemoveSettlerFromGroups(number, 0u);
+        RemoveSettlerFromGroups(number, 0u);
         ++found;
     }
     if (found == 0) {
@@ -304,11 +304,11 @@ void CLogicThread_SelectSettlersOfType(CLogicThread* self, std::uint32_t type,
     g_currentSettlerGroup = 0;
     g_settlerGroupChanged[0] = 1;
     ShowGroup(thread);
-    self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
-S3RE_FUNCTION(0x00542660, CLogicThread_SelectSettlerGroup);
-S3RE_FUNCTION(0x00542b60, CLogicThread_SelectSettlersOfType);
+S3RE_METHOD(0x00542660, CLogicThread::SelectSettlerGroup);
+S3RE_METHOD(0x00542b60, CLogicThread::SelectSettlersOfType);
 
 namespace {
 

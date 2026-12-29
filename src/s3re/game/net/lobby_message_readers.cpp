@@ -87,13 +87,13 @@ using TextVector = watcom::WCValOrderedVector<String>;
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // erase(0, npos) and _Tidy(true), both inlined.
 void DestroyInline(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // The result: constructed empty, a copy of `list`'s elements (`copy`: the
@@ -146,7 +146,7 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
                 image.second = self->ReadDword(&cursor);
                 tempLive = true;
                 const String* read = self->ReadString(&temp, &cursor);
-                msvc6::String_AssignSubstr(&image.name, read, 0, msvc6::detail::Npos());
+                image.name.String::AssignSubstr(read, 0, msvc6::detail::Npos());
                 tempLive = false;
                 DestroyWithCall(&temp);
                 watcom::LobbyImageVector_InsertAt(
@@ -158,7 +158,7 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
         },
         [&] {
             if (tempLive) {
-                msvc6::String_Destroy(&temp);
+                temp.Destroy();
             }
             if (resultBegun) {
                 watcom::DestroyInPlace(images);
@@ -201,7 +201,7 @@ VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* sel
         },
         [&] {
             if (tempLive) {
-                msvc6::String_Destroy(&temp);
+                temp.Destroy();
             }
             if (resultBegun) {
                 watcom::DestroyInPlace(texts);

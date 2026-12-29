@@ -44,8 +44,8 @@ constexpr std::int32_t kLineInvalid = 821;
 
 void FromText(String* s, const char* text, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
-    msvc6::String_AssignChars(s, text, msvc6::detail::Length(text));
+    s->Tidy(0);
+    s->AssignChars(text, msvc6::detail::Length(text));
 }
 
 }  // namespace
@@ -60,36 +60,36 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*bloc
     std::uint8_t allocator = msvc6::AllocatorByteFrom(message);
     String file{};
     file.allocator = allocator;
-    msvc6::String_Tidy(&file, 0);
+    file.Tidy(0);
     {
         String fromText{};
         FromText(&fromText, texts::kProtocolFile.c_str(), allocator);
         String copy{};
         copy.allocator = allocator;
-        msvc6::String_Tidy(&copy, 0);
-        msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
-        msvc6::String_AssignSubstr(&file, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&fromText, 1);
+        copy.Tidy(0);
+        copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
+        file.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        fromText.Tidy(1);
     }
     String expression{};
     expression.allocator = allocator;
-    msvc6::String_Tidy(&expression, 0);
+    expression.Tidy(0);
     {
         String fromText{};
         FromText(&fromText, texts::kFalse.c_str(), allocator);
         String copy{};
         const String* made = copy.FromSubstr(&fromText, 0,
                                                                               0xFFFFFFFFu, &allocator);
-        msvc6::String_AssignSubstr(&expression, made, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&fromText, 1);
+        expression.String::AssignSubstr(made, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        fromText.Tidy(1);
     }
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, kLineInvalid);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression);
-        msvc6::String_Destroy(&file);
+        expression.Destroy();
+        file.Destroy();
     } S3RE_END;
 }
 

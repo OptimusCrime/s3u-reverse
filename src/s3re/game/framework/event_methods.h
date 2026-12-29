@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CEvent* CEvent::Construct() {
-    return s3re::game::Win32_CEvent_Construct(this);
-}
 
 }  // namespace s3re::game::framework

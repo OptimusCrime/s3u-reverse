@@ -90,10 +90,8 @@ void DestroyWide(WString* s) {
 
 }  // namespace
 
-void CLogicThread_AdvanceTutorialStep(CLogicThread* self);
-
 S3RE_METHOD(0x00540400, CLogicThread::ShowTutorialText);
-S3RE_FUNCTION(0x0053f950, CLogicThread_AdvanceTutorialStep);
+S3RE_METHOD(0x0053f950, CLogicThread::AdvanceTutorialStep);
 S3RE_METHOD(0x0053fbb0, CLogicThread::UpdateTutorial);
 
 namespace {
@@ -255,15 +253,15 @@ void CLogicThread::ShowTutorialText(const WString* text,
 }
 
 // Purpose: Goes on to the next tutorial step and shows its text.
-void CLogicThread_AdvanceTutorialStep(CLogicThread* self) {
-    CGameData* world = self->world;
+void CLogicThread::AdvanceTutorialStep() {
+    CGameData* world = this->world;
     std::uint32_t index = 0;
     while (g_tutorialSteps[index].step != world->tutorial_step) {
         ++index;
     }
     const TutorialStep& entry = g_tutorialSteps[index];
     world->tutorial_step = entry.next;
-    self->world->StartTutorialWait();
+    this->world->StartTutorialWait();
     const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
     String narrow;
     framework::MakeEmpty(&narrow, 0);
@@ -272,7 +270,7 @@ void CLogicThread_AdvanceTutorialStep(CLogicThread* self) {
     }
     WString wide;
     const WString* widened = NarrowToWideString(&wide, &narrow);
-    self->ShowTutorialText(widened, entry.kind);
+    ShowTutorialText(widened, entry.kind);
     DestroyWide(&wide);
     framework::EraseAndFree(&narrow);
 }

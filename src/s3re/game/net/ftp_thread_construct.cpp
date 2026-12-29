@@ -96,9 +96,9 @@ std::uint32_t FindSlash(const String* s, std::uint32_t from) {
 void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, std::uint8_t allocator) {
     String piece{};
     piece.FromSubstr(source, pos, n, &allocator);
-    msvc6::String_AssignSubstr(target, &piece, 0, kNpos);
+    target->String::AssignSubstr(&piece, 0, kNpos);
     piece.Erase(0, kNpos);
-    msvc6::String_Tidy(&piece, 1);
+    piece.Tidy(1);
 }
 
 // The status text: built in a temporary, copied through a second one.
@@ -107,9 +107,9 @@ void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t alloca
     String copy{};
     text.FromText(texts::kFtpNoProblems.c_str(), &allocator1);
     copy.FromSubstr(&text, 0, kNpos, &allocator2);
-    msvc6::String_AssignSubstr(&ftp->status, &copy, 0, kNpos);
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&text, 1);
+    ftp->status.String::AssignSubstr(&copy, 0, kNpos);
+    copy.Tidy(1);
+    text.Tidy(1);
 }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
@@ -148,7 +148,7 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
     SetStatusText(this, std::uint8_t{1}, static_cast<std::uint8_t>(threadOwner));
     String unused{};  // an unused local string
     unused.allocator = allocator;
-    msvc6::String_Tidy(&unused, 0);
+    unused.Tidy(0);
     SplitUrl(this, url, allocator);
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
         const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
@@ -157,7 +157,7 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
             files.Plain(), files.length,
             static_cast<const String*>(filesToLoad->data) + index);
     }
-    msvc6::String_Destroy(&unused);
+    unused.Destroy();
 }
 
 CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t threadOwner)
@@ -185,7 +185,7 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     watcom::IntVectorOf(&versions)->InsertAt(versions.length, &value);
     SplitUrl(this, url, allocator);
     // The file: what follows the path's last slash.
-    msvc6::String_AssignSubstr(&file, &path, 0, kNpos);
+    file.String::AssignSubstr(&path, 0, kNpos);
     while (file.Find(texts::kSlash.c_str(), 0,
                       static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
         const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
@@ -211,7 +211,7 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     file.len = 0;
     file.res = 0;
     directory.Erase(0, kNpos);
-    msvc6::String_Tidy(&directory, 1);
+    directory.Tidy(1);
 }
 
 }  // namespace menus

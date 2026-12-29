@@ -89,7 +89,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
     s3re::game::framework::CLMGeneric* self, std::uint32_t value);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
-void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self);        // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -158,7 +157,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     Cleanups c;
     Guarded(c, [&] {
         block->Construct(0, 0);
-        c.Push(&Lobby_CLMMessageBlock_Destroy, block.get());
+        c.Push(&framework::CLMMessageBlock::Destroy, block.get());
         Lobby_CLMAcknowledgeMessages_Construct(acknowledge.get());
         c.Push(MessageUnwind(), acknowledge.get());
         Lobby_CLMMinMissingAcknowledge_Construct(minMissing.get(), 0);
@@ -212,7 +211,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
                     msvc6::ObjectBytes<framework::CLMMessageBlock> second;
                     const framework::CLMMessageBlock* const value =
                         Lobby_MessageBlockIterator_Value(&it, second.get());
-                    c.Push(&Lobby_CLMMessageBlock_Destroy, second.get());
+                    c.Push(&framework::CLMMessageBlock::Destroy, second.get());
                     watcom::LobbyMessageBlockVector_InsertAt(&resend, resend.length, value);
                     c.Pop();
                     second->Destroy();

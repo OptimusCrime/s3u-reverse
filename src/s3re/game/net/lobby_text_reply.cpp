@@ -93,7 +93,6 @@ std::uint32_t StringVectorDestructor_44c980(s3re::watcom::VectorBase* self);   /
 namespace s3re::game {
 ::s3re::watcom::VectorBase* Lobby_CLMTextList_GetTextList(
     s3re::game::framework::CLMGeneric* self, ::s3re::watcom::VectorBase* result);             // game/net/lobby_message_readers.cpp
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);     // game/net/lobby_socket_address.cpp
 void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self);        // game/framework/string_members.cpp
 s3re::watcom::VectorBase* Lobby_CLMIdList_GetIds(framework::CLMGeneric* self,
                                                  s3re::watcom::VectorBase* result);  // game/net/lobby_read_id_list.cpp
@@ -128,8 +127,6 @@ void Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6
                           std::int32_t line);  // game/framework/win32_exceptions.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self,
                                         const s3re::game::lobby::GroupRecord* other);            // game/net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);   // game/net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);   // game/net/lobby_socket_address.cpp
 void Lobby_SetSessionFields(s3re::game::lobby::Group* selfPtr, std::uint32_t flags, const ::s3re::msvc6::String* a,
                             const ::s3re::msvc6::String* b, const s3re::msvc6::String*, std::uint32_t d,
                             std::uint32_t e, const s3re::game::lobby::GroupRecord* record, const void* bytes,

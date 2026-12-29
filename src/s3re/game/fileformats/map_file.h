@@ -81,12 +81,13 @@ struct CMapFile {
     void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk,
                             std::uint32_t tailSize, const std::uint8_t* tail);
 
-    // <generated methods: python tools/class_methods.py gen>
-    void AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
-    s3re::game::fileformats::CMapFile* Construct(std::uint32_t rethrow);
-    s3re::game::fileformats::ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
+    void AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data);
+    CMapFile* Construct(std::uint32_t rethrow);
+    ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapFile, memory_only) == 0x04);

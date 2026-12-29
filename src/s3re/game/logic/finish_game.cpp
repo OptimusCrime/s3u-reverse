@@ -84,18 +84,18 @@ void PostToApp(std::uint32_t message) {
 
 // Purpose: Ends the game: computes every player's final score and ranking
 // (for the statistics screen) and tells the application to leave the game.
-void CLogicThread_FinishGame(CLogicThread* self) {
-    if (self->game_finished != 0) {
+void CLogicThread::FinishGame() {
+    if (game_finished != 0) {
         GameDebugLog(texts::kFinishGameCancelled);
         return;
     }
     GameDebugLog(texts::kFinishGameCalled);
-    self->game_finished = 1;
+    game_finished = 1;
     ComputeScores();
-    RankPlayers(self->world);
+    RankPlayers(world);
     PostToApp(kMessageGameFinished);
 }
 
-S3RE_FUNCTION(0x0053e720, CLogicThread_FinishGame);
+S3RE_METHOD(0x0053e720, CLogicThread::FinishGame);
 
 }  // namespace s3re::game

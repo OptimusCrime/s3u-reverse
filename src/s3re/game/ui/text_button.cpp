@@ -51,7 +51,7 @@ ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     EmptyString(text, kCompleteObjectAllocator);
-    msvc6::String_AssignSubstr(&text, label, 0, msvc6::detail::Npos());
+    text.String::AssignSubstr(label, 0, msvc6::detail::Npos());
     style = kTextButtonStyle;
 }
 
@@ -60,11 +60,11 @@ ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::
     EmptyString(text, kCompleteObjectAllocator);
     style = kTextButtonStyle;
     framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(Element(), textId)); },
-                            [&] { msvc6::String_Destroy(&text); });  // state 2
+                            [&] { text.Destroy(); });  // state 2
 }
 
 ui::CTextButton::~CTextButton() noexcept(false) {
-    msvc6::String_Destroy(&text);
+    text.Destroy();
 }
 
 S3RE_CONSTRUCT_PART(ui::CTextButton, CTextButton_ConstructPart, const PixelRect* place, const msvc6::String* label,

@@ -48,12 +48,6 @@ std::uint32_t LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self,
 }  // namespace s3re::watcom
 namespace s3re::game {
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);  // game/net/lobby_socket_address.cpp
-s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, std::uint32_t id, std::uint32_t unk28,
-                                                          const s3re::msvc6::String* name, const s3re::msvc6::String* text,
-                                                          std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry,
-                                                          const void* data,
-                                                          std::uint32_t size);  // game/net/lobby_group.cpp
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);         // game/net/lobby_group.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::lobby_handlers {
@@ -100,6 +94,11 @@ inline void AssertIndexFound(std::int32_t line) {
                   &Lobby_ThrowSyncError, line});
 }
 
+// The message's first dwords, as readers.
+inline std::uint32_t FirstDwordOf(framework::CLMGeneric* message) { return message->FirstDword(); }
+inline std::uint32_t DwordAt4Of(framework::CLMGeneric* message) { return message->DwordAt4(); }
+inline std::uint32_t DwordAt8Of(framework::CLMGeneric* message) { return message->DwordAt8(); }
+
 // The inlined search (see above). `readId`: the message's reader of the
 // group id. Returns the index or -1. Its objects go on `c` while they live.
 inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, ReadMessageDwordFn readId) {
@@ -114,7 +113,7 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId(message);
     group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(&LobbyClient_CGroup_Destroy, group.get());
+    c.Push(&lobby::Group::Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
@@ -127,11 +126,11 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     group->Destroy();
     c.Pop();
     entry.address->host.Destroy();
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     second.Erase(0, Npos());
     c.Pop();
     second.Tidy(1);
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     first.Erase(0, Npos());
     c.Pop();
     first.Tidy(1);

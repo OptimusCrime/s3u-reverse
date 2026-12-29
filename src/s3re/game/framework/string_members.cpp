@@ -10,7 +10,7 @@
 // GameConfig (0x412130), CControl (0x4181f0) and CRunningSession (0x45f060).
 //
 // Destructors (void, thiscall): the inlined ~string of the member at the
-// given offset (erase(), then _Tidy(true)), which is String_Destroy.
+// given offset (erase(), then _Tidy(true)), which is String::Destroy.
 // Setters (void, thiscall, one argument): member = x, i.e. assign(x, 0, npos).
 // Assignment operators (thiscall, return this): plain fields copied as
 // dwords, then the string member assigned.
@@ -73,18 +73,18 @@ void CopyDwords(void* to, const void* from, std::uint32_t count) {
 }
 
 void AssignMember(String* member, const String* x) {
-    msvc6::String_AssignSubstr(member, x, 0, sd::Npos());
+    member->String::AssignSubstr(x, 0, sd::Npos());
 }
 
 // member = string(text) through two temporaries, as 0x5b6790 does it:
 // string(text), a copy of that, then the assignment.
 void AssignTextViaTemporaries(String* member, const char* text) {
     String first{};
-    msvc6::String_AssignChars(&first, text, sd::Length(text));
+    first.AssignChars(text, sd::Length(text));
     String second{};
-    msvc6::String_AssignSubstr(&second, &first, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(member, &second, 0, sd::Npos());
-    msvc6::String_Tidy(&second, 1);
+    second.String::AssignSubstr(&first, 0, 0xFFFFFFFFu);
+    member->String::AssignSubstr(&second, 0, sd::Npos());
+    second.Tidy(1);
     if (first.ptr != nullptr) {
         sd::Release(first.ptr);
     }
@@ -115,7 +115,7 @@ S3RE_FUNCTION(0x00411980, DestroyStringMember14_411980);
 // Purpose: Destructor of a lobby socket address (Lobby::CSocketAddress: its
 // host name at +0x14; also run by exception cleanup).
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self) {
-    msvc6::String_Destroy(&self->host);
+    self->host.Destroy();
 }
 
 S3RE_FUNCTION(0x00441740, DestroyStringMember08_441740);
@@ -124,7 +124,7 @@ S3RE_FUNCTION(0x00441740, DestroyStringMember08_441740);
 // name at +0x08; the elements of WCValOrderedVector<CImageDescription>,
 // 0x44e320 deletes one; also run by exception cleanup).
 void DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self) {
-    msvc6::String_Destroy(&self->name);
+    self->name.Destroy();
 }
 
 S3RE_FUNCTION(0x00450ae0, DestroyStringMember14_450ae0);
@@ -132,7 +132,7 @@ S3RE_FUNCTION(0x00450ae0, DestroyStringMember14_450ae0);
 // Purpose: Destructor of a lobby group entry (Lobby::CGroupEntry: the host
 // name of its address at +0x14; also run by exception cleanup).
 void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self) {
-    msvc6::String_Destroy(&self->address->host);
+    self->address->host.Destroy();
 }
 
 S3RE_FUNCTION(0x00455170, DestroyStringMember14_455170);
@@ -140,7 +140,7 @@ S3RE_FUNCTION(0x00455170, DestroyStringMember14_455170);
 // Purpose: Destructor of a lobby group info (Lobby::CGroupInfo: the host
 // name of its address at +0x14; also run by exception cleanup).
 void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self) {
-    msvc6::String_Destroy(&self->address->host);
+    self->address->host.Destroy();
 }
 
 S3RE_FUNCTION(0x0045f060, DestroyStringMember50_45f060);
@@ -150,7 +150,7 @@ S3RE_FUNCTION(0x0045f060, DestroyStringMember50_45f060);
 // session description (CRunningSession, whose only class-type member is its
 // name at +0x50; Dirk\MenuNetThread.cpp handles network sessions).
 void DestroyStringMember50_45f060(CRunningSession* self) {
-    msvc6::String_Destroy(&self->name);
+    self->name.Destroy();
 }
 
 S3RE_FUNCTION(0x00499470, DestroyStringMember04_499470);
@@ -159,7 +159,7 @@ S3RE_FUNCTION(0x00499470, DestroyStringMember04_499470);
 // team setup pair the game setup dialog inserts; only reached from
 // exception cleanup.
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self) {
-    msvc6::String_Destroy(&self->value);
+    self->value.Destroy();
 }
 
 S3RE_FUNCTION(0x005e1b10, DestroyStringMembers10And00_5e1b10);
@@ -167,8 +167,8 @@ S3RE_FUNCTION(0x005e1b10, DestroyStringMembers10And00_5e1b10);
 // Purpose: Destructor of a lobby server record (CServerData /
 // CLobbyServer: two strings, at +0x10, then +0).
 void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self) {
-    msvc6::String_Destroy(&self->address);
-    msvc6::String_Destroy(&self->name);
+    self->address.Destroy();
+    self->name.Destroy();
 }
 
 // ---------------------------------------------------------------------------
@@ -180,7 +180,7 @@ S3RE_FUNCTION(0x00412130, SetStringMember14_412130);
 // Purpose: Sets the configuration's player name (GameConfig, string member
 // at +0x14).
 void SetStringMember14_412130(s3re::game::GameConfig* self, const String* x) {
-    msvc6::String_AssignSubstr(&self->player_name, x, 0, sd::Npos());
+    self->player_name.String::AssignSubstr(x, 0, sd::Npos());
 }
 
 S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
@@ -188,7 +188,7 @@ S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
 // Purpose: Sets a control's tooltip text (CControl, string member at
 // +0x10).
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) {
-    msvc6::String_AssignSubstr(&self->tooltip_text, x, 0, sd::Npos());
+    self->tooltip_text.String::AssignSubstr(x, 0, sd::Npos());
 }
 
 // ---------------------------------------------------------------------------
@@ -253,14 +253,14 @@ s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructFro
     if (text != nullptr) {
         String temporary{};
         temporary.allocator = low;
-        msvc6::String_AssignChars(&temporary, text, sd::Length(text));
-        msvc6::String_AssignSubstr(name, &temporary, 0, sd::Npos());
+        temporary.AssignChars(text, sd::Length(text));
+        name->String::AssignSubstr(&temporary, 0, sd::Npos());
         if (temporary.ptr != nullptr) {
             sd::Release(temporary.ptr);
         }
     } else {
         const char* empty = texts::kEmpty;
-        msvc6::String_AssignChars(name, empty, sd::Length(empty));
+        name->AssignChars(empty, sd::Length(empty));
     }
     return this;
 }
@@ -316,7 +316,7 @@ framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::
                                                   std::uint8_t allocator) {
     name.allocator = allocator;
     sd::Clear(&name);
-    msvc6::String_AssignSubstr(&name, &valueName, 0, 0xFFFFFFFFu);
+    name.String::AssignSubstr(&valueName, 0, 0xFFFFFFFFu);
     value = valueType;
 }
 

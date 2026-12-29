@@ -73,32 +73,32 @@ inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp te
     const std::uint8_t allocator = 0;
     if (start == EmptyStart::kTidy) {
         s->allocator = allocator;
-        msvc6::String_Tidy(s, 0);
+        s->Tidy(0);
     } else {
-        msvc6::String_Default(s, &allocator);
+        s->Default(&allocator);
     }
     if (text == nullptr) {
         return;
     }
     String held;
     if (temp == TextTemp::kConstruct) {
-        msvc6::String_FromText(&held, text, &allocator);
+        held.FromText(text, &allocator);
     } else {
         held.allocator = allocator;
-        msvc6::String_Tidy(&held, 0);
-        msvc6::String_AssignChars(&held, text, static_cast<std::uint32_t>(std::strlen(text)));
+        held.Tidy(0);
+        held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     }
     String copy;
     if (temp == TextTemp::kAssignCopy) {
         copy.allocator = allocator;
-        msvc6::String_Tidy(&copy, 0);
-        msvc6::String_AssignSubstr(&copy, &held, 0, kAllChars);
+        copy.Tidy(0);
+        copy.String::AssignSubstr(&held, 0, kAllChars);
     } else {
-        msvc6::String_FromSubstr(&copy, &held, 0, kAllChars, &allocator);
+        copy.FromSubstr(&held, 0, kAllChars, &allocator);
     }
-    msvc6::String_AssignSubstr(s, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&held, 1);
+    s->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    held.Tidy(1);
 }
 
 // An empty string; its allocator byte is an uninitialized frame byte in the
@@ -116,8 +116,8 @@ inline void BuildEmpty(String* s, EmptyStart start) {
 
 // The inlined destructor: erase(0, npos) 0x407b10, _Tidy(true).
 inline void EraseAndTidy(String* s) {
-    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Erase(0, msvc6::detail::Npos());
+    s->Tidy(1);
 }
 
 // string(""): the out-of-line constructor 0x401a10 with n = -1.

@@ -82,7 +82,7 @@ void TidyFree(String* s) { s->TidyFree(); }
 
 void StartEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 // s = string(string(""), 0, -1) as inlined (0x442a70..0x442b25), with the
@@ -95,15 +95,15 @@ void BuildEmpty(String* s, std::uint8_t allocator) {
         const char* text = texts::kEmpty.c_str();
         String held;
         StartEmpty(&held, allocator);
-        msvc6::String_AssignChars(&held, text, static_cast<std::uint32_t>(std::strlen(text)));
+        held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
         S3RE_TRY {
             String copy;
             StartEmpty(&copy, allocator);
-            msvc6::String_AssignSubstr(&copy, &held, 0, kAllChars);
+            copy.String::AssignSubstr(&held, 0, kAllChars);
             S3RE_TRY {
-                msvc6::String_AssignSubstr(s, &copy, 0, g_stringNpos.get());
-                msvc6::String_Tidy(&copy, 1);
-                msvc6::String_Tidy(&held, 1);
+                s->String::AssignSubstr(&copy, 0, g_stringNpos.get());
+                copy.Tidy(1);
+                held.Tidy(1);
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {
                     TidyFree(&copy);
@@ -151,8 +151,8 @@ std::uint32_t CheckedIndex(lobby::GroupVector* v, std::uint32_t index) {
 // _Tidy_free when it throws.
 void DestroyInline(String* s) {
     S3RE_TRY {
-        msvc6::String_Erase(s, 0, g_stringNpos.get());
-        msvc6::String_Tidy(s, 1);
+        s->Erase(0, g_stringNpos.get());
+        s->Tidy(1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(s);
@@ -188,23 +188,18 @@ void OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t ki
 
 }  // namespace
 
-void CLobbyDialog_OnRoomListCell(CLobbyDialog* self, std::uintptr_t a,
-                                                     std::uint32_t index);
-void CLobbyDialog_OnGroupListCell(CLobbyDialog* self, std::uintptr_t a,
-                                                      std::uint32_t index);
-
-S3RE_FUNCTION(0x00442a30, CLobbyDialog_OnRoomListCell);
-S3RE_FUNCTION(0x00445d30, CLobbyDialog_OnGroupListCell);
+S3RE_METHOD(0x00442a30, CLobbyDialog::OnRoomListCell);
+S3RE_METHOD(0x00445d30, CLobbyDialog::OnGroupListCell);
 
 // Purpose: A click on a room in the lobby's room list: joins that chat room.
-void CLobbyDialog_OnRoomListCell(CLobbyDialog* self, std::uintptr_t, std::uint32_t index) {
-    OnListCell(self, &ListOf(self->zones), kKindRoom, index);
+void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
+    OnListCell(this, &ListOf(zones), kKindRoom, index);
 }
 
 // Purpose: A click on a game in the lobby's game list: joins that game's
 // group.
-void CLobbyDialog_OnGroupListCell(CLobbyDialog* self, std::uintptr_t, std::uint32_t index) {
-    OnListCell(self, &ListOf(self->groups), kKindGroup, index);
+void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
+    OnListCell(this, &ListOf(groups), kKindGroup, index);
 }
 
 }  // namespace s3re::game

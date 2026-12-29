@@ -69,44 +69,44 @@ std::uint32_t OnScrolled(Control* control, std::int32_t& first, std::uint32_t va
 }  // namespace
 
 // Purpose: The scroll bar's up and down buttons scroll by one line.
-void CVScrollBar_OnButtonClicked(CVScrollBar* bar, const ui::CScreenElement* sender) {
-    if (sender == ButtonElement(bar, kUpButton)) {
-        bar->ScrollBy(kLineUp);
+void CVScrollBar::OnButtonClicked(const ui::CScreenElement* sender) {
+    if (sender == ButtonElement(this, kUpButton)) {
+        ScrollBy(kLineUp);
         return;
     }
-    const ui::CScreenElement* const down = ButtonElement(bar, kDownButton);
+    const ui::CScreenElement* const down = ButtonElement(this, kDownButton);
     if (sender == down) {
-        bar->ScrollBy(kLineDown);
+        ScrollBy(kLineDown);
     }
 }
 
 // Purpose: A list box follows its scroll bar: the new first visible item,
 // its listener told, redrawn.
-std::uint32_t CListBox_OnScrollBarMoved(ui::CListBox* self, std::uintptr_t, std::uint32_t position) {
-    return OnScrolled(self, self->first_visible, position);
+std::uint32_t ui::CListBox::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t position) {
+    return OnScrolled(this, first_visible, position);
 }
 
 // Purpose: A text view follows its scroll bar: the new first visible line,
 // its listener told, redrawn.
-std::uint32_t CTextView_OnScrollBarMoved(ui::CTextView* self, std::uintptr_t, std::uint32_t line) {
-    return OnScrolled(self, self->first_line, line);
+std::uint32_t ui::CTextView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t line) {
+    return OnScrolled(this, first_line, line);
 }
 
 // Purpose: A list view follows its scroll bar: the new top line, the lines
 // and cells laid out again, its listener told.
-std::uint32_t CListView_OnScrollBarMoved(ui::CListView* self, std::uintptr_t, std::uint32_t top) {
-    self->top_line = static_cast<std::int32_t>(top);
-    self->LayoutLines();
-    const std::uint32_t laidOut = self->LayoutCells();
-    if (self->scroll_listener == nullptr) {
+std::uint32_t ui::CListView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t top) {
+    top_line = static_cast<std::int32_t>(top);
+    LayoutLines();
+    const std::uint32_t laidOut = LayoutCells();
+    if (scroll_listener == nullptr) {
         return laidOut;
     }
-    return self->scroll_listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->top_line));
+    return scroll_listener->Invoke(Element(), static_cast<std::uint32_t>(top_line));
 }
 
-S3RE_FUNCTION(0x0041e410, CVScrollBar_OnButtonClicked);
-S3RE_FUNCTION(0x0041f6b0, CListBox_OnScrollBarMoved);
-S3RE_FUNCTION(0x00421260, CTextView_OnScrollBarMoved);
-S3RE_FUNCTION(0x004271e0, CListView_OnScrollBarMoved);
+S3RE_METHOD(0x0041e410, CVScrollBar::OnButtonClicked);
+S3RE_METHOD(0x0041f6b0, ui::CListBox::OnScrollBarMoved);
+S3RE_METHOD(0x00421260, ui::CTextView::OnScrollBarMoved);
+S3RE_METHOD(0x004271e0, ui::CListView::OnScrollBarMoved);
 
 }  // namespace s3re::game

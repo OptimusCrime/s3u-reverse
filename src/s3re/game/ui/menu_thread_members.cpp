@@ -163,7 +163,6 @@ std::uint32_t* MessageQueue_Pop(MessageQueue* self);
 // ui/menu_draw_thread_lifetime.cpp
 // ui/menu_drawer_cursor.cpp
 // ui/menu_thread_members.cpp
-void MenuDrawThread_ExitMenus(menus::CDrawThread* self, std::uint32_t code);
 // ui/menu_thread_screens.cpp
 // ui/screen_element.cpp
 // ui/ui_constant_slots.cpp
@@ -561,12 +560,12 @@ ui::Message* menus::CDrawThread::PopEvent(ui::Message* out) {
 
 // Purpose: Tells the application (once) that the menus are done, with the
 // way they ended.
-void MenuDrawThread_ExitMenus(menus::CDrawThread* self, std::uint32_t code) {
-    if (self->exiting != 0) {
+void menus::CDrawThread::ExitMenus(std::uint32_t code) {
+    if (exiting != 0) {
         return;
     }
     framework::AppMessagedThread()->Post(kMessageExitMenus, code, 0);
-    self->exiting = 1;
+    exiting = 1;
 }
 
 // Purpose: Shows a dialog modally: runs the thread's message loop until it
@@ -736,7 +735,7 @@ S3RE_METHOD(0x00495e40, menus::CDrawThread::OnLobbyResult);
 S3RE_METHOD(0x00495d30, menus::CDrawThread::OnLogonResult);
 S3RE_METHOD(0x00495fb0, menus::CDrawThread::OnGameSetupResult);
 S3RE_METHOD(0x00496c50, menus::CDrawThread::PopEvent);
-S3RE_FUNCTION(0x00496c90, MenuDrawThread_ExitMenus);
+S3RE_METHOD(0x00496c90, menus::CDrawThread::ExitMenus);
 S3RE_METHOD(0x00496cd0, menus::CDrawThread::RunModalDialog);
 S3RE_METHOD(0x00496f20, menus::CDrawThread::ShowMessageBox3);
 S3RE_METHOD(0x00496d50, menus::CDrawThread::ShowMessageBox);

@@ -89,7 +89,6 @@ PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t 
                                               std::uint32_t d);
 std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);
 watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
 
@@ -206,11 +205,11 @@ s3re::game::framework::CRegistryKey* framework::CRegistryKey::Construct() {
 
 framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 
-S3RE_FUNCTION(0x0060c510, Win32_CEvent_Construct);
+S3RE_METHOD(0x0060c510, framework::CEvent::Construct);
 
 // Purpose: Constructor of the Windows event wrapper (no event yet).
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self) {
-    return ::new (self) framework::CEvent();
+s3re::game::framework::CEvent* framework::CEvent::Construct() {
+    return ::new (this) framework::CEvent();
 }
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {

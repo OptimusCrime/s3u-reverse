@@ -98,7 +98,7 @@ constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 
 // The strings' constructor and destructors as the array iterators take them.
 void ConstructString(void* element) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element)); }
-void DestroyString(void* element) { msvc6::String_Destroy(static_cast<msvc6::String*>(element)); }
+void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
 void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element)); }
 
 }  // namespace

@@ -164,7 +164,7 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       frame(Place{Scaled(20, 87, 80, 127)}, kNoPicture, kNoPicture),
       start_button(Place{Scaled(170, 139, 195, 145)}, kStartText, 0, kButtonStyle),
       back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle),
-      start_functor(this, &CCampaignDialog_OnStartMission) {
+      start_functor(this, ui::On<&CCampaignDialog::OnStartMission>) {
     FillView(this, briefing_view, (&g_missionBriefingTexts.get()[0])[mission]);
     FillView(this, goals_view, (&g_missionSecondTexts.get()[0])[mission]);
     SetPicture(frame, mission);

@@ -42,7 +42,6 @@ struct GameConfig;
 namespace s3re::game {
 
 // Our replacements called here.
-void CLogicThread_PlayNextMusicTrack(CLogicThread* self);  // below
 
 namespace {
 
@@ -95,32 +94,32 @@ void CallPlayNextMusicTrack(CLogicThread* thread) {
 // Purpose: Plays the next track of the CD music: the next one of the
 // current race's playlist, or the first of the next playlist when it has
 // ended (called when a track has finished).
-void CLogicThread_PlayNextMusicTrack(CLogicThread* self) {
+void CLogicThread::PlayNextMusicTrack() {
     const MusicCd cd = MusicCdFor(g_installedCd);
-    if (!MusicEnabled() || self->music_stopped != 0) {
+    if (!MusicEnabled() || music_stopped != 0) {
         return;
     }
-    if (self->music_playlist == kNoPlaylist) {
-        self->music_playlist = 0;
+    if (music_playlist == kNoPlaylist) {
+        music_playlist = 0;
     }
-    const std::int32_t track = self->music_track;
+    const std::int32_t track = music_track;
     // (length - 1 in 32-bit arithmetic, compared signed)
     const std::int32_t last = static_cast<std::int32_t>(
         static_cast<std::uint32_t>((&g_musicListLengths.get())[static_cast<std::int32_t>(cd.lengths_row * kPlaylists) +
-                                                               self->music_playlist]) - 1);
+                                                               music_playlist]) - 1);
     if (track >= 0 && track < last) {
-        self->music_track = track + 1;
+        music_track = track + 1;
     } else {
-        self->music_track = 0;
-        if (self->music_fixed_playlist == kCyclePlaylists) {
-            self->music_playlist = self->music_playlist + 1;
-            if (self->music_playlist == kPlaylists) {
-                self->music_playlist = 0;
+        music_track = 0;
+        if (music_fixed_playlist == kCyclePlaylists) {
+            music_playlist = music_playlist + 1;
+            if (music_playlist == kPlaylists) {
+                music_playlist = 0;
             }
         }
     }
     const std::int32_t number = cd.tracks[static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(self->music_playlist) * cd.stride + static_cast<std::uint32_t>(self->music_track))];
+        static_cast<std::uint32_t>(music_playlist) * cd.stride + static_cast<std::uint32_t>(music_track))];
     GameDebugLog(GameText(cd.log_text), number);
     CdPlay(number, number);
 }
@@ -147,7 +146,7 @@ void CLogicThread::StopMusic() {
     CdStop();
 }
 
-S3RE_FUNCTION(0x0053f5f0, CLogicThread_PlayNextMusicTrack);
+S3RE_METHOD(0x0053f5f0, CLogicThread::PlayNextMusicTrack);
 S3RE_METHOD(0x0053f580, CLogicThread::StartMusic);
 S3RE_METHOD(0x0053f5c0, CLogicThread::StopMusic);
 

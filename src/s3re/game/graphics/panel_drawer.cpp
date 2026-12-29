@@ -28,7 +28,7 @@
 //
 // The original builds a std::string (the player name of menu 6) at the
 // start and destroys it at the end, under an exception frame; both are kept
-// (String_Default 0x407880, ~string 0x401b60). Its two GfxDword::Construct
+// (String::Default 0x407880, ~string 0x401b60). Its two GfxDword::Construct
 // calls only zero stack temporaries and are left out.
 
 #include "game/graphics/gfx_lookup.h"
@@ -468,7 +468,7 @@ S3RE_METHOD(0x004b4d00, CDrawer::DrawPanel);
 void CDrawer::DrawPanel(DrawDataView* data) {
     panel::PanelDrawer drawer(this, data);
     std::uint8_t allocator = 0;
-    msvc6::String_Default(&drawer.name_, &allocator);
+    drawer.name_.Default(&allocator);
 
     // 0x4b4db7..0x4b4ddd: draw this frame and the next one after a request.
     bool draw = false;
@@ -494,7 +494,7 @@ void CDrawer::DrawPanel(DrawDataView* data) {
         drawer.DrawMenu11();
     }
     drawer.DrawButtonRow();
-    msvc6::String_Destroy(&drawer.name_);
+    drawer.name_.Destroy();
 }
 
 }  // namespace s3re::game

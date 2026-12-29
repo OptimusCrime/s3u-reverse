@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void CLobbyServer::Destroy() {
-    return s3re::game::LobbyClient_CLobbyServer_Destroy(this);
-}
 
 }  // namespace s3re::game::framework

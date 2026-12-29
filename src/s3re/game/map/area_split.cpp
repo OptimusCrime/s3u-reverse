@@ -608,7 +608,7 @@ void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t d = 0; d < kDirections; ++d) {
         const std::uint32_t nx = NeighbourX(x, d);
         const std::uint32_t ny = NeighbourY(y, d);
-        if (CGameData_IsOnMap(this, nx, ny) == 0) {
+        if (this->IsOnMap(nx, ny) == 0) {
             continue;
         }
         if (TileAreaWord(this, nx, ny) == area) {
@@ -635,7 +635,7 @@ void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
         for (std::uint32_t tries = 0; tries < kDirections;) {
             const std::uint32_t tx = NeighbourX(cx, direction);
             const std::uint32_t ty = NeighbourY(cy, direction);
-            if (CGameData_IsOnMap(this, tx, ty) != 0 && TileAreaWord(this, tx, ty) == area) {
+            if (this->IsOnMap(tx, ty) != 0 && TileAreaWord(this, tx, ty) == area) {
                 if (stepped && cx == startX && cy == startY && firstDirection == direction) {
                     done = true;  // back at the first step
                 }
@@ -734,9 +734,9 @@ void CGameData::SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y,
 }
 
 // Purpose: Resets one of an area's per-goods settings arrays (+0x1d2, 36 bytes) to 0.
-void CGameData_ClearAreaGoodsSettings1D2(CGameData* world, std::uint32_t area) {
+void CGameData::ClearAreaGoodsSettings1D2(std::uint32_t area) {
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
-        world->areas[area].settings3[i] = 0;
+        areas[area].settings3[i] = 0;
     }
 }
 
@@ -832,9 +832,9 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     const std::uint8_t state = record.workshop.state & kStateMask;
     std::uint32_t ship = 0;
     if (state == kStateTradeShip) {
-        ship = CGameData_CreateSettler(this, x, y, Value(SettlerType::TradeShip), record.owner);
+        ship = this->CreateSettler(x, y, Value(SettlerType::TradeShip), record.owner);
     } else if (state == kStateFerry) {
-        ship = CGameData_CreateSettler(this, x, y, Value(SettlerType::Ferry), record.owner);
+        ship = this->CreateSettler(x, y, Value(SettlerType::Ferry), record.owner);
     } else {
         ship = record.work_y;  // as the original (a stale register)
     }
@@ -909,7 +909,7 @@ void CGameData::UnblockCastleTiles() {
     }
 }
 
-S3RE_FUNCTION(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2);
+S3RE_METHOD(0x004ff3c0, CGameData::ClearAreaGoodsSettings1D2);
 S3RE_METHOD(0x004dd6f0, CGameData::TakeBuildingExtraTiles);
 S3RE_METHOD(0x004dda10, CGameData::ReleaseBuildingExtraTiles);
 S3RE_METHOD(0x004dfa60, CGameData::UnblockCastleTiles);

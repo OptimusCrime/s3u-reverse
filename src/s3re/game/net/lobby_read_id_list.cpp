@@ -71,14 +71,14 @@ std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
 void BuildCheckString(String* target, const char* text) {
     const std::uint8_t allocator = 0;
     target->allocator = allocator;
-    msvc6::String_Tidy(target, 0);
+    target->Tidy(0);
     String fromText{};
     String copy{};
     const String* made = fromText.FromText(text, &allocator);
     made = copy.FromSubstr(made, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(target, made, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 void FailCheck(const GameText& expressionText, std::int32_t line) {
@@ -89,8 +89,8 @@ void FailCheck(const GameText& expressionText, std::int32_t line) {
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression);
-        msvc6::String_Destroy(&file);
+        expression.Destroy();
+        file.Destroy();
     } S3RE_END;
 }
 

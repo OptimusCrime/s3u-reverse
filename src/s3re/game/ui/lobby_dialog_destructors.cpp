@@ -73,7 +73,8 @@ std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -145,11 +146,11 @@ void CDownloadDialog_Destroy(ui::ElementThis<CDownloadDialog>* self) {
 
 // Purpose: Destructor of the lobby manager (the lobby screens' state:
 // groups, chat messages, lists).
-void CLobbyManager_Destroy(CLobbyManager* manager) {
-    manager->CLobbyManager::~CLobbyManager();
+void CLobbyManager::Destroy() {
+    this->CLobbyManager::~CLobbyManager();
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;  // (the helpers above)
@@ -202,6 +203,6 @@ S3RE_FUNCTION(0x0044efc0, CCreateGroupDialog_Destroy);
 S3RE_FUNCTION(0x0044f340, CLogonDialog_Destroy);
 S3RE_FUNCTION(0x0044f780, CLogonStatusDialog_Destroy);
 S3RE_FUNCTION(0x0043d090, CDownloadDialog_Destroy);
-S3RE_FUNCTION(0x00450c10, CLobbyManager_Destroy);
+S3RE_METHOD(0x00450c10, CLobbyManager::Destroy);
 
 }  // namespace s3re::game::ui

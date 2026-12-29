@@ -35,9 +35,10 @@ struct CCDAudio {
     std::uint32_t SetTimeFormatTMSF();
     void Stop();
 
-    // <generated methods: python tools/class_methods.py gen>
     void* Construct();
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);

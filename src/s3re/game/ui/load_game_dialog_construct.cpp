@@ -84,8 +84,8 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       title(Place{Scaled(78, 7, 130, 13)}, kTitleText, kTitleFont),
       saved_games_button(Place{Scaled(160, 25, 185, 31)}, kSavedGamesText, 1, kButtonStyle),
       campaigns_button(Place{Scaled(160, 35, 185, 41)}, kCampaignsText, 1, kButtonStyle),
-      select_functor(this, &CLoadGameDialog_OnEntryChosen),
-      tab_functor(this, &CLoadGameDialog_OnTabButton) {
+      select_functor(this, ui::On<&CLoadGameDialog::OnEntryChosen>),
+      tab_functor(this, ui::On<&CLoadGameDialog::OnTabButton>) {
     load_button.command_id = kLoadResult;
     list.AddColumnWithTextId(kNameColumnText, 0, 200, 0, 0);
     list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);

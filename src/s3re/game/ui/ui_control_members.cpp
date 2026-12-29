@@ -252,20 +252,20 @@ ListColumn* CColumn_Assign(ListColumn* self, ListColumn* other) {
     }
     return self;
 }
-ListLine* CLine_CopyConstruct(ListLine* self, ListLine* other) {
-    self->index = other->index;
-    self->height = other->height;
-    self->y = other->y;
-    self->hidden = other->hidden;  // (the padding after it is not copied)
-    self->cells = other->cells;
+ListLine* ListLine::CopyConstruct(ListLine* other) {
+    index = other->index;
+    height = other->height;
+    y = other->y;
+    hidden = other->hidden;  // (the padding after it is not copied)
+    cells = other->cells;
     other->cells = nullptr;
-    return self;
+    return this;
 }
-ListLine* CLine_Assign(ListLine* self, ListLine* other) {
-    if (self != other) {
-        CLine_CopyConstruct(self, other);
+ListLine* ListLine::Assign(ListLine* other) {
+    if (this != other) {
+        CopyConstruct(other);
     }
-    return self;
+    return this;
 }
 
 // Purpose: Whether two list view columns are the same column (by index).
@@ -399,7 +399,7 @@ std::uint32_t CListView_Draw(ui::ElementThis<ui::CListView>* self, framework::CS
 std::uint32_t CListView_FillBackground(ui::ElementThis<ui::CListView>* self, framework::CSurface* surface, const PixelRect* rect) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     if (view->Element()->flag1f != 0) {
-        return msvc6::PointerLeftover(ui::Vbtable(view));  // (EAX left over)
+        return 0;
     }
     PixelRect client;
     const PixelRect area = *view->Element()->IntersectRects(&client, &view->client, rect);
@@ -449,8 +449,8 @@ S3RE_FUNCTION(0x00422490, CDropdown_SetFlag1F);
 S3RE_METHOD(0x00424590, ui::CListView::GetHeaderHeight);
 S3RE_FUNCTION(0x004275a0, CColumn_CopyConstruct);
 S3RE_FUNCTION(0x00427600, CColumn_Assign);
-S3RE_FUNCTION(0x004277a0, CLine_CopyConstruct);
-S3RE_FUNCTION(0x00427800, CLine_Assign);
+S3RE_METHOD(0x004277a0, ListLine::CopyConstruct);
+S3RE_METHOD(0x00427800, ListLine::Assign);
 S3RE_METHOD(0x00427830, ListColumn::Equal);
 S3RE_METHOD(0x00427650, ListColumn::SetPosition);
 S3RE_METHOD(0x0041d7a0, ui::CStaticImage::Construct);

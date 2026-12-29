@@ -78,7 +78,7 @@ constexpr StringRecipe kOtherRecipe{Make::TidyThenTemps, FirstTemp::FromText};
 
 // A finished string (top entry, ~string) erased and freed inline.
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -101,7 +101,7 @@ void lobby::LobbySession::CreateGroup(const s3re::game::lobby::Group* group,
     msvc6::ObjectBytes<framework::CLMGeneric> message{};
     Guarded(c, [&] {
         lock.Lock(this->lock);
-        c.Push(&Win32_CLock_Destroy, &lock);
+        c.Push(&framework::CLock::Unlock, &lock);
         if (static_cast<std::uint8_t>(
                 IsConnectionLost()) != 0) {
             c.Pop();
@@ -124,7 +124,7 @@ void lobby::LobbySession::CreateGroup(const s3re::game::lobby::Group* group,
         message->Destroy();
         c.Pop();
         String* const host = &info.address->host;
-        c.Push(&msvc6::String_Destroy, host);
+        c.Push(&msvc6::String::Destroy, host);
         EraseAndFree(c, host);
         EraseAndFree(c, &third);
         EraseAndFree(c, &second);

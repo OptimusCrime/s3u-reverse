@@ -155,9 +155,9 @@ using menus::CFTPThread;
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
-void Assign(String* target, const String* source) { msvc6::String_AssignSubstr(target, source, 0, Npos()); }
-void Tidy(String* s) { msvc6::String_Tidy(s, 1); }
-void Erase(String* s) { msvc6::String_Erase(s, 0, Npos()); }
+void Assign(String* target, const String* source) { target->String::AssignSubstr(source, 0, Npos()); }
+void Tidy(String* s) { s->Tidy(1); }
+void Erase(String* s) { s->Erase(0, Npos()); }
 
 // The locals of the frame (the original's EBP offsets in the comments).
 struct Frame {
@@ -283,9 +283,9 @@ void UnwindBody(Frame& f) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     framework::MakeEmpty(&f.location, allocator);
     f.state = first;
-    msvc6::String_FromText(&f.fromText, texts::kEmpty.c_str(), &allocator);
+    f.fromText.FromText(texts::kEmpty.c_str(), &allocator);
     f.state = first + 1;
-    msvc6::String_FromSubstr(&f.copy, &f.fromText, 0, kAll, &allocator);
+    f.copy.FromSubstr(&f.fromText, 0, kAll, &allocator);
     f.state = first + 2;
     Assign(&f.location, &f.copy);
     f.state = first + 1;
@@ -480,7 +480,7 @@ void Body(Frame& f) {
             Assign(&f.file, FileName(t, i));
         } else {
             const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-            msvc6::String_FromText(&f.bannerName, texts::kBannerFileName.c_str(), &allocator);
+            f.bannerName.FromText(texts::kBannerFileName.c_str(), &allocator);
             f.state = 26;
             Assign(&f.file, &f.bannerName);
             f.state = kTryState;

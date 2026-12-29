@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self);
-void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void* CCDAudio::Construct() {
-    return s3re::game::Win32_CCDAudio_Construct(this);
-}
-__forceinline void CCDAudio::Destroy() {
-    return s3re::game::Win32_CCDAudio_Destroy(this);
-}
 
 }  // namespace s3re::game::framework

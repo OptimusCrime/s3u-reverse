@@ -51,7 +51,8 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -71,22 +72,22 @@ using Dword = std::uint32_t;
 // string s(alloc); s = string(string(""), 0, npos) (0x454327..0x4543b8).
 void BuildEmpty(msvc6::String* s) {
     const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Default(s, &allocator);
+    s->Default(&allocator);
     const char* empty = texts::kEmpty.c_str();
     if (empty != nullptr) {
         msvc6::String whole;
-        msvc6::String_FromText(&whole, empty, &allocator);
+        whole.FromText(empty, &allocator);
         msvc6::String part;
-        msvc6::String_FromSubstr(&part, &whole, 0, kAllChars, &allocator);
-        msvc6::String_AssignSubstr(s, &part, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&part, 1);
-        msvc6::String_Tidy(&whole, 1);
+        part.FromSubstr(&whole, 0, kAllChars, &allocator);
+        s->String::AssignSubstr(&part, 0, g_stringNpos.get());
+        part.Tidy(1);
+        whole.Tidy(1);
     }
 }
 
 void EraseAndTidy(msvc6::String* s) {
-    msvc6::String_Erase(s, 0, g_stringNpos.get());
-    msvc6::String_Tidy(s, 1);
+    s->Erase(0, g_stringNpos.get());
+    s->Tidy(1);
 }
 
 // Leaves the current group for an empty one and builds the title of a
@@ -104,7 +105,7 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
     group->ConstructFull(kNewGroupKind, 0, &c, &b, 0, builtEntry, 0, 0);
     self->SwitchGroup(group.get(), self->group258.get(), &a);
     group->Destroy();
-    msvc6::String_Destroy(&entry.address->host);
+    entry.address->host.Destroy();
     EraseAndTidy(&c);
     EraseAndTidy(&b);
     EraseAndTidy(&a);
@@ -116,10 +117,10 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
     msvc6::String_ConcatChars(&closed, &withUser, texts::kCloseParenthesisSpace.c_str());
     msvc6::String full;
     msvc6::String_ConcatString(&full, &closed, description);
-    msvc6::String_AssignSubstr(title, &full, 0, g_stringNpos.get());
-    msvc6::String_Destroy(&full);
-    msvc6::String_Destroy(&closed);
-    msvc6::String_Destroy(&withUser);
+    title->String::AssignSubstr(&full, 0, g_stringNpos.get());
+    full.Destroy();
+    closed.Destroy();
+    withUser.Destroy();
 }
 
 }  // namespace
@@ -127,34 +128,34 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
 // Purpose: Creates a chat group in the lobby's current channel: asks the
 // lobby server to create it (one with a password gets the description
 // "(user) description"), then switches the lobby screen to the chat state.
-void CLobbyManager_CreateChatGroup(CLobbyManager* self, const msvc6::String* name,
-                                   const msvc6::String* description, const msvc6::String* password) {
+void CLobbyManager::CreateChatGroup(const msvc6::String* name,
+                                    const msvc6::String* description, const msvc6::String* password) {
     msvc6::String title;
     title.allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Tidy(&title, 0);
+    title.Tidy(0);
     Dword flags = kFlagsOpen;
     const bool hasPassword = password->CompareText(texts::kEmpty.c_str()) != 0;
     if (hasPassword) {
-        PreparePasswordGame(self, description, &title);
+        PreparePasswordGame(this, description, &title);
         flags = kFlagsPassword;
     } else {
-        msvc6::String_AssignSubstr(&title, description, 0, g_stringNpos.get());
+        title.String::AssignSubstr(description, 0, g_stringNpos.get());
     }
-    self->client->CreateGameGroup(self->group258.get(), name, &title, flags, password, kAllChars,
-                                  &g_guidNull.get(), 0, 0, 0, 0, 0, 0, 0);
+    client->CreateGameGroup(group258.get(), name, &title, flags, password, kAllChars,
+                            &g_guidNull.get(), 0, 0, 0, 0, 0, 0, 0);
     msvc6::String empty;
-    msvc6::String_FromChars(&empty, texts::kEmpty.c_str(), kAllChars);
+    empty.FromChars(texts::kEmpty.c_str(), kAllChars);
     msvc6::ObjectBytes<lobby::Group> group;
     const game::lobby::Group* const made = group->ConstructDefault();
-    self->ChangeState(kStateGame, made, &empty);
+    ChangeState(kStateGame, made, &empty);
     group->Destroy();
-    msvc6::String_Destroy(&empty);
-    msvc6::String_Destroy(&title);
+    empty.Destroy();
+    title.Destroy();
 }
 
-S3RE_FUNCTION(0x004542c0, CLobbyManager_CreateChatGroup);
+S3RE_METHOD(0x004542c0, CLobbyManager::CreateChatGroup);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
 
 // ---- CLobbyManager::HostGame 0x454780 (r19-part3)
 //
@@ -191,7 +192,8 @@ framework::CLMGeneric* CLMGameDescription_Construct(framework::CLMGeneric* self,
                                                     std::uint32_t b, std::uint32_t c);
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -229,16 +231,16 @@ struct HostGameArgs {
 void EmptyThroughTemporaries(msvc6::String* s) {
     const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
     const char* empty = texts::kEmpty.c_str();
     if (empty != nullptr) {
         msvc6::String whole;
-        msvc6::String_FromText(&whole, empty, &allocator);
+        whole.FromText(empty, &allocator);
         msvc6::String part;
-        msvc6::String_FromSubstr(&part, &whole, 0, kAllChars, &allocator);
-        msvc6::String_AssignSubstr(s, &part, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&part, 1);
-        msvc6::String_Tidy(&whole, 1);
+        part.FromSubstr(&whole, 0, kAllChars, &allocator);
+        s->String::AssignSubstr(&part, 0, g_stringNpos.get());
+        part.Tidy(1);
+        whole.Tidy(1);
     }
 }
 
@@ -282,18 +284,18 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     msvc6::String* c = &frame->a;
     const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
     c->allocator = allocator;
-    msvc6::String_Tidy(c, 0);
+    c->Tidy(0);
     const char* empty = texts::kEmpty.c_str();
     if (empty != nullptr) {
         msvc6::String text;
         text.allocator = allocator;
-        msvc6::String_Tidy(&text, 0);
-        msvc6::String_AssignChars(&text, empty, static_cast<std::uint32_t>(std::strlen(empty)));
+        text.Tidy(0);
+        text.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
         msvc6::String part;
-        msvc6::String_FromSubstr(&part, &text, 0, kAllChars, &allocator);
-        msvc6::String_AssignSubstr(c, &part, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&part, 1);
-        msvc6::String_Tidy(&text, 1);
+        part.FromSubstr(&text, 0, kAllChars, &allocator);
+        c->String::AssignSubstr(&part, 0, g_stringNpos.get());
+        part.Tidy(1);
+        text.Tidy(1);
     }
     const game::lobby::Group* const made = frame->newGroup->ConstructDefault();
     self->ChangeState(kStateHosting, made, c);
@@ -312,15 +314,15 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
 // Purpose: Opens the lobby game group of a game the player hosts (with the
 // game's description as its data) from a zone's chat or game list, and
 // switches the lobby screen to the hosting state.
-void CLobbyManager_HostGame(CLobbyManager* self, std::uint32_t optionMask,
-                            const msvc6::String* name, const framework::Guid* guid,
-                            const msvc6::String* map, std::uint32_t humans, std::uint32_t computers,
-                            std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
+void CLobbyManager::HostGame(std::uint32_t optionMask,
+                             const msvc6::String* name, const framework::Guid* guid,
+                             const msvc6::String* map, std::uint32_t humans, std::uint32_t computers,
+                             std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons) {
     const HostGameArgs args = {optionMask, name, guid, map, humans, computers, teams, mode, amazons};
     HostFrame frame;
     volatile int stage = -1;
     S3RE_TRY {
-        HostGameSteps(&frame, self, args, &stage);
+        HostGameSteps(&frame, this, args, &stage);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             // The EH map's states 1 and 0 (only the ASSERT throws).
@@ -334,6 +336,6 @@ void CLobbyManager_HostGame(CLobbyManager* self, std::uint32_t optionMask,
     } S3RE_END;
 }
 
-S3RE_FUNCTION(0x00454780, CLobbyManager_HostGame);
+S3RE_METHOD(0x00454780, CLobbyManager::HostGame);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

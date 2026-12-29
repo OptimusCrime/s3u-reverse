@@ -92,9 +92,9 @@ void CreateAndOpen(CCDAudio* self) {
         String described{};
         String message{};
         BuildMessage(caught, &described, &message);
-        msvc6::String_Erase(&message, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&message, 1);
-        msvc6::String_Erase(&described, 0, msvc6::detail::Npos());
+        message.Erase(0, msvc6::detail::Npos());
+        message.Tidy(1);
+        described.Erase(0, msvc6::detail::Npos());
         msvc6::detail::Release(described.ptr);
         msvc6::DeleteCaughtException(caught);
     } S3RE_CATCH_END
@@ -147,9 +147,9 @@ std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
         String message{};
         BuildMessage(caught, &described, &message);
         msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&message, 1);
+        message.Tidy(1);
         msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&described, 1);
+        described.Tidy(1);
         Close();
         return kAfterSecondCatch;
     } S3RE_CATCH_END

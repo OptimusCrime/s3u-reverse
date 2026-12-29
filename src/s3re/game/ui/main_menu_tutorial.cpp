@@ -61,7 +61,6 @@ void* Crt_OperatorNew(std::uint32_t size);
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-void String_TidyFree(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -208,12 +207,12 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
 
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
-void CMainMenu_OnTutorialButton(CMainMenu* self, std::uintptr_t /*sender*/) {
+void CMainMenu::OnTutorialButton(ui::CScreenElement*/*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
-    StartTutorial(self, listA.Plain(), listB.Plain());
+    StartTutorial(this, listA.Plain(), listB.Plain());
 }
 
-S3RE_FUNCTION(0x004753c0, CMainMenu_OnTutorialButton);
+S3RE_METHOD(0x004753c0, CMainMenu::OnTutorialButton);
 
 }  // namespace s3re::game

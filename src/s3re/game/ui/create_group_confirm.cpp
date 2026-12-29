@@ -1,7 +1,7 @@
 // The confirm functors of the lobby's create-group and create-player dialogs
 // (Dirk\LobbyDialogs.cpp; r18-part1).
 //
-// CCreateGroupDialog_OnConfirm (0x0043e510, was Lobby_sub_43e510): (sender)
+// CCreateGroupDialog::OnConfirm (0x0043e510, was Lobby_sub_43e510): (sender)
 //   ret 4, thiscall; registered as a functor by the constructor
 //   (0x43e0be). The group name (the edit control at +0xc8,
 //   CEditControl::GetText 0x418a10 into a local) is compared with ""
@@ -23,7 +23,7 @@
 //   original (0 in ours); they never leave the function
 //   (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 //
-// CCreatePlayerDialog_OnConfirm (0x0043c670, was Lobby_sub_43c670): (sender)
+// CCreatePlayerDialog::OnConfirm (0x0043c670, was Lobby_sub_43c670): (sender)
 //   ret 4, thiscall; the same for the player account dialog. The name edit
 //   (+0xc8) and then the password edit (+0x158) are read (GetText into a
 //   local) and compared with "" (compare(const char*) 0x40a0e0); the local
@@ -56,8 +56,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void String_Destroy(String* self);
-void String_Tidy(String* self, std::uint32_t built);
 // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
@@ -106,8 +104,8 @@ bool NameIsEmpty(CCreateGroupDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby group: with no
 // group name typed it shows a message (probably "enter a name"), otherwise
 // it closes the dialog with the OK result.
-void CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, std::uintptr_t) {
-    CCreateGroupDialog* const dialog = self;
+void CCreateGroupDialog::OnConfirm(ui::CScreenElement*) {
+    CCreateGroupDialog* const dialog = this;
     if (!NameIsEmpty(dialog)) {
         dialog->Element()->PostCommand(kConfirmCommand, 0);
         return;
@@ -206,8 +204,8 @@ bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby player account:
 // complains about an empty name, an empty password or a mistyped password
 // repetition, otherwise closes the dialog with the OK result.
-void CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, std::uintptr_t) {
-    CCreatePlayerDialog* const dialog = self;
+void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
+    CCreatePlayerDialog* const dialog = this;
     if (EditIsEmpty(&dialog->name_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);
         return;
@@ -232,7 +230,7 @@ void CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, std::uintptr_t) {
     message.Destroy();
 }
 
-S3RE_FUNCTION(0x0043e510, CCreateGroupDialog_OnConfirm);
-S3RE_FUNCTION(0x0043c670, CCreatePlayerDialog_OnConfirm);
+S3RE_METHOD(0x0043e510, CCreateGroupDialog::OnConfirm);
+S3RE_METHOD(0x0043c670, CCreatePlayerDialog::OnConfirm);
 
 }  // namespace s3re::game

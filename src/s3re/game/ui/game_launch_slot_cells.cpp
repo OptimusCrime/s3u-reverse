@@ -80,12 +80,10 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-void DirkPlayer_Destruct(s3re::game::DirkPlayer* self);
 // framework/framework_small.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 // net/lobby_group.cpp
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);
 // net/menu_shared_data.cpp
 // net/net_player_setup.cpp
 // ui/game_launch_player_row.cpp
@@ -202,17 +200,17 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     const char* const text =
         self->graphics->TextAddress(textId, kAnyVariant);
     frame.text.allocator = 0;
-    msvc6::String_Tidy(&frame.text, 0);
+    frame.text.Tidy(0);
     state = first;
     if (text != nullptr) {
         frame.chars.allocator = 0;
-        msvc6::String_Tidy(&frame.chars, 0);
-        msvc6::String_AssignChars(&frame.chars, text, msvc6::detail::Length(text));
+        frame.chars.Tidy(0);
+        frame.chars.AssignChars(text, msvc6::detail::Length(text));
         if (style.copyByAssign) {
             frame.copy.allocator = 0;
             state = first + 1;
-            msvc6::String_Tidy(&frame.copy, 0);
-            msvc6::String_AssignSubstr(&frame.copy, &frame.chars, 0, kAll);
+            frame.copy.Tidy(0);
+            frame.copy.String::AssignSubstr(&frame.chars, 0, kAll);
         } else {
             state = first + 1;
             const std::uint8_t frameByte = 0;
@@ -220,9 +218,9 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
                      &frameByte);
         }
         state = first + 2;
-        msvc6::String_AssignSubstr(&frame.text, &frame.copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.copy, 1);
-        msvc6::String_Tidy(&frame.chars, 1);
+        frame.text.String::AssignSubstr(&frame.copy, 0, msvc6::detail::Npos());
+        frame.copy.Tidy(1);
+        frame.chars.Tidy(1);
     }
     state = first + 3;
     const std::uint32_t answer = self->draw_thread->ShowMessageBox(
@@ -239,7 +237,7 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
     if (style.inlineTidy) {
         TidyInline(&frame.text);
     } else {
-        msvc6::String_Tidy(&frame.text, 1);
+        frame.text.Tidy(1);
     }
     return answer;
 }
@@ -310,7 +308,7 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
         } else {
             name->Erase(0, msvc6::detail::Npos());
         }
-        msvc6::String_Tidy(name, 1);
+        name->Tidy(1);
     }
     state = 3;
     frame.lock.Unlock();
@@ -318,51 +316,46 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
 
 }  // namespace
 
-std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, std::uintptr_t column,
-                                                   std::uint32_t row, std::uint32_t unused);
-std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, std::uintptr_t column,
-                                                std::uint32_t row, std::uint32_t unused);
-
-S3RE_FUNCTION(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell);
-S3RE_FUNCTION(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell);
+S3RE_METHOD(0x0048c8b0, CGameLaunchDialog::OnRemovePlayerCell);
+S3RE_METHOD(0x0048cfd0, CGameLaunchDialog::OnCloseSlotCell);
 
 // Purpose: The host clicked the "remove player" cell of a player row:
 // opens the slot of a computer player, or kicks a human player after a
 // confirmation (not oneself; in a ladder game or an economic war an open
 // slot cannot be given a computer player), then tells the lobby.
-std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, std::uintptr_t,
-                                                   std::uint32_t row, std::uint32_t) {
+std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*,
+                                                    std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     S3RE_TRY {
         bool inLobby = false;
-        if (Begin(self, frame, state, inLobby)) {
-            if (CopySetup(self, frame, state, row)) {
-                ShowTextMessage(self, frame, state, kTextSelfKick, kButtonsOk, 4, {true, false, true, false});
+        if (Begin(this, frame, state, inLobby)) {
+            if (CopySetup(this, frame, state, row)) {
+                ShowTextMessage(this, frame, state, kTextSelfKick, kButtonsOk, 4, {true, false, true, false});
             } else {
                 const std::uint32_t type = frame.setup.Type();
                 if (type == kTypeOpen) {
                     if (g_gameSettings.get().Option2A() != 0) {
-                        ShowTextMessage(self, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, true});
+                        ShowTextMessage(this, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, true});
                     } else if (g_gameSettings.get().GoodsObjective() != 0) {
-                        ShowTextMessage(self, frame, state, kTextEconomicWar, kButtonsOk, 14,
+                        ShowTextMessage(this, frame, state, kTextEconomicWar, kButtonsOk, 14,
                                         {false, false, false, true});
                     } else {
-                        SetPlayerType(self, row, kTypeComputer);
+                        SetPlayerType(this, row, kTypeComputer);
                     }
                 } else if (frame.setup.Type() == kTypeComputer) {
                     if (static_cast<std::uint8_t>(frame.setup.Byte60()) == 0) {
-                        SetPlayerType(self, row, kTypeOpen);
+                        SetPlayerType(this, row, kTypeOpen);
                     }
                 } else if (frame.setup.Type() == kTypeHuman) {
-                    const bool yes = ShowTextMessage(self, frame, state, kTextConfirmKick, kButtonsYesNo, 19,
+                    const bool yes = ShowTextMessage(this, frame, state, kTextConfirmKick, kButtonsYesNo, 19,
                                                      {false, false, false, true}) == kAnswerYes;
                     if (yes) {
-                        SetPlayerType(self, row, kTypeOpen);
+                        SetPlayerType(this, row, kTypeOpen);
                     }
                 }
-                UpdateLobby(self, frame, state, inLobby, 24, false);
+                UpdateLobby(this, frame, state, inLobby, 24, false);
             }
             state = 0;
             frame.setup.Destruct();
@@ -380,31 +373,31 @@ std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, std:
 // Purpose: The host clicked the "close slot" cell of a player row: closes
 // the slot (a human player after a confirmation) or opens a closed one
 // (not oneself, not in a ladder game), then tells the lobby.
-std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, std::uintptr_t,
-                                                std::uint32_t row, std::uint32_t) {
+std::uint32_t CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*,
+                                                 std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     S3RE_TRY {
         bool inLobby = false;
-        if (Begin(self, frame, state, inLobby)) {
-            if (CopySetup(self, frame, state, row)) {
-                ShowTextMessage(self, frame, state, kTextSelfKick, kButtonsOk, 4, {true, true, false, false});
+        if (Begin(this, frame, state, inLobby)) {
+            if (CopySetup(this, frame, state, row)) {
+                ShowTextMessage(this, frame, state, kTextSelfKick, kButtonsOk, 4, {true, true, false, false});
             } else if (g_gameSettings.get().Option2A() != 0) {
-                ShowTextMessage(self, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, false});
+                ShowTextMessage(this, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, false});
             } else {
                 if (frame.setup.Type() == kTypeClosed) {
-                    SetPlayerType(self, row, kTypeOpen);
+                    SetPlayerType(this, row, kTypeOpen);
                 } else if (frame.setup.Type() == kTypeHuman) {
-                    const bool yes = ShowTextMessage(self, frame, state, kTextConfirmKick, kButtonsYesNo, 14,
+                    const bool yes = ShowTextMessage(this, frame, state, kTextConfirmKick, kButtonsYesNo, 14,
                                                      {false, false, false, true}) == kAnswerYes;
                     if (yes) {
-                        SetPlayerType(self, row, kTypeClosed);
+                        SetPlayerType(this, row, kTypeClosed);
                     }
                 } else {
-                    SetPlayerType(self, row, kTypeClosed);
+                    SetPlayerType(this, row, kTypeClosed);
                 }
-                UpdateLobby(self, frame, state, inLobby, 19, true);
+                UpdateLobby(this, frame, state, inLobby, 19, true);
             }
             state = 0;
             frame.setup.Destruct();

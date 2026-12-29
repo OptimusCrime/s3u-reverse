@@ -55,7 +55,6 @@ std::uint32_t Crt_OperatorDelete(void* block);
 namespace s3re::watcom {
 // Our replacements called here.
 // watcom/ptr_vector.cpp
-std::uint32_t PtrVector_Index(PtrVector* self, std::int32_t index);
 // watcom/vector_insert.cpp
 std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
@@ -240,11 +239,11 @@ void CGameSetupDialog::ApplyTeamSetup() {
     if (static_cast<std::int32_t>(watcom::PtrVector_At(a, 0) - 1) >= 0) {
         first = watcom::PtrVector_At(a, 0) - 1;
     }
-    const std::uint32_t firstIndex = watcom::PtrVector_Index(b, 0);  // may reallocate b->data
+    const std::uint32_t firstIndex = b->Index(0);  // may reallocate b->data
     b->Words()[firstIndex] = first;
     for (std::uint32_t i = 1; i < b->length; ++i) {
-        const std::uint32_t ia = watcom::PtrVector_Index(a, static_cast<std::int32_t>(i));
-        const std::uint32_t ib = watcom::PtrVector_Index(b, static_cast<std::int32_t>(i));
+        const std::uint32_t ia = a->Index(static_cast<std::int32_t>(i));
+        const std::uint32_t ib = b->Index(static_cast<std::int32_t>(i));
         b->Words()[ib] = a->Words()[ia];
     }
 }

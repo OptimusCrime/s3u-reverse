@@ -52,8 +52,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);    // framework/framework_small.cpp
-void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self);  // framework/win32_synchronize.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // framework/win32_thread_destructors.cpp
@@ -190,7 +188,7 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uin
         framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
-        msvc6::String_Tidy(&message, 1);  // (not reached: ThrowHResult never returns)
+        message.Tidy(1);  // (not reached: ThrowHResult never returns)
     }
 }
 

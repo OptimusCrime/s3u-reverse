@@ -110,8 +110,6 @@ namespace s3re::game {
 // Our replacements called here; the lobby records'
 // members in net/lobby_player_records.cpp, lobby_group.cpp,
 // lobby_private_chat.cpp and lobby_client_records.cpp.
-s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self);
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);
 std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
 }  // namespace s3re::game
 
@@ -173,7 +171,7 @@ void CopyConstructString(msvc6::String* to, const msvc6::String* from, std::uint
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
-    msvc6::String_AssignSubstr(to, from, 0, msvc6::detail::Npos());
+    to->String::AssignSubstr(from, 0, msvc6::detail::Npos());
 }
 
 // The elements' copy constructors, their assignments and their destructors

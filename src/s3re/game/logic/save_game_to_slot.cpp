@@ -47,32 +47,29 @@ namespace {
 // result byte.
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
     msvc6::String name{};
-    msvc6::String_AssignChars(&name, text, static_cast<std::uint32_t>(std::strlen(text)));
+    name.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     const auto saved = static_cast<std::uint8_t>(thread->SaveGame(&name));
-    msvc6::String_Destroy(&name);
+    name.Destroy();
     return saved;
 }
 
 }  // namespace
 
-std::uint32_t CLogicThread_SaveGameToSlot(CLogicThread* self, std::uint32_t multiplayer,
-                                          std::int32_t slot);
-
-S3RE_FUNCTION(0x0050ac40, CLogicThread_SaveGameToSlot);
+S3RE_METHOD(0x0050ac40, CLogicThread::SaveGameToSlot);
 
 // Purpose: Saves the running game into a numbered savegame slot ("slot 3")
 // or, in a multiplayer game, into the shared multiplayer save file.
-std::uint32_t CLogicThread_SaveGameToSlot(CLogicThread* self, std::uint32_t multiplayer,
-                                          std::int32_t slot) {
+std::uint32_t CLogicThread::SaveGameToSlot(std::uint32_t multiplayer,
+                                           std::int32_t slot) {
     if (static_cast<std::uint8_t>(multiplayer) == 0) {
         char fileName[32];
         msvc6::Sprintf(fileName, texts::kSlotSaveName.c_str(), slot);
-        return SaveUnder(self, fileName);
+        return SaveUnder(this, fileName);
     }
     std::uint32_t guid[4];
     char* guidText = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
     TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &guidText);
-    const std::uint8_t saved = SaveUnder(self, texts::kMultiplayerSaveName.c_str());
+    const std::uint8_t saved = SaveUnder(this, texts::kMultiplayerSaveName.c_str());
     FreeUniqueNumberText(&guidText);
     return saved;
 }

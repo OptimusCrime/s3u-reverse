@@ -36,11 +36,12 @@ namespace s3re::game {
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace cs {
 constexpr std::int32_t kInvalidSenderLine = 1625;
@@ -49,17 +50,15 @@ constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmen
 
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x00445700, CLobbyDialog_OnPrivateChatSend);
+S3RE_METHOD(0x00445700, CLobbyDialog::OnPrivateChatSend);
 
 // Purpose: Sends the line typed into one of the three private chat windows
 // to that chat's partner and empties the line.
-std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElement* sender) {
+std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     String text;
     StartEmpty(&text);
     int slot = 0;
-    while (slot < 3 && self->private_send_buttons[slot].Element() != sender) {
+    while (slot < 3 && private_send_buttons[slot].Element() != sender) {
         ++slot;
     }
     if (slot == 3) {
@@ -67,8 +66,8 @@ std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElem
                                     cs::kInvalidSenderLine);
         return 0;  // not reached: the assert throws
     }
-    const Dword partner = self->slot_ids[slot];
-    ui::CEditControl& edit = self->private_edits[slot];
+    const Dword partner = slot_ids[slot];
+    ui::CEditControl& edit = private_edits[slot];
     String typed;
     text.AssignSubstr(edit.GetText(&typed), 0, msvc6::detail::Npos());
     EraseAndTidy(&typed);
@@ -77,10 +76,10 @@ std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElem
     edit.SetText(&empty);
     EraseAndTidy(&empty);
     if (static_cast<std::uint32_t>(text.CompareText(texts::kEmpty.c_str())) != 0) {
-        WithSharedLock(self->shared, [&] {
+        WithSharedLock(shared, [&] {
             msvc6::ObjectBytes<PrivateChat> chat;
             chat->ConstructWithId(partner);
-            self->shared->lobby_client->SendPrivateChatMessage(chat.get(), &text);
+            shared->lobby_client->SendPrivateChatMessage(chat.get(), &text);
             chat->Destroy();
         });
     }
@@ -88,4 +87,4 @@ std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElem
     return 0;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

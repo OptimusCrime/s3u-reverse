@@ -298,19 +298,19 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
         const std::uint8_t allocator = 0;  // the original's are uninitialized (copied with 0 by CException)
         String message;  // left alive: the original's unwinding frees it, ours has no frame
         message.allocator = allocator;
-        msvc6::String_Tidy(&message, 0);
+        message.Tidy(0);
         String text;
         text.allocator = allocator;
-        msvc6::String_Tidy(&text, 0);
+        text.Tidy(0);
         const char* const empty = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&text, empty, msvc6::detail::Length(empty));
+        text.AssignChars(empty, msvc6::detail::Length(empty));
         String copy;
         copy.allocator = allocator;
-        msvc6::String_Tidy(&copy, 0);
-        msvc6::String_AssignSubstr(&copy, &text, 0, 0xFFFFFFFFu);
-        msvc6::String_AssignSubstr(&message, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&text, 1);
+        copy.Tidy(0);
+        copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
+        message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        text.Tidy(1);
         object = DirectX_CAppNotActiveException_Construct(static_cast<framework::CAppNotActiveException*>(object), &message, 1);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);

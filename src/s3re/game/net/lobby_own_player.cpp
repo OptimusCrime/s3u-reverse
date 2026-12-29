@@ -67,8 +67,6 @@ struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(
@@ -115,7 +113,7 @@ void AssertNoPlayer(std::int32_t line) {
 // A string erased and freed the way the inlined destructor of a hidden
 // result does it (the entry first retargeted to _Tidy(true)).
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -124,7 +122,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 void LogClanLogon(Cleanups& c, s3re::game::framework::CLMGeneric* message) {
     String text{};
     const auto* const read = Lobby_CLMMessage36_GetText(message, &text);
-    c.Push(&msvc6::String_Destroy, &text);
+    c.Push(&msvc6::String::Destroy, &text);
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
     const std::uint32_t id = message->DwordAt4();
     GameDebugLog(texts::kLogClanLogon, id, chars);
@@ -158,10 +156,10 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
                 BuildString(c, &second, texts::kEmpty.c_str(), kDefaultTemps);
                 c.Pop();
                 flags = kFirstString;
-                c.PushIf(&msvc6::String_Destroy, &second, &flags, kFirstString);
+                c.PushIf(&msvc6::String::Destroy, &second, &flags, kFirstString);
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString | kSecondString;
-                c.PushIf(&msvc6::String_Destroy, &first, &flags, kSecondString);
+                c.PushIf(&msvc6::String::Destroy, &first, &flags, kSecondString);
                 address->Copy(sessionAddress);
                 const std::uint32_t id = Lobby_CLMMessage14_GetDword4(message);
                 made = LobbyClient_CPlayer_ConstructFull(
@@ -169,13 +167,13 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
             } else {
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString;
-                c.PushIf(&msvc6::String_Destroy, &first, &flags, kFirstString);
+                c.PushIf(&msvc6::String::Destroy, &first, &flags, kFirstString);
                 address->Copy(sessionAddress);
                 c.Push(&DestroyStringMember14_411980, address.get());
                 const msvc6::String* const text = Lobby_CLMMessage36_GetText(message, &second);
                 c.Pop();
                 flags = kFirstString | kSecondString;
-                c.PushIf(&msvc6::String_Destroy, &second, &flags, kSecondString);
+                c.PushIf(&msvc6::String::Destroy, &second, &flags, kSecondString);
                 const std::uint32_t count = message->DwordAt4();
                 const std::uint32_t id = message->FirstDword();
                 made = LobbyClient_CPlayer_ConstructFull(
@@ -195,7 +193,7 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
         } else {
             if ((flags & kSecondString) != 0) {
                 flags = flags & ~kSecondString;
-                c.Push(&msvc6::String_Destroy, &second);
+                c.Push(&msvc6::String::Destroy, &second);
                 EraseAndFree(c, &second);
             }
             if ((flags & kFirstString) != 0) {

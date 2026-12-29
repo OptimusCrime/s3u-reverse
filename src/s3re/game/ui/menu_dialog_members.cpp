@@ -136,25 +136,25 @@ std::uint32_t CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* self, framewo
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
 // resets the lobby game's settings) and closes the screen.
-void CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, ui::CScreenElement*) {
-    const CGameLaunchDialog* const dialog = self;
+void CGameLaunchDialog::OnCancel(ui::CScreenElement*) {
+    const CGameLaunchDialog* const dialog = this;
     if (dialog->in_lobby == 0) {
         dialog->shared->RequestLeaveSession();
     } else {
         g_gameSettings.get().Reset();
     }
-    self->Element()->PostCommand(kResultBack, 0);
+    Element()->PostCommand(kResultBack, 0);
 }
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
 // manager the game's team layout (probably to advertise the game).
-void CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, std::uintptr_t) {
+void CGameLaunchDialog::OnWarp(ui::CScreenElement*) {
     const std::uint32_t hosts =
         g_gameSettings.get().FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return;
     }
-    MenuSharedData* const sharedData = self->shared;
+    MenuSharedData* const sharedData = shared;
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(sharedData->GetLock());
     S3RE_TRY {
@@ -179,15 +179,15 @@ std::uint32_t CGameSetupDialog_OnParentChanged(ui::ElementThis<CGameSetupDialog>
 
 // Purpose: The team list changed: reads the controls and refreshes the
 // allowed game settings (not while the screen fills them itself).
-std::uint32_t CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, std::uintptr_t, std::uint32_t,
+std::uint32_t CGameSetupDialog::OnTeamListChanged(ui::CScreenElement*, std::uint32_t,
                                                            std::uint32_t) {
-    const std::uint8_t updating = self->updating;
+    const std::uint8_t updating = this->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    self->ReadControls();
-    self->UpdateGameTypeOptions();
-    return self->UpdateControls();
+    ReadControls();
+    UpdateGameTypeOptions();
+    return UpdateControls();
 }
 
 // Purpose: The team list's row of a team (the identity).
@@ -197,10 +197,10 @@ std::uint32_t CGameSetupDialog::TeamRow(std::uint32_t team) {
 
 S3RE_FUNCTION(0x00492750, CCreditsDialog_OnMessage20);
 S3RE_FUNCTION(0x00492790, CCreditsDialog_Draw);
-S3RE_FUNCTION(0x0048c550, CGameLaunchDialog_OnCancel);
-S3RE_FUNCTION(0x0048c820, CGameLaunchDialog_OnWarp);
+S3RE_METHOD(0x0048c550, CGameLaunchDialog::OnCancel);
+S3RE_METHOD(0x0048c820, CGameLaunchDialog::OnWarp);
 S3RE_FUNCTION(0x00486e60, CGameSetupDialog_OnParentChanged);
-S3RE_FUNCTION(0x004882b0, CGameSetupDialog_OnTeamListChanged);
+S3RE_METHOD(0x004882b0, CGameSetupDialog::OnTeamListChanged);
 S3RE_METHOD(0x00488ab0, CGameSetupDialog::TeamRow);
 
 }  // namespace s3re::game

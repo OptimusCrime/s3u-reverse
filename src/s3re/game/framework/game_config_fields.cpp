@@ -163,28 +163,28 @@ std::uint32_t GameConfig::Byte58() const {
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig_Byte59(const GameConfig* self) {
-    return self->bytes58[1];
+std::uint32_t GameConfig::Byte59() const {
+    return bytes58[1];
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig_Byte5A(const GameConfig* self) {
-    return self->bytes58[2];
+std::uint32_t GameConfig::Byte5A() const {
+    return bytes58[2];
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig_Byte5B(const GameConfig* self) {
-    return self->bytes58[3];
+std::uint32_t GameConfig::Byte5B() const {
+    return bytes58[3];
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig_Byte5C(const GameConfig* self) {
-    return self->bytes58[4];
+std::uint32_t GameConfig::Byte5C() const {
+    return bytes58[4];
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t GameConfig_Byte5D(const GameConfig* self) {
-    return self->bytes58[5];
+std::uint32_t GameConfig::Byte5D() const {
+    return bytes58[5];
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
@@ -264,11 +264,11 @@ S3RE_METHOD(0x004120f0, GameConfig::HasDirectInput);
 S3RE_METHOD(0x00412100, GameConfig::Byte39);
 S3RE_METHOD(0x00412270, GameConfig::Byte24);
 S3RE_METHOD(0x00412290, GameConfig::Byte58);
-S3RE_FUNCTION(0x004122a0, GameConfig_Byte59);
-S3RE_FUNCTION(0x004122b0, GameConfig_Byte5A);
-S3RE_FUNCTION(0x004122c0, GameConfig_Byte5B);
-S3RE_FUNCTION(0x004122e0, GameConfig_Byte5C);
-S3RE_FUNCTION(0x004122d0, GameConfig_Byte5D);
+S3RE_METHOD(0x004122a0, GameConfig::Byte59);
+S3RE_METHOD(0x004122b0, GameConfig::Byte5A);
+S3RE_METHOD(0x004122c0, GameConfig::Byte5B);
+S3RE_METHOD(0x004122e0, GameConfig::Byte5C);
+S3RE_METHOD(0x004122d0, GameConfig::Byte5D);
 S3RE_METHOD(0x00412810, GameConfig::Byte5E);
 S3RE_METHOD(0x00412820, GameConfig::Byte5F);
 S3RE_METHOD(0x00412800, GameConfig::Byte6C);

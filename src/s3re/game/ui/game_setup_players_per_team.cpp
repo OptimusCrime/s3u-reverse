@@ -142,31 +142,29 @@ std::int32_t LineCount(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged);
+S3RE_METHOD(0x00487d50, CGameSetupDialog::OnPlayersPerTeamChanged);
 
 // Purpose: The players-per-team setting (or the related second up-down) of
 // the game setup dialog changed: every team's size and its second value
 // are set from it, then the allowed game settings and the controls are
 // refreshed.
-std::uint32_t CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender) {
-    const std::uint8_t updating = self->updating;
+std::uint32_t CGameSetupDialog::OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender) {
+    const std::uint8_t updating = this->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    self->ReadControls();
-    if (sender == self->humans_updown.Element()) {
-        for (std::int32_t row = 0; row < LineCount(self); ++row) {
-            UpdateTeamRow(self, row);
+    ReadControls();
+    if (sender == humans_updown.Element()) {
+        for (std::int32_t row = 0; row < LineCount(this); ++row) {
+            UpdateTeamRow(this, row);
         }
-    } else if (sender == self->computers_updown.Element()) {
-        for (std::int32_t row = 0; row < LineCount(self); ++row) {
-            UpdateSecondRow(self, row);
+    } else if (sender == computers_updown.Element()) {
+        for (std::int32_t row = 0; row < LineCount(this); ++row) {
+            UpdateSecondRow(this, row);
         }
     }
-    self->UpdateGameTypeOptions();
-    return self->UpdateControls();
+    UpdateGameTypeOptions();
+    return UpdateControls();
 }
 
 }  // namespace s3re::game

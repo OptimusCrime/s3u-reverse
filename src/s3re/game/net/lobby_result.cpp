@@ -76,7 +76,6 @@ std::uint32_t Lobby_CLMResult_GetDword8(s3re::game::framework::CLMGeneric* self)
 namespace s3re::game {
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);  // game/net/lobby_private_chat.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
@@ -210,7 +209,7 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby
                            std::int32_t firstLine, bool accept) {
     msvc6::ObjectBytes<lobby::PrivateChat> key{};
     key->ConstructWithId(Lobby_CLMResult_GetDword8(message));
-    c.Push(&LobbyClient_CPrivateChat_Destroy, key.get());
+    c.Push(&lobby::PrivateChat::Destroy, key.get());
     const std::uint32_t index =
         watcom::SortedVector_Index_5dfca0(ChatsOf(session), key.get());
     c.Pop();

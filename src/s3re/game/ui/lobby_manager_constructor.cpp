@@ -68,7 +68,8 @@ struct SkipNonTempBase;
 s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, std::uint32_t a, std::uint32_t b);  // 0x457c10
 }  // namespace s3re::watcom
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -117,12 +118,12 @@ void DestroyString(msvc6::String* string) {
 // Purpose: Builds the lobby manager (the state of the lobby screens: the
 // client, the groups of each lobby state, the chat messages and the
 // selection lists), empty.
-CLobbyManager* CLobbyManager_Construct(CLobbyManager* self, lobby::LobbyClient* client) {
-    ::new (self) CLobbyManager(client);
-    return self;
+CLobbyManager* CLobbyManager::Construct(lobby::LobbyClient* client) {
+    ::new (this) CLobbyManager(client);
+    return this;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;  // (the helpers above)
@@ -183,6 +184,6 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
 
 namespace s3re::game::ui {
 
-S3RE_FUNCTION(0x004506c0, CLobbyManager_Construct);
+S3RE_METHOD(0x004506c0, CLobbyManager::Construct);
 
 }  // namespace s3re::game::ui

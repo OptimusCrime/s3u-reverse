@@ -89,8 +89,9 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
     void ReleaseCursorClip();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t IsRightButtonHeld() const;
     // </generated methods>
 };

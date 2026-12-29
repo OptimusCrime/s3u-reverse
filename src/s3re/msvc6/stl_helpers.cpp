@@ -22,7 +22,6 @@ void* Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace {
 
-const auto GameMemmove = &Crt_memmove;
 
 }  // namespace
 
@@ -34,7 +33,7 @@ S3RE_FUNCTION(0x00596650, Construct8);
 
 // Purpose: Moves characters of a string within its buffer (overlap-safe).
 void* CharTraits_Move(void* to, const void* from, std::size_t n) {
-    return GameMemmove(to, from, n);
+    return Crt_memmove(to, from, n);
 }
 
 // Purpose: Copies an 8-byte element into new vector storage (placement

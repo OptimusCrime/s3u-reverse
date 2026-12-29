@@ -42,8 +42,6 @@ namespace s3re::game {
 using framework::CLobbyServer;
 using msvc6::String;
 
-void LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self);
-
 namespace {
 
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // npos, as the original pushes it
@@ -90,9 +88,9 @@ framework::CLobbyServer* framework::CLobbyServer::ConstructFrom(const String* fi
     CLobbyServer* const server = this;
     const auto allocator = msvc6::AllocatorByteFrom(first);
     MakeEmpty(&server->name, allocator);
-    msvc6::String_AssignSubstr(&server->name, first, 0, kWhole);
+    server->name.String::AssignSubstr(first, 0, kWhole);
     MakeEmpty(&server->address, allocator);
-    msvc6::String_AssignSubstr(&server->address, second, 0, kWhole);
+    server->address.String::AssignSubstr(second, 0, kWhole);
     return this;
 }
 
@@ -124,30 +122,30 @@ namespace {
 // The inlined `erase(0, npos)` and `_Tidy(true)` of a member going away.
 void EraseAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c5a70, LobbyClient_CLobbyServer_Destroy);
+S3RE_METHOD(0x005c5a70, framework::CLobbyServer::Destroy);
 
 // Purpose: destructor of a lobby server record (GetLobbyServer's local, when
 // an exception unwinds it).
-void LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self) {
-    CLobbyServer* const server = self;
+void framework::CLobbyServer::Destroy() {
+    CLobbyServer* const server = this;
     S3RE_TRY {
         EraseAndFree(&server->address);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_TidyFree(&server->address);
-            msvc6::String_Destroy(&server->name);
+            server->address.TidyFree();
+            server->name.Destroy();
         }
     } S3RE_END;
     S3RE_TRY {
         EraseAndFree(&server->name);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_TidyFree(&server->name);
+            server->name.TidyFree();
         }
     } S3RE_END;
 }

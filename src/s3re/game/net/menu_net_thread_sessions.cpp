@@ -150,10 +150,10 @@ void DropDescription(framework::CException* caught) {
     String message{};
     const String* const text = caught->Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
-    msvc6::String_Erase(&message, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&message, 1);
-    msvc6::String_Erase(&described, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&described, 1);
+    message.Erase(0, msvc6::detail::Npos());
+    message.Tidy(1);
+    described.Erase(0, msvc6::detail::Npos());
+    described.Tidy(1);
 }
 
 // 0x461fe4..0x46209d: the enumeration (the try block); hr from the catch.
@@ -186,9 +186,9 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
 void ResetSelectedSession(MenuSharedData* shared, CRunningSession* fresh) {
     fresh->ConstructEmpty();
     shared->session.desc = fresh->desc;
-    msvc6::String_AssignSubstr(&shared->session.name, &fresh->name, 0, msvc6::detail::Npos());
-    msvc6::String_Erase(&fresh->name, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&fresh->name, 1);
+    shared->session.name.String::AssignSubstr(&fresh->name, 0, msvc6::detail::Npos());
+    fresh->name.Erase(0, msvc6::detail::Npos());
+    fresh->name.Tidy(1);
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
     shared->last_error = kSessionLost;
     shared->status_text = kStatusSessionLost;
@@ -234,7 +234,7 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
     {
         SharedLock lock(thread);
         copy.desc = thread->shared->session.desc;
-        msvc6::String_AssignSubstr(&copy.name, &thread->shared->session.name, 0, msvc6::detail::Npos());
+        copy.name.String::AssignSubstr(&thread->shared->session.name, 0, msvc6::detail::Npos());
     }
     FetchSelectedPlayers(thread, &players, &copy, &hr);
     {
@@ -252,8 +252,8 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
             ResetSelectedSession(shared, second);
         }
     }
-    msvc6::String_Erase(&copy.name, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy.name, 1);
+    copy.name.Erase(0, msvc6::detail::Npos());
+    copy.name.Tidy(1);
 }
 
 }  // namespace

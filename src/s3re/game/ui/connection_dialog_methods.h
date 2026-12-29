@@ -11,12 +11,6 @@
 namespace s3re::game {
 
 void CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self);
-std::uint32_t CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, std::uintptr_t arg1, std::uint32_t index);
-std::uint32_t CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, std::uintptr_t arg1);
-void CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self, std::uintptr_t sender);
-void CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, std::uintptr_t arg1);
-void CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, std::uintptr_t sender, std::int32_t index);
-void CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, std::uintptr_t arg1);
 s3re::game::CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, std::uint32_t flags);
 
 }  // namespace s3re::game
@@ -25,24 +19,6 @@ namespace s3re::game {
 
 __forceinline void CConnectionDialog::Destroy() {
     return CConnectionDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CConnectionDialog::OnGameSelected(std::uintptr_t arg1, std::uint32_t index) {
-    return CConnectionDialog_OnGameSelected(this, arg1, index);
-}
-__forceinline std::uint32_t CConnectionDialog::OnIdle(std::uintptr_t arg1) {
-    return CConnectionDialog_OnIdle(this, arg1);
-}
-__forceinline void CConnectionDialog::OnJoinGame(std::uintptr_t sender) {
-    return CConnectionDialog_OnJoinGame(this, sender);
-}
-__forceinline void CConnectionDialog::OnNewGame(std::uintptr_t arg1) {
-    return CConnectionDialog_OnNewGame(this, arg1);
-}
-__forceinline void CConnectionDialog::OnProviderSelected(std::uintptr_t sender, std::int32_t index) {
-    return CConnectionDialog_OnProviderSelected(this, sender, index);
-}
-__forceinline void CConnectionDialog::OnSearchGames(std::uintptr_t arg1) {
-    return CConnectionDialog_OnSearchGames(this, arg1);
 }
 __forceinline s3re::game::CConnectionDialog* CConnectionDialog::ScalarDeletingDestructor(std::uint32_t flags) {
     return CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementPlace(this), flags);

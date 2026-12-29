@@ -81,7 +81,7 @@ std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
 
 GameSettings* Settings() { return &g_gameSettings.get(); }
 
-std::uint32_t RaceOf(CGameLaunchDialog* self, std::uintptr_t sender) {
+std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) {
     std::int32_t state = 0;
     if (self->in_lobby == 0) {
         framework::CLock lock{};  // a Win32::CLock
@@ -90,38 +90,36 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uintptr_t sender) {
         lock.Unlock();
     }
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
-        return static_cast<std::uint32_t>(sender);  // x64-ok: a number, no address
+        return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));  // x64-ok: no race, as in the original
     }
     for (const RaceButton& button : RaceButtons(self)) {
-        if (sender == static_cast<std::uintptr_t>(framework::MessageParameterOf(button.button->Element()))) {
+        if (sender == button.button->Element()) {
             return button.race;
         }
     }
-    return static_cast<std::uint32_t>(sender);  // x64-ok: a number, no address
+    return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));  // x64-ok: no race, as in the original
 }
 
 // The message 0x900ac (0x48df94..0x48e148).
-void ShowRaceLocked(CGameLaunchDialog* self, std::uint8_t allocator) {
+void ShowRaceLocked(CGameLaunchDialog* self) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked, kAnyRace, allocator, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked, kAnyRace, 0, form);
 }
 
 }  // namespace
 
-void CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, std::uintptr_t sender);
-
-S3RE_FUNCTION(0x0048ddf0, CGameLaunchDialog_OnRaceButton);
+S3RE_METHOD(0x0048ddf0, CGameLaunchDialog::OnRaceButton);
 
 // Purpose: A race button of the game launch dialog: the local player asks
 // for that race (or a random one), unless the player's choice is locked;
 // then a message says so.
-void CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, std::uintptr_t sender) {
+void CGameLaunchDialog::OnRaceButton(ui::CScreenElement* sender) {
     const std::uint32_t party = Settings()->FirstSetupHasParty();
     if ((party & 0xff) == 0) {
         return;
     }
-    const std::uint32_t race = RaceOf(self, sender);
+    const std::uint32_t race = RaceOf(this, sender);
     const std::uint32_t again = Settings()->FirstSetupHasParty();
     if ((again & 0xff) == 0) {
         return;
@@ -131,7 +129,7 @@ void CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, std::uintptr_t send
         Settings()->PlayerSetupById(local)->SetRequestedRace(race);
         return;
     }
-    ShowRaceLocked(self, static_cast<std::uint8_t>(sender));
+    ShowRaceLocked(this);
     Settings()->PlayerSetupById(local)->Race();
 }
 

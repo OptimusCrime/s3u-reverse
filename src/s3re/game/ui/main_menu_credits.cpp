@@ -54,18 +54,18 @@ bool DiffersFrom(const String* s, const char* text) {
 
 // Purpose: Opens the credits from the main menu, once the CD the menu
 // thread asks for is there.
-std::uint32_t CMainMenu_OnCredits(CMainMenu* self, std::uintptr_t) {
+std::uint32_t CMainMenu::OnCredits(ui::CScreenElement*) {
     String answer;
-    self->draw_thread->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
+    draw_thread->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
     const bool counts = DiffersFrom(&answer, texts::kEmpty.c_str());
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     const std::uint32_t eax = msvc6::detail::TidyFreeReturningEax(&answer);
     if (!counts) {
         return eax;
     }
-    return self->Element()->PostCommand(kResultCredits, 0);
+    return Element()->PostCommand(kResultCredits, 0);
 }
 
-S3RE_FUNCTION(0x00476770, CMainMenu_OnCredits);
+S3RE_METHOD(0x00476770, CMainMenu::OnCredits);
 
 }  // namespace s3re::game

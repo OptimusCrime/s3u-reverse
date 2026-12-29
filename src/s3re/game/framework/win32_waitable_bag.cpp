@@ -140,21 +140,21 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
     bool messageLive = false;
     S3RE_TRY {
         if (block != nullptr) {
-            msvc6::String_Default(&message, &messageAllocator);
+            message.Default(&messageAllocator);
             String text;
-            msvc6::String_FromText(&text, texts::kWaitForXYZ.c_str(), &textAllocator);
+            text.FromText(texts::kWaitForXYZ.c_str(), &textAllocator);
             String copy;
-            msvc6::String_FromSubstr(&copy, &text, 0, 0xFFFFFFFFu, &copyAllocator);
-            msvc6::String_AssignSubstr(&message, &copy, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&copy, 1);
-            msvc6::String_Tidy(&text, 1);
+            copy.FromSubstr(&text, 0, 0xFFFFFFFFu, &copyAllocator);
+            message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+            copy.Tidy(1);
+            text.Tidy(1);
             messageLive = true;
             thrown = Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), &message, 1);
         }
         msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
     } S3RE_FINALLY {
         if (messageLive) {
-            msvc6::String_Destroy(&message);
+            message.Destroy();
         }
     } S3RE_END;
     S3RE_UNREACHABLE();
@@ -167,12 +167,12 @@ void CheckLastError(const char* file) {
         return;
     }
     String location{};  // (its padding bytes are compared by the emulator spec)
-    msvc6::String_FromChars(&location, texts::kEmpty.c_str(), 0xFFFFFFFFu);
+    location.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
     S3RE_TRY {
         Win32_ThrowWin32Error(
             texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&location);
+        location.Destroy();
     } S3RE_END;
 }
 

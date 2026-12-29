@@ -80,7 +80,6 @@ namespace s3re::game {
 void Ofstream_CompleteDestructor(msvc6::old_ios::Ofstream* self);  // game/net/lobby_session_lifetime.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
-void* Win32_CCriticalSection_Construct(framework::CCriticalSection* self);  // game/framework/win32_synchronize.cpp
 lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(lobby_protocol::LobbyProtocol* p,
                                                               lobby::CLMMessageHandler* a,
                                                               lobby::SocketAddress* b,
@@ -154,17 +153,25 @@ void ThrowOutOfMemory(const char* what, std::int32_t line) {
 }
 
 // new + constructor, the block freed if the constructor throws; null
-// without a block.
-template <class R, class T, class... Params, class... Args>
-R* NewObject(Cleanups& c, std::uint32_t bytes, R*(* construct)(T*, Params...), Args... args) {
+// without a block. `construct` makes the object in the block.
+template <class Construct>
+auto NewObjectWith(Cleanups& c, std::uint32_t bytes, Construct construct) -> decltype(construct(nullptr)) {
     void* const block = msvc6::GameOperatorNew(bytes);
     c.Push(&FreeBlock, block);
-    R* made = nullptr;
+    decltype(construct(nullptr)) made = nullptr;
     if (block != nullptr) {
-        made = construct(static_cast<T*>(block), args...);
+        made = construct(block);
     }
     c.Pop();
     return made;
+}
+template <class R, class T, class... Params, class... Args>
+R* NewObject(Cleanups& c, std::uint32_t bytes, R* (*construct)(T*, Params...), Args... args) {
+    return NewObjectWith(c, bytes, [&](void* block) { return construct(static_cast<T*>(block), args...); });
+}
+template <class R, class T>
+R* NewObject(Cleanups& c, std::uint32_t bytes, R* (T::*construct)()) {
+    return NewObjectWith(c, bytes, [&](void* block) { return (static_cast<T*>(block)->*construct)(); });
 }
 
 int SocketErrorFilter(msvc6::Thrown record, framework::CException** caught) {
@@ -282,7 +289,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         String& text = session->text;
         text.allocator = textAllocator;
         text.Tidy(0);
-        c.Push(&msvc6::String_Destroy, &text);
+        c.Push(&msvc6::String::Destroy, &text);
         ConstructMember(c, session->textArguments.get(), &watcom::StringVectorDestructor_409d50);
         session->chatLogEnabled = 0;
         msvc6::old_ios::Host_Ofstream_Ctor(session->chatLog.get(),
@@ -292,7 +299,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
                         &watcom::ElementVectorDestructor_44cbe0);
 
         session->lock = static_cast<framework::CCriticalSection*>(
-            NewObject(c, kGuardBytes, &Win32_CCriticalSection_Construct));
+            NewObject(c, kGuardBytes, &framework::CCriticalSection::Construct));
         if (session->lock == nullptr) {
             ThrowOutOfMemory(texts::kLpGuard.c_str(), kGuardLine);
         }

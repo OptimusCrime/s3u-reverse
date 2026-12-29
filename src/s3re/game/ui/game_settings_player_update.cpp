@@ -98,7 +98,6 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-void DirkPlayer_Destruct(s3re::game::DirkPlayer* self);
 // framework/win32_locks.cpp
 // net/lobby_memory_block.cpp
 // net/net_help_types.cpp
@@ -113,7 +112,6 @@ framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CL
 // ui/game_settings_local_player.cpp
 // ui/game_settings_players.cpp
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
-DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self, const DirkPlayer* from);
 // ui/game_settings_team_requests.cpp
 // ui/game_settings_vectors.cpp
 std::int32_t PlayerVector_Index(PlayerSetupVector* self, std::int32_t index);
@@ -348,8 +346,8 @@ void GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
         if (flag & 0xff) {
             (SetupAddress(this, SetupIndex(this, index)))->SetType(kTypeLeft);
         } else {
-            DirkPlayer* const setup = InlinedVectorAt(Setups(this), index, &DirkPlayer_CopyConstruct,
-                                                      &DirkPlayer_Destruct);
+            DirkPlayer* const setup = InlinedVectorAt(Setups(this), index, &DirkPlayer::CopyConstruct,
+                                                      &DirkPlayer::Destruct);
             setup->SetType(kTypeHuman);
         }
     } S3RE_FINALLY {

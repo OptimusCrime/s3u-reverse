@@ -75,8 +75,6 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/crt_format.cpp
 // msvc6/string.cpp
-String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos, std::uint32_t n);
-void String_Destroy(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -156,15 +154,15 @@ void RemoveFirstItem(watcom::VectorBase& items) {
 // CUpDown::UpdateText): the result's _Tidy(false), string(text), a copy of
 // it, the result assigned from the copy, the temporaries destroyed.
 void BuildString(String* result, const char* text) {
-    msvc6::String_Tidy(result, 0);
+    result->Tidy(0);
     String temporary{};
-    msvc6::String_AssignChars(&temporary, text, msvc6::detail::Length(text));
+    temporary.AssignChars(text, msvc6::detail::Length(text));
     String copy{};
-    msvc6::String_Tidy(&copy, 0);
-    msvc6::String_AssignSubstr(&copy, &temporary, 0, 0xffffffffu);
-    msvc6::String_AssignSubstr(result, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_TidyFree(&copy);
-    msvc6::String_TidyFree(&temporary);
+    copy.Tidy(0);
+    copy.String::AssignSubstr(&temporary, 0, 0xffffffffu);
+    result->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.TidyFree();
+    temporary.TidyFree();
 }
 
 }  // namespace

@@ -11,8 +11,6 @@
 namespace s3re::game {
 
 void CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self);
-std::uint32_t CLoadGameDialog_OnEntryChosen(s3re::game::CLoadGameDialog* self, std::uintptr_t arg1, std::int32_t index);
-void CLoadGameDialog_OnTabButton(s3re::game::CLoadGameDialog* self, s3re::game::ui::CScreenElement* sender);
 
 }  // namespace s3re::game
 
@@ -20,12 +18,6 @@ namespace s3re::game {
 
 __forceinline void CLoadGameDialog::Destroy() {
     return CLoadGameDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CLoadGameDialog::OnEntryChosen(std::uintptr_t arg1, std::int32_t index) {
-    return CLoadGameDialog_OnEntryChosen(this, arg1, index);
-}
-__forceinline void CLoadGameDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
-    return CLoadGameDialog_OnTabButton(this, sender);
 }
 
 }  // namespace s3re::game

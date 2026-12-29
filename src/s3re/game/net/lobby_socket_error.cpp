@@ -155,7 +155,7 @@ String* lobby::CSocketError::Describe(String* result) {
     msvc6::String_ConcatChars(&withCode, &head, number);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
-    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
     for (String* s : {&whole, &withAt, &withCode, &head, &at}) {
         framework::CallEraseAndFree(s);
     }
@@ -179,7 +179,7 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
     msvc6::String_ConcatChars(&withLine, &withName, texts::kCommaLine.c_str());
     const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLine, number);
-    msvc6::String_AssignSubstr(&message, &whole, 0, g_stringNpos.get());
+    message.String::AssignSubstr(&whole, 0, g_stringNpos.get());
     for (String* s : {&whole, &withLine, &withName, &withFile}) {
         framework::CallEraseAndFree(s);
     }

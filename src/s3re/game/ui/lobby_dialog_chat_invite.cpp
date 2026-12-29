@@ -24,7 +24,7 @@
 // - under the shared data's (+0xc8) lock: CPrivateChat(id) 0x5dc5f0 on the
 //   stack, the client's (shared +0x160) AnswerPrivateChat 0x5dd670 (&chat,
 //   answer == 1), ~CPrivateChat 0x5dc6f0, ~CLock;
-// - answer 1: CLobbyDialog_OpenPrivateChat 0x44aba0 (id, 1);
+// - answer 1: CLobbyDialog::OpenPrivateChat 0x44aba0 (id, 1);
 // - message erased inline (_Split, memmove, _Grow, _Eos) and _Tidy(true):
 //   EAX = _Tidy's.
 // Unwinding (funcinfo 0x6711f0): message (~string; _Tidy_free while
@@ -68,7 +68,6 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -82,7 +81,6 @@ void NoOp();
 // net/lobby_client.cpp
 // net/lobby_client_objects.cpp
 // net/lobby_player_records.cpp
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // net/lobby_private_chat.cpp
 // net/menu_shared_data.cpp
 // ui/menu_thread_members.cpp
@@ -147,15 +145,15 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
         String question;
         msvc6::Join(&question, &name, texts::kLobbyWantsToChat.c_str());
         S3RE_TRY {
-            msvc6::String_AssignSubstr(message, &question, 0, g_stringNpos.get());
+            message->String::AssignSubstr(&question, 0, g_stringNpos.get());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 question.Destroy();
             }
         } S3RE_END;
         S3RE_TRY {
-            msvc6::String_Erase(&question, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&question, 1);  // released inline in the original, the same steps
+            question.Erase(0, g_stringNpos.get());
+            question.Tidy(1);  // released inline in the original, the same steps
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 TidyFree(&question);
@@ -167,13 +165,13 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&name, 0, g_stringNpos.get());
+        name.Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&name);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&name, 1);
+    name.Tidy(1);
 }
 
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
@@ -194,31 +192,29 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
 
 }  // namespace
 
-void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, std::uintptr_t a);
-
-S3RE_FUNCTION(0x004453d0, CLobbyDialog_OnPrivateChatInvite);
+S3RE_METHOD(0x004453d0, CLobbyDialog::OnPrivateChatInvite);
 
 // Purpose: Another player asked for a private chat: asks the player
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server
 // and opens the chat when accepted.
-void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, std::uintptr_t) {
+void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
     lobby::StatusMessage request;
     LobbyClient_CStatusMessage_ConstructEmpty(&request);
-    if (self->messages.length == 0) {
+    if (messages.length == 0) {
         return;
     }
     String message;
     message.allocator = 0;  // an uninitialized frame byte in the original
-    msvc6::String_Tidy(&message, 0);
+    message.Tidy(0);
     S3RE_TRY {
-        TakeFirst(self, &request);
+        TakeFirst(this, &request);
         const std::uint32_t index =
-            FindPlayer(self, request.GetId());
-        BuildQuestion(self, &message, index);
-        const std::uint32_t answer = self->menu_thread->ShowMessageBox(&message, kAskYesNo);
-        Answer(self, request.GetId(), answer == kAnswerYes);
+            FindPlayer(this, request.GetId());
+        BuildQuestion(this, &message, index);
+        const std::uint32_t answer = menu_thread->ShowMessageBox(&message, kAskYesNo);
+        Answer(this, request.GetId(), answer == kAnswerYes);
         if (answer == kAnswerYes) {
-            self->OpenPrivateChat(request.GetId(), kAnswerYes);
+            OpenPrivateChat(request.GetId(), kAnswerYes);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
@@ -226,7 +222,7 @@ void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, std::uintptr_t) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&message, 0, g_stringNpos.get());
+        message.Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&message);

@@ -97,7 +97,7 @@ std::int32_t CTeam::MissingFreeSlots() {
     std::uint32_t count = players->length;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i),
-                                                &watcom::PtrVector_Resize, Resize::kBare);
+                                                &watcom::PtrVector::Resize, Resize::kBare);
         if (TypeOf(IdAt(ids, index)) != kHumanSlot) {
             ++count;
         }
@@ -157,7 +157,7 @@ void CTeam::PlaceWaitingPlayers() {
         for (; slot < ids.length; ++slot) {
             const std::uint32_t index =
                 InlineIndex(ids, static_cast<std::int32_t>(slot),
-                            &watcom::PtrVector_ResizeClampLength, Resize::kOrdered);
+                            &watcom::PtrVector::ResizeClampLength, Resize::kOrdered);
             if (TypeOf(IdAt(ids, index)) == kHumanSlot) {
                 break;
             }
@@ -166,7 +166,7 @@ void CTeam::PlaceWaitingPlayers() {
             InlineIndex(players, static_cast<std::int32_t>(j),
                         &PlayerVector_ResizeClampLength, Resize::kOrdered);
         const std::uint32_t id = InlineIndex(ids, static_cast<std::int32_t>(slot),
-                                             &watcom::PtrVector_Resize, Resize::kBare);
+                                             &watcom::PtrVector::Resize, Resize::kBare);
         DirkPlayer* const waiting = players.Elements() + player;
         SetupOf(IdAt(ids, id))->TakePlayer(waiting);
     }

@@ -61,7 +61,7 @@ std::uint32_t CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self) {
     CScreenElement_AcceptsFocus(control->Element());
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
-    return msvc6::ByteOverLeftover(ui::Vbtable(control), 0);
+    return 0;
 }
 
 S3RE_METHOD(0x0041a5a0, ui::CGroupControl::Construct);

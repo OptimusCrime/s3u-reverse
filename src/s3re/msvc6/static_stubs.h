@@ -40,6 +40,12 @@ std::uint32_t RegisterAtexit(std::uintptr_t function);
 // dtor (and a few inits): `mov ecx, self; jmp function`, a tail call of a
 // thiscall function without arguments.
 std::uint32_t JumpWithThis(std::uintptr_t function, std::uintptr_t self);
+// The same for a member function of the class of the object at `self`.
+template <typename R, typename T>
+std::uint32_t JumpWithThis(R (T::*function)(), std::uintptr_t self) {
+    (reinterpret_cast<T*>(self)->*function)();
+    return 0;
+}
 
 // init: `push args (last first); mov ecx, self; call function; ret`, a
 // constructor call with constant arguments; returns the constructor's EAX.

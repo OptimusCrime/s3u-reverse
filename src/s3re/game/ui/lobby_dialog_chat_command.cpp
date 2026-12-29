@@ -30,11 +30,12 @@
 
 #include <cstring>
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace cc {
 constexpr Dword kNoLine = 0xffffffffu;
@@ -43,11 +44,11 @@ constexpr Dword kNoLine = 0xffffffffu;
 void AssignText(String* text, const char* chars) {
     String held;
     StartEmpty(&held);
-    msvc6::String_AssignChars(&held, chars, static_cast<std::uint32_t>(std::strlen(chars)));
+    held.AssignChars(chars, static_cast<std::uint32_t>(std::strlen(chars)));
     framework::UndoOnUnwind(  // states 1..3
-        [&] { msvc6::String_AssignSubstr(text, &held, 0, msvc6::detail::Npos()); },
-        [&] { msvc6::String_TidyFree(&held); });
-    msvc6::String_Tidy(&held, 1);
+        [&] { text->String::AssignSubstr(&held, 0, msvc6::detail::Npos()); },
+        [&] { held.TidyFree(); });
+    held.Tidy(1);
 }
 
 }  // namespace
@@ -56,20 +57,18 @@ namespace {
 void ChatCommandBody(CLobbyDialog* self, const ui::CScreenElement* sender, String* text);
 }  // namespace
 
-std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x00446270, CLobbyDialog_OnChatCommandButton);
+S3RE_METHOD(0x00446270, CLobbyDialog::OnChatCommandButton);
 
 // Purpose: Puts a chat command (/help, /whisper, /ignore) into the lobby's
 // chat line when its button is pressed; /help is sent right away.
-std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, ui::CScreenElement* sender) {
+std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
     String text;
     StartEmpty(&text);
-    framework::UndoOnUnwind([&] { ChatCommandBody(self, sender, &text); },  // state 0
-                            [&] { Destroy(&text); });
-    framework::UndoOnUnwind([&] { msvc6::String_Erase(&text, 0, msvc6::detail::Npos()); },  // state 4
-                            [&] { msvc6::String_TidyFree(&text); });
-    msvc6::String_Tidy(&text, 1);
+    framework::UndoOnUnwind([&] { ChatCommandBody(this, sender, &text); },  // state 0
+                            [&] { text.Destroy(); });
+    framework::UndoOnUnwind([&] { text.Erase(0, msvc6::detail::Npos()); },  // state 4
+                            [&] { text.TidyFree(); });
+    text.Tidy(1);
     return 0;
 }
 
@@ -97,4 +96,4 @@ void ChatCommandBody(CLobbyDialog* self, const ui::CScreenElement* sender, Strin
 
 }  // namespace
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

@@ -80,9 +80,6 @@ void Exception_Destroy(Exception* self);                                        
 
 namespace {
 
-const auto NonRttiObjectConstruct = &NonRttiObject_Construct;
-const auto BadCastConstruct = &BadCast_Construct;
-const auto BadTypeidConstruct = &BadTypeid_Construct;
 
 }  // namespace
 

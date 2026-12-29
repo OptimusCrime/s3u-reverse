@@ -71,7 +71,7 @@ constexpr std::int32_t kSaveSlotCaptions = 16;
 // Offsets relative to self (= the object + 4).
 
 // The strings' destructors as the array iterator takes them.
-void DestroyString(void* element) { msvc6::String_Destroy(static_cast<msvc6::String*>(element)); }
+void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
 void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element)); }
 
 // The chat input's std::wstring, destroyed as the original inlines it.

@@ -87,83 +87,83 @@ constexpr std::uint8_t kDefaultFlags58[8] = {0, 1, 1, 1, 1, 1, 1, 0};
 
 // Purpose: Builds the global configuration object with its defaults at
 // program start (the registry values are read later).
-GameConfig* GameConfig_Construct(GameConfig* self) {
-    self->serial_unencoded = 0;
-    framework::MakeEmpty(&self->serial, kFrameAllocator);
-    framework::MakeEmpty(&self->player_name, kFrameAllocator);
-    self->clan_flag = 0;
-    self->dword28 = 0;
-    self->dword2c = 3;
-    self->has_direct_draw = 0;
-    self->has_direct_sound = 0;
-    self->directplay = 0;
-    self->has_direct_input = 0;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&self->index_servers, kVectorCapacity,
+GameConfig* GameConfig::Construct() {
+    serial_unencoded = 0;
+    framework::MakeEmpty(&serial, kFrameAllocator);
+    framework::MakeEmpty(&player_name, kFrameAllocator);
+    clan_flag = 0;
+    dword28 = 0;
+    dword2c = 3;
+    has_direct_draw = 0;
+    has_direct_sound = 0;
+    directplay = 0;
+    has_direct_input = 0;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&index_servers, kVectorCapacity,
                                                                          kVectorGrow);
-    std::memcpy(self->bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
-    self->unk060[0] = 1;
-    self->notification_level = 9;
-    self->game_zone_selection = 0x1ff;
-    self->first_logon = 1;
-    self->screen_layout = 0;
-    self->fog_speed = 3;
-    self->scroll_mode = 0;
-    self->scroll_speed = 5;
-    self->build_help = 1;
-    self->sound_format = 1;
-    self->video_format = 0;
-    self->window_width = 800;
-    self->window_height = 600;
-    self->color_bits = 16;
-    self->byte98 = 0;
-    framework::MakeEmpty(&self->string9c, kFrameAllocator);
-    framework::MakeEmpty(&self->stringAC, kFrameAllocator);
-    self->byteBC = 0;
-    for (msvc6::String& path : self->paths) {
+    std::memcpy(bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
+    unk060[0] = 1;
+    notification_level = 9;
+    game_zone_selection = 0x1ff;
+    first_logon = 1;
+    screen_layout = 0;
+    fog_speed = 3;
+    scroll_mode = 0;
+    scroll_speed = 5;
+    build_help = 1;
+    sound_format = 1;
+    video_format = 0;
+    window_width = 800;
+    window_height = 600;
+    color_bits = 16;
+    byte98 = 0;
+    framework::MakeEmpty(&string9c, kFrameAllocator);
+    framework::MakeEmpty(&stringAC, kFrameAllocator);
+    byteBC = 0;
+    for (msvc6::String& path : paths) {
         framework::MakeEmpty(&path, kFrameAllocator);
     }
-    self->cd_copies[4] = 16;
-    self->cd_copies[0] = 0;
-    self->cd_copies[1] = 5;
-    self->cd_copies[2] = 0xfffffffeu;
-    self->cd_copies[3] = 0x1c;
-    framework::MakeEmpty(&self->font_name, kFrameAllocator);
-    framework::AssignThroughConstructors(&self->font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
-    self->font_size = 15;
-    self->banner_ids[0] = 0;
-    self->banner_ids[1] = 0;
-    self->has_mission_cd = 0;
-    self->dword154 = 0xffffffffu;
-    self->has_amazons = 0;
-    self->gfx_group61 = 0;
-    self->byte15a = 0;
-    framework::MakeEmpty(&self->start_map, kFrameAllocator);
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<int>>(&self->campaign_ids, kVectorCapacity, kVectorGrow);
-    self->campaign_ids_changed = 0;
-    self->unk189 = 0;
-    return self;
+    cd_copies[4] = 16;
+    cd_copies[0] = 0;
+    cd_copies[1] = 5;
+    cd_copies[2] = 0xfffffffeu;
+    cd_copies[3] = 0x1c;
+    framework::MakeEmpty(&font_name, kFrameAllocator);
+    framework::AssignThroughConstructors(&font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
+    font_size = 15;
+    banner_ids[0] = 0;
+    banner_ids[1] = 0;
+    has_mission_cd = 0;
+    dword154 = 0xffffffffu;
+    has_amazons = 0;
+    gfx_group61 = 0;
+    byte15a = 0;
+    framework::MakeEmpty(&start_map, kFrameAllocator);
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<int>>(&campaign_ids, kVectorCapacity, kVectorGrow);
+    campaign_ids_changed = 0;
+    unk189 = 0;
+    return this;
 }
 
 // Purpose: Destroys the global configuration object at program exit.
-void GameConfig_Destruct(GameConfig* self) {
-    watcom::DestroyVectorOf<watcom::WCValSortedVector<int>>(&self->campaign_ids);
-    framework::CallEraseAndFree(&self->start_map);
-    framework::CallEraseAndFree(&self->font_name);
+void GameConfig::Destruct() {
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<int>>(&campaign_ids);
+    framework::CallEraseAndFree(&start_map);
+    framework::CallEraseAndFree(&font_name);
     for (int i = 5; i >= 0; --i) {
-        framework::CallEraseAndFree(&self->paths[i]);
+        framework::CallEraseAndFree(&paths[i]);
     }
-    framework::CallEraseAndFree(&self->stringAC);
-    framework::CallEraseAndFree(&self->string9c);
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&self->index_servers);
-    framework::CallEraseAndFree(&self->player_name);
-    framework::CallEraseAndFree(&self->serial);
+    framework::CallEraseAndFree(&stringAC);
+    framework::CallEraseAndFree(&string9c);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&index_servers);
+    framework::CallEraseAndFree(&player_name);
+    framework::CallEraseAndFree(&serial);
 }
 
 // Purpose: Gives the dialogs the name of the font to draw texts with.
 msvc6::String* GameConfig::FontName(msvc6::String* out) const {
     out->allocator = msvc6::AllocatorByteFrom(out);
     msvc6::detail::Clear(out);
-    msvc6::String_AssignSubstr(out, &font_name, 0, msvc6::detail::Npos());
+    out->String::AssignSubstr(&font_name, 0, msvc6::detail::Npos());
     return out;
 }
 
@@ -216,8 +216,8 @@ using DestructFn = void (*)(GameConfig* self);
 using FontNameFn = msvc6::String* (*)(const GameConfig* self, msvc6::String* out);
 using HasIdFn = std::uint32_t (*)(GameConfig* self, std::int32_t id);
 using SetIdFn = void (*)(GameConfig* self, std::int32_t id, std::uint32_t add);
-S3RE_FUNCTION(0x0040d170, GameConfig_Construct);
-S3RE_FUNCTION(0x0040d470, GameConfig_Destruct);
+S3RE_METHOD(0x0040d170, GameConfig::Construct);
+S3RE_METHOD(0x0040d470, GameConfig::Destruct);
 S3RE_METHOD(0x00413070, GameConfig::FontName);
 S3RE_METHOD(0x00413ee0, GameConfig::HasCampaignId);
 S3RE_METHOD(0x00413f20, GameConfig::SetCampaignId);

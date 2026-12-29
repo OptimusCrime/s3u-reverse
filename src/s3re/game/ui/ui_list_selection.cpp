@@ -56,7 +56,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_dialog_setters.cpp
-std::uint32_t CListView_ScrollTo(ui::CListView* self, std::uint32_t line);
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_setters.cpp
 

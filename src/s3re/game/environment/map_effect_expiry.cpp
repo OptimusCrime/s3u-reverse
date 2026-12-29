@@ -23,9 +23,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t MapEffect_Reset(layout::MapEffect* self);  // environment/map_effect_spawns.cpp
 // environment/map_effect_spawns.cpp
-std::uint32_t MapEffects_Unlink(layout::MapEffectTable* self, std::uint32_t slot);
 
 namespace {
 
@@ -35,21 +33,18 @@ using layout::MapEffectTable;
 }  // namespace
 
 // Purpose: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
-std::uint32_t MapEffect_IsExpired(MapEffect* self, std::uint32_t tick) {
+std::uint32_t layout::MapEffect::IsExpired(std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
     const auto now = static_cast<std::int32_t>(tick);
-    if (self->duration != -1) {
-        const auto end = static_cast<std::int32_t>(self->start_tick + static_cast<std::uint32_t>(std::int32_t{self->duration}));
+    if (duration != -1) {
+        const auto end = static_cast<std::int32_t>(start_tick + static_cast<std::uint32_t>(std::int32_t{duration}));
         return now >= end ? 1 : 0;
     }
-    return now >= static_cast<std::int32_t>(self->start_tick + 15) ? 1 : 0;
+    return now >= static_cast<std::int32_t>(start_tick + 15) ? 1 : 0;
 }
 
 // Purpose: Removes finished map effects, checking a sixteenth of the map's blocks per step.
 void layout::MapEffectTable::ExpireSome(std::uint32_t tick) {
-    const auto isExpired = &MapEffect_IsExpired;
-    const auto unlink = &MapEffects_Unlink;
-    const auto reset = &MapEffect_Reset;
     for (std::int32_t n = 0; n < block_count_16; ++n) {
         const std::int32_t cursor = static_cast<std::int32_t>(expire_cursor) + 1;
         expire_cursor = static_cast<std::uint32_t>(cursor);
@@ -59,10 +54,10 @@ void layout::MapEffectTable::ExpireSome(std::uint32_t tick) {
         std::uint32_t slot = cell_heads[expire_cursor];
         while (slot != 0) {
             MapEffect& record = records[slot];
-            if ((isExpired(&record, tick) & 0xff) != 0) {
+            if ((record.IsExpired(tick) & 0xff) != 0) {
                 const std::uint32_t next = record.next;
-                unlink(this, slot);
-                reset(&record);
+                this->Unlink(slot);
+                record.Reset();
                 slot = next;
             } else {
                 slot = record.next;
@@ -71,7 +66,7 @@ void layout::MapEffectTable::ExpireSome(std::uint32_t tick) {
     }
 }
 
-S3RE_FUNCTION(0x005440c0, MapEffect_IsExpired);
+S3RE_METHOD(0x005440c0, layout::MapEffect::IsExpired);
 S3RE_METHOD(0x00545d40, layout::MapEffectTable::ExpireSome);
 
 }  // namespace s3re::game

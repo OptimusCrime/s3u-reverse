@@ -265,7 +265,7 @@ String* menus::CFTPThread::ResponseText(String* result) {
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    msvc6::String_AssignSubstr(result, &status, 0, msvc6::detail::Npos());
+    result->String::AssignSubstr(&status, 0, msvc6::detail::Npos());
     return result;
 }
 

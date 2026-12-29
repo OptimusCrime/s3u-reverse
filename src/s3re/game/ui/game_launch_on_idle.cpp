@@ -97,8 +97,6 @@ String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatChars2(String* self, const String* left, const char* right);
 String* String_ConcatCharsLeft(String* self, const char* left, const String* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-void String_Destroy(String* self);
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -493,37 +491,35 @@ void ShowObjectiveLabel(CGameLaunchDialog* self) {
 
 }  // namespace
 
-void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, std::uintptr_t unused);
-
-S3RE_FUNCTION(0x0048e180, CGameLaunchDialog_OnIdle);
+S3RE_METHOD(0x0048e180, CGameLaunchDialog::OnIdle);
 
 // Purpose: The game launch screen's idle step: shows the net status and
 // reports net errors (closing the screen when the connection is gone),
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
-void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, std::uintptr_t) {
+void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
     String message{};
     message.allocator = 0;
     message.Tidy(0u);
-    self->CheckLobbyConnection();
-    self->ShowChild(Settings()->RandomRaceAmazons(), self->race_button4.Element());
+    CheckLobbyConnection();
+    ShowChild(Settings()->RandomRaceAmazons(), race_button4.Element());
 
     bool refresh = true;
-    if (self->in_lobby == 0) {
-        const NetStatus status = ShowNetStatus(self);
+    if (in_lobby == 0) {
+        const NetStatus status = ShowNetStatus(this);
         if (status.errorFlag != 0) {
-            ReportError(self, status.errorCode, &message);
-            AcknowledgeError(self);
+            ReportError(this, status.errorCode, &message);
+            AcknowledgeError(this);
             refresh = false;
         } else if (status.state < kStateSetup) {
             refresh = false;
         }
     }
     if (refresh) {
-        ShowMapLabel(self);
-        ShowGoodsLabel(self);
-        ShowObjectiveLabel(self);
-        self->UpdatePlayerList();
+        ShowMapLabel(this);
+        ShowGoodsLabel(this);
+        ShowObjectiveLabel(this);
+        UpdatePlayerList();
     }
 
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());

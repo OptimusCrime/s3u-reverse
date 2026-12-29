@@ -252,7 +252,7 @@ void DrawData_Destroy(DrawDataView* self) {
     FreeWideText(&self->message_header.text);
     DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
         DestroyArray(*pair, [](msvc6::String* caption) {
-            msvc6::String_Destroy(caption);
+            caption->Destroy();
         });
     });
 }

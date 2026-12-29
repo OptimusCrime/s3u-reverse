@@ -102,7 +102,7 @@ void Show(CDrawer* self, void* surface, const String& copy) {
 void ShowCopy(CDrawer* self, void* surface, const String* message) {
     const std::uint8_t allocator = 0;
     String copy;
-    msvc6::String_FromSubstr(&copy, message, 0, kWholeString, &allocator);
+    copy.FromSubstr(message, 0, kWholeString, &allocator);
     Show(self, surface, copy);
 }
 
@@ -110,7 +110,7 @@ void ShowCopy(CDrawer* self, void* surface, const String* message) {
 // constructed temporaries.
 void TextLine(String* line, const char* text) {
     const std::uint8_t allocator = 0;
-    msvc6::String_Default(line, &allocator);
+    line->Default(&allocator);
     if (text != nullptr) {
         framework::AssignThroughConstructors(line, text, &allocator);
     }
@@ -148,14 +148,14 @@ S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics) {
     const std::uint8_t allocator = 0;
     String message;
-    msvc6::String_Default(&message, &allocator);
+    message.Default(&allocator);
     if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
         String line;
         TextLine(&line, Text(graphics, kTextInitiating));
         String withNewline;
         msvc6::String_ConcatChars(&withNewline, &line, texts::kNewline.c_str());
-        msvc6::String_AssignSubstr(&message, &withNewline, 0, msvc6::detail::Npos());
+        message.String::AssignSubstr(&withNewline, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&withNewline);
         framework::CallEraseAndFree(&line);
         ShowCopy(this, surface, &message);
@@ -184,20 +184,20 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);
             String line;
-            msvc6::String_FromChars(&line, text, kWholeString);
+            line.FromChars(text, kWholeString);
             String withLead, whole;
             msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
             msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
             message.AppendSubstr(&whole, 0, msvc6::detail::Npos());
             framework::CallEraseAndFree(&whole);
-            msvc6::String_Destroy(&withLead);
-            msvc6::String_Destroy(&line);
+            withLead.Destroy();
+            line.Destroy();
             String copy;
             copy.FromSubstrDefault(&message, 0, kWholeString);
             Show(this, surface, copy);
         }
     }
-    msvc6::String_Destroy(&message);
+    message.Destroy();
 }
 
 }  // namespace s3re::game

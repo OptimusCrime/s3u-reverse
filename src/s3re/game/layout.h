@@ -611,9 +611,10 @@ struct MapEffect {  // constructors 0x543830 / 0x543880 (argument a<i>)
     std::uint32_t SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next);
     std::int32_t TileAt(std::uint32_t tick, std::int32_t* x, std::int32_t* y);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t IsExpired(std::uint32_t tick);
     std::uint32_t Reset();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(MapEffect) == 0x4c);
@@ -685,9 +686,10 @@ struct MapEffectTable {  // records 1..4999 (0 unused)
                                std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8,
                                std::uint32_t arg9);
 
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Add(const s3re::game::layout::MapEffect* effect);
+    std::uint32_t Add(const MapEffect* effect);
     std::uint32_t Unlink(std::uint32_t slot);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(MapEffectTable) == 0x668bc);
@@ -1080,16 +1082,17 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t WalkSettler(std::uint32_t settler);
     void WearPath(std::uint32_t x, std::uint32_t y);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);
-    void AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+    void AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                  std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
     void BlockBuildingLine(std::uint32_t number);
     std::uint32_t BuildMinimap();
     void BuildingDone(std::uint32_t buildingId);
     std::uint32_t CenterCameraOnLocalPlayer();
     std::uint32_t CenterCameraOnTile(std::uint32_t x, std::uint32_t y);
     void ChangePileGood(std::uint32_t pile, std::uint32_t good);
-    std::uint32_t CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t mode);
+    std::uint32_t CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
+                                    std::uint32_t mode);
     std::uint32_t ClampCamera();
     void ClearAreaGoodsSettings1D2(std::uint32_t area);
     void ClearBuildingFlag02(std::uint32_t b);
@@ -1122,6 +1125,8 @@ struct CGameData : layout::CGameDataFields {
     void TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY);
     std::uint32_t TileScreenX(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileScreenY(std::uint32_t x, std::uint32_t y);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 

@@ -138,7 +138,7 @@ void AppendAddress(lobby::SocketAddressVector* addresses, framework::CLobbyServe
         watcom::SocketAddressVector_InsertAt(addresses->Plain(),
                                              addresses->length, made);
         c.Pop();
-        c.Push(&msvc6::String_TidyFree, &local->host);
+        c.Push(&msvc6::String::TidyFree, &local->host);
         local->host.Erase(0, Npos());
         c.Pop();
         local->host.Tidy(1);
@@ -157,12 +157,12 @@ static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
 
 std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 
-std::uint32_t LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, const String* server,
-                                                     std::uint32_t a, std::uint32_t b) {
-    return RunInFrame(&LogonToServerBody, self, LogonToServerArgs{server, a, b});
+std::uint32_t lobby::LobbyClient::LogonToServer(const String* server,
+                                                std::uint32_t a, std::uint32_t b) {
+    return RunInFrame(&LogonToServerBody, this, LogonToServerArgs{server, a, b});
 }
 
-S3RE_FUNCTION(0x005dd090, LobbyClient_CLobbyClient_LogonToServer);
+S3RE_METHOD(0x005dd090, lobby::LobbyClient::LogonToServer);
 
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the

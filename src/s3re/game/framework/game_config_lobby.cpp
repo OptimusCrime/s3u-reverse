@@ -35,7 +35,7 @@ namespace s3re::game {
 namespace {
 
 void AssignWhole(msvc6::String* target, const msvc6::String* source) {
-    msvc6::String_AssignSubstr(target, source, 0, msvc6::detail::Npos());
+    target->String::AssignSubstr(source, 0, msvc6::detail::Npos());
 }
 
 }  // namespace

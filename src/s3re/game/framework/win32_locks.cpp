@@ -23,14 +23,10 @@
 
 namespace s3re::game {
 
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);
-s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, framework::CCriticalSection* section);
-void Win32_CLock_Destroy(framework::CLock* self);
-
 S3RE_METHOD(0x0060d670, framework::CCriticalSection::Enter);
-S3RE_FUNCTION(0x0060d680, Win32_CCriticalSection_Leave);
-S3RE_FUNCTION(0x0060da00, Win32_CLock_Construct);
-S3RE_FUNCTION(0x0060da20, Win32_CLock_Destroy);
+S3RE_METHOD(0x0060d680, framework::CCriticalSection::Leave);
+S3RE_METHOD(0x0060da00, framework::CLock::Lock);
+S3RE_METHOD(0x0060da20, framework::CLock::Unlock);
 
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).
@@ -39,20 +35,20 @@ std::uint32_t framework::CCriticalSection::Enter() {
 }
 
 // Purpose: leaves a critical section.
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self) {
-    return LeaveLock(self);
+std::uint32_t framework::CCriticalSection::Leave() {
+    return LeaveLock(this);
 }
 
 // Purpose: a scoped lock: remembers the section and enters it.
-s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, framework::CCriticalSection* section) {
-    self->section = section;
+s3re::game::framework::CLock* framework::CLock::Lock(framework::CCriticalSection* section) {
+    this->section = section;
     section->Enter();
-    return self;
+    return this;
 }
 
 // Purpose: the scoped lock's end: leaves its section.
-void Win32_CLock_Destroy(framework::CLock* self) {
-    self->section->Leave();
+void framework::CLock::Unlock() {
+    section->Leave();
 }
 
 }  // namespace s3re::game

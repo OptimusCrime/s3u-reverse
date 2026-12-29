@@ -97,8 +97,9 @@ struct SkipNonTempBase {
     SkipLinks* BaseRemoveWithUpdate(const void* key, std::int32_t* levelOut);
     SkipNonTempBase* Construct(std::uint32_t probability, std::uint32_t levels, std::uint32_t allowDuplicates);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Clear();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 

@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void DirectDrawDevice::Destroy() {
-    return s3re::game::DirectX_CDirectDrawDevice_Destroy(this);
-}
 
 }  // namespace s3re::game::framework

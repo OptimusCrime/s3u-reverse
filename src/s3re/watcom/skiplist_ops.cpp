@@ -108,8 +108,6 @@ void CallNoOp(SkipList* list) {
 
 }  // namespace
 
-std::uint32_t WCSkipNonTempBase_Clear(SkipNonTempBase* self);
-
 S3RE_METHOD(0x0060bab0, SkipNonTempBase::BaseFind);
 S3RE_METHOD(0x0060bb10, SkipNonTempBase::BaseFindWithUpdate);
 S3RE_METHOD(0x0060bb80, SkipNonTempBase::BaseInit);
@@ -117,7 +115,7 @@ S3RE_METHOD(0x0060bbe0, SkipNonTempBase::BaseInsert);
 S3RE_METHOD(0x0060bca0, SkipNonTempBase::BaseRandomLevel);
 S3RE_METHOD(0x0060bd00, SkipNonTempBase::BaseRemoveWithUpdate);
 S3RE_METHOD(0x0060be20, SkipNonTempBase::BaseRemove);
-S3RE_FUNCTION(0x0060bd80, WCSkipNonTempBase_Clear);
+S3RE_METHOD(0x0060bd80, SkipNonTempBase::Clear);
 S3RE_METHOD(0x0060ba60, SkipNonTempBase::BaseAssign);
 
 namespace {
@@ -310,8 +308,8 @@ std::uint32_t SkipNonTempBase::BaseRemove(const void* key) {
 }
 
 // Purpose: Destroys every node of a skip list and empties it.
-std::uint32_t WCSkipNonTempBase_Clear(SkipNonTempBase* self) {
-    SkipList* const list = self;
+std::uint32_t SkipNonTempBase::Clear() {
+    SkipList* const list = this;
     std::int32_t level = 0;
     if (list->deallocate != nullptr && list->level > 0) {
         // Destroy, level by level below the top, the nodes that the last

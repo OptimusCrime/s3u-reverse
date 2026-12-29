@@ -91,8 +91,9 @@ struct MenuSharedData {
     void UnlinkFromLobbyGame();
     std::uint32_t Unlock();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Lock();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, shortcuts) == 0x18);

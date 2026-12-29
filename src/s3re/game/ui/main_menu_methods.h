@@ -11,14 +11,6 @@
 namespace s3re::game {
 
 void CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self);
-void CMainMenu_OnCampaignButton(s3re::game::CMainMenu* self, s3re::game::ui::CScreenElement* sender);
-std::uint32_t CMainMenu_OnCredits(s3re::game::CMainMenu* self, std::uintptr_t arg1);
-void CMainMenu_OnHelpButton(s3re::game::CMainMenu* self, s3re::game::ui::CScreenElement* sender);
-void CMainMenu_OnInternetButton(s3re::game::CMainMenu* self, std::uintptr_t sender);
-std::uint32_t CMainMenu_OnLanButton(s3re::game::CMainMenu* self, std::uintptr_t sender);
-void CMainMenu_OnOptionButton(s3re::game::CMainMenu* self, std::uintptr_t sender);
-std::uint32_t CMainMenu_OnSinglePlayerButton(s3re::game::CMainMenu* self, std::uintptr_t sender);
-void CMainMenu_OnTutorialButton(s3re::game::CMainMenu* self, std::uintptr_t sender);
 
 }  // namespace s3re::game
 
@@ -26,30 +18,6 @@ namespace s3re::game {
 
 __forceinline void CMainMenu::Destroy() {
     return CMainMenu_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline void CMainMenu::OnCampaignButton(s3re::game::ui::CScreenElement* sender) {
-    return CMainMenu_OnCampaignButton(this, sender);
-}
-__forceinline std::uint32_t CMainMenu::OnCredits(std::uintptr_t arg1) {
-    return CMainMenu_OnCredits(this, arg1);
-}
-__forceinline void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
-    return CMainMenu_OnHelpButton(this, sender);
-}
-__forceinline void CMainMenu::OnInternetButton(std::uintptr_t sender) {
-    return CMainMenu_OnInternetButton(this, sender);
-}
-__forceinline std::uint32_t CMainMenu::OnLanButton(std::uintptr_t sender) {
-    return CMainMenu_OnLanButton(this, sender);
-}
-__forceinline void CMainMenu::OnOptionButton(std::uintptr_t sender) {
-    return CMainMenu_OnOptionButton(this, sender);
-}
-__forceinline std::uint32_t CMainMenu::OnSinglePlayerButton(std::uintptr_t sender) {
-    return CMainMenu_OnSinglePlayerButton(this, sender);
-}
-__forceinline void CMainMenu::OnTutorialButton(std::uintptr_t sender) {
-    return CMainMenu_OnTutorialButton(this, sender);
 }
 
 }  // namespace s3re::game

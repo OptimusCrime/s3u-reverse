@@ -14,17 +14,8 @@ std::uint32_t CSiedlerMainWindow_IsRightButtonHeld(const s3re::game::CSiedlerMai
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
-
-std::uint32_t CSiedlerMainWindow_SetActiveMode(s3re::game::CSiedlerMainWindow* self, std::uint32_t mode, std::uint32_t active);
-
-}  // namespace s3re::game::ui
-
 namespace s3re::game {
 
-__forceinline std::uint32_t CSiedlerMainWindow::SetActiveMode(std::uint32_t mode, std::uint32_t active) {
-    return s3re::game::ui::CSiedlerMainWindow_SetActiveMode(this, mode, active);
-}
 __forceinline std::uint32_t CSiedlerMainWindow::IsRightButtonHeld() const {
     return CSiedlerMainWindow_IsRightButtonHeld(this);
 }

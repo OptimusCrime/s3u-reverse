@@ -27,9 +27,9 @@ std::uint32_t MapSize(CGameData* world) {
 }  // namespace
 
 // Purpose: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
-std::uint32_t CGameData_IsOnMap(CGameData* world, std::uint32_t x,
-                                std::uint32_t y) {
-    const std::uint32_t size = MapSize(world);
+std::uint32_t CGameData::IsOnMap(std::uint32_t x,
+                                 std::uint32_t y) {
+    const std::uint32_t size = MapSize(this);
     return (x < size && y < size) ? 1 : 0;
 }
 
@@ -42,23 +42,23 @@ std::uint32_t CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Where a tile is drawn on screen horizontally (the map is drawn as a slanted grid). Used by
 // drawing and mouse picking.
-std::uint32_t CGameData_TileScreenX(CGameData* world, std::uint32_t x,
-                                    std::uint32_t y) {
-    return (2u * x - y + MapSize(world) + 0x16u) << 3;
+std::uint32_t CGameData::TileScreenX(std::uint32_t x,
+                                     std::uint32_t y) {
+    return (2u * x - y + MapSize(this) + 0x16u) << 3;
 }
 
 // Purpose: Where a tile is drawn on screen vertically, raised by the tile's terrain height. Used by drawing
 // and mouse picking.
-std::uint32_t CGameData_TileScreenY(CGameData* world, std::uint32_t x,
-                                    std::uint32_t y) {
+std::uint32_t CGameData::TileScreenY(std::uint32_t x,
+                                     std::uint32_t y) {
     // Tile offset in 32-bit arithmetic, like the original.
-    const std::uint8_t height = TileAtOffset(world, TileOffset(x, y)).height;
+    const std::uint8_t height = TileAtOffset(this, TileOffset(x, y)).height;
     return 9u * y - height + 0xb6u;
 }
 
-S3RE_FUNCTION(0x005194e0, CGameData_IsOnMap);
+S3RE_METHOD(0x005194e0, CGameData::IsOnMap);
 S3RE_METHOD(0x00519510, CGameData::IsInsideMapBorder);
-S3RE_FUNCTION(0x00519610, CGameData_TileScreenX);
-S3RE_FUNCTION(0x00519640, CGameData_TileScreenY);
+S3RE_METHOD(0x00519610, CGameData::TileScreenX);
+S3RE_METHOD(0x00519640, CGameData::TileScreenY);
 
 }  // namespace s3re::game

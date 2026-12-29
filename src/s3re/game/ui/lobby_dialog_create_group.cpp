@@ -2,7 +2,7 @@
 // r18-part2). Thiscall, ret 4 (the argument is unused). No direct callers
 // (a handler slot).
 //
-//   0x00442fb0 CLobbyDialog_CreateGroup (unused):
+//   0x00442fb0 CLobbyDialog::CreateGroup (unused):
 //              - three empty local strings (name, password, text: the
 //                arguments of CCreateGroupDialog::GetTexts) and a local
 //                CGroup (0x5da750);
@@ -67,7 +67,8 @@ std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -88,41 +89,41 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 // password in the create-group dialog and hands them to the lobby manager;
 // without a valid current group (probably: not in a lobby room) shows a
 // message instead.
-void CLobbyDialog_CreateGroup(CLobbyDialog* self, std::uintptr_t /*unused*/) {
+void CLobbyDialog::CreateGroup(ui::CScreenElement*/*unused*/) {
     msvc6::String name;
     msvc6::String description;
     msvc6::String password;
-    lobby::StartEmpty(&name);
-    lobby::StartEmpty(&description);
-    lobby::StartEmpty(&password);
+    ui::lobby::StartEmpty(&name);
+    ui::lobby::StartEmpty(&description);
+    ui::lobby::StartEmpty(&password);
     msvc6::ObjectBytes<game::lobby::Group> group;
     group->Construct();
     // 0x44301f..0x443091: group = the manager's group 2, under the lock.
-    WithSharedLock(self->shared, [&] {
+    WithSharedLock(shared, [&] {
         msvc6::ObjectBytes<game::lobby::Group> copy;
-        group->Assign(self->shared->lobby_manager->GetStateGroup(copy.get(), cg::kStateGroupIndex));
+        group->Assign(shared->lobby_manager->GetStateGroup(copy.get(), cg::kStateGroupIndex));
         copy->Destroy();
     });
     if (!group->IsValid()) {
         // 0x4430a7..0x443192: the message box.
         const auto* source =
-            self->graphics->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage);
+            graphics->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage);
         msvc6::String message;
-        lobby::StartEmpty(&message);
+        ui::lobby::StartEmpty(&message);
         if (source != nullptr) {
             msvc6::String first;
-            lobby::StartEmpty(&first);
-            msvc6::String_AssignChars(&first, source, static_cast<std::uint32_t>(std::strlen(source)));
+            ui::lobby::StartEmpty(&first);
+            first.AssignChars(source, static_cast<std::uint32_t>(std::strlen(source)));
             msvc6::String second;
-            lobby::StartEmpty(&second);
-            msvc6::String_AssignSubstr(&second, &first, 0, 0xffffffffu);
-            msvc6::String_AssignSubstr(&message, &second, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&second, 1);
-            msvc6::String_Tidy(&first, 1);
+            ui::lobby::StartEmpty(&second);
+            second.String::AssignSubstr(&first, 0, 0xffffffffu);
+            message.String::AssignSubstr(&second, 0, g_stringNpos.get());
+            second.Tidy(1);
+            first.Tidy(1);
         }
-        self->menu_thread->ShowMessageBox(&message, 1u);
-        msvc6::String_Erase(&message, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&message, 1);
+        menu_thread->ShowMessageBox(&message, 1u);
+        message.Erase(0, g_stringNpos.get());
+        message.Tidy(1);
     } else {
         // 0x443197..0x443276: the create-group dialog.
         void* const block =
@@ -130,16 +131,16 @@ void CLobbyDialog_CreateGroup(CLobbyDialog* self, std::uintptr_t /*unused*/) {
         CCreateGroupDialog* dialog = nullptr;
         if (block != nullptr) {
             dialog = static_cast<CCreateGroupDialog*>(block)->Construct(
-                self->graphics, self->menu_thread, 1u);
+                graphics, menu_thread, 1u);
         }
         if (dialog == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpDialog, texts::kLobbyDialogsFile,
                                    cg::kOutOfMemoryLine);
         }
-        if (self->menu_thread->RunModalDialog(dialog) == cg::kModalCreate) {
+        if (menu_thread->RunModalDialog(dialog) == cg::kModalCreate) {
             dialog->GetTexts(&name, &description, &password);
-            WithSharedLock(self->shared,
-                           [&] { self->shared->lobby_manager->CreateChatGroup(&name, &description, &password); });
+            WithSharedLock(shared,
+                           [&] { shared->lobby_manager->CreateChatGroup(&name, &description, &password); });
         }
         if (dialog != nullptr) {
             delete dialog->Element();
@@ -147,9 +148,9 @@ void CLobbyDialog_CreateGroup(CLobbyDialog* self, std::uintptr_t /*unused*/) {
     }
     // 0x443278..0x44331a: the locals destroyed.
     group->Destroy();
-    msvc6::String_Erase(&password, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&password, 1);
-    msvc6::String_Erase(&description, 0, g_stringNpos.get());
+    password.Erase(0, g_stringNpos.get());
+    password.Tidy(1);
+    description.Erase(0, g_stringNpos.get());
     if (description.ptr != nullptr) {  // the inlined release
         auto* count = &description.ReferenceCount();
         if (*count == 0 || *count == 0xff) {
@@ -161,10 +162,10 @@ void CLobbyDialog_CreateGroup(CLobbyDialog* self, std::uintptr_t /*unused*/) {
     description.ptr = nullptr;
     description.len = 0;
     description.res = 0;
-    msvc6::String_Erase(&name, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&name, 1);
+    name.Erase(0, g_stringNpos.get());
+    name.Tidy(1);
 }
 
-S3RE_FUNCTION(0x00442fb0, CLobbyDialog_CreateGroup);
+S3RE_METHOD(0x00442fb0, CLobbyDialog::CreateGroup);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

@@ -112,7 +112,7 @@ void WithText(ui::CEditControl* edit, String* text, F&& body) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(text, 0, g_stringNpos.get());
+        text->Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(text);
@@ -129,78 +129,75 @@ void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         String address;
         WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
-        msvc6::String_Tidy(&address, 1);
+        address.Tidy(1);
     }
     String name;
     WithText(self->name_edit, &name,
              [&] { g_config->SetPlayerName(&name); });
-    msvc6::String_Tidy(&name, 1);
+    name.Tidy(1);
     String again;
     WithText(self->name_edit, &again,
-             [&] { msvc6::String_AssignSubstr(&self->shared->player_name, &again, 0, g_stringNpos.get()); });
-    msvc6::String_Tidy(&again, 1);
+             [&] { self->shared->player_name.String::AssignSubstr(&again, 0, g_stringNpos.get()); });
+    again.Tidy(1);
     self->Element()->PostCommand(kCommandNewGame, 0u);
 }
 
 }  // namespace
 
-void CConnectionDialog_OnSearchGames(CConnectionDialog* self, std::uintptr_t sender);
-void CConnectionDialog_OnNewGame(CConnectionDialog* self, std::uintptr_t sender);
-
-S3RE_FUNCTION(0x0047df70, CConnectionDialog_OnSearchGames);
-S3RE_FUNCTION(0x0047efd0, CConnectionDialog_OnNewGame);
+S3RE_METHOD(0x0047df70, CConnectionDialog::OnSearchGames);
+S3RE_METHOD(0x0047efd0, CConnectionDialog::OnNewGame);
 
 // Purpose: The connection dialog's "search games" button: opens the chosen
 // connection (with the address typed in) so that the running games can be
 // listed; refused while another network task runs or without a connection.
-void CConnectionDialog_OnSearchGames(CConnectionDialog* self, std::uintptr_t) {
-    if (Busy(self)) {
+void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
+    if (Busy(this)) {
         MessageForm form;
         form.end = End::kRelease;
-        ShowText(self, kTextBusy, kAnyRace, form);
+        ShowText(this, kTextBusy, kAnyRace, form);
         return;
     }
-    const std::uint32_t selection = Selection(self);
+    const std::uint32_t selection = Selection(this);
     if (selection == kNoSelection) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        ShowText(self, kTextNoConnection, selection, form);
+        ShowText(this, kTextNoConnection, selection, form);
         return;
     }
     String address;
-    WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
+    WithText(address_edit, &address, [&] { OpenConnection(this, &address); });
     ui::message::ReleaseInline(&address);
 }
 
 // Purpose: The connection dialog's "new game" button: with a connection
 // and a player name, stores the name, opens the connection if needed and
 // moves on to the game setup.
-void CConnectionDialog_OnNewGame(CConnectionDialog* self, std::uintptr_t) {
+void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
-    if (Busy(self)) {
-        ShowText(self, kTextBusy, kAnyRace, form);
+    if (Busy(this)) {
+        ShowText(this, kTextBusy, kAnyRace, form);
         return;
     }
-    const std::uint32_t selection = Selection(self);
+    const std::uint32_t selection = Selection(this);
     if (selection == kNoSelection) {
-        ShowText(self, kTextNoConnection, selection, form);
+        ShowText(this, kTextNoConnection, selection, form);
         return;
     }
     String name;
     bool empty = false;
-    WithText(self->name_edit, &name,
+    WithText(name_edit, &name,
              [&] { empty = static_cast<std::uint32_t>(name.CompareText(texts::kEmpty.c_str())) == 0; });
-    msvc6::String_Tidy(&name, 1);
+    name.Tidy(1);
     if (empty) {
-        ShowText(self, kTextNoName, kAnyRace, form);
+        ShowText(this, kTextNoName, kAnyRace, form);
         return;
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
+    lock.Lock(shared->GetLock());
     S3RE_TRY {
-        StartNewGame(self);
+        StartNewGame(this);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             lock.Unlock();

@@ -43,11 +43,6 @@
 
 namespace s3re::game {
 
-std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, std::uint32_t player,
-                                              std::uint32_t index, std::uint32_t amount);
-std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, std::uint32_t settler,
-                                         std::uint32_t x, std::uint32_t y);
-
 namespace {
 
 using layout::Building;
@@ -222,7 +217,7 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
 void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
     if (CarriedGood(settler) != Value(Good::Nothing)) {
         world->DropGoodNear(CarriedGood(settler), 1, settler.x, settler.y);
-        CGameData_SubtractPlayerCounter(world, settler.owner, CarriedGood(settler), 1);
+        world->SubtractPlayerCounter(settler.owner, CarriedGood(settler), 1);
     }
     const std::uint32_t pileNumber = settler.building;  // word +0x22 holds a pile in these jobs
     Pile& pile = world->piles[pileNumber];
@@ -370,12 +365,12 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
     if (IsOneOf(settler.job, {Job::CarrierLeavePile, Job::CarrierWalkToBuilding, Job::CarrierAtBuilding,
                               Job::CarrierDeliver})) {
         DropGoodNear(CarriedGood(settler), 1, settler.x, settler.y);
-        CGameData_SubtractPlayerCounter(this, settler.owner, CarriedGood(settler), 1);
+        this->SubtractPlayerCounter(settler.owner, CarriedGood(settler), 1);
         CarriedGood(settler) = Value(Good::Nothing);
     }
     // 14.
     if (TileAt(this, settler.x, settler.y).settler != settlerNumber) {
-        CGameData_PlaceSettlerNear(this, settlerNumber, settler.x, settler.y);
+        this->PlaceSettlerNear(settlerNumber, settler.x, settler.y);
     }
     // 15.
     if (TileAt(this, settler.x, settler.y).walk_region == 0) {

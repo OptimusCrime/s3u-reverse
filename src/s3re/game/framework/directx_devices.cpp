@@ -89,7 +89,7 @@ void EmptyString(String* s, std::uint8_t allocator) {
 // The inlined destruction of a string member: split, erase(0, npos), free.
 void EraseAndFree(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // Watcom's WCValOrderedVector::insert at the end (index = the count), as the
@@ -138,7 +138,6 @@ void Append(watcom::WCValOrderedVector<T>* vector, Resize resize, const T* eleme
 
 }  // namespace
 
-void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self);
 std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* self, std::uint32_t n);
 std::uint32_t WCValOrderedVector_CDisplayMode_Resize(ModeVector* self, std::uint32_t n);
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
@@ -168,16 +167,16 @@ framework::DirectDrawDevice* framework::DirectDrawDevice::Assign(const s3re::gam
     DirectDrawDevice* const device = this;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
-    msvc6::String_AssignSubstr(&device->description, &other->description, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&device->name, &other->name, 0, msvc6::detail::Npos());
+    device->description.String::AssignSubstr(&other->description, 0, msvc6::detail::Npos());
+    device->name.String::AssignSubstr(&other->name, 0, msvc6::detail::Npos());
     return this;
 }
 
-S3RE_FUNCTION(0x005b7670, DirectX_CDirectDrawDevice_Destroy);
+S3RE_METHOD(0x005b7670, framework::DirectDrawDevice::Destroy);
 
 // Purpose: destructor of a device record (frees its two names).
-void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self) {
-    DirectDrawDevice* const device = self;
+void framework::DirectDrawDevice::Destroy() {
+    DirectDrawDevice* const device = this;
     msvc6::detail::Erase(&device->name, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&device->name);
     msvc6::detail::Erase(&device->description, 0, msvc6::detail::Npos());
@@ -194,9 +193,9 @@ framework::DirectDrawDevice* framework::DirectDrawDevice::CopyConstruct(const s3
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
     const auto allocator = msvc6::AllocatorByteFrom(x);
     EmptyString(&device->description, allocator);
-    msvc6::String_AssignSubstr(&device->description, &other->description, 0, 0xFFFFFFFFu);
+    device->description.String::AssignSubstr(&other->description, 0, 0xFFFFFFFFu);
     EmptyString(&device->name, allocator);
-    msvc6::String_AssignSubstr(&device->name, &other->name, 0, 0xFFFFFFFFu);
+    device->name.String::AssignSubstr(&other->name, 0, 0xFFFFFFFFu);
     return this;
 }
 
@@ -220,17 +219,17 @@ std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* vector, 
             DirectDrawDevice* const dst = &block[i];
             std::memcpy(dst->guid, old[i].guid, sizeof(dst->guid));
             EmptyString(&dst->description, allocator);
-            msvc6::String_AssignSubstr(&dst->description, &old[i].description, 0, 0xFFFFFFFFu);
+            dst->description.String::AssignSubstr(&old[i].description, 0, 0xFFFFFFFFu);
             EmptyString(&dst->name, allocator);
-            msvc6::String_AssignSubstr(&dst->name, &old[i].name, 0, 0xFFFFFFFFu);
+            dst->name.String::AssignSubstr(&old[i].name, 0, 0xFFFFFFFFu);
         }
     }
     auto* const old = vector->Elements();
     for (std::int32_t i = 0; i < vector->filled; ++i) {
-        msvc6::String_Erase(&old[i].name, 0, msvc6::detail::Npos());
+        old[i].name.Erase(0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(&old[i].name);
-        msvc6::String_Erase(&old[i].description, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&old[i].description, 1);
+        old[i].description.Erase(0, msvc6::detail::Npos());
+        old[i].description.Tidy(1);
     }
     msvc6::GameOperatorDelete(vector->Elements());
     vector->filled = keep;

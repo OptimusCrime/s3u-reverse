@@ -93,7 +93,6 @@ namespace s3re::msvc6 {
 std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -102,7 +101,6 @@ namespace s3re::game {
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
 // graphics/graphics_helpers.cpp
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
@@ -151,7 +149,7 @@ void JoinInto(String* target, String* joined, const String* left, const char* ri
     const std::uint8_t allocator = 0;
     msvc6::Join(joined, left, right);
     S3RE_TRY {
-        msvc6::String_FromSubstr(target, joined, 0, kAllChars, &allocator);
+        target->FromSubstr(joined, 0, kAllChars, &allocator);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             joined->Destroy();
@@ -161,7 +159,7 @@ void JoinInto(String* target, String* joined, const String* left, const char* ri
 
 void EraseThenTidy(String* s) {
     S3RE_TRY {
-        msvc6::String_Erase(s, 0, g_stringNpos.get());
+        s->Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msg::TidyFree(s);
@@ -193,7 +191,7 @@ void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use 
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&s, 0, g_stringNpos.get());
+        s.Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msg::TidyFree(&s);

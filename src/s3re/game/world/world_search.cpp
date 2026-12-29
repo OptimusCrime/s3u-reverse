@@ -54,24 +54,24 @@ S3RE_FUNCTION(0x004ff320, TileDistance);
 // Purpose: Searches over the map mark the tiles they have visited. Instead of clearing all marks before
 // every search, the game uses a new mark number per search; this starts the next one, and only
 // clears the marks when the number runs out.
-void CGameData_NextSearchGeneration(CGameData* world) {
-    auto& generation = world->search_generation;
-    world->draw_call_counter = 0;
+void CGameData::NextSearchGeneration() {
+    auto& generation = search_generation;
+    draw_call_counter = 0;
     ++generation;
     if (generation != 0) {
         return;
     }
     // Wrapped around: forget all marks. mapSize is a signed int in the
     // original's loop conditions.
-    const auto mapSize = static_cast<std::int32_t>(world->map_size);
+    const auto mapSize = static_cast<std::int32_t>(map_size);
     for (std::int32_t y = 0; y < mapSize; ++y) {
         for (std::int32_t x = 0; x < mapSize; ++x) {
-            world->tiles[x][y].search_mark = 0;
+            tiles[x][y].search_mark = 0;
         }
     }
     generation = 1;
 }
 
-S3RE_FUNCTION(0x004ff3f0, CGameData_NextSearchGeneration);
+S3RE_METHOD(0x004ff3f0, CGameData::NextSearchGeneration);
 
 }  // namespace s3re::game

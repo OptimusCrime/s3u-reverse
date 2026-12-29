@@ -217,14 +217,14 @@ ui::CDialog* DefaultScreen(CDrawThread* self) {
 // `out`.
 void AssignChunkText(String* out, const char* text) {
     String chunkText{};
-    msvc6::String_Tidy(&chunkText, 0);
-    msvc6::String_AssignChars(&chunkText, text, msvc6::detail::Length(text));
+    chunkText.Tidy(0);
+    chunkText.AssignChars(text, msvc6::detail::Length(text));
     String copy{};
     const std::uint8_t allocator = 0;
-    msvc6::String_FromSubstr(&copy, &chunkText, 0, 0xffffffffu, &allocator);
-    msvc6::String_AssignSubstr(out, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&chunkText, 1);
+    copy.FromSubstr(&chunkText, 0, 0xffffffffu, &allocator);
+    out->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    chunkText.Tidy(1);
 }
 
 // Result 10 in single player with a briefing chunk: the briefing dialog
@@ -239,19 +239,19 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
         void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
         CBriefingDialog* dialog = nullptr;
         if (block != nullptr) {
-            msvc6::String_Tidy(&extra, 0);
+            extra.Tidy(0);
             AssignChunkText(&extra, extraChunk->text);
-            msvc6::String_Tidy(&briefing, 0);
+            briefing.Tidy(0);
             AssignChunkText(&briefing, briefingText);
             built = true;
             dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
         }
         self->SetActualScreen(kStateBriefing, dialog);
         if (built) {
-            msvc6::String_Erase(&briefing, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&briefing, 1);
+            briefing.Erase(0, msvc6::detail::Npos());
+            briefing.Tidy(1);
             // The first string's erase is out of line, its _Tidy inlined.
-            msvc6::String_Erase(&extra, 0, msvc6::detail::Npos());
+            extra.Erase(0, msvc6::detail::Npos());
             if (extra.ptr != nullptr) {
                 msvc6::detail::Release(extra.ptr);
             }
@@ -265,19 +265,19 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
     void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
     CBriefingDialog* dialog = nullptr;
     if (block != nullptr) {
-        msvc6::String_Tidy(&extra, 0);
+        extra.Tidy(0);
         AssignChunkText(&extra, texts::kEmpty.c_str());
-        msvc6::String_Tidy(&briefing, 0);
+        briefing.Tidy(0);
         AssignChunkText(&briefing, briefingText);
         built = true;
         dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
     }
     self->SetActualScreen(kStateBriefing, dialog);
     if (built) {
-        msvc6::String_Erase(&briefing, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&briefing, 1);
-        msvc6::String_Erase(&extra, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&extra, 1);
+        briefing.Erase(0, msvc6::detail::Npos());
+        briefing.Tidy(1);
+        extra.Erase(0, msvc6::detail::Npos());
+        extra.Tidy(1);
     }
     map->ReleaseChunk(kChunkBriefing, 0);
 }
@@ -432,13 +432,13 @@ enum MainMenuResult : std::uint32_t {
 };
 
 void EraseAndFree(String* s) {
-    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Erase(0, msvc6::detail::Npos());
+    s->Tidy(1);
 }
 
 // erase and the inlined _Tidy(true).
 void EraseAndRelease(String* s) {
-    msvc6::String_Erase(s, 0, msvc6::detail::Npos());
+    s->Erase(0, msvc6::detail::Npos());
     if (s->ptr != nullptr) {  // (the inlined _Tidy(true) tests the pointer)
         msvc6::detail::Release(s->ptr);
     }
@@ -469,7 +469,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
     char text[0x800];
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), errorText, code);
     String message{};
-    msvc6::String_Tidy(&message, 0);
+    message.Tidy(0);
     AssignChunkText(&message, text);
     self->ShowMessageBox(&message, 1);
     EraseAndFree(&message);
@@ -485,9 +485,9 @@ void ShowLogon(CDrawThread* self) {
     CLogonDialog* dialog = nullptr;
     void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CLogonDialog>));
     if (block != nullptr) {
-        msvc6::String_Tidy(&password, 0);
+        password.Tidy(0);
         AssignChunkText(&password, texts::kEmpty.c_str());
-        msvc6::String_Tidy(&login, 0);
+        login.Tidy(0);
         AssignChunkText(&login, texts::kEmpty.c_str());
         built = true;
         dialog = ConstructScreen<CLogonDialog>(block, self->graphics, self, self->shared, flag, 0u,

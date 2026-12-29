@@ -12,10 +12,6 @@ namespace s3re::game {
 
 void CMapSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self);
 std::uint32_t CMapSelectDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
-void CMapSelectDialog_OnCancel(s3re::game::CMapSelectDialog* self, std::uintptr_t arg1);
-void CMapSelectDialog_OnMapSelected(s3re::game::CMapSelectDialog* self, std::uintptr_t arg1, std::uint32_t index);
-void CMapSelectDialog_OnOk(s3re::game::CMapSelectDialog* self, std::uintptr_t arg1);
-std::uint32_t CMapSelectDialog_OnTabButton(s3re::game::CMapSelectDialog* self, s3re::game::ui::CScreenElement* sender);
 
 }  // namespace s3re::game
 
@@ -26,18 +22,6 @@ __forceinline void CMapSelectDialog::Destroy() {
 }
 __forceinline std::uint32_t CMapSelectDialog::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
     return CMapSelectDialog_Draw(s3re::game::ui::ElementPlace(this), surface, a, b);
-}
-__forceinline void CMapSelectDialog::OnCancel(std::uintptr_t arg1) {
-    return CMapSelectDialog_OnCancel(this, arg1);
-}
-__forceinline void CMapSelectDialog::OnMapSelected(std::uintptr_t arg1, std::uint32_t index) {
-    return CMapSelectDialog_OnMapSelected(this, arg1, index);
-}
-__forceinline void CMapSelectDialog::OnOk(std::uintptr_t arg1) {
-    return CMapSelectDialog_OnOk(this, arg1);
-}
-__forceinline std::uint32_t CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
-    return CMapSelectDialog_OnTabButton(this, sender);
 }
 
 }  // namespace s3re::game

@@ -84,11 +84,11 @@ bool g_handled = false;  // only touched by the menu thread
 
 void LoadSave(menus::CDrawThread* self, const std::string& path) {
     msvc6::String name{};
-    msvc6::String_Tidy(&name, 0);
-    msvc6::String_AssignChars(&name, path.c_str(),
-                              static_cast<std::uint32_t>(path.size()));
-    const int result = GameSettings_LoadSaveGame(&g_gameSettings, &name, 0);
-    msvc6::String_Tidy(&name, 1);
+    name.Tidy(0);
+    name.AssignChars(path.c_str(),
+                     static_cast<std::uint32_t>(path.size()));
+    const int result = g_gameSettings->LoadSaveGame(&name, 0);
+    name.Tidy(1);
     if (result != 0) {
         S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game",
                  path.c_str(), result);
@@ -98,8 +98,8 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     S3RE_LOG("load-save: loaded %s; starting the game", path.c_str());
     self->unk144 = -1;
     self->menuState = kMenuStartGame;
-    MenuDrawThread_ExitMenus(self, 1);
-    GameConfig_ClearStartMap(&g_config);
+    self->ExitMenus(1);
+    g_config->ClearStartMap();
 }
 
 }  // namespace

@@ -122,9 +122,9 @@ void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0,
 
 // Purpose: Display only: when a building is selected, marks four rings around it showing how far its
 // workers go (e.g. woodcutter, fisher, hunter); only tiles in the building's own area are marked.
-void CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, std::uint32_t building) {
-    CGameData* world = WorldOf(self);
-    CGameData_NextSearchGeneration(world);
+void CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
+    CGameData* world = WorldOf(this);
+    world->NextSearchGeneration();
     const layout::Building& record = world->buildings[building];
     const std::uint32_t entry = WorkAreaEntry(Value(record.art));
     if (entry == 0) {
@@ -174,8 +174,8 @@ void CLogicThread_DrawWorkAreaOverlay(CLogicThread* self, std::uint32_t building
 
 // Purpose: Display only: when a trading building (probably market or port) is selected, draws its route
 // as lines on the map: from the building through up to three waypoints to the destination.
-void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, std::uint32_t building) {
-    CGameData* world = WorldOf(self);
+void CLogicThread::DrawBuildingRouteOverlay(std::uint32_t building) {
+    CGameData* world = WorldOf(this);
     const layout::Building& record = world->buildings[building];
     const std::uint8_t type = Value(record.art);
     std::uint32_t x = building;
@@ -188,7 +188,7 @@ void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, std::uint32_t bui
         y = record.work_y;
     }
     const layout::Trade& extra = world->trades[record.trade];
-    CGameData_NextSearchGeneration(world);
+    world->NextSearchGeneration();
     if (extra.route_x[3] == kNoPoint) {
         return;
     }
@@ -198,15 +198,15 @@ void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, std::uint32_t bui
             continue;
         }
         const std::uint32_t py = extra.route_y[point];
-        self->DrawOverlayLine(x, y, px, py, point + 1);
+        DrawOverlayLine(x, y, px, py, point + 1);
         x = px;
         y = py;
     }
-    self->DrawOverlayLine(x, y, extra.route_x[3], extra.route_y[3], 4);
+    DrawOverlayLine(x, y, extra.route_x[3], extra.route_y[3], 4);
 }
 
 S3RE_METHOD(0x00523560, CLogicThread::DrawOverlayLine);
-S3RE_FUNCTION(0x00523840, CLogicThread_DrawWorkAreaOverlay);
-S3RE_FUNCTION(0x005236b0, CLogicThread_DrawBuildingRouteOverlay);
+S3RE_METHOD(0x00523840, CLogicThread::DrawWorkAreaOverlay);
+S3RE_METHOD(0x005236b0, CLogicThread::DrawBuildingRouteOverlay);
 
 }  // namespace s3re::game

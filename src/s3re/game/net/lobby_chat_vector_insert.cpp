@@ -69,7 +69,7 @@ void CopyConstruct(ChatMessage* to, std::uint8_t allocator, const ChatMessage* f
 void Assign(ChatMessage* to, const ChatMessage* from) {
     to->unk04 = from->unk04;
     to->unk08 = from->unk08;
-    msvc6::String_AssignSubstr(&to->text, &from->text, 0, msvc6::detail::Npos());
+    to->text.String::AssignSubstr(&from->text, 0, msvc6::detail::Npos());
     to->unk1c = from->unk1c;
 }
 

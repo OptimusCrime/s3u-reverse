@@ -11,7 +11,6 @@
 namespace s3re::game {
 
 void CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDialog>* self);
-std::uint32_t CCampaignDialog_OnStartMission(s3re::game::CCampaignDialog* self, std::uintptr_t sender);
 
 }  // namespace s3re::game
 
@@ -19,9 +18,6 @@ namespace s3re::game {
 
 __forceinline void CCampaignDialog::Destroy() {
     return CCampaignDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CCampaignDialog::OnStartMission(std::uintptr_t sender) {
-    return CCampaignDialog_OnStartMission(this, sender);
 }
 
 }  // namespace s3re::game

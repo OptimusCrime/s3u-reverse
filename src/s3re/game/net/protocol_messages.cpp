@@ -263,14 +263,6 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
 
 }  // namespace protocol
 
-std::uint8_t* Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, std::uint32_t index);
-std::uint32_t* Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, std::uint32_t* out);
-std::uint32_t Lobby_CLMGeneric_GetSize(framework::CLMGeneric* self);
-std::uint32_t Lobby_CLMGeneric_GetId(framework::CLMGeneric* self);
-CMemoryBlock* Lobby_CLMGeneric_GetData(framework::CLMGeneric* self);
-std::uint32_t Lobby_CLMGeneric_Write(framework::CLMGeneric* self, const void* p, std::uint32_t n);
-std::uint32_t Lobby_CLMGeneric_Read(framework::CLMGeneric* self, void* out, std::uint32_t n,
-                                    std::int32_t* offset);
 s3re::game::framework::CLMGeneric* Lobby_CLMMessageId_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
 std::uint32_t Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self);
 s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self);
@@ -278,7 +270,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(s3re
 s3re::game::framework::CLMGeneric* Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self);
 s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t value);
 s3re::game::framework::CLMGeneric* Lobby_CLMAdjustConnectionTimeout_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t value);
-void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self);
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);
 
 namespace {
@@ -314,12 +305,12 @@ constexpr std::uint32_t IdNumber(MessageId id) { return static_cast<std::uint32_
 
 // --- CMemoryBlock ----------------------------------------------------------
 
-S3RE_FUNCTION(0x00600f10, Lobby_MemoryBlock_CheckedAt);
+S3RE_METHOD(0x00600f10, framework::CMemoryBlock::CheckedAt);
 
 // Purpose: The address of byte `index` of a protocol buffer, with a check
 // that it lies inside the used bytes (reading a received message).
-std::uint8_t* Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, std::uint32_t index) {
-    CMemoryBlock* const block = self;
+std::uint8_t* framework::CMemoryBlock::CheckedAt(std::uint32_t index) {
+    CMemoryBlock* const block = this;
     if (index >= block->used) {
         GameDebugLog(texts::kDataAccessError, index, block->used);
         if (index >= block->used) {
@@ -331,11 +322,11 @@ std::uint8_t* Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, std::ui
 
 // --- CLMGeneric: the header and the bytes ----------------------------------
 
-S3RE_FUNCTION(0x00602ff0, Lobby_CLMGeneric_GetHeader);
+S3RE_METHOD(0x00602ff0, framework::CLMGeneric::GetHeader);
 
 // Purpose: Reads a protocol message's header dword (its id and size).
-std::uint32_t* Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, std::uint32_t* out) {
-    framework::CMemoryBlock* block = self->block.get();
+std::uint32_t* framework::CLMGeneric::GetHeader(std::uint32_t* out) {
+    framework::CMemoryBlock* block = this->block.get();
     if (BlockSize(block) < kHeaderBytes) {
         protocol::CheckFailedFormatted(texts::kDataLengthAtLeast4, kLineGetHeader, texts::kMessageWithoutHeader,
                                        BlockSize(block));
@@ -348,47 +339,47 @@ std::uint32_t* Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, std::uint
     return out;
 }
 
-S3RE_FUNCTION(0x006021b0, Lobby_CLMGeneric_GetSize);
+S3RE_METHOD(0x006021b0, framework::CLMGeneric::GetSize);
 
 // Purpose: The size of a protocol message from its header (header
 // included), with checks that it has a valid header.
-std::uint32_t Lobby_CLMGeneric_GetSize(framework::CLMGeneric* self) {
-    if (BlockSize(self->block.get()) < kHeaderBytes) {
+std::uint32_t framework::CLMGeneric::GetSize() {
+    if (BlockSize(block.get()) < kHeaderBytes) {
         protocol::CheckFailed(texts::kDataLengthAtLeast4, kLineSizeHasHeader);
     }
-    if ((Header(self) >> 16) < kHeaderBytes) {
+    if ((Header(this) >> 16) < kHeaderBytes) {
         protocol::CheckFailed(texts::kHeaderSizeAtLeast4, kLineSizeHeaderSize);
     }
-    return Header(self) >> 16;
+    return Header(this) >> 16;
 }
 
-S3RE_FUNCTION(0x006021a0, Lobby_CLMGeneric_GetId);
+S3RE_METHOD(0x006021a0, framework::CLMGeneric::GetId);
 
 // Purpose: The id of a protocol message (which kind of message it is).
-std::uint32_t Lobby_CLMGeneric_GetId(framework::CLMGeneric* self) {
-    return Header(self) & 0xFF;  // AL only (see the file header)
+std::uint32_t framework::CLMGeneric::GetId() {
+    return Header(this) & 0xFF;  // AL only (see the file header)
 }
 
-S3RE_FUNCTION(0x00602580, Lobby_CLMGeneric_GetData);
+S3RE_METHOD(0x00602580, framework::CLMGeneric::GetData);
 
 // Purpose: The bytes of a protocol message, checked to hold a header.
-CMemoryBlock* Lobby_CLMGeneric_GetData(framework::CLMGeneric* self) {
-    CMemoryBlock* const block = self->block.get();
+CMemoryBlock* framework::CLMGeneric::GetData() {
+    CMemoryBlock* const block = this->block.get();
     if (BlockSize(block) < kHeaderBytes) {
         protocol::CheckFailed(texts::kDataLengthAtLeast4, kLineDataHasHeader);
     }
     return block;
 }
 
-S3RE_FUNCTION(0x006027f0, Lobby_CLMGeneric_Write);
+S3RE_METHOD(0x006027f0, framework::CLMGeneric::Write);
 
 // Purpose: Appends n bytes to a protocol message's payload and adds them to
 // the size in its header.
-std::uint32_t Lobby_CLMGeneric_Write(framework::CLMGeneric* self, const void* p, std::uint32_t n) {
-    const std::uint32_t header = Header(self);
+std::uint32_t framework::CLMGeneric::Write(const void* p, std::uint32_t n) {
+    const std::uint32_t header = Header(this);
     const auto size = static_cast<std::uint16_t>((header >> 16) + n);
-    self->SetHeader((header & 0xFFFF) | (static_cast<std::uint32_t>(size) << 16));
-    return self->block->AppendBytes(p, n);
+    SetHeader((header & 0xFFFF) | (static_cast<std::uint32_t>(size) << 16));
+    return block->AppendBytes(p, n);
 }
 
 S3RE_METHOD(0x00602830, framework::CLMGeneric::WriteString);
@@ -399,17 +390,17 @@ std::uint32_t framework::CLMGeneric::WriteString(const String* s) {
     return Write(text, s->len + 1);
 }
 
-S3RE_FUNCTION(0x00602850, Lobby_CLMGeneric_Read);
+S3RE_METHOD(0x00602850, framework::CLMGeneric::Read);
 
 // Purpose: Reads n bytes of a protocol message's payload at *offset (0
 // without one) and advances the offset (parsing a received message).
-std::uint32_t Lobby_CLMGeneric_Read(framework::CLMGeneric* self, void* out, std::uint32_t n,
-                                    std::int32_t* offset) {
+std::uint32_t framework::CLMGeneric::Read(void* out, std::uint32_t n,
+                                          std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
-    if (static_cast<std::int32_t>(MessageSize(self)) < static_cast<std::int32_t>(pos + n)) {
+    if (static_cast<std::int32_t>(MessageSize(this)) < static_cast<std::int32_t>(pos + n)) {
         protocol::CheckFailed(texts::kSizeCoversRead, kLineRead);
     }
-    std::memcpy(out, CheckedAt(Data(self), pos), n);
+    std::memcpy(out, CheckedAt(Data(this), pos), n);
     if (offset != nullptr) {
         *offset += static_cast<std::int32_t>(n);
     }
@@ -662,11 +653,11 @@ framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, const vo
     block->AppendBytes(data, size);
 }
 
-S3RE_FUNCTION(0x006014b0, Lobby_CLMMessageBlock_Destroy);
+S3RE_METHOD(0x006014b0, framework::CLMMessageBlock::Destroy);
 
 // Purpose: Destructor of a block of protocol messages.
-void Lobby_CLMMessageBlock_Destroy(framework::CLMMessageBlock* self) {
-    self->CLMMessageBlock::~CLMMessageBlock();
+void framework::CLMMessageBlock::Destroy() {
+    this->CLMMessageBlock::~CLMMessageBlock();
 }
 
 framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) {

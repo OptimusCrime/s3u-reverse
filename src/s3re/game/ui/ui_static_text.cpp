@@ -77,7 +77,7 @@ using ui::CStaticText;
 S3RE_METHOD(0x0041c580, ui::CStaticText::Destroy);
 
 ui::CStaticText::~CStaticText() noexcept(false) {
-    msvc6::String_Destroy(&text);
+    text.Destroy();
 }
 
 // Purpose: Destructor of a text label: releases its text, then destroys
@@ -91,7 +91,7 @@ S3RE_METHOD(0x0041c3e0, ui::CStaticText::Construct);
 ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
     const auto allocator = msvc6::AllocatorByteFrom(place);
-    msvc6::String_FromSubstr(&text, label, 0, msvc6::detail::Npos(), &allocator);
+    text.FromSubstr(label, 0, msvc6::detail::Npos(), &allocator);
     unk38 = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
@@ -112,7 +112,7 @@ ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::
     font_type = kDefaultFontType;
     flag1f = 1;
     framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(this, textId)); },
-                            [&] { msvc6::String_Destroy(&text); });  // state 1
+                            [&] { text.Destroy(); });  // state 1
 }
 
 // Purpose: Builds a text label showing a text from the game's text table.
@@ -144,7 +144,7 @@ void Invalidate(ui::CStaticText* self) {
 // for every label whose text changes: numbers of spinners and progress bars,
 // list cells, dialog titles.
 void CStaticText_SetText(ui::CStaticText* self, String text) {
-    msvc6::String_AssignSubstr(&self->text, &text, 0, msvc6::detail::Npos());
+    self->text.String::AssignSubstr(&text, 0, msvc6::detail::Npos());
     self->Invalidate();
     // The by-value argument's destructor (0x41c93f..0x41c9d7).
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());

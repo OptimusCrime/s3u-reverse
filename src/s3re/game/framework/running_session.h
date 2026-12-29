@@ -49,8 +49,9 @@ struct CConnectionShortcut {
     bool SameConnection(const CConnectionShortcut* other);
     CConnectionShortcut* ScalarDeletingDestructor(std::uint32_t flags);
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, connection) == 0x14);

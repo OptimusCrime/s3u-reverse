@@ -37,9 +37,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // map/map.cpp
-std::uint32_t CGameData_TileScreenX(CGameData* world, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
-std::uint32_t CGameData_TileScreenY(CGameData* world, std::uint32_t x, std::uint32_t y);
 // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
@@ -49,7 +47,6 @@ layout::MapEffect* MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t,
 layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
-std::uint32_t MapEffects_Add(layout::MapEffectTable* self, const layout::MapEffect* effect);
 
 namespace {
 
@@ -148,15 +145,12 @@ void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell)
     if (spell >= kSpellCount) {
         return;
     }
-    const auto screenX = &CGameData_TileScreenX;
-    const auto screenY = &CGameData_TileScreenY;
-    const auto add = &MapEffects_Add;
     MapEffectTable* table = &map_effects;
     const Steps& steps = kSpells[spell];
     for (std::uint32_t i = 0; i < steps.count; ++i) {
         const Step& s = steps.steps[i];
-        const U sy = screenY(this, static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
-        const U sx = screenX(this, static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
+        const U sy = this->TileScreenY(static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
+        const U sx = this->TileScreenX(static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
         const std::uint32_t tick = g_gameTick + s.delay;
         MapEffect effect;
         const U tx = static_cast<U>(x + s.dx);
@@ -170,7 +164,7 @@ void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell)
             MapEffect_Make_543e80(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
             break;
         }
-        add(table, &effect);
+        table->Add(&effect);
     }
 }
 

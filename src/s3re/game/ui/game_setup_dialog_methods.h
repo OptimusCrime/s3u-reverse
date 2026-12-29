@@ -11,15 +11,7 @@
 namespace s3re::game {
 
 void CGameSetupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self);
-void CGameSetupDialog_OnCancel(s3re::game::CGameSetupDialog* self, std::uintptr_t arg1);
-std::uint32_t CGameSetupDialog_OnChooseMap(s3re::game::CGameSetupDialog* self, const s3re::game::ui::CScreenElement* sender);
-std::uint32_t CGameSetupDialog_OnGameTypeButton(s3re::game::CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender);
-void CGameSetupDialog_OnOk(s3re::game::CGameSetupDialog* self, s3re::game::ui::CScreenElement* arg1);
 std::uint32_t CGameSetupDialog_OnParentChanged(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self, std::uint32_t shown);
-std::uint32_t CGameSetupDialog_OnPlayersPerTeamChanged(s3re::game::CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender);
-std::uint32_t CGameSetupDialog_OnTeamCountChanged(s3re::game::CGameSetupDialog* self, std::uintptr_t arg1);
-std::uint32_t CGameSetupDialog_OnTeamListChanged(s3re::game::CGameSetupDialog* self, std::uintptr_t arg1, std::uint32_t arg2, std::uint32_t arg3);
-std::uint32_t CGameSetupDialog_OnTeamSetupSelected(s3re::game::CGameSetupDialog* self, s3re::game::ui::CScreenElement* element, std::uint32_t arg2);
 
 }  // namespace s3re::game
 
@@ -28,32 +20,8 @@ namespace s3re::game {
 __forceinline void CGameSetupDialog::Destroy() {
     return CGameSetupDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
-__forceinline void CGameSetupDialog::OnCancel(std::uintptr_t arg1) {
-    return CGameSetupDialog_OnCancel(this, arg1);
-}
-__forceinline std::uint32_t CGameSetupDialog::OnChooseMap(const s3re::game::ui::CScreenElement* sender) {
-    return CGameSetupDialog_OnChooseMap(this, sender);
-}
-__forceinline std::uint32_t CGameSetupDialog::OnGameTypeButton(s3re::game::ui::CScreenElement* sender) {
-    return CGameSetupDialog_OnGameTypeButton(this, sender);
-}
-__forceinline void CGameSetupDialog::OnOk(s3re::game::ui::CScreenElement* arg1) {
-    return CGameSetupDialog_OnOk(this, arg1);
-}
 __forceinline std::uint32_t CGameSetupDialog::OnParentChanged(std::uint32_t shown) {
     return CGameSetupDialog_OnParentChanged(s3re::game::ui::ElementPlace(this), shown);
-}
-__forceinline std::uint32_t CGameSetupDialog::OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender) {
-    return CGameSetupDialog_OnPlayersPerTeamChanged(this, sender);
-}
-__forceinline std::uint32_t CGameSetupDialog::OnTeamCountChanged(std::uintptr_t arg1) {
-    return CGameSetupDialog_OnTeamCountChanged(this, arg1);
-}
-__forceinline std::uint32_t CGameSetupDialog::OnTeamListChanged(std::uintptr_t arg1, std::uint32_t arg2, std::uint32_t arg3) {
-    return CGameSetupDialog_OnTeamListChanged(this, arg1, arg2, arg3);
-}
-__forceinline std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t arg2) {
-    return CGameSetupDialog_OnTeamSetupSelected(this, element, arg2);
 }
 
 }  // namespace s3re::game

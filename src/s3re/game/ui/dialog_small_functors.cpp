@@ -139,50 +139,50 @@ bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
 
 // Purpose: The logon dialog's Cancel button: closes it without logging on
 // (and probably forgets the half-entered login).
-void CLogonDialog_OnCancel(CLogonDialog* self, std::uintptr_t) {
-    Lobby_ForgetLogin(self, 1);
+void CLogonDialog::OnCancel(ui::CScreenElement*) {
+    Lobby_ForgetLogin(this, 1);
 }
 
 // Purpose: The Cancel button of the "logging on" status dialog.
-void CLogonStatusDialog_OnCancel(CLogonStatusDialog* self, std::uintptr_t) {
-    self->Close(1);
+void CLogonStatusDialog::OnCancel(ui::CScreenElement*) {
+    Close(1);
 }
 
 // Purpose: The create-group dialog's third button: shows the extra fields,
 // hides the button and switches to the larger background (probably the
 // "more options" view).
-const gfx::GfxDword* CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* self, std::uintptr_t) {
-    self->ShowChild(1, self->password_edit.Element());
-    self->ShowChild(1, &self->password_caption);
-    self->ShowChild(0, self->third_button.Element());
+const gfx::GfxDword* CCreateGroupDialog::OnThirdButton(ui::CScreenElement*) {
+    ShowChild(1, password_edit.Element());
+    ShowChild(1, &password_caption);
+    ShowChild(0, third_button.Element());
     gfx::GfxDword image;  // GuiImagePointer's output (an uninitialized local in the original)
-    const gfx::GfxDword* const got = self->graphics->GuiImagePointer(&image, kExpandedImage);
-    self->background = *got;
+    const gfx::GfxDword* const got = graphics->GuiImagePointer(&image, kExpandedImage);
+    background = *got;
     return got;
 }
 
 // Purpose: The lobby's exit button (the side menu's last): marks the lobby as left and closes it.
-std::uint32_t CLobbyDialog_OnExitButton(CLobbyDialog* self, std::uintptr_t) {
-    self->leaving = 1;
-    return PostResult(self, kResultBack);
+std::uint32_t CLobbyDialog::OnExitButton(ui::CScreenElement*) {
+    leaving = 1;
+    return PostResult(this, kResultBack);
 }
 
 // Purpose: When one of the lobby's text fields becomes active, its send
 // button becomes the default (Enter) button.
-const void* CLobbyDialog_OnEditActivated(CLobbyDialog* self, ui::CScreenElement* sender) {
+const void* CLobbyDialog::OnEditActivated(ui::CScreenElement* sender) {
     const struct {
         const ui::CEditControl* edit;
         ui::CImageButton* send;
-    } kEdits[] = {{&self->chat_edit, &self->chat_send_button},
-                  {&self->private_edits[0], &self->private_send_buttons[0]},
-                  {&self->private_edits[1], &self->private_send_buttons[1]},
-                  {&self->private_edits[2], &self->private_send_buttons[2]}};
+    } kEdits[] = {{&chat_edit, &chat_send_button},
+                  {&private_edits[0], &private_send_buttons[0]},
+                  {&private_edits[1], &private_send_buttons[1]},
+                  {&private_edits[2], &private_send_buttons[2]}};
     const ui::CScreenElement* element = nullptr;  // (the callers ignore the result: what EAX held)
     for (const auto& pair : kEdits) {
         element = pair.edit->Element();
         if (sender == element) {
-            self->default_send_button = pair.send;
-            return self->SetDefaultButton(pair.send);
+            default_send_button = pair.send;
+            return SetDefaultButton(pair.send);
         }
     }
     return element;
@@ -190,14 +190,14 @@ const void* CLobbyDialog_OnEditActivated(CLobbyDialog* self, ui::CScreenElement*
 
 // Purpose: One of the lobby's private chat windows is closed (its button):
 // the lobby client ends the chat with that partner.
-void CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, s3re::game::ui::CScreenElement* sender) {
+void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
     ui::CScreenElement* element = 0;
     std::uint32_t partner = kNoPartner;
     bool found = false;
-    for (std::size_t k = 0; k < std::size(self->private_send_buttons) && !found; ++k) {
-        element = self->private_send_buttons[k].Element();
+    for (std::size_t k = 0; k < std::size(private_send_buttons) && !found; ++k) {
+        element = private_send_buttons[k].Element();
         if (sender == element) {
-            partner = self->slot_ids[k];
+            partner = slot_ids[k];
             found = true;
         }
     }
@@ -210,13 +210,13 @@ void CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, s3re::game::ui::CScreen
         return;
     }
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
-    lock.Lock(self->shared->GetLock());
+    lock.Lock(shared->GetLock());
     S3RE_TRY {
         msvc6::ObjectBytes<lobby::PrivateChat> chat;
         lobby::PrivateChat* const chatAddress = chat.get();
         chatAddress->ConstructWithId(partner);
         S3RE_TRY {
-            self->shared->lobby_client->ClosePrivateChat(chatAddress);
+            shared->lobby_client->ClosePrivateChat(chatAddress);
         } S3RE_FINALLY {
             chatAddress->Destroy();
         } S3RE_END;
@@ -229,53 +229,53 @@ void CLobbyDialog_OnClosePrivateChat(CLobbyDialog* self, s3re::game::ui::CScreen
 }
 
 // Purpose: The map choice's Cancel button: keeps the map chosen before.
-void CMapSelectDialog_OnCancel(CMapSelectDialog* self, std::uintptr_t) {
-    self->use_map2654 = 1;
-    PostResult(self, kResultBack);
+void CMapSelectDialog::OnCancel(ui::CScreenElement*) {
+    use_map2654 = 1;
+    PostResult(this, kResultBack);
 }
 
 // Purpose: The map choice's OK button: accepts a chosen map (or the random
 // map tab).
-void CMapSelectDialog_OnOk(CMapSelectDialog* self, std::uintptr_t) {
+void CMapSelectDialog::OnOk(ui::CScreenElement*) {
     bool accept = false;
-    if (self->map_list.GetSelection() != kNoSelection) {
-        accept = DiffersFrom(self->map_name.ptr, self->map_name.len, texts::kEmpty.c_str());
+    if (map_list.GetSelection() != kNoSelection) {
+        accept = DiffersFrom(map_name.ptr, map_name.len, texts::kEmpty.c_str());
     }
-    if (!accept && self->map_type != 0) {
+    if (!accept && map_type != 0) {
         return;
     }
-    self->use_map2654 = 0;
-    PostResult(self, kResultOk);
+    use_map2654 = 0;
+    PostResult(this, kResultOk);
 }
 
 // Purpose: The free-game setup's Cancel button.
-void CGameSetupDialog_OnCancel(CGameSetupDialog* self, std::uintptr_t) {
-    PostResult(self, kResultBack);
+void CGameSetupDialog::OnCancel(ui::CScreenElement*) {
+    PostResult(this, kResultBack);
 }
 
 // Purpose: The launch screen notes that the mouse is over one of its
 // buttons (probably for the idle handler).
-s3re::game::CGameLaunchDialog* CGameLaunchDialog_OnHoverOn(CGameLaunchDialog* self, std::uintptr_t) {
-    self->hover = 1;
-    return self;  // the caller's EAX in the original
+s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOn(ui::CScreenElement*) {
+    hover = 1;
+    return this;  // the caller's EAX in the original
 }
 
 // Purpose: The launch screen notes that the mouse left its buttons.
-s3re::game::CGameLaunchDialog* CGameLaunchDialog_OnHoverOff(CGameLaunchDialog* self, std::uintptr_t) {
-    self->hover = 0;
-    return self;  // the caller's EAX in the original
+s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(ui::CScreenElement*) {
+    hover = 0;
+    return this;  // the caller's EAX in the original
 }
 
 // Purpose: A click into the launch screen's Ready column: the host toggles
 // its own ready flag while the session is open.
-void CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, std::uintptr_t, std::uint32_t row,
+void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row,
                                                        std::uint32_t) {
     auto* settings = &g_gameSettings;
     const std::uint32_t hosts = settings->FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return;
     }
-    MenuSharedData* const shared = self->shared;
+    MenuSharedData* const shared = this->shared;
     framework::CLock lock{};  // the local Win32::CLock (one pointer)
     lock.Lock(shared->GetLock());
     const std::int32_t state = shared->net_state;
@@ -283,7 +283,7 @@ void CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, std::uintptr_t, std:
     if (state != kSharedStateHosting && state != kSharedStateInGame) {
         return;
     }
-    const std::uint32_t player = static_cast<std::uint32_t>(self->PlayerIdForRow(row));
+    const std::uint32_t player = static_cast<std::uint32_t>(PlayerIdForRow(row));
     if (player == kNoPlayer) {
         return;
     }
@@ -301,17 +301,17 @@ void CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, std::uintptr_t, std:
         ->SetFlag54(ready ? 0u : 1u);
 }
 
-S3RE_FUNCTION(0x00439f30, CLogonDialog_OnCancel);
-S3RE_FUNCTION(0x0043ada0, CLogonStatusDialog_OnCancel);
-S3RE_FUNCTION(0x0043e770, CCreateGroupDialog_OnThirdButton);
-S3RE_FUNCTION(0x004427c0, CLobbyDialog_OnExitButton);
-S3RE_FUNCTION(0x00443d10, CLobbyDialog_OnEditActivated);
-S3RE_FUNCTION(0x00445bf0, CLobbyDialog_OnClosePrivateChat);
-S3RE_FUNCTION(0x00482c10, CMapSelectDialog_OnCancel);
-S3RE_FUNCTION(0x00482c30, CMapSelectDialog_OnOk);
-S3RE_FUNCTION(0x004882e0, CGameSetupDialog_OnCancel);
-S3RE_FUNCTION(0x0048c530, CGameLaunchDialog_OnHoverOn);
-S3RE_FUNCTION(0x0048c540, CGameLaunchDialog_OnHoverOff);
-S3RE_FUNCTION(0x0048d930, CGameLaunchDialog_OnReadyCell);
+S3RE_METHOD(0x00439f30, CLogonDialog::OnCancel);
+S3RE_METHOD(0x0043ada0, CLogonStatusDialog::OnCancel);
+S3RE_METHOD(0x0043e770, CCreateGroupDialog::OnThirdButton);
+S3RE_METHOD(0x004427c0, CLobbyDialog::OnExitButton);
+S3RE_METHOD(0x00443d10, CLobbyDialog::OnEditActivated);
+S3RE_METHOD(0x00445bf0, CLobbyDialog::OnClosePrivateChat);
+S3RE_METHOD(0x00482c10, CMapSelectDialog::OnCancel);
+S3RE_METHOD(0x00482c30, CMapSelectDialog::OnOk);
+S3RE_METHOD(0x004882e0, CGameSetupDialog::OnCancel);
+S3RE_METHOD(0x0048c530, CGameLaunchDialog::OnHoverOn);
+S3RE_METHOD(0x0048c540, CGameLaunchDialog::OnHoverOff);
+S3RE_METHOD(0x0048d930, CGameLaunchDialog::OnReadyCell);
 
 }  // namespace s3re::game

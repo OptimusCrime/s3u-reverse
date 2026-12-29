@@ -23,7 +23,6 @@ struct CLogicThread;  // logic_thread_layout.h
 // building_goods.cpp
 
 // game_end.cpp (the counting helpers of CLogicThread::CheckGameEnd)
-void CLogicThread_CountMilitaryBuildings(CLogicThread* self, std::int32_t* out);
 
 // victory_conditions.cpp
 
@@ -44,8 +43,6 @@ std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 
 // map.cpp
-std::uint32_t CGameData_IsOnMap(CGameData* world, std::uint32_t x,
-                                std::uint32_t y);
 
 // map_areas.cpp
 
@@ -56,13 +53,10 @@ std::uint32_t CGameData_IsOnMap(CGameData* world, std::uint32_t x,
 // map_terrain.cpp
 
 // random.cpp
-std::uint16_t CGameData_Random(CGameData* world);
 
 // logic_helpers.cpp
 
 // settler_records.cpp
-std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                      std::uint32_t type, std::uint32_t player);
 
 // settler_queries.cpp
 
@@ -71,20 +65,12 @@ std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::ui
 // settlers.cpp
 
 // ui_state.cpp
-std::uint32_t CGameData_ClampCamera(CGameData* world);
-std::uint32_t CGameData_CenterCameraOnTile(CGameData* world, std::uint32_t x,
-                                           std::uint32_t y);
 
 // world_search.cpp
-void CGameData_NextSearchGeneration(CGameData* world);
 std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
                            std::uint32_t y1);
 
 // world_tables.cpp
-void CGameData_AddTimer(CGameData* world, std::uint32_t a0,
-                                                         std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
-                                                         std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                                         std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
 
 // win32_errors.cpp (the framework's assert; never returns)
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);

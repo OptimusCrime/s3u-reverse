@@ -12,9 +12,7 @@ namespace s3re::game {
 
 void CDropdown_Destroy(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self);
 std::uint32_t CDropdown_Draw(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
-void CDropdown_OnArrowClicked(s3re::game::CDropdown* self, s3re::game::ui::CScreenElement* arg1);
 std::uint32_t CDropdown_OnFocusChanged(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, std::uint32_t focused);
-std::uint32_t CDropdown_OnListSelect(s3re::game::CDropdown* self, std::uintptr_t list, std::uint32_t index);
 std::uint32_t CDropdown_OnResized(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
 std::uint32_t CDropdown_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self, std::uint32_t flag);
 
@@ -28,14 +26,8 @@ __forceinline void CDropdown::Destroy() {
 __forceinline std::uint32_t CDropdown::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
     return CDropdown_Draw(s3re::game::ui::ElementPlace(this), surface, a, b);
 }
-__forceinline void CDropdown::OnArrowClicked(s3re::game::ui::CScreenElement* arg1) {
-    return CDropdown_OnArrowClicked(this, arg1);
-}
 __forceinline std::uint32_t CDropdown::OnFocusChanged(std::uint32_t focused) {
     return CDropdown_OnFocusChanged(s3re::game::ui::ElementPlace(this), focused);
-}
-__forceinline std::uint32_t CDropdown::OnListSelect(std::uintptr_t list, std::uint32_t index) {
-    return CDropdown_OnListSelect(this, list, index);
 }
 __forceinline std::uint32_t CDropdown::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
     return CDropdown_OnResized(s3re::game::ui::ElementPlace(this), rect, delta);

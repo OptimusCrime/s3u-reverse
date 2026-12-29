@@ -42,8 +42,6 @@ namespace s3re::game {
 
 using lobby::PrivateChat;
 
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);
-
 namespace {
 
 // Builds the partner (`build` runs the partner's constructor); a throw
@@ -132,11 +130,11 @@ lobby::PrivateChat::PrivateChat(const PrivateChat& other) {
     Finish(this, other.flag174, other.flag175, other.address);
 }
 
-S3RE_FUNCTION(0x005dc6f0, LobbyClient_CPrivateChat_Destroy);
+S3RE_METHOD(0x005dc6f0, lobby::PrivateChat::Destroy);
 
 // Purpose: destructor.
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self) {
-    self->PrivateChat::~PrivateChat();
+void lobby::PrivateChat::Destroy() {
+    this->PrivateChat::~PrivateChat();
 }
 
 lobby::PrivateChat::~PrivateChat() noexcept(false) {

@@ -10,35 +10,14 @@
 
 namespace s3re::game {
 
-void CCreatePlayerDialog_OnConfirm(s3re::game::CCreatePlayerDialog* self, std::uintptr_t arg1);
+void CCreatePlayerDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self);
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
-
-s3re::game::CCreatePlayerDialog* CCreatePlayerDialog_Construct(s3re::game::CCreatePlayerDialog* self, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
-void CCreatePlayerDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self);
-std::uint32_t CCreatePlayerDialog_GetTexts(s3re::game::CCreatePlayerDialog* self, s3re::msvc6::String* name, s3re::msvc6::String* password);
-void CCreatePlayerDialog_SetNameText(s3re::game::CCreatePlayerDialog* self, const s3re::msvc6::String* text);
-
-}  // namespace s3re::game::ui
-
 namespace s3re::game {
 
-__forceinline s3re::game::CCreatePlayerDialog* CCreatePlayerDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived) {
-    return s3re::game::ui::CCreatePlayerDialog_Construct(this, graphics, owner, mostDerived);
-}
 __forceinline void CCreatePlayerDialog::Destroy() {
-    return s3re::game::ui::CCreatePlayerDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CCreatePlayerDialog::GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password) {
-    return s3re::game::ui::CCreatePlayerDialog_GetTexts(this, name, password);
-}
-__forceinline void CCreatePlayerDialog::OnConfirm(std::uintptr_t arg1) {
-    return CCreatePlayerDialog_OnConfirm(this, arg1);
-}
-__forceinline void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {
-    return s3re::game::ui::CCreatePlayerDialog_SetNameText(this, text);
+    return CCreatePlayerDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
 
 }  // namespace s3re::game

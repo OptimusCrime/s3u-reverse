@@ -48,7 +48,7 @@ void CopyString(String* target, std::uint8_t allocator, const String* source) {
     target->ptr = nullptr;
     target->len = 0;
     target->res = 0;
-    msvc6::String_AssignSubstr(target, source, 0, msvc6::detail::Npos());
+    target->String::AssignSubstr(source, 0, msvc6::detail::Npos());
 }
 
 }  // namespace

@@ -71,6 +71,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <functional>
 
 // Our replacements called here.
 namespace s3re::game {
@@ -79,7 +80,6 @@ s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);  // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t SocketAddressVector_CheckIndex(::s3re::watcom::VectorBase* self,
@@ -122,7 +122,7 @@ std::uint32_t FreeBlock(void* block) {
 }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -139,15 +139,15 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     if (block != nullptr) {
         text->allocator = allocator;
         text->Tidy(0);
-        c.Push(&msvc6::String_TidyFree, text);
+        c.Push(&msvc6::String::TidyFree, text);
         AssignThroughTemporaries(c, text, message, how);
         c.Pop();
         flags = flags | built;
-        c.PushIf(&msvc6::String_Destroy, text, &flags, built);
+        c.PushIf(&msvc6::String::Destroy, text, &flags, built);
         error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, code, kErrorFlag);
     }
     c.PopTo(base);
-    c.PushIf(&msvc6::String_Destroy, text, &flags, built);
+    c.PushIf(&msvc6::String::Destroy, text, &flags, built);
     lobby::CLobbyClientError* thrown = error;
     msvc6::ThrowObject(&thrown, throw_info::kCLobbyClientErrorPointer);
 }
@@ -165,7 +165,7 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String text{};
         AddressAt(session, i)->GetText(&text, kWithPort);
-        c.Push(&msvc6::String_TidyFree, &text);
+        c.Push(&msvc6::String::TidyFree, &text);
         text.Erase(0, Npos());
         c.Pop();
         text.Tidy(1);
@@ -201,10 +201,10 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&vers
         String host{};
         const msvc6::String* const hostMade =
             AddressAt(session, i)->GetText(&host, kWithPort);
-        c.Push(&msvc6::String_Destroy, &host);
+        c.Push(&msvc6::String::Destroy, &host);
         String line{};
         msvc6::Join(&line, texts::kSearchingIndexServer.c_str(), hostMade);
-        c.Push(&msvc6::String_TidyFree, &line);
+        c.Push(&msvc6::String::TidyFree, &line);
         line.Erase(0, Npos());
         c.Pop();
         line.Tidy(1);
@@ -222,13 +222,13 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&vers
 }
 
 // The caller's vector `target` = `from` (0x5c5608..0x5c56e3), unless the same.
-using ResizeFn = std::uint32_t (*)(watcom::PtrVector* self, std::uint32_t n);
 using CopyPartFn = void (*)(VectorBase* self, const VectorBase* from);
-void CopyVector(VectorBase* target, VectorBase* from, ResizeFn resize, CopyPartFn copyPart) {
+template <typename Resize>
+void CopyVector(VectorBase* target, VectorBase* from, Resize resize, CopyPartFn copyPart) {
     if (target == from) {
         return;
     }
-    if (resize(target, 0) != 0 && target->length != 0) {
+    if (std::invoke(resize, target, 0) != 0 && target->length != 0) {
         target->length = 0;
     }
     copyPart(target, from);
@@ -262,7 +262,7 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
                        allocator, flags, kLostTextBuilt);
         }
         session->lock->Enter();
-        cleanups.Push(&Win32_CCriticalSection_Leave, session->lock);  // catch (...) { Leave; throw; }
+        cleanups.Push(&framework::CCriticalSection::Leave, session->lock);  // catch (...) { Leave; throw; }
         std::uint8_t answered = 0;
         if (session->protocolPending == 0) {
             session->indexServer = 1;
@@ -310,7 +310,7 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
             CopyVector(versions, session->patchVersions->Plain(),
                        &watcom::StringVector_Resize,
                        &watcom::StringVector_BaseCopy);
-            CopyVector(ids, session->patchIds->Plain(), &watcom::PtrVector_Resize,
+            CopyVector(ids, session->patchIds->Plain(), &watcom::PtrVector::Resize,
                        &watcom::VectorBaseCopy_4732f0);
             *dword = session->patchDword;
         }

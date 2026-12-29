@@ -120,7 +120,7 @@ void Clear(String* s) {
 }
 
 // erase(p0, m)
-void Erase(String* self, std::uint32_t p0, std::uint32_t m) {
+void EraseBody(String* self, std::uint32_t p0, std::uint32_t m) {
     if (self->len < p0) {
         GameXran();
     }
@@ -143,7 +143,7 @@ namespace detail {
 std::uint32_t Npos() { return msvc6::Npos(); }
 char* CStr(const String* s) { return msvc6::TextOrEmpty(s); }
 void Release(char* ptr) { msvc6::Release(ptr); }
-void Erase(String* self, std::uint32_t p0, std::uint32_t m) { msvc6::Erase(self, p0, m); }
+void Erase(String* self, std::uint32_t p0, std::uint32_t m) { msvc6::EraseBody(self, p0, m); }
 void Clear(String* s) { msvc6::Clear(s); }
 std::uint32_t Length(const char* s) { return msvc6::Length(s); }
 std::uint32_t TidyFreeReturningEax(String* s) {
@@ -180,26 +180,26 @@ void String::Eos(std::uint32_t n) {
 // _Tidy (0x00402170), _Tidy(true) (0x00401d20), max_size (0x00402260)
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x00402170, String_Tidy);
+S3RE_METHOD(0x00402170, String::Tidy);
 
 // Purpose: Standard string helper: forgets a string's text, releasing its buffer
 // first if asked to (used by destructors and assignments everywhere).
-void String_Tidy(String* self, std::uint32_t built) {
-    if ((built & 0xFF) != 0 && self->ptr != nullptr) {
-        Release(self->ptr);
+void String::Tidy(std::uint32_t built) {
+    if ((built & 0xFF) != 0 && ptr != nullptr) {
+        Release(ptr);
     }
-    Clear(self);
+    Clear(this);
 }
 
-S3RE_FUNCTION(0x00401d20, String_TidyFree);
+S3RE_METHOD(0x00401d20, String::TidyFree);
 
 // Purpose: Standard string helper: releases a string's buffer and empties it
 // (an out-of-line copy of _Tidy(true)).
-void String_TidyFree(String* self) {
-    if (self->ptr != nullptr) {
-        Release(self->ptr);
+void String::TidyFree() {
+    if (ptr != nullptr) {
+        Release(ptr);
     }
-    Clear(self);
+    Clear(this);
 }
 
 S3RE_METHOD(0x00402260, String::MaxSize);
@@ -242,7 +242,7 @@ void MoveInto(String* self, char* block, std::uint32_t capacity) {
         CopyChars(block + 1, self->ptr, self->len > capacity ? capacity : self->len);
     }
     const std::uint32_t oldLength = self->len;
-    String_TidyFree(self);  // _Tidy(true), inlined in the original
+    self->TidyFree();  // _Tidy(true), inlined in the original
     self->ptr = block + 1;
     RefCount(self->ptr) = 0;
     self->res = capacity;
@@ -309,14 +309,14 @@ bool String::Grow(std::uint32_t n, std::uint32_t trim) {
     }
     if (n == 0) {
         if (trimming) {
-            String_TidyFree(this);
+            this->TidyFree();
         } else if (ptr != nullptr) {
             Eos(0);
         }
         return false;
     }
     if (trimming && (kMinSize < res || res < n)) {
-        String_TidyFree(this);
+        this->TidyFree();
         Copy(n);
     } else if (!trimming && res < n) {
         Copy(n);
@@ -328,15 +328,15 @@ bool String::Grow(std::uint32_t n, std::uint32_t trim) {
 // assign(const char*, n) (0x004021c0), _Split (0x004020a0)
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x004021c0, String_AssignChars);
+S3RE_METHOD(0x004021c0, String::AssignChars);
 
 // Purpose: Standard string: sets a string to the first n characters at s.
-String* String_AssignChars(String* self, const char* s, std::uint32_t n) {
-    if (self->Grow(n, 1)) {
-        CopyChars(self->ptr, s, n);
-        self->Eos(n);
+String* String::AssignChars(const char* s, std::uint32_t n) {
+    if (Grow(n, 1)) {
+        CopyChars(ptr, s, n);
+        Eos(n);
     }
-    return self;
+    return this;
 }
 
 S3RE_METHOD(0x004020a0, String::Split);
@@ -346,8 +346,8 @@ S3RE_METHOD(0x004020a0, String::Split);
 void String::Split() {
     if (IsShared(this)) {
         char* shared = ptr;
-        String_TidyFree(this);
-        String_AssignChars(this, shared, Length(shared));
+        this->TidyFree();
+        this->AssignChars(shared, Length(shared));
     }
 }
 
@@ -355,12 +355,12 @@ void String::Split() {
 // assign(const string&, pos, n) (0x00401d60)
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x00401d60, String_AssignSubstr);
+S3RE_METHOD(0x00401d60, String::AssignSubstr);
 
 // Purpose: Standard string: sets a string to (part of) another string; a full
 // copy shares the other string's buffer instead of copying it.
-String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos,
-                            std::uint32_t n) {
+String* String::AssignSubstr(const String* x, std::uint32_t pos,
+                             std::uint32_t n) {
     if (x->len < pos) {
         GameXran();
     }
@@ -368,56 +368,56 @@ String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos,
     if (n < count) {
         count = n;
     }
-    if (self == x) {
-        Erase(self, pos + count, Npos());
-        Erase(self, 0, pos);
+    if (this == x) {
+        EraseBody(this, pos + count, Npos());
+        EraseBody(this, 0, pos);
     } else if (count > 0 && count == x->len && RefCount(TextOrEmpty(x)) < kFrozen - 1) {
-        String_TidyFree(self);
-        self->ptr = TextOrEmpty(x);
-        self->len = x->len;
-        self->res = x->res;
-        ++RefCount(self->ptr);
-    } else if (self->Grow(count, 1)) {
-        CopyChars(self->ptr, TextOrEmpty(x) + pos, count);
-        self->Eos(count);
+        TidyFree();
+        ptr = TextOrEmpty(x);
+        len = x->len;
+        res = x->res;
+        ++RefCount(ptr);
+    } else if (Grow(count, 1)) {
+        CopyChars(ptr, TextOrEmpty(x) + pos, count);
+        Eos(count);
     }
-    return self;
+    return this;
 }
 
 // ---------------------------------------------------------------------------
 // Destructor (0x00401b60)
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x00401b60, String_Destroy);
+S3RE_METHOD(0x00401b60, String::Destroy);
 
 // Purpose: Standard string destructor (the compiled form: erase() first, then
 // release the buffer). Called at the end of every scope that has a string.
-void String_Destroy(String* self) {
-    Erase(self, 0, Npos());
-    String_TidyFree(self);
+void String::Destroy() {
+    EraseBody(this, 0, Npos());
+    TidyFree();
 }
 
 // ---------------------------------------------------------------------------
 // Constructors (0x00401a10, 0x00407880)
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x00401a10, String_FromChars);
+S3RE_METHOD(0x00401a10, String::FromChars);
 
 // Purpose: Standard string constructor from C text (at most n characters); used
 // by nearly 2,000 static initializers that set up the game's global strings.
 // The compiled code builds it through two temporaries: string(s), then
 // string(that, 0, n), then a copy of that.
-String* String_FromChars(String* self, const char* s, std::uint32_t n) {
+String* String::FromChars(const char* s, std::uint32_t n) {
     // The allocator byte is copied from the low byte of the first argument
     // (the original's allocator parameter shares that stack slot).
-    self->allocator = msvc6::AllocatorByteFrom(s);
-    Clear(self);
+    allocator = msvc6::AllocatorByteFrom(s);
+    Clear(this);
     if (s != nullptr) {
         String text{};
-        String_AssignChars(&text, s, Length(s));
+        text.AssignChars(s, Length(s));
         String part{};
-        String_AssignSubstr(&part, &text, 0, n);
-        String_AssignSubstr(self, &part, 0, Npos());
+        part.String::AssignSubstr(&text, 0, n);
+        this->String::AssignSubstr(&part, 0, Npos());
         if (part.ptr != nullptr) {
             Release(part.ptr);
         }
@@ -425,16 +425,16 @@ String* String_FromChars(String* self, const char* s, std::uint32_t n) {
             Release(text.ptr);
         }
     }
-    return self;
+    return this;
 }
 
-S3RE_FUNCTION(0x00407880, String_Default);
+S3RE_METHOD(0x00407880, String::Default);
 
 // Purpose: Standard string constructor: an empty string.
-String* String_Default(String* self, const std::uint8_t* allocator) {
-    self->allocator = *allocator;
-    Clear(self);
-    return self;
+String* String::Default(const std::uint8_t* allocator) {
+    this->allocator = *allocator;
+    Clear(this);
+    return this;
 }
 
 // ---------------------------------------------------------------------------
@@ -449,7 +449,7 @@ S3RE_FUNCTION(0x00402380, String_PlusChars);
 String* String_PlusChars(String* result, const String* left, const char* right) {
     String sum{};
     sum.allocator = left->allocator;
-    String_AssignSubstr(&sum, left, 0, Npos());
+    sum.String::AssignSubstr(left, 0, Npos());
     // append(right)
     const std::uint32_t count = Length(right);
     if (Npos() - sum.len <= count) {
@@ -464,7 +464,7 @@ String* String_PlusChars(String* result, const String* left, const char* right) 
     }
     result->allocator = sum.allocator;
     Clear(result);
-    String_AssignSubstr(result, &sum, 0, Npos());
+    result->String::AssignSubstr(&sum, 0, Npos());
     if (sum.ptr != nullptr) {
         Release(sum.ptr);
     }
@@ -482,14 +482,14 @@ String* String_ConcatChars(String* self, const String* left, const char* right) 
         String_PlusChars(&sum, left, right);
         self->allocator = sum.allocator;
         Clear(self);
-        String_AssignSubstr(self, &sum, 0, Npos());
+        self->String::AssignSubstr(&sum, 0, Npos());
         if (sum.ptr != nullptr) {
             Release(sum.ptr);
         }
     } else {
         self->allocator = 0;  // the low byte of `right`
         Clear(self);
-        String_AssignSubstr(self, left, 0, 0xFFFFFFFFu);
+        self->String::AssignSubstr(left, 0, 0xFFFFFFFFu);
     }
     return self;
 }
@@ -522,7 +522,7 @@ const char* EmptyText() {
 void CopyAndDrop(String* self, String* temporary) {
     self->allocator = temporary->allocator;
     Clear(self);
-    String_AssignSubstr(self, temporary, 0, Npos());
+    self->String::AssignSubstr(temporary, 0, Npos());
     if (temporary->ptr != nullptr) {
         Release(temporary->ptr);
     }
@@ -548,15 +548,15 @@ void AppendString(String* self, const String* x) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x004078a0, String_FromSubstr);
+S3RE_METHOD(0x004078a0, String::FromSubstr);
 
 // Purpose: Standard string constructor from part of another string
 // (string(x, pos, n)).
-String* String_FromSubstr(String* self, const String* x, std::uint32_t pos,
-                          std::uint32_t n, const std::uint8_t* allocator) {
-    self->allocator = *allocator;
-    Clear(self);
-    return String_AssignSubstr(self, x, pos, n);
+String* String::FromSubstr(const String* x, std::uint32_t pos,
+                           std::uint32_t n, const std::uint8_t* allocator) {
+    this->allocator = *allocator;
+    Clear(this);
+    return this->String::AssignSubstr(x, pos, n);
 }
 
 S3RE_METHOD(0x00408cc0, String::FromSubstrDefault);
@@ -567,18 +567,18 @@ S3RE_METHOD(0x00408cc0, String::FromSubstrDefault);
 String* String::FromSubstrDefault(const String* x, std::uint32_t pos,
                                   std::uint32_t n) {
     const auto allocator = msvc6::AllocatorByteFrom(x);
-    return String_FromSubstr(this, x, pos, n, &allocator);
+    return this->FromSubstr(x, pos, n, &allocator);
 }
 
-S3RE_FUNCTION(0x00407a50, String_FromText);
+S3RE_METHOD(0x00407a50, String::FromText);
 
 // Purpose: Standard string constructor from C text (string(s)), used wherever
 // the game turns a literal or a buffer into a string.
-String* String_FromText(String* self, const char* s,
-                        const std::uint8_t* allocator) {
-    self->allocator = *allocator;
-    Clear(self);
-    return String_AssignChars(self, s, Length(s));
+String* String::FromText(const char* s,
+                         const std::uint8_t* allocator) {
+    this->allocator = *allocator;
+    Clear(this);
+    return AssignChars(s, Length(s));
 }
 
 S3RE_METHOD(0x0041f430, String::AssignRepeat);
@@ -607,19 +607,19 @@ String* String::FromRepeat(std::uint32_t n, std::uint32_t c,
     return AssignRepeat(n, c);
 }
 
-S3RE_FUNCTION(0x00407b10, String_Erase);
+S3RE_METHOD(0x00407b10, String::Erase);
 
 // Purpose: Standard string: removes n characters starting at pos.
-String* String_Erase(String* self, std::uint32_t pos, std::uint32_t n) {
-    Erase(self, pos, n);
-    return self;
+String* String::Erase(std::uint32_t pos, std::uint32_t n) {
+    EraseBody(this, pos, n);
+    return this;
 }
 
 S3RE_METHOD(0x00409a90, String::AssignText);
 
 // Purpose: Standard string: assigns C text (string = "...").
 String* String::AssignText(const char* s) {
-    return String_AssignChars(this, s, Length(s));
+    return this->AssignChars(s, Length(s));
 }
 
 S3RE_METHOD(0x00413d70, String::AssignTextOrEmpty);
@@ -631,13 +631,13 @@ String* String::AssignTextOrEmpty(const char* s) {
     if (s != nullptr) {
         String text{};
         text.allocator = msvc6::AllocatorByteFrom(s);
-        String_AssignChars(&text, s, Length(s));
-        String_AssignSubstr(this, &text, 0, Npos());
+        text.AssignChars(s, Length(s));
+        this->String::AssignSubstr(&text, 0, Npos());
         if (text.ptr != nullptr) {
             Release(text.ptr);
         }
     } else {
-        String_AssignChars(this, EmptyText(), Length(EmptyText()));
+        this->AssignChars(EmptyText(), Length(EmptyText()));
     }
     return this;
 }
@@ -715,7 +715,7 @@ S3RE_FUNCTION(0x00409e60, String_PlusString);
 String* String_PlusString(String* result, const String* left, const String* right) {
     String sum{};
     sum.allocator = left->allocator;
-    String_AssignSubstr(&sum, left, 0, Npos());
+    sum.String::AssignSubstr(left, 0, Npos());
     AppendString(&sum, right);
     CopyAndDrop(result, &sum);
     return result;
@@ -728,7 +728,7 @@ String* String_CharsPlus(String* result, const char* left, const String* right) 
     String sum{};
     // The allocator byte is the low byte of `left` (its stack slot).
     sum.allocator = msvc6::AllocatorByteFrom(left);
-    String_AssignChars(&sum, left, Length(left));
+    sum.AssignChars(left, Length(left));
     AppendString(&sum, right);
     CopyAndDrop(result, &sum);
     return result;
@@ -740,7 +740,7 @@ S3RE_FUNCTION(0x00421aa0, String_PlusChar);
 String* String_PlusChar(String* result, const String* left, std::uint32_t c) {
     String sum{};
     sum.allocator = left->allocator;
-    String_AssignSubstr(&sum, left, 0, Npos());
+    sum.String::AssignSubstr(left, 0, Npos());
     // append(1, c); this one compares against a literal npos.
     if (0xFFFFFFFFu - sum.len <= 1) {
         GameXlen();
@@ -775,7 +775,7 @@ String* ConcatCharsLeft(String* self, const char* left, const String* right) {
     } else {
         self->allocator = msvc6::AllocatorByteFrom(right);
         Clear(self);
-        String_AssignSubstr(self, right, 0, 0xFFFFFFFFu);
+        self->String::AssignSubstr(right, 0, 0xFFFFFFFFu);
     }
     return self;
 }

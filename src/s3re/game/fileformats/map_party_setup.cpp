@@ -55,10 +55,6 @@ using fileformats::CMapFile;
 using watcom::VectorBase;
 
 // Our replacements called here.
-fileformats::ChunkHeader* CMapFile_GetChunk(CMapFile* self, std::uint32_t type,
-                                           std::uint32_t subIndex);  // map_file.cpp
-std::uint32_t CMapFile_ReleaseChunk(CMapFile* self, std::uint32_t type,
-                                    std::uint32_t subIndex);  // map_file.cpp
 
 namespace {
 
@@ -113,13 +109,11 @@ S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
 std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex,
                                                     VectorBase* parties, VectorBase* computers,
                                                     std::uint8_t* hasComputer) {
-    const auto getChunk = &CMapFile_GetChunk;
-    const auto releaseChunk = &CMapFile_ReleaseChunk;
-    const auto* const header = static_cast<const fileformats::MapInfoChunk*>(getChunk(this, kHeaderChunk, 0));
+    const auto* const header = static_cast<const fileformats::MapInfoChunk*>(this->GetChunk(kHeaderChunk, 0));
     const auto slotCount = static_cast<std::int32_t>(header->slot_count);
-    releaseChunk(this, kHeaderChunk, 0);
+    this->ReleaseChunk(kHeaderChunk, 0);
     const auto* const setup =
-        static_cast<const fileformats::MapTeamSetupChunk*>(getChunk(this, kPartySetupChunk, subIndex));
+        static_cast<const fileformats::MapTeamSetupChunk*>(this->GetChunk(kPartySetupChunk, subIndex));
 
     // Step 3: one zero per slot in both vectors.
     parties->Resize(0);
@@ -154,7 +148,7 @@ std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex,
     ResizeInline(parties, used);
     ResizeInline(computers, used);
 
-    const std::uint32_t released = releaseChunk(this, kPartySetupChunk, subIndex);
+    const std::uint32_t released = this->ReleaseChunk(kPartySetupChunk, subIndex);
     return (released & 0xFFFFFF00u) | 1;  // AL = true
 }
 

@@ -285,14 +285,14 @@ void DrawFormatted(CDrawer* drawer, const char* format, std::uint32_t value) {
 // text_surface.cpp).
 void AssignThroughTemporaries(String* target, const char* text) {
     String fromText{};
-    msvc6::String_Tidy(&fromText, 0);
-    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+    fromText.Tidy(0);
+    fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy{};
-    msvc6::String_Tidy(&copy, 0);
-    msvc6::String_AssignSubstr(&copy, &fromText, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    copy.Tidy(0);
+    copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // `target` = string(string(text, alloc), 0, npos, alloc) through the
@@ -301,11 +301,11 @@ void AssignThroughConstructors(String* target, const char* text) {
     const std::uint8_t allocator = 0;  // the original's is an uninitialized stack byte
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, text, &allocator);
-    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(target, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    fromText.FromText(text, &allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // AddFont(font, face, height, 0, 0) with a face string as InitPanelFonts
@@ -315,20 +315,20 @@ void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int
     String face{};
     if (fromDefault) {
         const std::uint8_t allocator = 0;
-        msvc6::String_Default(&face, &allocator);
+        face.Default(&allocator);
     } else {
-        msvc6::String_Tidy(&face, 0);
+        face.Tidy(0);
     }
     AssignThroughConstructors(&face, text);
     (drawer->text_surface)->AddFont(font, &face, height, 0, 0);
-    msvc6::String_Erase(&face, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&face, 1);
+    face.Erase(0, msvc6::detail::Npos());
+    face.Tidy(1);
 }
 
 // A string's inlined destructor: erase(0, npos), then free.
 void DestroyString(String* s) {
     msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 }  // namespace
@@ -355,9 +355,9 @@ void CDrawer::InitPanelFonts() {
         AddPanelFont(this, static_cast<std::int32_t>(kFont1), texts::kMsSansSerif,
                      static_cast<std::int32_t>(4 * CellSize()), true);
         String face{};
-        msvc6::String_FromChars(&face, texts::kSmallFonts, 0xFFFFFFFFu);
+        face.FromChars(texts::kSmallFonts, 0xFFFFFFFFu);
         (text_surface)->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
-        msvc6::String_Destroy(&face);
+        face.Destroy();
     }
     panel.top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
     panel.bottom = static_cast<std::int32_t>(OriginY() + 90 * CellSize());
@@ -702,15 +702,14 @@ void CDrawer::PanelPercent(std::int32_t column, std::int32_t row,
 std::uint32_t CDrawer::PanelHundredths(std::uint32_t font, std::int32_t x,
                                        std::int32_t y, std::uint32_t value) {
     char buffer[kHundredthsBuffer];
-    const auto print = &msvc6::Crt_sprintf;
     int count;
     if (value % 100 == 0) {
-        count = print(buffer, texts::kFormatUnsigned, value / 100);
+        count = msvc6::Crt_sprintf(buffer, texts::kFormatUnsigned, value / 100);
     } else {
         // fild qword (value, 0); fmul dword 0.01f; fstp qword: the exact
         // product rounded to double once.
         const double hundredths = static_cast<double>(value) * static_cast<double>(kHundredth);
-        count = print(buffer, value % 10 != 0 ? texts::kFormatTwoDecimals : texts::kFormatOneDecimal, hundredths);
+        count = msvc6::Crt_sprintf(buffer, value % 10 != 0 ? texts::kFormatTwoDecimals : texts::kFormatOneDecimal, hundredths);
     }
     const std::uint32_t top = OriginY() + static_cast<std::uint32_t>(y) - 2;
     const auto across = static_cast<std::uint32_t>(x);
@@ -743,7 +742,7 @@ void CDrawer::PanelCaption(std::int32_t row, const char* text) {
     SetPanelRect(this, OriginX() + Cells(2), top, OriginX() + Cells(38), top + 4 * CellSize());
     ClearPanelRect(this);
     String caption{};
-    msvc6::String_Tidy(&caption, 0);
+    caption.Tidy(0);
     if (text != nullptr) {
         AssignThroughTemporaries(&caption, text);
     }

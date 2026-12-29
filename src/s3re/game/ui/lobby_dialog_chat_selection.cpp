@@ -39,11 +39,12 @@ namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace cs {
 constexpr Dword kNone = 0xffffffffu;
@@ -83,27 +84,25 @@ std::int32_t FindSelected(CLobbyDialog* self) {
 
 }  // namespace
 
-void CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, std::uintptr_t a, Dword index);
-
-S3RE_FUNCTION(0x004449a0, CLobbyDialog_OnChatPlayerSelection);
+S3RE_METHOD(0x004449a0, CLobbyDialog::OnChatPlayerSelection);
 
 // Purpose: The chat player list's selection moved: remembers the id of the
 // player at the new position and where the selected chat partner is
 // relative to it (probably to keep the selection on screen).
-void CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, std::uintptr_t, Dword index) {
-    if (self->players.length == 0) {
-        self->shown_offset = 0;
-        self->first_shown = cs::kNone;
-        self->selected = cs::kNone;
+void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, Dword index) {
+    if (players.length == 0) {
+        shown_offset = 0;
+        first_shown = cs::kNone;
+        selected = cs::kNone;
         return;
     }
-    const std::int32_t at = CheckedIndex(self, static_cast<std::int32_t>(index));
-    self->first_shown = self->players.Elements()[at].GetId();
-    if (self->selected == cs::kNone) {
+    const std::int32_t at = CheckedIndex(this, static_cast<std::int32_t>(index));
+    first_shown = players.Elements()[at].GetId();
+    if (selected == cs::kNone) {
         return;
     }
-    const std::int32_t position = FindSelected(self);
-    self->shown_offset = position == -1 ? 0 : static_cast<Dword>(position) - index;
+    const std::int32_t position = FindSelected(this);
+    shown_offset = position == -1 ? 0 : static_cast<Dword>(position) - index;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

@@ -75,10 +75,11 @@ struct ListColumn {  // CListView::CColumn
     void SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
     void SetTooltipTextId(std::uint32_t textId);
 
+    void Destroy();
+
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
     s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
@@ -94,9 +95,10 @@ struct ListLine {  // CListView::CLine
     ListLine* ConstructDefault();
     void Destroy();
 
+    ListLine* Assign(ListLine* other);
+    ListLine* CopyConstruct(ListLine* other);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ListLine* Assign(s3re::game::ListLine* other);
-    s3re::game::ListLine* CopyConstruct(s3re::game::ListLine* other);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);

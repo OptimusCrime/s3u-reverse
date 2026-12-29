@@ -138,7 +138,7 @@ void EraseAndFree(String* s) {
     s->Tidy(1);
 }
 void Assign(String* target, const String* source) {
-    msvc6::String_AssignSubstr(target, source, 0, Npos());
+    target->String::AssignSubstr(source, 0, Npos());
 }
 
 [[noreturn]] void Exit(int code) {
@@ -274,7 +274,7 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     ReadString(r->patch.get(), g_patchFileValueName, &r->fileName);
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String temp{};
-    msvc6::String_FromText(&temp, name, &allocator);
+    temp.FromText(name, &allocator);
     S3RE_TRY {
         Assign(&r->keyName, &temp);
     } S3RE_FINALLY {

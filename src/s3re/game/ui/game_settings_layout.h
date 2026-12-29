@@ -116,9 +116,10 @@ struct DirkPlayer {
     void TypeChatKey(std::uint32_t ch);
     std::uint32_t Value58();
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::DirkPlayer* CopyConstruct(const s3re::game::DirkPlayer* from);
+    DirkPlayer* CopyConstruct(const DirkPlayer* from);
     void Destruct();
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint8_t IsLocal() const;
     std::uint32_t GetRequestStamp() const;
     // </generated methods>
@@ -277,16 +278,21 @@ struct GameSettings {
     void UpdatePlayerFromNet(std::uint32_t id);
     std::uint32_t ValueC8();
 
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint8_t AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId);
-    void AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player);
-    s3re::game::GameSettings* Construct();
+    GameSettings* Construct();
     void Destruct();
     std::uint32_t IsHost();
     std::uint32_t IsMultiplayer();
-    std::uint32_t LoadSaveGame(const s3re::msvc6::String* path, std::uint32_t multiplayer);
+    std::uint32_t LoadSaveGame(const msvc6::String* path, std::uint32_t multiplayer);
+    void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
+                 watcom::VectorBase* playersPerParty, watcom::VectorBase* computersPerParty,
+                 fileformats::CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
+                 std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
+                 std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint8_t AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId);
+    void AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player);
     std::uint32_t NetIdOfPlayer(std::uint32_t id);
-    void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan, s3re::watcom::VectorBase* playersPerParty, s3re::watcom::VectorBase* computersPerParty, s3re::game::fileformats::CMapFile* mapFile, const s3re::msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
     s3re::game::fileformats::CMapFile* GetMapFile() const;
     std::uint8_t AreSlotInfosRequested() const;
     // </generated methods>

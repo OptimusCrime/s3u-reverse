@@ -85,7 +85,6 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-void String_Destroy(String* self);
 // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 

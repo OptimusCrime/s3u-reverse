@@ -71,8 +71,8 @@ std::uint16_t Ror16(std::uint16_t value) {
 // decisions, map generation, animations that affect play) draws from it, and because its state
 // lives inside the world object, two games with the same seed and the same commands play out
 // identically. That is what makes multiplayer lockstep and our replays work.
-std::uint16_t CGameData_Random(CGameData* world) {
-    std::uint16_t* state = world->random_state;
+std::uint16_t CGameData::Random() {
+    std::uint16_t* state = random_state;
     const std::uint16_t a = state[0];
     const std::uint16_t b = state[1];
     const std::uint16_t c = state[2];
@@ -85,7 +85,7 @@ std::uint16_t CGameData_Random(CGameData* world) {
     return result;
 }
 
-S3RE_FUNCTION(0x004feb70, CGameData_Random);
+S3RE_METHOD(0x004feb70, CGameData::Random);
 
 // CGameData::RandomBelow6 (0x00503880): (Random() & 0xff) % 6, i.e. 0..5
 // (EAX, used by all ten callers). Takes no arguments; ECX (the world) is
@@ -93,7 +93,7 @@ S3RE_FUNCTION(0x004feb70, CGameData_Random);
 // Purpose: A random number from 0 to 5, i.e. a random direction on the six-sided tile grid. Used when
 // settlers pick a direction to face or wander, and by the landscape update.
 std::uint32_t CGameData::RandomBelow6() {
-    return (CGameData_Random(this) & 0xffu) % 6u;
+    return (this->Random() & 0xffu) % 6u;
 }
 
 S3RE_METHOD(0x00503880, CGameData::RandomBelow6);

@@ -219,28 +219,28 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       option_mask(g_config.get().LobbyValue68()),
       default_send_button(nullptr),
       leaving(0),
-      idle_functor(this, &ui::CLobbyDialog_OnIdle),
-      zone_functor(this, &ui::CLobbyDialog_OnZoneButton),
-      exit_functor(this, &CLobbyDialog_OnExitButton),
-      leave_functor(this, &ui::CLobbyDialog_OnLeaveButton),
-      create_group_functor(this, &ui::CLobbyDialog_CreateGroup),
-      show_message_functor(this, &ui::CLobbyDialog_ShowLobbyMessage),
-      send_chat_functor(this, &ui::CLobbyDialog_OnSendChat),
-      move_selection_functor(this, &CLobbyDialog_OnMoveSelectionButton),
-      room_cell_functor(this, &CLobbyDialog_OnRoomListCell),
-      join_group_functor(this, &ui::CLobbyDialog_JoinGroupAt),
-      join_game_functor(this, &ui::CLobbyDialog_OnJoinGame),
-      chat_player_selection_functor(this, &ui::CLobbyDialog_OnChatPlayerSelection),
-      chat_player_cell_functor(this, &CLobbyDialog_OnChatPlayerCell),
-      chat_player_selected_functor(this, &CLobbyDialog_OnChatPlayerSelected),
-      group_cell_functor(this, &CLobbyDialog_OnGroupListCell),
-      option_functor(this, &ui::CLobbyDialog_OnOptionBox),
-      private_chat_functor(this, &ui::CLobbyDialog_OnPrivateChatButton),
-      private_chat_send_functor(this, &ui::CLobbyDialog_OnPrivateChatSend),
-      edit_activated_functor(this, &CLobbyDialog_OnEditActivated),
-      close_private_chat_functor(this, &CLobbyDialog_OnClosePrivateChat),
-      private_chat_invite_functor(this, &CLobbyDialog_OnPrivateChatInvite),
-      chat_command_functor(this, &ui::CLobbyDialog_OnChatCommandButton) {
+      idle_functor(this, ui::On<&CLobbyDialog::OnIdle>),
+      zone_functor(this, ui::On<&CLobbyDialog::OnZoneButton>),
+      exit_functor(this, ui::On<&CLobbyDialog::OnExitButton>),
+      leave_functor(this, ui::On<&CLobbyDialog::OnLeaveButton>),
+      create_group_functor(this, ui::On<&CLobbyDialog::CreateGroup>),
+      show_message_functor(this, ui::On<&CLobbyDialog::ShowLobbyMessage>),
+      send_chat_functor(this, ui::On<&CLobbyDialog::OnSendChat>),
+      move_selection_functor(this, ui::On<&CLobbyDialog::OnMoveSelectionButton>),
+      room_cell_functor(this, ui::On<&CLobbyDialog::OnRoomListCell>),
+      join_group_functor(this, ui::On<&CLobbyDialog::JoinGroupAt>),
+      join_game_functor(this, ui::On<&CLobbyDialog::OnJoinGame>),
+      chat_player_selection_functor(this, ui::On<&CLobbyDialog::OnChatPlayerSelection>),
+      chat_player_cell_functor(this, ui::On<&CLobbyDialog::OnChatPlayerCell>),
+      chat_player_selected_functor(this, ui::On<&CLobbyDialog::OnChatPlayerSelected>),
+      group_cell_functor(this, ui::On<&CLobbyDialog::OnGroupListCell>),
+      option_functor(this, ui::On<&CLobbyDialog::OnOptionBox>),
+      private_chat_functor(this, ui::On<&CLobbyDialog::OnPrivateChatButton>),
+      private_chat_send_functor(this, ui::On<&CLobbyDialog::OnPrivateChatSend>),
+      edit_activated_functor(this, ui::On<&CLobbyDialog::OnEditActivated>),
+      close_private_chat_functor(this, ui::On<&CLobbyDialog::OnClosePrivateChat>),
+      private_chat_invite_functor(this, ui::On<&CLobbyDialog::OnPrivateChatInvite>),
+      chat_command_functor(this, ui::On<&CLobbyDialog::OnChatCommandButton>) {
     timer_functor = &idle_functor;
 
     // Step 6: the status page (0x440443..0x4409cd).
@@ -402,7 +402,8 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 S3RE_CONSTRUCT_PART(CLobbyDialog, CLobbyDialog_ConstructPart, gfx::CGraphicsData* graphics,
                     menus::CDrawThread* owner, MenuSharedData* shared, std::uint32_t mostDerived);
@@ -411,12 +412,12 @@ S3RE_CONSTRUCT_PART(CLobbyDialog, CLobbyDialog_ConstructPart, gfx::CGraphicsData
 // side menu, rooms, chat, games with their filters, private chats) with
 // all their controls, the lobby's lists and the button handlers, then
 // passes the stored lobby options on to the lobby manager.
-s3re::game::CLobbyDialog* CLobbyDialog_Construct(CLobbyDialog* dialog, gfx::CGraphicsData* graphics,
-                                                 menus::CDrawThread* owner, MenuSharedData* shared,
-                                                 std::uint32_t mostDerived) {
-    return CLobbyDialog_ConstructPart(dialog, graphics, owner, shared, mostDerived);
+s3re::game::CLobbyDialog* CLobbyDialog::Construct(gfx::CGraphicsData* graphics,
+                                                  menus::CDrawThread* owner, MenuSharedData* shared,
+                                                  std::uint32_t mostDerived) {
+    return CLobbyDialog_ConstructPart(this, graphics, owner, shared, mostDerived);
 }
 
-S3RE_FUNCTION(0x0043e800, CLobbyDialog_Construct);
+S3RE_METHOD(0x0043e800, CLobbyDialog::Construct);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

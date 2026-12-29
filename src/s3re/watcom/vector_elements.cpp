@@ -20,11 +20,51 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "msvc6/string.h"
-#include "msvc6/vtable_callees.h"
 
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
+
+// The comparisons the original compiled per element type.
+namespace s3re::game {
+std::uint32_t WCValOrderedVector_String_Equals(const s3re::msvc6::String* a, const s3re::msvc6::String* b);  // game/framework/console_thread_small.cpp
+std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b);  // game/ui/ui_control_members.cpp
+std::uint32_t Lobby_CallCompare_5ddb60(const lobby::ServerData* a, const lobby::ServerData* b);  // game/net/lobby_client.cpp
+}  // namespace s3re::game
+
+namespace s3re::watcom {
+std::uint32_t PlayerVectorEquivalent(const s3re::game::DirkPlayer* a, const s3re::game::DirkPlayer* b);  // watcom/vector_callbacks.cpp
+std::uint32_t TeamVectorLessThan(const s3re::game::CTeam* a, const s3re::game::CTeam* b);  // watcom/vector_callbacks.cpp
+std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right);  // watcom/vector_callbacks.cpp
+std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a, const s3re::game::lobby::StatusMessage* b);  // watcom/lobby_record_vectors.cpp
+std::uint32_t VectorCallback_44cb00(s3re::game::lobby::PrivateChat* a, const s3re::game::lobby::PrivateChat* b);  // watcom/vector_callbacks.cpp
+std::uint32_t LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b);  // watcom/lobby_record_vectors.cpp
+std::uint32_t VectorCallback_44cbc0(s3re::game::lobby::ChatMessage* a, const s3re::game::lobby::ChatMessage* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462960(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462980(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462ac0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462ae0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a, const s3re::game::framework::CConnectionShortcut* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_472340(s3re::game::net::CAcknowledgeType* const* a, s3re::game::net::CAcknowledgeType* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_472220(s3re::game::net::CRequestType* const* a, s3re::game::net::CRequestType* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_472180(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4721a0(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left, const s3re::game::fileformats::SaveHeaderChunk* right);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_541650(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5b7bf0(const s3re::game::ddraw::SurfaceDesc* a, const s3re::game::ddraw::SurfaceDesc* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5b7aa0(const s3re::game::framework::DirectDrawDevice* a, const s3re::game::framework::DirectDrawDevice* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a, const s3re::game::framework::SessionPlayerIndex* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5dd880(s3re::game::lobby::SocketAddress* a, const s3re::game::lobby::SocketAddress* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5ddb80(s3re::game::framework::CLobbyServer* a, const s3re::game::framework::CLobbyServer* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a, const s3re::game::lobby::ImageDescription* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5f3da0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b);  // watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_609920(s3re::game::framework::CLMGeneric* a, const s3re::game::framework::CLMGeneric* b);  // watcom/vector_callbacks.cpp
+std::uint32_t MessageBlockVectorEquivalent(s3re::game::framework::CLMMessageBlock* a, s3re::game::framework::CLMMessageBlock* b);  // watcom/vector_callbacks.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -38,10 +78,8 @@ CTeam* CTeam_Construct(CTeam* self);                           // ui/game_teams.
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
 // net/lobby_client_records.cpp
 // net/lobby_group.cpp
-lobby::Group* LobbyClient_CGroup_Construct(lobby::Group* self);
 // net/lobby_server.cpp
 // net/lobby_client_objects.cpp
-lobby::Player* LobbyClient_CPlayer_Construct(lobby::Player* self);
 // net/lobby_private_chat.cpp
 // net/protocol_messages.cpp
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);             // framework/framework_helpers.cpp
@@ -75,8 +113,8 @@ std::uint32_t Compare(std::uint32_t(* slot)(A, B), const Element* a, const Eleme
 void DestroyThroughVtable(void* element) { game::framework::DestructorOf(element).DeletingDestructor(0); }
 
 void DestroyStrings(msvc6::String& first, msvc6::String& second) {
-    msvc6::String_Destroy(&first);
-    msvc6::String_Destroy(&second);
+    first.Destroy();
+    second.Destroy();
 }
 
 // The inlined constructor of an empty string; its allocator byte is the low
@@ -261,7 +299,7 @@ std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Less(const game
 // LobbyClient::CPlayer
 template <>
 void ClassElement<game::lobby::Player>::Construct(game::lobby::Player* element, std::int32_t) {
-    game::LobbyClient_CPlayer_Construct(element);
+    element->Construct();
 }
 template <>
 void ClassElement<game::lobby::Player>::Destroy(game::lobby::Player* element) {
@@ -279,7 +317,7 @@ std::uint32_t ClassElement<game::lobby::Player>::Less(const game::lobby::Player*
 // LobbyClient::CGroup
 template <>
 void ClassElement<game::lobby::Group>::Construct(game::lobby::Group* element, std::int32_t) {
-    game::LobbyClient_CGroup_Construct(element);
+    element->Construct();
 }
 template <>
 void ClassElement<game::lobby::Group>::Destroy(game::lobby::Group* element) {
@@ -385,7 +423,7 @@ void ClassElement<game::lobby::SocketAddress>::Construct(game::lobby::SocketAddr
 }
 template <>
 void ClassElement<game::lobby::SocketAddress>::Destroy(game::lobby::SocketAddress* element) {
-    msvc6::String_Destroy(&element->host);
+    element->host.Destroy();
 }
 template <>
 std::uint32_t ClassElement<game::lobby::SocketAddress>::Equal(const game::lobby::SocketAddress* a,
@@ -400,7 +438,7 @@ void ClassElement<game::lobby::ImageDescription>::Construct(game::lobby::ImageDe
 }
 template <>
 void ClassElement<game::lobby::ImageDescription>::Destroy(game::lobby::ImageDescription* element) {
-    msvc6::String_Destroy(&element->name);
+    element->name.Destroy();
 }
 template <>
 std::uint32_t ClassElement<game::lobby::ImageDescription>::Equal(const game::lobby::ImageDescription* a,
@@ -487,12 +525,12 @@ void ClassElement<msvc6::String>::Construct(msvc6::String* element, std::int32_t
 template <>
 void ClassElement<msvc6::String>::Copy(msvc6::String* to, const msvc6::String& from) {
     to->allocator = 0;
-    msvc6::String_Tidy(to, 0);
-    msvc6::String_AssignSubstr(to, &from, 0, 0xFFFFFFFFu);
+    to->Tidy(0);
+    to->String::AssignSubstr(&from, 0, 0xFFFFFFFFu);
 }
 template <>
 void ClassElement<msvc6::String>::Destroy(msvc6::String* element) {
-    msvc6::String_Destroy(element);
+    element->Destroy();
 }
 template <>
 std::uint32_t ClassElement<msvc6::String>::Equal(const msvc6::String* a, const msvc6::String* b) {

@@ -130,7 +130,7 @@ using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
 // (an uninitialized frame byte in the original, see the header), _Tidy(false).
 void MakeEmpty(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 bool IsTcpIp(framework::CConnectionShortcut* shortcut) {
@@ -154,7 +154,7 @@ void EraseInline(String* name) {
 // data, its name assigned.
 void TakeSession(MenuSharedData& shared, const framework::CRunningSession& session) {
     shared.session.desc = session.desc;
-    msvc6::String_AssignSubstr(&shared.session.name, &session.name, 0, msvc6::detail::Npos());
+    shared.session.name.String::AssignSubstr(&session.name, 0, msvc6::detail::Npos());
 }
 
 // The pulse's location string: string(""), then a copy, assigned (0x4675e0,
@@ -174,19 +174,19 @@ void BuildLocation(PulseFrame& f, FirstCopy how, volatile int& state, int textSt
     const char* const empty = texts::kEmpty.c_str();
     if (empty != nullptr) {  // always (a static text)
         if (how == FirstCopy::kFromText) {
-            msvc6::String_FromText(&f.text, empty, &allocator);
+            f.text.FromText(empty, &allocator);
         } else {
             MakeEmpty(&f.text);
-            msvc6::String_AssignChars(&f.text, empty, msvc6::detail::Length(empty));
+            f.text.AssignChars(empty, msvc6::detail::Length(empty));
         }
         state = textState;
-        msvc6::String_FromSubstr(&f.copy, &f.text, 0, kAllChars, &allocator);
+        f.copy.FromSubstr(&f.text, 0, kAllChars, &allocator);
         state = textState + 1;
-        msvc6::String_AssignSubstr(&f.location, &f.copy, 0, msvc6::detail::Npos());
+        f.location.String::AssignSubstr(&f.copy, 0, msvc6::detail::Npos());
         state = textState;
-        msvc6::String_Tidy(&f.copy, 1);
+        f.copy.Tidy(1);
         state = textState - 1;
-        msvc6::String_Tidy(&f.text, 1);
+        f.text.Tidy(1);
     }
 }
 
@@ -210,9 +210,9 @@ void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volati
     state = -1;
     if ((f.flags & 1) != 0) {  // only after ThrowWin32Error returned
         state = eraseState;
-        msvc6::String_Erase(&f.location, 0, msvc6::detail::Npos());
+        f.location.Erase(0, msvc6::detail::Npos());
         state = -1;
-        msvc6::String_Tidy(&f.location, 1);
+        f.location.Tidy(1);
     }
 }
 
@@ -322,13 +322,13 @@ std::uint32_t RequestOpenConnectionBody(MenuSharedData* self, std::uint32_t prov
         if (IsTcpIp(shared.shortcuts->Elements() + checked)) {
             String name;
             MakeEmpty(&name);
-            msvc6::String_AssignSubstr(&name, address, 0, kAllChars);
+            name.String::AssignSubstr(address, 0, kAllChars);
             const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(f.local.shortcut.get(), name);
             state = 0;
             shared.shortcut->Assign(made);
             state = -1;
             f.local.shortcut->Destroy();
-            msvc6::String_AssignSubstr(&shared.text_bc, address, 0, msvc6::detail::Npos());
+            shared.text_bc.String::AssignSubstr(address, 0, msvc6::detail::Npos());
         } else {
             const std::uint32_t index =
                 ShortcutIndex(*shared.shortcuts->Plain(), static_cast<std::int32_t>(providerIndex));
@@ -341,7 +341,7 @@ std::uint32_t RequestOpenConnectionBody(MenuSharedData* self, std::uint32_t prov
         state = 2;
         EraseInline(&f.local.session.name);
         state = -1;
-        msvc6::String_Tidy(&f.local.session.name, 1);
+        f.local.session.name.Tidy(1);
         PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 3, 6, 7);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
@@ -401,16 +401,16 @@ void BuildEmptyArgument(CreateFrame& f, String* argument, volatile int& state) {
         return;
     }
     MakeEmpty(&f.pulse.text);
-    msvc6::String_AssignChars(&f.pulse.text, empty, msvc6::detail::Length(empty));
+    f.pulse.text.AssignChars(empty, msvc6::detail::Length(empty));
     state = 1;
     MakeEmpty(&f.pulse.copy);
-    msvc6::String_AssignSubstr(&f.pulse.copy, &f.pulse.text, 0, kAllChars);
+    f.pulse.copy.String::AssignSubstr(&f.pulse.text, 0, kAllChars);
     state = 2;
-    msvc6::String_AssignSubstr(argument, &f.pulse.copy, 0, msvc6::detail::Npos());
+    argument->String::AssignSubstr(&f.pulse.copy, 0, msvc6::detail::Npos());
     state = 1;
-    msvc6::String_Tidy(&f.pulse.copy, 1);
+    f.pulse.copy.Tidy(1);
     state = 0;
-    msvc6::String_Tidy(&f.pulse.text, 1);
+    f.pulse.text.Tidy(1);
 }
 
 std::uint32_t RequestCreateSessionBody(MenuSharedData* self, const String* gameName, const String* password) {
@@ -432,9 +432,9 @@ std::uint32_t RequestCreateSessionBody(MenuSharedData* self, const String* gameN
             state = -1;
             f.local->Destroy();
         }
-        msvc6::String_AssignSubstr(&shared.game_name, gameName, 0, msvc6::detail::Npos());
+        shared.game_name.String::AssignSubstr(gameName, 0, msvc6::detail::Npos());
         // 0x467a7e: the inlined operator= (assign(x, 0, npos)).
-        msvc6::String_AssignSubstr(&shared.password, password, 0, msvc6::detail::Npos());
+        shared.password.String::AssignSubstr(password, 0, msvc6::detail::Npos());
         shared.lobby_group->Clear();
         PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 4, 7, 8);
     } S3RE_FINALLY {
@@ -512,16 +512,16 @@ std::uint32_t RequestJoinLobbyGameBody(MenuSharedData* self, lobby::Group* game,
         state = 0;
         String name;
         MakeEmpty(&name);
-        msvc6::String_AssignSubstr(&name, host, 0, kAllChars);
+        name.String::AssignSubstr(host, 0, kAllChars);
         const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(f.local.shortcut.get(), name);
         state = 1;
         shared.shortcut->Assign(made);
         state = 0;
         f.local.shortcut->Destroy();
         state = 2;
-        msvc6::String_Erase(&f.text, 0, msvc6::detail::Npos());
+        f.text.Erase(0, msvc6::detail::Npos());
         state = -1;
-        msvc6::String_Tidy(&f.text, 1);
+        f.text.Tidy(1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
         const framework::Guid* const guid = game->GetGuid(&f.guid);
         f.local.session.Construct(guid);
@@ -529,20 +529,20 @@ std::uint32_t RequestJoinLobbyGameBody(MenuSharedData* self, lobby::Group* game,
         state = 3;
         TakeSession(shared, f.local.session);
         state = 4;
-        msvc6::String_Erase(sessionName, 0, msvc6::detail::Npos());
+        sessionName->Erase(0, msvc6::detail::Npos());
         state = -1;
-        msvc6::String_Tidy(sessionName, 1);
+        sessionName->Tidy(1);
         // 0x467f72: game name = "".
         const char* const empty = texts::kEmpty.c_str();
         if (empty != nullptr) {  // always (a static text)
             MakeEmpty(&f.text);
-            msvc6::String_AssignChars(&f.text, empty, msvc6::detail::Length(empty));
+            f.text.AssignChars(empty, msvc6::detail::Length(empty));
             state = 5;
-            msvc6::String_AssignSubstr(&shared.game_name, &f.text, 0, msvc6::detail::Npos());
+            shared.game_name.String::AssignSubstr(&f.text, 0, msvc6::detail::Npos());
             state = -1;
-            msvc6::String_Tidy(&f.text, 1);
+            f.text.Tidy(1);
         }
-        msvc6::String_AssignSubstr(&shared.password, password, 0, msvc6::detail::Npos());
+        shared.password.String::AssignSubstr(password, 0, msvc6::detail::Npos());
         shared.lobby_group->Assign(game);
         PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
     } S3RE_FINALLY {

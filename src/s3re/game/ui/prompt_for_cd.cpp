@@ -64,8 +64,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-String* String_FromText(String* self, const char* s, const std::uint8_t* allocator);
-void String_Destroy(String* self);
 // msvc6/string_search.cpp
 std::uint8_t String_EqualsText(const String* self, const char* text);
 std::uint32_t String_NotEqualText(const String* self, const char* text);
@@ -225,9 +223,9 @@ bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message
         state = first + 1;
         const auto* copied = copy.FromSubstr(built, 0, kAll, &frameByte);
         state = first + 2;
-        msvc6::String_AssignSubstr(&message, copied, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&text, 1);
+        message.String::AssignSubstr(copied, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        text.Tidy(1);
     }
     state = first + 3;
     const bool cancelled = self->ShowMessageBox(&message,
@@ -235,7 +233,7 @@ bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message
     state = first + 4;
     message.Erase(0, msvc6::detail::Npos());
     state = 2;
-    msvc6::String_Tidy(&message, 1);
+    message.Tidy(1);
     return cancelled;
 }
 
@@ -293,14 +291,14 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
         }
         const String* drive = FindCDDrive(&frame.found, &frame.marker);
         state = 6;
-        msvc6::String_AssignSubstr(&frame.drive, drive, 0, msvc6::detail::Npos());
+        frame.drive.String::AssignSubstr(drive, 0, msvc6::detail::Npos());
         state = 5;
         frame.found.Destroy();
         if (EqualsEmpty(&msvc6::String_EqualsText, &frame.drive) &&
             EqualsEmpty(&msvc6::String_NotEqualText, &frame.marker2)) {
             const String* drive2 = FindCDDrive(&frame.found2, &frame.marker2);
             state = 7;
-            msvc6::String_AssignSubstr(&frame.drive, drive2, 0, msvc6::detail::Npos());
+            frame.drive.String::AssignSubstr(drive2, 0, msvc6::detail::Npos());
             state = 5;
             frame.found2.Destroy();
         }
@@ -337,12 +335,12 @@ String* menus::CDrawThread::PromptForCD(String* result, std::uint32_t fileKind,
     volatile bool resultBuilt = false;
     S3RE_TRY {
         frame.a.allocator = 0;
-        msvc6::String_Tidy(&frame.a, 0);
+        frame.a.Tidy(0);
         bool cancelled = false;
         frame.b.allocator = 0;
         state = 1;
         bool found = false;
-        msvc6::String_Tidy(&frame.b, 0);
+        frame.b.Tidy(0);
         state = 2;
         std::int32_t which = static_cast<std::int32_t>(static_cast<std::uint32_t>(
             g_config.get().PathIndexForFileKind(fileKind)));
@@ -394,10 +392,10 @@ String* menus::CDrawThread::PromptForCD(String* result, std::uint32_t fileKind,
             resultBuilt = true;
             state = 19;
             frame.message2.Erase(0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&frame.message2, 1);
+            frame.message2.Tidy(1);
             state = 20;
             frame.b.Erase(0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&frame.b, 1);
+            frame.b.Tidy(1);
         } else {
             result->FromChars(texts::kEmpty.c_str(), kAll);
             resultBuilt = true;

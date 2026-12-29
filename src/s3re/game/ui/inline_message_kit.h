@@ -24,7 +24,6 @@
 namespace s3re::game {
 // Our replacements called here.
 // graphics/graphics_helpers.cpp
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
 }  // namespace s3re::game
 
@@ -33,9 +32,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
-void String_Destroy(String* self);
-void String_Tidy(String* self, std::uint32_t built);
-void String_TidyFree(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui::message {
@@ -49,7 +45,7 @@ inline void TidyFree(String* s) { s->TidyFree(); }
 
 inline void StartEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 // message (already started empty; its own unwinding is the caller's) =
@@ -69,22 +65,22 @@ inline void BuildMessage(String* message, const char* text, std::uint8_t allocat
     String held;
     if (heldBy == HeldBy::kAssign) {
         StartEmpty(&held, allocator);
-        msvc6::String_AssignChars(&held, text, static_cast<std::uint32_t>(std::strlen(text)));
+        held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     } else {
-        msvc6::String_FromText(&held, text, &allocator);
+        held.FromText(text, &allocator);
     }
     S3RE_TRY {
         String copy;
         if (copyBy == CopyBy::kAssign) {
             StartEmpty(&copy, allocator);
-            msvc6::String_AssignSubstr(&copy, &held, 0, kAllChars);
+            copy.String::AssignSubstr(&held, 0, kAllChars);
         } else {
-            msvc6::String_FromSubstr(&copy, &held, 0, kAllChars, &allocator);
+            copy.FromSubstr(&held, 0, kAllChars, &allocator);
         }
         S3RE_TRY {
-            msvc6::String_AssignSubstr(message, &copy, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&copy, 1);
-            msvc6::String_Tidy(&held, 1);
+            message->String::AssignSubstr(&copy, 0, g_stringNpos.get());
+            copy.Tidy(1);
+            held.Tidy(1);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 TidyFree(&copy);
@@ -154,7 +150,7 @@ inline void ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* dr
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&message, 0, g_stringNpos.get());
+        message.Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&message);

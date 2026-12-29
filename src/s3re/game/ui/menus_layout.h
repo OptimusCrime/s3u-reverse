@@ -92,8 +92,9 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t ShowMessageBox(const msvc6::String* a, std::uint32_t c);
     std::uint32_t ShowMessageBox3(const msvc6::String* a, msvc6::String* b, std::uint32_t c);
 
-    // <generated methods: python tools/class_methods.py gen>
     void ExitMenus(std::uint32_t code);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t OnSkipVideoMessage(s3re::game::ui::Message message);
     // </generated methods>
 };

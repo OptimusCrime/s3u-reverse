@@ -79,13 +79,13 @@ using StringList = WCValOrderedVector<msvc6::String>;
 template <>
 void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
     value->allocator = 0;
-    msvc6::String_Tidy(value, 0);
+    value->Tidy(0);
 }
 template <>
 void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* node) {
     to->allocator = msvc6::AllocatorByteFrom(node);
-    msvc6::String_Tidy(to, 0);
-    msvc6::String_AssignSubstr(to, &from, 0, 0xFFFFFFFFu);
+    to->Tidy(0);
+    to->String::AssignSubstr(&from, 0, 0xFFFFFFFFu);
 }
 template <>
 void ClassValue<msvc6::String>::Destroy(msvc6::String* value) {

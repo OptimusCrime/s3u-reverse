@@ -112,7 +112,7 @@ std::uint32_t CGameData::SpreadTerrainRandomly(std::uint32_t from,
                 continue;
             }
             const std::int32_t roll =
-                static_cast<std::int32_t>((CGameData_Random(this) & kRandomLowBits) * kPercent) >>
+                static_cast<std::int32_t>((this->Random() & kRandomLowBits) * kPercent) >>
                 kRandomLowBitsShift;
             if (roll < static_cast<std::int32_t>(percent)) {
                 TileAtOffset(this, tile).terrain = static_cast<std::uint8_t>(to);

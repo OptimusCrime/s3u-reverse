@@ -126,12 +126,12 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
       game_list(nullptr),
       player_list(nullptr),
       status_text(nullptr),
-      provider_functor(this, &CConnectionDialog_OnProviderSelected),
-      game_functor(this, &CConnectionDialog_OnGameSelected),
-      idle_functor(this, &CConnectionDialog_OnIdle),
-      search_functor(this, &CConnectionDialog_OnSearchGames),
-      new_game_functor(this, &CConnectionDialog_OnNewGame),
-      join_functor(this, &CConnectionDialog_OnJoinGame) {
+      provider_functor(this, ui::On<&CConnectionDialog::OnProviderSelected>),
+      game_functor(this, ui::On<&CConnectionDialog::OnGameSelected>),
+      idle_functor(this, ui::On<&CConnectionDialog::OnIdle>),
+      search_functor(this, ui::On<&CConnectionDialog::OnSearchGames>),
+      new_game_functor(this, ui::On<&CConnectionDialog::OnNewGame>),
+      join_functor(this, ui::On<&CConnectionDialog::OnJoinGame>) {
     title.SetFontType(7);
 
     // 0x47c194: the children on the heap.

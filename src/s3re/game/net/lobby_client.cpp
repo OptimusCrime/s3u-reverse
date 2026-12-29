@@ -76,7 +76,6 @@ constexpr std::uint32_t kLogoutStatusKind = 6;  // the status message kind that 
 using D = std::uint32_t;
 using msvc6::String;
 
-void LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, const lobby::Group* group, const lobby::Group* parent);
 std::uint32_t Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b);
 
 S3RE_METHOD(0x005dcc70, lobby::LobbyClient::GetPatchInfos);
@@ -188,11 +187,11 @@ void lobby::LobbyClient::CreateGroup(const lobby::Group* group, const lobby::Gro
     Session(this)->CreateGroup(group, parent);
 }
 
-S3RE_FUNCTION(0x005dd630, LobbyClient_CLobbyClient_RemoveGroup);
+S3RE_METHOD(0x005dd630, lobby::LobbyClient::RemoveGroup);
 
 // Purpose: removes a group.
-void LobbyClient_CLobbyClient_RemoveGroup(lobby::LobbyClient* self, const lobby::Group* group, const lobby::Group* parent) {
-    (Session(self))
+void lobby::LobbyClient::RemoveGroup(const lobby::Group* group, const lobby::Group* parent) {
+    (Session(this))
         ->RemoveGroup(group, parent);
 }
 

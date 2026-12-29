@@ -50,17 +50,14 @@ char* Crt_strcpy(char* to, const char* from);                       // msvc6/crt
 
 namespace {
 
-const auto CrtStrlen = &Crt_strlen;
-const auto CrtStrcpy = &Crt_strcpy;
-
 // The text's heap copy, stored before the copy is made: the source text is
 // read again afterwards (as in the original; for an exception copied onto
 // itself that is the new block).
 void CopyTextTo(char** to, const char* const& text) {
-    char* const copy = static_cast<char*>(GameOperatorNew(static_cast<std::uint32_t>(CrtStrlen(text) + 1)));
+    char* const copy = static_cast<char*>(GameOperatorNew(static_cast<std::uint32_t>(Crt_strlen(text) + 1)));
     *to = copy;
     if (copy != nullptr) {
-        CrtStrcpy(copy, text);
+        Crt_strcpy(copy, text);
     }
 }
 
@@ -93,8 +90,8 @@ Exception::~Exception() noexcept(false) {
 
 LogicError::LogicError(const String& text) : Exception(game::texts::kEmpty.c_str()) {
     message.allocator = text.allocator;
-    String_Tidy(&message, 0);
-    String_AssignSubstr(&message, &text, 0, detail::Npos());
+    message.Tidy(0);
+    message.String::AssignSubstr(&text, 0, detail::Npos());
 }
 
 LengthError::LengthError(const LengthError& source) : LogicError(source) {

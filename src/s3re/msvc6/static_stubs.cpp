@@ -42,7 +42,8 @@ std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self, std::ui
 }
 
 std::uint32_t StringFromChars(std::uintptr_t self, std::uintptr_t text) {
-    return CallWithThis(CallAddress(&String_FromChars), self, text, kNpos);
+    reinterpret_cast<String*>(self)->FromChars(reinterpret_cast<const char*>(text), kNpos);
+    return 0;
 }
 
 std::uint32_t GuardThenJump(std::uintptr_t guard, std::uintptr_t reg) {

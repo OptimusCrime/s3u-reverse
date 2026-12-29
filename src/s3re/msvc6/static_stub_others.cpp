@@ -27,6 +27,7 @@
 #include "msvc6/static_stub_callees.h"
 #include "msvc6/static_stubs.h"
 #include "msvc6/string.h"
+#include "game/framework/win32_cdaudio_layout.h"
 
 #include <cstdint>
 #include <cstring>
@@ -43,7 +44,6 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_rand();                   // msvc6/crt_random.cpp
 
 namespace {
-
 
 constexpr std::uint32_t kPlayerCount = 20;  // the per-player arrays below
 
@@ -91,19 +91,19 @@ void GuardedDestroy(volatile std::uint8_t& guard, std::uintptr_t dtor, std::uint
 // takes no arguments, so the stub is just the jump).
 std::uint32_t StaticInit_7a7c80() { return JumpWithThis(CallAddress(&game::String_EmptyHighByteAllocator), S3RE_DATA(0x7a7c80)); }  // raw-ok
 S3RE_FUNCTION(0x0040ce60, StaticInit_7a7c80);
-std::uint32_t StaticInit_7a7af0() { return JumpWithThis(CallAddress(&game::GameConfig_Construct), S3RE_DATA(0x7a7af0)); }  // raw-ok
+std::uint32_t StaticInit_7a7af0() { return JumpWithThis(&game::GameConfig::Construct, S3RE_DATA(0x7a7af0)); }  // raw-ok
 S3RE_FUNCTION(0x0040cea0, StaticInit_7a7af0);
-std::uint32_t StaticInit_7a7a18() { return JumpWithThis(CallAddress(&game::GameSettings_Construct), S3RE_DATA(0x7a7a18)); }  // raw-ok
+std::uint32_t StaticInit_7a7a18() { return JumpWithThis(&game::GameSettings::Construct, S3RE_DATA(0x7a7a18)); }  // raw-ok
 S3RE_FUNCTION(0x0040cee0, StaticInit_7a7a18);
-std::uint32_t StaticInit_7a7a00() { return JumpWithThis(CallAddress(&game::Win32_CCDAudio_Construct), S3RE_DATA(0x7a7a00)); }  // raw-ok
+std::uint32_t StaticInit_7a7a00() { return JumpWithThis(&game::framework::CCDAudio::Construct, S3RE_DATA(0x7a7a00)); }  // raw-ok
 S3RE_FUNCTION(0x0040d0b0, StaticInit_7a7a00);
 // The jump goes to GameSettings::IsHost 0x4318a0: probably a constructor the
 // linker folded with it (identical bytes); kept as it is.
-std::uint32_t StaticInit_7a7a18_470e00() { return JumpWithThis(CallAddress(&game::GameSettings_IsHost), S3RE_DATA(0x7a7a18)); }  // raw-ok
+std::uint32_t StaticInit_7a7a18_470e00() { return JumpWithThis(&game::GameSettings::IsHost, S3RE_DATA(0x7a7a18)); }  // raw-ok
 S3RE_FUNCTION(0x00470e00, StaticInit_7a7a18_470e00);
 std::uint32_t StaticInit_7e5ef8() { return JumpWithThis(CallAddress(&game::AI_Census_Construct), S3RE_DATA(0x7e5ef8)); }  // raw-ok
 S3RE_FUNCTION(0x0058f820, StaticInit_7e5ef8);
-std::uint32_t StaticInit_7e5de8() { return JumpWithThis(CallAddress(&game::AI_InitBattleSpellSlots), S3RE_DATA(0x7e5de8)); }  // raw-ok
+std::uint32_t StaticInit_7e5de8() { return JumpWithThis(&game::ai::AiCommandSender::InitBattleSpellSlots, S3RE_DATA(0x7e5de8)); }  // raw-ok
 S3RE_FUNCTION(0x0058f840, StaticInit_7e5de8);
 std::uint32_t StaticInit_7e58c8() { return JumpWithThis(CallAddress(&game::AI_ArmyState_ArmyState), S3RE_DATA(0x7e58c8)); }  // raw-ok
 S3RE_FUNCTION(0x0058f880, StaticInit_7e58c8);
@@ -179,7 +179,7 @@ S3RE_FUNCTION(0x0058f970, StaticDtor_at_58f970);
 // std::string::~string 0x401b60 inlined, instruction for instruction; EAX
 // is a leftover nobody reads.
 void PlayerInfo_Destroy(game::PlayerInfo* self) {
-    String_Destroy(&self->name);
+    self->name.Destroy();
 }
 S3RE_FUNCTION(0x005469c0, PlayerInfo_Destroy);
 

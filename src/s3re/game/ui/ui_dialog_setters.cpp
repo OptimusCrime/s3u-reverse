@@ -325,15 +325,15 @@ std::uint32_t ui::CTextView::Clear() {
 }
 
 // Purpose: Scrolls a text view so that `line` is its first visible line.
-std::uint32_t CTextView_ScrollTo(ui::CTextView* self, std::uint32_t line) {
-    self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return self->Element()->Invalidate();
+std::uint32_t ui::CTextView::ScrollTo(std::uint32_t line) {
+    scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    return Element()->Invalidate();
 }
 
 // Purpose: Scrolls a list view so that `line` is its top line.
-std::uint32_t CListView_ScrollTo(ui::CListView* self, std::uint32_t line) {
-    self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return self->Element()->Invalidate();
+std::uint32_t ui::CListView::ScrollTo(std::uint32_t line) {
+    scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    return Element()->Invalidate();
 }
 
 // Purpose: Sets a static text to one of the game's texts (by text id).
@@ -490,8 +490,8 @@ S3RE_FUNCTION(0x00419b10, CEditControl_OnFocusChanged);
 S3RE_METHOD(0x00417f30, ui::CScreen::InitDialogs);
 S3RE_METHOD(0x00420d40, ui::CTextView::SetMaxLines);
 S3RE_METHOD(0x00420730, ui::CTextView::Clear);
-S3RE_FUNCTION(0x00420d60, CTextView_ScrollTo);
-S3RE_FUNCTION(0x00425110, CListView_ScrollTo);
+S3RE_METHOD(0x00420d60, ui::CTextView::ScrollTo);
+S3RE_METHOD(0x00425110, ui::CListView::ScrollTo);
 S3RE_METHOD(0x0041c9f0, ui::CStaticText::SetTextId);
 S3RE_METHOD(0x00422460, CDropdown::SetEnabled);
 S3RE_METHOD(0x0041a570, ui::CEditControl::NotifyRejectedChar);

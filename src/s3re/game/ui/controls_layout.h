@@ -189,9 +189,10 @@ struct CVScrollBar : ui::CGroupControl {
     void SetPosition(std::int32_t position);
     void SetRange(std::int32_t position, std::int32_t range, std::int32_t page);
 
+    void OnButtonClicked(const ui::CScreenElement* sender);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnButtonClicked(const s3re::game::ui::CScreenElement* sender);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, scroll_functor) == 0xb4);
@@ -267,9 +268,10 @@ struct CListBox : CGroupControl {
     void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
     std::uint32_t UpdateLayout();
 
+    std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t position);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    std::uint32_t OnScrollBarMoved(std::uintptr_t arg1, std::uint32_t position);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CListBox, fixed_range) == 0x3f0);
@@ -311,10 +313,11 @@ struct CTextView : CGroupControl {
     std::uint32_t SetText(const msvc6::String* text);
     std::uint32_t UpdateLayout();
 
+    std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t line);
+    std::uint32_t ScrollTo(std::uint32_t line);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    std::uint32_t OnScrollBarMoved(std::uintptr_t arg1, std::uint32_t line);
-    std::uint32_t ScrollTo(std::uint32_t line);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CListBox) == 0x464);
@@ -396,11 +399,12 @@ struct CListView : CGroupControl {
     void SetSelection(std::uint32_t line);
     std::uint32_t UpdateScrollBar();
 
+    void OnCellClicked(CScreenElement* cell);
+    std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t top);
+    std::uint32_t ScrollTo(std::uint32_t line);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnCellClicked(s3re::game::ui::CScreenElement* cell);
-    std::uint32_t OnScrollBarMoved(std::uintptr_t arg1, std::uint32_t top);
-    std::uint32_t ScrollTo(std::uint32_t line);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CListView, columns) + offsetof(ColumnVector, length) == 0xdc);
@@ -505,9 +509,10 @@ struct CUpDown : ui::CGroupControl {
     void SetValue(std::int32_t value);
     void UpdateText();
 
+    void OnButtonClicked(ui::CScreenElement* button);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnButtonClicked(s3re::game::ui::CScreenElement* button);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CUpDown, up) == 0xfc);
@@ -542,10 +547,11 @@ struct CDropdown : ui::CGroupControl {
     void SetItems(watcom::VectorBase* items);
     void SetSelection(std::uint32_t index);
 
+    void OnArrowClicked(ui::CScreenElement* arg1);
+    std::uint32_t OnListSelect(ui::CScreenElement* list, std::uint32_t index);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnArrowClicked(s3re::game::ui::CScreenElement* arg1);
-    std::uint32_t OnListSelect(std::uintptr_t list, std::uint32_t index);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, edit) == 0xb8);
@@ -553,8 +559,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CDropdown, arrow) == 0x148);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list) == 0x1c8);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, open) == 0x660);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
-
-void CDropdown_OnArrowClicked(CDropdown* self, ui::CScreenElement*);
 
 }  // namespace s3re::game
 

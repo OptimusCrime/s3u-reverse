@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-s3re::game::ListLine* CLine_Assign(s3re::game::ListLine* self, s3re::game::ListLine* other);
-s3re::game::ListLine* CLine_CopyConstruct(s3re::game::ListLine* self, s3re::game::ListLine* other);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline s3re::game::ListLine* ListLine::Assign(s3re::game::ListLine* other) {
-    return CLine_Assign(this, other);
-}
-__forceinline s3re::game::ListLine* ListLine::CopyConstruct(s3re::game::ListLine* other) {
-    return CLine_CopyConstruct(this, other);
-}
 
 }  // namespace s3re::game

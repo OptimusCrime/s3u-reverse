@@ -92,7 +92,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
         S3RE_LOG("finish: tick %lu: FinishGame (--finish-at %lu; game outcome %ld)",
                  static_cast<unsigned long>(game::g_gameTick), static_cast<unsigned long>(finishAt),
                  static_cast<long>(game::g_gameOutcome));
-        game::CLogicThread_FinishGame(self);
+        self->FinishGame();
     }
     const std::uint32_t at = GiveUpTick();
     if (at == 0 || g_done || game::g_gameTick < at || self->world == nullptr) {

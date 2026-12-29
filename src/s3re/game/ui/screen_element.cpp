@@ -610,7 +610,7 @@ ui::CStaticControl* CStaticControl_Construct(ui::CStaticControl* self, const Pix
 // captured the input is at this-0x50 (our reading of 0x417130) and the
 // focused child at this-0x58. Every access to a child goes through the
 // vector's operator[] bounds check, inlined by the compiler; ours use
-// PtrVector_Index, which behaves the same (an index can only be out of range
+// PtrVector::Index, which behaves the same (an index can only be out of range
 // when a child's virtual call changed the vector).
 // ---------------------------------------------------------------------------
 
@@ -808,7 +808,7 @@ std::uint32_t BaseHandlerResult(const void* eax) {
 
 // EAX left over in the control's handlers: its vbtable pointer.
 std::uint32_t ControlVbptr(const CControl* control) {
-    return msvc6::PointerLeftover(ui::Vbtable(control));
+    return 0;
 }
 
 std::int32_t AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
@@ -839,7 +839,7 @@ S3RE_FUNCTION(0x00418380, CControl_OnLButtonDown);
 std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, Message /*message*/) {
     CControl* const control = ObjectFromElement<CControl>(self);
     control->Element()->SetFocus(nullptr);
-    return BaseHandlerResult(ui::Vbtable(control));
+    return 0;
 }
 
 S3RE_FUNCTION(0x00418430, CControl_OnMouseMove);
@@ -878,7 +878,7 @@ S3RE_FUNCTION(0x004184e0, CControl_OnMouseLeave);
 std::uint32_t CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, Message /*message*/) {
     CControl* const control = ObjectFromElement<CControl>(self);
     control->DeleteTooltip();
-    return BaseHandlerResult(ui::Vbtable(control));
+    return 0;
 }
 
 // CGroupControl (a control that is also a group; its group part is "this"
@@ -936,7 +936,7 @@ std::uint32_t CScreenGroup_OnShow(ui::ElementThis<ui::CScreenGroup>* self, std::
     for (std::uint32_t i = 0; i < group->children->length; ++i) {
         Child(group, i)->OnShow(shown);
     }
-    return msvc6::PointerLeftover(ui::Vbtable(group));
+    return 0;
 }
 
 S3RE_FUNCTION(0x00418520, CControl_OnShow);

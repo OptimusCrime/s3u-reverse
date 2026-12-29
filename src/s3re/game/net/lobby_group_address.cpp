@@ -42,7 +42,7 @@ void CopyText(String* result, String* local) {
         result->ptr = nullptr;
         result->len = 0;
         result->res = 0;
-        msvc6::String_AssignSubstr(result, local, 0, kLiteralNpos);
+        result->String::AssignSubstr(local, 0, kLiteralNpos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             local->TidyFree();

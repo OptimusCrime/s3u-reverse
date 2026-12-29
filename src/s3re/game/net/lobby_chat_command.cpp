@@ -73,12 +73,9 @@ struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self);  // game/net/lobby_group.cpp
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
@@ -191,7 +188,7 @@ private:
     }
 
     void EraseAndFree(String* s) {
-        c_.Retarget(&msvc6::String_TidyFree);
+        c_.Retarget(&msvc6::String::TidyFree);
         s->Erase(0, Npos());
         c_.Pop();
         s->Tidy(1);
@@ -244,7 +241,7 @@ void Command::FindLocalGroup() {
     }
     lobby::Group* const empty = frame_->emptyGroup.get();
     empty->Construct();
-    c_.Push(&LobbyClient_CGroup_Destroy, empty);
+    c_.Push(&lobby::Group::Destroy, empty);
     local->Assign(empty);
     c_.Pop();
     empty->Destroy();
@@ -255,9 +252,9 @@ bool Command::StartsWith(std::uint32_t length, FrameByte alloc, FrameString uppe
     String* const head = At(&RunChatCommandFrame::string14);
     String* const upper = At(upperAt);
     head->FromSubstr(text_, 0, length, Alloc(alloc));
-    c_.Push(&msvc6::String_Destroy, head);
+    c_.Push(&msvc6::String::Destroy, head);
     const msvc6::String* const made = game::ui::Lobby_ToUpperCopy(head, upper);
-    c_.Push(&msvc6::String_Destroy, upper);
+    c_.Push(&msvc6::String::Destroy, upper);
     const bool match = made->CompareText(command) == 0;
     EraseAndFree(upper);
     EraseAndFree(head);
@@ -267,7 +264,7 @@ bool Command::StartsWith(std::uint32_t length, FrameByte alloc, FrameString uppe
 void Command::IgnorePlayer(std::uint32_t cut, std::uint32_t ignore) {
     String* const rest = At(&RunChatCommandFrame::string14);
     rest->FromSubstr(text_, cut, Npos(), Alloc(&RunChatCommandFrame::match));
-    c_.Push(&msvc6::String_Destroy, rest);
+    c_.Push(&msvc6::String::Destroy, rest);
     session_->IgnorePlayer(rest, group_, ignore);
     EraseAndFree(rest);
 }
@@ -278,7 +275,7 @@ void Command::AddLine(const msvc6::String* line) {
     const std::uint32_t own = session_->ownPlayer->GetId();
     lobby::ChatMessage* const made =
         chat->ConstructFull(group_->GetId(), own, line, 0);
-    c_.Push(&LobbyClient_CChatMessage_Destroy, chat);
+    c_.Push(&lobby::ChatMessage::Destroy, chat);
     session_->AddChatMessage(made);
     c_.Pop();
     chat->Destroy();
@@ -290,14 +287,14 @@ void Command::Assign(const Whisper& w, String* target, const String* source, std
         String* const part = At(&RunChatCommandFrame::string38);
         const msvc6::String* const made =
             part->FromSubstrDefault(source, pos, n);
-        c_.Push(&msvc6::String_Destroy, part);
+        c_.Push(&msvc6::String::Destroy, part);
         target->AssignSubstr(made, 0, Npos());
         Destroy(part);
         return;
     }
     String* const part = At(&RunChatCommandFrame::string14);
     part->FromSubstr(source, pos, n, Alloc(w.partAlloc));
-    c_.Push(&msvc6::String_Destroy, part);
+    c_.Push(&msvc6::String::Destroy, part);
     target->AssignSubstr(part, 0, Npos());
     EraseAndFree(part);
 }
@@ -349,10 +346,10 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
     String* const upperPlayer = At(w.upperPlayer);
     const msvc6::String* const named =
         PlayerAt(i)->GetName(playerName);
-    c_.Push(&msvc6::String_Destroy, playerName);
+    c_.Push(&msvc6::String::Destroy, playerName);
     const msvc6::String* const upper =
         game::ui::Lobby_ToUpperCopy(named, upperPlayer);
-    c_.Push(&msvc6::String_Destroy, upperPlayer);
+    c_.Push(&msvc6::String::Destroy, upperPlayer);
     frame_->match = static_cast<std::uint32_t>(
                         upper->Compare(upperName)) == 0
                         ? 1
@@ -378,11 +375,11 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
     String* const second = At(w.lineSecond);
     String* const third = At(w.lineThird);
     const msvc6::String* const a = msvc6::Join(first, texts::kWhisperingTo.c_str(), Name());
-    c_.Push(&msvc6::String_Destroy, first);
+    c_.Push(&msvc6::String::Destroy, first);
     const msvc6::String* const b = msvc6::Join(second, a, texts::kColonSpace.c_str());
-    c_.Push(&msvc6::String_Destroy, second);
+    c_.Push(&msvc6::String::Destroy, second);
     const msvc6::String* const line = msvc6::Join(third, b, Message());
-    c_.Push(&msvc6::String_Destroy, third);
+    c_.Push(&msvc6::String::Destroy, third);
     AddLine(line);
     Free(w, third);
     Free(w, second);
@@ -394,9 +391,9 @@ void Command::NotFound(const Whisper& w) {
     String* const first = At(&RunChatCommandFrame::string58);
     String* const second = At(&RunChatCommandFrame::string38);
     const msvc6::String* const a = msvc6::Join(first, texts::kWhisperPlayer.c_str(), Name());
-    c_.Push(&msvc6::String_Destroy, first);
+    c_.Push(&msvc6::String::Destroy, first);
     const msvc6::String* const line = msvc6::Join(second, a, texts::kNotFound.c_str());
-    c_.Push(&msvc6::String_Destroy, second);
+    c_.Push(&msvc6::String::Destroy, second);
     AddLine(line);
     Free(w, second);
     Free(w, first);
@@ -409,17 +406,17 @@ void Command::AddText(const char* text, const FrameByte (&alloc)[3]) {
     String* const first = At(&RunChatCommandFrame::string58);
     String* const second = At(&RunChatCommandFrame::string38);
     line->Default(Alloc(alloc[0]));
-    c_.Push(&msvc6::String_TidyFree, line);
+    c_.Push(&msvc6::String::TidyFree, line);
     first->FromText(text, Alloc(alloc[1]));
-    c_.Push(&msvc6::String_TidyFree, first);
+    c_.Push(&msvc6::String::TidyFree, first);
     second->FromSubstr(first, 0, Npos(), Alloc(alloc[2]));
-    c_.Push(&msvc6::String_TidyFree, second);
+    c_.Push(&msvc6::String::TidyFree, second);
     line->AssignSubstr(second, 0, Npos());
     c_.Pop();
     second->Tidy(1);
     c_.Pop();
     first->Tidy(1);
-    c_.Retarget(&msvc6::String_Destroy);
+    c_.Retarget(&msvc6::String::Destroy);
     AddLine(line);
     EraseAndFree(line);
 }
@@ -433,7 +430,7 @@ void Command::InvalidSyntax(const Whisper& w) {
     String* const line = At(&RunChatCommandFrame::string38);
     for (const char* text : {texts::kWhisperInvalidSyntax.c_str(), texts::kWhisperUsage.c_str()}) {
         line->FromChars(text, Npos());
-        c_.Push(&msvc6::String_Destroy, line);
+        c_.Push(&msvc6::String::Destroy, line);
         AddLine(line);
         Destroy(line);
     }
@@ -442,7 +439,7 @@ void Command::InvalidSyntax(const Whisper& w) {
 void Command::RunWhisper(const Whisper& w) {
     String* const message = Message();
     message->Default(Alloc(w.messageAlloc));
-    c_.Push(&msvc6::String_Destroy, message);
+    c_.Push(&msvc6::String::Destroy, message);
     frame_->found = 0;
     if (!ParseWhisper(w)) {
         InvalidSyntax(w);
@@ -453,7 +450,7 @@ void Command::RunWhisper(const Whisper& w) {
         for (std::uint32_t i = 0; i < Players()->length; ++i) {
             String* const upperName = At(w.upperName);
             msvc6::String* const upper = ui::Lobby_ToUpperCopy(Name(), upperName);
-            c_.Push(&msvc6::String_Destroy, upperName);
+            c_.Push(&msvc6::String::Destroy, upperName);
             const bool match = IsPlayer(w, i, upper);
             Free(w, upperName);
             if (match) {
@@ -527,11 +524,11 @@ void RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const Ru
     Cleanups c;
     Guarded(c, [&] {
         lock->Lock(session->lock);
-        c.Push(&Win32_CLock_Destroy, lock);
+        c.Push(&framework::CLock::Unlock, lock);
         local->Construct();
-        c.Push(&LobbyClient_CGroup_Destroy, local);
+        c.Push(&lobby::Group::Destroy, local);
         name->Default(&frame->byte6b);
-        c.Push(&msvc6::String_Destroy, name);
+        c.Push(&msvc6::String::Destroy, name);
         Command command(c, frame, session, group, text);
         command.Run();
         c.Pop();

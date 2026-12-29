@@ -42,11 +42,12 @@ namespace s3re::game {
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace es {
 constexpr Dword kBack = 0xffffffffu;
@@ -57,7 +58,7 @@ constexpr std::uint32_t kThrowAssert = 0x006119b0;
 
 struct NewGroupCase {
     Dword type;
-    msvc6::ObjectBytes<lobby::Group> CLobbyManager::*slot;
+    msvc6::ObjectBytes<ui::lobby::Group> CLobbyManager::*slot;
     Make name, second, first;  // made in this order: name, second, first
     End entryHost, first_, second_, name_;  // destroyed in this order (after ~CGroup)
 };
@@ -87,16 +88,13 @@ void ResetSelection(CLobbyManager* self) {
 
 }  // namespace
 
-std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, Dword state, const Group* group,
-                                       const String* password);
-
-S3RE_FUNCTION(0x00451160, CLobbyManager_EnterState);
+S3RE_METHOD(0x00451160, CLobbyManager::EnterState);
 
 // Purpose: Switches the lobby manager to another screen state (or one back)
 // and resets that state's group slot to a fresh group.
-std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, Dword state, const Group* group,
-                                       const String* password) {
-    Dword& current = self->state;
+std::uint32_t CLobbyManager::EnterState(Dword state, const Group* group,
+                                        const String* password) {
+    Dword& current = this->state;
     if (state != es::kBack) {
         current = state;
     } else {
@@ -114,7 +112,7 @@ std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, Dword state, const G
             current = 2;
             break;
         case 5:
-            current = self->start_mode;
+            current = start_mode;
             break;
         default: {
             Win32_ThrowAssertmentFailed(texts::kInvalidZone, texts::kLobbyManagerFile,
@@ -125,46 +123,46 @@ std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, Dword state, const G
     }
     switch (current) {
     case 1:
-        SetNewGroup(self, {1, &CLobbyManager::lobby_group, Make::kTidy, Make::kTidy, Make::kTidy, End::kErase, End::kErase,
+        SetNewGroup(this, {1, &CLobbyManager::lobby_group, Make::kTidy, Make::kTidy, Make::kTidy, End::kErase, End::kErase,
                            End::kErase, End::kErase});
-        ResetSelection(self);
+        ResetSelection(this);
         break;
     case 2: {
-        SetNewGroup(self, {2, &CLobbyManager::group13c, Make::kTidy, Make::kTidy, Make::kDefault, End::kDestructor,
+        SetNewGroup(this, {2, &CLobbyManager::group13c, Make::kTidy, Make::kTidy, Make::kDefault, End::kDestructor,
                            End::kErase, End::kErase, End::kErase});
         String empty;
         MakeEmpty(&empty, Make::kDefault);
-        self->SetGroup(self->group258.get(), self->saved_group_b7c.get(), &empty);
+        SetGroup(group258.get(), saved_group_b7c.get(), &empty);
         EraseAndTidy(&empty);
-        self->last_chat_group->Clear();
+        last_chat_group->Clear();
         break;
     }
     case 3:
         if (group->IsValid()) {
-            self->SetGroup(self->chat_group.get(), group, password);
-            self->last_chat_password.AssignSubstr(password, 0, msvc6::detail::Npos());
+            SetGroup(chat_group.get(), group, password);
+            last_chat_password.AssignSubstr(password, 0, msvc6::detail::Npos());
         } else {
-            self->SetGroup(self->chat_group.get(), self->last_chat_group.get(), &self->last_chat_password);
+            SetGroup(chat_group.get(), last_chat_group.get(), &last_chat_password);
         }
         break;
     case 4:
-        SetNewGroup(self, {3, &CLobbyManager::group5ac, Make::kDefault, Make::kDefault, Make::kDefault, End::kDestructor,
+        SetNewGroup(this, {3, &CLobbyManager::group5ac, Make::kDefault, Make::kDefault, Make::kDefault, End::kDestructor,
                            End::kErase, End::kErase, End::kErase});
-        self->SetOptionMask(self->option_mask);
+        SetOptionMask(option_mask);
         break;
     case 5: {
         String empty;
         FromEmptyText(&empty);
-        self->SetGroup(self->game_group.get(), group, &empty);
+        SetGroup(game_group.get(), group, &empty);
         EraseAndTidy(&empty);
         if (!group->IsValid()) {
-            self->game_flag820 = 0;
+            game_flag820 = 0;
         }
         break;
     }
     case 6:
-        ResetSelection(self);
-        SetNewGroup(self, {4, &CLobbyManager::group824, Make::kFromChars, Make::kFromChars, Make::kFromChars,
+        ResetSelection(this);
+        SetNewGroup(this, {4, &CLobbyManager::group824, Make::kFromChars, Make::kFromChars, Make::kFromChars,
                            End::kDestructor, End::kErase, End::kDestructor, End::kDestructor});
         break;
     default:
@@ -173,4 +171,4 @@ std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, Dword state, const G
     return 0;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

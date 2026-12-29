@@ -72,8 +72,8 @@ constexpr std::uint32_t kCounterMask = 0x1f;
 }  // namespace
 
 // Purpose: The health a new settler starts with, by its type (soldiers of one race start a little weaker).
-std::uint32_t CGameData_SettlerStartHealth(CGameData* world, std::uint32_t settler) {
-    const Settler& record = world->settlers[settler];
+std::uint32_t CGameData::SettlerStartHealth(std::uint32_t settler) {
+    const Settler& record = settlers[settler];
     const std::uint32_t type = Value(record.art);
     // The upper half of EAX: what the original's register held before the word load.
     std::uint32_t upper = (settler << 6) & 0xffff0000u;
@@ -90,10 +90,10 @@ std::uint32_t CGameData_SettlerStartHealth(CGameData* world, std::uint32_t settl
 
 // Purpose: Creates a new settler (or ship) of a type for a player on a tile: takes a free settler record,
 // fills in its starting values and puts it on the map.
-std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                      std::uint32_t type, std::uint32_t player) {
+std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y,
+                                       std::uint32_t type, std::uint32_t player) {
     std::uint32_t settler = 1;
-    while (world->settlers[settler].owner != kFreeSettler) {
+    while (settlers[settler].owner != kFreeSettler) {
         if (settler == kLastSettler) {
             return 0;
         }
@@ -102,20 +102,20 @@ std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::ui
     if (settler == kLastSettler) {
         return 0;
     }
-    if (settler > world->settler_high_water) {
-        world->settler_high_water = settler;
+    if (settler > settler_high_water) {
+        settler_high_water = settler;
     }
-    Settler& record = world->settlers[settler];
+    Settler& record = settlers[settler];
     // Low byte of the int32 player race.
-    record.race = world->players[player].race;
+    record.race = players[player].race;
     record.x = static_cast<std::uint16_t>(x);
     record.y = static_cast<std::uint16_t>(y);
     record.art = Truncated<SettlerType>(type);
-    record.health = static_cast<std::uint8_t>(CGameData_SettlerStartHealth(world, settler));
+    record.health = static_cast<std::uint8_t>(SettlerStartHealth(settler));
     record.owner = static_cast<std::uint8_t>(player);
     record.job = SettlerJob::New;
-    record.direction = world->RandomBelow6();
-    record.counter = static_cast<std::uint16_t>(CGameData_Random(world) & kCounterMask);
+    record.direction = RandomBelow6();
+    record.counter = static_cast<std::uint16_t>(Random() & kCounterMask);
     record.next = 0;
     record.prev = 0;
     // Bytes +0x15..+0x1a, in this order.
@@ -131,7 +131,7 @@ std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::ui
     record.flags = 0;
     record.path_mode = 0;
     // The original's 32-bit tile arithmetic (x, y are not range-checked).
-    TileAtOffset(world, TileOffset(x, y)).settler = static_cast<std::uint16_t>(settler);
+    TileAtOffset(this, TileOffset(x, y)).settler = static_cast<std::uint16_t>(settler);
     return settler;
 }
 
@@ -152,8 +152,8 @@ void CGameData::RestoreSettlerAnimation(std::uint32_t settler) {
     record.counter = record.saved_counter;
 }
 
-S3RE_FUNCTION(0x00510470, CGameData_SettlerStartHealth);
-S3RE_FUNCTION(0x0050c9e0, CGameData_CreateSettler);
+S3RE_METHOD(0x00510470, CGameData::SettlerStartHealth);
+S3RE_METHOD(0x0050c9e0, CGameData::CreateSettler);
 S3RE_METHOD(0x00510440, CGameData::ClearSettlerJob);
 S3RE_METHOD(0x0050e380, CGameData::RestoreSettlerAnimation);
 

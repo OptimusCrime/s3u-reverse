@@ -86,7 +86,7 @@ void CopyImage(ImageDescription* to, const ImageDescription* from, std::uint8_t 
     text->len = 0;
     text->res = 0;
     S3RE_TRY {
-        msvc6::String_AssignSubstr(text, &from->name, 0, msvc6::detail::Npos());
+        text->String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
@@ -181,15 +181,15 @@ void ConstructImage(ImageDescription* to, const ImageDescription* from, std::uin
     to->second = from->second;
     String* const text = &to->name;
     text->allocator = allocator;
-    msvc6::String_Tidy(text, 0);
-    msvc6::String_AssignSubstr(text, &from->name, 0, kLiteralNpos);
+    text->Tidy(0);
+    text->String::AssignSubstr(&from->name, 0, kLiteralNpos);
 }
 
 // operator= on a built element.
 void AssignImage(ImageDescription* to, const ImageDescription* from) {
     to->id = from->id;
     to->second = from->second;
-    msvc6::String_AssignSubstr(&to->name, &from->name, 0, msvc6::detail::Npos());
+    to->name.String::AssignSubstr(&from->name, 0, msvc6::detail::Npos());
 }
 
 }  // namespace

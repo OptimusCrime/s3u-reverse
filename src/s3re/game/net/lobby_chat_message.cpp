@@ -5,7 +5,7 @@
 // CChatMessage(unk04, unk08, const string& text, unk1c) (0x005dc210, was
 //   CChatMessage_5dc210) ret 0x10: unk08, unk04; the text made empty
 //   (allocator byte: the low byte of unk04, from its stack slot) and
-//   assigned (inlined assign(text, 0, npos), as msvc6::String_AssignSubstr);
+//   assigned (inlined assign(text, 0, npos), as msvc6::String::AssignSubstr);
 //   the vtable 0x657184; unk1c. No exception frame. EAX = this.
 // ~CChatMessage (0x005dc350): the vtable; the text erased (inlined _Split
 //   and erase(0, npos)) and released (inlined _Tidy(true)). EAX: that
@@ -29,8 +29,6 @@ namespace s3re::game {
 using lobby::ChatMessage;
 using msvc6::String;
 
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);
-
 namespace {
 
 // The inlined string copy constructor (the 3 bytes after the allocator byte
@@ -40,7 +38,7 @@ void CopyText(String* to, const String* from, std::uint8_t allocator) {
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
-    msvc6::String_AssignSubstr(to, from, 0, msvc6::detail::Npos());
+    to->String::AssignSubstr(from, 0, msvc6::detail::Npos());
 }
 
 void DestroyText(String* text) {
@@ -51,7 +49,7 @@ void DestroyText(String* text) {
 }  // namespace
 
 S3RE_METHOD(0x005dc210, lobby::ChatMessage::ConstructFull);
-S3RE_FUNCTION(0x005dc350, LobbyClient_CChatMessage_Destroy);
+S3RE_METHOD(0x005dc350, lobby::ChatMessage::Destroy);
 
 // Purpose: builds a lobby chat message record (a line of chat text and
 // its sender/channel fields).
@@ -87,8 +85,8 @@ lobby::ChatMessage::ChatMessage(std::uint8_t allocator) {
 }
 
 // Purpose: destroys a lobby chat message record.
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self) {
-    self->ChatMessage::~ChatMessage();
+void lobby::ChatMessage::Destroy() {
+    this->ChatMessage::~ChatMessage();
 }
 
 lobby::ChatMessage::~ChatMessage() noexcept(false) {

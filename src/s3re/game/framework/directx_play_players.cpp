@@ -100,7 +100,6 @@ std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // g
 std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
 std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, std::uint32_t timeout,
                                         std::uint32_t throwOnTimeout);  // framework/win32_synchronize.cpp
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);   // framework/framework_small.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);        // framework/directx_play_players.cpp

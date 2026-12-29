@@ -112,10 +112,10 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       button370(Place{PixelRect{480, 270, 580, 294}}, 0x900a1, 0, kButtonGfx),
       cancel_button(Place{PixelRect{372, 270, 472, 294}}, 0x900a2, 0, kButtonGfx),
       remember_box(Place{PixelRect{480, 200, 580, 224}}, 0x9013c, 1, kButtonGfx),
-      log_on_functor(this, &CLogonDialog_LogOn),
-      cancel_functor(this, &CLogonDialog_OnCancel),
-      edit_functor(this, &Lobby_ShowMessage90159),
-      poll_functor(this, &CLogonDialog_OnPoll) {
+      log_on_functor(this, ui::On<&CLogonDialog::LogOn>),
+      cancel_functor(this, ui::On<&CLogonDialog::OnCancel>),
+      edit_functor(this, ui::On<&Lobby_ShowMessage90159>),
+      poll_functor(this, ui::On<&CLogonDialog::OnPoll>) {
     for (ui::CEditControl* const edit : {&name_edit, &password_edit}) {
         edit->ascii_only = 1;
         edit->SetMaxLength(kMaxLength);
@@ -165,7 +165,8 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 using msvc6::String;
 
@@ -177,14 +178,13 @@ S3RE_CONSTRUCT_PART(CLogonDialog, CLogonDialog_ConstructPart, gfx::CGraphicsData
 // Purpose: Builds the internet lobby's log-on dialog (name, password,
 // "remember me", log-on and two other buttons), filled in from the
 // configuration or, when asked to, from the caller's name and password.
-s3re::game::CLogonDialog* CLogonDialog_Construct(
-    CLogonDialog* dialog, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
+s3re::game::CLogonDialog* CLogonDialog::Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
     std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
     std::uint32_t mostDerived) {
-    return CLogonDialog_ConstructPart(dialog, graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
+    return CLogonDialog_ConstructPart(this, graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
                                       password, remember, mostDerived);
 }
 
-S3RE_FUNCTION(0x00438d70, CLogonDialog_Construct);
+S3RE_METHOD(0x00438d70, CLogonDialog::Construct);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

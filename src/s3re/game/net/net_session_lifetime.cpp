@@ -129,9 +129,9 @@ void EraseAll(msvc6::String* s) {
 net::NetSession::~NetSession() noexcept(false) {
     watcom::DestroyInPlace(sync_list.get());
     EraseAll(&short_name);
-    msvc6::String_Tidy(&short_name, 1);
+    short_name.Tidy(1);
     EraseAll(&long_name);
-    msvc6::String_Tidy(&long_name, 1);
+    long_name.Tidy(1);
 }
 
 // Purpose: destroys the game's network session object (frees the player

@@ -26,7 +26,7 @@ using ListViewFunctor = ui::CListViewFunctor<CGameSetupDialog>;
 // setup and game launch dialogs' player lists).
 std::uint32_t CListViewFunctor_Invoke(ui::CListViewFunctor<CGameSetupDialog>* self,
                                       ui::CScreenElement* sender, std::int32_t line, std::int32_t column) {
-    return self->CListViewFunctor::Invoke(sender, line, column);
+    return self->Invoke(sender, line, column);
 }
 
 S3RE_FUNCTION(0x00499120, CListViewFunctor_Invoke);

@@ -194,8 +194,6 @@ String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDire
 String* DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr,
                                                           const char* where);
-std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self);
-std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self);
 
 // ---------------------------------------------------------------------------
 // CDirectInputException and CheckResult
@@ -246,7 +244,7 @@ String* DescribeResultException(const Exception* exception, String* result, cons
     msvc6::String_ConcatString(&withCode, &headText, &code);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatChars2(&whole, &withAt, exception->where);
-    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
     String* const destroyed[] = {&whole, &withAt, &withCode, &headText, &code, &at};
     for (String* s : destroyed) {
         CallEraseAndFree(s);
@@ -339,12 +337,12 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         if (entry.text != nullptr) {
             String fromText;
             MakeEmpty(&fromText, allocator);
-            msvc6::String_AssignChars(&fromText, entry.text, msvc6::detail::Length(entry.text));
+            fromText.AssignChars(entry.text, msvc6::detail::Length(entry.text));
             String copy;
-            msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
-            msvc6::String_AssignSubstr(result, &copy, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&copy, 1);
-            msvc6::String_Tidy(&fromText, 1);
+            copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+            result->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+            copy.Tidy(1);
+            fromText.Tidy(1);
         }
         return result;
     }
@@ -354,19 +352,19 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         const char* const text = texts::kDIUnknownErrorCode.c_str();
         String fromText;
         MakeEmpty(&fromText, allocator);
-        msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+        fromText.AssignChars(text, msvc6::detail::Length(text));
         String copy;
-        msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
-        msvc6::String_AssignSubstr(&unknown, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&fromText, 1);
+        copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+        unknown.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        fromText.Tidy(1);
     }
     char digits[kItoaBufferBytes];
     const char* const hex = msvc6::Crt_ultoa(code, digits, kHexRadix);
     String whole;
     msvc6::String_ConcatChars(&whole, &unknown, hex);
     MakeEmpty(result, allocator);
-    msvc6::String_AssignSubstr(result, &whole, 0, 0xFFFFFFFFu);
+    result->String::AssignSubstr(&whole, 0, 0xFFFFFFFFu);
     CallEraseAndFree(&whole);
     EraseAndFree(&unknown);
     return result;
@@ -430,8 +428,8 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
     msvc6::String_ConcatChars2(&whole, &withAt, where);
     CallEraseAndFree(&whole);
     EraseAndFree(&withAt);
-    msvc6::String_Erase(&withCode, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&withCode, 1);
+    withCode.Erase(0, msvc6::detail::Npos());
+    withCode.Tidy(1);
     CallEraseAndFree(&code);
     return hr;
 }
@@ -511,18 +509,18 @@ std::uint32_t framework::CDirectInputDevice::Release() {
     return 0;
 }
 
-S3RE_FUNCTION(0x005b9f90, DirectX_CDirectInputDevice_DIAcquire);
+S3RE_METHOD(0x005b9f90, framework::CDirectInputDevice::DIAcquire);
 
 // Purpose: takes the device (the mouse) for the game.
-std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self) {
-    return CheckResult(self, self->device->Acquire(), texts::kDIAcquire.c_str());
+std::int32_t framework::CDirectInputDevice::DIAcquire() {
+    return CheckResult(this, device->Acquire(), texts::kDIAcquire.c_str());
 }
 
-S3RE_FUNCTION(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire);
+S3RE_METHOD(0x005b9fb0, framework::CDirectInputDevice::DIUnacquire);
 
 // Purpose: gives the device back to Windows.
-std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self) {
-    return CheckResult(self, self->device->Unacquire(), texts::kDIUnacquire.c_str());
+std::int32_t framework::CDirectInputDevice::DIUnacquire() {
+    return CheckResult(this, device->Unacquire(), texts::kDIUnacquire.c_str());
 }
 
 S3RE_METHOD(0x005b9fd0, framework::CDirectInputDevice::DIGetDeviceData);

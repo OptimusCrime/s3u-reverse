@@ -91,8 +91,6 @@ std::uint32_t App_WaitTime(std::uint32_t kind);
 std::uint32_t GetMemberDword18(const framework::CHResult* self);  // framework/win32_exception_copies.cpp
 // net/lobby_client.cpp
 // net/lobby_logon_to_server.cpp
-std::uint32_t LobbyClient_CLobbyClient_LogonToServer(lobby::LobbyClient* self, const msvc6::String* server,
-                                                     std::uint32_t newPlayer, std::uint32_t remember);
 // net/lobby_server_names.cpp
 watcom::VectorBase* LobbyClient_GetLobbyServerNames(void* selfPtr, watcom::VectorBase* result,
                                                     std::uint32_t);
@@ -113,7 +111,8 @@ std::uint32_t StringVectorDestructor_44c980(VectorBase* self);
 std::uint32_t VectorDestructor_44caa0(VectorBase* self);
 }  // namespace s3re::watcom
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 // ui/lobby_dialog_members.cpp
 void Lobby_ClearSerial(CLogonStatusDialog*);
 
@@ -188,17 +187,17 @@ const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
 void AssignTextViaTemporaries(String* out, const char* text) {
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original
     out->allocator = allocator;
-    msvc6::String_Tidy(out, 0);
+    out->Tidy(0);
     if (text == nullptr) {
         return;
     }
     String first;
-    msvc6::String_FromText(&first, text, &allocator);
+    first.FromText(text, &allocator);
     String second;
-    msvc6::String_FromSubstr(&second, &first, 0, poll::kAllChars, &allocator);
-    msvc6::String_AssignSubstr(out, &second, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&second, 1);
-    msvc6::String_Tidy(&first, 1);
+    second.FromSubstr(&first, 0, poll::kAllChars, &allocator);
+    out->String::AssignSubstr(&second, 0, g_stringNpos.get());
+    second.Tidy(1);
+    first.Tidy(1);
 }
 
 // Shows `message` in a message box of `kind`, then destroys it. Returns
@@ -206,8 +205,8 @@ void AssignTextViaTemporaries(String* out, const char* text) {
 std::uint32_t ShowAndDestroy(CLogonStatusDialog* self, String* message, std::uint32_t kind) {
     const std::uint32_t answer = self->draw_thread
                                      ->ShowMessageBox(message, kind);
-    msvc6::String_Erase(message, 0, g_stringNpos.get());
-    msvc6::String_Tidy(message, 1);
+    message->Erase(0, g_stringNpos.get());
+    message->Tidy(1);
     return answer;
 }
 
@@ -361,7 +360,7 @@ void SetTextsWithSerial(CLogonStatusDialog* self, String* serial, const String* 
         done = true;
     } S3RE_FINALLY {
         if (!done) {
-            msvc6::String_Destroy(serial);
+            serial->Destroy();
         }
     } S3RE_END;
 }
@@ -380,8 +379,8 @@ void ListServers(CLogonStatusDialog* self) {
     String serial;
     const auto* serialNumber = g_config.get().SerialNumber(&serial);
     SetTextsWithSerial(self, &serial, serialNumber);
-    msvc6::String_Erase(&serial, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&serial, 1);
+    serial.Erase(0, g_stringNpos.get());
+    serial.Tidy(1);
     SetStatusText(self, poll::kTextServersListed);
 }
 
@@ -407,8 +406,7 @@ void Connect(CLogonStatusDialog* self) {
         self->servers.Plain(), 0);
     const String* const server = static_cast<const String*>(self->servers.Plain()->data) + index;
     const std::uint8_t newPlayer = self->new_player;
-    const std::uint32_t result = LobbyClient_CLobbyClient_LogonToServer(
-        Client(self), server, newPlayer, self->remember);
+    const std::uint32_t result = Client(self)->LogonToServer(server, newPlayer, self->remember);
     std::uint32_t id = 0;
     switch (result) {
     case 0: {
@@ -473,16 +471,16 @@ std::uint32_t DestroyLocals(Locals* locals) {
 // when the lobby has one), fetches the server list, connects to the first
 // server, and shows a message and closes the dialog on errors or when it
 // takes too long.
-std::uint32_t CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, std::uintptr_t /*unused*/) {
+std::uint32_t CLogonStatusDialog::OnPoll(ui::CScreenElement*/*unused*/) {
     Locals locals;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(&locals.servers, poll::kVectorCapacity, poll::kVectorGrow);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&locals.files, poll::kVectorCapacity, poll::kVectorGrow);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&locals.ids, poll::kVectorCapacity, poll::kVectorGrow);
-    locals.lock.Lock(self->shared->GetLock());
+    locals.lock.Lock(shared->GetLock());
     bool done = false;
     std::uint32_t eax = 0;
     S3RE_TRY {
-        PollStates(self, &locals);
+        PollStates(this, &locals);
         done = true;
         eax = DestroyLocals(&locals);
     } S3RE_FINALLY {
@@ -493,6 +491,6 @@ std::uint32_t CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, std::uintptr_t
     return eax;
 }
 
-S3RE_FUNCTION(0x0043adb0, CLogonStatusDialog_OnPoll);
+S3RE_METHOD(0x0043adb0, CLogonStatusDialog::OnPoll);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

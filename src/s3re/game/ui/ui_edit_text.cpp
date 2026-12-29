@@ -509,15 +509,13 @@ std::uint32_t CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, ui::M
                                 static_cast<std::uint32_t>(message.x) << 16;
         auto& cursor = edit->cursor;
         auto* text = &edit->text;
-        const auto hasKind = &msvc6::HostCrt_Iswctype;
-        const auto iswascii = &msvc6::HostCrt_Iswascii;
-        std::int32_t last = hasKind(c, kPrintable);
-        const bool printable = last != 0 && (last = hasKind(c, kControlClass)) == 0;
+        std::int32_t last = msvc6::HostCrt_Iswctype(c, kPrintable);
+        const bool printable = last != 0 && (last = msvc6::HostCrt_Iswctype(c, kControlClass)) == 0;
         if (printable) {
             bool accepted = true;
             if (edit->ascii_only != 0) {
-                accepted = iswascii(c) != 0;
-            } else if (edit->any_character == 0 && iswascii(c) == 0 && g_mbCurMax.get() != kSingleByteLocale) {
+                accepted = msvc6::HostCrt_Iswascii(c) != 0;
+            } else if (edit->any_character == 0 && msvc6::HostCrt_Iswascii(c) == 0 && g_mbCurMax.get() != kSingleByteLocale) {
                 accepted = false;
             }
             if (!accepted) {

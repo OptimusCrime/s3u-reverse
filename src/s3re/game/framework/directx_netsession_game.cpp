@@ -249,6 +249,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <functional>
 
 // Our replacements called here.
 namespace s3re::watcom {
@@ -290,9 +291,6 @@ std::uint32_t DirectX_CDirectPlay_CollectSession(const framework::SessionDescrip
                                                           std::uint32_t flags, watcom::VectorBase* list);
 
 // Our replacements called here.
-void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self);  // framework/directx_netsession.cpp
-void DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self);  // framework/directx_play.cpp
-void DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self);         // framework/directx_netsession_game.cpp
 s3re::game::framework::CPlayer* DirectX_CRemotePlayer_Construct(
     s3re::game::framework::CPlayer* self, std::uint32_t id, const framework::DirectPlayName* name);  // framework/directx_play_players.cpp
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
@@ -540,7 +538,7 @@ std::uint32_t Guarded(Body body, CaughtException* caught) {
 // (`unwind`) first, then lets the exception pass.
 template <typename Self, typename Target>
 int UnwindThen(Target unwind, Self* self) {
-    unwind(self);
+    std::invoke(unwind, self);
     return msvc6::kNotCaught;
 }
 
@@ -1084,8 +1082,8 @@ void CloseAndReconnect(CGameNetSession* session) {
 
 // Purpose: closes the DirectPlay session: deletes the player records,
 // closes DirectPlay and reconnects with the same connection.
-void DirectX_CGameNetSession_DPClose(framework::CGameNetSession* self) {
-    CGameNetSession* const session = self;
+void framework::CGameNetSession::DPClose() {
+    CGameNetSession* const session = this;
     DebugLog(texts::kNetCloseBegin);
     PlayerIndexVector* const index = &session->playerIndex;
     for (std::uint32_t i = 0; i < index->length; ++i) {
@@ -1540,7 +1538,7 @@ std::uint32_t DirectX_CDirectPlay_CollectSession(const framework::SessionDescrip
     local.ConstructFromDescription(desc);
     InsertSessionGuarded(static_cast<RunningSessionVector*>(list), &local);
     // The local destroyed (its name: split, erase, freed; inlined).
-    msvc6::String_Destroy(&local.name);
+    local.name.Destroy();
     return 1;
 }
 
@@ -1565,7 +1563,7 @@ void AssignShortName(msvc6::String* name) {
         name->AssignSubstr(&local, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&msvc6::String_TidyFree, &local);
+            UnwindThen(&msvc6::String::TidyFree, &local);
         }
     } S3RE_END;
     local.Tidy(1);
@@ -1577,13 +1575,13 @@ void AssignLongName(msvc6::String* name, const msvc6::String* host) {
     msvc6::String sum{};
     const msvc6::String* const result = msvc6::Join(&sum, texts::kInternetConnectionTo.c_str(), host);
     S3RE_TRY {
-        msvc6::String_AssignSubstr(name, result, 0, msvc6::detail::Npos());
+        name->String::AssignSubstr(result, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&msvc6::String_Destroy, &sum);
+            UnwindThen(&msvc6::String::Destroy, &sum);
         }
     } S3RE_END;
-    msvc6::String_Destroy(&sum);
+    sum.Destroy();
 }
 
 // The body with the local CDirectPlay alive (EH state 2).
@@ -1614,7 +1612,7 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* p
         shortcut->flags = 0;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&DirectX_CDirectPlay_Destroy, play);
+            UnwindThen(&framework::CDirectPlay::Destroy, play);
         }
     } S3RE_END;
 }
@@ -1640,7 +1638,7 @@ void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
         ConstructTcp(shortcut, host);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&msvc6::String_Destroy, host);
+            UnwindThen(&msvc6::String::Destroy, host);
         }
     } S3RE_END;
 }
@@ -1652,7 +1650,7 @@ void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
 s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(CConnectionShortcut* self, msvc6::String host) {
     ConstructTcpGuarded(self, &host);
     // The by-value host destroyed (inlined: split, erase, freed).
-    msvc6::String_Destroy(&host);
+    host.Destroy();
     return self;
 }
 
@@ -1707,7 +1705,7 @@ void framework::CGameNetSession::OnSystemMessage(const std::uint32_t* message,
     }
 }
 
-S3RE_FUNCTION(0x005bb950, DirectX_CGameNetSession_DPClose);
+S3RE_METHOD(0x005bb950, framework::CGameNetSession::DPClose);
 S3RE_METHOD(0x005bb630, framework::CGameNetSession::Startup);
 S3RE_METHOD(0x005bbd10, framework::CGameNetSession::GetSessionDesc);
 S3RE_METHOD(0x005bbed0, framework::CGameNetSession::FindSession);
@@ -1767,7 +1765,7 @@ void AppendShortcutUnwinding(ShortcutVector* list, const CConnectionShortcut* ma
         AppendShortcut(list, made);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            UnwindThen(&DirectX_CConnectionShortcut_Destroy, shortcut);
+            UnwindThen(&framework::CConnectionShortcut::Destroy, shortcut);
         }
     } S3RE_END;
 }

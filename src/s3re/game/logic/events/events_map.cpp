@@ -57,7 +57,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 // Our replacements called here.
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::events {

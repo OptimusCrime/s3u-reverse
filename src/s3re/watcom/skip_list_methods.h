@@ -10,14 +10,5 @@
 
 namespace s3re::watcom {
 
-std::uint32_t WCSkipNonTempBase_Clear(s3re::watcom::SkipNonTempBase* self);
-
-}  // namespace s3re::watcom
-
-namespace s3re::watcom {
-
-__forceinline std::uint32_t SkipNonTempBase::Clear() {
-    return WCSkipNonTempBase_Clear(this);
-}
 
 }  // namespace s3re::watcom

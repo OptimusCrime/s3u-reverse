@@ -40,8 +40,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);  // framework/framework_small.cpp
-void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -63,14 +61,14 @@ void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
 // throws (the unwind state of the original's new expression). The object
 // is what the constructor returns (EAX).
 template <typename Object, typename Result>
-Object* NewObject(std::uint32_t bytes, Result* (* constructor)(Object* self)) {
+Object* NewObject(std::uint32_t bytes, Result* (Object::*constructor)()) {
     void* volatile block = msvc6::GameOperatorNew(bytes);
     if (block == nullptr) {
         return nullptr;
     }
     Result* object = nullptr;
     S3RE_TRY {
-        object = constructor(static_cast<Object*>(block));
+        object = (static_cast<Object*>(block)->*constructor)();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -100,11 +98,11 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
     CWin32Handle* const handlePart = this;
     buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity_ * 4));
     ThrowIfNull(buffer, texts::kLpaQueue, kLineBuffer);
-    event = NewObject(kEventBytes, &Win32_CEvent_Construct);
+    event = NewObject(kEventBytes, &framework::CEvent::Construct);
     ThrowIfNull(event, texts::kLpEvent, kLineEvent);
     event->Create(0, 0, 0, 0);
     Set(event->GetHandle(), 0);
-    lock = NewObject(kLockBytes, &Win32_CCriticalSection_Construct);
+    lock = NewObject(kLockBytes, &framework::CCriticalSection::Construct);
     ThrowIfNull(lock, texts::kLpCriticalSection, kLineLock);
 }
 

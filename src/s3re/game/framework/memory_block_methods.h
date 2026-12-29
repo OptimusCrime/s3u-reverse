@@ -10,20 +10,12 @@
 
 namespace s3re::game {
 
-std::uint8_t* Lobby_MemoryBlock_CheckedAt(s3re::game::framework::CMemoryBlock* self, std::uint32_t index);
-std::uint32_t Lobby_MemoryBlock_Size(s3re::game::framework::CMemoryBlock* self);
 std::uint8_t* CMemoryBlock_GetData(const s3re::game::framework::CMemoryBlock* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline std::uint8_t* CMemoryBlock::CheckedAt(std::uint32_t index) {
-    return s3re::game::Lobby_MemoryBlock_CheckedAt(this, index);
-}
-__forceinline std::uint32_t CMemoryBlock::Size() {
-    return s3re::game::Lobby_MemoryBlock_Size(this);
-}
 __forceinline std::uint8_t* CMemoryBlock::GetData() const {
     return s3re::game::CMemoryBlock_GetData(this);
 }

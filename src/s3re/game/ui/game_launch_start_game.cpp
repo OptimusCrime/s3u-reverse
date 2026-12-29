@@ -108,25 +108,23 @@ bool DiffersFrom(const String& s, const char* text) {
 
 }  // namespace
 
-void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, std::uintptr_t sender);
-
-S3RE_FUNCTION(0x0048c590, CGameLaunchDialog_OnStartGame);
+S3RE_METHOD(0x0048c590, CGameLaunchDialog::OnStartGame);
 
 // Purpose: The game launch dialog's start button: when every player is
 // ready, asks for the CD the game needs (the Amazons add-on's when an
 // Amazon may play) and starts the game unless the player cancels.
-void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, std::uintptr_t) {
-    const std::uint32_t canStart = self->CanStartGame();
+void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
+    const std::uint32_t canStart = CanStartGame();
     if ((canStart & 0xff) == 0) {
         return;
     }
     const std::uint32_t cd = RequiredCd();
     GameDebugLog(texts::kRequiringCdLog, cd);
     String answer;
-    const String* const prompted = self->draw_thread->PromptForCD(&answer, cd, kPromptRetry);
+    const String* const prompted = draw_thread->PromptForCD(&answer, cd, kPromptRetry);
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
     S3RE_TRY {
-        msvc6::String_Erase(&answer, 0, msvc6::detail::Npos());
+        answer.Erase(0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             answer.TidyFree();
@@ -136,13 +134,13 @@ void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, std::uintptr_t) {
     if (!go) {
         return;
     }
-    if (self->in_lobby != 0) {
-        self->Element()->PostCommand(kCommandStartGame, 0u);
+    if (in_lobby != 0) {
+        Element()->PostCommand(kCommandStartGame, 0u);
         return;
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
-    self->shared->requested_state = kNetStateStartGame;
+    lock.Lock(shared->GetLock());
+    shared->requested_state = kNetStateStartGame;
     lock.Unlock();
 }
 

@@ -97,14 +97,11 @@ int LogAndPass(const GameText& text) {
 
 }  // namespace
 
-std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self);
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
-
-S3RE_FUNCTION(0x00601270, Lobby_MemoryBlock_Size);
+S3RE_METHOD(0x00601270, framework::CMemoryBlock::Size);
 
 // Purpose: The number of bytes in a protocol buffer.
-std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self) {
-    return self->used;
+std::uint32_t framework::CMemoryBlock::Size() {
+    return used;
 }
 
 // The same function (0x601270) under the lobby manager's type (S3RE_FOLDED,
@@ -248,7 +245,7 @@ S3RE_METHOD(0x00603270, framework::CLMGeneric::SetHeader);
 // at the start of its bytes.
 void framework::CLMGeneric::SetHeader(std::uint32_t header) {
     framework::CMemoryBlock* block = this->block.get();
-    if (Lobby_MemoryBlock_Size(block) == 0) {
+    if (block->Size() == 0) {
         block->AppendBytes(&header, 4);
         return;
     }
@@ -278,11 +275,11 @@ std::uint32_t framework::CLMGeneric::Equal(const s3re::game::framework::CLMGener
     return block.get()->Equal(other->block.get());
 }
 
-S3RE_FUNCTION(0x00602190, Lobby_CLMGeneric_Destroy);
+S3RE_METHOD(0x00602190, framework::CLMGeneric::Destroy);
 
 // Purpose: Destructor of a protocol message.
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self) {
-    self->CLMGeneric::~CLMGeneric();
+void framework::CLMGeneric::Destroy() {
+    this->CLMGeneric::~CLMGeneric();
 }
 
 framework::CLMGeneric::~CLMGeneric() noexcept(false) {

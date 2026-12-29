@@ -57,7 +57,7 @@ S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
     msvc6::String text{};
-    msvc6::String_Tidy(&text, 0);
+    text.Tidy(0);
     auto* buffer = static_cast<char*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
@@ -65,17 +65,17 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
             const char16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
             position += static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer, characters + position, source->len * 2 + 2));
             msvc6::String piece{};
-            msvc6::String_Tidy(&piece, 0);
-            msvc6::String_AssignChars(&piece, buffer, msvc6::detail::Length(buffer));
-            msvc6::String_AssignSubstr(&text, &piece, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&piece, 1);
+            piece.Tidy(0);
+            piece.AssignChars(buffer, msvc6::detail::Length(buffer));
+            text.String::AssignSubstr(&piece, 0, msvc6::detail::Npos());
+            piece.Tidy(1);
         } while (position < source->len);
     }
     msvc6::GameOperatorDelete(buffer);
     result->allocator = 0;
     msvc6::detail::Clear(result);
-    msvc6::String_AssignSubstr(result, &text, 0, kAll);
-    msvc6::String_Destroy(&text);
+    result->String::AssignSubstr(&text, 0, kAll);
+    text.Destroy();
     return result;
 }
 

@@ -192,12 +192,12 @@ void AssignAnswer(String* location, const char* text) {
     const std::uint8_t allocator = 0;
     String fromText;
     framework::MakeEmpty(&fromText, allocator);
-    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+    fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    msvc6::String_FromSubstr(&copy, &fromText, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(location, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // The failure of InternetConnectA / FtpGetFileA when WinINet says the

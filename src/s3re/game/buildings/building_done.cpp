@@ -167,7 +167,7 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
         y = building.y + static_cast<std::uint32_t>(kGuardTile[kind][race][1]);
     }
     world->UnblockTile(x, y);
-    const std::uint32_t guard = CGameData_CreateSettler(world, x, y, Value(kGuardType), building.owner);
+    const std::uint32_t guard = world->CreateSettler(x, y, Value(kGuardType), building.owner);
     world->settlers[guard].job = SettlerJob::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(buildingId);
     building.guard = static_cast<std::uint16_t>(guard);
@@ -357,24 +357,24 @@ void CreateInputPiles(CGameData* world, Building& building) {
 // its construction state, puts the garrison's first soldier into a military
 // building, and creates the building's goods piles (output, input and
 // storage piles, by type and race). CGameData::BuildingDone (0x4dbc50).
-void CGameData_BuildingDone(CGameData* world, std::uint32_t buildingId) {
-    world->QueuePendingEvent(kEventBuildingDone, buildingId, 0);
-    Building& building = world->buildings[buildingId];
+void CGameData::BuildingDone(std::uint32_t buildingId) {
+    QueuePendingEvent(kEventBuildingDone, buildingId, 0);
+    Building& building = buildings[buildingId];
     ResetSite(building);
-    const std::int32_t race = Value(world->players[building.owner].race);
-    world->RemovePileFromTile(building.piles[0]);  // the site's material piles
-    world->RemovePileFromTile(building.piles[1]);
+    const std::int32_t race = Value(players[building.owner].race);
+    RemovePileFromTile(building.piles[0]);  // the site's material piles
+    RemovePileFromTile(building.piles[1]);
 
     switch (building.art) {
-    case B::SmallTower: FinishMilitaryBuilding(world, buildingId, building, 0); break;
-    case B::LargeTower: FinishMilitaryBuilding(world, buildingId, building, 1); break;
-    case B::Castle: FinishMilitaryBuilding(world, buildingId, building, 2); break;
+    case B::SmallTower: FinishMilitaryBuilding(this, buildingId, building, 0); break;
+    case B::LargeTower: FinishMilitaryBuilding(this, buildingId, building, 1); break;
+    case B::Castle: FinishMilitaryBuilding(this, buildingId, building, 2); break;
     default: break;
     }
-    FinishByType(world, buildingId, building, race);
-    CreateInputPiles(world, building);
+    FinishByType(this, buildingId, building, race);
+    CreateInputPiles(this, building);
 }
 
-S3RE_FUNCTION(0x004dbc50, CGameData_BuildingDone);
+S3RE_METHOD(0x004dbc50, CGameData::BuildingDone);
 
 }  // namespace s3re::game

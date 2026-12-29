@@ -76,7 +76,7 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
       repeat_caption(Place{Scaled(55, 61, 85, 67)}, kRepeatText, kTextFlags),
       ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
       cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
-      ok_functor(this, &CCreatePlayerDialog_OnConfirm) {
+      ok_functor(this, ui::On<&CCreatePlayerDialog::OnConfirm>) {
     ok_button.click_functor = &ok_functor;
     cancel_button.command_id = kCancelResult;
     password_edit.password = 1;
@@ -102,7 +102,8 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 S3RE_CONSTRUCT_PART(CCreatePlayerDialog, CCreatePlayerDialog_ConstructPart, gfx::CGraphicsData* graphics,
                     menus::CDrawThread* owner, std::uint32_t mostDerived);
@@ -110,13 +111,12 @@ S3RE_CONSTRUCT_PART(CCreatePlayerDialog, CCreatePlayerDialog_ConstructPart, gfx:
 // Purpose: Builds the lobby's "create player" dialog: three labelled input
 // lines (name, password and its repetition), OK (runs OnConfirm) and
 // Cancel.
-s3re::game::CCreatePlayerDialog* CCreatePlayerDialog_Construct(CCreatePlayerDialog* dialog,
-                                                               gfx::CGraphicsData* graphics,
-                                                               s3re::game::menus::CDrawThread* owner,
-                                                               std::uint32_t mostDerived) {
-    return CCreatePlayerDialog_ConstructPart(dialog, graphics, owner, mostDerived);
+s3re::game::CCreatePlayerDialog* CCreatePlayerDialog::Construct(gfx::CGraphicsData* graphics,
+                                                                s3re::game::menus::CDrawThread* owner,
+                                                                std::uint32_t mostDerived) {
+    return CCreatePlayerDialog_ConstructPart(this, graphics, owner, mostDerived);
 }
 
-S3RE_FUNCTION(0x0043bf90, CCreatePlayerDialog_Construct);
+S3RE_METHOD(0x0043bf90, CCreatePlayerDialog::Construct);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

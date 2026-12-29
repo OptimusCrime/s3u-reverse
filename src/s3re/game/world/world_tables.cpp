@@ -145,23 +145,23 @@ std::uint32_t CGameData::AllocBuildingExtra(std::uint32_t value) {
 
 // Purpose: Finds a free record in a table of small 20-byte records (purpose unknown) and stores ten values
 // in it.
-void CGameData_AddTimer(CGameData* world, std::uint32_t a0,
+void CGameData::AddTimer(std::uint32_t a0,
                                                          std::uint32_t a1, std::uint32_t a2,
                                                          std::uint32_t a3, std::uint32_t a4,
                                                          std::uint32_t a5, std::uint32_t a6,
                                                          std::uint32_t a7, std::uint32_t a8,
                                                          std::uint32_t a9) {
     std::uint32_t record = 1;
-    while (world->timers[record].type != 0 && record != kTimerLimit) {
+    while (timers[record].type != 0 && record != kTimerLimit) {
         ++record;
     }
     if (record == kTimerLimit) {
         return;
     }
-    if (record > world->timer_high_water) {
-        world->timer_high_water = record;
+    if (record > timer_high_water) {
+        timer_high_water = record;
     }
-    Timer& effect = world->timers[record];
+    Timer& effect = timers[record];
     effect.type = static_cast<std::uint16_t>(a0);
     effect.countdown = static_cast<std::uint16_t>(a1);
     const std::uint32_t params[] = {a2, a3, a4, a5, a6, a7, a8, a9};
@@ -368,7 +368,7 @@ void CGameData::QueuePendingEvent(std::uint32_t type,
 }
 
 S3RE_METHOD(0x004df0a0, CGameData::AllocBuildingExtra);
-S3RE_FUNCTION(0x004fefd0, CGameData_AddTimer);
+S3RE_METHOD(0x004fefd0, CGameData::AddTimer);
 S3RE_METHOD(0x004e8ad0, CGameData::QueueEvent);
 S3RE_METHOD(0x004e8ba0, CGameData::QueuePendingEvent);
 S3RE_METHOD(0x004e6c40, CGameData::QueueMarkedTile);

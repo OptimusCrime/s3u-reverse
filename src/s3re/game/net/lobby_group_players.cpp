@@ -118,12 +118,12 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     std::uint32_t count = 0;
     if (h.shape == Shape::AddPlayer) {
         empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
-        c.Push(&msvc6::String_Destroy, &empty);
+        c.Push(&msvc6::String::Destroy, &empty);
         h.readAddress(message, address.get());
         c.Push(&DestroyStringMember14_411980, address.get());
         textARead = h.readTextA(message, &textA);
         c.Pop();  // the address now belongs to the call
-        c.Push(&msvc6::String_Destroy, &textA);
+        c.Push(&msvc6::String::Destroy, &textA);
         textBRead = &empty;
     } else {
         if (h.shape == Shape::Message38) {
@@ -132,17 +132,17 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
         h.readAddress(message, address.get());
         c.Push(&DestroyStringMember14_411980, address.get());
         textBRead = h.readTextB(message, &textB);
-        c.Push(&msvc6::String_Destroy, &textB);
+        c.Push(&msvc6::String::Destroy, &textB);
         textARead = h.readTextA(message, &textA);
         c.PopTo(base);
-        c.Push(&msvc6::String_Destroy, &textA);
-        c.Push(&msvc6::String_Destroy, &textB);
+        c.Push(&msvc6::String::Destroy, &textA);
+        c.Push(&msvc6::String::Destroy, &textB);
         count = h.readCount(message);
     }
     const std::uint32_t id = h.readPlayerId(message);
     lobby::Player* const made = LobbyClient_CPlayer_ConstructFull(
         player.get(), id, count, textARead, textBRead, address, last);
-    c.Push(&LobbyClient_CPlayer_Destroy, player.get());
+    c.Push(&lobby::Player::Destroy, player.get());
     GroupAt(session, index)->InsertVector9c(made);
     c.Pop();
     player->Destroy();
@@ -168,7 +168,7 @@ void HandlePlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
     msvc6::ObjectBytes<lobby::Player> unused{};
     Guarded(c, [&] {
         unused->Construct();
-        c.Push(&LobbyClient_CPlayer_Destroy, unused.get());
+        c.Push(&lobby::Player::Destroy, unused.get());
         if (sender != session->server) {
             AssertFromServer(h.conditionRecipe, h.fromServerLine);
         }

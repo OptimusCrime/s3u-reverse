@@ -115,21 +115,21 @@ std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
 
 // Purpose: A dropdown's handler for a pick from its list: closes the list,
 // shows the picked text and tells the dropdown's listener.
-std::uint32_t CDropdown_OnListSelect(CDropdown* self, std::uintptr_t /*list*/,
-                                     std::uint32_t index) {
-    self->RemoveChild(self->list.Element());
-    self->open = 0;
-    auto& items = *self->list.GetItems();
+std::uint32_t CDropdown::OnListSelect(ui::CScreenElement*/*list*/,
+                                      std::uint32_t index) {
+    RemoveChild(list.Element());
+    open = 0;
+    auto& items = *this->list.GetItems();
     const msvc6::String* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));
-    const std::uint32_t result = self->edit.SetText(item);
-    ui::IndexCallback* listener = self->listener;
+    const std::uint32_t result = edit.SetText(item);
+    ui::IndexCallback* listener = this->listener;
     if (listener == nullptr) {
         return result;
     }
-    return listener->Invoke(self->Element(), index);
+    return listener->Invoke(Element(), index);
 }
 
 S3RE_METHOD(0x00418b40, ui::CEditControl::SetText);
-S3RE_FUNCTION(0x00422670, CDropdown_OnListSelect);
+S3RE_METHOD(0x00422670, CDropdown::OnListSelect);
 
 }  // namespace s3re::game

@@ -57,14 +57,14 @@
 // would, each step after kSettleFrames idle frames and only once the
 // previous step's answer from the server is on the screen:
 //   3. Click on the zones button (+0x1044; its functor is
-//      CLobbyDialog_OnZoneButton 0x4424a0: lobby manager state 2, joins
+//      CLobbyDialog::OnZoneButton 0x4424a0: lobby manager state 2, joins
 //      group 2);
 //   4. when the zone list (+0x5d8c, the subgroups of group 2, filled by
 //      CLobbyDialog::OnIdle 0x4465e0) has entries: the zone list's cell
 //      functor CLobbyDialog::OnRoomListCell 0x442a30 for the first zone
 //      (JoinStateGroup: joins the zone);
 //   5. when the channel list (+0x5da8, the zone's subgroups) has entries:
-//      CLobbyDialog_JoinGroupAt 0x442c90 for the first channel (manager
+//      CLobbyDialog::JoinGroupAt 0x442c90 for the first channel (manager
 //      state 3, joins the channel);
 //   6. when the manager (shared data +0x164) is in state 3 and the member
 //      list (+0x5dfc) shows at least one other member besides us: TEXT

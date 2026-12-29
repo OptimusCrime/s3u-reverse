@@ -10,8 +10,6 @@
 
 namespace s3re::game {
 
-s3re::game::DirkPlayer* DirkPlayer_CopyConstruct(s3re::game::DirkPlayer* self, const s3re::game::DirkPlayer* from);
-void DirkPlayer_Destruct(s3re::game::DirkPlayer* self);
 std::uint8_t DirkPlayer_IsLocal(const s3re::game::DirkPlayer* self);
 std::uint32_t DirkPlayer_GetRequestStamp(const s3re::game::DirkPlayer* self);
 
@@ -19,12 +17,6 @@ std::uint32_t DirkPlayer_GetRequestStamp(const s3re::game::DirkPlayer* self);
 
 namespace s3re::game {
 
-__forceinline s3re::game::DirkPlayer* DirkPlayer::CopyConstruct(const s3re::game::DirkPlayer* from) {
-    return DirkPlayer_CopyConstruct(this, from);
-}
-__forceinline void DirkPlayer::Destruct() {
-    return DirkPlayer_Destruct(this);
-}
 __forceinline std::uint8_t DirkPlayer::IsLocal() const {
     return DirkPlayer_IsLocal(this);
 }

@@ -70,42 +70,47 @@ struct CLobbyManager {
     std::int32_t selected_key;          // 0xf28 -1 = none
     std::uint8_t selection_changed;     // 0xf2c
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CanStartGame();
     std::uint32_t CanToggleGameFlag();
-    void ChangeState(std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+    void ChangeState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
     void ClearSuspended();
-    s3re::game::CLobbyManager* Construct(s3re::game::lobby::LobbyClient* client);
-    void CreateChatGroup(const s3re::msvc6::String* name, const s3re::msvc6::String* description, const s3re::msvc6::String* password);
+    CLobbyManager* Construct(lobby::LobbyClient* client);
+    void CreateChatGroup(const msvc6::String* name, const msvc6::String* description, const msvc6::String* password);
     void Destroy();
-    std::uint32_t EnterState(std::uint32_t state, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+    std::uint32_t EnterState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
     std::uint32_t FindSelectedEntry();
-    s3re::watcom::VectorBase* GetSelectedStrings(s3re::watcom::VectorBase* result);
-    s3re::msvc6::String* GetSelectedText(s3re::msvc6::String* result);
+    watcom::VectorBase* GetSelectedStrings(watcom::VectorBase* result);
+    msvc6::String* GetSelectedText(msvc6::String* result);
     std::uint32_t GetSelection(std::uint32_t* index, std::uint32_t* count);
     std::uint32_t GetSelectionPosition();
-    s3re::game::lobby::Group* GetStateGroup(s3re::game::lobby::Group* result, std::uint32_t which);
-    void HostGame(std::uint32_t optionMask, const s3re::msvc6::String* name, const s3re::game::framework::Guid* guid, const s3re::msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams, std::uint32_t mode, std::uint32_t amazons);
-    void JoinStateGroup(std::uint32_t unused, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
+    lobby::Group* GetStateGroup(lobby::Group* result, std::uint32_t which);
+    void HostGame(std::uint32_t optionMask, const msvc6::String* name, const framework::Guid* guid,
+                  const msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
+                  std::uint32_t mode, std::uint32_t amazons);
+    void JoinStateGroup(std::uint32_t unused, const lobby::Group* group, const msvc6::String* password);
     void LeaveState(std::uint32_t state);
-    s3re::game::lobby::GroupVector* MergeGroupLists(s3re::game::lobby::GroupVector* result);
+    lobby::GroupVector* MergeGroupLists(lobby::GroupVector* result);
     void MoveSelection(std::uint32_t direction);
-    std::uint32_t RefreshGroupFromVector(s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);
-    void ReleaseGroup(s3re::game::lobby::Group* group);
-    void SendGameStatus(const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
-    void SendGroupChat(const s3re::msvc6::String* text);
-    std::uint32_t SetGroup(s3re::game::lobby::Group* group, const s3re::game::lobby::Group* newGroup, const s3re::msvc6::String* password);
+    std::uint32_t RefreshGroupFromVector(lobby::GroupVector* groups, lobby::Group* group);
+    void ReleaseGroup(lobby::Group* group);
+    void SendGameStatus(const msvc6::String* a, watcom::VectorBase* b, std::uint32_t c, std::uint32_t d,
+                        std::uint32_t e);
+    void SendGroupChat(const msvc6::String* text);
+    std::uint32_t SetGroup(lobby::Group* group, const lobby::Group* newGroup, const msvc6::String* password);
     std::uint32_t SetOption(std::uint32_t on, std::uint32_t type);
     void SetOptionMask(std::uint32_t mask);
-    s3re::game::CLobbyManager* Start(const s3re::msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
+    CLobbyManager* Start(const msvc6::String* playerName, std::uint32_t value, std::uint32_t offline);
     void StartGame(std::uint32_t mask);
-    void SwitchGroup(const s3re::game::lobby::Group* newGroup, s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
-    s3re::game::lobby::ChatMessageVector* TakeChatMessages(s3re::game::lobby::ChatMessageVector* result);
+    void SwitchGroup(const lobby::Group* newGroup, lobby::Group* group, const msvc6::String* password);
+    lobby::ChatMessageVector* TakeChatMessages(lobby::ChatMessageVector* result);
     std::uint32_t TakeSelectionChanged();
-    std::uint32_t TakeStatusMessage(s3re::game::lobby::StatusMessage* message);
+    std::uint32_t TakeStatusMessage(lobby::StatusMessage* message);
     void UnlinkGameGroups(std::uint32_t unused);
     std::uint32_t Update(std::uint32_t arg1);
-    void UpdateGameGroup(const s3re::msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a, std::uint32_t c);
+    void UpdateGameGroup(const msvc6::String* name, std::uint32_t value, std::uint32_t b, std::uint32_t a,
+                         std::uint32_t c);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetState() const;
     // </generated methods>
 };

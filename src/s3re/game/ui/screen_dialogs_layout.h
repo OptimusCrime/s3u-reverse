@@ -60,16 +60,17 @@ struct CMainMenu : ui::CDialog {
     std::uint32_t CheckSerialNumber();
     CMainMenu* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 
+    void OnCampaignButton(ui::CScreenElement* sender);
+    std::uint32_t OnCredits(ui::CScreenElement* arg1);
+    void OnHelpButton(ui::CScreenElement* sender);
+    void OnInternetButton(ui::CScreenElement* sender);
+    std::uint32_t OnLanButton(ui::CScreenElement* sender);
+    void OnOptionButton(ui::CScreenElement* sender);
+    std::uint32_t OnSinglePlayerButton(ui::CScreenElement* sender);
+    void OnTutorialButton(ui::CScreenElement* sender);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnCampaignButton(s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnCredits(std::uintptr_t arg1);
-    void OnHelpButton(s3re::game::ui::CScreenElement* sender);
-    void OnInternetButton(std::uintptr_t sender);
-    std::uint32_t OnLanButton(std::uintptr_t sender);
-    void OnOptionButton(std::uintptr_t sender);
-    std::uint32_t OnSinglePlayerButton(std::uintptr_t sender);
-    void OnTutorialButton(std::uintptr_t sender);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, campaign_button) == 0x15c);
@@ -168,9 +169,10 @@ struct CCampaignDialog : ui::CDialog {
     CCampaignDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t mission,
                                std::uint32_t mostDerived);
 
+    std::uint32_t OnStartMission(ui::CScreenElement* sender);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    std::uint32_t OnStartMission(std::uintptr_t sender);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, briefing_view) == 0xd0);
@@ -281,9 +283,10 @@ struct CMessageBox : ui::CDialog {
     CMessageBox* Construct(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* text,
                            std::uint32_t flags, std::uint32_t mostDerived);
 
+    void OnOk(ui::CScreenElement* arg1);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void OnOk(std::uintptr_t arg1);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessageBox, ok_functor) == 0xd8);

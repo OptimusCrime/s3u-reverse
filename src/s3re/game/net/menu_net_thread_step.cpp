@@ -200,12 +200,12 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
         s.requested = shared.requested_state;
         l.shortcut->Assign(shared.shortcut.get());
         l.session.desc = shared.session.desc;
-        msvc6::String_AssignSubstr(&l.session.name, &shared.session.name, 0, msvc6::detail::Npos());
+        l.session.name.String::AssignSubstr(&shared.session.name, 0, msvc6::detail::Npos());
         s.error_flag = shared.error_flag;
         s.online = shared.online;
-        msvc6::String_AssignSubstr(&l.game_name, &shared.game_name, 0, msvc6::detail::Npos());
-        msvc6::String_AssignSubstr(&l.player_name, &shared.player_name, 0, msvc6::detail::Npos());
-        msvc6::String_AssignSubstr(&l.password, &shared.password, 0, msvc6::detail::Npos());
+        l.game_name.String::AssignSubstr(&shared.game_name, 0, msvc6::detail::Npos());
+        l.player_name.String::AssignSubstr(&shared.player_name, 0, msvc6::detail::Npos());
+        l.password.String::AssignSubstr(&shared.password, 0, msvc6::detail::Npos());
         if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
             shared.status_text = kStatusConnected;
         }
@@ -246,7 +246,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         RunningSession copy;
         copy.desc = l.session.desc;
         MakeEmpty(&copy.name, s.error_flag);
-        msvc6::String_AssignSubstr(&copy.name, &l.session.name, 0, kAllChars);
+        copy.name.String::AssignSubstr(&l.session.name, 0, kAllChars);
         MenuCNetThread_SelectSession(&thread, copy);
         break;
     }
@@ -266,7 +266,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         } else {
             // A TCP/IP connection with an empty address.
             String address;
-            msvc6::String_FromChars(&address, texts::kEmpty.c_str(), kAllChars);
+            address.FromChars(texts::kEmpty.c_str(), kAllChars);
             Shortcut tcp;
             const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(tcp.get(), address);
             OpenConnection(thread, *made);
@@ -320,12 +320,12 @@ void PulseMenus(menus::CNetThread& thread, std::uint8_t allocator) {
         MakeEmpty(&location, allocator);
         String text;
         MakeEmpty(&text, allocator);
-        msvc6::String_AssignChars(&text, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+        text.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
         String copy;
-        msvc6::String_FromSubstr(&copy, &text, 0, kAllChars, &allocator);
-        msvc6::String_AssignSubstr(&location, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&text, 1);
+        copy.FromSubstr(&text, 0, kAllChars, &allocator);
+        location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        text.Tidy(1);
         built = true;
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(

@@ -62,7 +62,7 @@ ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
     Milliseconds();  // (called twice; the first result is unused)
     last_move_time = Milliseconds();
     framework::UndoOnUnwind([&] { SetRect(&place); },
-                            [&] { msvc6::String_Destroy(&tooltip_text); });  // state 1
+                            [&] { tooltip_text.Destroy(); });  // state 1
 }
 
 // Closes the tooltip and frees its text.
@@ -70,7 +70,7 @@ ui::CControl::~CControl() noexcept(false) {
     if (tooltip != nullptr) {
         delete tooltip;  // its scalar deleting destructor
     }
-    msvc6::String_Destroy(&tooltip_text);
+    tooltip_text.Destroy();
 }
 
 S3RE_CONSTRUCT_PART(ui::CControl, CControl_ConstructPart, PixelRect place, std::uint32_t mostDerived);

@@ -1,7 +1,7 @@
 // Watcom vector operator[] (non-const) of WCValOrderedVector<
 // LobbyClient::CChatMessage> (0x20-byte elements; round 13; Volker\
 // LogicInit.cpp, used by CLogicThread::PollLobbyChat). Layout in
-// vector_base.h. The same template code as PtrVector_Index 0x428ee0, but it
+// vector_base.h. The same template code as PtrVector::Index 0x428ee0, but it
 // returns the element's address and grows through its own resize.
 //
 // 0x005415b0 (index) thiscall ret 4: an index in 0..length-1 gives

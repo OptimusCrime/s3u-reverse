@@ -132,7 +132,7 @@ void CConsoleThread::ParseCommandLine() {
         PrintHelp();
     }
     msvc6::detail::Erase(&line, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&line, 1u);
+    line.Tidy(1u);
 }
 
 S3RE_METHOD(0x00405e50, CConsoleThread::ParseCommandLine);

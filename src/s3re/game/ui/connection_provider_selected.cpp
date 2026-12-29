@@ -156,24 +156,24 @@ void BuildLocation(String* location) {
     }
     String text;
     ui::message::StartEmpty(&text, allocator);
-    msvc6::String_AssignChars(&text, empty, msvc6::detail::Length(empty));
+    text.AssignChars(empty, msvc6::detail::Length(empty));
     S3RE_TRY {
         String copy;
-        msvc6::String_FromSubstr(&copy, &text, 0, kAllChars, &allocator);
+        copy.FromSubstr(&text, 0, kAllChars, &allocator);
         S3RE_TRY {
-            msvc6::String_AssignSubstr(location, &copy, 0, msvc6::detail::Npos());
+            location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&copy);
             }
         } S3RE_END;
-        msvc6::String_Tidy(&copy, 1);
+        copy.Tidy(1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&text, 1);
+    text.Tidy(1);
 }
 
 // VERIFY(PulseEvent(lpNetToEvent->hHandle)) (0x47de22..0x47df3b).
@@ -203,13 +203,13 @@ void PulseNetThread(MenuSharedData& shared) {
     }
     if ((flags & 1) != 0) {  // only after ThrowWin32Error returned
         S3RE_TRY {
-            msvc6::String_Erase(&location, 0, msvc6::detail::Npos());
+            location.Erase(0, msvc6::detail::Npos());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 ui::message::TidyFree(&location);
             }
         } S3RE_END;
-        msvc6::String_Tidy(&location, 1);
+        location.Tidy(1);
     }
 }
 
@@ -233,18 +233,17 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // connection type is picked, shows the IP address field only for TCP/IP and
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
-void CConnectionDialog_OnProviderSelected(CConnectionDialog* self,
-                                                              std::uintptr_t /*sender*/, std::int32_t index) {
-    if (self->shared->busy != 0) {
+void CConnectionDialog::OnProviderSelected(ui::CScreenElement*/*sender*/, std::int32_t index) {
+    if (shared->busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextBusy, kAnyRace, 0, form);
+        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy, kAnyRace, 0, form);
         return;
     }
     framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
+    lock.Lock(shared->GetLock());
     S3RE_TRY {
-        SelectProvider(self, index);
+        SelectProvider(this, index);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             lock.Unlock();
@@ -253,6 +252,6 @@ void CConnectionDialog_OnProviderSelected(CConnectionDialog* self,
     lock.Unlock();
 }
 
-S3RE_FUNCTION(0x0047db90, CConnectionDialog_OnProviderSelected);
+S3RE_METHOD(0x0047db90, CConnectionDialog::OnProviderSelected);
 
 }  // namespace s3re::game

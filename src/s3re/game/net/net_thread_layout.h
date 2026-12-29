@@ -178,8 +178,9 @@ struct NetThread : NetThreadBase {
     void SetTimesFromPing();
     void UpdatePlayerPresence();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t MinActivePlayerStep();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, to_net_queue) == 0x48);

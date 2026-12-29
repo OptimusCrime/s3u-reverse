@@ -57,8 +57,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self);  // graphics/gfx_loader.cpp
-s3re::game::sound::CSoundData* CSoundData_Construct(s3re::game::sound::CSoundData* self);  // sound/sound_data.cpp
 
 namespace {
 
@@ -69,7 +67,7 @@ constexpr std::int32_t kNoCursor = -1;
 // operator new, then the constructor on the block (null stays null);
 // the block is freed when the constructor throws (unwind states 1 / 2).
 template <typename T>
-T* NewConstructed(T*(* constructor)(T* self)) {
+T* NewConstructed(T* (T::*constructor)()) {
     void* const block = msvc6::GameOperatorNew(sizeof(T));
     if (block == nullptr) {
         return nullptr;
@@ -77,7 +75,7 @@ T* NewConstructed(T*(* constructor)(T* self)) {
     bool constructed = false;
     T* object = nullptr;
     S3RE_TRY {
-        object = constructor(static_cast<T*>(block));
+        object = (static_cast<T*>(block)->*constructor)();
         constructed = true;
     } S3RE_FINALLY {
         if (!constructed) {
@@ -127,12 +125,12 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     text_surface = nullptr;
     flip_callback = nullptr;
     landscape_blit = nullptr;
-    graphics = NewConstructed(&CGraphicsData_Construct);
+    graphics = NewConstructed(&gfx::CGraphicsData::Construct);
     if (graphics == nullptr) {
         Win32_ThrowOutOfMemory(texts::kGraphicsDataNotNull, texts::kDrawFile,
                                   kGraphicsLine);
     }
-    sound = NewConstructed(&CSoundData_Construct);
+    sound = NewConstructed(&sound::CSoundData::Construct);
     if (sound == nullptr) {
         Win32_ThrowOutOfMemory(texts::kSoundDataNotNull, texts::kDrawFile,
                                   kSoundLine);

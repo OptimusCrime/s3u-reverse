@@ -61,7 +61,6 @@ namespace s3re::game {
 s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -97,7 +96,7 @@ static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, partAllocator) == 0
 static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74));
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -107,9 +106,9 @@ bool IsCommand(Cleanups& c, SendChatFrame* frame, String* copy) {
     String* const first = &frame->low;
     String* const upper = &frame->high;
     first->FromSubstr(copy, 0, 1, &frame->partAllocator);
-    c.Push(&msvc6::String_Destroy, first);
+    c.Push(&msvc6::String::Destroy, first);
     const msvc6::String* const made = game::ui::Lobby_ToUpperCopy(first, upper);
-    c.Push(&msvc6::String_Destroy, upper);
+    c.Push(&msvc6::String::Destroy, upper);
     const bool command =
         made->CompareText(texts::kSlash.c_str()) == 0;
     EraseAndFree(c, upper);
@@ -126,11 +125,11 @@ void ShortenSpaceRuns(Cleanups& c, SendChatFrame* frame, String* copy) {
     while (copy->Find(run, 0, kSpaceRun) != Npos()) {
         const std::uint32_t at = copy->Find(run, 0, kSpaceRun);
         tail->FromSubstr(copy, at + 1, Npos(), &frame->partAllocator);
-        c.Push(&msvc6::String_Destroy, tail);
+        c.Push(&msvc6::String::Destroy, tail);
         head->FromSubstr(copy, 0, at, &frame->headAllocator);
-        c.Push(&msvc6::String_Destroy, head);
+        c.Push(&msvc6::String::Destroy, head);
         msvc6::Join(joined, head, tail);
-        c.Push(&msvc6::String_Destroy, joined);
+        c.Push(&msvc6::String::Destroy, joined);
         copy->AssignSubstr(joined, 0, Npos());
         EraseAndFree(c, joined);
         EraseAndFree(c, head);
@@ -168,7 +167,7 @@ void SendToGroup(Cleanups& c, SendChatFrame* frame, LobbySession* session, const
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const block = frame->chat.get();  // the same frame bytes, now a chat message
     lobby::ChatMessage* const chat = block->ConstructFull(group->GetId(), own, copy, 0);
-    c.Push(&LobbyClient_CChatMessage_Destroy, block);
+    c.Push(&lobby::ChatMessage::Destroy, block);
     session->AddChatMessage(chat);
     c.Pop();
     block->Destroy();
@@ -203,9 +202,9 @@ void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendCha
     Cleanups c;
     Guarded(c, [&] {
         lock->Lock(session->lock);
-        c.Push(&Win32_CLock_Destroy, lock);
+        c.Push(&framework::CLock::Unlock, lock);
         copy->FromSubstr(args->text, 0, Npos(), &frame->copyAllocator);
-        c.Push(&msvc6::String_Destroy, copy);
+        c.Push(&msvc6::String::Destroy, copy);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
             EraseAndFree(c, copy);
@@ -215,11 +214,11 @@ void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendCha
         }
         lobby::Group* const local = frame->group.get();
         local->Construct();
-        c.Push(&LobbyClient_CGroup_Destroy, local);
+        c.Push(&lobby::Group::Destroy, local);
         String* const empty = &frame->empty;
         empty->allocator = frame->copyAllocator;
         empty->Tidy(0);
-        c.Push(&msvc6::String_Destroy, empty);
+        c.Push(&msvc6::String::Destroy, empty);
         VectorBase* const groups = GroupsOf(session);
         auto* const index = &frame->index;
         *index = 0;

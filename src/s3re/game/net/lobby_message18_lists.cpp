@@ -160,13 +160,13 @@ void ReadTextThroughTemporary(Cleanups& c, String* s, const char* text) {
     String t{};
     std::uint8_t allocator = 0;
     t.Default(&allocator);
-    c.Push(&msvc6::String_TidyFree, &t);
+    c.Push(&msvc6::String::TidyFree, &t);
     if (text != nullptr) {
         AssignThroughTemporaries(c, &t, text, FirstTemp::FromText);
     }
-    c.Retarget(&msvc6::String_Destroy);
+    c.Retarget(&msvc6::String::Destroy);
     s->AssignSubstr(&t, 0, Npos());
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     t.Erase(0, Npos());
     c.Pop();
     t.Tidy(1);
@@ -176,7 +176,7 @@ void ReadTextThroughTemporary(Cleanups& c, String* s, const char* text) {
 void ReadTextFromChars(Cleanups& c, String* s, const char* text) {
     String u{};
     u.FromChars(text, 0xFFFFFFFFu);
-    c.Push(&msvc6::String_Destroy, &u);
+    c.Push(&msvc6::String::Destroy, &u);
     s->AssignSubstr(&u, 0, Npos());
     c.Pop();
     u.Destroy();
@@ -187,7 +187,7 @@ void ReadTextFromChars(Cleanups& c, String* s, const char* text) {
 void StartLocalString(Cleanups& c, String* s, const std::uint8_t* allocator) {
     s->allocator = *allocator;
     s->Tidy(0);
-    c.Push(&msvc6::String_Destroy, s);
+    c.Push(&msvc6::String::Destroy, s);
 }
 
 // The first list skipped (GetEntryTexts / GetEntryIds): each text read into

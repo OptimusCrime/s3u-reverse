@@ -79,7 +79,6 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-String* String_FromChars(String* self, const char* s, std::uint32_t n);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -89,7 +88,6 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // ui/game_setup_read_controls.cpp
 
 namespace {
@@ -157,8 +155,8 @@ bool HasNoGameName(CGameSetupDialog* self) {
 }
 
 void EraseAndTidy(String* s) {
-    msvc6::String_Erase(s, 0, g_stringNpos.get());
-    msvc6::String_Tidy(s, 1);
+    s->Erase(0, g_stringNpos.get());
+    s->Tidy(1);
 }
 
 // path = folder + "\" + file into `path` (its first part in `head`).

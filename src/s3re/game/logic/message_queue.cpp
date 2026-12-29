@@ -79,7 +79,7 @@ void Leave(const MessageQueue* queue) {
 // The empty string of the compiler: allocator byte, _Tidy(false).
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
@@ -92,13 +92,13 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         String fromText;
         MakeEmpty(&fromText, allocator);
         const char* empty = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&fromText, empty, static_cast<std::uint32_t>(std::strlen(empty)));
+        fromText.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
         String copy;
         MakeEmpty(&copy, allocator);
-        msvc6::String_AssignSubstr(&copy, &fromText, 0, kStringNpos);
-        msvc6::String_AssignSubstr(&text, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&fromText, 1);
+        copy.String::AssignSubstr(&fromText, 0, kStringNpos);
+        text.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        fromText.Tidy(1);
         CEventQueueOverflow_Construct(static_cast<CEventQueueOverflow*>(object), &text, kOverflowFlag);
     }
     msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
@@ -115,12 +115,12 @@ void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
     String fromText;
     MakeEmpty(&fromText, signal);
     const char* empty = texts::kEmpty.c_str();
-    msvc6::String_AssignChars(&fromText, empty, static_cast<std::uint32_t>(std::strlen(empty)));
+    fromText.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
     String copy;
-    msvc6::String_FromSubstr(&copy, &fromText, 0, kStringNpos, &signal);
-    msvc6::String_AssignSubstr(&location, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    copy.FromSubstr(&fromText, 0, kStringNpos, &signal);
+    location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(),
                              texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,

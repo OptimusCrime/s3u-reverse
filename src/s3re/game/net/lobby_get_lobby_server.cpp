@@ -72,7 +72,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::g
 s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
-std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -119,7 +118,7 @@ std::uint32_t FreeBlock(void* block) {
 }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -149,15 +148,15 @@ void ThrowNoServer(Cleanups& c, GetLobbyServerFrame* frame, const LobbyServerVec
         // The original reads [ebp+0Bh]: the high byte of the result's address.
         text->allocator = msvc6::AllocatorByteFrom(result, msvc6::LeftoverByte::High);
         text->Tidy(0);
-        c.Push(&msvc6::String_TidyFree, text);
+        c.Push(&msvc6::String::TidyFree, text);
         AssignThroughTemporaries(c, text, texts::kGetLobbyServer.c_str(), FirstTemp::FromText);
         c.Pop();
         flags = flags | kTextBuilt;
-        c.PushIf(&msvc6::String_Destroy, text, &flags, kTextBuilt);
+        c.PushIf(&msvc6::String::Destroy, text, &flags, kTextBuilt);
         error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, kErrorCode, kErrorFlag);
     }
     c.PopTo(base);
-    c.PushIf(&msvc6::String_Destroy, text, &flags, kTextBuilt);
+    c.PushIf(&msvc6::String::Destroy, text, &flags, kTextBuilt);
     lobby::CLobbyClientError* thrown = error;
     msvc6::ThrowObject(&thrown, kErrorThrowInfo);
 }
@@ -176,7 +175,7 @@ void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* fra
         const lobby::ServerData* const a = &(*servers)[watcom::LobbyVector_CheckIndex_5df6b0(servers->Plain(), i)];
         const lobby::ServerData* const b = &(*servers)[watcom::LobbyVector_CheckIndex_5df6b0(servers->Plain(), i)];
         framework::CLobbyServer* const made = built->ConstructFrom(&b->name, &a->address);
-        c.Push(&LobbyClient_CLobbyServer_Destroy, built);  // its first string (+0)
+        c.Push(&framework::CLobbyServer::Destroy, built);  // its first string (+0)
         std::int32_t place = 0;
         if (list->length != 0) {
             list->Find(made, watcom::FindMode::AfterLast, &place);
@@ -185,8 +184,8 @@ void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* fra
         watcom::LobbyPairVector_InsertAt2(
             list->Plain(), place, made);
         c.Pop();
-        c.Push(&msvc6::String_Destroy, server);
-        c.Push(&msvc6::String_TidyFree, second);
+        c.Push(&msvc6::String::Destroy, server);
+        c.Push(&msvc6::String::TidyFree, second);
         second->Erase(0, Npos());
         c.Pop();
         second->Tidy(1);
@@ -244,7 +243,7 @@ LobbyServerVector* GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* f
             return;
         }
         session->lock->Enter();
-        c.Push(&Win32_CCriticalSection_Leave, session->lock);  // the catch (...)
+        c.Push(&framework::CCriticalSection::Leave, session->lock);  // the catch (...)
         if (session->protocolPending == 0) {
             RequestServerList(c, session, frame);
         }

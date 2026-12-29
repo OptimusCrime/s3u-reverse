@@ -258,8 +258,8 @@ void ui::CListView::SetSelection(std::uint32_t line) {
 
 // Purpose: Called when a cell of a list view is clicked: tells the list
 // view's and the column's click listeners which line and column it was.
-void CListView_OnCellClicked(ui::CListView* self, ui::CScreenElement* cell) {
-    watcom::WCValSkipListDictIter<int, ui::CScreenElement*> iter(self->cells);
+void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
+    watcom::WCValSkipListDictIter<int, ui::CScreenElement*> iter(cells);
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
     while (++iter != 0) {
@@ -272,12 +272,12 @@ void CListView_OnCellClicked(ui::CListView* self, ui::CScreenElement* cell) {
             break;
         }
     }
-    ui::CellCallback* const listener = self->cell_listener;
+    ui::CellCallback* const listener = cell_listener;
     if (listener != nullptr) {
-        listener->Invoke(self->Element(), line, column);
+        listener->Invoke(Element(), line, column);
     }
-    if (ColumnChecked(self, column).click_listener != nullptr) {
-        ColumnOrdered(self, column).click_listener->Invoke(self->Element(), line, column);
+    if (ColumnChecked(this, column).click_listener != nullptr) {
+        ColumnOrdered(this, column).click_listener->Invoke(Element(), line, column);
     }
 }
 
@@ -417,7 +417,7 @@ S3RE_METHOD(0x004245c0, ui::CListView::SetCellText);
 S3RE_METHOD(0x004248e0, ui::CListView::SetCellImage);
 S3RE_METHOD(0x00424ab0, ui::CListView::SetCellFrame);
 S3RE_METHOD(0x00426f60, ui::CListView::SetSelection);
-S3RE_FUNCTION(0x00427240, CListView_OnCellClicked);
+S3RE_METHOD(0x00427240, ui::CListView::OnCellClicked);
 S3RE_METHOD(0x004258f0, ui::CListView::LayoutCells);
 S3RE_FUNCTION(0x004268d0, CListView_OnLButtonDown);
 S3RE_FUNCTION(0x00426bb0, CListView_OnMessage13);

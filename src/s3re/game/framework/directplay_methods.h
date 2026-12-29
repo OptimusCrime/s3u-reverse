@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void CDirectPlay::Destroy() {
-    return s3re::game::DirectX_CDirectPlay_Destroy(this);
-}
 
 }  // namespace s3re::game::framework

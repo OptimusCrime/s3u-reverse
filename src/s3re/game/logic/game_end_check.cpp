@@ -81,7 +81,7 @@ struct Check {
 
     CGameData* World() const { return self->world; }
     std::int32_t Local() const { return self->world->local_player; }
-    void CountMilitary() { CLogicThread_CountMilitaryBuildings(self, military); }
+    void CountMilitary() { self->CountMilitaryBuildings(military); }
     std::int32_t LocalMilitary() const { return military[self->world->local_player]; }
     std::uint32_t TilesOwnedBy(std::uint32_t player, const Point* points, std::int32_t count) {
         return self->CountTilesOwnedBy(player, Coordinates(points), count);
@@ -827,12 +827,12 @@ void Mission51(Check& m) {
             for (std::uint16_t k = 0; !created;) {
                 const auto x = static_cast<std::uint16_t>(world->offsets[k].dx + 222);
                 const auto y = static_cast<std::uint16_t>(world->offsets[k].dy + 342);
-                if (CGameData_IsOnMap(world, x, y) != 0) {
+                if (world->IsOnMap(x, y) != 0) {
                     world = m.World();
                     const Tile& tile = world->tiles[x][y];
                     if ((tile.flags & layout::kTileBlocked) == 0 && tile.settler == 0) {
                         created = true;
-                        mage = CGameData_CreateSettler(world, x, y, Value(SettlerType::Mage), 1);
+                        mage = world->CreateSettler(x, y, Value(SettlerType::Mage), 1);
                     }
                 }
                 ++k;
@@ -842,9 +842,9 @@ void Mission51(Check& m) {
                 }
             }
             if (created) {
-                CGameData_AddTimer(m.World(), 1, 1, 1, 207, 358, mage, 1, 0, 0, 0);
+                m.World()->AddTimer(1, 1, 1, 207, 358, mage, 1, 0, 0, 0);
                 const auto kind = static_cast<std::uint32_t>(g_table658ee4[0] + 1);
-                CGameData_AddTimer(m.World(), 2, kind, 1, 207, 358, mage, 1, 0, 0, 0);
+                m.World()->AddTimer(2, kind, 1, 207, 358, mage, 1, 0, 0, 0);
             }
         }
     }
@@ -857,7 +857,7 @@ void Mission51(Check& m) {
     for (std::uint16_t k = 0;;) {
         const auto x = static_cast<std::uint16_t>(world->offsets[k].dx + 157);
         const auto y = static_cast<std::uint16_t>(world->offsets[k].dy + 394);
-        if (CGameData_IsOnMap(world, x, y) != 0) {
+        if (world->IsOnMap(x, y) != 0) {
             world = m.World();
             const std::uint32_t settler = world->tiles[x][y].settler;
             if (settler != 0 && static_cast<std::int32_t>(world->settlers[settler].owner) == world->local_player &&

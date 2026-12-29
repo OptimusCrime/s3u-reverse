@@ -63,18 +63,18 @@ std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::in
 // One string of the failed check: target = string(string(text)).
 void BuildCheckString(String* target, const char* text, std::uint8_t allocator) {
     target->allocator = allocator;
-    msvc6::String_Tidy(target, 0);
+    target->Tidy(0);
     String fromText{};
     fromText.allocator = allocator;
-    msvc6::String_Tidy(&fromText, 0);
-    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+    fromText.Tidy(0);
+    fromText.AssignChars(text, msvc6::detail::Length(text));
     const std::uint8_t copyAllocator = 0;  // the original's is an uninitialized stack byte (a temporary)
     String copy{};
     const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu, &copyAllocator);
-    msvc6::String_AssignSubstr(target, made, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // The failed check: builds the strings and throws; the unwinding destroys
@@ -87,8 +87,8 @@ void FailContains(std::uint8_t allocator) {
     S3RE_TRY {
         Lobby_ThrowSyncError(&expression, &file, kLineContains);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression);
-        msvc6::String_Destroy(&file);
+        expression.Destroy();
+        file.Destroy();
     } S3RE_END;
 }
 

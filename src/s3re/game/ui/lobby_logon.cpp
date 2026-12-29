@@ -136,11 +136,11 @@ static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLogonStatusDialog>) 
 void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
     String temp{};
     const String* text = edit->GetText(&temp);
-    msvc6::String_AssignSubstr(target, text, 0, g_stringNpos.get());
+    target->String::AssignSubstr(text, 0, g_stringNpos.get());
     if (eraseOutOfLine) {
         framework::CallEraseAndFree(&temp);
     } else {
-        msvc6::String_Destroy(&temp);
+        temp.Destroy();
     }
 }
 
@@ -150,8 +150,8 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
     {
         String temp{};
         const auto* text = Lobby_AskSerial(d, &temp);
-        msvc6::String_AssignSubstr(serial, text, 0, g_stringNpos.get());
-        msvc6::String_Destroy(&temp);
+        serial->String::AssignSubstr(text, 0, g_stringNpos.get());
+        temp.Destroy();
     }
     const std::uint32_t remember = d->remember_box.IsChecked();
     if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
@@ -195,16 +195,16 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
 // Purpose: Logs on to the internet lobby with the name and password typed
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
-void CLogonDialog_LogOn(CLogonDialog* self, ui::CScreenElement* sender) {
+void CLogonDialog::LogOn(ui::CScreenElement* sender) {
     String serial{};
     framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
     S3RE_TRY {
-        LogOnBody(self, &serial, sender);
+        LogOnBody(this, &serial, sender);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&serial);
+        serial.Destroy();
     } S3RE_END;
 }
 
-S3RE_FUNCTION(0x0043a130, CLogonDialog_LogOn);
+S3RE_METHOD(0x0043a130, CLogonDialog::LogOn);
 
 }  // namespace s3re::game

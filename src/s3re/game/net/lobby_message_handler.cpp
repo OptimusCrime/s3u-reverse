@@ -57,14 +57,14 @@ constexpr std::uint32_t kStringAll = 0xFFFFFFFF;           // the -1 the first c
 // temporaries destroyed (each copy shares the buffer, so one buffer is left).
 void AssignThroughTemporaries(String* target, const char* text) {
     String first{};
-    msvc6::String_Tidy(&first, 0);
-    msvc6::String_AssignChars(&first, text, static_cast<std::uint32_t>(std::strlen(text)));
+    first.Tidy(0);
+    first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     String second{};
-    msvc6::String_Tidy(&second, 0);
-    msvc6::String_AssignSubstr(&second, &first, 0, kStringAll);
-    msvc6::String_AssignSubstr(target, &second, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&second, 1);
-    msvc6::String_Tidy(&first, 1);
+    second.Tidy(0);
+    second.String::AssignSubstr(&first, 0, kStringAll);
+    target->String::AssignSubstr(&second, 0, g_stringNpos.get());
+    second.Tidy(1);
+    first.Tidy(1);
 }
 
 }  // namespace
@@ -73,10 +73,10 @@ void AssignThroughTemporaries(String* target, const char* text) {
 // expression's text): throws the lobby's data error.
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line) {
     String file{};
-    msvc6::String_Tidy(&file, 0);
+    file.Tidy(0);
     AssignThroughTemporaries(&file, texts::kLobbyFile.c_str());
     String text{};
-    msvc6::String_Tidy(&text, 0);
+    text.Tidy(0);
     AssignThroughTemporaries(&text, condition.c_str());
     Lobby_ThrowDataError(&text, &file, line);
     S3RE_UNREACHABLE();  // ThrowDataError never returns

@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void CLMMessageBlock::Destroy() {
-    return s3re::game::Lobby_CLMMessageBlock_Destroy(this);
-}
 
 }  // namespace s3re::game::framework

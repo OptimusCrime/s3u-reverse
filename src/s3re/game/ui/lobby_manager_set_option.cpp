@@ -35,11 +35,12 @@ std::uint32_t SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, const
 std::uint32_t SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, const void* value);  // 0x5dfca0
 }  // namespace s3re::watcom
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace so {
 constexpr Dword kFindExisting = 0;
@@ -154,19 +155,17 @@ void AddOption(CLobbyManager* self, Dword type) {
 
 }  // namespace
 
-std::uint32_t CLobbyManager_SetOption(CLobbyManager* self, Dword on, Dword type);
-
-S3RE_FUNCTION(0x004564a0, CLobbyManager_SetOption);
+S3RE_METHOD(0x004564a0, CLobbyManager::SetOption);
 
 // Purpose: Turns one game option on or off in the lobby: adds or removes the
 // option's group (type 30 + option) in the manager's list of option groups.
-std::uint32_t CLobbyManager_SetOption(CLobbyManager* self, Dword on, Dword type) {
+std::uint32_t CLobbyManager::SetOption(Dword on, Dword type) {
     if (on == 0) {
-        RemoveOption(self, type);
+        RemoveOption(this, type);
     } else {
-        AddOption(self, type);
+        AddOption(this, type);
     }
     return 0;
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

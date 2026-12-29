@@ -39,11 +39,12 @@ struct VectorBase;
 std::uint32_t LobbyGroupVector_Insert(s3re::watcom::VectorBase* self, const s3re::game::lobby::Group* value);  // 0x458a20
 }  // namespace s3re::watcom
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace sg {
 constexpr std::uint32_t kOptionBits = 9;
@@ -89,14 +90,12 @@ void AssignOptionGroup(Group* option, std::uint32_t bit) {
 
 }  // namespace
 
-void CLobbyManager_StartGame(CLobbyManager* self, Dword mask);
-
-S3RE_FUNCTION(0x00455340, CLobbyManager_StartGame);
+S3RE_METHOD(0x00455340, CLobbyManager::StartGame);
 
 // Purpose: Starts the lobby game: creates the group of the game's first
 // chosen option in the game group, updates the game group (no longer
 // flag 0x1000, probably "open") and remembers the game as started.
-void CLobbyManager_StartGame(CLobbyManager* self, Dword mask) {
+void CLobbyManager::StartGame(Dword mask) {
     msvc6::ObjectBytes<Group> option{};  // CGroup() leaves bytes unset: frame leftovers in the original
     option->Construct();
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {
@@ -105,8 +104,8 @@ void CLobbyManager_StartGame(CLobbyManager* self, Dword mask) {
             break;
         }
     }
-    LobbyClient* const client = self->client;
-    Group* const game = self->game_group.get();
+    LobbyClient* const client = this->client;
+    Group* const game = game_group.get();
     client->CreateGroup(option.get(), game);
     String a, b, c;
     FromEmptyText(&a);
@@ -116,13 +115,13 @@ void CLobbyManager_StartGame(CLobbyManager* self, Dword mask) {
     const GroupRecord* const builtInfo = info.ConstructInfo();
     const Dword flags = game->GetFlags() & ~sg::kFlagToClear;
     client->UpdateGroup(game, sg::kUpdateKind, &c, &b, &a, flags, 0, builtInfo, 0, 0);
-    Destroy(&info.address->host);
-    Destroy(&c);
-    Destroy(&b);
-    Destroy(&a);
-    watcom::LobbyGroupVector_Insert(&self->game_groups, option.get());
-    self->game_flag821 = 1;
+    info.address->host.Destroy();
+    c.Destroy();
+    b.Destroy();
+    a.Destroy();
+    watcom::LobbyGroupVector_Insert(&game_groups, option.get());
+    game_flag821 = 1;
     option->Destroy();
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

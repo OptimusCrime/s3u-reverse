@@ -183,15 +183,15 @@ void ThrowOutOfMemory(const char* what, std::uint32_t line) {
 // string freed with _Tidy_free (0x401d20) if the erase throws.
 void EraseAndFreeUnwinding(String* s) {
     framework::UndoOnUnwind([&] { msvc6::detail::Erase(s, 0, msvc6::detail::Npos()); },
-                            [&] { msvc6::String_TidyFree(s); });
-    msvc6::String_Tidy(s, 1);
+                            [&] { s->TidyFree(); });
+    s->Tidy(1);
 }
 
 // `body`, with the complete string `s` destroyed (~string) while an
 // exception from it unwinds (states 4, 8).
 template <typename Body>
 void WithStringLive(String* s, Body body) {
-    framework::UndoOnUnwind(body, [&] { msvc6::String_Destroy(s); });
+    framework::UndoOnUnwind(body, [&] { s->Destroy(); });
 }
 
 // `construct(block)` on a new'd block (not null), the block freed with

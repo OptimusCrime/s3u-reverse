@@ -1,7 +1,7 @@
 // The lobby dialog's private chat slots (Dirk\LobbyDialogs.cpp; r18-part2).
 // Thiscall, ret 8. Called by 0x444f50 (twice).
 //
-//   0x0044aba0 CLobbyDialog_OpenPrivateChat (player, waiting):
+//   0x0044aba0 CLobbyDialog::OpenPrivateChat (player, waiting):
 //              - a local array of two strings (eh_vector_constructor_iterator
 //                0x61ff7f with string() 0x523540, destroyed at the end by
 //                eh_vector_destructor_iterator 0x61f18a with ~string
@@ -45,7 +45,8 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -60,7 +61,7 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 
 // The strings' constructor and destructor as the array iterators take them.
 void ConstructString(void* element) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element)); }
-void DestroyString(void* element) { msvc6::String_Destroy(static_cast<msvc6::String*>(element)); }
+void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
 
 // The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
 void AssignInline(msvc6::String* s, const char* text) {
@@ -75,7 +76,7 @@ void AssignInline(msvc6::String* s, const char* text) {
 // the inlined assign.
 void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
     AssignInline(s, text);
 }
 
@@ -84,7 +85,7 @@ void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
 // Purpose: Opens a private chat with a player in the first free chat slot of
 // the lobby dialog; its text shows "Warte auf Antwort" (waiting for an
 // answer) when `waiting` is set, else nothing.
-void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, std::uint32_t player,
+void CLobbyDialog::OpenPrivateChat(std::uint32_t player,
                                                      std::uint32_t waiting) {
     msvc6::String texts[pc::kStringCount];
     msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, &ConstructString,
@@ -94,7 +95,7 @@ void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, std::uint32_t player,
         // 0x44abd6..0x44ac88: texts[0] = "" (the temporary released inline).
         msvc6::String temporary;
         Temporary(&temporary, allocator, texts::kEmpty);
-        msvc6::String_AssignSubstr(&texts[0], &temporary, 0, g_stringNpos.get());
+        texts[0].String::AssignSubstr(&temporary, 0, g_stringNpos.get());
         if (temporary.ptr != nullptr) {
             auto* count = &temporary.ReferenceCount();
             if (*count == 0 || *count == 0xff) {
@@ -108,17 +109,17 @@ void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, std::uint32_t player,
         // 0x44acd0..0x44ad5a: texts[1] = "Warte auf Antwort".
         msvc6::String temporary;
         Temporary(&temporary, allocator, texts::kWaitingForAnswer);
-        msvc6::String_AssignSubstr(&texts[1], &temporary, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&temporary, 1);
+        texts[1].String::AssignSubstr(&temporary, 0, g_stringNpos.get());
+        temporary.Tidy(1);
     }
     // 0x44ada7..0x44ae77: the first free slot.
     bool placed = false;
     for (std::int32_t k = 0; k < 3; ++k) {
-        if (self->slot_ids[k] == pc::kFree) {
-            self->slot_ids[k] = player;
-            ui::CTextView* const views[] = {&self->private_view0, &self->private_view1, &self->private_view2};
+        if (slot_ids[k] == pc::kFree) {
+            slot_ids[k] = player;
+            ui::CTextView* const views[] = {&private_view0, &private_view1, &private_view2};
             views[k]->SetText(&texts[static_cast<std::uint8_t>(waiting)]);
-            self->slot_flags[k] = static_cast<std::uint8_t>(waiting) == 0 ? 1 : 0;
+            slot_flags[k] = static_cast<std::uint8_t>(waiting) == 0 ? 1 : 0;
             placed = true;
             break;
         }
@@ -130,6 +131,6 @@ void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, std::uint32_t player,
     msvc6::EhDestroyObjects(texts, pc::kStringBytes, pc::kStringCount, &DestroyString);
 }
 
-S3RE_FUNCTION(0x0044aba0, CLobbyDialog_OpenPrivateChat);
+S3RE_METHOD(0x0044aba0, CLobbyDialog::OpenPrivateChat);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

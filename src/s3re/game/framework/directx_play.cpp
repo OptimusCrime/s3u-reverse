@@ -147,7 +147,6 @@ std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, con
 
 }  // namespace
 
-void DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self);
 framework::CPlayer* DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, std::uint32_t id, String name0c, String name1c);
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
 std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
@@ -169,7 +168,7 @@ void* framework::CDirectPlay::Construct() {
     return ::new (this) CDirectPlay();
 }
 
-S3RE_FUNCTION(0x005c0740, DirectX_CDirectPlay_Destroy);
+S3RE_METHOD(0x005c0740, framework::CDirectPlay::Destroy);
 
 framework::CDirectPlay::~CDirectPlay() noexcept(false) {
     if (play != nullptr) {
@@ -181,8 +180,8 @@ framework::CDirectPlay::~CDirectPlay() noexcept(false) {
 }
 
 // Purpose: destructor of the DirectPlay object (releases both interfaces).
-void DirectX_CDirectPlay_Destroy(framework::CDirectPlay* self) {
-    self->CDirectPlay::~CDirectPlay();
+void framework::CDirectPlay::Destroy() {
+    this->CDirectPlay::~CDirectPlay();
 }
 
 namespace {
@@ -397,9 +396,9 @@ framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& 
     id = playerId;
     directPlay = nullptr;
     framework::MakeEmpty(&name0c, allocator);
-    msvc6::String_AssignSubstr(&name0c, &playerName, 0, 0xFFFFFFFFu);
+    name0c.String::AssignSubstr(&playerName, 0, 0xFFFFFFFFu);
     framework::MakeEmpty(&name1c, allocator);
-    msvc6::String_AssignSubstr(&name1c, &computerName, 0, 0xFFFFFFFFu);
+    name1c.String::AssignSubstr(&computerName, 0, 0xFFFFFFFFu);
     EraseAndFree(&playerName);
     EraseAndFree(&computerName);
 }

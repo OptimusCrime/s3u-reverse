@@ -44,7 +44,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -112,9 +111,9 @@ const char* Text(const CMainMenu* menu, std::uint32_t id) {
 // Purpose: Toggles a configuration option (GameConfig byte +0x189) from a
 // main menu check button and tells the player about it in a message box,
 // relabelling the button.
-void CMainMenu_OnOptionButton(CMainMenu* self, std::uintptr_t /*sender*/) {
-    CMainMenu* const menu = self;
-    ui::CTextButton* button = &self->option_button;
+void CMainMenu::OnOptionButton(ui::CScreenElement*/*sender*/) {
+    CMainMenu* const menu = this;
+    ui::CTextButton* button = &option_button;
     GameConfig* config = &g_config.get();
     config->SetByte189(
         button->IsChecked());
@@ -144,6 +143,6 @@ void CMainMenu_OnOptionButton(CMainMenu* self, std::uintptr_t /*sender*/) {
     Free(&label);
 }
 
-S3RE_FUNCTION(0x00475640, CMainMenu_OnOptionButton);
+S3RE_METHOD(0x00475640, CMainMenu::OnOptionButton);
 
 }  // namespace s3re::game

@@ -214,7 +214,7 @@ CMapFile::~CMapFile() noexcept(false) {
     }
     watcom::DestroyInPlace(references.get());  // 0x4a5b8d..0x4a5bb7
     watcom::DestroyInPlace(chunks.get());      // 0x4a5bbd..0x4a5be4
-    msvc6::String_Destroy(&path);
+    path.Destroy();
     stream.file->Destroy();
 }
 
@@ -222,8 +222,8 @@ CMapFile::~CMapFile() noexcept(false) {
 
 // Purpose: sets up an empty map or savegame file object (the menus and the
 // savegame code create one before opening a file).
-CMapFile* CMapFile_Construct(CMapFile* self, std::uint32_t rethrow) {
-    return ::new (self) CMapFile(rethrow);
+CMapFile* fileformats::CMapFile::Construct(std::uint32_t rethrow) {
+    return ::new (this) CMapFile(rethrow);
 }
 
 // Purpose: destroys a map or savegame file object (closing the file if it
@@ -333,7 +333,7 @@ void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t sub
     msvc6::GameOperatorDelete(buffer);
 }
 
-S3RE_FUNCTION(0x004a5a70, CMapFile_Construct);
+S3RE_METHOD(0x004a5a70, fileformats::CMapFile::Construct);
 S3RE_METHOD(0x004a5c80, fileformats::CMapFile::Open);
 S3RE_METHOD(0x004a5b50, fileformats::CMapFile::Destruct);
 S3RE_METHOD(0x004a5f40, fileformats::CMapFile::Close);

@@ -68,17 +68,18 @@ struct String {
     std::uint32_t MaxSize() const;
     void Split();
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::msvc6::String* AssignChars(const char* s, std::uint32_t n);
-    s3re::msvc6::String* AssignSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-    s3re::msvc6::String* Default(const std::uint8_t* allocator);
+    String* AssignChars(const char* s, std::uint32_t n);
+    String* AssignSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
+    String* Default(const std::uint8_t* allocator);
     void Destroy();
-    s3re::msvc6::String* Erase(std::uint32_t pos, std::uint32_t n);
-    s3re::msvc6::String* FromChars(const char* s, std::uint32_t n);
-    s3re::msvc6::String* FromSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-    s3re::msvc6::String* FromText(const char* s, const std::uint8_t* allocator);
+    String* Erase(std::uint32_t pos, std::uint32_t n);
+    String* FromChars(const char* s, std::uint32_t n);
+    String* FromSubstr(const String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+    String* FromText(const char* s, const std::uint8_t* allocator);
     void Tidy(std::uint32_t built);
     void TidyFree();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(String) == 16, "must match the MSVC 6.0 layout");
@@ -86,10 +87,8 @@ static_assert(sizeof(void*) != 4 || sizeof(String) == 16, "must match the MSVC 6
 // _Eos(n): set the length to n and write the terminating zero (0x00401f60).
 
 // _Tidy(built) (0x00402170): release the buffer if `built`, then empty.
-void String_Tidy(String* self, std::uint32_t built);
 
 // _Tidy(true) without the argument (0x00401d20).
-void String_TidyFree(String* self);
 
 // max_size() (0x00402260): 0xFFFFFFFD.
 
@@ -102,20 +101,14 @@ void String_TidyFree(String* self);
 // _Split() (0x004020a0): give a shared string its own copy of the text.
 
 // assign(const char* s, n) (0x004021c0).
-String* String_AssignChars(String* self, const char* s, std::uint32_t n);
 
 // assign(const string& x, pos, n) (0x00401d60).
-String* String_AssignSubstr(String* self, const String* x, std::uint32_t pos,
-                            std::uint32_t n);
 
 // The destructor (0x00401b60): erase(), then _Tidy(true).
-void String_Destroy(String* self);
 
 // Constructor from (const char* s, n) (0x00401a10).
-String* String_FromChars(String* self, const char* s, std::uint32_t n);
 
 // Default constructor with an allocator (0x00407880).
-String* String_Default(String* self, const std::uint8_t* allocator);
 
 // operator+(const string& left, const char* right) (0x00402380), __cdecl
 // with the result object as hidden first argument.
@@ -132,22 +125,17 @@ String* String_ConcatChars2(String* self, const String* left, const char* right)
 // --- Batch 22: the other out-of-line members ------------------------------
 
 // string(const string& x, pos, n, const allocator&) (0x004078a0).
-String* String_FromSubstr(String* self, const String* x, std::uint32_t pos,
-                          std::uint32_t n, const std::uint8_t* allocator);
 
 // string(const string& x, pos, n) with the default allocator (0x00408cc0):
-// the same as String_FromSubstr, but the allocator byte is the low byte of
+// the same as String::FromSubstr, but the allocator byte is the low byte of
 // x's address (the compiler let the empty allocator argument share the
 // stack slot of x). thiscall, ret 0Ch.
 
 // string(const char* s, const allocator&) (0x00407a50).
-String* String_FromText(String* self, const char* s,
-                        const std::uint8_t* allocator);
 
 // string(n, c, const allocator&) (0x005f3bf0).
 
 // erase(pos, n) (0x00407b10).
-String* String_Erase(String* self, std::uint32_t pos, std::uint32_t n);
 
 // operator=(const char* s) (0x00409a90).
 

@@ -93,7 +93,6 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                        // framework/win32_errors.cpp
-void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self);  // framework/directx_netsession.cpp
 
 namespace {
 
@@ -119,7 +118,7 @@ void InitString(String* s, std::uint8_t allocator) {
 }
 
 void AssignText(String* s, const char* text) {
-    msvc6::String_AssignChars(s, text, static_cast<std::uint32_t>(std::strlen(text)));
+    s->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
 }
 
 // The connection data: a new block of the shortcut's size with a copy of
@@ -218,9 +217,9 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
     connection = nullptr;
     connectionSize = other.connectionSize;
     InitString(&shortName, msvc6::AllocatorByteFrom(&other));
-    msvc6::String_AssignSubstr(&shortName, &other.shortName, 0, kWholeString);
+    shortName.String::AssignSubstr(&other.shortName, 0, kWholeString);
     InitString(&longName, msvc6::AllocatorByteFrom(&other));
-    msvc6::String_AssignSubstr(&longName, &other.longName, 0, kWholeString);
+    longName.String::AssignSubstr(&other.longName, 0, kWholeString);
     flags = other.flags;
     if (other.connection != nullptr) {
         CopyConnectionUnwindingNames(this, other.connection, kLineCopy);
@@ -236,14 +235,14 @@ framework::CConnectionShortcut* framework::CConnectionShortcut::CopyConstruct(co
 
 framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) {
     DeleteBlock(connection);
-    msvc6::String_Destroy(&longName);
-    msvc6::String_Destroy(&shortName);
+    longName.Destroy();
+    shortName.Destroy();
 }
 
 // Purpose: destructor of a connection record (frees the address data and
 // the names).
-void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self) {
-    self->CConnectionShortcut::~CConnectionShortcut();
+void framework::CConnectionShortcut::Destroy() {
+    this->CConnectionShortcut::~CConnectionShortcut();
 }
 
 // Purpose: whether two connection records hold the same address data.
@@ -270,8 +269,8 @@ s3re::game::framework::CConnectionShortcut* framework::CConnectionShortcut::Assi
     shortcut->serviceProvider = other->serviceProvider;
     shortcut->connectionSize = other->connectionSize;
     const std::uint32_t npos = msvc6::detail::Npos();
-    msvc6::String_AssignSubstr(&shortcut->shortName, &other->shortName, 0, npos);
-    msvc6::String_AssignSubstr(&shortcut->longName, &other->longName, 0, msvc6::detail::Npos());
+    shortcut->shortName.String::AssignSubstr(&other->shortName, 0, npos);
+    shortcut->longName.String::AssignSubstr(&other->longName, 0, msvc6::detail::Npos());
     shortcut->flags = other->flags;
     if (other->connection != nullptr) {
         CopyConnection(shortcut, other->connection, kLineAssign);
@@ -294,7 +293,7 @@ S3RE_METHOD(0x005ba300, framework::CConnectionShortcut::ConstructEmpty);
 S3RE_METHOD(0x005ba360, framework::CConnectionShortcut::ScalarDeletingDestructor);
 S3RE_METHOD(0x005ba380, framework::CConnectionShortcut::Construct);
 S3RE_METHOD(0x005ba5f0, framework::CConnectionShortcut::CopyConstruct);
-S3RE_FUNCTION(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);
+S3RE_METHOD(0x005ba7b0, framework::CConnectionShortcut::Destroy);
 S3RE_METHOD(0x005ba970, framework::CConnectionShortcut::SameConnection);
 S3RE_METHOD(0x005ba9c0, framework::CConnectionShortcut::Assign);
 S3RE_METHOD(0x005bac70, framework::CConnectionShortcut::GetShortName);
@@ -326,7 +325,7 @@ const void* framework::CRunningSession::GetInstance() {
 // Purpose: a copy of the session's name.
 String* framework::CRunningSession::GetName(String* out) {
     InitString(out, msvc6::AllocatorByteFrom(out));
-    msvc6::String_AssignSubstr(out, &name, 0, kWholeString);
+    out->String::AssignSubstr(&name, 0, kWholeString);
     return out;
 }
 

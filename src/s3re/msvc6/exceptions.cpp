@@ -39,7 +39,7 @@ namespace {
 void CopyMessage(String* message, const String* source) {
     message->allocator = source->allocator;
     detail::Clear(message);
-    String_AssignSubstr(message, source, 0, detail::Npos());
+    message->String::AssignSubstr(source, 0, detail::Npos());
 }
 
 [[noreturn]] void ThrowByValue(LogicError* object, const ThrowInfo* throwInfo) {
@@ -56,7 +56,7 @@ struct TemporaryText {
         text.len = 0;
         text.res = 0;
     }
-    ~TemporaryText() { String_TidyFree(&text); }
+    ~TemporaryText() { text.TidyFree(); }
     TemporaryText(const TemporaryText&) = delete;
     TemporaryText& operator=(const TemporaryText&) = delete;
 };
@@ -65,7 +65,7 @@ struct TemporaryText {
 [[noreturn]] void ThrowInvalidBitsetPosition() {
     TemporaryText temporary;
     const char* text = game::texts::kInvalidBitsetPosition.c_str();
-    String_AssignChars(&temporary.text, text, detail::Length(text));
+    temporary.text.AssignChars(text, detail::Length(text));
     ObjectBytes<OutOfRange> error;  // destroyed through the throw info, not by this frame
     ::new (error.get()) OutOfRange(temporary.text);
     ThrowByValue(error.get(), game::throw_info::kStdOutOfRange);

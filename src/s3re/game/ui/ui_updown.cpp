@@ -61,13 +61,11 @@ constexpr std::size_t kTextBufferSize = 1024;
 
 }  // namespace
 
-void CUpDown_OnButtonClicked(CUpDown* self, ui::CScreenElement* button);
-
 S3RE_METHOD(0x00422b80, CUpDown::GetValue);
 S3RE_METHOD(0x00422b90, CUpDown::SetValue);
 S3RE_METHOD(0x00422bf0, CUpDown::SetRange);
 S3RE_METHOD(0x00422c20, CUpDown::UpdateText);
-S3RE_FUNCTION(0x00422e50, CUpDown_OnButtonClicked);
+S3RE_METHOD(0x00422e50, CUpDown::OnButtonClicked);
 
 // Purpose: Returns the number a spinner shows.
 std::int32_t CUpDown::GetValue() {
@@ -109,35 +107,35 @@ void CUpDown::UpdateText() {
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
     msvc6::String argument{};
-    msvc6::String_Tidy(&argument, 0);
+    argument.Tidy(0);
     msvc6::String text{};
-    msvc6::String_AssignChars(&text, buffer, msvc6::detail::Length(buffer));
+    text.AssignChars(buffer, msvc6::detail::Length(buffer));
     msvc6::String copy{};
-    msvc6::String_Tidy(&copy, 0);
-    msvc6::String_AssignSubstr(&copy, &text, 0, 0xFFFFFFFFu);
-    msvc6::String_AssignSubstr(&argument, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_TidyFree(&copy);  // the temporaries' destructors (inlined _Tidy(true))
-    msvc6::String_TidyFree(&text);
+    copy.Tidy(0);
+    copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
+    argument.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.TidyFree();  // the temporaries' destructors (inlined _Tidy(true))
+    text.TidyFree();
     CStaticText_SetText(&this->text, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
 // up or down within the range.
-void CUpDown_OnButtonClicked(CUpDown* self, ui::CScreenElement* button) {
-    std::int32_t value = self->value;
-    if (button == self->up.Element()) {
-        if (value < self->max) {
+void CUpDown::OnButtonClicked(ui::CScreenElement* button) {
+    std::int32_t value = this->value;
+    if (button == up.Element()) {
+        if (value < max) {
             ++value;
         }
-    } else if (button == self->down.Element()) {
-        if (value > self->min) {
+    } else if (button == down.Element()) {
+        if (value > min) {
             --value;
         }
     } else {
         Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kDialogFile,
                                     kInvalidSenderLine);
     }
-    self->SetValue(value);
+    SetValue(value);
 }
 
 }  // namespace s3re::game

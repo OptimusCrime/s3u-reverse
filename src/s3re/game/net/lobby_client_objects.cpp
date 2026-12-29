@@ -82,8 +82,6 @@ using lobby::LobbySession;
 using lobby::Player;
 
 s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self);
-s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self);
-lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, std::uint32_t id);
 
 namespace {
 
@@ -117,8 +115,8 @@ void BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
         player->address->Construct(0, 0);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&player->text1c);
-            msvc6::String_Destroy(&player->name);
+            player->text1c.Destroy();
+            player->name.Destroy();
         }
     } S3RE_END;
     player->unk50 = 0;
@@ -176,24 +174,24 @@ void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     lock.Unlock();
 }
 
-S3RE_FUNCTION(0x005d9e20, LobbyClient_CPlayer_Construct);
+S3RE_METHOD(0x005d9e20, lobby::Player::Construct);
 
 // Purpose: constructor of an empty lobby player record.
-s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self) {
-    ::new (self) Player();
-    return self;
+s3re::game::lobby::Player* lobby::Player::Construct() {
+    ::new (this) Player();
+    return this;
 }
 
 lobby::Player::Player() {
     BuildPlayer(this, 0, 0);  // allocator bytes: see the header
 }
 
-S3RE_FUNCTION(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);
+S3RE_METHOD(0x005d9ec0, lobby::Player::ConstructWithId);
 
 // Purpose: constructor of a lobby player record for a player id.
-lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, std::uint32_t id) {
-    ::new (self) Player(id);
-    return self;
+lobby::Player* lobby::Player::ConstructWithId(std::uint32_t id) {
+    ::new (this) Player(id);
+    return this;
 }
 
 lobby::Player::Player(std::uint32_t id) {

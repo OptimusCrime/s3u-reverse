@@ -201,7 +201,7 @@ framework::CHResult* Win32_CHResult_Construct(framework::CHResult* self, const S
 framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
     : CRunTimeError(text), code(code_) {
     framework::MakeEmpty(&location, 0);  // (the hooked constructor's allocator byte is its flag's low byte)
-    msvc6::String_AssignSubstr(&location, place, 0, 0xFFFFFFFFu);
+    location.String::AssignSubstr(place, 0, 0xFFFFFFFFu);
     framework::DropDescription(this, &Win32_CHResult_Describe);
 }
 
@@ -213,11 +213,11 @@ void TrimmedByConstructors(String* described, const char* text, std::uint32_t tr
     const std::uint8_t allocator = 0;
     String fromText;
     String copy;
-    msvc6::String_FromText(&fromText, text, &allocator);
-    msvc6::String_FromSubstr(&copy, &fromText, 0, trimmed, &allocator);
-    msvc6::String_AssignSubstr(described, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    fromText.FromText(text, &allocator);
+    copy.FromSubstr(&fromText, 0, trimmed, &allocator);
+    described->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 // The same in the other branch (0x6136ce..0x613765): _Tidy + assign(text, n).
@@ -225,12 +225,12 @@ void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed)
     const std::uint8_t allocator = 0;
     String chars;
     framework::MakeEmpty(&chars, allocator);
-    msvc6::String_AssignChars(&chars, text, msvc6::detail::Length(text));
+    chars.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    msvc6::String_FromSubstr(&copy, &chars, 0, trimmed, &allocator);
-    msvc6::String_AssignSubstr(described, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&chars, 1);
+    copy.FromSubstr(&chars, 0, trimmed, &allocator);
+    described->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    chars.Tidy(1);
 }
 
 std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
@@ -249,13 +249,12 @@ String* Win32_CHResult_Describe(framework::CHResult* self, String* result) {
 }
 
 String* framework::CHResult::Describe(String* result) {
-    const auto sprintf = &msvc6::Crt_sprintf;
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     const std::uint8_t allocator = 0;
     if ((code & kFacilityMask) == kFacilityWin32) {
         if (FormatSystemMessage(code & kWin32CodeMask, &systemText) == 0) {
-            sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&message));
+            msvc6::Crt_sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&message));
         } else {
             const char* const at = msvc6::detail::CStr(&message);
             String described;
@@ -263,7 +262,7 @@ String* framework::CHResult::Describe(String* result) {
             if (systemText != nullptr) {
                 TrimmedByConstructors(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
             }
-            sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
+            msvc6::Crt_sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
             framework::CallEraseAndFree(&described);
             FreeSystemMemory(systemText);
         }
@@ -275,7 +274,7 @@ String* framework::CHResult::Describe(String* result) {
         if (systemText != nullptr) {
             TrimmedByAssign(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
         }
-        sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
+        msvc6::Crt_sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
         described.Split();
         framework::EraseAndFree(&described);
         FreeSystemMemory(systemText);
@@ -392,7 +391,7 @@ String* framework::CMMException::Describe(String* result) {
     msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
     msvc6::String_ConcatString(&withAt, &withNumber, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
-    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
     String* const destroyed[] = {&whole, &withAt, &withNumber, &head, &at};
     for (String* s : destroyed) {
         framework::CallEraseAndFree(s);
@@ -457,11 +456,11 @@ String* framework::CMCIException::Describe(String* result) {
     msvc6::String_ConcatChars(&withText, &withOpen, mciText);
     msvc6::String_ConcatString(&withClose, &withText, &closeAt);
     msvc6::String_ConcatString(&whole, &withClose, &message);
-    msvc6::String_FromSubstr(result, &whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
     framework::CallEraseAndFree(&whole);
     String* const destroyed[] = {&withClose, &withText, &withOpen, &withNumber, &head, &open, &closeAt};
     for (String* s : destroyed) {
-        msvc6::String_Destroy(s);
+        s->Destroy();
     }
     return result;
 }
@@ -479,12 +478,12 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     char digits[16];
     const char* const number = msvc6::Crt_itoa(line, digits, kDecimal);
     String lineNumber, lineText, fileName, fileText;
-    msvc6::String_Default(&lineNumber, &allocator);
+    lineNumber.Default(&allocator);
     if (number != nullptr) {
         framework::AssignThroughConstructors(&lineNumber, number, &allocator);
     }
     framework::ConstructFromText(&lineText, texts::kCommaLine.c_str(), &allocator);
-    msvc6::String_Default(&fileName, &allocator);
+    fileName.Default(&allocator);
     if (file != nullptr) {
         framework::AssignThroughConstructors(&fileName, file, &allocator);
     }
@@ -494,11 +493,11 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     msvc6::String_ConcatString(&withFile, &withFileText, &fileName);
     msvc6::String_ConcatString(&withLineText, &withFile, &lineText);
     msvc6::String_ConcatString(&whole, &withLineText, &lineNumber);
-    msvc6::String_AssignSubstr(&message, &whole, 0, msvc6::detail::Npos());
+    message.String::AssignSubstr(&whole, 0, msvc6::detail::Npos());
     String* const destroyed[] = {&whole,     &withLineText, &withFile,   &withFileText,
                                  &fileText, &fileName,     &lineText, &lineNumber};
     for (String* s : destroyed) {
-        msvc6::String_Destroy(s);
+        s->Destroy();
     }
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,

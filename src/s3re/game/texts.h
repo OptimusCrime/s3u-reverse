@@ -1669,7 +1669,7 @@ S3RE_TEXT(kNetBundleClientLog, 0x69cb2c, "NET: BundleNetDataClient %i %i");
 // r18-part5: CTCPConnectionShortcut's names
 S3RE_TEXT(kConfiguredInternetConnection, 0x79ef70, "Configured Internet Connection");
 S3RE_TEXT(kInternetConnectionTo, 0x79ef90, "Internet connection to ");
-// r18-part2: CLobbyDialog_OpenPrivateChat 0x44aba0.
+// r18-part2: CLobbyDialog::OpenPrivateChat 0x44aba0.
 S3RE_TEXT(kWaitingForAnswer, 0x69a588, "Warte auf Antwort");
 S3RE_TEXT(kNoFreePrivateChat, 0x69a56c, "No free private chat slot");
 // r18-part7: CLMGeneric::ReadDwordList 0x603580 (net/lobby_read_dword_list.cpp)

@@ -30,6 +30,7 @@
 
 #include <cstdint>
 #include <type_traits>
+#include <functional>
 
 namespace s3re::game {
 // ui/ui_list_vectors.cpp
@@ -88,7 +89,7 @@ std::uint32_t InlineIndex(Vector& vector, std::int32_t index, ResizeVector resiz
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (vector.capacity == 0) {
-        if (resize(&vector, 1) == 0) {
+        if (std::invoke(resize, &vector, 1) == 0) {
             return 0;
         }
         if (variant == Resize::kBare && vector.length > 1) {

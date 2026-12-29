@@ -124,7 +124,6 @@ std::uint32_t FindChild(ui::ChildVector& children, CScreenElement* child) {
 
 void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self);
 std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, const PixelRect* rect, const std::int32_t* delta);
-void CColumn_Destroy(s3re::game::ListColumn* self);
 std::uint32_t CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, Message message);
 std::uint32_t CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, Message message);
 std::uint32_t CButton_OnMouseLeave(ui::ElementThis<CButton>* self, Message message);  // ui/ui_button_scroll.cpp
@@ -137,7 +136,7 @@ S3RE_METHOD(0x0041f1e0, ui::CListBox::Clear);
 S3RE_FUNCTION(0x004204d0, CListBox_OnResized);
 S3RE_METHOD(0x004274a0, ListColumn::ConstructDefault);
 S3RE_METHOD(0x004276b0, ListLine::ConstructDefault);
-S3RE_FUNCTION(0x004275e0, CColumn_Destroy);
+S3RE_METHOD(0x004275e0, ListColumn::Destroy);
 S3RE_METHOD(0x004277d0, ListLine::Destroy);
 S3RE_FUNCTION(0x0041acf0, CImageButton_OnMouseEnter);
 S3RE_FUNCTION(0x0041ad30, CImageButton_OnMouseLeave);
@@ -201,7 +200,7 @@ std::uint32_t ui::CListBox::UpdateLayout() {
     if (scrollBarShown) {
         return AddChild(scrollBar);
     }
-    return static_cast<std::uint32_t>(Vbtable(this)[1]);
+    return 0;
 }
 
 // Purpose: Removes all items of a list box.
@@ -254,9 +253,9 @@ s3re::game::ListLine* ListLine::ConstructDefault() {
 
 // Purpose: Destructor of a list view column record: deletes its header
 // label.
-void CColumn_Destroy(ListColumn* column) {
-    delete column->header;
-    column->header = nullptr;
+void ListColumn::Destroy() {
+    delete header;
+    header = nullptr;
 }
 
 // Purpose: Destructor of a list view line record: deletes the group that

@@ -146,7 +146,7 @@ void CGameData::SpawnSettlersAround(std::uint32_t count,
             tile.owner != player) {
             continue;
         }
-        CGameData_CreateSettler(this, tx, ty, type, player);
+        this->CreateSettler(tx, ty, type, player);
         --remaining;
         const std::int32_t typeClass = g_settlerTypeClass[type];
         if (typeClass == Value(SettlerClass::Civilian) ||
@@ -194,7 +194,7 @@ void CGameData::SpawnSettlersOnWater(std::uint32_t count,
         if (TileAtOffset(this, TileOffset(tx, ty)).area < layout::kTileAreaWater || HasSettlerNear(this, tx, ty)) {
             continue;
         }
-        CGameData_CreateSettler(this, tx, ty, type, player);
+        this->CreateSettler(tx, ty, type, player);
         --remaining;
     }
 }
@@ -229,19 +229,19 @@ void CGameData::EnterBuildingSlot(std::uint32_t settler) {
 
 // Purpose: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked
 // in a chain (the catapult, and probably what the gong workshop makes).
-void CGameData_CreateSevenTileUnit(CGameData* world, std::uint32_t type,
+void CGameData::CreateSevenTileUnit(std::uint32_t type,
                                                        std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t main = CGameData_CreateSettler(world, x, y, type, player);
-    world->settlers[main].slot = kSevenTileMainSlot;
+    const std::uint32_t main = CreateSettler(x, y, type, player);
+    settlers[main].slot = kSevenTileMainSlot;
     struct Step {
         std::int32_t dx, dy;
     };
     static constexpr Step kParts[] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
     std::uint32_t previous = main;
     for (const Step& step : kParts) {
-        const std::uint32_t part = CGameData_CreateSettler(world, x + step.dx, y + step.dy, kPartType, player);
-        world->settlers[previous].saved_counter = static_cast<std::uint16_t>(part);  // +0x20: the next part
-        world->settlers[part].job = kPartJob;
+        const std::uint32_t part = CreateSettler(x + step.dx, y + step.dy, kPartType, player);
+        settlers[previous].saved_counter = static_cast<std::uint16_t>(part);  // +0x20: the next part
+        settlers[part].job = kPartJob;
         previous = part;
     }
 }
@@ -286,7 +286,7 @@ void CGameData::SetSettlerSavedAnimation(std::uint32_t settler,
 
 S3RE_METHOD(0x0050cb20, CGameData::SpawnSettlersAround);
 S3RE_METHOD(0x0050ccb0, CGameData::EnterBuildingSlot);
-S3RE_FUNCTION(0x0050dd20, CGameData_CreateSevenTileUnit);
+S3RE_METHOD(0x0050dd20, CGameData::CreateSevenTileUnit);
 S3RE_METHOD(0x0050dc10, CGameData::SpawnSettlersOnWater);
 S3RE_METHOD(0x0050e140, CGameData::SetSoldierAnimationInBuilding);
 S3RE_METHOD(0x0050e320, CGameData::SetSettlerSavedAnimation);

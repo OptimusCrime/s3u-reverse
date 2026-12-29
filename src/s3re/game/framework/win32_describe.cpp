@@ -88,14 +88,14 @@ String* DescribeAs(const CException* self, String* result, const char* text, boo
     framework::AssignThroughAssigns(&head, text, allocator);
     if (!withMessage) {
         framework::MakeEmpty(result, allocator);
-        msvc6::String_AssignSubstr(result, &head, 0, kWhole);
+        result->String::AssignSubstr(&head, 0, kWhole);
         framework::EraseAndFree(&head);
         return result;
     }
     String sum;
     msvc6::String_ConcatString(&sum, &head, &self->message);
     framework::MakeEmpty(result, allocator);
-    msvc6::String_AssignSubstr(result, &sum, 0, kWhole);
+    result->String::AssignSubstr(&sum, 0, kWhole);
     framework::EraseAndFree(&sum);
     framework::EraseAndFree(&head);
     return result;
@@ -170,7 +170,7 @@ String* framework::CFileNotFound::Describe(String* result) {
     msvc6::String_ConcatString(&withName, &head, &name);
     msvc6::String_ConcatString(&whole, &withName, &tail);
     framework::MakeEmpty(result, allocator);
-    msvc6::String_AssignSubstr(result, &whole, 0, kWhole);
+    result->String::AssignSubstr(&whole, 0, kWhole);
     framework::CallEraseAndFree(&whole);
     framework::CallEraseAndFree(&withName);
     framework::CallEraseAndFree(&head);
@@ -193,12 +193,12 @@ framework::CFileNotFound::CFileNotFound(const char* fileName)
     if (fileName != nullptr) {
         String fromName;
         framework::MakeEmpty(&fromName, allocator);
-        msvc6::String_AssignChars(&fromName, fileName, msvc6::detail::Length(fileName));
+        fromName.AssignChars(fileName, msvc6::detail::Length(fileName));
         String copy;
-        msvc6::String_FromSubstr(&copy, &fromName, 0, kWhole, &allocator);
-        msvc6::String_AssignSubstr(&name, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&fromName, 1);
+        copy.FromSubstr(&fromName, 0, kWhole, &allocator);
+        name.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        fromName.Tidy(1);
     }
     framework::DropDescription(this, &Win32_CFileNotFound_Describe);
 }

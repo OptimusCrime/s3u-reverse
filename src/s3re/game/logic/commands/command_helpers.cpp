@@ -122,56 +122,56 @@ void RecallCarriers(CGameData* world, std::uint32_t building) {
 
 // Purpose: Sends the carriers working for a construction site back to idle and withdraws its goods requests
 // (the player stopped the site, or another site got priority).
-void CGameData_RecallSiteCarriers(CGameData* world, std::uint32_t building) {
-    if (world->buildings[building].buildup == 0) {
-        world->RemoveBuildingFromAreaRequests(building);
+void CGameData::RecallSiteCarriers(std::uint32_t building) {
+    if (buildings[building].buildup == 0) {
+        RemoveBuildingFromAreaRequests(building);
         return;
     }
-    RecallCarriers(world, building);
+    RecallCarriers(this, building);
 }
 
 // Purpose: Sends the carriers working for a building back to idle and withdraws its goods requests (the
 // player stopped the building's work).
-void CGameData_RecallBuildingCarriers(CGameData* world, std::uint32_t building) {
-    RecallCarriers(world, building);
+void CGameData::RecallBuildingCarriers(std::uint32_t building) {
+    RecallCarriers(this, building);
 }
 
 // Purpose: When the player gives one construction site priority, the other waiting sites of the same economy
 // area lose their carriers, so the materials go to the chosen site first (probably).
-void CGameData_RecallCarriersOfOtherSites(CGameData* world, std::uint32_t building) {
-    const Building& chosen = world->buildings[building];
-    const std::uint16_t area = world->tiles[chosen.door_x][chosen.door_y].area;
-    for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
-        const Building& other = world->buildings[n];
-        if (other.owner == chosen.owner && world->tiles[other.door_x][other.door_y].area == area &&
+void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
+    const Building& chosen = buildings[building];
+    const std::uint16_t area = tiles[chosen.door_x][chosen.door_y].area;
+    for (std::uint32_t n = 1; n <= building_high_water; ++n) {
+        const Building& other = buildings[n];
+        if (other.owner == chosen.owner && tiles[other.door_x][other.door_y].area == area &&
             other.buildup != 0 && (other.request_flags & kRequestsEnabled) != 0 &&
             (other.request_flags & kRequestBits) == 0) {
-            world->RecallSiteCarriers(n);
+            RecallSiteCarriers(n);
         }
     }
 }
 
 // Purpose: Changes which goods an empty storehouse pile takes (or makes it take none), as the player set it
 // in the storehouse menu (probably).
-void CGameData_ChangePileGood(CGameData* world, std::uint32_t pile, std::uint32_t good) {
-    const Pile& record = world->piles[pile];
+void CGameData::ChangePileGood(std::uint32_t pile, std::uint32_t good) {
+    const Pile& record = piles[pile];
     if (record.amount != 0 || record.coming != 0) {
         return;
     }
     const auto newGood = Truncated<Good>(good);
     if (record.good != kNoGood) {
-        world->MakePileEmpty(pile);
+        MakePileEmpty(pile);
     }
     if (newGood != kNoGood) {
-        world->SetPileGood(pile, good);
+        SetPileGood(pile, good);
     }
 }
 
 // Purpose: Sets the mana price of the player's next soldier promotion, which rises with the promotions bought.
-void CGameData_SetPromotionCost(CGameData* world, std::uint32_t player) {
+void CGameData::SetPromotionCost(std::uint32_t player) {
     static constexpr std::int32_t kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
     constexpr std::int32_t kNoMorePromotions = -1;
-    Player& record = world->players[player];
+    Player& record = players[player];
     // The soldier levels (swords, bows, pikes) and the price.
     const auto promotions = static_cast<std::int32_t>(static_cast<std::uint32_t>(record.soldier_levels[2]) +
                                                       static_cast<std::uint32_t>(record.soldier_levels[0]) +
@@ -263,19 +263,19 @@ std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) {
 
 // Purpose: Places a shipyard's or harbour's dock line where the player clicked: finds the water tile next to
 // the shore of the building's area nearest to its door and lays the line from there to the shore.
-void CGameData_PlaceDockLine(CGameData* world, std::uint32_t number, std::uint32_t x,
-                             std::uint32_t y) {
-    Building& building = world->buildings[number];
+void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x,
+                              std::uint32_t y) {
+    Building& building = buildings[number];
     DockResult best;
     // 0x4db74b..0x4db928: the start candidates.
     for (std::uint32_t k = 0; k < kDockSearchOffsets; ++k) {
-        const std::uint32_t cx = static_cast<std::uint32_t>(world->offsets[k].dx) + x;
-        const std::uint32_t cy = static_cast<std::uint32_t>(world->offsets[k].dy) + y;
-        if (!OnMap(world, cx, cy) || world->tiles[cx][cy].terrain != kTerrainWater) {
+        const std::uint32_t cx = static_cast<std::uint32_t>(offsets[k].dx) + x;
+        const std::uint32_t cy = static_cast<std::uint32_t>(offsets[k].dy) + y;
+        if (!OnMap(this, cx, cy) || tiles[cx][cy].terrain != kTerrainWater) {
             continue;
         }
-        if (!MarkerNear(world, cx, cy)) {
-            WalkToShores(world, building, cx, cy, best);
+        if (!MarkerNear(this, cx, cy)) {
+            WalkToShores(this, building, cx, cy, best);
         }
     }
     if (!best.found) {
@@ -284,7 +284,7 @@ void CGameData_PlaceDockLine(CGameData* world, std::uint32_t number, std::uint32
     // 0x4db93a..0x4db9c0: off the start tile's water body, then one step more.
     std::uint32_t lx = best.x;
     std::uint32_t ly = best.y;
-    while (TileAt(world, lx, ly).area != 0) {
+    while (TileAt(this, lx, ly).area != 0) {
         lx = StepX(lx, best.direction);
         ly = StepY(ly, best.direction);
     }
@@ -294,7 +294,7 @@ void CGameData_PlaceDockLine(CGameData* world, std::uint32_t number, std::uint32
     building.work_y = static_cast<std::uint16_t>(wy);
     building.dock_direction = static_cast<std::uint16_t>(best.direction);
     // 0x4db9fd..0x4dba43: on to the shore.
-    while (TileAt(world, wx, wy).terrain != kTerrainShore) {
+    while (TileAt(this, wx, wy).terrain != kTerrainShore) {
         wx = StepX(wx, best.direction);
         wy = StepY(wy, best.direction);
     }
@@ -303,7 +303,7 @@ void CGameData_PlaceDockLine(CGameData* world, std::uint32_t number, std::uint32
     while (wx != building.work_x || wy != building.work_y) {
         wx = StepX(wx, back);
         wy = StepY(wy, back);
-        world->OpenDockLineTile(wx, wy, building.owner);
+        OpenDockLineTile(wx, wy, building.owner);
     }
 }
 
@@ -329,7 +329,7 @@ constexpr std::uint8_t kConditionGroups[][8] = {
 
 // Purpose: When the player changes one of an economy area's settings (menu 3), the counters that belong to
 // that group of settings start again from 0 (probably the production counts the settings refer to).
-void CGameData_ResetAreaConditionCounters(CGameData* world, std::uint32_t area,
+void CGameData::ResetAreaConditionCounters(std::uint32_t area,
                                                               std::uint32_t kind) {
     for (const auto& group : kConditionGroups) {
         bool member = false;
@@ -339,7 +339,7 @@ void CGameData_ResetAreaConditionCounters(CGameData* world, std::uint32_t area,
         if (!member) {
             continue;
         }
-        Area& record = world->areas[area];
+        Area& record = areas[area];
         for (std::uint8_t k : group) {
             if (k != 0) {
                 record.counters_278[k] = 0;
@@ -349,13 +349,13 @@ void CGameData_ResetAreaConditionCounters(CGameData* world, std::uint32_t area,
     }
 }
 
-S3RE_FUNCTION(0x004dee20, CGameData_RecallSiteCarriers);
-S3RE_FUNCTION(0x004deec0, CGameData_RecallBuildingCarriers);
-S3RE_FUNCTION(0x004df8e0, CGameData_RecallCarriersOfOtherSites);
-S3RE_FUNCTION(0x004dfb40, CGameData_ChangePileGood);
-S3RE_FUNCTION(0x00508450, CGameData_SetPromotionCost);
+S3RE_METHOD(0x004dee20, CGameData::RecallSiteCarriers);
+S3RE_METHOD(0x004deec0, CGameData::RecallBuildingCarriers);
+S3RE_METHOD(0x004df8e0, CGameData::RecallCarriersOfOtherSites);
+S3RE_METHOD(0x004dfb40, CGameData::ChangePileGood);
+S3RE_METHOD(0x00508450, CGameData::SetPromotionCost);
 S3RE_METHOD(0x004dbab0, CGameData::OpenDockLineTile);
-S3RE_FUNCTION(0x004db710, CGameData_PlaceDockLine);
-S3RE_FUNCTION(0x0051bc20, CGameData_ResetAreaConditionCounters);
+S3RE_METHOD(0x004db710, CGameData::PlaceDockLine);
+S3RE_METHOD(0x0051bc20, CGameData::ResetAreaConditionCounters);
 
 }  // namespace s3re::game

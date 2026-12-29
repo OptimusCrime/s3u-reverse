@@ -464,13 +464,12 @@ S3RE_FUNCTION(0x005418a0, WString_ConcatWcsLeft);
 // Purpose: Standard wide string: text + string as a new string (the chat
 // prompt in front of the input).
 WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WString* right) {
-    const auto copyWords = &game::UI_CopyWords_418fb0;
     WString local{};
     local.allocator = msvc6::AllocatorByteFrom(text);
     const auto textLength =
         static_cast<std::uint32_t>(Crt_wcslen(text));
     if (CallGrow(&local, textLength, 1)) {
-        copyWords(local.ptr, text, textLength);
+        game::UI_CopyWords_418fb0(local.ptr, text, textLength);
         CallEos(&local, textLength);
     }
     const std::uint32_t n = right->len;  // (min(len, npos) with the literal -1)
@@ -480,7 +479,7 @@ WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WStr
     if (n > 0) {
         const std::uint32_t length = local.len + n;
         if (CallGrow(&local, length, 0)) {
-            copyWords(local.ptr + local.len, CStr(right), n);
+            game::UI_CopyWords_418fb0(local.ptr + local.len, CStr(right), n);
             local.len = length;
             local.ptr[length] = 0;
         }

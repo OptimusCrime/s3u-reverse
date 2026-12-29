@@ -106,7 +106,6 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // framework/game_config.cpp
-std::uint32_t GameConfig_HasAmazons(const GameConfig* self);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
@@ -338,46 +337,41 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
 
 }  // namespace
 
-std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String* path,
-                                        std::uint32_t multiplayer);
 // GameConfig::HasAmazons 0x413bd0 is hooked in framework/game_config.cpp.
-std::uint32_t GameConfig_HasAmazons(const GameConfig* self);
-std::uint32_t GameSettings_IsHost(GameSettings* self);
-std::uint32_t GameSettings_IsMultiplayer(GameSettings* self);
 
-S3RE_FUNCTION(0x00432b00, GameSettings_LoadSaveGame);
-S3RE_FUNCTION(0x004318a0, GameSettings_IsHost);
-S3RE_FUNCTION(0x004318d0, GameSettings_IsMultiplayer);
+S3RE_METHOD(0x00432b00, GameSettings::LoadSaveGame);
+S3RE_METHOD(0x004318a0, GameSettings::IsHost);
+S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 
 // Purpose: The first step of loading a savegame: opens the file and takes
 // the game's setup from it (map name, players, teams, network ids, options),
 // so that the game can then be started from it.
-std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String* path,
-                                        std::uint32_t multiplayer) {
-    self->is_savegame = 1;
+std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
+                                         std::uint32_t multiplayer) {
+    is_savegame = 1;
     void* block = msvc6::GameOperatorNew(kMapFileSize);
     CMapFile* file =
         block != nullptr ? static_cast<fileformats::CMapFile*>(block)->Construct(0) : nullptr;
-    self->map_file = file;
+    map_file = file;
     if (file == nullptr) {
         using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line);
         Win32_ThrowOutOfMemory(
             texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
     }
-    self->map_file->Open(path, fileformats::kOpenRead);
+    map_file->Open(path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
-    if (static_cast<std::int32_t>(self->map_file->GetError()) >= 0) {
-        result = ReadSetup(self, multiplayer);
+    if (static_cast<std::int32_t>(map_file->GetError()) >= 0) {
+        result = ReadSetup(this, multiplayer);
     }
     if (result != kLoaded) {
-        self->map_file->Close();
-        if (CMapFile* failed = self->map_file; failed != nullptr) {
+        map_file->Close();
+        if (CMapFile* failed = map_file; failed != nullptr) {
             framework::DestructorOf(failed).DeletingDestructor(1);
         }
-        self->map_file = nullptr;
+        map_file = nullptr;
     }
-    for (std::uint32_t i = 0; i < self->net_ids->length; ++i) {
-        const std::uint32_t id = watcom::PtrVector_At(self->net_ids->Plain(), static_cast<std::int32_t>(i));
+    for (std::uint32_t i = 0; i < net_ids->length; ++i) {
+        const std::uint32_t id = watcom::PtrVector_At(net_ids->Plain(), static_cast<std::int32_t>(i));
         GameDebugLog(texts::kNetMapping, id, i);
     }
     return result;
@@ -385,16 +379,16 @@ std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String*
 
 // Purpose: Whether this computer hosts the game being set up (savegames
 // loaded here are always hosted).
-std::uint32_t GameSettings_IsHost(GameSettings* self) {
-    GameLock lock(&self->lock);
-    return self->is_host;
+std::uint32_t GameSettings::IsHost() {
+    GameLock lock(&this->lock);
+    return is_host;
 }
 
 // Purpose: Whether the game being set up is a multiplayer game (single
 // player allows F12 fast-forward and names the local player "you").
-std::uint32_t GameSettings_IsMultiplayer(GameSettings* self) {
-    GameLock lock(&self->lock);
-    return self->multiplayer;
+std::uint32_t GameSettings::IsMultiplayer() {
+    GameLock lock(&this->lock);
+    return multiplayer;
 }
 
 }  // namespace s3re::game

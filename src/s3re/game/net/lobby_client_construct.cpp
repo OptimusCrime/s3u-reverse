@@ -62,7 +62,7 @@ constexpr std::uint32_t kLocalFromEntry = 0x30;  // the local CSocketAddress: en
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 }  // namespace
@@ -93,8 +93,8 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
         if (indexServerAddresses.length > length && indexServerAddresses.data != nullptr) {
             indexServerAddresses[length].host.allocator = addressAllocator;
         }
-        msvc6::String_Erase(&address->host, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&address->host, 1);
+        address->host.Erase(0, msvc6::detail::Npos());
+        address->host.Tidy(1);
     }
 }
 

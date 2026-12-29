@@ -205,21 +205,21 @@ void UnwindFrame(Frame& frame, int state) {
 void SetVideo(Frame& frame, const char* file, volatile int& state, int tempState) {
     if (file != nullptr) {
         frame.temp.allocator = 0;
-        msvc6::String_Tidy(&frame.temp, 0);
-        msvc6::String_AssignChars(&frame.temp, file, msvc6::detail::Length(file));
+        frame.temp.Tidy(0);
+        frame.temp.AssignChars(file, msvc6::detail::Length(file));
         state = tempState;
-        msvc6::String_AssignSubstr(&frame.video, &frame.temp, 0, msvc6::detail::Npos());
+        frame.video.String::AssignSubstr(&frame.temp, 0, msvc6::detail::Npos());
         state = 2;
-        msvc6::String_Tidy(&frame.temp, 1);
+        frame.temp.Tidy(1);
     } else {
         const char* empty = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&frame.video, empty, msvc6::detail::Length(empty));
+        frame.video.AssignChars(empty, msvc6::detail::Length(empty));
     }
 }
 
 void EraseAndFree(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // The video's two strings: the directory and the file (directory + video).
@@ -258,16 +258,16 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
     msvc6::Sprintf(frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
     const int message = strings.first + 4;
     text->allocator = 0;
-    msvc6::String_Tidy(text, 0);
+    text->Tidy(0);
     state = message;
     const std::uint8_t frameByte = 0;
     const auto* chars = built->FromText(frame.text, &frameByte);
     state = message + 1;
     const auto* copied = copy->FromSubstr(chars, 0, kAll, &frameByte);
     state = message + 2;
-    msvc6::String_AssignSubstr(text, copied, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(copy, 1);
-    msvc6::String_Tidy(built, 1);
+    text->String::AssignSubstr(copied, 0, msvc6::detail::Npos());
+    copy->Tidy(1);
+    built->Tidy(1);
     state = message + 3;
     self->ShowMessageBox(text, 1);
     state = message + 4;
@@ -285,7 +285,7 @@ void ContinueCampaign(menus::CDrawThread* self, Frame& frame, volatile int& stat
     state = 6;
     frame.temp.Erase(0, msvc6::detail::Npos());
     state = 2;
-    msvc6::String_Tidy(&frame.temp, 1);
+    frame.temp.Tidy(1);
     if (!haveCD) {
         self->SetActualScreen(kStateMainMenu, 0);
         return;
@@ -360,10 +360,10 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
     std::memset(static_cast<void*>(&frame), 0, sizeof(Frame) - sizeof(frame.text));
     volatile int state = -1;
     S3RE_TRY {
-        msvc6::String_Tidy(&frame.login, 0);
+        frame.login.Tidy(0);
         state = 0;
-        msvc6::String_Tidy(&frame.password, 0);
-        msvc6::String_Tidy(&frame.video, 0);
+        frame.password.Tidy(0);
+        frame.video.Tidy(0);
         state = 2;
         std::uint8_t extra = 0;  // the original's upper bytes are unwritten frame bytes
         const std::uint8_t online =

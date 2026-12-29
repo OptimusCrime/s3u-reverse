@@ -149,13 +149,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);  // framework/directx_surface_copy.cpp
 std::uint32_t CLandscapeSurface_Create(framework::CLandscapeSurface* self, std::int32_t width, std::int32_t height, framework::CSimpleSurface* target, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t GameConfig_Byte5D(const GameConfig* self);  // framework/game_config_fields.cpp
-std::uint32_t GameConfig_Byte5C(const GameConfig* self);  // framework/game_config_fields.cpp
-std::uint32_t GameConfig_Byte5A(const GameConfig* self);  // framework/game_config_fields.cpp
-std::uint32_t GameConfig_Byte5B(const GameConfig* self);  // framework/game_config_fields.cpp
-std::uint32_t GameConfig_HasAmazons(const GameConfig* self);  // framework/game_config.cpp
-std::uint32_t GameConfig_GfxGroup61(const GameConfig* self);  // framework/game_config.cpp
-std::uint32_t GameConfig_Byte59(const GameConfig* self);  // framework/game_config_fields.cpp
 s3re::game::framework::CLandscapeSurface* CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
 framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, framework::SurfaceCopyFn fn);  // graphics/landscape_surface.cpp
 
@@ -218,8 +211,8 @@ constexpr std::uint32_t kMissionsPerSet = 24;
 
 GameConfig* Config() { return &g_config.get(); }
 // A one-byte GameConfig getter (only AL is its result).
-using ConfigByteFn = std::uint32_t (*)(const GameConfig* self);
-std::uint32_t ConfigByte(ConfigByteFn getter) { return getter(Config()) & 0xff; }
+using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
+std::uint32_t ConfigByte(ConfigByteFn getter) { return (Config()->*getter)() & 0xff; }
 void* New(std::uint32_t size) { return msvc6::Crt_OperatorNew(size); }
 void OutOfMemory(const GameText& name, std::uint32_t line) {
     Win32_ThrowOutOfMemory(name.c_str(), texts::kDrawInitSurfacesFile.c_str(), line);
@@ -237,10 +230,10 @@ void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* des
 }
 
 void LogConfigFlags() {
-    const std::uint32_t byte5D = ConfigByte(&GameConfig_Byte5D);
-    const std::uint32_t byte5C = ConfigByte(&GameConfig_Byte5C);
-    const std::uint32_t byte5A = ConfigByte(&GameConfig_Byte5A);
-    const std::uint32_t byte5B = ConfigByte(&GameConfig_Byte5B);
+    const std::uint32_t byte5D = ConfigByte(&GameConfig::Byte5D);
+    const std::uint32_t byte5C = ConfigByte(&GameConfig::Byte5C);
+    const std::uint32_t byte5A = ConfigByte(&GameConfig::Byte5A);
+    const std::uint32_t byte5B = ConfigByte(&GameConfig::Byte5B);
     GameDebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
 }
 
@@ -260,8 +253,8 @@ struct Setup {
 // 0x42e534..0x42e7f0: the primary / back (or flip) surfaces.
 void CreateMainSurfaces(Setup& s) {
     CDrawer* const self = s.self;
-    const bool withCaps = ConfigByte(&GameConfig_Byte5B) != 0;
-    if (withCaps || ConfigByte(&GameConfig_Byte5A) != 0) {
+    const bool withCaps = ConfigByte(&GameConfig::Byte5B) != 0;
+    if (withCaps || ConfigByte(&GameConfig::Byte5A) != 0) {
         s.maySetCaps = withCaps ? 1 : 0;
         void* const primaryMemory = New(kPrimaryBytes);
         self->back_surface = primaryMemory != nullptr
@@ -326,10 +319,10 @@ void OpenGraphics(Setup& s) {
 
 // 0x42e9a6..0x42ea0f: the loading-screen image.
 std::uint32_t LoadingImage(std::uint32_t image) {
-    if (ConfigByte(&GameConfig_HasAmazons) == 0) {
+    if (ConfigByte(&GameConfig::HasAmazons) == 0) {
         image = kLoadingNoAmazons;
     }
-    if (ConfigByte(&GameConfig_GfxGroup61) != 0) {
+    if (ConfigByte(&GameConfig::GfxGroup61) != 0) {
         image = kLoadingGroup61;
     }
     const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());
@@ -442,7 +435,7 @@ void TryMouseSurface(Setup& s) {
 // 0x42ede7..0x42ef19: the software cursor's surface.
 void CreateMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    self->software_cursor = ConfigByte(&GameConfig_Byte59) == 0 ? 1 : 0;
+    self->software_cursor = ConfigByte(&GameConfig::Byte59) == 0 ? 1 : 0;
     if (self->software_cursor == 0) {
         return;
     }
@@ -520,12 +513,12 @@ void ReleaseGraphicsLock(const void* textAllocation) {
     {
         String text{allocator, nullptr, 0, 0};
         const auto length = static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str()));
-        msvc6::String_AssignChars(&text, texts::kEmpty.c_str(), length);
+        text.AssignChars(texts::kEmpty.c_str(), length);
         String copy{static_cast<std::uint8_t>(length >> 24), nullptr, 0, 0};
-        msvc6::String_AssignSubstr(&copy, &text, 0, 0xffffffffu);
-        msvc6::String_AssignSubstr(&location, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&text, 1);
+        copy.String::AssignSubstr(&text, 0, 0xffffffffu);
+        location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        text.Tidy(1);
     }
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore.c_str(),
@@ -566,7 +559,7 @@ void BuildSurfaces(Setup& s) {
         ShowLoadingScreen(s);
     }
     OpenSound(s);
-    self->graphics->SetShadowMethod(ConfigByte(&GameConfig_Byte5D) != 0 ? 0 : 1);
+    self->graphics->SetShadowMethod(ConfigByte(&GameConfig::Byte5D) != 0 ? 0 : 1);
     CreateMouseSurface(s);
     PostToWindow(self->window, kMessageSurfacesChanged, 0,
                                self->software_cursor != 0 ? framework::MessageParameterOf(self->mouse_surface) : 0);

@@ -106,14 +106,14 @@ std::uint32_t GameConfig::HasMissionCD() const {
 
 // Purpose: Reads a configuration flag (the game settings copy it as their
 // "random race may be Amazons" flag; the menus check it too).
-std::uint32_t GameConfig_HasAmazons(const GameConfig* self) {
-    return self->has_amazons;
+std::uint32_t GameConfig::HasAmazons() const {
+    return has_amazons;
 }
 
 // Purpose: Reads the configuration flag that makes the graphics loader load
 // GFX group 61 and picks the second path table.
-std::uint32_t GameConfig_GfxGroup61(const GameConfig* self) {
-    return self->gfx_group61;
+std::uint32_t GameConfig::GfxGroup61() const {
+    return gfx_group61;
 }
 
 // Purpose: The CD the game asks for before a campaign mission (probably).
@@ -140,8 +140,8 @@ msvc6::String* GameConfig::StartMap(msvc6::String* out) const {
 }
 
 // Purpose: Forgets the start map name once the menu has used it.
-void GameConfig_ClearStartMap(GameConfig* self) {
-    self->start_map.AssignTextOrEmpty(texts::kEmpty);
+void GameConfig::ClearStartMap() {
+    start_map.AssignTextOrEmpty(texts::kEmpty);
 }
 
 // Purpose: Which of the configured data paths holds the files of a kind
@@ -239,11 +239,11 @@ S3RE_METHOD(0x00413b70, GameConfig::SetLobbyValue68);
 S3RE_METHOD(0x00413b80, GameConfig::GetLobbyPair148);
 S3RE_METHOD(0x00413ba0, GameConfig::SetLobbyPair148);
 S3RE_METHOD(0x00413bc0, GameConfig::HasMissionCD);
-S3RE_FUNCTION(0x00413bd0, GameConfig_HasAmazons);
-S3RE_FUNCTION(0x00413be0, GameConfig_GfxGroup61);
+S3RE_METHOD(0x00413bd0, GameConfig::HasAmazons);
+S3RE_METHOD(0x00413be0, GameConfig::GfxGroup61);
 S3RE_METHOD(0x00413bf0, GameConfig::CampaignMissionCD);
 S3RE_METHOD(0x00413c20, GameConfig::StartMap);
-S3RE_FUNCTION(0x00413d50, GameConfig_ClearStartMap);
+S3RE_METHOD(0x00413d50, GameConfig::ClearStartMap);
 S3RE_METHOD(0x00414050, GameConfig::PathIndexForFileKind);
 S3RE_METHOD(0x00411a90, GameConfig::SerialNumber);
 S3RE_METHOD(0x00412b00, GameConfig::PathString);

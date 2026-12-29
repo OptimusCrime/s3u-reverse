@@ -236,8 +236,8 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       thread(nullptr),
       text(nullptr),
       button(nullptr),
-      poll_functor(this, &CDownloadDialog_OnPoll),
-      cancel_functor(this, &ui::CDownloadDialog_Cancel) {
+      poll_functor(this, ui::On<&CDownloadDialog::OnPoll>),
+      cancel_functor(this, ui::On<&CDownloadDialog::Cancel>) {
     WithSharedLock(shared, [this] { StartDownloadLocked(this); });
 
     button = new ui::CTextButton(Place{Scaled(120, 79, 145, 85)}, dld::kButtonTextId, 0, dld::kButtonGfx);
@@ -251,21 +251,21 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 S3RE_CONSTRUCT_PART(CDownloadDialog, CDownloadDialog_ConstructPart, gfx::CGraphicsData* graphics,
                     menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t mostDerived);
 
 // Purpose: Builds the dialog shown while a game update is downloaded from
 // the lobby's FTP servers, and starts the thread that downloads it.
-s3re::game::CDownloadDialog* CDownloadDialog_Construct(CDownloadDialog* dialog,
-                                                       gfx::CGraphicsData* graphics,
-                                                       menus::CDrawThread* drawThread,
-                                                       MenuSharedData* sharedData,
-                                                       std::uint32_t mostDerived) {
-    return CDownloadDialog_ConstructPart(dialog, graphics, drawThread, sharedData, mostDerived);
+s3re::game::CDownloadDialog* CDownloadDialog::Construct(gfx::CGraphicsData* graphics,
+                                                        menus::CDrawThread* drawThread,
+                                                        MenuSharedData* sharedData,
+                                                        std::uint32_t mostDerived) {
+    return CDownloadDialog_ConstructPart(this, graphics, drawThread, sharedData, mostDerived);
 }
 
-S3RE_FUNCTION(0x0043cad0, CDownloadDialog_Construct);
+S3RE_METHOD(0x0043cad0, CDownloadDialog::Construct);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

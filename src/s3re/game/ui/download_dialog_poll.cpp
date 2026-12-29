@@ -57,7 +57,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_format.cpp
 // msvc6/string.cpp
 String* String_ConcatCharsLeft2(String* self, const char* left, const String* right);
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -66,7 +65,6 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // net/menu_net_thread_lists.cpp
 // net/menu_shared_data.cpp
 // net/net_small.cpp
@@ -230,20 +228,20 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
 // Purpose: Updates the lobby's update-download dialog: shows the progress
 // and, when the download has ended, closes the dialog (on an error after
 // showing a message for it).
-std::uint32_t CDownloadDialog_OnPoll(CDownloadDialog* dialog, std::uintptr_t) {
+std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
     String message;
     Empty(&message);
     framework::CLock lock{};
-    lock.Lock(dialog->shared->GetLock());
-    SetProgressLine(dialog);
-    if (static_cast<std::uint8_t>(dialog->thread->IsDone()) != 0) {
-        if (Error(dialog) == 0) {
-            dialog->Element()->PostCommand(kDoneCommand, 0u);
+    lock.Lock(shared->GetLock());
+    SetProgressLine(this);
+    if (static_cast<std::uint8_t>(thread->IsDone()) != 0) {
+        if (Error(this) == 0) {
+            Element()->PostCommand(kDoneCommand, 0u);
         } else {
-            BuildErrorMessage(dialog, &message);
-            dialog->draw_thread
+            BuildErrorMessage(this, &message);
+            draw_thread
                 ->ShowMessageBox(&message, kShowFlag);
-            dialog->Element()->PostCommand(kFailedCommand, 0u);
+            Element()->PostCommand(kFailedCommand, 0u);
         }
     }
     lock.Unlock();
@@ -252,6 +250,6 @@ std::uint32_t CDownloadDialog_OnPoll(CDownloadDialog* dialog, std::uintptr_t) {
     return 0;  // the original leaves _Tidy's EAX; the only caller, CControl::OnTimer, ignores it
 }
 
-S3RE_FUNCTION(0x0043d1e0, CDownloadDialog_OnPoll);
+S3RE_METHOD(0x0043d1e0, CDownloadDialog::OnPoll);
 
 }  // namespace s3re::game

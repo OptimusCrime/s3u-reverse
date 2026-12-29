@@ -21,8 +21,9 @@ struct DirectDrawDevice {
     DirectDrawDevice* DefaultConstruct();
     std::uint32_t IsEqual(const DirectDrawDevice* other) const;
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(offsetof(DirectDrawDevice, description) == 0x10);

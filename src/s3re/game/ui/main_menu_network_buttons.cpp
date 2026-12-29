@@ -63,7 +63,6 @@ std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -220,25 +219,25 @@ std::uint32_t ReleaseMessage(String* message) {
 // Purpose: The main menu's LAN button: opens the network game screens when
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
-std::uint32_t CMainMenu_OnLanButton(CMainMenu* self, std::uintptr_t /*sender*/) {
+std::uint32_t CMainMenu::OnLanButton(ui::CScreenElement*/*sender*/) {
     if (ConfigFlag(g_config.get().HasDirectPlay())) {
-        return StartNetwork(self, kCommandLan);
+        return StartNetwork(this, kCommandLan);
     }
     String message;
-    ShowText(self, &message, kTextNoDirectPlay, CopyKind::kAssign,
+    ShowText(this, &message, kTextNoDirectPlay, CopyKind::kAssign,
              EraseKind::kAllInline);
     return ReleaseMessage(&message);
 }
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
-void CMainMenu_OnInternetButton(CMainMenu* self, std::uintptr_t /*sender*/) {
-    const CMainMenu* menu = self;
+void CMainMenu::OnInternetButton(ui::CScreenElement*/*sender*/) {
+    const CMainMenu* menu = this;
     String message;
     if (!ConfigFlag(g_config.get().Byte39())) {
         ShowText(menu, &message, kTextNoInternet, CopyKind::kConstructor, EraseKind::kCalls);
     } else if (ConfigFlag(g_config.get().HasDirectPlay())) {
-        StartNetwork(self, kCommandInternet);
+        StartNetwork(this, kCommandInternet);
         return;
     } else {
         ShowText(menu, &message, kTextNoDirectPlay, CopyKind::kAssign, EraseKind::kCalls);
@@ -246,7 +245,7 @@ void CMainMenu_OnInternetButton(CMainMenu* self, std::uintptr_t /*sender*/) {
     Tidy(&message, 1);
 }
 
-S3RE_FUNCTION(0x00475e70, CMainMenu_OnLanButton);
-S3RE_FUNCTION(0x004760b0, CMainMenu_OnInternetButton);
+S3RE_METHOD(0x00475e70, CMainMenu::OnLanButton);
+S3RE_METHOD(0x004760b0, CMainMenu::OnInternetButton);
 
 }  // namespace s3re::game

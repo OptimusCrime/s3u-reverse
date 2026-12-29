@@ -69,15 +69,14 @@ void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index,
 // `amount` if that was subtracted.
 // Purpose: Takes away from one of a player's per-goods counters, never going below zero. Used when goods
 // are used up.
-std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world,
-                                              std::uint32_t player,
-                                              std::uint32_t index,
-                                              std::uint32_t amount) {
-    if (CountersFrozen(world, player)) {
+std::uint32_t CGameData::SubtractPlayerCounter(std::uint32_t player,
+                                               std::uint32_t index,
+                                               std::uint32_t amount) {
+    if (CountersFrozen(this, player)) {
         return player;
     }
     const std::uint32_t slot = CounterIndex(player, index);
-    std::uint16_t* counter = Counter(world, player, index);
+    std::uint16_t* counter = Counter(this, player, index);
     const std::uint32_t eax = (slot & 0xffff0000u) | *counter;
     if (amount > *counter) {
         *counter = 0;
@@ -94,7 +93,7 @@ void CGameData::ClearPlayerListLengths() {
 }
 
 S3RE_METHOD(0x004ffb00, CGameData::AddPlayerCounter);
-S3RE_FUNCTION(0x004ffb40, CGameData_SubtractPlayerCounter);
+S3RE_METHOD(0x004ffb40, CGameData::SubtractPlayerCounter);
 S3RE_METHOD(0x0050c9c0, CGameData::ClearPlayerListLengths);
 
 }  // namespace s3re::game

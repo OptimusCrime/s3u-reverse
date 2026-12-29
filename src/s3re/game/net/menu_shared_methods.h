@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-std::uint32_t CMenuSharedData_Lock(s3re::game::MenuSharedData* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline std::uint32_t MenuSharedData::Lock() {
-    return CMenuSharedData_Lock(this);
-}
 
 }  // namespace s3re::game

@@ -35,7 +35,7 @@ static_assert(sizeof(CGameData::warmap_a[0]) == 960);
 // used for military or territory decisions.
 std::uint32_t CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y,
                                            std::uint32_t radius, std::uint32_t player) {
-    if (!CGameData_IsOnMap(this, x, y)) {
+    if (!this->IsOnMap(x, y)) {
         return 0;
     }
     const std::uint32_t size = map_size;

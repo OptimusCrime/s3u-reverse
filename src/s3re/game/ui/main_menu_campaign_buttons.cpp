@@ -58,7 +58,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -225,12 +224,12 @@ void ReleaseCd(String* cd) {
 // Purpose: Starts a campaign (the original, the mission CD's or the
 // Amazons') from the main menu after the CD and serial number checks, or
 // says that the mission CD is needed.
-void CMainMenu_OnCampaignButton(CMainMenu* self, ui::CScreenElement* sender) {
+void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
     String cd;
     cd.allocator = msvc6::AllocatorByteFrom(sender);  // the original's allocator byte is the argument slot's
     cd.Tidy(0);
     S3RE_TRY {
-        HandleButton(self, sender, &cd);
+        HandleButton(this, sender, &cd);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             cd.Destroy();
@@ -239,6 +238,6 @@ void CMainMenu_OnCampaignButton(CMainMenu* self, ui::CScreenElement* sender) {
     ReleaseCd(&cd);
 }
 
-S3RE_FUNCTION(0x00475a20, CMainMenu_OnCampaignButton);
+S3RE_METHOD(0x00475a20, CMainMenu::OnCampaignButton);
 
 }  // namespace s3re::game

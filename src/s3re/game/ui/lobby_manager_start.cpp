@@ -42,7 +42,8 @@ namespace s3re::msvc6 {
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -57,24 +58,24 @@ constexpr std::uint32_t kStateLobby = 1;     // state 1: the lobby (its group +0
 // Purpose: Starts the lobby screen for a player: remembers the player's name
 // and a config value, then enters the lobby state (or, offline, only marks
 // the state).
-s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, const msvc6::String* playerName,
+s3re::game::CLobbyManager* CLobbyManager::Start(const msvc6::String* playerName,
                                              std::uint32_t value, std::uint32_t offline) {
     // 0x450e7d..0x450f39: the name, an inlined assign(*playerName, 0, npos).
-    msvc6::String_AssignSubstr(&self->player_name, playerName, 0,
-                               g_stringNpos.get());
-    self->language = value;
+    player_name.String::AssignSubstr(playerName, 0,
+                                     g_stringNpos.get());
+    language = value;
     if (static_cast<std::uint8_t>(offline) != 0) {
-        self->state = start::kStateLobby;  // 0x4510d9
-        return self;
+        state = start::kStateLobby;  // 0x4510d9
+        return this;
     }
     // 0x450f59..0x451022: an empty text (from "" through two empty temporaries).
     msvc6::String text;
     text.allocator = 0;  // the original's is an uninitialized frame byte (see the header)
-    msvc6::String_Tidy(&text, 0);
+    text.Tidy(0);
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
     msvc6::ObjectBytes<lobby::Group> group;
     const game::lobby::Group* const made = group->ConstructDefault();
-    self->ChangeState(start::kStateLobby, made, &text);
+    ChangeState(start::kStateLobby, made, &text);
     group->Destroy();
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
     text.Split();
@@ -90,10 +91,10 @@ s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, const msvc6:
             text.ptr[rest] = 0;
         }
     }
-    msvc6::String_Tidy(&text, 1);
-    return self;
+    text.Tidy(1);
+    return this;
 }
 
-S3RE_FUNCTION(0x00450e60, CLobbyManager_Start);
+S3RE_METHOD(0x00450e60, CLobbyManager::Start);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

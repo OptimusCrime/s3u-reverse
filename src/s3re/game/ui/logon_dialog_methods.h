@@ -10,35 +10,14 @@
 
 namespace s3re::game {
 
-void CLogonDialog_LogOn(s3re::game::CLogonDialog* self, s3re::game::ui::CScreenElement* sender);
-void CLogonDialog_OnCancel(s3re::game::CLogonDialog* self, std::uintptr_t arg1);
-void CLogonDialog_OnPoll(s3re::game::CLogonDialog* self, std::uintptr_t arg1);
+void CLogonDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonDialog>* self);
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
-
-s3re::game::CLogonDialog* CLogonDialog_Construct(s3re::game::CLogonDialog* self, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
-void CLogonDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonDialog>* self);
-
-}  // namespace s3re::game::ui
-
 namespace s3re::game {
 
-__forceinline s3re::game::CLogonDialog* CLogonDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived) {
-    return s3re::game::ui::CLogonDialog_Construct(this, graphics, drawThread, sharedData, unkCC, prefill, name, password, remember, mostDerived);
-}
 __forceinline void CLogonDialog::Destroy() {
-    return s3re::game::ui::CLogonDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline void CLogonDialog::LogOn(s3re::game::ui::CScreenElement* sender) {
-    return CLogonDialog_LogOn(this, sender);
-}
-__forceinline void CLogonDialog::OnCancel(std::uintptr_t arg1) {
-    return CLogonDialog_OnCancel(this, arg1);
-}
-__forceinline void CLogonDialog::OnPoll(std::uintptr_t arg1) {
-    return CLogonDialog_OnPoll(this, arg1);
+    return CLogonDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
 
 }  // namespace s3re::game

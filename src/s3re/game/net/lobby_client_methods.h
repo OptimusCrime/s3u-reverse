@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t LobbyClient_CLobbyClient_LogonToServer(s3re::game::lobby::LobbyClient* self, const s3re::msvc6::String* server, std::uint32_t a, std::uint32_t b);
-void LobbyClient_CLobbyClient_RemoveGroup(s3re::game::lobby::LobbyClient* self, const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
-
-}  // namespace s3re::game
-
 namespace s3re::game::lobby {
 
-__forceinline std::uint32_t LobbyClient::LogonToServer(const s3re::msvc6::String* server, std::uint32_t a, std::uint32_t b) {
-    return s3re::game::LobbyClient_CLobbyClient_LogonToServer(this, server, a, b);
-}
-__forceinline void LobbyClient::RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent) {
-    return s3re::game::LobbyClient_CLobbyClient_RemoveGroup(this, group, parent);
-}
 
 }  // namespace s3re::game::lobby

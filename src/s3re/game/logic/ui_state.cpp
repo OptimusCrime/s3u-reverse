@@ -147,10 +147,10 @@ std::uint32_t CGameData::ScreenCenterTileY() {
 }
 
 // Purpose: Keeps the camera inside the map after it has been moved.
-std::uint32_t CGameData_ClampCamera(CGameData* world) {
-    std::int32_t& cameraX = world->camera_x;
-    std::int32_t& cameraY = world->camera_y;
-    const std::uint32_t size = world->map_size;
+std::uint32_t CGameData::ClampCamera() {
+    std::int32_t& cameraX = camera_x;
+    std::int32_t& cameraY = camera_y;
+    const std::uint32_t size = map_size;
     const std::uint32_t width = g_screenWidth;
     if (cameraX < 0) {
         cameraX = 0;
@@ -184,40 +184,40 @@ std::uint32_t CGameData::PushUiFeedback(std::uint32_t value) {
 
 // Purpose: Moves the camera so that a tile is in the middle of the screen (e.g. when jumping to a message's
 // location).
-std::uint32_t CGameData_CenterCameraOnTile(CGameData* world, std::uint32_t x,
-                                           std::uint32_t y) {
+std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x,
+                                            std::uint32_t y) {
     const auto width = static_cast<std::int32_t>(g_screenWidth);
     const auto height = static_cast<std::int32_t>(g_screenHeight);
-    const std::uint32_t size = world->map_size;
-    world->camera_x = static_cast<std::int32_t>((size + x * 2u + 0x18u - y) * 8u - static_cast<std::uint32_t>(width / 2));
+    const std::uint32_t size = map_size;
+    camera_x = static_cast<std::int32_t>((size + x * 2u + 0x18u - y) * 8u - static_cast<std::uint32_t>(width / 2));
     // Tile (x, y) addressed in 32 bits like the original (x, y unchecked).
-    const std::uint32_t height4 = TileAtOffset(world, TileOffset(x, y)).height;
-    world->camera_y =
+    const std::uint32_t height4 = TileAtOffset(this, TileOffset(x, y)).height;
+    camera_y =
         static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(height / 2) - height4 + y * 9u + 0xc8u);
-    return CGameData_ClampCamera(world);
+    return ClampCamera();
 }
 
 // Purpose: The same as CGameData::PushUiFeedback, called from the user interface code through the logic
 // thread.
-std::uint32_t CLogicThread_PushUiFeedback(CLogicThread* self, std::uint32_t value) {
-    CGameData* world = self->world;
+std::uint32_t CLogicThread::PushUiFeedback(std::uint32_t value) {
+    CGameData* world = this->world;
     return world->PushUiFeedback(value);
 }
 
 // Purpose: Moves the camera to the local player's home position (probably their castle), e.g. at the start
 // of a game.
-std::uint32_t CGameData_CenterCameraOnLocalPlayer(CGameData* world) {
+std::uint32_t CGameData::CenterCameraOnLocalPlayer() {
     // (The local player number is not range-checked.)
-    const layout::Player& player = world->players[U32(world->local_player)];
+    const layout::Player& player = players[U32(local_player)];
     const std::uint32_t result =
-        CGameData_CenterCameraOnTile(world, U32(player.start_x), U32(player.start_y));
-    world->redraw = 0;
+        CenterCameraOnTile(U32(player.start_x), U32(player.start_y));
+    redraw = 0;
     return result;
 }
 
-S3RE_FUNCTION(0x0051b6b0, CGameData_CenterCameraOnLocalPlayer);
-S3RE_FUNCTION(0x0051b560, CGameData_CenterCameraOnTile);
-S3RE_FUNCTION(0x0053f560, CLogicThread_PushUiFeedback);
+S3RE_METHOD(0x0051b6b0, CGameData::CenterCameraOnLocalPlayer);
+S3RE_METHOD(0x0051b560, CGameData::CenterCameraOnTile);
+S3RE_METHOD(0x0053f560, CLogicThread::PushUiFeedback);
 
 // CLogicThread::UpdateGroupMenu (0x00542990, our name): (group) picks the
 // special menu (+0x2d298) for one of the ten settler groups in S3.EXE's data
@@ -242,22 +242,20 @@ S3RE_METHOD(0x00515830, CGameData::IsUiSelectionMode4Field298Is2);
 S3RE_METHOD(0x00515ad0, CGameData::IsGameOutcome1);
 S3RE_METHOD(0x005158f0, CGameData::ScreenCenterTileX);
 S3RE_METHOD(0x00515980, CGameData::ScreenCenterTileY);
-S3RE_FUNCTION(0x0051b4d0, CGameData_ClampCamera);
+S3RE_METHOD(0x0051b4d0, CGameData::ClampCamera);
 S3RE_METHOD(0x004febe0, CGameData::PushUiFeedback);
 
 namespace {
 
 }  // namespace
 
-CGameData* CLogicThread_UpdateGroupMenu(CLogicThread* self, std::uint32_t group);
-
-S3RE_FUNCTION(0x00542990, CLogicThread_UpdateGroupMenu);
+S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 
 // Purpose: Chooses which special command menu the game shows for a group of
 // settlers (e.g. ships or other units with their own commands), probably
 // after the group changed or was selected.
-CGameData* CLogicThread_UpdateGroupMenu(CLogicThread* self, std::uint32_t group) {
-    CGameData* world = self->world;
+CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
+    CGameData* world = this->world;
     const std::uint32_t count = SettlersInGroup(static_cast<std::int32_t>(group));  // (-1: no group)
     const std::uint16_t* settlers = count != 0 ? GlobalSettlerGroups().lists[group] : nullptr;
     auto owner = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].owner); };
@@ -327,14 +325,12 @@ static_assert(offsetof(CGameData, ui_feedback_count) == offsetof(CGameData, ui_f
 //   the flag was set (callers ignore it). Called eight times by
 //   ProcessEvents.
 
-CGameData* CLogicThread_ClearPendingUiRefresh(CLogicThread* self);
-
-S3RE_FUNCTION(0x0053f530, CLogicThread_ClearPendingUiRefresh);
+S3RE_METHOD(0x0053f530, CLogicThread::ClearPendingUiRefresh);
 
 // Purpose: Turns a pending UI request of the logic thread (+0x84) into a
 // redraw of the menus (probably after an input event was handled).
-CGameData* CLogicThread_ClearPendingUiRefresh(CLogicThread* self) {
-    CLogicThread* thread = self;
+CGameData* CLogicThread::ClearPendingUiRefresh() {
+    CLogicThread* thread = this;
     thread->idle_steps = 0;
     if (thread->pending_ui_refresh == 0) {
         return nullptr;
@@ -380,7 +376,7 @@ std::uint32_t CGameData::TutorialWaitDone() {
 
 // Purpose: Finds the drawn object nearest to a click on the screen (from the
 // hit areas the draw thread recorded) and remembers it.
-std::uint32_t CGameData_PickHitArea(CGameData* world, std::int32_t x, std::int32_t y) {
+std::uint32_t CGameData::PickHitArea(std::int32_t x, std::int32_t y) {
     const std::int32_t count = Published(g_hitAreaReadCount);
     if (count == 0) {
         return 0;
@@ -402,17 +398,17 @@ std::uint32_t CGameData_PickHitArea(CGameData* world, std::int32_t x, std::int32
         }
     }
     if (best == kNoneYet) {
-        world->last_search_x = 0;
-        world->last_search_y = 0;
+        last_search_x = 0;
+        last_search_y = 0;
     } else {
-        world->last_search_x = static_cast<std::int32_t>(value1);
-        world->last_search_y = static_cast<std::int32_t>(value2);
+        last_search_x = static_cast<std::int32_t>(value1);
+        last_search_y = static_cast<std::int32_t>(value2);
     }
     return 0;
 }
 
 S3RE_METHOD(0x00515b00, CGameData::TutorialWaitDone);
-S3RE_FUNCTION(0x004ff0a0, CGameData_PickHitArea);
+S3RE_METHOD(0x004ff0a0, CGameData::PickHitArea);
 
 // ---------------------------------------------------------------------------
 // Session 55 (settings).
@@ -477,14 +473,14 @@ std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32
 
 // Purpose: Finds the map tile under a screen position (a click or the mouse
 // cursor) and remembers it for the UI.
-void CGameData_TileAtScreenPoint(CGameData* world, std::int32_t screenX, std::int32_t screenY) {
+void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
     if (screenX < g_sidebarWidth) {
         return;
     }
-    std::int32_t px = Add(Add(world->camera_drawn_x, screenX), -kViewOriginX);
+    std::int32_t px = Add(Add(camera_drawn_x, screenX), -kViewOriginX);
     px = Add(px, -DisplayModeShift(g_displayMode));
-    std::int32_t py = Add(Add(world->camera_drawn_y, screenY), -kViewOriginY);
-    const auto size = static_cast<std::int32_t>(world->map_size);
+    std::int32_t py = Add(Add(camera_drawn_y, screenY), -kViewOriginY);
+    const auto size = static_cast<std::int32_t>(map_size);
 
     const std::int32_t column = Add(Add(Add(px, kColumnBias) / kColumnPixels, -size), -kGridBias);
     std::int32_t x;
@@ -505,7 +501,7 @@ void CGameData_TileAtScreenPoint(CGameData* world, std::int32_t screenX, std::in
     // How far the point is below the start tile's top (its height counted).
     std::int32_t below = offset;
     if (x >= 0 && x < size && y >= 0 && y < size) {
-        below = Add(world->tiles[x][y].height, offset);
+        below = Add(tiles[x][y].height, offset);
     }
     // Walk down until a tile's top is below the point.
     std::int32_t step = -offset;
@@ -518,7 +514,7 @@ void CGameData_TileAtScreenPoint(CGameData* world, std::int32_t screenX, std::in
         step = Add(step, kRowPixels);
         std::int32_t distance = step;
         if (rowOffset >= 0 && x < size && y >= 0 && y < size) {
-            distance = Add(step, -static_cast<std::int32_t>(HeightAt(world, rowOffset, y)));
+            distance = Add(step, -static_cast<std::int32_t>(HeightAt(this, rowOffset, y)));
         }
         if (distance < 0) {
             below = Wrap(0u - static_cast<std::uint32_t>(distance));
@@ -536,11 +532,11 @@ void CGameData_TileAtScreenPoint(CGameData* world, std::int32_t screenX, std::in
     x = x < size ? x : size - 1;
     y = y < 0 ? 0 : y;
     y = y < size ? y : size - 1;
-    world->last_search_x = x;
-    world->last_search_y = y;
+    last_search_x = x;
+    last_search_y = y;
 }
 
-S3RE_FUNCTION(0x004ff170, CGameData_TileAtScreenPoint);
+S3RE_METHOD(0x004ff170, CGameData::TileAtScreenPoint);
 
 }  // namespace s3re::game
 

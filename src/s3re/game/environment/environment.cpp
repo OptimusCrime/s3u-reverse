@@ -69,8 +69,6 @@ namespace s3re::game {
 // buildings/building_crush.cpp
 // spells/spells.cpp
 // world/players.cpp
-std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, std::uint32_t player,
-                                              std::uint32_t index, std::uint32_t amount);
 // map/map.cpp
 // map/map.cpp
 // environment/map_effect_expiry.cpp
@@ -267,18 +265,17 @@ void ShipHit(CGameData* world, const Timer& e) {
             if (s.art == S::TradeShip) {
                 // Cargo: up to four (good, count) pairs, counts in nibbles
                 // of +0x17 / +0x18, goods in the low bytes of +0x1c / +0x20.
-                const auto subtract = &CGameData_SubtractPlayerCounter;
                 if ((s.cargo_amounts01 & 0x0f) != 0) {
-                    subtract(world, s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0fu);
+                    world->SubtractPlayerCounter(s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0fu);
                 }
                 if ((s.cargo_amounts01 & 0xf0) != 0) {
-                    subtract(world, s.owner, (s.saved_animation >> 8) & 0xff, static_cast<U>(s.cargo_amounts01) >> 4);
+                    world->SubtractPlayerCounter(s.owner, (s.saved_animation >> 8) & 0xff, static_cast<U>(s.cargo_amounts01) >> 4);
                 }
                 if ((s.cargo_amounts23 & 0x0f) != 0) {
-                    subtract(world, s.owner, s.saved_counter & 0xffu, s.cargo_amounts23 & 0x0fu);
+                    world->SubtractPlayerCounter(s.owner, s.saved_counter & 0xffu, s.cargo_amounts23 & 0x0fu);
                 }
                 if ((s.cargo_amounts23 & 0xf0) != 0) {
-                    subtract(world, s.owner, static_cast<U>(s.saved_counter) >> 8, static_cast<U>(s.cargo_amounts23) >> 4);
+                    world->SubtractPlayerCounter(s.owner, static_cast<U>(s.saved_counter) >> 8, static_cast<U>(s.cargo_amounts23) >> 4);
                 }
             }
             world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);
@@ -394,7 +391,6 @@ void UpdateLandscapeTile(CGameData* world) {
     auto x = [world] { return world->landscape_x; };
     auto y = [world] { return world->landscape_y; };
     auto object = [&]() -> std::uint8_t& { return TileAt(world, x(), y()).object; };
-    const auto random = &CGameData_Random;
 
     // A field (terrain 0x16) without crops (0x55..0x6f) around turns back into grass.
     if (TileAt(world, x(), y()).terrain == kTerrainField &&
@@ -429,7 +425,7 @@ void UpdateLandscapeTile(CGameData* world) {
     // bit wraps into 0x44..0x53.
     if (object() >= g_ruleNumbers.get().object_age_start && object() <= kObjectLastGrowingTree) {
         std::uint8_t& o = object();
-        const U r = random(world);
+        const U r = world->Random();
         o = static_cast<std::uint8_t>((r & 1) + ((o + 0x4a) << 1));
     }
     if (object() >= kObjectFirstYoungTree && object() <= kObjectLastYoungTree) {
@@ -437,7 +433,7 @@ void UpdateLandscapeTile(CGameData* world) {
     }
     // A sapling becomes a young tree of a random stage (0xe0..0xe4, 0xe6).
     if (object() == kObjectSapling) {
-        U stage = (random(world) & 0xffff) % 6;
+        U stage = (world->Random() & 0xffff) % 6;
         if (stage == 5) {
             stage = 6;
         }
@@ -471,7 +467,7 @@ void UpdateLandscapeTile(CGameData* world) {
             }
         } else if (object() < kObjectHiveFull) {
             const U chance = trees < 10 ? trees * 10 : 100;
-            const U roll = (random(world) & 0xffff) % 0x63;
+            const U roll = (world->Random() & 0xffff) % 0x63;
             if (chance >= roll) {
                 ++object();
             }
@@ -499,7 +495,7 @@ void UpdateLandscapeTile(CGameData* world) {
         }
         // Fire spreads to trees (0x44..0x53) at ring offsets 19..60.
         for (U i = 19; i < 19 + 0x2a; ++i) {
-            if ((random(world) & 0xffff) <= 40000) {
+            if ((world->Random() & 0xffff) <= 40000) {
                 continue;
             }
             const U tx = static_cast<U>(world->offsets[i].dx) + x();
@@ -532,7 +528,7 @@ void UpdateLandscapeTile(CGameData* world) {
             }
         }
     }
-    if ((random(world) & 0xffff) > 50000) {
+    if ((world->Random() & 0xffff) > 50000) {
         if (object() >= kObjectSignNothing && object() <= kObjectLastSign) {
             object() = kObjectNone;
         }

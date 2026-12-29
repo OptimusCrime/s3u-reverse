@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void CConnectionShortcut::Destroy() {
-    return s3re::game::DirectX_CConnectionShortcut_Destroy(this);
-}
 
 }  // namespace s3re::game::framework

@@ -15,7 +15,7 @@
 //     -1; sic, as the original tests it): under the lock again: the client's OpenPrivateChat 0x5dd650
 //     (the manager's (+0x164) state group (GetStateGroup 0x452390 (&group,
 //     0)), &CPlayer(selected), 0); the group and the player destroyed;
-//     then CLobbyDialog_OpenPrivateChat 0x44aba0 (selected, 0).
+//     then CLobbyDialog::OpenPrivateChat 0x44aba0 (selected, 0).
 //   ~own.
 // The message box texts are built inline (_Tidy, then a temporary assigned
 // the text with strlen and copied: (x, 0, -1) by assign 0x401d60 for the
@@ -37,11 +37,12 @@
 
 #include <cstring>
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace pc {
 constexpr int kSlots = 3;
@@ -80,39 +81,37 @@ void StartChat(CLobbyDialog* self) {
 
 }  // namespace
 
-void CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, std::uintptr_t unused);
-
-S3RE_FUNCTION(0x00444f50, CLobbyDialog_OnPrivateChatButton);
+S3RE_METHOD(0x00444f50, CLobbyDialog::OnPrivateChatButton);
 
 // Purpose: Starts a private chat with the player selected in the lobby's
 // player list (in a free chat slot), or tells the player to pick someone
 // else first.
-void CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, std::uintptr_t) {
+void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
     msvc6::ObjectBytes<Player> own;
     own->Construct();
-    WithSharedLock(self->shared, [&] {
+    WithSharedLock(shared, [&] {
         msvc6::ObjectBytes<Player> mine;
-        own->Assign(self->shared->lobby_client->GetOwnPlayer(mine.get()));
+        own->Assign(shared->lobby_client->GetOwnPlayer(mine.get()));
         mine->Destroy();
     });
-    const Dword selected = self->selected;
+    const Dword selected = this->selected;
     if (selected == pc::kNone) {
-        ShowBox(self, texts::kLobbyPickChatPartner.c_str(), TextTemp::kAssignCopy, pc::kBoxOk);
+        ShowBox(this, texts::kLobbyPickChatPartner.c_str(), TextTemp::kAssignCopy, pc::kBoxOk);
     } else if (IsOwnPlayer(*own.get(), selected)) {
-        ShowBox(self, texts::kLobbyChatWithYourself.c_str(), TextTemp::kAssign, pc::kBoxQuestion);
+        ShowBox(this, texts::kLobbyChatWithYourself.c_str(), TextTemp::kAssign, pc::kBoxQuestion);
     } else {
         bool open = false;
         for (int k = 0; k < pc::kSlots; ++k) {
-            open |= self->slot_ids[k] == selected;
+            open |= slot_ids[k] == selected;
             if (open) {
                 break;
             }
         }
-        if (!open && self->slot_ids[pc::kSlots - 1] != pc::kNone) {
-            StartChat(self);
+        if (!open && slot_ids[pc::kSlots - 1] != pc::kNone) {
+            StartChat(this);
         }
     }
     own->Destroy();
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

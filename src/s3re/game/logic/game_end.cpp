@@ -83,10 +83,10 @@ std::uint32_t TileOwner(CGameData* world, const std::int32_t* point) {
 
 // Purpose: For the game-end check: counts each player's finished military buildings (small and large towers,
 // castles); a player without any has lost.
-void CLogicThread_CountMilitaryBuildings(CLogicThread* self, std::int32_t* out) {
+void CLogicThread::CountMilitaryBuildings(std::int32_t* out) {
     std::memset(out, 0, kPlayers * sizeof(std::int32_t));
-    for (std::uint32_t building = 1; building <= WorldOf(self)->building_high_water; ++building) {
-        CGameData* world = WorldOf(self);
+    for (std::uint32_t building = 1; building <= WorldOf(this)->building_high_water; ++building) {
+        CGameData* world = WorldOf(this);
         const Building& record = world->buildings[building];
         const std::uint32_t player = record.owner;
         if (player == kNoPlayer || record.buildup != 0) {
@@ -207,7 +207,7 @@ std::uint32_t CLogicThread::SumGoodsNear(std::uint32_t x, std::uint32_t y,
     return sum;
 }
 
-S3RE_FUNCTION(0x00514a00, CLogicThread_CountMilitaryBuildings);
+S3RE_METHOD(0x00514a00, CLogicThread::CountMilitaryBuildings);
 S3RE_METHOD(0x00514a90, CLogicThread::CountTilesOwnedBy);
 S3RE_METHOD(0x00514ae0, CLogicThread::CountTilesOwnedByEither);
 S3RE_METHOD(0x00514b40, CLogicThread::SumGoldPerPlayer);

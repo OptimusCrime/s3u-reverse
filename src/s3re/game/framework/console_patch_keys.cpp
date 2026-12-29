@@ -118,7 +118,7 @@ void ReadFile(framework::CRegistryKey* sub, String* file, std::uint8_t allocator
     S3RE_TRY {
         sub->QueryString(&t.s, kPatchFileValue);
         live = true;
-        msvc6::String_AssignSubstr(file, &t.s, 0, g_stringNpos.get());
+        file->String::AssignSubstr(&t.s, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (live) {
             framework::CallEraseAndFree(&t.s);
@@ -133,12 +133,12 @@ void SetName(String* name, const char* text, std::uint8_t allocator) {
     framework::MakeEmpty(&t.s, allocator);
     bool live = false;
     S3RE_TRY {
-        msvc6::String_AssignChars(&t.s, text, static_cast<std::uint32_t>(std::strlen(text)));
+        t.s.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
         live = true;  // state 8 from here (the original)
-        msvc6::String_AssignSubstr(name, &t.s, 0, g_stringNpos.get());
+        name->String::AssignSubstr(&t.s, 0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (live) {
-            msvc6::String_Tidy(&t.s, 1);
+            t.s.Tidy(1);
         }
     } S3RE_END;
 }
@@ -232,12 +232,12 @@ void CConsoleThread_DeleteDonePatchKeys(void* /*self*/, framework::CRegistryKey*
     framework::MakeEmpty(&name, allocator);
     S3RE_TRY {
         WalkSubKeys(key, sub.get(), &file, &name, allocator);
-        msvc6::String_Destroy(&name);
+        name.Destroy();
         framework::CallEraseAndFree(&file);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&name);
-            msvc6::String_Destroy(&file);
+            name.Destroy();
+            file.Destroy();
         }
         sub->Destroy();
     } S3RE_END;

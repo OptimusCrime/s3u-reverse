@@ -252,7 +252,7 @@ void CreateWindowWithTitle(CConsoleThread* self) {
         self->main_window->Create(&title);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&title);  // the unwind action: ~string 0x401b60
+            title.Destroy();  // the unwind action: ~string 0x401b60
         }
     } S3RE_END;
     framework::EraseAndFree(&title);

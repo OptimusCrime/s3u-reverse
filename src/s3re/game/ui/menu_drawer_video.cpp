@@ -115,12 +115,12 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
         String fromText;
         framework::MakeEmpty(&fromText, kAllocator);
         const char* const text = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+        fromText.AssignChars(text, msvc6::detail::Length(text));
         String copy;
-        msvc6::String_FromSubstr(&copy, &fromText, 0, 0xffffffffu, &kAllocator);
-        msvc6::String_AssignSubstr(&location, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
-        msvc6::String_Tidy(&fromText, 1);
+        copy.FromSubstr(&fromText, 0, 0xffffffffu, &kAllocator);
+        location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
+        fromText.Tidy(1);
     }
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {

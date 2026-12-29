@@ -113,11 +113,12 @@ struct Player {
     SocketAddress* GetAddress();
     std::uint32_t GetUnk50();
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::lobby::Player* Construct();
-    s3re::game::lobby::Player* ConstructWithId(std::uint32_t id);
+    Player* Construct();
+    Player* ConstructWithId(std::uint32_t id);
     void Destroy();
-    s3re::msvc6::String* GetName(s3re::msvc6::String* result);
+    msvc6::String* GetName(msvc6::String* result);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(Player) == 0x54);
@@ -272,11 +273,13 @@ struct Group {
     void SetBlock84(const std::uint32_t* source);
     void SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::lobby::Group* Construct();
-    s3re::game::lobby::Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text, std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size);
+    Group* Construct();
+    Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name, const msvc6::String* text,
+                         std::uint32_t unk2c, const GroupRecord* entry, const void* data, std::uint32_t size);
     void Destroy();
-    s3re::game::lobby::PlayerVector* GetPlayers();
+    PlayerVector* GetPlayers();
+
+    // <generated methods: python tools/class_methods.py gen>
     void SetVector100(const s3re::watcom::VectorBase* other);
     // </generated methods>
 };
@@ -320,8 +323,9 @@ struct ChatMessage {
     std::uint32_t Equal(const ChatMessage* other);
     std::uint32_t GetUnk1c();
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
@@ -365,8 +369,9 @@ struct PrivateChat {
     std::uint32_t IsFlag174();
     void SetFlag174();
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(PrivateChat) == 0x17c);
@@ -430,9 +435,10 @@ struct LobbyClient : framework::CObject {
                      const msvc6::String* a4, std::uint32_t flags, std::uint32_t a6, const GroupRecord* info,
                      const void* data, std::uint32_t size);
 
+    std::uint32_t LogonToServer(const msvc6::String* server, std::uint32_t a, std::uint32_t b);
+    void RemoveGroup(const Group* group, const Group* parent);
+
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t LogonToServer(const s3re::msvc6::String* server, std::uint32_t a, std::uint32_t b);
-    void RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, indexServerAddresses) == 0x08);

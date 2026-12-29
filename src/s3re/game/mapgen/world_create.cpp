@@ -118,7 +118,7 @@ std::uint8_t& Object(CGameData* world, std::int32_t x, std::int32_t y) {
 }
 
 std::uint32_t Random16(CGameData* world) {
-    return CGameData_Random(world);
+    return world->Random();
 }
 
 // lo + ((Random & 0xffff) * span) / 65536, signed 32-bit, truncated toward
@@ -801,7 +801,7 @@ void RemoveStrayStreamTiles(CGameData* world) {
         for (std::uint32_t entry = 1; entry <= 6; ++entry) {
             const std::int32_t nx = x + world->offsets[entry].dx;
             const std::int32_t ny = y + world->offsets[entry].dy;
-            if (CGameData_IsOnMap(world, static_cast<std::uint32_t>(nx), static_cast<std::uint32_t>(ny)) ==
+            if (world->IsOnMap(static_cast<std::uint32_t>(nx), static_cast<std::uint32_t>(ny)) ==
                 0) {
                 continue;
             }

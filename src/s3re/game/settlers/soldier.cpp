@@ -86,8 +86,6 @@ namespace s3re::game {
 // map/territory.cpp
 
 std::uint8_t GetMemberByte189(const GameConfig* self);
-std::uint32_t CGameData_TileScreenX(CGameData* world, std::uint32_t x, std::uint32_t y);
-std::uint32_t CGameData_TileScreenY(CGameData* world, std::uint32_t x, std::uint32_t y);
 std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 
@@ -253,18 +251,18 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
                                       kTowerPlaceWidth * (place + 1);
         const std::uint32_t offsetY = static_cast<std::uint32_t>(g_towerSlotOffsets[index].y);
         const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
-        const std::uint32_t toY = CGameData_TileScreenY(world, ex, ey) - kArrowHeight;
-        const std::uint32_t toX = CGameData_TileScreenX(world, ex, ey);
-        const std::uint32_t fromY = CGameData_TileScreenY(world, sx, sy) + offsetY - kArrowHeight;
-        const std::uint32_t fromX = CGameData_TileScreenX(world, sx, sy) + offsetX;
+        const std::uint32_t toY = world->TileScreenY(ex, ey) - kArrowHeight;
+        const std::uint32_t toX = world->TileScreenX(ex, ey);
+        const std::uint32_t fromY = world->TileScreenY(sx, sy) + offsetY - kArrowHeight;
+        const std::uint32_t fromX = world->TileScreenX(sx, sy) + offsetX;
         effects->SpawnArrow(tick, fromX, fromY, sx, sy, toX, toY, ex, ey);
     };
     auto arrow = [&](bool fromTarget) {
         const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
-        const std::uint32_t toY = CGameData_TileScreenY(world, ex, ey) - kArrowHeight;
-        const std::uint32_t toX = CGameData_TileScreenX(world, ex, ey);
-        const std::uint32_t fromY = CGameData_TileScreenY(world, sx, sy) - kArrowHeight;
-        const std::uint32_t fromX = CGameData_TileScreenX(world, sx, sy);
+        const std::uint32_t toY = world->TileScreenY(ex, ey) - kArrowHeight;
+        const std::uint32_t toX = world->TileScreenX(ex, ey);
+        const std::uint32_t fromY = world->TileScreenY(sx, sy) - kArrowHeight;
+        const std::uint32_t fromX = world->TileScreenX(sx, sy);
         // Bowmen 2 and 3 pass the target's tile as the arrow's start tile (the original's pushes).
         effects->SpawnArrow(tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX,
                             toY, ex, ey);
@@ -404,8 +402,8 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
             TileAt(world, victim.x + p[0], victim.y + p[1]).settler = 0;
         }
         g_playerInfo[s.owner].stats.kills += kSevenTileKillScore;
-        const std::uint32_t screenY = CGameData_TileScreenY(world, victim.x, victim.y);
-        const std::uint32_t screenX = CGameData_TileScreenX(world, victim.x, victim.y);
+        const std::uint32_t screenY = world->TileScreenY(victim.x, victim.y);
+        const std::uint32_t screenX = world->TileScreenX(victim.x, victim.y);
         effects->Spawn_544f80(g_gameTick, screenX, screenY, victim.x, victim.y);
         return;
     }
@@ -473,7 +471,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     world->QueueEvent(kEventTowerCaptured, tower, b.owner, s.owner);
     b.owner = s.owner;
     // A new guard (type 37, class 99) at the dead one's place.
-    const std::uint32_t guard = CGameData_CreateSettler(world, victim.x, victim.y, Value(S::Type37), s.owner);
+    const std::uint32_t guard = world->CreateSettler(victim.x, victim.y, Value(S::Type37), s.owner);
     world->settlers[guard].job = Job::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(tower);
     world->settlers[guard].health = 1;

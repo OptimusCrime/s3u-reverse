@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t MapEffect_IsExpired(s3re::game::layout::MapEffect* self, std::uint32_t tick);
-std::uint32_t MapEffect_Reset(s3re::game::layout::MapEffect* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::layout {
 
-__forceinline std::uint32_t MapEffect::IsExpired(std::uint32_t tick) {
-    return s3re::game::MapEffect_IsExpired(this, tick);
-}
-__forceinline std::uint32_t MapEffect::Reset() {
-    return s3re::game::MapEffect_Reset(this);
-}
 
 }  // namespace s3re::game::layout

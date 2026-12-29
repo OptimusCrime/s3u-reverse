@@ -162,8 +162,8 @@ bool fileformats::CMapFileStream::HasError() {
 // Purpose: marks a map file as living in memory only (the random map
 // dialog builds its chunks with AddChunk), so chunk lookups never read a
 // file.
-void CMapFile_SetMemoryOnly(CMapFile* self) {
-    self->memory_only = 1;
+void fileformats::CMapFile::SetMemoryOnly() {
+    memory_only = 1;
 }
 
 // Purpose: the error code of the last file operation (0 when it worked);
@@ -183,49 +183,49 @@ std::uint32_t fileformats::CMapFile::GetChecksum() {
 
 // Purpose: gives the loaders one chunk of a map or savegame (terrain,
 // settlers, buildings, ...), decoded, from the cache or from the file.
-ChunkHeader* CMapFile_GetChunk(CMapFile* self, std::uint32_t type,
-                               std::uint32_t subIndex) {
+ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type,
+                                             std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(*self->references, key) != nullptr) {
+    if (FindNode(*this->references, key) != nullptr) {
         // 0x4a6132: cached: one more reference.
-        ++*self->references->ValueOf(key);
-        return static_cast<ChunkHeader*>(*self->chunks->ValueOf(key));
+        ++*this->references->ValueOf(key);
+        return static_cast<ChunkHeader*>(*this->chunks->ValueOf(key));
     }
-    if (self->memory_only != 0) {
+    if (memory_only != 0) {
         return nullptr;
     }
     // The decoding key is the low byte of the type argument (0x4a625f).
-    ChunkHeader* buffer = ReadChunkFromFile(&self->stream, key);
+    ChunkHeader* buffer = ReadChunkFromFile(&stream, key);
     if (buffer == nullptr) {
         return nullptr;
     }
-    *self->chunks->ValueOf(key) = buffer;
-    *self->references->ValueOf(key) = 1;
+    *this->chunks->ValueOf(key) = buffer;
+    *this->references->ValueOf(key) = 1;
     return buffer;
 }
 
 // Purpose: the loaders hand a chunk back when they are done with it; the
 // last release frees it.
-std::uint32_t CMapFile_ReleaseChunk(CMapFile* self, std::uint32_t type,
-                                    std::uint32_t subIndex) {
+std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type,
+                                                  std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(*self->references, key) == nullptr) {
+    if (FindNode(*this->references, key) == nullptr) {
         return 0;
     }
-    --*self->references->ValueOf(key);
-    const int* const count = self->references->ValueOf(key);
+    --*this->references->ValueOf(key);
+    const int* const count = references->ValueOf(key);
     if (*count != 0) {
         return msvc6::PointerLeftover(count);
     }
-    msvc6::GameOperatorDelete(*self->chunks->ValueOf(key));
-    RemoveKey(*self->chunks, key);
-    return RemoveKey(*self->references, key);
+    msvc6::GameOperatorDelete(*this->chunks->ValueOf(key));
+    RemoveKey(*this->chunks, key);
+    return RemoveKey(*this->references, key);
 }
 
 // Purpose: puts a chunk that exists only in memory into the cache (the
 // random map dialog adds its parameters this way).
-void CMapFile_AddChunk(CMapFile* self, std::uint32_t type, std::uint32_t subIndex,
-                       const ChunkHeader* data) {
+void fileformats::CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex,
+                                     const ChunkHeader* data) {
     const std::uint32_t size = data->size;
     std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     void* const buffer = msvc6::GameOperatorNew(size);
@@ -234,27 +234,27 @@ void CMapFile_AddChunk(CMapFile* self, std::uint32_t type, std::uint32_t subInde
                                texts::kSaveGamesFile.c_str(), kAddChunkLine);
     }
     std::memcpy(buffer, data, size);
-    if (FindNode(*self->references, key) == nullptr) {
+    if (FindNode(*this->references, key) == nullptr) {
         // 0x4a6509: a new key, with one reference.
         const std::uint32_t one = 1;
         watcom::SkipInsertPair_4a6aa0(
-            self->references->Plain(), &key, &one);
+            references->Plain(), &key, &one);
         void* const value = buffer;
-        watcom::SkipInsertPair_4a6ba0(self->chunks->Plain(), &key, &value);
+        watcom::SkipInsertPair_4a6ba0(chunks->Plain(), &key, &value);
         return;
     }
     // 0x4a6472: replace the cached buffer and add a reference.
-    msvc6::GameOperatorDelete(*self->chunks->ValueOf(key));
-    ++*self->references->ValueOf(key);
-    *self->chunks->ValueOf(key) = buffer;
+    msvc6::GameOperatorDelete(*this->chunks->ValueOf(key));
+    ++*this->references->ValueOf(key);
+    *this->chunks->ValueOf(key) = buffer;
 }
 
 S3RE_METHOD(0x004a5a60, fileformats::CMapFileStream::HasError);
-S3RE_FUNCTION(0x004a60c0, CMapFile_SetMemoryOnly);
+S3RE_METHOD(0x004a60c0, fileformats::CMapFile::SetMemoryOnly);
 S3RE_METHOD(0x004a60d0, fileformats::CMapFile::GetError);
 S3RE_METHOD(0x004a6a30, fileformats::CMapFile::GetChecksum);
-S3RE_FUNCTION(0x004a60f0, CMapFile_GetChunk);
-S3RE_FUNCTION(0x004a6310, CMapFile_ReleaseChunk);
-S3RE_FUNCTION(0x004a63f0, CMapFile_AddChunk);
+S3RE_METHOD(0x004a60f0, fileformats::CMapFile::GetChunk);
+S3RE_METHOD(0x004a6310, fileformats::CMapFile::ReleaseChunk);
+S3RE_METHOD(0x004a63f0, fileformats::CMapFile::AddChunk);
 
 }  // namespace s3re::game

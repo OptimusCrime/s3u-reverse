@@ -1,7 +1,7 @@
 // The lobby dialog's zone buttons (Dirk\LobbyDialogs.cpp; r18-part2).
 // Thiscall, ret 4. No direct callers (a handler slot).
 //
-//   0x004424a0 CLobbyDialog_OnZoneButton (button):
+//   0x004424a0 CLobbyDialog::OnZoneButton (button):
 //              - under the menu shared data's CLock (+0xc8 -> GetLock
 //                0x4672d0; 0x60da00 / 0x60da20; EAX is ~CLock's);
 //              - the state: 1, 2, 4 or 6 when `button` is the element (the
@@ -15,7 +15,7 @@
 //                destroyed (0x5dac50), the text split, erased and freed
 //                (all inlined);
 //              - state 4: manager->SetOptionMask(+0x5e9c) (0x457030).
-//   0x004427e0 CLobbyDialog_OnLeaveButton (button) (r20-part2; was
+//   0x004427e0 CLobbyDialog::OnLeaveButton (button) (r20-part2; was
 //              Lobby_sub_4427e0): the same with state -1 (`button` unused):
 //              under the lock, ChangeState(-1, default CGroup, empty text)
 //              (the text built the same way; no allocations). EAX is
@@ -50,7 +50,8 @@ std::uint32_t Crt_OperatorDelete(void* block);
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -82,7 +83,7 @@ void ReleaseInline(msvc6::String* s) {
 void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     msvc6::String text;
     text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
-    msvc6::String_Tidy(&text, 0);
+    text.Tidy(0);
     msvc6::ObjectBytes<game::lobby::Group> group;
     const game::lobby::Group* const made = group->ConstructDefault();
     self->shared->lobby_manager->ChangeState(state, made, &text);
@@ -93,8 +94,8 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
         const auto count = static_cast<std::uint8_t>(text.ptr[-1]);
         if (count != 0 && count != 0xff) {
             char* const shared = text.ptr;
-            msvc6::String_Tidy(&text, 1);
-            msvc6::String_AssignChars(&text, shared, static_cast<std::uint32_t>(std::strlen(shared)));
+            text.Tidy(1);
+            text.AssignChars(shared, static_cast<std::uint32_t>(std::strlen(shared)));
         }
     }
     // 0x4426ef..0x44272f: the inlined erase(0, npos), then the release.
@@ -114,30 +115,30 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
 
 // Purpose: Switches the lobby to the zone of the pressed button (probably
 // the lobby rooms, groups, game list and game setup tabs).
-void CLobbyDialog_OnZoneButton(CLobbyDialog* self, s3re::game::ui::CScreenElement* button) {
-    WithSharedLock(self->shared, [&](const framework::CLock& lock) {
+void CLobbyDialog::OnZoneButton(s3re::game::ui::CScreenElement* button) {
+    WithSharedLock(shared, [&](const framework::CLock& lock) {
         std::uint32_t state = msvc6::PointerLeftover(lock.section);  // the original's leftover register value
         for (std::size_t k = 0; k < 4; ++k) {
-            if (button == self->zone_buttons[k].Element()) {
+            if (button == zone_buttons[k].Element()) {
                 state = zb::kStates[k];
                 break;
             }
         }
-        ChangeStateWithEmptyText(self, state);
+        ChangeStateWithEmptyText(this, state);
         if (state == zb::kStateGameList) {
-            self->shared->lobby_manager->SetOptionMask(self->option_mask);
+            shared->lobby_manager->SetOptionMask(option_mask);
         }
     });
 }
 
 // Purpose: Leaves the current lobby zone (probably the dialog's back or
 // leave button): the lobby manager changes to state -1.
-void CLobbyDialog_OnLeaveButton(CLobbyDialog* self, std::uintptr_t /*button*/) {
-    WithSharedLock(self->shared, [&] { ChangeStateWithEmptyText(self, zb::kStateLeave); });
+void CLobbyDialog::OnLeaveButton(ui::CScreenElement*/*button*/) {
+    WithSharedLock(shared, [&] { ChangeStateWithEmptyText(this, zb::kStateLeave); });
 }
 
-S3RE_FUNCTION(0x004427e0, CLobbyDialog_OnLeaveButton);
+S3RE_METHOD(0x004427e0, CLobbyDialog::OnLeaveButton);
 
-S3RE_FUNCTION(0x004424a0, CLobbyDialog_OnZoneButton);
+S3RE_METHOD(0x004424a0, CLobbyDialog::OnZoneButton);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

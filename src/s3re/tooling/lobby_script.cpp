@@ -57,10 +57,10 @@
 //                   change functor (CLobbyDialog::OnEditActivated 0x443d10)
 //   option K        Click on the games page's option check box K (0..8,
 //                   +0x4d28 + 0x80 K), "option none" (+0x51a8) / "option
-//                   all" (+0x5228); their functor CLobbyDialog_OnOptionBox
+//                   all" (+0x5228); their functor CLobbyDialog::OnOptionBox
 //                   0x444b40 (the manager's SetOptionMask, the game
 //                   configuration's +0x68 in memory)
-//   leave           CLobbyDialog_OnLeaveButton 0x4427e0 (the manager one
+//   leave           CLobbyDialog::OnLeaveButton 0x4427e0 (the manager one
 //                   state back). No button calls it in S3.EXE: its functor
 //                   (+0x5ef0) is built by the constructor but never
 //                   attached (no SetAction to it, no other reference)
@@ -151,8 +151,8 @@ constexpr ButtonName kButtons[] = {
     {"private", offsetof(game::CLobbyDialog, private_chat_button)}, {"invite", offsetof(game::CLobbyDialog, private_button)},
     // OnMoveSelectionButton 0x445f90's three senders (masks 1, 2, 4)
     {"move1", offsetof(game::CLobbyDialog, previous_button)}, {"move2", offsetof(game::CLobbyDialog, next_button)}, {"move4", offsetof(game::CLobbyDialog, last_button)},
-    // the side menu (CLobbyDialog_OnZoneButton 0x4424a0: the manager's
-    // states) and the room page's create button (CLobbyDialog_CreateGroup)
+    // the side menu (CLobbyDialog::OnZoneButton 0x4424a0: the manager's
+    // states) and the room page's create button (CLobbyDialog::CreateGroup)
     {"menu1", offsetof(game::CLobbyDialog, zone_buttons[0])}, {"menu2", offsetof(game::CLobbyDialog, zone_buttons[1])}, {"menu3", offsetof(game::CLobbyDialog, zone_buttons[2])}, {"menu4", offsetof(game::CLobbyDialog, zone_buttons[3])}, {"create", offsetof(game::CLobbyDialog, create_group_button)},
     // the side menu's fifth button (OnExitButton: leaves the lobby)
     {"exit", offsetof(game::CLobbyDialog, exit_button)},
@@ -423,7 +423,7 @@ std::uint32_t SlotArgument(std::string* rest) {
 // for the selected player once its slot checks pass (0x4452df..): under the
 // shared data's lock the lobby client's OpenPrivateChat (the manager's
 // state group, CPlayer(id), 0), then the dialog's chat slot
-// (CLobbyDialog_OpenPrivateChat (id, 0): "waiting"). S3.EXE reaches it only
+// (CLobbyDialog::OpenPrivateChat (id, 0): "waiting"). S3.EXE reaches it only
 // when the third slot is in use (sic) and a player is selected (which no
 // code does, see "pick").
 void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
@@ -438,13 +438,13 @@ void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
     game::framework::CLock lock{};
     msvc6::ObjectBytes<game::lobby::Player> player{};
     msvc6::ObjectBytes<game::lobby::Group> group{};
-    game::Win32_CLock_Construct(&lock, shared->GetLock());
-    game::LobbyClient_CPlayer_ConstructWithId(player.get(), id);
+    lock.Lock(shared->GetLock());
+    player.get()->ConstructWithId(id);
     shared->lobby_manager->GetStateGroup(group.get(), 0);
     shared->lobby_client->OpenPrivateChat(group.get(), player.get(), 0);
-    game::LobbyClient_CGroup_Destroy(group.get());
-    game::LobbyClient_CPlayer_Destroy(player.get());
-    game::Win32_CLock_Destroy(&lock);
+    group.get()->Destroy();
+    player.get()->Destroy();
+    lock.Unlock();
     dialog->OpenPrivateChat(id, 0);
 }
 

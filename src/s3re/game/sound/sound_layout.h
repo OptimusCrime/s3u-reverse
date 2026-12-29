@@ -97,8 +97,9 @@ struct CSoundData : framework::CDirectSound {
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
 
+    CSoundData* Construct();
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::sound::CSoundData* Construct();
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
     // </generated methods>
 };

@@ -97,9 +97,6 @@ void Host_Ofstream_Open(Ofstream* self, const char* name,
 namespace s3re::game {
 msvc6::old_ios::Filebuf* Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);     // game/net/lobby_socket_address.cpp
-msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self,
-                                                     msvc6::String* result);  // game/net/lobby_player_records.cpp
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, std::int32_t index,
@@ -145,7 +142,7 @@ constexpr std::uint32_t kFindPlayerMode = 1;
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 void EraseAndFree(Cleanups& c, String* s) {
-    c.Retarget(&msvc6::String_TidyFree);
+    c.Retarget(&msvc6::String::TidyFree);
     s->Erase(0, Npos());
     c.Pop();
     s->Tidy(1);
@@ -198,7 +195,7 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId()->GetMember4();
     group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(&LobbyClient_CGroup_Destroy, group.get());
+    c.Push(&lobby::Group::Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
@@ -222,7 +219,7 @@ template <class GetName>
 void AssignFromTemporary(Cleanups& c, String* target, GetName getName) {
     String temporary{};
     const msvc6::String* const made = getName(&temporary);
-    c.Push(&msvc6::String_Destroy, &temporary);
+    c.Push(&msvc6::String::Destroy, &temporary);
     target->AssignSubstr(made, 0, Npos());
     EraseAndFree(c, &temporary);
 }
@@ -232,7 +229,7 @@ void AssignFromText(Cleanups& c, String* target, const char* text) {
     String temporary{};
     const std::uint8_t allocator = 0;
     temporary.FromText(text, &allocator);
-    c.Push(&msvc6::String_TidyFree, &temporary);
+    c.Push(&msvc6::String::TidyFree, &temporary);
     target->AssignSubstr(&temporary, 0, Npos());
     c.Pop();
     temporary.Tidy(1);
@@ -258,7 +255,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     }
     msvc6::ObjectBytes<lobby::Player> player{};
     player->ConstructWithId(message()->GetMember8());
-    c.Push(&LobbyClient_CPlayer_Destroy, player.get());
+    c.Push(&lobby::Player::Destroy, player.get());
     auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
     std::uint32_t at = kNotFound;
@@ -304,17 +301,17 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
     } else {
         stamp.Tidy(0);
     }
-    c.Push(&msvc6::String_TidyFree, &stamp);
+    c.Push(&msvc6::String::TidyFree, &stamp);
     if (asctime != nullptr) {
         AssignThroughTemporaries(c, &stamp, asctime, FirstTemp::FromText);
     }
-    c.Retarget(&msvc6::String_Destroy);
+    c.Retarget(&msvc6::String::Destroy);
     String text{};
     const auto* const textMade = LobbyClient_CChatMessage_GetText(message(), &text);
-    c.Push(&msvc6::String_Destroy, &text);
+    c.Push(&msvc6::String::Destroy, &text);
     String clock{};
     clock.FromSubstr(&stamp, 0, kStampChars, &allocator);
-    c.Push(&msvc6::String_Destroy, &clock);
+    c.Push(&msvc6::String::Destroy, &clock);
     Put(stream, CStr(clock));
     Ostream* out = Put(stream, texts::kSpaceBracket.c_str());
     Put(out, CStr(*groupName));
@@ -332,9 +329,9 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
 void StartName(Cleanups& c, String* name) {
     const std::uint8_t allocator = 0;
     name->Default(&allocator);
-    c.Push(&msvc6::String_TidyFree, name);
+    c.Push(&msvc6::String::TidyFree, name);
     AssignThroughTemporaries(c, name, texts::kChatNone.c_str(), FirstTemp::FromText);
-    c.Retarget(&msvc6::String_Destroy);
+    c.Retarget(&msvc6::String::Destroy);
 }
 
 }  // namespace
@@ -385,10 +382,10 @@ void lobby::LobbySession::AddChatMessage(s3re::game::lobby::ChatMessage* message
             }
         }
         EraseAndFree(c, &sender);
-        c.Retarget(&msvc6::String_TidyFree);
+        c.Retarget(&msvc6::String::TidyFree);
         groupName.Erase(0, Npos());
         c.Pop();
-        msvc6::String_Tidy(&groupName, 1);
+        groupName.Tidy(1);
     });
 }
 
@@ -409,7 +406,7 @@ void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group
     msvc6::ObjectBytes<lobby::ChatMessage> chat{};
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const made = chat->ConstructFull(group->GetId(), own, text, 0);
-    c.Push(&LobbyClient_CChatMessage_Destroy, chat.get());
+    c.Push(&lobby::ChatMessage::Destroy, chat.get());
     session->AddChatMessage(made);
     c.Pop();
     chat->Destroy();
@@ -473,9 +470,9 @@ void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChat
         String line{};
         if (session->chatLogEnabled != 0) {
             line.Default(frame + kOffLineAllocatorAt);
-            c.Push(&msvc6::String_TidyFree, &line);
+            c.Push(&msvc6::String::TidyFree, &line);
             AssignThroughTemporaries(c, &line, texts::kChatLogOff.c_str(), FirstTemp::FromText);
-            c.Retarget(&msvc6::String_Destroy);
+            c.Retarget(&msvc6::String::Destroy);
             AddStatusLine(c, session, group, &line);
             EraseAndFree(c, &line);
             session->chatLogEnabled = 0;
@@ -487,15 +484,15 @@ void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChat
             }
             line.allocator = frame[kOnLineAllocatorAt];
             line.Tidy(0);
-            c.Push(&msvc6::String_TidyFree, &line);
+            c.Push(&msvc6::String::TidyFree, &line);
             AssignThroughTemporaries(c, &line, texts::kChatLogOn.c_str(), FirstTemp::TidyAssign);
-            c.Retarget(&msvc6::String_Destroy);
+            c.Retarget(&msvc6::String::Destroy);
             AddStatusLine(c, session, group, &line);
             EraseAndFree(c, &line);
         }
         EraseAndFree(c, &sender);
         // erase(0, npos) inlined: _Split, the rest moved down, _Grow, _Eos.
-        c.Retarget(&msvc6::String_TidyFree);
+        c.Retarget(&msvc6::String::TidyFree);
         const std::uint32_t npos = Npos();
         groupName.Split();
         const std::uint32_t erased = groupName.len < npos ? groupName.len : npos;
@@ -507,7 +504,7 @@ void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChat
             }
         }
         c.Pop();
-        msvc6::String_Tidy(&groupName, 1);
+        groupName.Tidy(1);
     });
 }
 

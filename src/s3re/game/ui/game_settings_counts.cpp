@@ -77,8 +77,8 @@ constexpr std::uint32_t kTypeComputer = 2;
 
 const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
     return InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
-                           &DirkPlayer_CopyConstruct,
-                           &DirkPlayer_Destruct);
+                           &DirkPlayer::CopyConstruct,
+                           &DirkPlayer::Destruct);
 }
 
 std::uint32_t SetupType(const DirkPlayer* setup) {

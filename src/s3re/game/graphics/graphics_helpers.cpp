@@ -135,8 +135,6 @@ DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self) {
 // Render_Entry204 (0x004c7ab0): (i) thiscall, ret 4: dword i of the table
 //   at [this+0x204].
 
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id,
-                                                  std::uint32_t variant);
 std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y,
                                 std::uint32_t colour);
 std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);
@@ -144,14 +142,14 @@ std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);
 // CGraphicsData::TextAddress's `variant` -1: the current language.
 constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
 
-S3RE_FUNCTION(0x005faaa0, CGraphicsData_TextAddress);
+S3RE_METHOD(0x005faaa0, gfx::CGraphicsData::TextAddress);
 
 // Purpose: The address of a game text (a C string in the loaded text
 // groups of the GFX files), in one language or the current one.
-const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id,
+const char* gfx::CGraphicsData::TextAddress(std::uint32_t id,
                                                   std::uint32_t variant) {
     const std::uint32_t group = id >> 16;
-    const CGraphicsData* const gfx = self;
+    const CGraphicsData* const gfx = this;
     if (variant == kCurrentLanguage) {
         variant = gfx->language;
     }

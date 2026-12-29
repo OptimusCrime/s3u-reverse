@@ -65,8 +65,8 @@ S3RE_METHOD(0x0047a7b0, CLoadGameDialog::FillList);
 
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.
-void CLoadGameDialog_OnTabButton(CLoadGameDialog* self, ui::CScreenElement* sender) {
-    auto* dialog = self;
+void CLoadGameDialog::OnTabButton(ui::CScreenElement* sender) {
+    auto* dialog = this;
     CButton* const button = msvc6::DynamicCast<CButton>(sender, type_descriptor::kCScreenElement, type_descriptor::kCButton);
     if (button->IsChecked() == 0) {
         return;
@@ -74,9 +74,9 @@ void CLoadGameDialog_OnTabButton(CLoadGameDialog* self, ui::CScreenElement* send
     dialog->campaign_tab = sender == dialog->campaigns_button.Element() ? 1 : 0;
     dialog->saved_games_button.SetChecked(dialog->campaign_tab == 0 ? 1 : 0);
     dialog->campaigns_button.SetChecked(dialog->campaign_tab);
-    self->FillList();
+    FillList();
 }
 
-S3RE_FUNCTION(0x0047a7d0, CLoadGameDialog_OnTabButton);
+S3RE_METHOD(0x0047a7d0, CLoadGameDialog::OnTabButton);
 
 }  // namespace s3re::game

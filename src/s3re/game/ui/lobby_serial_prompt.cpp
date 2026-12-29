@@ -62,7 +62,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
-void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -220,7 +219,7 @@ void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close) {
     first.Erase(0u, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&first);
     second.Erase(0u, msvc6::detail::Npos());
-    msvc6::String_Tidy(&second, 1u);
+    second.Tidy(1u);
 }
 
 S3RE_FUNCTION(0x00439540, Lobby_AskSerial);

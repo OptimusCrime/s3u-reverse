@@ -322,13 +322,12 @@ constexpr std::uint32_t kLineThreadStart = 85;   // Win32\Classes.cpp
 
 }  // namespace
 
-void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self);
 void DirectX_CGameThread_OnExit(framework::CGameThread* self);
 
 S3RE_METHOD(0x0060e060, framework::CThread::Start);
 S3RE_METHOD(0x0060fe40, framework::CWindowBase::Show);
 S3RE_METHOD(0x0060d9e0, framework::CMessageQueue::HasPendingMessage);
-S3RE_FUNCTION(0x0060d650, Win32_CCriticalSection_Construct);
+S3RE_METHOD(0x0060d650, framework::CCriticalSection::Construct);
 S3RE_FUNCTION(0x005b6470, DirectX_CGameThread_OnExit);
 
 // Purpose: starts a framework thread (the game's logic, draw and network
@@ -361,9 +360,9 @@ std::uint32_t framework::CMessageQueue::HasPendingMessage() const {
 }
 
 // Purpose: constructor of the framework's critical section wrapper.
-void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self) {
-    MakeLock(self);
-    return self;
+void* framework::CCriticalSection::Construct() {
+    MakeLock(this);
+    return this;
 }
 
 // Purpose: end of a DirectX game thread: undoes its COM initialization.

@@ -22,7 +22,7 @@
 //
 // The socket is never closed (as in the original). The EH unwind actions:
 // the temporaries and `local` by DestroyStringMember14 (0x411980), which is
-// the inline destroy (String_Destroy of the host name at +0x14).
+// the inline destroy (String::Destroy of the host name at +0x14).
 
 #include "game/call.h"
 #include "game/framework/exceptions.h"
@@ -80,7 +80,7 @@ void AssignFromTemporary(SocketAddress* local, SocketAddress* temp) {
     S3RE_TRY {
         local->Assign(temp);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&temp->host);
+        temp->host.Destroy();
     } S3RE_END;
 }
 
@@ -152,7 +152,7 @@ void GameConfig::CheckWinsock() {
         Lobby_Winsock_WSACleanup();
     } S3RE_FINALLY {
         // The original's state 0/7 unwind action and its inline destroy.
-        msvc6::String_Destroy(&local->host);
+        local->host.Destroy();
     } S3RE_END;
 }
 

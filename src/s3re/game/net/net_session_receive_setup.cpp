@@ -161,30 +161,30 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
     String name{};
-    msvc6::String_Tidy(&name, 0);
+    name.Tidy(0);
     framework::UndoOnUnwind(  // state 0
         [&] {
             String text{};
-            msvc6::String_Tidy(&text, 0);
-            msvc6::String_AssignChars(&text, setup->map_name,
-                                      static_cast<std::uint32_t>(std::strlen(setup->map_name)));
+            text.Tidy(0);
+            text.AssignChars(setup->map_name,
+                             static_cast<std::uint32_t>(std::strlen(setup->map_name)));
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     String copy{};
-                    msvc6::String_Tidy(&copy, 0);
-                    msvc6::String_AssignSubstr(&copy, &text, 0, kNone);
+                    copy.Tidy(0);
+                    copy.String::AssignSubstr(&text, 0, kNone);
                     framework::UndoOnUnwind(  // state 2
-                        [&] { msvc6::String_AssignSubstr(&name, &copy, 0, kNone); },
-                        [&] { msvc6::String_TidyFree(&copy); });
-                    msvc6::String_Tidy(&copy, 1);
+                        [&] { name.String::AssignSubstr(&copy, 0, kNone); },
+                        [&] { copy.TidyFree(); });
+                    copy.Tidy(1);
                     // 0x470fcd: text's buffer released (_Tidy(true) inlined).
                     if (text.ptr != nullptr) {
                         msvc6::detail::Release(text.ptr);
                     }
                 },
-                [&] { msvc6::String_TidyFree(&text); });
+                [&] { text.TidyFree(); });
         },
-        [&] { msvc6::String_TidyFree(&name); });
+        [&] { name.TidyFree(); });
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     // Arguments 2, 3 and 12: a bool in the low byte of a register that
@@ -205,10 +205,10 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
                 static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
                 static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
         },
-        [&] { msvc6::String_Destroy(&name); });
+        [&] { name.Destroy(); });
     // State 4: the inline destructor's erase, _Tidy_free if it throws.
-    framework::UndoOnUnwind([&] { msvc6::String_Destroy(&name); },
-                            [&] { msvc6::String_TidyFree(&name); });
+    framework::UndoOnUnwind([&] { name.Destroy(); },
+                            [&] { name.TidyFree(); });
     if (!Flag(accepted)) {
         if ((flags & 1) != 0) {
             self->save_refused = 1;

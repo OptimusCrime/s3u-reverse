@@ -46,24 +46,12 @@ namespace s3re::game {
 // economy/area_piles.cpp
 // world/world_tables.cpp
 // buildings/building_done.cpp
-void CGameData_BuildingDone(CGameData* world, std::uint32_t buildingId);
 // settlers/settlers.cpp
 // map/area_split.cpp
-void CGameData_ClearAreaGoodsSettings1D2(CGameData* world, std::uint32_t area);
-void CGameData_ClearBuildingFlag02(CGameData* world,
-                                   std::uint32_t b);  // buildings/building_flags.cpp
-void CGameData_ClearBuildingFlag04(CGameData* world,
-                                   std::uint32_t b);  // buildings/building_flags.cpp
-void CGameData_ClearBuildingFlag08(CGameData* world,
-                                   std::uint32_t b);  // buildings/building_flags.cpp
-void CGameData_ClearBuildingFlag10(CGameData* world,
-                                   std::uint32_t b);  // buildings/building_flags.cpp
 // settlers/settler_records.cpp
 // map/territory.cpp
 // world/counting.cpp
 // settlers/settler_spawn.cpp
-void CGameData_CreateSevenTileUnit(CGameData* world, std::uint32_t type,
-                                                       std::uint32_t player, std::uint32_t x, std::uint32_t y);
 // buildings/building_crush.cpp
 // settlers/settler_spawn.cpp
 // settlers/settler_records.cpp
@@ -76,22 +64,16 @@ void CGameData_CreateSevenTileUnit(CGameData* world, std::uint32_t type,
 // buildings/building_tiles.cpp
 // economy/area_piles.cpp
 // map/territory.cpp
-void CGameData_RecalculateTerritory(CGameData* world, std::uint32_t x, std::uint32_t y);
 // map/area_split.cpp
 // settlers/settler_idle.cpp
 // settlers/settler_records.cpp
 // settlers/settler_spawn.cpp
 // settlers/settler_records.cpp
-std::uint32_t CGameData_SettlerStartHealth(CGameData* world, std::uint32_t settler);
 // economy/pile_goods_moves.cpp
 // world/players.cpp
-std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, std::uint32_t player,
-                                              std::uint32_t index, std::uint32_t amount);
 // economy/pile_goods_moves.cpp
 // map/map.cpp
-std::uint32_t CGameData_TileScreenX(CGameData* world, std::uint32_t x, std::uint32_t y);
 // map/map.cpp
-std::uint32_t CGameData_TileScreenY(CGameData* world, std::uint32_t x, std::uint32_t y);
 // settlers/miner_jobs.cpp
 // map/terrain_updates.cpp
 // settlers/soldier.cpp

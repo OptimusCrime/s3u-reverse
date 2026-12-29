@@ -90,7 +90,7 @@ std::uint32_t BlockArea(CGameData* world, std::uint32_t density) {
 }
 
 std::uint32_t Random16(CGameData* world) {
-    return CGameData_Random(world) & 0xffffu;
+    return world->Random() & 0xffffu;
 }
 
 // ((Random & 0xffff) * range) / 65536, signed 32-bit, truncated toward zero.
@@ -139,8 +139,8 @@ void CGameData::ScatterTileByte11(std::uint32_t base,
     for (std::uint32_t round = 0; round < BlockArea(this, density) >> 3; ++round) {
         const std::int32_t x = RandomCoordinate(this, MapSize(this));
         const std::int32_t y = RandomCoordinate(this, MapSize(this));
-        const std::uint32_t count = (CGameData_Random(this) & 0x3fu) + kMinClusterEntries;
-        const std::uint32_t threshold = (CGameData_Random(this) & 0x7fffu) + kMinFillThreshold;
+        const std::uint32_t count = (this->Random() & 0x3fu) + kMinClusterEntries;
+        const std::uint32_t threshold = (this->Random() & 0x7fffu) + kMinFillThreshold;
         for (std::uint32_t entry = 0; entry < count; ++entry) {
             const std::int32_t tx = OffsetX(this, entry) + x;
             const std::int32_t ty = OffsetY(this, entry) + y;
@@ -173,8 +173,8 @@ void CGameData::ScatterTerrainNear(std::uint32_t required,
         const std::int32_t x = RandomCoordinate(this, MapSize(this));
         const std::int32_t y = RandomCoordinate(this, MapSize(this));
         for (int i = 0; i < 8; ++i) {
-            const std::int32_t tx = static_cast<std::int32_t>(CGameData_Random(this) & 0x1fu) + x - 16;
-            const std::int32_t ty = static_cast<std::int32_t>(CGameData_Random(this) & 0x1fu) + y - 16;
+            const std::int32_t tx = static_cast<std::int32_t>(this->Random() & 0x1fu) + x - 16;
+            const std::int32_t ty = static_cast<std::int32_t>(this->Random() & 0x1fu) + y - 16;
             if (!StrictlyInside(this, tx, ty)) {
                 continue;
             }
@@ -215,9 +215,9 @@ void CGameData::ScatterObjectGroups(std::uint32_t required,
     for (std::uint32_t round = 0; round < BlockArea(this, density) >> 4; ++round) {
         const std::int32_t x = RandomCoordinate(this, MapSize(this) - 2) + 1;
         const std::int32_t y = RandomCoordinate(this, MapSize(this) - 2) + 1;
-        const std::uint32_t count = (CGameData_Random(this) & 0xfu) + 4u;
+        const std::uint32_t count = (this->Random() & 0xfu) + 4u;
         for (std::uint32_t i = 0; i < count; ++i) {
-            const std::uint32_t entry = CGameData_Random(this) & 0x1ffu;
+            const std::uint32_t entry = this->Random() & 0x1ffu;
             const std::int32_t tx = OffsetX(this, entry) + x;
             const std::int32_t ty = OffsetY(this, entry) + y;
             const std::int32_t size = MapSize(this);

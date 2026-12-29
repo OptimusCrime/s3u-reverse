@@ -85,17 +85,17 @@ void EraseAll(String* s) {
 // One string of the failed check: target = string(string(text)).
 void BuildCheckString(String* target, const char* text) {
     target->allocator = 0;
-    msvc6::String_Tidy(target, 0);
+    target->Tidy(0);
     String fromText{};
-    msvc6::String_Tidy(&fromText, 0);
-    msvc6::String_AssignChars(&fromText, text, msvc6::detail::Length(text));
+    fromText.Tidy(0);
+    fromText.AssignChars(text, msvc6::detail::Length(text));
     const std::uint8_t copyAllocator = 0;
     String copy{};
     const String* made = copy.FromSubstr(&fromText, 0,
                                                                           0xFFFFFFFFu, &copyAllocator);
-    msvc6::String_AssignSubstr(target, made, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, 1);
-    msvc6::String_Tidy(&fromText, 1);
+    target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
+    copy.Tidy(1);
+    fromText.Tidy(1);
 }
 
 void FailCheck(std::int32_t line) {
@@ -106,8 +106,8 @@ void FailCheck(std::int32_t line) {
     S3RE_TRY {
         Lobby_ThrowDataError(&expression, &file, line);
     } S3RE_FINALLY {
-        msvc6::String_Destroy(&expression);
-        msvc6::String_Destroy(&file);
+        expression.Destroy();
+        file.Destroy();
     } S3RE_END;
 }
 
@@ -120,9 +120,9 @@ const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& la
     const std::uint32_t length3 = TextLength(self, layout.text3, &third);
     const std::uint32_t pos = length3 + length2 + length1 + layout.fixedBytes;
     EraseAll(&third);
-    msvc6::String_Tidy(&third, 1);
+    third.Tidy(1);
     EraseAll(&second);
-    msvc6::String_Tidy(&second, 1);
+    second.Tidy(1);
     EraseAll(&first);
     if (first.ptr != nullptr) {
         msvc6::detail::Release(first.ptr);

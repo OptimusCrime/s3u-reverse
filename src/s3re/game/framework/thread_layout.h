@@ -58,9 +58,10 @@ struct CCriticalSection {
     void Destroy();
     std::uint32_t Enter();
 
-    // <generated methods: python tools/class_methods.py gen>
     void* Construct();
     std::uint32_t Leave();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(CCriticalSection) == (sizeof(void*) == 4 ? 0x18 : 0x28));
@@ -71,9 +72,10 @@ static_assert(sizeof(CCriticalSection) == (sizeof(void*) == 4 ? 0x18 : 0x28));
 struct CLock {
     CCriticalSection* section;  // +0x00 the locked section
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CLock* Lock(s3re::game::framework::CCriticalSection* section);
+    CLock* Lock(CCriticalSection* section);
     void Unlock();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLock) == 4);
@@ -166,8 +168,9 @@ struct CEvent : CWin32Waitable {
     std::uint32_t Reset();
     std::uint32_t Set();
 
+    CEvent* Construct();
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CEvent* Construct();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CEvent) == 0x14);

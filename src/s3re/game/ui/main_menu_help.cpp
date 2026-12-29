@@ -42,7 +42,6 @@ namespace s3re::msvc6 {
 std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
-void String_Destroy(String* self);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -94,7 +93,7 @@ void SetFromFolder(String* to, const char* text) {
 
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
-void CMainMenu_OnHelpButton(CMainMenu* self, s3re::game::ui::CScreenElement* sender) {
+void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String folder;
     folder.Default(&allocator);
@@ -102,11 +101,11 @@ void CMainMenu_OnHelpButton(CMainMenu* self, s3re::game::ui::CScreenElement* sen
     page.Default(&allocator);
     String viewer;
     viewer.Default(&allocator);
-    if (sender == ui::ElementOrNull(&self->help_button)) {
+    if (sender == ui::ElementOrNull(&help_button)) {
         SetFromFolder(&folder, texts::kManualFolder.c_str());
         SetFromFolder(&page, texts::kManualPage.c_str());
         SetFromFolder(&viewer, texts::kManualViewer.c_str());
-    } else if (sender == ui::ElementOrNull(&self->tips_button)) {
+    } else if (sender == ui::ElementOrNull(&tips_button)) {
         SetFromFolder(&folder, texts::kTipsFolder.c_str());
         SetFromFolder(&page, texts::kTipsPage.c_str());
         String temporary;
@@ -131,6 +130,6 @@ void CMainMenu_OnHelpButton(CMainMenu* self, s3re::game::ui::CScreenElement* sen
     folder.Destroy();
 }
 
-S3RE_FUNCTION(0x004763c0, CMainMenu_OnHelpButton);
+S3RE_METHOD(0x004763c0, CMainMenu::OnHelpButton);
 
 }  // namespace s3re::game

@@ -175,7 +175,7 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 void CGameData::SetSettlerTarget(std::uint32_t settler,
                                                     std::uint32_t x, std::uint32_t y) {
     Settler& record = settlers[settler];
-    if (CGameData_IsOnMap(this, x, y)) {
+    if (this->IsOnMap(x, y)) {
         record.target_x = static_cast<std::uint16_t>(x);
         record.target_y = static_cast<std::uint16_t>(y);
     } else {
@@ -215,7 +215,7 @@ std::uint32_t CGameData::FindNearbyOwnCatapult(std::uint32_t settler,
     for (std::uint32_t entry = kRingEntriesFirst; entry <= kRingEntriesLast; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
-        if (!CGameData_IsOnMap(this, tx, ty)) {
+        if (!this->IsOnMap(tx, ty)) {
             continue;
         }
         last = TileAt(this, tx, ty).settler;
@@ -233,23 +233,23 @@ S3RE_METHOD(0x0050cdb0, CGameData::FindNearbyOwnCatapult);
 
 // Purpose: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers
 // are created, e.g. by player commands.
-std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, std::uint32_t settler, std::uint32_t x,
-                                         std::uint32_t y) {
+std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x,
+                                          std::uint32_t y) {
     for (std::uint32_t entry = 0; entry < kPlaceEntries; ++entry) {
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(world->offsets[entry].dy);
-        const std::uint32_t size = world->map_size;
+        const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
+        const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
+        const std::uint32_t size = map_size;
         if (tx >= size || ty >= size) {
             continue;
         }
-        Tile& tile = TileAt(world, tx, ty);
+        Tile& tile = TileAt(this, tx, ty);
         if (tile.settler != 0 || tile.walk_region == 0) {
             continue;
         }
         tile.settler = static_cast<std::uint16_t>(settler);
-        Settler& record = world->settlers[settler];
+        Settler& record = settlers[settler];
         record.counter = 0;
-        record.direction = world->RandomBelow6();
+        record.direction = RandomBelow6();
         record.x = static_cast<std::uint16_t>(tx);
         record.y = static_cast<std::uint16_t>(ty);
         return 1;
@@ -257,7 +257,7 @@ std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, std::uint32_t settler
     return 0;
 }
 
-S3RE_FUNCTION(0x0050ce80, CGameData_PlaceSettlerNear);
+S3RE_METHOD(0x0050ce80, CGameData::PlaceSettlerNear);
 
 namespace {
 

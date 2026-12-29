@@ -92,12 +92,12 @@ bool g_done = false;  // only touched by the logic thread
 
 void MakeString(String* self, const char* text) {
     using Fn = String* (*)(String*, const char*, U);
-    msvc6::String_FromChars(self, text, static_cast<U>(std::strlen(text)));
+    self->FromChars(text, static_cast<U>(std::strlen(text)));
 }
 
 void DestroyString(String* self) {
     using Fn = void (*)(String*);
-    msvc6::String_Destroy(self);
+    self->Destroy();
 }
 
 const char* Text(const String& s) {
@@ -128,7 +128,7 @@ U Low8(U value) {
 
 U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
     using Fn = U (*)(game::CLogicThread*, U, U);
-    return Low8(game::CLogicThread_SaveGameToSlot(self, multiplayer, slot));
+    return Low8(self->SaveGameToSlot(multiplayer, slot));
 }
 
 U CallNoArgs(game::CLogicThread* self, std::uintptr_t address) {
@@ -143,7 +143,7 @@ void LogSlotInfos(game::CLogicThread* self) {
         MakeString(&label, "");
         MakeString(&race, "");
         MakeString(&date, "");
-        const U valid = Low8(game::CLogicThread_ReadSaveSlotInfo(self, slot, 0, &label, &race, &date));
+        const U valid = Low8(self->ReadSaveSlotInfo(slot, 0, &label, &race, &date));
         S3RE_LOG("save-at: slot %u: valid %u, label \"%s\", race \"%s\", date \"%s\"", slot, valid, Text(label),
                  Text(race), Text(date));
         DestroyString(&date);
@@ -184,10 +184,10 @@ void SaveIfDue(game::CLogicThread* self) {
     S3RE_LOG("save-at: SaveGameToSlot(single player, slot %u) = %u", kSaveSlot, saved);
     LogSlotInfos(self);
     const U multi = SaveToSlot(self, kMultiplayer, 0);
-    const U committed = Low8(game::CLogicThread_CommitMultiplayerSave(self));
+    const U committed = Low8(self->CommitMultiplayerSave());
     S3RE_LOG("save-at: SaveGameToSlot(multiplayer) = %u, CommitMultiplayerSave = %u", multi, committed);
     const U multi2 = SaveToSlot(self, kMultiplayer, 0);
-    const U discarded = Low8(game::CLogicThread_DiscardMultiplayerTempSave(self));
+    const U discarded = Low8(self->DiscardMultiplayerTempSave());
     S3RE_LOG("save-at: SaveGameToSlot(multiplayer) = %u, DiscardMultiplayerTempSave = %u", multi2, discarded);
     S3RE_LOG("save-at: done");
 }

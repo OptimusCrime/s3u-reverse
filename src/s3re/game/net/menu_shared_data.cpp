@@ -87,7 +87,7 @@ framework::CCriticalSection* MenuSharedData::GetLock() {
 }
 
 // Purpose: Locks the menus' shared data.
-std::uint32_t CMenuSharedData_Lock(MenuSharedData*) {
+std::uint32_t MenuSharedData::Lock() {
     return SettingsLock()->Enter();
 }
 
@@ -197,7 +197,7 @@ std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* 
 }
 
 S3RE_METHOD(0x004672d0, MenuSharedData::GetLock);
-S3RE_FUNCTION(0x00467290, CMenuSharedData_Lock);
+S3RE_METHOD(0x00467290, MenuSharedData::Lock);
 S3RE_METHOD(0x004672b0, MenuSharedData::Unlock);
 S3RE_METHOD(0x004682d0, MenuSharedData::IsRequestSuperseded);
 S3RE_METHOD(0x00468270, MenuSharedData::BeginNetOperation);

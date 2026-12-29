@@ -91,8 +91,8 @@ T* NewInGameHeap(std::size_t bytes, Args&&... args) {
 }
 
 msvc6::String* GameString(msvc6::String* s, const std::string& text) {
-    msvc6::String_Tidy(s, 0);
-    msvc6::String_AssignChars(s, text.c_str(), static_cast<std::uint32_t>(text.size()));
+    s->Tidy(0);
+    s->AssignChars(text.c_str(), static_cast<std::uint32_t>(text.size()));
     return s;
 }
 

@@ -10,22 +10,5 @@
 
 namespace s3re::watcom {
 
-std::uint32_t PtrVector_Index(s3re::watcom::PtrVector* self, std::int32_t index);
-std::uint32_t PtrVector_Resize(s3re::watcom::PtrVector* self, std::uint32_t n);
-std::uint32_t PtrVector_ResizeClampLength(s3re::watcom::PtrVector* self, std::uint32_t n);
-
-}  // namespace s3re::watcom
-
-namespace s3re::watcom {
-
-__forceinline std::uint32_t PtrVector::Index(std::int32_t index) {
-    return PtrVector_Index(this, index);
-}
-__forceinline std::uint32_t PtrVector::Resize(std::uint32_t n) {
-    return PtrVector_Resize(this, n);
-}
-__forceinline std::uint32_t PtrVector::ResizeClampLength(std::uint32_t n) {
-    return PtrVector_ResizeClampLength(this, n);
-}
 
 }  // namespace s3re::watcom

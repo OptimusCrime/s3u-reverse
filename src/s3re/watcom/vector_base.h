@@ -71,7 +71,7 @@ std::uint32_t PointerIndex(VectorBase* self, std::int32_t index);
 
 // The bare resize of a vector of pointers, for code that takes it as a
 // function.
-inline PtrVectorResizeFn PointerVectorResize() {
+inline auto PointerVectorResize() {
     return &ResizePointers;
 }
 

@@ -35,7 +35,6 @@
 
 namespace s3re::game::ui {
 // Our replacements called here.
-std::uint32_t CLobbyManager_Update(CLobbyManager* self, std::uint32_t);  // ui/lobby_manager_update.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {
@@ -93,7 +92,7 @@ void CLogicThread::UpdateLobby() {
         static_cast<std::uint8_t>(static_cast<lobby::LobbyClient*>(this->lobby)->IsLoggedIn()) == 0) {
         return;
     }
-    game::ui::CLobbyManager_Update(lobby_client, kPollOnce);
+    lobby_client->Update(kPollOnce);
     PollLobbyStatus();
     PollLobbyChat();
 }

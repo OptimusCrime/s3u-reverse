@@ -125,7 +125,7 @@ lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     Lobby_CWinsockLoader_Construct(this);
     std::memcpy(&family, &other.family, kSockAddrBytes);
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(&other);
-    msvc6::String_FromSubstr(&host, &other.host, 0, g_stringNpos.get(), &allocator);
+    host.FromSubstr(&other.host, 0, g_stringNpos.get(), &allocator);
 }
 
 // Purpose: Makes a lobby socket address from an IPv4 address and a port
@@ -214,16 +214,16 @@ constexpr std::int32_t kThirdField = 12;
 }  // namespace
 
 // Purpose (the four readers): a dword field of a received lobby message.
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self) {
-    return self->ReadDword(nullptr);
+std::uint32_t framework::CLMGeneric::FirstDword() {
+    return ReadDword(nullptr);
 }
-std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self) {
+std::uint32_t framework::CLMGeneric::DwordAt4() {
     std::int32_t cursor = kFirstField;
-    return self->ReadDword(&cursor);
+    return ReadDword(&cursor);
 }
-std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self) {
+std::uint32_t framework::CLMGeneric::DwordAt8() {
     std::int32_t cursor = kSecondField;
-    return self->ReadDword(&cursor);
+    return ReadDword(&cursor);
 }
 std::uint32_t framework::CLMGeneric::DwordAt12() {
     std::int32_t cursor = kThirdField;
@@ -283,9 +283,9 @@ S3RE_METHOD(0x005ed210, lobby::SocketAddress::IsEqual);
 S3RE_FUNCTION(0x005e2d20, Lobby_CGroupInfo_Construct);
 S3RE_FUNCTION(0x005e3aa0, Lobby_CGroupEntry_Construct);
 S3RE_FUNCTION(0x005e3af0, Lobby_CGroupEntry_Copy);
-S3RE_FUNCTION(0x005e9b60, Lobby_ReadMessageDword);
-S3RE_FUNCTION(0x005eb160, Lobby_ReadMessageDword4);
-S3RE_FUNCTION(0x005eb180, Lobby_ReadMessageDword8);
+S3RE_METHOD(0x005e9b60, framework::CLMGeneric::FirstDword);
+S3RE_METHOD(0x005eb160, framework::CLMGeneric::DwordAt4);
+S3RE_METHOD(0x005eb180, framework::CLMGeneric::DwordAt8);
 S3RE_METHOD(0x005eb1a0, framework::CLMGeneric::DwordAt12);
 S3RE_FUNCTION(0x005e3c90, Lobby_AppendSizedBlock);
 S3RE_FUNCTION(0x005ebf10, Lobby_ReadGamePlayerStatus);

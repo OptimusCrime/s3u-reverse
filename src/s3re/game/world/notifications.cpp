@@ -134,22 +134,22 @@ constexpr std::int32_t kMarkerOffsetY = 6;
 // Purpose: Shows the oldest message of a notification list: the camera
 // jumps to its place (remembering where it was, for jumping back), a marker
 // appears there, and the message leaves the list.
-std::uint32_t CGameData_GoToNotification(CGameData* world, std::uint32_t list) {
+std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
     // (list - 1) * 100 in 32 bits, as the original.
-    Notification* const entries = &world->notifications[0][0] + (list - 1) * kListEntries;
-    world->notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;
-    const std::uint32_t seconds = (g_gameTick - world->jump_tick) * kTickMilliseconds / 1000u;
-    if (world->jump_return_x == 0 || seconds > kJumpMemorySeconds) {
-        world->jump_return_x = static_cast<std::int32_t>(world->ScreenCenterTileX());
-        world->jump_return_y = static_cast<std::int32_t>(world->ScreenCenterTileY());
+    Notification* const entries = &notifications[0][0] + (list - 1) * kListEntries;
+    notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;
+    const std::uint32_t seconds = (g_gameTick - jump_tick) * kTickMilliseconds / 1000u;
+    if (jump_return_x == 0 || seconds > kJumpMemorySeconds) {
+        jump_return_x = static_cast<std::int32_t>(ScreenCenterTileX());
+        jump_return_y = static_cast<std::int32_t>(ScreenCenterTileY());
     }
-    world->jump_tick = g_gameTick;
-    world->CenterCameraOnTile(entries[0].x, entries[0].y);
+    jump_tick = g_gameTick;
+    CenterCameraOnTile(entries[0].x, entries[0].y);
     const std::int32_t x = entries[0].x;
     const std::int32_t y = entries[0].y;
-    const std::uint32_t screenY = world->TileScreenY(x, y);
-    const std::uint32_t screenX = world->TileScreenX(x, y);
-    world->map_effects.Spawn_5450d0(g_gameTick, screenX, screenY, static_cast<std::uint32_t>(x + kMarkerOffsetX),
+    const std::uint32_t screenY = TileScreenY(x, y);
+    const std::uint32_t screenX = TileScreenX(x, y);
+    map_effects.Spawn_5450d0(g_gameTick, screenX, screenY, static_cast<std::uint32_t>(x + kMarkerOffsetX),
                                     static_cast<std::uint32_t>(y + kMarkerOffsetY));
     for (std::uint32_t k = 0; k + 1 < kListEntries && entries[k].type != 0; ++k) {
         entries[k] = entries[k + 1];
@@ -158,6 +158,6 @@ std::uint32_t CGameData_GoToNotification(CGameData* world, std::uint32_t list) {
     return 0;
 }
 
-S3RE_FUNCTION(0x004fee90, CGameData_GoToNotification);
+S3RE_METHOD(0x004fee90, CGameData::GoToNotification);
 
 }  // namespace s3re::game

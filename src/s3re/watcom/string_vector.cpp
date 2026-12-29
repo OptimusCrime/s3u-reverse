@@ -115,12 +115,12 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
             if (to != nullptr) {
                 to->allocator = static_cast<std::uint8_t>(n);
                 msvc6::detail::Clear(to);
-                msvc6::String_AssignSubstr(to, &Entries(self)[i], 0, 0xFFFFFFFFu);
+                to->String::AssignSubstr(&Entries(self)[i], 0, 0xFFFFFFFFu);
             }
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        msvc6::String_Destroy(&Entries(self)[i]);
+        Entries(self)[i].Destroy();
     }
     GameDelete(self->Words());
     self->filled = keep;
@@ -149,8 +149,8 @@ namespace {
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {
     to->allocator = allocator;
-    msvc6::String_Tidy(to, 0);
-    msvc6::String_AssignSubstr(to, from, 0, 0xFFFFFFFFu);  // (a literal npos here)
+    to->Tidy(0);
+    to->String::AssignSubstr(from, 0, 0xFFFFFFFFu);  // (a literal npos here)
 }
 
 }  // namespace
@@ -189,12 +189,12 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const S
             // (the allocator byte: the low byte of the slot's own address)
             last->allocator = msvc6::AllocatorByteFrom(last);
             msvc6::detail::Clear(last);
-            msvc6::String_AssignSubstr(last, last - 1, 0, 0xFFFFFFFFu);
+            last->String::AssignSubstr(last - 1, 0, 0xFFFFFFFFu);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            msvc6::String_AssignSubstr(&Entries(self)[k + 1], &Entries(self)[k], 0, msvc6::detail::Npos());
+            Entries(self)[k + 1].String::AssignSubstr(&Entries(self)[k], 0, msvc6::detail::Npos());
         }
-        msvc6::String_AssignSubstr(&Entries(self)[at], value, 0, msvc6::detail::Npos());
+        Entries(self)[at].String::AssignSubstr(value, 0, msvc6::detail::Npos());
     }
     ++self->length;
     ++self->filled;
@@ -205,7 +205,7 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const S
 // later ones move down).
 std::uint32_t StringVector_RemoveAt(PtrVector* self, std::int32_t index) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length - 1); ++i) {
-        msvc6::String_AssignSubstr(&Entries(self)[i], &Entries(self)[i + 1], 0, msvc6::detail::Npos());
+        Entries(self)[i].String::AssignSubstr(&Entries(self)[i + 1], 0, msvc6::detail::Npos());
     }
     (&Entries(self)[self->length - 1])->Destroy();
     --self->length;
@@ -252,9 +252,8 @@ void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* fro
         }
         to->allocator = allocator;
         msvc6::detail::Clear(to);
-        msvc6::String_AssignSubstr(to,
-                                   static_cast<const String*>(from->data) + i,
-                                   0, msvc6::detail::Npos());
+        to->String::AssignSubstr(static_cast<const String*>(from->data) + i,
+                                 0, msvc6::detail::Npos());
     }
 }
 

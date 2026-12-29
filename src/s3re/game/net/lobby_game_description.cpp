@@ -33,8 +33,6 @@ namespace s3re::game {
 
 namespace s3re::game {
 
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
-
 namespace {
 
 using msvc6::String;
@@ -83,9 +81,9 @@ String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, Stri
     std::int32_t cursor = kNameCursor;
     self->ReadString(&text, &cursor);
     result->allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_Tidy(result, 0);
-    msvc6::String_AssignSubstr(result, &text, 0, kStringAll);
-    msvc6::String_Destroy(&text);
+    result->Tidy(0);
+    result->String::AssignSubstr(&text, 0, kStringAll);
+    text.Destroy();
     return result;
 }
 

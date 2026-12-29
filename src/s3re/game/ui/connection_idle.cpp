@@ -197,12 +197,12 @@ void Lock(CConnectionDialog* self, framework::CLock* lock) { lock->Lock(self->sh
 
 void Empty(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 void EraseAndFree(String* s) {
     s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, 1);
+    s->Tidy(1);
 }
 
 // 0x47e2fc: the connection error, then the flag cleared and the event pulsed.
@@ -213,13 +213,13 @@ void ReportError(CConnectionDialog* self, Frame& f, volatile int& state, std::ui
         state = 2;
         const String* joined = msvc6::Join(&f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
         state = 3;
-        msvc6::String_AssignSubstr(&f.message, joined, 0, msvc6::detail::Npos());
+        f.message.String::AssignSubstr(joined, 0, msvc6::detail::Npos());
         state = 4;
         EraseAndFree(&f.cat);
         state = 5;
         f.err.Erase(0, msvc6::detail::Npos());
         state = 1;
-        msvc6::String_Tidy(&f.err, 1);
+        f.err.Tidy(1);
         self->draw_thread->ShowMessageBox(&f.message, kButtonsOk);
     }
     // 0x47e3b1
@@ -299,11 +299,11 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     const std::uint8_t allocator = 0;
     f.tE8.FromText(texts::kSpace.c_str(), &allocator);
     state = 26;
-    msvc6::String_FromSubstr(&f.tD8, &f.tE8, 0, kAll, &allocator);
+    f.tD8.FromSubstr(&f.tE8, 0, kAll, &allocator);
     state = 27;
-    msvc6::String_AssignSubstr(&f.err, &f.tD8, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&f.tD8, 1);
-    msvc6::String_Tidy(&f.tE8, 1);
+    f.err.String::AssignSubstr(&f.tD8, 0, msvc6::detail::Npos());
+    f.tD8.Tidy(1);
+    f.tE8.Tidy(1);
     state = 28;
     const auto* text = self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
     const String* joined = msvc6::String_ConcatChars2(&f.t98, &f.err, text);
@@ -314,7 +314,7 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     state = 31;
     f.err.Erase(0, msvc6::detail::Npos());
     state = 9;
-    msvc6::String_Tidy(&f.err, 1);
+    f.err.Tidy(1);
 }
 
 // 0x47e83c: " (" + major + "." + minor + ")" appended.
@@ -326,11 +326,11 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     const std::uint8_t allocator = 0;
     f.t68.FromText(texts::kOpenParenthesis.c_str(), &allocator);
     state = 13;
-    msvc6::String_FromSubstr(&f.tF8, &f.t68, 0, kAll, &allocator);
+    f.tF8.FromSubstr(&f.t68, 0, kAll, &allocator);
     state = 14;
-    msvc6::String_AssignSubstr(&f.cat, &f.tF8, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&f.tF8, 1);
-    msvc6::String_Tidy(&f.t68, 1);
+    f.cat.String::AssignSubstr(&f.tF8, 0, msvc6::detail::Npos());
+    f.tF8.Tidy(1);
+    f.t68.Tidy(1);
     state = 15;
     char major[36];
     char minor[36];
@@ -360,7 +360,7 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     state = 24;
     f.cat.Erase(0, msvc6::detail::Npos());
     state = 9;
-    msvc6::String_Tidy(&f.cat, 1);
+    f.cat.Tidy(1);
 }
 
 // 0x47e5f4: the session copy and the game list.
@@ -371,11 +371,11 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
         f.flag = k;
         const String* const name = SessionAt(*self->sessions.Plain(), k).GetName(&f.t78);
         state = 10;
-        msvc6::String_AssignSubstr(&f.line, name, 0, msvc6::detail::Npos());
+        f.line.String::AssignSubstr(name, 0, msvc6::detail::Npos());
         state = 11;
         f.t78.Erase(0, msvc6::detail::Npos());
         state = 9;
-        msvc6::String_Tidy(&f.t78, 1);
+        f.t78.Tidy(1);
         const std::uint32_t* build = g_buildInfo.get();
         if (Description(self, k).build[0] == build[0] && Description(self, k).build[1] == build[1]) {
             if ((Description(self, k).options & 1) != 0) {
@@ -403,14 +403,14 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     state = 32;
     if (text != nullptr) {
         Empty(&f.cat);
-        msvc6::String_AssignChars(&f.cat, text, msvc6::detail::Length(text));
+        f.cat.AssignChars(text, msvc6::detail::Length(text));
         state = 33;
         const std::uint8_t allocator = 0;
-        msvc6::String_FromSubstr(&f.t68, &f.cat, 0, kAll, &allocator);
+        f.t68.FromSubstr(&f.cat, 0, kAll, &allocator);
         state = 34;
-        msvc6::String_AssignSubstr(f.argument, &f.t68, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&f.t68, 1);
-        msvc6::String_Tidy(&f.cat, 1);
+        f.argument->String::AssignSubstr(&f.t68, 0, msvc6::detail::Npos());
+        f.t68.Tidy(1);
+        f.cat.Tidy(1);
     }
     // The callee owns the argument: state 9 before the call.
     state = 9;
@@ -432,15 +432,13 @@ void ReleaseInline(const String& s) {
 
 }  // namespace
 
-std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, std::uintptr_t unused);
-
-S3RE_FUNCTION(0x0047e270, CConnectionDialog_OnIdle);
+S3RE_METHOD(0x0047e270, CConnectionDialog::OnIdle);
 
 // Purpose: Keeps the network connection dialog up to date while it is
 // open: reports a DirectPlay error, fills the list of connection types
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
-std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, std::uintptr_t) {
+std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
@@ -449,22 +447,22 @@ std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, std::uintptr_t) 
         state = 0;
         Empty(&f.line);
         state = 1;
-        Lock(self, &f.lockA);
-        const bool failed = self->shared->error_flag != 0;
-        const auto code = static_cast<std::uint32_t>(self->shared->last_error);
+        Lock(this, &f.lockA);
+        const bool failed = shared->error_flag != 0;
+        const auto code = static_cast<std::uint32_t>(shared->last_error);
         f.lockA.Unlock();
         if (failed) {
-            ReportError(self, f, state, code);
+            ReportError(this, f, state, code);
         }
         // 0x47e482
-        Lock(self, &f.lockB);
+        Lock(this, &f.lockB);
         state = 9;
-        const watcom::VectorBase* const items = self->provider_list->GetItems();
-        if (items->length == 0 && self->shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
-            FillConnections(self, f);
+        const watcom::VectorBase* const items = provider_list->GetItems();
+        if (items->length == 0 && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
+            FillConnections(this, f);
         }
-        FillGames(self, f, state);
-        FillPlayers(self, f, state);
+        FillGames(this, f, state);
+        FillPlayers(this, f, state);
         state = 1;
         f.lockB.Unlock();
         state = 35;

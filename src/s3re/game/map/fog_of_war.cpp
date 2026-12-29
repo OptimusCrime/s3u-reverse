@@ -221,11 +221,11 @@ void CGameData::MarkSettlerSight(std::uint32_t first) {
 
 // Purpose: What the local team remembers seeing on a tile (a building with its construction stage, a pile, or
 // a landscape object), stored for drawing the tile under the fog of war.
-std::uint32_t CGameData_SeenObjectAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    const Tile& tile = TileAt(world, x, y);
+std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
+    const Tile& tile = TileAt(this, x, y);
     std::uint16_t result = 0;
     if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0) {
-        const Building& b = world->buildings[tile.object_number];
+        const Building& b = buildings[tile.object_number];
         result = static_cast<std::uint16_t>(((Value(b.race) + 0x20) << 6) + Value(b.art));
         if (b.buildup != 0) {
             const std::int32_t progress = (b.buildup + 50 * b.site.materials_used) * 249;
@@ -243,7 +243,7 @@ std::uint32_t CGameData_SeenObjectAt(CGameData* world, std::uint32_t x, std::uin
             }
         }
     } else if (tile.object_number != 0) {
-        const Pile& pile = world->piles[tile.object_number];
+        const Pile& pile = piles[tile.object_number];
         if (pile.amount != 0) {
             result = static_cast<std::uint16_t>(Value(pile.good) + ((pile.amount + 0x40) << 6));
         }
@@ -259,7 +259,6 @@ std::uint32_t CGameData_SeenObjectAt(CGameData* world, std::uint32_t x, std::uin
 // Purpose: Fog of war: turns the local team's current sight of a sixteenth of the map into the fog level that
 // is drawn, remembering what was last seen on tiles that fall back into the fog.
 void CGameData::UpdateFogSlice(std::uint32_t slice) {
-    const auto seenObjectAt = &CGameData_SeenObjectAt;
     const bool revealed = g_revealMap != 0;
     auto rows = [this]() { return static_cast<std::uint32_t>(static_cast<std::int32_t>(map_size) / kFogSlices); };
     for (std::uint32_t x = 0; x < map_size; ++x) {
@@ -269,14 +268,14 @@ void CGameData::UpdateFogSlice(std::uint32_t slice) {
             // draw_flags bits 3..5 (0x38) hold the previous level; 0x18 = level 3.
             if (revealed) {
                 if (level <= kDimFogLevel && (tile.draw_flags & 0x38) >= 0x18) {
-                    tile.seen_object = static_cast<std::uint16_t>(seenObjectAt(this, x, y));
+                    tile.seen_object = static_cast<std::uint16_t>(this->SeenObjectAt(x, y));
                 }
                 level = kMaxFogLevel;
             } else if (level > kMaxFogLevel) {
                 level = kMaxFogLevel;
             } else if (level <= kDimFogLevel) {
                 if ((tile.draw_flags & 0x38) >= 0x18) {
-                    tile.seen_object = static_cast<std::uint16_t>(seenObjectAt(this, x, y));
+                    tile.seen_object = static_cast<std::uint16_t>(this->SeenObjectAt(x, y));
                 }
                 if (level < kDimFogLevel && (tile.draw_flags & 0x36) != 0) {
                     level = kDimFogLevel;
@@ -298,7 +297,7 @@ void CGameData::UpdateFogSlice(std::uint32_t slice) {
 S3RE_METHOD(0x00518f20, CGameData::MarkRevealPointsSight);
 S3RE_METHOD(0x00519fa0, CGameData::MarkBuildingSight);
 S3RE_METHOD(0x0051a150, CGameData::MarkSettlerSight);
-S3RE_FUNCTION(0x0051d5f0, CGameData_SeenObjectAt);
+S3RE_METHOD(0x0051d5f0, CGameData::SeenObjectAt);
 S3RE_METHOD(0x00519010, CGameData::UpdateFogSlice);
 
 // CGameData::RebuildFogOfWar (0x00518e70): () thiscall, called twice by InitAfterMapLoad: runs the whole

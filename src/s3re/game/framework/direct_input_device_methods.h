@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self);
-std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline std::int32_t CDirectInputDevice::DIAcquire() {
-    return s3re::game::DirectX_CDirectInputDevice_DIAcquire(this);
-}
-__forceinline std::int32_t CDirectInputDevice::DIUnacquire() {
-    return s3re::game::DirectX_CDirectInputDevice_DIUnacquire(this);
-}
 
 }  // namespace s3re::game::framework

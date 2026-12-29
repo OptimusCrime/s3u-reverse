@@ -56,8 +56,6 @@ namespace s3re::game {
 // framework/directx_play.cpp
 // net/lobby_memory_block.cpp
 // net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);
-std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);
 // net/net_help_types.cpp
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
 framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
@@ -84,7 +82,7 @@ using Member1 = std::uint32_t (*)(void* self, std::uint32_t a);
 // destroys the local string first.
 void AssignText(String* to, String* local) {
     S3RE_TRY {
-        msvc6::String_AssignSubstr(to, local, 0, msvc6::detail::Npos());
+        to->String::AssignSubstr(local, 0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         // The original's unwind action: runs while the exception unwinds,
         // after the inner frames (e.g. a failed check's strings).
@@ -109,8 +107,8 @@ void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
         AssignText(&setup->textBC, CLMPlayerdata_Text(message, &local));
         // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
         local.Split();
-        msvc6::String_Erase(&local, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&local, 1);
+        local.Erase(0, msvc6::detail::Npos());
+        local.Tidy(1);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             message->Destroy();
@@ -179,7 +177,7 @@ void DirkPlayer::TakePlayer(DirkPlayer* other) {
         return;
     }
     const auto* const name = setup->net_player->GetName();
-    msvc6::String_AssignSubstr(&setup->text18, name, 0, msvc6::detail::Npos());
+    setup->text18.String::AssignSubstr(name, 0, msvc6::detail::Npos());
     setup->ReadNetPlayerData();
 }
 

@@ -101,10 +101,10 @@ void MakeEmpty(String* text, std::uint8_t allocator) {
 void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, std::uint32_t npos) {
     S3RE_TRY {
         MakeEmpty(&to->address, allocator);
-        msvc6::String_AssignSubstr(&to->address, &from->address, 0, npos);
+        to->address.String::AssignSubstr(&from->address, 0, npos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&to->name);
+            to->name.Destroy();
         }
     } S3RE_END;
 }
@@ -114,8 +114,8 @@ void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, 
 void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
     S3RE_TRY {
         to->name.allocator = allocator;
-        msvc6::String_Tidy(&to->name, 0);
-        msvc6::String_AssignSubstr(&to->name, &from->name, 0, kLiteralNpos);
+        to->name.Tidy(0);
+        to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
@@ -129,7 +129,7 @@ void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocat
 void BaseCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
     S3RE_TRY {
         MakeEmpty(&to->name, allocator);
-        msvc6::String_AssignSubstr(&to->name, &from->name, 0, kLiteralNpos);
+        to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
@@ -144,7 +144,7 @@ void DestroySecond(ServerData* element) {
     String* const second = &element->address;
     S3RE_TRY {
         S3RE_TRY {
-            msvc6::String_Erase(second, 0, msvc6::detail::Npos());
+            second->Erase(0, msvc6::detail::Npos());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 CallTidyFree(second);
@@ -153,7 +153,7 @@ void DestroySecond(ServerData* element) {
         msvc6::detail::TidyFreeReturningEax(second);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&element->name);
+            element->name.Destroy();
         }
     } S3RE_END;
 }
@@ -163,13 +163,13 @@ void DestroyPair(ServerData* element) {
     DestroySecond(element);
     String* const first = &element->name;
     S3RE_TRY {
-        msvc6::String_Erase(first, 0, msvc6::detail::Npos());
+        first->Erase(0, msvc6::detail::Npos());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallTidyFree(first);
         }
     } S3RE_END;
-    msvc6::String_Tidy(first, 1);
+    first->Tidy(1);
 }
 
 // A CSocketAddress copied into an unbuilt slot (DebugLog if that throws).
@@ -328,7 +328,7 @@ std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, std::int32_t index) {
         const LobbyRecord* const from = Record(self, i + 1);
         to->a = from->a;
         to->b = from->b;
-        msvc6::String_AssignSubstr(&to->text, &from->text, 0, msvc6::detail::Npos());
+        to->text.String::AssignSubstr(&from->text, 0, msvc6::detail::Npos());
         to->c = from->c;
     }
     LobbyRecord* const last = Record(self, static_cast<std::int32_t>(self->length) - 1);

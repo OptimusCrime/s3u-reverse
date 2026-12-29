@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void DirectX_CGameNetSession_DPClose(s3re::game::framework::CGameNetSession* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void CGameNetSession::DPClose() {
-    return s3re::game::DirectX_CGameNetSession_DPClose(this);
-}
 
 }  // namespace s3re::game::framework

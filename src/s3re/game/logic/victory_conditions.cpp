@@ -76,7 +76,7 @@ std::int32_t ConditionPlayer(CGameData* world, std::int32_t slot) {
 
 // Step 1: a marked player still has military buildings.
 bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
-    CLogicThread_CountMilitaryBuildings(self, military);
+    self->CountMilitaryBuildings(military);
     for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.player_to_destroy[slot] == 0) {
             continue;
@@ -126,7 +126,7 @@ bool PlaceNotHeld(CGameData* world) {
 
 // Step 4: the protected players. Returns the new result.
 std::int32_t CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military, std::int32_t result) {
-    CLogicThread_CountMilitaryBuildings(self, military);
+    self->CountMilitaryBuildings(military);
     for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.protect_minutes[slot] == 0) {
             continue;
@@ -182,7 +182,7 @@ bool GoodsCollected(CGameData* world) {
 // The end: the local player must still have military buildings; with no
 // condition on, the game is won when only the local team has some left.
 std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::int32_t result, bool anyCondition) {
-    CLogicThread_CountMilitaryBuildings(self, military);
+    self->CountMilitaryBuildings(military);
     CGameData* world = self->world;
     const std::int32_t local = world->local_player;
     if (military[local] == 0) {

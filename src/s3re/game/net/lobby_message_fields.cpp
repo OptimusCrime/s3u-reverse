@@ -96,13 +96,11 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);           // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
-void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 namespace {
 
@@ -139,8 +137,8 @@ void AssertSize(framework::CLMGeneric* message, const SizeCheck& check) {
 // *result = a copy of `text` (allocator byte: the low byte of result).
 void CopyToResult(String* result, const String* text) {
     result->allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_Tidy(result, 0);
-    msvc6::String_AssignSubstr(result, text, 0, kStringAll);
+    result->Tidy(0);
+    result->String::AssignSubstr(text, 0, kStringAll);
 }
 
 std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, std::uint32_t offset) {
@@ -155,20 +153,20 @@ String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& 
     const char* chars = lobby_frames::MessageText(self, offset);
     String text{};
     text.allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_Tidy(&text, 0);
+    text.Tidy(0);
     if (chars != nullptr) {
         const std::uint8_t allocator = 0;
         String first{};
-        msvc6::String_FromText(&first, chars, &allocator);
+        first.FromText(chars, &allocator);
         String second{};
-        msvc6::String_FromSubstr(&second, &first, 0, kStringAll, &allocator);
-        msvc6::String_AssignSubstr(&text, &second, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&second, 1);
-        msvc6::String_Tidy(&first, 1);
+        second.FromSubstr(&first, 0, kStringAll, &allocator);
+        text.String::AssignSubstr(&second, 0, g_stringNpos.get());
+        second.Tidy(1);
+        first.Tidy(1);
     }
     CopyToResult(result, &text);
-    msvc6::String_Erase(&text, 0, g_stringNpos.get());
-    msvc6::String_Tidy(&text, 1);
+    text.Erase(0, g_stringNpos.get());
+    text.Tidy(1);
     return result;
 }
 
@@ -191,7 +189,7 @@ String* ReadText(framework::CLMGeneric* self, String* result, std::int32_t curso
     String text;
     self->ReadString(&text, &cursor);
     CopyToResult(result, &text);
-    msvc6::String_Destroy(&text);
+    text.Destroy();
     return result;
 }
 
@@ -206,7 +204,7 @@ std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter, Strin
 String* ReadSecondText(framework::CLMGeneric* self, String* result, TextGetterFn firstGetter, std::uint32_t skip) {
     String first;
     const std::uint32_t cursor = TextLength(self, firstGetter, &first) + skip;
-    msvc6::String_Destroy(&first);
+    first.Destroy();
     return ReadText(self, result, static_cast<std::int32_t>(cursor));
 }
 
@@ -216,8 +214,8 @@ String* ReadThirdText(framework::CLMGeneric* self, String* result, TextGetterFn 
     String second;
     const std::uint32_t firstLength = TextLength(self, firstGetter, &first);
     const std::uint32_t cursor = TextLength(self, secondGetter, &second) + firstLength + skip;
-    msvc6::String_Destroy(&second);
-    msvc6::String_Destroy(&first);
+    second.Destroy();
+    first.Destroy();
     return ReadText(self, result, static_cast<std::int32_t>(cursor));
 }
 
@@ -436,7 +434,7 @@ std::uint32_t TextsLength(framework::CLMGeneric* self, const TextGetters<N>& get
         sum += TextLength(self, getters.fn[k], &texts[k]);
     }
     for (std::size_t k = N; k-- > 0;) {
-        msvc6::String_Destroy(&texts[k]);
+        texts[k].Destroy();
     }
     return sum;
 }
@@ -487,8 +485,8 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         msvc6::ObjectBytes<SocketAddress> address;
         address->ConstructFromSockAddr(sockaddr);
         local.address->Assign(address.get());
-        msvc6::String_Erase(&address->host, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&address->host, 1);
+        address->host.Erase(0, g_stringNpos.get());
+        address->host.Tidy(1);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
         local.version = ReadDword(self, &cursor);
         local.build[0] = ReadDword(self, &cursor);
@@ -509,7 +507,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         result->flags = local.flags;
         result->league = local.league;
     }
-    msvc6::String_Destroy(&local.address->host);
+    local.address->host.Destroy();
     return result;
 }
 

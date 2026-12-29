@@ -171,12 +171,11 @@ struct CLogicThread : framework::CGameThread {
     void UpdateLobby();
     void UpdateTutorial();
 
-    // <generated methods: python tools/class_methods.py gen>
     void AdvanceTutorialStep();
     std::uint32_t ChatInputChar(std::uint32_t character);
     std::uint32_t ChatInputKey(std::uint32_t key);
-    s3re::game::CGameData* ClearPendingUiRefresh();
-    s3re::game::CGameData* ClearSelection();
+    CGameData* ClearPendingUiRefresh();
+    CGameData* ClearSelection();
     std::uint32_t CommitMultiplayerSave();
     void CountMilitaryBuildings(std::int32_t* out);
     std::uint32_t DiscardMultiplayerTempSave();
@@ -187,13 +186,16 @@ struct CLogicThread : framework::CGameThread {
     void PlayNextMusicTrack();
     void PrepareDrawData(std::uint32_t force);
     std::uint32_t PushUiFeedback(std::uint32_t value);
-    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date);
-    void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
+    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, msvc6::String* label, msvc6::String* race,
+                                   msvc6::String* date);
     std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
     void SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
-    s3re::game::CGameData* StoreSettlerGroup(std::uint32_t slot);
-    s3re::game::CGameData* UpdateGroupMenu(std::uint32_t group);
+    CGameData* StoreSettlerGroup(std::uint32_t slot);
+    CGameData* UpdateGroupMenu(std::uint32_t group);
+
+    // <generated methods: python tools/class_methods.py gen>
+    void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
     // </generated methods>
 };
 

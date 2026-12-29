@@ -258,7 +258,7 @@ namespace {
 // parameter takes `self`).
 template <typename Object, typename Destructor>
 Object* DeletingDestructor(Destructor destructor, Object* self, std::uint32_t flags) {
-    destructor(self);
+    std::invoke(destructor, self);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -274,7 +274,7 @@ void WCSkipNonTempBase_Destroy(watcom::WCSkipNonTempBase* self) { watcom::Destro
 // Purpose: Destroys an object and frees it when asked (`delete p`, and
 // slot 0 of the class's vtable); one per class.
 s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags) {
-    return DeletingDestructor(&String_Destroy, self, flags);
+    return DeletingDestructor(&String::Destroy, self, flags);
 }
 s3re::game::lobby::ImageDescription* ScalarDeletingDestructor_44e320(s3re::game::lobby::ImageDescription* self, std::uint32_t flags) {
     return DeletingDestructor(&game::DestroyStringMember08_441740, self, flags);
@@ -294,11 +294,11 @@ s3re::game::lobby::SocketAddress* ScalarDeletingDestructor_5e04c0(s3re::game::lo
 }
 
 s3re::game::ListColumn* ScalarDeletingDestructor_429730(s3re::game::ListColumn* self, std::uint32_t flags) {
-    return DeletingDestructor(&game::CColumn_Destroy, self, flags);  // CListView::CColumn
+    return DeletingDestructor(&game::ListColumn::Destroy, self, flags);  // CListView::CColumn
 }
 
 s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, std::uint32_t flags) {
-    return DeletingDestructor(&game::DirectX_CDirectDrawDevice_Destroy, self, flags);  // DirectX::CDirectDrawDevice
+    return DeletingDestructor(&game::framework::DirectDrawDevice::Destroy, self, flags);  // DirectX::CDirectDrawDevice
 }
 
 S3RE_FUNCTION(0x0044e300, ScalarDeletingDestructor_44e300);

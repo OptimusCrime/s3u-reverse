@@ -92,7 +92,7 @@ VectorBase* framework::CLMGeneric::ReadTextList(VectorBase* result,
                 read);
             tempLive = false;
             msvc6::detail::Erase(&temp, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&temp, 1);
+            temp.Tidy(1);
         }
         resultBegun = true;
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(result, 0, 0);
@@ -113,7 +113,7 @@ VectorBase* framework::CLMGeneric::ReadTextList(VectorBase* result,
         } else {
             // The original's unwinding (FuncInfo 0x68ca28).
             if (tempLive) {
-                msvc6::String_Destroy(&temp);
+                temp.Destroy();
             }
             if (resultBegun) {
                 watcom::StringVectorDestructor_40a280(

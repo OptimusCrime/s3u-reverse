@@ -114,14 +114,14 @@ void TidyFree(String* s) { s->TidyFree(); }
 void AssignViaCopies(String* s, const char* text) {
     const std::uint8_t allocator = 0;  // uninitialized frame bytes in the original
     String held;
-    msvc6::String_FromText(&held, text, &allocator);
+    held.FromText(text, &allocator);
     S3RE_TRY {
         String copy;
-        msvc6::String_FromSubstr(&copy, &held, 0, kAllChars, &allocator);
+        copy.FromSubstr(&held, 0, kAllChars, &allocator);
         S3RE_TRY {
-            msvc6::String_AssignSubstr(s, &copy, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&copy, 1);
-            msvc6::String_Tidy(&held, 1);
+            s->String::AssignSubstr(&copy, 0, g_stringNpos.get());
+            copy.Tidy(1);
+            held.Tidy(1);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 TidyFree(&copy);
@@ -136,7 +136,7 @@ void AssignViaCopies(String* s, const char* text) {
 
 void StartEmpty(String* s) {
     s->allocator = 0;
-    msvc6::String_Tidy(s, 0);
+    s->Tidy(0);
 }
 
 // A game text in a message box (the question with the value, or a plain
@@ -166,13 +166,13 @@ void ShowText(CGameSetupDialog* self, std::uint32_t textId, String* value) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&message, 0, g_stringNpos.get());
+        message.Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&message);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&message, 1);
+    message.Tidy(1);
 }
 
 void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
@@ -236,13 +236,13 @@ void OnGoodsObjective(CGameSetupDialog* self) {
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&value, 0, g_stringNpos.get());
+        value.Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             TidyFree(&value);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&value, 1);  // released inline in the original, the same steps
+    value.Tidy(1);  // released inline in the original, the same steps
 }
 
 // Two equal teams of at least two players (0x4876b3..0x487851).
@@ -279,35 +279,33 @@ bool IsSender(const Control& control, const ui::CScreenElement* sender) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender);
-
-S3RE_FUNCTION(0x004871f0, CGameSetupDialog_OnGameTypeButton);
+S3RE_METHOD(0x004871f0, CGameSetupDialog::OnGameTypeButton);
 
 // Purpose: One of the team setup buttons of the game setup dialog: sets
 // the chosen setup; the goods objective's button first asks for its
 // minutes (15..120), even teams only become pairs when both teams are
 // equal.
-std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, s3re::game::ui::CScreenElement* sender) {
-    const std::uint8_t updating = self->updating;
+std::uint32_t CGameSetupDialog::OnGameTypeButton(s3re::game::ui::CScreenElement* sender) {
+    const std::uint8_t updating = this->updating;
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    self->ReadControls();
-    if (IsSender(self->fixed_setup_button, sender)) {
-        SetSetup(self, kSetupFixed, kVariantPairs);
-        self->goods_objective = 0;
-        self->ApplyTeamSetup();
+    ReadControls();
+    if (IsSender(fixed_setup_button, sender)) {
+        SetSetup(this, kSetupFixed, kVariantPairs);
+        goods_objective = 0;
+        ApplyTeamSetup();
     }
-    if (IsSender(self->goods_objective_button, sender)) {
-        OnGoodsObjective(self);
-    } else if (IsSender(self->duel_button, sender)) {
-        SetSetup(self, kSetupTeams, 0);
-        self->goods_objective = 0;
-        self->ApplyTeamSetup();
-    } else if (IsSender(self->clan_button, sender)) {
-        OnEvenTeams(self);
+    if (IsSender(goods_objective_button, sender)) {
+        OnGoodsObjective(this);
+    } else if (IsSender(duel_button, sender)) {
+        SetSetup(this, kSetupTeams, 0);
+        goods_objective = 0;
+        ApplyTeamSetup();
+    } else if (IsSender(clan_button, sender)) {
+        OnEvenTeams(this);
     }
-    return self->UpdateControls();
+    return UpdateControls();
 }
 
 }  // namespace s3re::game

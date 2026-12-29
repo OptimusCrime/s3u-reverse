@@ -110,7 +110,7 @@ void TutorialWalkIfDue(game::CLogicThread* self) {
         return;
     }
     S3RE_LOG("tutorial-walk: tick %u: step %d not reached in %u ticks; AdvanceTutorialStep", tick, step, ticks);
-    game::CLogicThread_AdvanceTutorialStep(self);
+    self->AdvanceTutorialStep();
 }
 
 }  // namespace s3re::tooling

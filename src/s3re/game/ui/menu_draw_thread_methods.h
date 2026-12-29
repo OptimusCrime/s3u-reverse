@@ -10,7 +10,6 @@
 
 namespace s3re::game {
 
-void MenuDrawThread_ExitMenus(s3re::game::menus::CDrawThread* self, std::uint32_t code);
 std::uint32_t MenuDrawThread_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* self, s3re::game::ui::Message message);
 std::uint32_t MenuDrawThread_OnSkipVideoMessage(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* self, s3re::game::ui::Message message);
 
@@ -18,9 +17,6 @@ std::uint32_t MenuDrawThread_OnSkipVideoMessage(s3re::game::ui::ElementThis<s3re
 
 namespace s3re::game::menus {
 
-__forceinline void CDrawThread::ExitMenus(std::uint32_t code) {
-    return s3re::game::MenuDrawThread_ExitMenus(this, code);
-}
 __forceinline std::uint32_t CDrawThread::OnKeyDown(s3re::game::ui::Message message) {
     return s3re::game::MenuDrawThread_OnKeyDown(s3re::game::ui::ElementPlace(this), message);
 }

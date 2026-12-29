@@ -146,19 +146,17 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, std::uintptr_t a);
-
-S3RE_FUNCTION(0x00487030, CGameSetupDialog_OnTeamCountChanged);
+S3RE_METHOD(0x00487030, CGameSetupDialog::OnTeamCountChanged);
 
 // Purpose: The team count of the game setup dialog changed: the per-team
 // lists get one entry per team (new teams with the default values), then
 // the allowed game settings and the controls are refreshed.
-std::uint32_t CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, std::uintptr_t) {
-    auto* dialog = self;
+std::uint32_t CGameSetupDialog::OnTeamCountChanged(ui::CScreenElement*) {
+    auto* dialog = this;
     if (dialog->updating != 0) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original
     }
-    self->ReadControls();
+    ReadControls();
     ResizeA(dialog->humans_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
     ResizeInline(dialog->computers_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
     for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
@@ -166,8 +164,8 @@ std::uint32_t CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, std::u
             ->InsertAt(dialog->humans_per_team.length, &dialog->humans_default);
         AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow, dialog->computers_default);
     }
-    self->UpdateGameTypeOptions();
-    return self->UpdateControls();
+    UpdateGameTypeOptions();
+    return UpdateControls();
 }
 
 }  // namespace s3re::game

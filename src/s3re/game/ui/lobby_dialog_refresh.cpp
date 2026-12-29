@@ -58,11 +58,12 @@ namespace s3re::game {
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace rf {
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
@@ -103,7 +104,7 @@ void SetTitle(CLobbyDialog* self) {
     // The argument by value: a copy (title, 0, -1), destroyed by the callee.
     String argument;
     const std::uint8_t allocator = 0;
-    msvc6::String_FromSubstr(&argument, &title, 0, kAllChars, &allocator);
+    argument.FromSubstr(&title, 0, kAllChars, &allocator);
     CStaticText_SetText(&self->title, argument);
     EraseAndTidy(&title);
     EraseAndTidy(&spaced);
@@ -209,29 +210,27 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
 
 }  // namespace
 
-void CLobbyDialog_Refresh(CLobbyDialog* self, ChatMessageVector* messages);
-
-S3RE_FUNCTION(0x00449b40, CLobbyDialog_Refresh);
+S3RE_METHOD(0x00449b40, CLobbyDialog::Refresh);
 
 // Purpose: Redraws the lobby dialog after news from the lobby server: the
 // title, the players list (keeping selection and scroll position), the
 // games list, the private chat slots, and appends the new chat messages.
-void CLobbyDialog_Refresh(CLobbyDialog* self, ChatMessageVector* messages) {
-    const Dword selected = self->selected;
-    const Dword firstShown = self->first_shown;
-    const Dword shownOffset = self->shown_offset;
-    self->LayoutChatZone();
-    SetTitle(self);
-    FillPlayers(self);
-    PlaceSelection(self, selected, firstShown, shownOffset);
-    self->FillGameList(&self->room_game_list);
-    self->UpdatePrivateChatSlots();
-    const Dword chats = self->messages.length;
-    self->private_button.SetChecked((chats & 0xffffff00u) | (chats != 0 ? 1u : 0u));
+void CLobbyDialog::Refresh(ChatMessageVector* messages) {
+    const Dword selected = this->selected;
+    const Dword firstShown = first_shown;
+    const Dword shownOffset = shown_offset;
+    LayoutChatZone();
+    SetTitle(this);
+    FillPlayers(this);
+    PlaceSelection(this, selected, firstShown, shownOffset);
+    FillGameList(&room_game_list);
+    UpdatePrivateChatSlots();
+    const Dword chats = this->messages.length;
+    private_button.SetChecked((chats & 0xffffff00u) | (chats != 0 ? 1u : 0u));
     Dword k = 0;
     for (; k < messages->length; ++k) {
-        AppendMessage(self, messages, k);
+        AppendMessage(this, messages, k);
     }
 }
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

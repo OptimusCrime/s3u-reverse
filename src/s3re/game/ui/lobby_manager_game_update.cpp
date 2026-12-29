@@ -51,7 +51,8 @@ namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -65,7 +66,7 @@ constexpr std::uint32_t kGameUpdateKind = 0x50;  // UpdateGroup's second argumen
 // Purpose: Sends the lobby server an update of the hosted game's group with
 // a new game description (after a player was removed or a slot closed in
 // the game launch dialog).
-void CLobbyManager_UpdateGameGroup(CLobbyManager* self, const msvc6::String* name,
+void CLobbyManager::UpdateGameGroup(const msvc6::String* name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     msvc6::ObjectBytes<framework::CLMGeneric> description;
@@ -74,26 +75,26 @@ void CLobbyManager_UpdateGameGroup(CLobbyManager* self, const msvc6::String* nam
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {
         text.allocator = 0;  // the original's are uninitialized frame bytes (see the header)
-        msvc6::String_Tidy(&text, 0);
+        text.Tidy(0);
     }
     lobby::GroupRecord info;
     const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
     const std::uint32_t size =
         description->GetData()->Size();
     const void* const data = description->GetData()->GetData();
-    self->client->UpdateGroup(self->game_group.get(), gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
-                              builtInfo, data, size);
+    client->UpdateGroup(game_group.get(), gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
+                        builtInfo, data, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
     msvc6::String* const hostName = &info.address->host;
-    msvc6::String_Erase(hostName, 0, g_stringNpos.get());
-    msvc6::String_Tidy(hostName, 1);
+    hostName->Erase(0, g_stringNpos.get());
+    hostName->Tidy(1);
     for (int k = 2; k >= 0; --k) {
-        msvc6::String_Erase(&texts[k], 0, g_stringNpos.get());
-        msvc6::String_Tidy(&texts[k], 1);
+        texts[k].Erase(0, g_stringNpos.get());
+        texts[k].Tidy(1);
     }
     description->Destroy();
 }
 
-S3RE_FUNCTION(0x00454db0, CLobbyManager_UpdateGameGroup);
+S3RE_METHOD(0x00454db0, CLobbyManager::UpdateGameGroup);
 
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

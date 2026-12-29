@@ -70,27 +70,24 @@ void SavePath(String* folder, String* path, const String* name) {
 
 }  // namespace
 
-std::uint32_t CLogicThread_CommitMultiplayerSave(CLogicThread* self);
-std::uint32_t CLogicThread_DiscardMultiplayerTempSave(CLogicThread* self);
-
-S3RE_FUNCTION(0x0050af70, CLogicThread_CommitMultiplayerSave);
-S3RE_FUNCTION(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);
+S3RE_METHOD(0x0050af70, CLogicThread::CommitMultiplayerSave);
+S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 
 // Purpose: Ends a multiplayer save once every player has saved: the
 // temporary file "Save\Multi\temp.mps" becomes the game's own save file
 // (named after the game's GUID), replacing an older one.
-std::uint32_t CLogicThread_CommitMultiplayerSave(CLogicThread* /*self*/) {
+std::uint32_t CLogicThread::CommitMultiplayerSave() {
     // 0x50af8c..0x50b034: the GUID text, in a string built empty (0x407880).
     String guidText;
-    msvc6::String_Default(&guidText, &kAllocator);
+    guidText.Default(&kAllocator);
     char* rpcText = FormatGameGuid();
     if (rpcText != nullptr) {
         String copy;  // string(text) 0x407a50, assign(copy, 0, npos) 0x401d60, _Tidy(true)
-        msvc6::String_FromText(&copy, rpcText, &kAllocator);
-        msvc6::String_AssignSubstr(&guidText, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
+        copy.FromText(rpcText, &kAllocator);
+        guidText.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
     } else {
-        msvc6::String_AssignChars(&guidText, texts::kEmpty.c_str(), 0);
+        guidText.AssignChars(texts::kEmpty.c_str(), 0);
     }
     FreeUniqueNumberText(&rpcText);
 
@@ -117,7 +114,7 @@ std::uint32_t CLogicThread_CommitMultiplayerSave(CLogicThread* /*self*/) {
     // built again the same way, with "Multi\" from string(text, npos)
     // (0x401a10); all strings end with the destructor 0x401b60.
     String multi;
-    msvc6::String_FromChars(&multi, texts::kMultiFolderPrefix.c_str(), msvc6::detail::Npos());
+    multi.FromChars(texts::kMultiFolderPrefix.c_str(), msvc6::detail::Npos());
     String folder;
     String multiFolder;
     SavePath(&folder, &multiFolder, &multi);
@@ -126,26 +123,26 @@ std::uint32_t CLogicThread_CommitMultiplayerSave(CLogicThread* /*self*/) {
     String target;
     msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
     String tempName;
-    msvc6::String_FromChars(&tempName, texts::kMultiplayerSaveName.c_str(), msvc6::detail::Npos());
+    tempName.FromChars(texts::kMultiplayerSaveName.c_str(), msvc6::detail::Npos());
     String tempFolder;
     String tempPath;
     SavePath(&tempFolder, &tempPath, &tempName);
     const bool moved = MoveFileTo(msvc6::detail::CStr(&tempPath), msvc6::detail::CStr(&target)) != 0;
-    msvc6::String_Destroy(&tempPath);
-    msvc6::String_Destroy(&tempFolder);
-    msvc6::String_Destroy(&tempName);
-    msvc6::String_Destroy(&target);
-    msvc6::String_Destroy(&withGuid);
-    msvc6::String_Destroy(&multiFolder);
-    msvc6::String_Destroy(&folder);
-    msvc6::String_Destroy(&multi);
-    msvc6::String_Destroy(&guidText);
+    tempPath.Destroy();
+    tempFolder.Destroy();
+    tempName.Destroy();
+    target.Destroy();
+    withGuid.Destroy();
+    multiFolder.Destroy();
+    folder.Destroy();
+    multi.Destroy();
+    guidText.Destroy();
     return moved ? 1 : 0;
 }
 
 // Purpose: Rolls a failed multiplayer save back by deleting the temporary
 // file "Save\Multi\temp.mps".
-std::uint32_t CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /*self*/) {
+std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     // 0x50b3d8..0x50b49f: the GUID text (unused), in a string built in place.
     String guidText;
     MakeEmpty(&guidText, kAllocator);
@@ -153,11 +150,11 @@ std::uint32_t CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /*self*/) {
     if (rpcText != nullptr) {
         String copy;  // assign(text, n) 0x4021c0, then assign(copy, 0, npos), _Tidy(true)
         MakeEmpty(&copy, kAllocator);
-        msvc6::String_AssignChars(&copy, rpcText, msvc6::detail::Length(rpcText));
-        msvc6::String_AssignSubstr(&guidText, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, 1);
+        copy.AssignChars(rpcText, msvc6::detail::Length(rpcText));
+        guidText.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
+        copy.Tidy(1);
     } else {
-        msvc6::String_AssignChars(&guidText, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+        guidText.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
     }
     FreeUniqueNumberText(&rpcText);
 

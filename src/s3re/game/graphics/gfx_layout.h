@@ -125,11 +125,12 @@ struct CGraphicsData : framework::CObject {
     void SetLanguage(std::uint32_t language);
     GfxDword* ShadowAnimationPointer(GfxDword* out, std::uint32_t id);
 
+    CGraphicsData* Construct();
+    const char* TextAddress(std::uint32_t id, std::uint32_t variant);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::gfx::CGraphicsData* Construct();
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
     void SetShadowMethod(std::uint32_t method);
-    const char* TextAddress(std::uint32_t id, std::uint32_t variant);
     // </generated methods>
 };
 

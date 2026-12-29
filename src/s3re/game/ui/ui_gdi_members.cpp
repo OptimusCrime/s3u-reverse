@@ -173,7 +173,7 @@ std::uint32_t CTextView_FillBackground(ui::ElementThis<ui::CTextView>* self, fra
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     if (view->Element()->flag1f != 0) {
         // (EAX left over: mov eax, vbptr; mov al, flag)
-        return msvc6::ByteOverLeftover(ui::Vbtable(view), view->Element()->flag1f);
+        return view->Element()->flag1f;
     }
     PixelRect area;
     Intersect(&area, *rect, view->client);
@@ -191,7 +191,7 @@ std::uint32_t CListBox_FillBackground(ui::ElementThis<ui::CListBox>* self, frame
         inDropdown = typeid(*element->parent) == typeid(CDropdown);
     }
     if (!inDropdown && element->flag1f != 0) {
-        return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);  // (EAX left over)
+        return 0;
     }
     PixelRect area;
     Intersect(&area, *rect, list->text_rect);

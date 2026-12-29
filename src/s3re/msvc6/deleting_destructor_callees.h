@@ -155,16 +155,11 @@ void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);
 std::uint32_t CExecuteType_Destroy(s3re::game::net::OwnedBlock* self);  // 0x49d980 game/net/net_help_types.cpp
 void CTeam_Destroy(s3re::game::CTeam* self);  // 0x4a04d0 game/ui/game_teams.cpp
 void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self);  // 0x60e490 game/framework/win32_throwers.cpp
-void DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self);  // 0x5c0740 game/framework/directx_play.cpp
-void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self);  // 0x5da200 game/net/lobby_player_records.cpp
-void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);  // 0x5dac50 game/net/lobby_group.cpp
-void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);  // 0x5dc6f0 game/net/lobby_private_chat.cpp
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);  // 0x411980 game/framework/string_members.cpp
 void CScreen_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self);  // 0x42a750 game/ui/ui_control_destructors.cpp
 void CListBox_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListBox>* self);  // 0x421fc0 game/ui/ui_list_destructors.cpp
 void CDropdown_Destroy(s3re::game::ui::ElementThis<s3re::game::CDropdown>* self);  // 0x42b380 game/ui/ui_list_destructors.cpp
 void CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self);  // 0x49b650 game/ui/menu_dialog_destructors.cpp
-void CColumn_Destroy(s3re::game::ListColumn* column);  // 0x4275e0 game/ui/ui_group_members.cpp
 void CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self);  // 0x429c70 game/ui/ui_control_destructors.cpp
 void CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self);  // 0x42a0a0 game/ui/ui_control_destructors.cpp
 void CTextView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self);  // 0x42a380 game/ui/ui_control_destructors.cpp
@@ -188,16 +183,12 @@ void CCampaignDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignDi
 void CMapSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self);  // 0x4816f0 game/ui/menu_dialog_destructors_large.cpp
 void CGameStatsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self);  // 0x492270 game/ui/menu_dialog_destructors.cpp
 void CGameLaunchDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self);  // 0x49bcf0 game/ui/menu_dialog_destructors_large.cpp
-void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self);  // 0x5b7670 game/framework/directx_devices.cpp
-void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self);  // 0x615500 game/framework/win32_cdaudio.cpp
 void Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* info);  // 0x616320 game/framework/win32_registry.cpp
 void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);  // 0x60dff0 game/framework/win32_thread_destructors.cpp
-void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // 0x5dc350 game/net/lobby_chat_message.cpp
 void CLobbyDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLobbyDialog>* self);  // 0x441850 game/ui/lobby_dialog_destroy.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
-void CLobbyManager_Destroy(s3re::game::CLobbyManager* manager);  // 0x450c10 game/ui/lobby_dialog_destructors.cpp
 void CCreatePlayerDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self);  // 0x44ec50 game/ui/lobby_dialog_destructors.cpp
 void CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self);  // 0x44efc0 game/ui/lobby_dialog_destructors.cpp
 void CLogonDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonDialog>* self);  // 0x44f340 game/ui/lobby_dialog_destructors.cpp
@@ -206,7 +197,6 @@ void CLogonStatusDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonSt
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
-void String_Destroy(s3re::msvc6::String* self);  // 0x401b60 msvc6/string.cpp
 void JmpThunk_41d9b0();  // 0x41d9b0 msvc6/thunks_adjustor.cpp
 void JmpThunk_434680();  // 0x434680 msvc6/thunks_adjustor.cpp
 void JmpThunk_5c27a0();  // 0x5c27a0 msvc6/thunks_adjustor.cpp

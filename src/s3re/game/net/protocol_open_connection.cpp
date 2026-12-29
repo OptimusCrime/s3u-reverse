@@ -44,7 +44,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);          // game/net/lobby_socket_address.cpp
 void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp

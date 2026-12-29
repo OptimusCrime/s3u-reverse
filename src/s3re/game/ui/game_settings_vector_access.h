@@ -18,14 +18,15 @@
 #include "watcom/value_vector.h"
 
 #include <cstdint>
+#include <functional>
 
 namespace s3re::game {
 
 // `copyConstruct` and `destruct`: the element's members.
-template <typename Vector, typename T = typename Vector::Element>
+template <typename Vector, typename CopyConstruct, typename Destruct, typename T = typename Vector::Element>
 T* InlinedVectorAt(Vector* vector, std::int32_t index,
-                   T*(* copyConstruct)(T* self, const T* from),
-                   void(* destruct)(T* self)) {
+                   CopyConstruct copyConstruct,
+                   Destruct destruct) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -43,11 +44,11 @@ T* InlinedVectorAt(Vector* vector, std::int32_t index,
         for (std::int32_t i = 0; i < keep; ++i) {
             T* const to = block + i;
             if (to != nullptr) {  // (placement new's check)
-                copyConstruct(to, vector->Elements() + i);
+                std::invoke(copyConstruct, to, vector->Elements() + i);
             }
         }
         for (std::int32_t i = 0; i < vector->filled; ++i) {
-            destruct(vector->Elements() + i);
+            std::invoke(destruct, vector->Elements() + i);
         }
         msvc6::GameOperatorDelete(vector->Elements());
         vector->filled = keep;
@@ -66,9 +67,9 @@ T* InlinedVectorAt(Vector* vector, std::int32_t index,
 // out-of-line resize(1) (0x437d00 / 0x437820 / 0x4382a0 / 0x438070, by the
 // element type): when that returns 0, element 0 of the old block; with
 // `ClampLength`, a length above 1 afterwards becomes 1 (never: it is 0).
-template <bool ClampLength, typename Vector>
+template <bool ClampLength, typename Vector, typename Resize>
 typename Vector::Element* InlinedVectorAtResize(
-    Vector* vector, std::int32_t index, std::uint32_t(* resize)(Vector* self, std::uint32_t length)) {
+    Vector* vector, std::int32_t index, Resize resize) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -78,7 +79,7 @@ typename Vector::Element* InlinedVectorAtResize(
         return vector->Elements() + (index < 0 ? 0 : last);
     }
     if (vector->capacity == 0) {
-        if (resize(vector, 1) == 0) {
+        if (std::invoke(resize, vector, 1) == 0) {
             return vector->Elements();
         }
         if (ClampLength && vector->length > 1) {

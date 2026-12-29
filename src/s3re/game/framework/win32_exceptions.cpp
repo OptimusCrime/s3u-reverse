@@ -115,7 +115,7 @@ S3RE_CONSTRUCT_PART(lobby::CReparseError, Lobby_CReparseError_ConstructPart, con
 framework::CException::CException(const String* text)
     : CObject() {
     const std::uint8_t allocator = 0;  // (the hooked constructor's is its flag's low byte)
-    msvc6::String_FromSubstr(&message, text, 0, Npos(), &allocator);
+    message.FromSubstr(text, 0, Npos(), &allocator);
 }
 
 framework::CRunTimeError::CRunTimeError(const String* text)
@@ -187,7 +187,7 @@ Exception* ConstructDataError(Exception*(* construct)(Exception* self, const Str
     } S3RE_FINALLY {
         if (!constructed) {
             for (const int k : {3, 2, 1, 0}) {
-                msvc6::String_Destroy(&message[k]);
+                message[k].Destroy();
             }
             *messageAlive = false;
             msvc6::GameOperatorDelete(block);
@@ -208,8 +208,8 @@ template <class Exception>
     String first[4];
     BuildMessage(first, text, file, line);
     for (const int k : {3, 2, 1, 0}) {
-        msvc6::String_Erase(&first[k], 0, Npos());
-        msvc6::String_Tidy(&first[k], 1);
+        first[k].Erase(0, Npos());
+        first[k].Tidy(1);
     }
     auto* const error = static_cast<Exception*>(msvc6::GameOperatorNew(sizeof(Exception)));
     void* thrown = nullptr;
@@ -225,7 +225,7 @@ template <class Exception>
     } S3RE_FINALLY {
         if (messageAlive) {
             for (const int k : {0, 1, 2, 3}) {
-                msvc6::String_Destroy(&message[k]);
+                message[k].Destroy();
             }
         }
     } S3RE_END;

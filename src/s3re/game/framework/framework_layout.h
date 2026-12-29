@@ -662,8 +662,9 @@ struct CDirectPlay {
     void Disconnect();
     watcom::VectorBase* GetPlayers(watcom::VectorBase* result, CRunningSession* runningSession);
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CDirectPlay) == 0x10);
@@ -733,8 +734,9 @@ struct CLobbyServer : lobby::ServerData {
     msvc6::String* GetSecond();
     std::uint32_t Less(const CLobbyServer* other);
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLobbyServer) == 0x20);
@@ -765,9 +767,10 @@ struct CMemoryBlock {
     std::uint32_t Equal(const CMemoryBlock* other);
     std::uint32_t Reserve(std::uint32_t n);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint8_t* CheckedAt(std::uint32_t index);
     std::uint32_t Size();
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint8_t* GetData() const;
     // </generated methods>
 };
@@ -808,9 +811,8 @@ struct CLMGeneric {
     std::uint32_t WriteString(const msvc6::String* s);
     std::uint32_t DwordAt12();
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    s3re::game::framework::CMemoryBlock* GetData();
+    CMemoryBlock* GetData();
     std::uint32_t* GetHeader(std::uint32_t* out);
     std::uint32_t GetId();
     std::uint32_t GetSize();
@@ -819,6 +821,8 @@ struct CLMGeneric {
     std::uint32_t FirstDword();
     std::uint32_t DwordAt4();
     std::uint32_t DwordAt8();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLMGeneric) == 0x14);
@@ -858,8 +862,9 @@ struct CLMMessageBlock {
     void ScheduleResend(std::uint32_t now);
     void SetSent(std::uint32_t time);
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLMMessageBlock, key) == 0x14);

@@ -58,8 +58,8 @@ bool IsMilitary(U type) {
 void Garrison(game::CGameData* world, U number, U player) {
     game::layout::Building& building = world->buildings[number];
     building.garrison = kNewTowerGarrison;
-    game::CGameData_RecalculateTerritory(world, building.x, building.y);
-    const U settler = game::CGameData_CreateSettler(world, building.x, building.y,
+    world->RecalculateTerritory(building.x, building.y);
+    const U settler = world->CreateSettler(building.x, building.y,
                                                                   Value(SettlerType::Swordsman1), player);
     building.garrison = static_cast<std::uint16_t>(settler);
     game::layout::Settler& soldier = world->settlers[settler];
@@ -112,7 +112,6 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     if (type == 0 || type >= game::kBuildingTypeCount || !FindPlayerHome(world, player, homeX, homeY)) {
         return 0;
     }
-    const auto check = game::CGameData_CheckBuildingSite;
     const auto size = static_cast<std::int32_t>(world->map_size);
     // The nearest place; for a castle the one farthest from home, which makes the most room.
     const bool farthest = type == Value(BuildingType::Castle) && stage == 0;
@@ -125,7 +124,7 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
         const std::int32_t ty = static_cast<std::int32_t>(homeY) + offset.dy;
         if (tx < kMargin || ty < kMargin || tx >= size - kMargin || ty >= size - kMargin ||
             world->tiles[tx][ty].owner != player ||
-            check(world, static_cast<U>(tx), static_cast<U>(ty), type, player, kCheckOnly) == 0) {
+            world->CheckBuildingSite(static_cast<U>(tx), static_cast<U>(ty), type, player, kCheckOnly) == 0) {
             continue;
         }
         found = true;
@@ -134,15 +133,15 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     }
     if (!found) return 0;
     if (stage != 0) {
-        if (check(world, x, y, type, player, kPlaceSite) == 0) return 0;
+        if (world->CheckBuildingSite(x, y, type, player, kPlaceSite) == 0) return 0;
         const U number = BuildingAtPlace(world, player, type, x, y);
         if (number != 0) BuildUp(world->buildings[number], stage);
         return number;
     }
-    const U number = game::CGameData_AddBuildingSite(world, x, y, player, type);
+    const U number = world->AddBuildingSite(x, y, player, type);
     if (number == 0) return 0;
     world->buildings[number].buildup = 0;
-    game::CGameData_BuildingDone(world, number);
+    world->BuildingDone(number);
     if (IsMilitary(type)) Garrison(world, number, player);
     return number;
 }
@@ -163,10 +162,10 @@ std::uint32_t MakeUnits(game::CGameData* world, std::uint32_t type, std::uint32_
         }
         if (!free) continue;
         if (sevenTiles) {
-            game::CGameData_CreateSevenTileUnit(world, type, player, static_cast<U>(tx),
+            world->CreateSevenTileUnit(type, player, static_cast<U>(tx),
                                                               static_cast<U>(ty));
         } else {
-            game::CGameData_CreateSettler(world, static_cast<U>(tx), static_cast<U>(ty), type,
+            world->CreateSettler(static_cast<U>(tx), static_cast<U>(ty), type,
                                                         player);
         }
         ++made;

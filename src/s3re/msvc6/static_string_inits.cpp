@@ -41,8 +41,8 @@ void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t 
     dest->ptr = nullptr;
     dest->len = 0;
     dest->res = 0;
-    String_AssignSubstr(dest, &temp, 0, game::g_stringNpos);
-    String_Destroy(&temp);
+    dest->String::AssignSubstr(&temp, 0, game::g_stringNpos);
+    temp.Destroy();
 }
 
 // Purpose (each): Initializes one of the game's static path strings (a

@@ -116,8 +116,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // fileformats/map_file.cpp
-void CMapFile_AddChunk(game::fileformats::CMapFile* self, std::uint32_t type,
-                                           std::uint32_t subIndex, const game::fileformats::ChunkHeader* data);
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
@@ -283,7 +281,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     if (info.slot_count >= kMaxStartPositions) {
         info.slot_count = kMaxStartPositions;
     }
-    CMapFile_AddChunk(self->map_file, kChunkMapInfo, 0, &info);
+    self->map_file->AddChunk(kChunkMapInfo, 0, &info);
     fileformats::RandomMapChunk chunk{};
     chunk.key = kChunkRandomMap;
     chunk.size = sizeof(fileformats::RandomMapChunk);
@@ -291,7 +289,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     chunk.field0c = field0c;
     chunk.symmetry = symmetry;
     chunk.seed = seed;
-    CMapFile_AddChunk(self->map_file, kChunkRandomMap, 0, &chunk);
+    self->map_file->AddChunk(kChunkRandomMap, 0, &chunk);
 }
 
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.

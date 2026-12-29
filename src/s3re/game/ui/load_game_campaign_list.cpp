@@ -132,13 +132,13 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
         }
     } S3RE_END;
     S3RE_TRY {
-        msvc6::String_Erase(&text, 0, g_stringNpos.get());
+        text.Erase(0, g_stringNpos.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);
         }
     } S3RE_END;
-    msvc6::String_Tidy(&text, 1);
+    text.Tidy(1);
 }
 
 }  // namespace
