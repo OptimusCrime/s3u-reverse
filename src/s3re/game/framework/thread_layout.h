@@ -124,8 +124,7 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
 // that a thread waits for (T = CWin32Waitable) or that belong to the application
 // (T = CGameThread). The bag owns them: its destructor deletes those still
 // in it. A CObject and, at +4 with a vtable of its own, the list. The
-// original has the constructor inlined everywhere; the two instances' own
-// vtables: StoreOriginalVtable at the end of this file.
+// original has the constructor inlined everywhere.
 template <typename T>
 struct CWin32WaitableBag : CObject, watcom::WCPtrSList<T> {
     S3RE_GAME_HEAP_OPERATORS
@@ -138,13 +137,11 @@ using CGameThreadBag = CWin32WaitableBag<CGameThread>;
 template <typename T>
 CWin32WaitableBag<T>::CWin32WaitableBag() {
     constexpr std::int32_t kExceptions = 0x7f;  // (every error throws; the error hook is empty here)
-    watcom::StoreOriginalVtable(this);
     this->exceptions = kExceptions;
 }
 
 template <typename T>
 CWin32WaitableBag<T>::~CWin32WaitableBag() noexcept(false) {
-    watcom::StoreOriginalVtable(this);
     watcom::IsvSList* const list = this;
     while (list->last != nullptr) {
         watcom::SLink* const link = list->Get(0);
@@ -508,14 +505,6 @@ Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
 
 namespace s3re::watcom {
 // The bags' vtables (the bag's own, and its list part's).
-template <>
-inline void StoreOriginalVtable(game::framework::CWaitableBag* self) {
-    WCPtrSList<game::framework::CWin32Waitable>* const list = self;
-}
-template <>
-inline void StoreOriginalVtable(game::framework::CGameThreadBag* self) {
-    WCPtrSList<game::framework::CGameThread>* const list = self;
-}
 template <>
 inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread* a,
                                                              game::framework::CGameThread* b) {

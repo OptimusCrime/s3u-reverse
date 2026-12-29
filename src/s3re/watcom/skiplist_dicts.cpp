@@ -82,7 +82,6 @@ namespace {
 // original leaves: Clear's.
 template <typename K, typename V>
 std::uint32_t DestroySkipList(SkipNonTempBase* list) {
-    StoreOriginalVtable(static_cast<WCSkipListBase<K, V>*>(DictionaryOf<K, V>(list)));
     if (list->count != 0) {
         watcom::ErrorHook(list);
     }

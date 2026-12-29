@@ -49,14 +49,6 @@ struct WCIterExcept {
 };
 static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8));
 
-// S3RE_ORIGINAL_VTABLE for the container templates: their constructors and
-// destructors call it, and every instance in the original has a
-// specialization with its own vtable constant (the lists:
-// watcom/value_slist_vtables.h). An instance without one doesn't compile.
-// (In a 64-bit build the objects hold the compiler's vtables: nothing to store.)
-template <typename Container>
-void StoreOriginalVtable(Container*) {}
-
 // The destructor of an object whose memory belongs to something else (a
 // member that is msvc6::ObjectBytes, a hooked destructor): a direct call,
 // never a virtual one (docs/virtual_classes_plan.md, section 1).

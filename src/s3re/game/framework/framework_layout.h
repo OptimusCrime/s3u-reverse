@@ -29,6 +29,9 @@
 
 namespace s3re::game::framework {
 
+struct CPalette;
+struct CSurface;
+
 // ---------------------------------------------------------------------------
 // Win32 framework (Win32\Classes.cpp and neighbours)
 // ---------------------------------------------------------------------------

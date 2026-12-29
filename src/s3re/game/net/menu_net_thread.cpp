@@ -188,7 +188,6 @@ menus::CNetThread::~CNetThread() noexcept(false) {
     // (this copy of the bag's destructor takes the waitables out through the
     // out-of-line 0x462ff0; the rest of it finds the list empty)
     framework::CWaitableBag* const bag = waits.get();
-    watcom::StoreOriginalVtable(bag);
     while (bag->last != nullptr) {
         delete Menu_RemoveWaitable(bag, 0);
     }

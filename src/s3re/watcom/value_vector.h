@@ -79,11 +79,9 @@ template <typename T>
 struct WCVectorBase : WCBareVectorBase<T> {
     WCVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy)
         : WCBareVectorBase<T>(initialCapacity), length(0), grow(growBy) {
-        StoreOriginalVtable(this);
     }
     explicit WCVectorBase(const WCVectorBase& from)
         : WCBareVectorBase<T>(from), length(this->data != nullptr ? from.length : 0), grow(from.grow) {
-        StoreOriginalVtable(this);
     }
     ~WCVectorBase() noexcept(false) override = 0;
     // Whether *a == *b (not 0), by the elements' addresses.
@@ -104,10 +102,8 @@ template <typename T>
 struct WCOrderedVectorBase : WCVectorBase<T> {
     WCOrderedVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy)
         : WCVectorBase<T>(initialCapacity, growBy) {
-        StoreOriginalVtable(this);
     }
     explicit WCOrderedVectorBase(const WCOrderedVectorBase& from) : WCVectorBase<T>(from) {
-        StoreOriginalVtable(this);
     }
     ~WCOrderedVectorBase() noexcept(false) override = 0;
     // The first element equal to *value from *index on.
@@ -120,10 +116,8 @@ template <typename T>
 struct WCSortedVectorBase : WCVectorBase<T> {
     WCSortedVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy)
         : WCVectorBase<T>(initialCapacity, growBy) {
-        StoreOriginalVtable(this);
     }
     explicit WCSortedVectorBase(const WCSortedVectorBase& from) : WCVectorBase<T>(from) {
-        StoreOriginalVtable(this);
     }
     ~WCSortedVectorBase() noexcept(false) override = 0;
     // The element equal to *value, by binary search (FindMode); AfterLast
@@ -138,19 +132,16 @@ template <typename T>
 struct WCValOrderedVector : WCOrderedVectorBase<T> {
     explicit WCValOrderedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCOrderedVectorBase<T>(initialCapacity, growBy) {
-        StoreOriginalVtable(this);
     }
     explicit WCValOrderedVector(const WCValOrderedVector& from) : WCOrderedVectorBase<T>(from) {
-        StoreOriginalVtable(this);
     }
     // An empty vector, then copyContents(this, &from): the copies the original
     // makes with the library's assignment instead.
     template <typename CopyContents>
     WCValOrderedVector(const WCValOrderedVector& from, CopyContents copyContents) : WCValOrderedVector(0, 0) {
-        StoreOriginalVtable(this);  // (delegating constructors set the compiler's vtable again)
         copyContents(this->Plain(), from.Plain());
     }
-    ~WCValOrderedVector() noexcept(false) override { StoreOriginalVtable(this); }
+    ~WCValOrderedVector() noexcept(false) override {}
     // slot 2: 0x409bd0, 0x427fc0, 0x437530, 0x44c4a0, 0x44ca80, 0x44cb00, 0x44cbc0, 0x44cc80, 0x462850, 0x4682f0,
     // 0x499050, 0x5b7aa0, 0x5b7bf0, 0x5dd740, 0x5dd880, 0x5ddb60, 0x609920, 0x609ce0
     std::uint32_t Equivalent(const T* a, const T* b) override { return VectorElement<T>::Equal(a, b); }
@@ -160,19 +151,16 @@ template <typename T>
 struct WCValSortedVector : WCSortedVectorBase<T> {
     explicit WCValSortedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCSortedVectorBase<T>(initialCapacity, growBy) {
-        StoreOriginalVtable(this);
     }
     explicit WCValSortedVector(const WCValSortedVector& from) : WCSortedVectorBase<T>(from) {
-        StoreOriginalVtable(this);
     }
     // An empty vector, then copyContents(this, &from): the copies the original
     // makes with the library's assignment instead.
     template <typename CopyContents>
     WCValSortedVector(const WCValSortedVector& from, CopyContents copyContents) : WCValSortedVector(0, 0) {
-        StoreOriginalVtable(this);  // (delegating constructors set the compiler's vtable again)
         copyContents(this->Plain(), from.Plain());
     }
-    ~WCValSortedVector() noexcept(false) override { StoreOriginalVtable(this); }
+    ~WCValSortedVector() noexcept(false) override {}
     // slot 2: 0x409bd0, 0x427fc0, 0x44c4a0, 0x44ca80, 0x462960, 0x541650, 0x5ddb60
     std::uint32_t Equivalent(const T* a, const T* b) override { return VectorElement<T>::Equal(a, b); }
     // slot 4: 0x414180, 0x437550, 0x44c4c0, 0x44c910, 0x462980, 0x472420, 0x541670, 0x5bdbb0, 0x5ddb80
@@ -184,9 +172,8 @@ struct WCValSortedVector : WCSortedVectorBase<T> {
 template <typename T, typename Base>
 struct WCPtrVectorBase : Base {
     WCPtrVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy) : Base(initialCapacity, growBy) {
-        StoreOriginalVtable(this);
     }
-    explicit WCPtrVectorBase(const WCPtrVectorBase& from) : Base(from) { StoreOriginalVtable(this); }
+    explicit WCPtrVectorBase(const WCPtrVectorBase& from) : Base(from) {}
     ~WCPtrVectorBase() noexcept(false) override = 0;
 
     T* At(std::uint32_t index) const { return static_cast<T*>(this->data[index]); }  // (no check)
@@ -196,13 +183,11 @@ template <typename T>
 struct WCPtrOrderedVector : WCPtrVectorBase<T, WCOrderedVectorBase<void*>> {
     explicit WCPtrOrderedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(initialCapacity, growBy) {
-        StoreOriginalVtable(this);
     }
     explicit WCPtrOrderedVector(const WCPtrOrderedVector& from)
         : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(from) {
-        StoreOriginalVtable(this);
     }
-    ~WCPtrOrderedVector() noexcept(false) override { StoreOriginalVtable(this); }
+    ~WCPtrOrderedVector() noexcept(false) override {}
     // slot 2: 0x472220, 0x472340
     std::uint32_t Equivalent(void* const* a, void* const* b) override {
         return PointedElement<T>::Equal(static_cast<T*>(*a), static_cast<T*>(*b));
@@ -213,13 +198,11 @@ template <typename T>
 struct WCPtrSortedVector : WCPtrVectorBase<T, WCSortedVectorBase<void*>> {
     explicit WCPtrSortedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
         : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(initialCapacity, growBy) {
-        StoreOriginalVtable(this);
     }
     explicit WCPtrSortedVector(const WCPtrSortedVector& from)
         : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(from) {
-        StoreOriginalVtable(this);
     }
-    ~WCPtrSortedVector() noexcept(false) override { StoreOriginalVtable(this); }
+    ~WCPtrSortedVector() noexcept(false) override {}
     // slot 2: 0x462ac0, 0x472180, 0x4722a0, 0x5f3da0
     std::uint32_t Equivalent(void* const* a, void* const* b) override {
         return PointedElement<T>::Equal(static_cast<T*>(*a), static_cast<T*>(*b));
@@ -245,7 +228,6 @@ WCBareVectorBase<T>::WCBareVectorBase(std::uint32_t initialCapacity)
             capacity = 0;
         }
     }
-    StoreOriginalVtable(this);
 }
 
 template <typename T>
@@ -264,14 +246,12 @@ WCBareVectorBase<T>::WCBareVectorBase(const WCBareVectorBase& from)
             }
         }
     }
-    StoreOriginalVtable(this);
 }
 
 // (The derived classes' destructors do nothing the original shows: it stores
 // their vtables nowhere, only this one's.)
 template <typename T>
 WCBareVectorBase<T>::~WCBareVectorBase() noexcept(false) {
-    StoreOriginalVtable(this);
     if (data != nullptr) {
         ErrorHook(this);
         if constexpr (!VectorElement<T>::kTrivialDestructor) {
@@ -303,12 +283,10 @@ void WCBareVectorBase<T>::InitUpTo(std::int32_t last) {
 
 template <typename T>
 WCVectorBase<T>::~WCVectorBase() noexcept(false) {
-    StoreOriginalVtable(this);
 }
 
 template <typename T>
 WCOrderedVectorBase<T>::~WCOrderedVectorBase() noexcept(false) {
-    StoreOriginalVtable(this);
 }
 
 template <typename T>
@@ -324,7 +302,6 @@ std::uint32_t WCOrderedVectorBase<T>::Find(const T* value, FindMode, std::int32_
 
 template <typename T>
 WCSortedVectorBase<T>::~WCSortedVectorBase() noexcept(false) {
-    StoreOriginalVtable(this);
 }
 
 template <typename T>
@@ -365,12 +342,10 @@ std::uint32_t WCSortedVectorBase<T>::Find(const T* value, FindMode mode, std::in
 
 template <typename T, typename Base>
 WCPtrVectorBase<T, Base>::~WCPtrVectorBase() noexcept(false) {
-    StoreOriginalVtable(this);
 }
 
 }  // namespace s3re::watcom
 
-#include "watcom/value_vector_vtables.h"
 
 namespace s3re::watcom {
 
