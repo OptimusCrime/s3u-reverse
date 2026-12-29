@@ -7,6 +7,7 @@ import glob
 import os
 import re
 import shutil
+import threading
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,7 +62,15 @@ def original_bin_dir(_build=None):
 def _keep_copy(folder, name):
     source, target = os.path.join(main_checkout(), "evidence", "programs", name), os.path.join(folder, name)
     if os.path.exists(source) and (not os.path.exists(target) or os.path.getmtime(target) != os.path.getmtime(source)):
-        shutil.copy2(source, target)
+            # Several runs may want it at once: each makes a copy of its own and the first one stays.
+        part = f"{target}.{os.getpid()}-{threading.get_ident()}"
+        shutil.copy2(source, part)
+        try:
+            os.replace(part, target)
+        except PermissionError:  # (Windows: another run has it open already)
+            os.remove(part)
+            if not os.path.exists(target):
+                raise
 
 
 def launchers(build):
