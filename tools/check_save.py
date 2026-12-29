@@ -152,7 +152,7 @@ def main():
     parser.add_argument("--host", action="store_true",
                         help="with --against-original: our run in s3re_host.exe (s3re_launcher --host: none "
                              "of S3.EXE's code runs; docs/standalone_plan.md)")
-    parser.add_argument("--build", default="Debug")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--no-record", action="store_true",
                         help="don't merge the call counts into re/whole_game_calls.csv")
     trace_cache.add_arguments(parser)

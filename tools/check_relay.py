@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--build", default="Release")
+    parser.add_argument("--build", default="x64/Release")
     args = parser.parse_args()
     launcher = os.path.join(build_dirs.bin_dir(args.build), "s3re_launcher.exe")
     server = s3lobby.Server(os.path.join(ROOT, "build", "relay-check"), lobby=False)

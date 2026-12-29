@@ -306,7 +306,7 @@ def main():
     import argparse
     parser = argparse.ArgumentParser(description="Maintain the original's trace cache.")
     parser.add_argument("command", choices=["prune"])
-    parser.add_argument("--build", default="Debug", help="the build whose s3re.dll decides the versions")
+    parser.add_argument("--build", default="x64/Release", help="the build whose s3re.dll decides the versions")
     parser.add_argument("--older-than", type=float, metavar="DAYS",
                         help="also remove entries stored more than DAYS days ago")
     args = parser.parse_args()

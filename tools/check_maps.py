@@ -103,7 +103,7 @@ def main():
     parser.add_argument("--sets", default="multi,single,random")
     parser.add_argument("--per-lock", type=int, default=6, help="games per game lock (others may be waiting)")
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--build", default="Release")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--list", action="store_true")
     args = parser.parse_args()
     bin_dir = build_dirs.original_bin_dir(args.build)

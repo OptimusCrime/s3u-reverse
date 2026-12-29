@@ -104,7 +104,7 @@ def main():
                              "original code")
     parser.add_argument("--exit-after-ticks", type=int,
                         help="end the game at this tick (for testing this script)")
-    parser.add_argument("--build", default="Debug")
+    parser.add_argument("--build", default="x64/Release")
     args = parser.parse_args()
 
     bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)

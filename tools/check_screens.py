@@ -280,7 +280,7 @@ def side_by_side(label, count_box, ours, originals, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--build", default="Release")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--host", action="store_true")
     parser.add_argument("--portable", metavar="PROGRAM", nargs="?",
                         const=os.path.join(ROOT, "build", "portable", "bin", "s3re.exe"),

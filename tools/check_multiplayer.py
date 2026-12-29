@@ -565,7 +565,7 @@ def main():
                         help="our own network layer speaks as Windows' DirectPlay does (docs/original_network_plan.md)")
     parser.add_argument("--loss", type=int, default=0, metavar="PERCENT",
                         help="with --directplay: of our messages without guarantee, lose, double and delay so many each")
-    parser.add_argument("--build", default="Debug")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--portable", metavar="PROGRAM", default=None if WINDOWS else simulate.DEFAULT_PROGRAM,
                         help="our instances are this portable program (docs/portable_plan.md)")
     parser.add_argument("--reference", metavar="TRACE",

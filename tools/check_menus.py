@@ -325,7 +325,7 @@ def main():
     parser.add_argument("--only", choices=["original", "ours"])
     parser.add_argument("--original-twice", action="store_true")
     parser.add_argument("--screen-dump", action="store_true", help="also write the screens as BMP files")
-    parser.add_argument("--build", default="Debug")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--host", action="store_true",
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--dump-tick", help="--dump-tick N[,N...] for the game runs; the world dumps go to "

@@ -72,7 +72,7 @@ def check(sides, script, folder, record):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("combinations", nargs="*", default=ALL)
-    parser.add_argument("--build", default="Release")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--script", choices=SCRIPTS)
     parser.add_argument("--record", action="store_true")
     args = parser.parse_args()

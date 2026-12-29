@@ -163,7 +163,7 @@ def classify_referrer(name, obj, folders):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--build", default="Release")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--tsv", help="write every game-code reference to this file")
     parser.add_argument("--top", type=int, default=0, help="list the N most used original functions")
     parser.add_argument("--folder", action="store_true", help="break the game-code numbers down by folder")

@@ -48,8 +48,6 @@ set(S3RE_SOURCES
     host/code_targets.cpp
     host/data_pointers.cpp
 
-    # test/: the differential test harness
-
     # system/: the game's own declarations of what it takes from the system
     # (docs/windows_free_plan.md)
     system/c_library.cpp
